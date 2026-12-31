@@ -9,6 +9,7 @@ import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { logError, logEvent } from '@/lib/observability'
 
 import { botPacksForTurn } from '../bot-packs/context'
+import { ADMIN_ONLY_REASON, mayUseTeamMcp } from '../mcp-admin-only'
 
 import { discoveryRecovery } from './recovery'
 import { registrationRevision } from './registration'
@@ -21,6 +22,8 @@ import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 type Selection = {
   conversationId: string
   teamId: string
+  /** Who the turn runs as; its owner when absent. */
+  actorUserId?: string
   agentRuntime?: string
   proxy?: CustomMcpProxyTarget
   discovery?: CatalogHandoff
@@ -156,6 +159,15 @@ export async function selectedConversationMcpServers(
     return empty()
   }
   const found = await registrations(args.teamId, selected)
+
+  if (!(await mayUseTeamMcp(args.teamId, [args.actorUserId ?? source.userId, source.userId]))) {
+    if (attempt) discoveryRecovery.finish(attempt, new Map(), new Map())
+
+    return {
+      servers: [],
+      notices: found.map(({ name }) => `${name} was not added: ${ADMIN_ONLY_REASON}`),
+    }
+  }
   const states = attempt ? new Map<string, DiscoveryState>() : undefined
   const built = await assembleConversationMcpServers({
     selectedIds: selected,

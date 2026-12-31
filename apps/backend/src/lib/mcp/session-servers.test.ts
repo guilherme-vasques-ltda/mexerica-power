@@ -28,9 +28,18 @@ import type { TeamMcpServer } from './team-servers'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type * as dbActual from '@/lib/db'
 
+const roles = new Map<string, string>()
+
+beforeEach(() => {
+  roles.clear()
+  roles.set('owner', 'ADMINISTRATOR')
+})
 useIdentity({
-  getTeamMembership: (userId: string, teamId: string) =>
-    Promise.resolve(userId === 'owner' && teamId === 'team-1' ? { role: 'MEMBER' } : null),
+  getTeamMembership: (userId: string, teamId: string) => {
+    const role = teamId === 'team-1' ? roles.get(userId) : undefined
+
+    return Promise.resolve((role ? { role } : null) as never)
+  },
 })
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'b'.repeat(64)
@@ -542,6 +551,43 @@ describe('selectedConversationMcpServers', () => {
     expect(JSON.stringify(logs)).not.toContain(SECRET)
     expect(JSON.stringify(logs)).not.toContain(UNSELECTED)
     expect(JSON.stringify(logs)).not.toContain(OTHER_TEAM)
+  })
+
+  test('a server is left out, with a notice, unless the sender and the owner administer the team', async () => {
+    const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
+
+    tables.set('team_mcp_servers', [chosen])
+    tables.set('agent_conversations', [
+      {
+        sessionId: 'conv-1',
+        userId: 'owner',
+        teamId: 'team-1',
+        credentialAccess: { mcpServerIds: [chosen._id.toHexString()] },
+      },
+      { sessionId: 'task-1', userId: 'owner', teamId: 'team-1', parentSessionId: 'conv-1' },
+    ])
+    const names = async (conversationId: string, actorUserId?: string) => {
+      const { servers, notices } = await selectedConversationMcpServers({
+        conversationId,
+        teamId: 'team-1',
+        agentRuntime: 'codex',
+        ...(actorUserId ? { actorUserId } : {}),
+      })
+
+      if (!servers.length) expect(notices.join()).toContain('must both be team administrators')
+
+      return servers.map((server) => server.name)
+    }
+
+    roles.set('admin', 'ADMINISTRATOR').set('editor', 'EDITOR')
+    expect(await names('conv-1', 'admin')).toEqual(['Homelab'])
+    expect(await names('conv-1', 'editor')).toEqual([])
+    roles.set('owner', 'EDITOR')
+    for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual([])
+    expect(await names('conv-1', 'admin')).toEqual([])
+    // The choice is kept: it comes back with the role.
+    roles.set('owner', 'ADMINISTRATOR')
+    for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual(['Homelab'])
   })
 
   test('previewSessionAccess appends the selected server beside the Nuphos servers', async () => {

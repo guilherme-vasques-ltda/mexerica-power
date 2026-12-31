@@ -1,5 +1,6 @@
 import { credentialSource } from '@/lib/agent/db/credential-source'
 import { getTeamMembership } from '@/lib/identity'
+import { withAdminOnlyMcp } from '@/mexerica/mcp-admin-only'
 
 import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 
@@ -29,7 +30,11 @@ export async function resolveMcpExtrasScope(
 
   if (!conv || conv.archivedAt || conv.kind === 'channel') return null
   const source = await credentialSource(conv)
-  const access = normalizeCredentialAccess(source.credentialAccess)
+  const access = await withAdminOnlyMcp(
+    normalizeCredentialAccess(source.credentialAccess),
+    teamId,
+    [userId, conv.userId],
+  )
 
   return { teamId, botId: source.sessionId, mcpServerIds: access.mcpServerIds }
 }
