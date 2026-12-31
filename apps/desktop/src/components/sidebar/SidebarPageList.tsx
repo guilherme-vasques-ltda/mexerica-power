@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { UnreadDirections } from '../../mexerica/home/UnreadDirections'
+import { UnreadSwitch } from '../../mexerica/home/UnreadSwitch'
 import clsx from 'clsx'
 import { Archive, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -82,9 +82,6 @@ export function SidebarPageList({
   const loading = source.some((section) => section.loading)
   const showUnreadFilter = !lifecycle?.enabled || lifecycle.filter === 'active'
   const filtered = showUnreadFilter && unreadOnly
-  // Delayed and settled lists show conversations only; Projects stay on Active.
-  const showProjects =
-    page === 0 && !filtered && (!lifecycle?.enabled || lifecycle.filter === 'active')
   const unread = filtered
     ? unreadSidebarItems(
         sections,
@@ -215,31 +212,7 @@ export function SidebarPageList({
         </div>
       )}
       {showUnreadFilter && (
-        <div className="flex shrink-0 px-2.5 pb-1.5">
-          <div
-            role="group"
-            aria-label={t('Unread')}
-            className="inline-flex gap-0.5 rounded-lg bg-surface-sunken p-0.5"
-          >
-            {[false, true].map((value) => (
-              <button
-                key={String(value)}
-                type="button"
-                aria-pressed={unreadOnly === value}
-                onClick={() => setUnreadOnly(value)}
-                className={clsx(
-                  'rounded-md px-2 py-0.5 text-[11.5px] font-medium outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
-                  unreadOnly === value
-                    ? 'bg-surface-raised text-main'
-                    : 'text-tertiary hover:text-secondary',
-                )}
-              >
-                {value ? t('Unread') : t('All|readFilter')}
-              </button>
-            ))}
-          </div>
-          <UnreadDirections list={taskList} />
-        </div>
+        <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} list={taskList} />
       )}
       <nav
         ref={taskList}
@@ -254,7 +227,7 @@ export function SidebarPageList({
           content(t('Nothing to read'), unread.length > 0)
         ) : page === 0 ? (
           <>
-            {showProjects && (
+            {showUnreadFilter && (
               <ProjectsSidebarSection
                 teamId={listProps.scope.teamId}
                 currentHref={listProps.currentHref}
