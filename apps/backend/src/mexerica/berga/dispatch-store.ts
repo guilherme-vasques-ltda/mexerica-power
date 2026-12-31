@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 
 import { methodExplanation } from '../bot-packages/required-method'
 
-import { ceilingView, stepRouteView } from './dispatch-view'
+import { ceilingView, consultationView, stepRouteView } from './dispatch-view'
 import { reviewerView } from './reviewer-view'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
@@ -12,6 +12,7 @@ import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
 import type { CeilingWait } from './dispatch-ceiling'
 import type { MethodWait } from './dispatch-method'
 import type { DeadlineRef } from './deadline-reference'
+import type { StoredConsultation } from './consultation'
 import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
@@ -117,6 +118,7 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     heldReport?: StoredHeldReport
     /** Where a step with `until` stands. */
     repeat?: StoredRepeat
+    consultation?: StoredConsultation
     startingAt?: Date
     startedAt?: Date
     finishedAt?: Date
@@ -290,6 +292,7 @@ export function requestView(
         : {}),
       ...untilView(step, audience),
       ...reviewerView(step),
+      ...(model ? {} : consultationView(step.consultation)),
       ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route ? { route: stepRouteView(step.route, model) } : {}),
     })),

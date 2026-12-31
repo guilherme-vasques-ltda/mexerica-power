@@ -67,6 +67,15 @@ enum TransferFiles {
         try? FileManager.default.removeItem(at: root)
     }
 
+    /// Mexerica: drops the copies made to attach a file, play a video or dictate. Attachments are named
+    /// by a UUID; whatever else the system or the app has in the temporary folder stays.
+    static func clearLoose(in directory: URL = FileManager.default.temporaryDirectory) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        where name == "remote-media" || name.hasPrefix("dictation-") || UUID(uuidString: (name as NSString).deletingPathExtension) != nil {
+            try? FileManager.default.removeItem(at: directory.appending(path: name))
+        }
+    }
+
     /// Where `file`'s copy lives, whether or not it has been fetched yet.
     static func path(_ file: TransferDownloadGroup.File, _ root: URL = defaultRoot) -> URL {
         root.appending(path: file.id).appending(path: file.fileName.replacingOccurrences(of: "/", with: "_"))
