@@ -16,9 +16,21 @@ import { claimOnce, reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { quickQuestionCatalog } from './catalog'
 import { QUICK_QUESTION_SYSTEM, quickQuestionPrompt } from './prompt'
-import { QUERY_CHARS, quickQuestionBot, researchOffer, researchQuestion } from './research'
+import {
+  continueReading,
+  QUERY_CHARS,
+  quickQuestionBot,
+  researchOffer,
+  researchQuestion,
+} from './research'
 
-import type { QuickQuestionAnswer, QuickQuestionOffer, QuickQuestionRequest } from './contract'
+import type {
+  QuickQuestionAnswer,
+  QuickQuestionContinuation,
+  QuickQuestionContinueRequest,
+  QuickQuestionOffer,
+  QuickQuestionRequest,
+} from './contract'
 import type { ToollessQuestion } from '@/mexerica/own-ai-answer'
 
 const TRIES_PER_MINUTE = 6
@@ -81,6 +93,18 @@ export async function quickQuestionOffer(
     connections: usable.map(({ connection }) => connection),
     research: await researchOffer(deps.research(), bot),
   }
+}
+
+export async function continueQuickQuestion(
+  userId: string,
+  { teamId, ...read }: QuickQuestionContinueRequest,
+  deps: QuickQuestionDeps = quickQuestionDeps,
+): Promise<QuickQuestionContinuation> {
+  await stillMember({ userId, teamId }, deps)
+  const bot = quickQuestionBot(userId, teamId)
+  const { text = '', next, reading } = await continueReading(deps.research(), bot, read)
+
+  return { version: 1, text, ...(next && { next }), reading }
 }
 
 /** The connection asked for, when it is still one of the person's own, with the model to use. */
