@@ -1537,6 +1537,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "When the Capy connection fails, the app now says why, what to do and when it was last updated.",
+        "pt-BR": "Quando a conexão com o Capy falha, o app agora diz o motivo, o que fazer e quando foi a última atualização.",
+        "pt-PT": "Quando a ligação ao Capy falha, a aplicação diz agora o motivo, o que fazer e quando foi a última atualização.",
+        "es": "Cuando falla la conexión con Capy, la aplicación ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "es-AR": "Cuando falla la conexión con Capy, la app ahora dice por qué, qué hacer y cuándo fue la última actualización.",
+        "fr": "Quand la connexion à Capy échoue, l’application indique désormais pourquoi, quoi faire et quand a eu lieu la dernière mise à jour.",
+        "it": "Quando la connessione a Capy non riesce, l’app ora spiega il motivo, cosa fare e quando è avvenuto l’ultimo aggiornamento.",
+        "de": "Wenn die Verbindung zu Capy fehlschlägt, sagt die App jetzt warum, was zu tun ist und wann zuletzt aktualisiert wurde.",
+        "pl": "Gdy połączenie z Capy zawodzi, aplikacja mówi teraz dlaczego, co zrobić i kiedy była ostatnia aktualizacja.",
+        "ru": "Если подключение к Capy не работает, приложение теперь объясняет причину, что делать и когда данные обновлялись в последний раз.",
+        "uk": "Якщо підключення до Capy не працює, застосунок тепер пояснює причину, що робити і коли дані оновлювалися востаннє.",
+        "id": "Saat koneksi Capy gagal, aplikasi kini menjelaskan penyebabnya, apa yang harus dilakukan, dan kapan terakhir diperbarui.",
+        "ja": "Capy との接続に失敗したとき、理由と対処方法、最終更新の時刻が表示されるようになりました。",
+        "ko": "Capy 연결에 실패하면 이제 앱이 이유와 해야 할 일, 마지막 업데이트 시각을 알려 줍니다.",
+        "zh-CN": "Capy 连接失败时，应用现在会说明原因、该怎么做以及上次更新时间。",
+        "zh-TW": "Capy 連線失敗時，應用程式現在會說明原因、該怎麼做以及上次更新時間。",
+        "th": "เมื่อเชื่อมต่อ Capy ไม่สำเร็จ แอปจะบอกสาเหตุ สิ่งที่ต้องทำ และเวลาที่อัปเดตล่าสุด",
+        "hi": "जब Capy कनेक्शन विफल होता है, तो ऐप अब कारण, क्या करना है और आखिरी अपडेट का समय बताता है।",
+        "bn": "Capy সংযোগ ব্যর্থ হলে অ্যাপ এখন কারণ, কী করতে হবে এবং শেষ কখন হালনাগাদ হয়েছে তা জানায়।",
+        "ur": "Capy کنکشن ناکام ہونے پر ایپ اب وجہ، کیا کرنا ہے اور آخری تازہ کاری کا وقت بتاتی ہے۔",
+        "gn": "Capy ñembojuaju ndoikóiramo, tembipuru he’i ko’ág̃a mba’érepa, mba’épa ejapova’erã ha araka’épa oñembopyahu ipahaite."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "When you drag a conversation that is already open side by side to the middle of another pane, the app says which conversations will swap places.",
         "pt-BR": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, o app diz quais conversas vão trocar de lugar.",
         "pt-PT": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, a aplicação diz que conversas vão trocar de lugar.",

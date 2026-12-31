@@ -7,6 +7,8 @@ import { SIDEBAR_GROUP_TITLE_CLASS } from '../../components/SidebarNavItem'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { capyReason } from './personal-capy-failure'
+import { useCapyRefused } from './personal-capy-health'
 import { useCapy } from './personal-capy-queries'
 import {
   openCaptain,
@@ -14,6 +16,7 @@ import {
   selectCaptain,
   subscribeCapyConnection,
 } from './personal-capy-session'
+import { capyErrorText } from './personal-capy-text'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyCrew } from './PersonalCapyCrew'
 import { CapyHeading } from './PersonalCapyHeading'
@@ -58,7 +61,7 @@ export function PersonalCapy({
   if (capability.isError)
     return (
       <div className="px-2 py-2">
-        <QueryState query={capability} server />
+        <QueryState query={capability} scope={scope} op={{ kind: 'capabilities' }} server />
         {onClose && (
           <Button size="sm" variant="ghost" onClick={onClose}>
             {t('Close')}
@@ -95,8 +98,13 @@ function CapySidebar({
   setManage,
 }: Omit<Props, 'teamId'> & { scope: Scope; manage: boolean; setManage: (open: boolean) => void }) {
   const catalog = useCapy<Catalog>(scope, { kind: 'capy-captains' }, active)
+  const refused = useCapyRefused(scope)
   const data = catalog.isSuccess && catalog.data.connected ? catalog.data : null
-  const denied = catalog.isError && parseAtlasError(catalog.error).code === 'agent_unauthorized'
+  // A key this server cannot open has its own code, with the refused key's reason.
+  const denied =
+    catalog.isError &&
+    (parseAtlasError(catalog.error).code === 'agent_unauthorized' ||
+      capyReason(catalog.error) === 'key_refused')
   const showHeader = !tasks || denied
   const close = onClose ?? (() => setManage(false))
   const managing = manage || Boolean(onClose)
@@ -112,7 +120,7 @@ function CapySidebar({
       {!data && heading()}
       {denied && !managing && (
         <p role="status" className="text-[12px] text-secondary">
-          {t('No access')}
+          {capyErrorText(catalog.error)}
         </p>
       )}
       {data ? (
@@ -133,8 +141,12 @@ function CapySidebar({
         managing && (
           <Modal open title={t('Capy Captains')} width={540} onClose={close}>
             <div className="space-y-3 px-5 pb-5 text-[13px]">
-              {!catalog.isSuccess && <QueryState query={catalog} />}
-              {!catalog.isPending && <CapyConnection scope={scope} connected={catalog.isError} />}
+              {!catalog.isSuccess && (
+                <QueryState query={catalog} scope={scope} op={{ kind: 'capy-captains' }} />
+              )}
+              {(!catalog.isPending || refused) && (
+                <CapyConnection scope={scope} connected={catalog.isError || refused} />
+              )}
             </div>
           </Modal>
         )
@@ -230,7 +242,13 @@ function ConnectedCapy({
               pending={ids.length > 0 && pins.isPending}
               choose={(captain, selected) => selectCaptain(session, captain, selected)}
             />
-            {pins.isError && <QueryState query={pins} />}
+            {pins.isError && (
+              <QueryState
+                query={pins}
+                scope={scope}
+                op={{ kind: 'capy-captains', pinned: [...ids], revision: data.revision }}
+              />
+            )}
             <CapyProjectLinks scope={scope} />
             <CapyConnection scope={scope} connected />
             <div className="flex justify-end">

@@ -9,11 +9,12 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
+import { useCapyHealth } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
 import { useSavingCapyFile } from './personal-capy-saving'
 import { CapyComposer } from './PersonalCapyComposer'
 import { CapyMessageFiles } from './PersonalCapyFiles'
-import { CapyAvatar, ConversationSkeleton, QueryState } from './PersonalCapyStates'
+import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
 import { useCapyFiles } from './usePersonalCapy'
 
 import type { SavingCapyFile } from './personal-capy-saving'
@@ -31,12 +32,14 @@ export function CapyHistory({
   const [page, setPage] = useState<Page>({})
   const target = { captain: captain.id, projectId: captain.projectId, revision }
   const offersFiles = useCapyFiles(scope)
-  const history = useCapy<History>(scope, {
+  const op = {
     kind: 'capy-history',
     ...target,
     ...page,
-    ...(offersFiles && { files: true }),
-  })
+    ...(offersFiles ? { files: true as const } : {}),
+  } as const
+  const history = useCapy<History>(scope, op)
+  const health = useCapyHealth(scope, op)
   const data = history.isSuccess ? history.data : null
   const latest = () => {
     if (page.before || page.after) setPage({})
@@ -84,7 +87,7 @@ export function CapyHistory({
           />
         ) : history.isError ? (
           <ChatColumn className="min-h-0 flex-1 py-4">
-            <QueryState query={history} />
+            <QueryState query={history} scope={scope} op={op} />
           </ChatColumn>
         ) : (
           <ConversationSkeleton />
@@ -96,6 +99,7 @@ export function CapyHistory({
             {t('Latest')}
           </Button>
         )}
+        {data && <StaleNotice health={health} />}
         <CapyComposer scope={scope} target={target} name={name} data={data} refresh={latest} />
       </ChatColumn>
       {files.dialog}

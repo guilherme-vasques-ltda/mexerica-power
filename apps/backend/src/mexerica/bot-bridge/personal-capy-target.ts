@@ -5,7 +5,7 @@ import { CAPY_END } from '../plugins/rest-capy-captains'
 
 import { AgentApiError } from './agent-clients'
 import { captain, capyEvent, message, thread } from './personal-capy-schema'
-import { capyLost } from './personal-capy-view'
+import { captainGone, capyLost } from './personal-capy-view'
 
 import type { readCapy } from './agent-clients'
 import type { capyView } from './personal-capy-view'
@@ -23,8 +23,8 @@ export async function requireCapyTarget(
   { opaque, live }: View,
 ) {
   const id = opaque(op.captain)
-  const current = thread.parse(await get(`/threads/${id}`, key))
-  const root = captain.parse(await get(`/captains/${id}`, key))
+  const current = thread.parse(await get(`/threads/${id}`, key).catch(captainGone))
+  const root = captain.parse(await get(`/captains/${id}`, key).catch(captainGone))
 
   if (
     current.id !== op.captain ||
@@ -34,7 +34,7 @@ export async function requireCapyTarget(
     !live(root) ||
     !live(current)
   )
-    throw capyLost()
+    throw capyLost('captain_gone')
 
   return root
 }

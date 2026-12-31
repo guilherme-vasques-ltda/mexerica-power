@@ -4,13 +4,15 @@ import { useState } from 'react'
 import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
+import { root, trackCapyRead } from './personal-capy-health'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
 import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
 import type { CapyLinkSource } from '../../../shared/mexerica/personal-capy-contract'
 import type { useSharedTaskScope } from '../shared-tasks/useSharedTasks'
+
+export { root }
 
 export type Scope = NonNullable<ReturnType<typeof useSharedTaskScope>> & {
   connectionVersion: number
@@ -19,7 +21,7 @@ type Operation = Extract<
   BridgeOp,
   { kind: `capy-${string}` | 'capabilities' | 'agent-connect' | 'agent-disconnect' }
 >
-type ReadOp = Exclude<
+export type ReadOp = Exclude<
   Operation,
   { kind: 'capy-send' | 'capy-link' | 'capy-save-file' | 'agent-connect' | 'agent-disconnect' }
 >
@@ -76,15 +78,6 @@ export type History = {
   beforeCursor: string | null
 }
 
-export const root = (scope: Scope | null) =>
-  [
-    ...queryKeys.team(scope?.teamId ?? ''),
-    'personal-capy',
-    scope?.userId,
-    scope?.epoch,
-    scope?.connectionVersion,
-  ] as const
-
 function temporaryFailure(error: unknown) {
   const { code, message } = parseAtlasError(error)
 
@@ -134,9 +127,16 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       queryKey: key,
       queryFn: async () => {
         if (!scope) throw new Error('Missing account')
+        const health = trackCapyRead(scope, op)
+
         try {
-          return await call<T>(scope, op)
+          const data = await call<T>(scope, op)
+
+          health.succeeded(data)
+
+          return data
         } catch (error) {
+          health.failed(error)
           const previous = queryClient.getQueryState<T>(key)
 
           if (

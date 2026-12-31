@@ -17,7 +17,7 @@ import {
   capySubagentCursor,
 } from './personal-capy-schema'
 import { capyPage, requireCapyTarget } from './personal-capy-target'
-import { capyLost, capyView } from './personal-capy-view'
+import { capyFailure, capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
@@ -76,19 +76,18 @@ export async function readPersonalCapy(
 
   if (!account) {
     if (op.kind === 'capy-captains' && !op.revision) return { connected: false as const }
-    throw capyLost()
+    throw capyLost('connection_changed')
   }
 
-  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.revision !== undefined && op.revision !== account.revision)
+    throw capyLost('connection_changed')
   if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw capyLost()
   const reauthorize = async () => {
-    if ((await authorize())?.revision !== account.revision) throw capyLost()
+    if ((await authorize())?.revision !== account.revision) throw capyLost('connection_changed')
   }
   const data = await capyRead(op, account.open(), get, send, reauthorize).catch(
     (error: unknown) => {
-      if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-        throw capyLost()
-      throw error
+      throw capyFailure(error)
     },
   )
 
