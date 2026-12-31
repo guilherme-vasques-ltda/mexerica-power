@@ -1567,5 +1567,10 @@
   "The messages after this reply leave this chat, and the Bot no longer receives them. What was said in channels, files, memories and Jobs stay as they are. You can undo this.": "The messages after this reply leave this chat, and the Agent no longer receives them. What was said in channels, files, memories and Jobs stay as they are. You can undo this.",
   "A teammate's Bot, reached through a channel": "A teammate's Agent, reached through a channel",
   "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the channels it is in.": "Searches, reads, creates and edits pages and comments in Confluence. What an Agent reads can show up in the channels it is in.",
-  "Bots in channels and webhooks": "Agents in channels and webhooks"
+  "Bots in channels and webhooks": "Agents in channels and webhooks",
+  "The project’s AI reads 1 repository, the decisions and the tasks and writes the chapters. You can read while it writes.": "The project’s AI reads 1 repository, the decisions and the jobs and writes the chapters. You can read while it writes.",
+  "The project’s AI reads the repositories, the decisions and the tasks and writes the chapters. You can read while it writes.": "The project’s AI reads the repositories, the decisions and the jobs and writes the chapters. You can read while it writes.",
+  "The project’s AI reads {count} repositories, the decisions and the tasks and writes the chapters. You can read while it writes.": "The project’s AI reads {count} repositories, the decisions and the jobs and writes the chapters. You can read while it writes.",
+  "The task opens in its conversation.": "The job opens in its conversation.",
+  "When the main version changes, a task finishes or a decision is made.": "When the main version changes, a job finishes or a decision is made."
 }

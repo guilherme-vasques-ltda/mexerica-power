@@ -1,5 +1,6 @@
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
+import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
 import {
   isWorkflowsOperation,
   workflowsRequest,
@@ -45,6 +46,7 @@ export async function runProjects(
     else if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else if (isHomeOperation(op)) request = homeRequest(teamId, op)
+    else if (isWikiOperation(op)) request = wikiRequest(teamId, op)
     else request = projectRequest(teamId, op)
     const { method, path: route, body } = request
     const account = await agentAccount()

@@ -13,8 +13,8 @@ import {
 } from './appRoutes.ts'
 import { customResourceNavigationKey } from './customResourceNavigation.ts'
 
-import type { NavigationSnapshot } from './appRoutes.ts'
 import type { Scope } from '../types.ts'
+import type { NavigationSnapshot } from './appRoutes.ts'
 
 // Run with: bun run test  (node --experimental-strip-types --test)
 //
@@ -136,6 +136,24 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
     name: 'project Wiki decision',
     nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
       filter: '11111111-1111-1111-1111-111111111111/wiki/33333333-3333-3333-3333-333333333333',
+    }),
+  },
+  {
+    name: 'project Wiki book',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111/book',
+    }),
+  },
+  {
+    name: 'one project Wiki book page',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111/book/comecando',
+    }),
+  },
+  {
+    name: 'project Wiki book map',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111/book/_map',
     }),
   },
   { name: 'schedule', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.schedule') },
@@ -1339,5 +1357,22 @@ test('route parsing keeps legitimate slash-bearing segments intact', () => {
 
   for (const path of legacy) {
     assert.ok(navigationFromAppPath(path), path)
+  }
+})
+
+test('a book address keeps the page id and the reserved views in the filter', () => {
+  const team = { kind: 'team' as const, teamId: T }
+  const P = '11111111-1111-1111-1111-111111111111'
+
+  for (const [path, filter] of [
+    [`/teams/${T}/projects/${P}/book`, `${P}/book`],
+    [`/teams/${T}/projects/${P}/book/pagina-sem-sublinhado`, `${P}/book/pagina-sem-sublinhado`],
+    [`/teams/${T}/projects/${P}/book/_map`, `${P}/book/_map`],
+    [`/teams/${T}/projects/${P}/book/_changes`, `${P}/book/_changes`],
+    [`/teams/${T}/projects/${P}/book/_notes`, `${P}/book/_notes`],
+  ] as const) {
+    const nav = navigationFromAppPath(path)
+
+    assert.deepEqual(nav, emptyNavigation(team, 'team.projects', { filter }))
   }
 })

@@ -157,6 +157,13 @@ mock.module('../projects/client', () => ({
 mock.module('../../lib/taskProjects', () => ({
   startNextTaskIn: (...args: unknown[]) => calls.push(['startNextTaskIn', ...args]),
 }))
+mock.module('./wiki', () => ({
+  ProjectWikiScreen: (props: { place: { view: string }; project: { name: string } }) =>
+    createElement('div', { 'data-wiki-book': props.place.view }, props.project.name),
+  useProjectWikiPagesEnabled: () => wikiFeatures.includes('projectWikiPages'),
+  openProjectWiki: () => {},
+  WikiSettings: () => null,
+}))
 const { ProjectsPage } = await import('./ProjectsPage')
 
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
@@ -234,6 +241,29 @@ test('shared projects offer a single Wiki entry for decisions and notes', async 
   } finally {
     await view.close()
     wikiFeatures = []
+  }
+})
+
+test('a book address opens the Wiki screen only where the server offers it', async () => {
+  wikiFeatures = ['projectWikiPages']
+  const book = await render(`${P}/book`, 'ana')
+
+  try {
+    assert.equal(
+      book.container.querySelector('[data-wiki-book]')?.getAttribute('data-wiki-book'),
+      'home',
+    )
+  } finally {
+    await book.close()
+    wikiFeatures = []
+  }
+  const old = await render(`${P}/book`, 'ana')
+
+  try {
+    assert.equal(old.container.querySelector('[data-wiki-book]'), null)
+    assert.match(old.container.textContent ?? '', /Mexerica/)
+  } finally {
+    await old.close()
   }
 })
 

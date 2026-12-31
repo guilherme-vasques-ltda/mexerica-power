@@ -95,6 +95,7 @@ test('server capabilities keep Wiki decisions, rule expiry and receipts independ
     projectDecisionWrites: 1,
     projectRuleExpiry: 1,
     projectRuleReceipt: 1,
+    projectWikiPages: 1,
     deliverableHistory: 1,
   })
 
@@ -103,6 +104,7 @@ test('server capabilities keep Wiki decisions, rule expiry and receipts independ
   assert.equal(caps.decisionWrites, true)
   assert.equal(caps.ruleExpiry, true)
   assert.equal(caps.ruleReceipt, true)
+  assert.equal(caps.projectWikiPages, true)
   assert.equal(caps.deliverableHistory, false)
   const old = parseProjectCapabilities(null)
 
@@ -110,5 +112,6 @@ test('server capabilities keep Wiki decisions, rule expiry and receipts independ
   assert.equal(old.rules, false)
   assert.equal(old.ruleExpiry, undefined)
   assert.equal(old.ruleReceipt, undefined)
+  assert.equal(old.projectWikiPages, false)
   assert.equal(old.decisions, undefined)
 })

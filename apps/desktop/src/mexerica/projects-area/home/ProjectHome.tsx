@@ -22,6 +22,7 @@ import { ProjectRuleReceipt } from './RequestRules'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
 import type { AreaTask } from '../model'
@@ -42,6 +43,9 @@ type Props = {
   /** Work kept in another service opens its own details, not a chat here. */
   onOpenExternal: (task: AreaTask) => void
   actions?: ReactNode
+  /** A prompt another screen left for the project's chat, such as a Wiki question. */
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }
 
 /** A project with no repository is a plain folder. */
@@ -162,6 +166,8 @@ function ProjectChat({
   onBack,
   onPanel,
   onOpenConversation,
+  pendingPrompt,
+  onPromptConsumed,
 }: Props & {
   bot: ProjectBot | undefined
   error: unknown
@@ -180,6 +186,8 @@ function ProjectChat({
       host={host}
       onOpenConversation={onOpenConversation}
       onLeft={onLeft}
+      pendingPrompt={workId ? undefined : pendingPrompt}
+      onPromptConsumed={onPromptConsumed}
     />
   )
 

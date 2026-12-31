@@ -1,0 +1,281 @@
+/* The book's reading typography, its glyphs and the map drawing. */
+
+.wiki-md .message-response {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.wiki-md .message-response > :first-child {
+  margin-top: 0;
+}
+.wiki-md .message-response p {
+  margin: 12px 0;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.wiki-md .message-response ul,
+.wiki-md .message-response ol {
+  margin: 12px 0;
+  padding-inline-start: 22px;
+}
+.wiki-md .message-response ul {
+  list-style: disc;
+}
+.wiki-md .message-response ol {
+  list-style: decimal;
+}
+.wiki-md .message-response li {
+  margin: 6px 0;
+  padding-inline-start: 2px;
+  line-height: 1.65;
+}
+.wiki-md .message-response li::marker {
+  color: rgb(var(--color-text-tertiary));
+  font-variant-numeric: tabular-nums;
+}
+.wiki-md .message-response li > p {
+  margin: 0;
+}
+.wiki-md .message-response h3 {
+  margin: 20px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.wiki-md .message-response strong {
+  font-weight: 600;
+}
+.wiki-md .message-response :not(pre) > code {
+  font-size: 13px;
+}
+.wiki-md .message-response pre {
+  margin: 16px 0;
+  border-radius: 12px;
+  background: rgb(var(--color-surface-sunken));
+  padding: 12px 16px;
+  line-height: 1.55;
+}
+.wiki-md .message-response [data-streamdown='code-block'] {
+  margin: 16px 0;
+  border-radius: 12px;
+  background: rgb(var(--color-surface-sunken));
+  padding: 0;
+  --tw-ring-shadow: 0 0 transparent;
+}
+.wiki-md .message-response [data-streamdown='code-block-body'] {
+  font-size: 12.5px;
+  padding: 12px 16px;
+}
+.wiki-md .message-response [data-streamdown='mermaid-block'] {
+  margin: 20px 0;
+  border-radius: 12px;
+  background: rgb(var(--color-surface-panel));
+  padding: 20px 16px;
+}
+.wiki-md .message-response [data-streamdown='mermaid-block'] > div:last-child {
+  overflow-x: auto;
+}
+.wiki-md .message-response table {
+  margin: 16px 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wiki-md .message-response th,
+.wiki-md .message-response td {
+  border-bottom: 1px solid rgb(var(--color-line-control));
+  padding: 6px 10px;
+  text-align: start;
+}
+.wiki-md .message-response th {
+  font-weight: 600;
+}
+.wiki-md .message-response a {
+  color: rgb(var(--color-text-link));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, rgb(var(--color-text-link)) 35%, transparent);
+  text-underline-offset: 3px;
+}
+.wiki-md .message-response a:hover {
+  text-decoration-color: currentColor;
+}
+
+.wiki-gomo-body {
+  fill: rgb(var(--color-line-brand));
+}
+.wiki-gomo-seg {
+  fill: rgb(var(--color-surface-sheet));
+  fill-opacity: 0.62;
+}
+.wiki-gomo-leaf {
+  fill: rgb(var(--color-status-success));
+}
+
+.wiki-wheel-rim {
+  fill: none;
+  stroke: rgb(var(--color-line-brand));
+  stroke-width: 1.6;
+}
+.wiki-wheel path {
+  fill: rgb(var(--color-line-control));
+  transition: fill 0.3s ease-out;
+}
+.wiki-wheel path.on {
+  fill: rgb(var(--color-line-brand));
+}
+
+.wiki-dash {
+  width: 18px;
+  height: 8px;
+}
+.wiki-dash path {
+  fill: none;
+  stroke: rgb(var(--color-text-tertiary));
+  stroke-width: 1;
+  opacity: 0.13;
+}
+.wiki-dash .k-need {
+  stroke: rgb(var(--color-text-primary));
+  stroke-width: 1.8;
+  opacity: 1;
+}
+.wiki-dash .k-used {
+  stroke: rgb(var(--color-data-1));
+  stroke-width: 1.8;
+  stroke-dasharray: 7 4;
+  opacity: 1;
+}
+.wiki-dash .k-also {
+  stroke: rgb(var(--color-text-tertiary));
+  stroke-width: 1.6;
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+  opacity: 1;
+}
+
+.wiki-map-c {
+  position: relative;
+  margin: auto;
+  flex: none;
+}
+.wiki-map-c > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.wiki-label {
+  position: absolute;
+  height: 22px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  line-height: 22px;
+  color: rgb(var(--color-text-secondary));
+  transition:
+    color 0.15s ease-out,
+    opacity 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+.wiki-label:hover {
+  background: rgb(var(--color-state-hover));
+  color: rgb(var(--color-text-primary));
+}
+.wiki-label-ct {
+  color: rgb(var(--color-text-primary));
+  font-size: 13px;
+  font-weight: 600;
+}
+.wiki-label-dim {
+  color: rgb(var(--color-text-tertiary));
+}
+.wiki-label-lit {
+  color: rgb(var(--color-text-primary));
+  font-weight: 700;
+}
+.wiki-label-pick {
+  background: var(--color-state-selected);
+  color: rgb(var(--color-text-primary));
+  font-weight: 700;
+}
+.wiki-seg {
+  fill: rgb(var(--color-surface-sunken));
+  transition: fill 0.2s ease-out;
+}
+.wiki-seg.on {
+  fill: var(--color-state-selected);
+}
+.wiki-rind {
+  fill: none;
+  stroke: rgb(var(--color-line-brand));
+  stroke-width: 2.5;
+}
+.wiki-segn {
+  fill: rgb(var(--color-text-tertiary));
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.wiki-segn.on {
+  fill: rgb(var(--color-text-primary));
+}
+.wiki-ray {
+  fill: none;
+  stroke: rgb(var(--color-line-control));
+  stroke-width: 1;
+}
+.wiki-ray.lit {
+  stroke: rgb(var(--color-text-secondary));
+  stroke-width: 1.4;
+}
+.wiki-ray.pick {
+  stroke: rgb(var(--color-line-brand));
+  stroke-width: 2;
+}
+.wiki-cd {
+  fill: none;
+  stroke: rgb(var(--color-text-tertiary));
+  stroke-width: 1;
+  opacity: 0.13;
+}
+.wiki-cd.k-need {
+  stroke: rgb(var(--color-text-primary));
+  stroke-width: 1.8;
+  opacity: 1;
+}
+.wiki-cd.k-used {
+  stroke: rgb(var(--color-data-1));
+  stroke-width: 1.8;
+  stroke-dasharray: 7 4;
+  opacity: 1;
+}
+.wiki-cd.k-also {
+  stroke: rgb(var(--color-text-tertiary));
+  stroke-width: 1.6;
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+  opacity: 1;
+}
+.wiki-dot {
+  fill: rgb(var(--color-text-tertiary));
+}
+.wiki-dot.lit {
+  fill: rgb(var(--color-text-primary));
+}
+.wiki-dot.pick {
+  fill: rgb(var(--color-line-brand));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiki-wheel path,
+  .wiki-seg,
+  .wiki-label {
+    transition: none;
+  }
+}

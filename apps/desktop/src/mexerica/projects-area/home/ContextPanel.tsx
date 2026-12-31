@@ -1,14 +1,14 @@
 // What a project's Bot works with (MEP-1974): an overview, the wiki and the rules.
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Settings2 } from 'lucide-react'
+import { BookOpen, FileText, Settings2 } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
-import { openProjectPage } from '../../projects/project-page'
 import { DecisionExplorer } from '../../projects/DecisionExplorer'
+import { openProjectPage } from '../../projects/project-page'
 import { ProjectNotes } from '../../projects/ProjectNotes'
 import {
   projectNotesQuery,
@@ -18,6 +18,7 @@ import {
 } from '../../projects/queries'
 import { openDeliverablesPage } from '../deliverables/navigation'
 import { useDeliverablesEnabled } from '../deliverables/queries'
+import { openProjectWiki, useProjectWikiPagesEnabled } from '../wiki'
 
 import { RulesPanel } from './RulesPanel'
 
@@ -180,6 +181,7 @@ function Overview({
 
 /** What people keep about the project. It is theirs to read: the project's Bot does not get it. */
 function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
+  const keepsWiki = useProjectWikiPagesEnabled(teamId)
   const keepsNotes = useProjectNotesEnabled(teamId)
   const keepsDocuments = useDeliverablesEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
@@ -187,6 +189,14 @@ function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
 
   return (
     <div className="project-home-stack">
+      {keepsWiki && (
+        <div>
+          <Button size="sm" onClick={() => openProjectWiki(teamId, projectId)}>
+            <BookOpen aria-hidden className="size-3.5" />
+            {t('Open Wiki')}
+          </Button>
+        </div>
+      )}
       {keepsNotes && (
         <p className="project-home-note">
           {t('The project’s Bot does not read these notes on its own.')}

@@ -1,15 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the Wiki book route adds its lines before the groups page */
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { GroupWiki } from '../projects/GroupWiki'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
 import { usePlugins } from '../plugins/queries'
 import { placeTask } from '../projects/client'
 import { decisionSourceOf } from '../projects/decision-navigation'
-import { openProjectList } from '../projects/project-page'
+import { GroupWiki } from '../projects/GroupWiki'
+import { openProjectList, openProjectPage } from '../projects/project-page'
 import {
   useProjectBotEnabled,
   useProjectCatalog,
@@ -31,6 +32,8 @@ import { ProjectDecisionSource } from './ProjectDecisionSource'
 import { ProjectListView } from './ProjectListView'
 import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
 import { useAreaView } from './view-state'
+import { ProjectWikiScreen, useProjectWikiPagesEnabled } from './wiki'
+import { wikiPlaceOf } from './wiki/address'
 import '../plugins/plugins.css'
 import './projects-area.css'
 
@@ -39,6 +42,9 @@ import type { AreaTask } from './model'
 
 /** A task's title as a short, editable quote in the draft. */
 const quoted = (title: string) => (title.length > 120 ? `${title.slice(0, 119)}…` : title)
+
+let wikiPromptSeq = 0
+const nextWikiPromptNonce = () => Date.now() * 1000 + wikiPromptSeq++
 
 type Props = {
   teamId: string
@@ -85,6 +91,7 @@ function ProjectsArea({
 }: Props) {
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
+  const keepsWiki = useProjectWikiPagesEnabled(teamId)
   const catalog = useProjectCatalog(teamId)
   const { projects, complete } = catalog
   const workLists = useWorkListMemory()
@@ -110,6 +117,7 @@ function ProjectsArea({
   const [view, setView] = useAreaView()
   const [opened, setOpened] = useState<AreaTask | null>(null)
   const [chat, setChat] = useState<{ draft: string } | null>(null)
+  const [wikiPrompt, setWikiPrompt] = useState<{ text: string; nonce: number } | null>(null)
   const plugins = usePlugins(teamId).data
   // The side chat needs a server that offers it and a Capy project linked to this one.
   const talkTo =
@@ -203,6 +211,33 @@ function ProjectsArea({
 
   // Only a private project opens on its Bot, for who made it; every other one keeps the groups page.
   const ownsBot = ownsProjectBot(project, userId, hasBot)
+  const wikiPlace = keepsWiki ? wikiPlaceOf(filter) : null
+
+  if (wikiPlace)
+    return (
+      <ProjectWikiScreen
+        key={`${userId ?? ''}:${teamId}:${project.id}`}
+        teamId={teamId}
+        userId={userId ?? ''}
+        project={project}
+        place={wikiPlace}
+        tasks={tasksOf(project.id)}
+        host={chatHost}
+        onOpenConversation={onOpenConversation}
+        onLeave={() => onFilterChange(project.id)}
+        onOpenSettings={() => openProjectPage(teamId, project.id)}
+        onOpenExistingWiki={() => onFilterChange(`${project.id}/context/wiki`)}
+        onAsk={
+          ownsBot
+            ? (prefix) => {
+                setWikiPrompt({ text: prefix, nonce: nextWikiPromptNonce() })
+                onFilterChange(project.id)
+              }
+            : undefined
+        }
+      />
+    )
+
   const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
@@ -225,6 +260,8 @@ function ProjectsArea({
           onNavigate={onFilterChange}
           onOpenConversation={onOpenConversation}
           onOpenExternal={act}
+          pendingPrompt={wikiPrompt}
+          onPromptConsumed={() => setWikiPrompt(null)}
           actions={
             talkTo && (
               <Button size="sm" variant="ghost" onClick={() => setChat({ draft: '' })}>

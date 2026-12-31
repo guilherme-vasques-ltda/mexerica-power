@@ -44,6 +44,8 @@ export type ProjectCapabilities = {
   decisionDeliveryChecks?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
+  /** The project Wiki as a book (MEP-2771). */
+  projectWikiPages: boolean
 }
 
 export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
@@ -80,5 +82,6 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(deliverables && value.deliverableCorrections === 1 ? { deliverableCorrections: true } : {}),
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     workflows: value?.projectWorkflows === 1,
+    projectWikiPages: value?.projectWikiPages === 1,
   }
 }
