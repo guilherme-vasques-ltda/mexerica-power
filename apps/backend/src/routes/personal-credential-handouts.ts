@@ -9,6 +9,7 @@ import {
   composioUserId,
   executeComposioTool,
 } from '@/lib/personal-credentials/composio'
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { microsoftDispatch } from '@/mexerica/microsoft-dispatch'
 import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { NAMES } from '@/lib/personal-credentials/exchange'
@@ -170,6 +171,9 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
       )
     : undefined
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+
+  // Before the call: the refusal of a reply already tells the addresses read.
+  await markGoogleRead(claims.sid, provider)
   const raw = await countConnectorCall(
     { userId: claims.own, origin: 'plugins', connector: provider },
     () =>

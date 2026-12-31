@@ -116,7 +116,7 @@ export function anthropicCallUsage(
     if (settled) return
     settled = true
     signal.removeEventListener('abort', interrupt)
-    if (!model || starts !== 1) return
+    if (starts !== 1) return
     const newInputTokens = count(usage.input_tokens)
     const cache = cacheUsage(usage, newInputTokens)
     const inputTokens = sum(newInputTokens, cache.cacheReadTokens, cache.cacheWriteTokens)
@@ -137,7 +137,7 @@ export function anthropicCallUsage(
       id,
       dispatchedAt,
       route: 'anthropic-messages',
-      modelId: model,
+      ...(model && { modelId: model }),
       outcome,
       newInputTokens,
       inputTokens,
