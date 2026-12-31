@@ -209,6 +209,8 @@ export function openCodeSessionPolicy(session, env, servers = [], planFirst = fa
     config.permission = planFirstRules(config.permission, servers)
     for (const agent of Object.values(config.agent))
       agent.permission = planFirstRules({ ...config.permission, ...agent.permission }, servers)
+    // A refused call would otherwise end the turn before the plan is written.
+    config.experimental = { ...config.experimental, continue_loop_on_deny: true }
   }
   return { ...policy, OPENCODE_CONFIG_CONTENT: JSON.stringify(config) }
 }

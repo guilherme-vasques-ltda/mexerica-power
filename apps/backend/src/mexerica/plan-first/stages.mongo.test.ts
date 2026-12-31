@@ -7,7 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { inPlanFirst } from './lock'
-import { abandonPlan, approvePlan, askPlanAgain, planReady, startPlanFirst } from './stages'
+import { abandonPlan, approvePlan, askPlanAgain, isPlan, planReady, startPlanFirst } from './stages'
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
@@ -17,6 +17,13 @@ const folders = { copy: '/copies/loja', source: '/Users/ana/loja', runtimeId: 'r
 const uri = process.env.TEST_MONGODB_URI
 const read = async () => (await agentConversations().findOne({ sessionId }))!
 const code = (code: string) => expect.objectContaining({ code })
+
+test('silence, or the failure the runtime writes in its place, is no plan to approve', () => {
+  for (const text of ['', '(no response)', '⚠️ The agent did not produce a response. Try again.'])
+    expect(isPlan(text)).toBe(false)
+  expect(isPlan('1. Read the file.')).toBe(true)
+  expect(isPlan('⚠️ Careful with prices.\n\n1. Change the file.')).toBe(true)
+})
 
 describe.skipIf(!uri)('the stages of a plan', () => {
   beforeAll(async () => {

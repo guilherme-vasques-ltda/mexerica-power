@@ -19,6 +19,7 @@ test('OpenCode only reads while a plan waits, and keeps what was already denied 
   const policy = openCodeSessionPolicy({ ...runtime }, runtime, ['bot'], true)
   const config = JSON.parse(policy.OPENCODE_CONFIG_CONTENT)
 
+  assert.equal(config.experimental.continue_loop_on_deny, true)
   for (const permission of [
     config.permission,
     ...Object.values(config.agent).map((agent) => agent.permission),

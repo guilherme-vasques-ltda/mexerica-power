@@ -2,6 +2,7 @@
 // servers, approve a plan once.
 import { agentConversations } from '@/lib/agent/db'
 import { closeMovedSession } from '@/lib/claude-code-preview/conversation-runtime-move'
+import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 
@@ -46,6 +47,10 @@ export async function askPlanAgain(sessionId: string): Promise<void> {
     { $set: { 'mexericaPlanFirst.stage': 'planning' }, $inc: { 'mexericaPlanFirst.version': 1 } },
   )
 }
+
+/** An answer to approve: not silence, nor the one-line failure the runtime writes in its place. */
+export const isPlan = (text: string): boolean =>
+  !isEmptyTurnText(text) && !/^⚠️?[^\n]*$/u.test(text.trim())
 
 export async function planReady(sessionId: string): Promise<void> {
   await agentConversations().updateOne(
