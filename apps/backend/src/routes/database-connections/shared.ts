@@ -46,11 +46,11 @@ type ConversationDatabaseContext = {
   get(key: 'conversationAgent'): { sessionId: string } | undefined
 }
 
-/** What the Agent reads, so it can tell the person why and what to do. */
+/** Written to the person, so it can be shown or repeated to them as it is. */
 export const DATABASE_LIST_REASON =
-  'This database is limited to a list of people, and the owner of this conversation is not on it. ' +
-  'Tell the person, and what they can do: continue in a conversation of their own, or ask an ' +
-  'Administrator to add the owner to the list of people who can use this database.'
+  'Only some people can use this database, and the owner of this conversation is not one of them. ' +
+  'To go on, open a conversation of your own, or ask an Administrator to add the owner of this ' +
+  'conversation to the people who can use this database.'
 
 /**
  * The caller answers to `canUseConnection`. In a conversation, what is read
