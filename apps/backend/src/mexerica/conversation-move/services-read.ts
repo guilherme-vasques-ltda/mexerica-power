@@ -108,7 +108,7 @@ async function officials({ teamId, userId }: Owner, source: BotSource): Promise<
         source: 'official' as const,
         live: row.status === 'active',
         classified: true,
-        mark: `${row.account ?? ''}:${row.clientId}`,
+        mark: `${row.account ?? ''}:${row.clientId}:${row.generation}`,
       },
     ]
   })

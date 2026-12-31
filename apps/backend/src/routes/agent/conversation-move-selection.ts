@@ -8,6 +8,14 @@ import { getAgentCredentialOptions } from './credential-options'
 
 import type { SelectionRead } from '@/mexerica/conversation-move/services-read'
 
+/** A Gmail account reaches a turn outside the selection, so having one is already a doubt. */
+export function hasOtherConnections(...read: Parameters<typeof partitionCredentials>): boolean {
+  return (
+    read[1].personalCredentials.some(({ provider }) => provider === 'gmail') ||
+    partitionCredentials(...read).selected.some(({ provider }) => provider !== 'device')
+  )
+}
+
 export function moveSelection(owner: {
   teamId: string
   userId: string
@@ -33,9 +41,7 @@ export function moveSelection(owner: {
       return { exec: has(exec), terminal: has(terminal) }
     },
     async otherConnections() {
-      const { selected } = partitionCredentials(...(await read()))
-
-      return selected.some(({ provider }) => provider !== 'device')
+      return hasOtherConnections(...(await read()))
     },
   }
 }
