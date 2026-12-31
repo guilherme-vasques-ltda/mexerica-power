@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
+        "pt-BR": "O Grok agora é avisado da mensagem que chega bem quando o aviso anterior termina.",
+        "pt-PT": "O Grok passa a ser avisado da mensagem que chega precisamente quando o aviso anterior termina.",
+        "es": "Grok ahora recibe aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "es-AR": "Grok ahora recibe el aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "fr": "Grok est désormais prévenu d’un message qui arrive au moment où l’avis précédent se termine.",
+        "it": "Ora Grok viene avvisato del messaggio che arriva proprio mentre si chiude l’avviso precedente.",
+        "de": "Grok wird jetzt auch über eine Nachricht benachrichtigt, die genau beim Abschluss der vorherigen Benachrichtigung eintrifft.",
+        "pl": "Grok dostaje teraz powiadomienie o wiadomości, która przychodzi akurat w chwili zakończenia poprzedniego powiadomienia.",
+        "ru": "Теперь Grok получает уведомление о сообщении, пришедшем в момент завершения предыдущего уведомления.",
+        "uk": "Тепер Grok отримує сповіщення про повідомлення, що надходить саме тоді, коли завершується попереднє сповіщення.",
+        "id": "Grok kini diberi tahu tentang pesan yang masuk tepat saat pemberitahuan sebelumnya selesai.",
+        "ja": "前の通知が終わる瞬間に届いたメッセージも、Grok に通知されるようになりました。",
+        "ko": "이전 알림이 끝나는 순간에 도착한 메시지도 이제 Grok에 알려집니다.",
+        "zh-CN": "在上一条提醒结束的瞬间到达的消息，现在也会提醒 Grok。",
+        "zh-TW": "在上一則通知結束的瞬間送達的訊息，現在也會通知 Grok。",
+        "th": "ตอนนี้ Grok จะได้รับแจ้งเตือนข้อความที่เข้ามาพอดีตอนที่การแจ้งเตือนก่อนหน้าสิ้นสุด",
+        "hi": "पिछली सूचना ख़त्म होते ही आने वाले संदेश की ख़बर भी अब Grok को मिलती है।",
+        "bn": "আগের বিজ্ঞপ্তি শেষ হওয়ার মুহূর্তে আসা বার্তার খবরও এখন Grok পায়।",
+        "ur": "پچھلی اطلاع ختم ہوتے وقت آنے والے پیغام کی خبر بھی اب Grok کو ملتی ہے۔",
+        "gn": "Ko’ág̃a Grok oikuaa avei marandu og̃uahẽva oñemohu’ãvo jave aviso mboyvegua."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after. With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",
