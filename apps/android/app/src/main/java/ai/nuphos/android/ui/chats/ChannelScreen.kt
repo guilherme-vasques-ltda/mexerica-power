@@ -5,6 +5,7 @@ import ai.nuphos.android.model.linkAttachmentRefs
 import ai.nuphos.android.model.splitAtTables
 import ai.nuphos.android.model.TextSegment
 
+import ai.nuphos.android.mexerica.listchanges.ListChanges
 import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
@@ -182,12 +183,12 @@ fun ChannelScreen(
         }
     }
     val viewerId = auth.user?.id
-    // Which of this chat's agents are in a turn, checked every 3 s, only while on screen.
+    // Which of this chat's agents are in a turn, checked every 3 s, less often while nothing happens, only while on screen.
     LaunchedEffect(store, session, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 store.loadAgentTurns(session.agents.map { it.sessionId })
-                delay(3_000)
+                session.pace.pause(slowMs = ListChanges.RUNTIME_MS) { session.agents.isEmpty() || session.botWorking }
             }
         }
     }
@@ -222,7 +223,9 @@ fun ChannelScreen(
     LaunchedEffect(bot, lifecycle) {
         if (bot == null) return@LaunchedEffect
         if (bot.needsLoad) bot.load()
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { bot.pollWhileIdle() }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            bot.pollWhileIdle { session.pace.pause(slowMs = ListChanges.RUNTIME_MS) { session.botWorking || bot.isStreaming } }
+        }
     }
     // Opens a Task over this chat, so Back returns here.
     fun openTask(id: String) {
