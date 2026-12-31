@@ -3,6 +3,7 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { setDetectCode } from './mexerica/detected-code'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
 import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
@@ -2761,6 +2762,7 @@ function refreshChatArea(): void {
   const list = document.getElementById('chat-list')
 
   if (!list) return
+  setDetectCode(settings.detectCode)
   renderMessagesList({
     container: list,
     messages,

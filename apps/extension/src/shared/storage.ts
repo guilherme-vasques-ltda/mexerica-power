@@ -54,6 +54,8 @@ export type ExtensionSettings = {
   language: LanguagePref
   notifications: boolean
   composerSendKeyMode: ComposerSendKeyMode
+  /** Shows code written in a message in a code block. */
+  detectCode: boolean
   xMentionsEnabled: boolean
   xMentionsHandles: string
   xMentionsBotSessionId?: string
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   language: 'auto',
   notifications: false,
   composerSendKeyMode: 'enter-to-send',
+  detectCode: true,
   xMentionsEnabled: true,
   xMentionsHandles: DEFAULT_X_HANDLES_SETTING,
 }

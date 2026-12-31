@@ -65,7 +65,7 @@ export function commandLine(line: string): 0 | 1 | 2 {
     .replace(/^(?:sudo\s+|[A-Z_][A-Z0-9_]*=\S*\s+)+/, '')
 
   if (/[^\x20-\x7e]/.test(bare) || /[?!:,;]$|\w\.$/.test(bare)) return 0
-  const [command, ...rest] = bare.split(/\s+/)
+  const [command = '', ...rest] = bare.split(/\s+/)
   const known = Object.hasOwn(SUBCOMMANDS, command) ? SUBCOMMANDS[command] : undefined
 
   if (known ? !known.has(rest[0] ?? '') : !TOOLS.has(command)) return 0
@@ -91,12 +91,12 @@ export function commandLines(lines: string[], from: number): LineScan {
   let end = from
 
   for (let i = from; i < lines.length;) {
-    const line = lines[i]
+    const line = lines[i] ?? ''
     const comment = i > from && /^#\s/.test(line)
     const level = comment ? 0 : commandLine(line)
 
     if (!comment && level === 0) break
-    while (!comment && lines[i].endsWith('\\') && i + 1 < lines.length) i++
+    while (!comment && lines[i]?.endsWith('\\') && i + 1 < lines.length) i++
     i++
     if (comment) continue
     commands++

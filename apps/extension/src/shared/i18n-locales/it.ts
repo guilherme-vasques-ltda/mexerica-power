@@ -150,6 +150,13 @@ export const IT: Record<MessageKey, string> = {
   optionsTitle: 'Impostazioni',
   optionsSubtitle: 'Personalizza come Mexerica lavora in Chrome.',
   diagnosticsTitle: 'Diagnostica tecnica',
+  showAll: 'Mostra tutto',
+  showLess: 'Mostra meno',
+  copyCode: 'Copia',
+  codeCopied: 'Copiato',
+  detectCodeLabel: 'Codice nei messaggi',
+  detectCodeDesc:
+    'Riconosce codice e dati nei messaggi e li mostra rientrati in un blocco di codice.',
   copyDiagnostics: 'Copia diagnostica',
   copied: 'Copiato!',
   save: 'Salva modifiche',
