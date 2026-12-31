@@ -31,7 +31,9 @@ async function readWindow(teamId: string, from: string, to: string): Promise<Rea
   const accounts = queryClient.getQueryData<GoogleCalendarState | null>(agendasKey(teamId))
 
   // An account that stopped working shows it in the list; reading that never reads events again.
-  if (fresh.sources.some(({ status }) => status === 'unavailable')) void refreshAccounts(teamId)
+  const unread = fresh.sources.some(({ status, reason }) => status === 'unavailable' || reason)
+
+  if (unread) void refreshAccounts(teamId)
 
   return mergeReading(kept && (pruneReading(kept, accounts) ?? kept), fresh)
 }

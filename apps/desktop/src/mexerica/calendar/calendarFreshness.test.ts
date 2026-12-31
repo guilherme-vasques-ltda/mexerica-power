@@ -102,6 +102,24 @@ test('with no earlier reading of this window, a failed source was not read', () 
   assert.equal(next.sources[0]?.readAt, undefined)
 })
 
+test('a partial source with a reason was not read at all', () => {
+  const answer = (reason: GoogleCalendarSource['reason']) => ({
+    events: [],
+    sources: [source('ana', 'partial', { reason })],
+  })
+  const kept = mergeReading(first, answer('rate_limited'))
+
+  assert.deepEqual(ids(kept.events), ['old'])
+  assert.deepEqual(states(kept.sources), { ana: 'stale' })
+  assert.equal(kept.sources[0]?.readAt, READ)
+  assert.deepEqual(states(mergeReading(undefined, answer('failed')).sources), { ana: 'unread' })
+
+  const cleared = mergeReading(first, answer('reconnect'))
+
+  assert.deepEqual(ids(cleared.events), [])
+  assert.deepEqual(states(cleared.sources), { ana: 'reconnect' })
+})
+
 test('reconnect drops the kept events, as told by the answer or by the account list', () => {
   const answered = mergeReading(first, {
     events: [],

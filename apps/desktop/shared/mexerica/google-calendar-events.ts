@@ -45,6 +45,7 @@ export type GoogleCalendarSource = {
   status: 'complete' | 'partial' | 'unavailable'
   /** When the read started; absent when unavailable and on a server from before it. */
   readAt?: string
+  /** Why nothing of the source was read, whatever its status. */
   reason?: GoogleCalendarReadFailure
 }
 

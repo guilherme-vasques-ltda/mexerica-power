@@ -256,6 +256,25 @@ test('a failed account keeps its last events, warns, and Try again brings it bac
   assert.equal(notice(), '')
 })
 
+test('a 429 on every calendar of an account keeps its events, with their age', async () => {
+  await mount()
+  await answer(good())
+  await readAgain()
+  const before = lists
+
+  await answer({
+    events: workOnly.events,
+    sources: [
+      source('ana', 'partial', { reason: 'rate_limited', readAt: undefined }),
+      source('work'),
+    ],
+  })
+  assert.match(page(), /Dentist/u)
+  assert.match(page(), /Not updated · last read 2 min\. ago/u)
+  assert.match(notice(), /Home/u)
+  assert.equal(lists, before + 1)
+})
+
 test('a partial or never read calendar is never shown as free', async () => {
   await mount()
   await answer({ events: [], sources: [source('ana', 'partial'), source('work')] })

@@ -54,7 +54,9 @@ export function mergeReading(previous: Reading | undefined, fresh: GoogleCalenda
     const source = { kind, id, name }
     const key = freshKey(source)
 
-    if (status !== 'unavailable') return { ...source, state: status, ...(readAt && { readAt }) }
+    // A reason says nothing was read, even on a source the server calls partial.
+    if (status !== 'unavailable' && !reason)
+      return { ...source, state: status, ...(readAt && { readAt }) }
     failed.add(key)
     if (reason === 'reconnect') return { ...source, state: 'reconnect' }
     const last = before.get(key)
