@@ -5,6 +5,8 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
+import { Arch } from 'electron-builder'
+
 const RUNTIME = 'vcruntime140.dll'
 
 const folders = (dir) =>
@@ -44,11 +46,12 @@ function studios() {
 
 /** Copies the runtime beside every program and module of the packed app that loads it. */
 export function addWindowsRuntime(resources, arch, installed = studios()) {
-  const runtime = installed.map((studio) => runtimeIn(studio, arch)).find(Boolean)
+  const name = Arch[arch]
+  const runtime = installed.map((studio) => runtimeIn(studio, name)).find(Boolean)
 
-  if (!runtime) throw new Error(`${RUNTIME} for ${arch} was not found in Visual Studio`)
+  if (!runtime) throw new Error(`${RUNTIME} for ${name} was not found in Visual Studio`)
   const modules = path.join(resources, 'app.asar.unpacked/node_modules/@napi-rs')
-  const keyring = path.join(modules, `keyring-win32-${arch}-msvc`)
+  const keyring = path.join(modules, `keyring-win32-${name}-msvc`)
 
   for (const dir of [path.join(resources, 'local-runtime'), keyring])
     copyFileSync(runtime, path.join(dir, RUNTIME))

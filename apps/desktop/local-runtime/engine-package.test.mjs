@@ -215,7 +215,7 @@ for (const [platform, config] of [
       chmodSync(notice, 0o444)
     }
     await pack()
-    assert.deepEqual(runtimeAdded, platform === 'win32' ? [[resources, 'x64']] : [])
+    assert.deepEqual(runtimeAdded, platform === 'win32' ? [[resources, Arch.x64]] : [])
     assert.deepEqual(verifiedProgram(file), core)
     if (process.platform !== 'win32') {
       const original = path.join(resources, 'outside')
