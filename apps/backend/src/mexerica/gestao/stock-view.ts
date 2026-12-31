@@ -1,4 +1,5 @@
 import { EXPIRING_WITHIN_MS, SIGNAL_MAX_AGE_MS, STOCK_OFFER } from '../cloud-stock/store'
+import { purchaseIdOf, unitOf } from '../cloud-stock/orders'
 
 import type { StockMachine, StockOrder } from '../cloud-stock/store'
 import type { saleSummaries } from '../cloud-checkout/summary'
@@ -46,7 +47,10 @@ const BLOCKS = [
   'forbidden',
 ]
 
-type Sale = Awaited<ReturnType<typeof saleSummaries>>[number]
+type Sale = Omit<Awaited<ReturnType<typeof saleSummaries>>[number], 'purchaseId' | 'unit'> & {
+  purchaseId?: string
+  unit?: number
+}
 
 /** Why a reservation will not become a delivery by itself. */
 function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: Date) {
@@ -77,10 +81,12 @@ function orderView(
   now: Date,
 ) {
   const sold = sale?.state === 'linked' || sale?.state === 'released' ? sale.state : 'reserved'
-  const blockedBy = sale?.blockedBy ?? null
+  const blockedBy = order?.linkIssue ?? sale?.blockedBy ?? null
 
   return {
     id: (order?._id ?? sale?.orderId)!,
+    purchaseId: order ? purchaseIdOf(order) : (sale!.purchaseId ?? sale!.orderId),
+    unit: order ? unitOf(order) : (sale!.unit ?? 1),
     machineId: (order?.machineId ?? sale?.machineId)!,
     // Only which offer: the price and billing country of the quote are the buyer's.
     offerId: order?.quote.offerId ?? null,

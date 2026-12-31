@@ -6,8 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
-import { linkPaidOrder, releaseReservation } from '../cloud-stock/orders'
-import { stockOrders } from '../cloud-stock/store'
+import { linkPaidPurchase, ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
@@ -100,14 +99,22 @@ async function activate(
   }
 
   try {
-    const order = await linkPaidOrder(record._id, read, now)
+    const orders = await linkPaidPurchase(record._id, read, now)
 
-    if (order.status === 'linked') return await linked(record._id, now)
+    if (orders.length && orders.every((order) => order.status === 'linked'))
+      return await linked(record._id, now)
   } catch (error) {
     if (!(error instanceof AppError)) throw error
 
     return flag(record._id, error.code)
   }
+  if (
+    await cloudCheckouts().findOne(
+      { _id: record._id, confirmedAt: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+  )
+    return
   if (found.payment !== 'none' || found.state !== 'open')
     return flag(record._id, 'payment_not_confirmed')
 }
@@ -122,10 +129,11 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts) {
 
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
   if (record.phase === 'released') return watchReleased(record, ports)
-  const order = await stockOrders().findOne({ _id: record._id })
+  const orders = await ordersInPurchase(record._id)
+  const order = orders[0]
 
   if (!order) return
-  if (order.status === 'linked') return linked(record._id, order.linkedAt ?? now)
+  if (orders.every((unit) => unit.status === 'linked')) return linked(record._id, now)
   if (record.phase === 'pending') {
     // Never sent, so no session can exist: the window closing is proof enough.
     if (order.expiresAt && order.expiresAt <= now) await release(record._id, 'pending', now)

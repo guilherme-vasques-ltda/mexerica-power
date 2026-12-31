@@ -5,9 +5,10 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { ordersInPurchase, purchaseIdOf, unitOf } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
-import { startCloudSubscription } from './renewal'
+import { cloudAllocation, startCloudSubscription } from './renewal'
 
 import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
 import type { StockOrder } from '../cloud-stock/store'
@@ -16,19 +17,33 @@ import type { ClientSession } from 'mongodb'
 
 function bindingOf(subscription: CloudSubscription) {
   const { _id, userId, teamId, deviceId, machineId, generation } = subscription.allocation
+  const allocations = subscription.allocations ?? [subscription.allocation]
+  const primary = [
+    _id,
+    userId,
+    teamId,
+    deviceId,
+    machineId,
+    generation,
+    subscription.stripeCustomerId,
+    subscription.cycle.subscriptionId,
+  ]
 
   return createHash('sha256')
     .update(
-      JSON.stringify([
-        _id,
-        userId,
-        teamId,
-        deviceId,
-        machineId,
-        generation,
-        subscription.stripeCustomerId,
-        subscription.cycle.subscriptionId,
-      ]),
+      JSON.stringify(
+        allocations.length === 1
+          ? primary
+          : [
+              primary,
+              allocations.map((allocation) => [
+                allocation._id,
+                allocation.machineId,
+                allocation.generation,
+                allocation.deviceId,
+              ]),
+            ],
+      ),
     )
     .digest('hex')
 }
@@ -42,10 +57,19 @@ export async function readLinkedSubscription(
   const order = await stockOrders().findOne({ _id: sale._id, status: 'linked' }, { session })
 
   if (!order?.userId || order.relocation) return null
+  const units = await ordersInPurchase(sale._id, session)
+
+  if (!units.length || units.some((unit) => unit.status !== 'linked' || unit.relocation))
+    return null
   const initial = startCloudSubscription(order, sale, graceMs)
   const saved = sale.renewal
+  const allocations = units
+    .map(cloudAllocation)
+    .filter((allocation): allocation is NonNullable<typeof allocation> => allocation !== null)
 
-  if (!initial || (saved && saved.binding !== bindingOf(initial))) return null
+  if (!initial || allocations.length !== units.length) return null
+  initial.allocations = allocations
+  if (saved && saved.binding !== bindingOf(initial)) return null
   const team = await db()
     .collection('teams')
     .findOne(
@@ -54,12 +78,19 @@ export async function readLinkedSubscription(
     )
 
   if (!team) return null
-  const machine = await stockMachines().findOne(
-    { _id: sale.machineId, orderId: sale._id, generation: sale.generation },
-    { session, projection: { _id: 1 } },
-  )
-
-  if (!machine) return null
+  for (const allocation of allocations) {
+    if (
+      !(await stockMachines().findOne(
+        {
+          _id: allocation!.machineId,
+          orderId: allocation!._id,
+          generation: allocation!.generation,
+        },
+        { session, projection: { _id: 1 } },
+      ))
+    )
+      return null
+  }
   if (saved) {
     initial.cycle = saved.cycle
     initial.status = saved.status
@@ -80,30 +111,64 @@ export async function rebindRenewal(
   order: StockOrder,
   session: ClientSession,
 ): Promise<void> {
-  const sale = await cloudCheckouts().findOne({ _id: order._id }, { session })
+  const purchaseId = purchaseIdOf(order)
+  const sale = await cloudCheckouts().findOne({ _id: purchaseId }, { session })
 
   if (!sale) return
-  const original = startCloudSubscription(before, sale, 0)
+  const units = await ordersInPurchase(purchaseId, session)
+  const originalUnits = units.map((unit) => (unit._id === before._id ? before : unit))
+  const originalPrimary = originalUnits.find((unit) => unit._id === sale._id) ?? before
+  const original = startCloudSubscription(originalPrimary, sale, 0)
 
-  if (!original || (sale.renewal && sale.renewal.binding !== bindingOf(original)))
+  const originalAllocations = originalUnits
+    .map(cloudAllocation)
+    .filter((allocation): allocation is NonNullable<typeof allocation> => allocation !== null)
+
+  if (!original || originalAllocations.length !== originalUnits.length)
     throw new Error('The sale does not match its previous allocation')
-  const moved = { ...sale, machineId: order.machineId, generation: order.generation }
+  original.allocations = originalAllocations
+  if (sale.renewal && sale.renewal.binding !== bindingOf(original))
+    throw new Error('The sale does not match its previous allocation')
+  const currentPrimary = units.find((unit) => unit._id === sale._id)
+  const movedSale = {
+    ...sale,
+    ...(currentPrimary
+      ? { machineId: currentPrimary.machineId, generation: currentPrimary.generation }
+      : {}),
+  }
+  const moved = currentPrimary ? startCloudSubscription(currentPrimary, movedSale, 0) : null
+
+  if (!moved) throw new Error('The renewal does not match its order')
+  const movedAllocations = units
+    .map(cloudAllocation)
+    .filter((allocation): allocation is NonNullable<typeof allocation> => allocation !== null)
+
+  if (movedAllocations.length !== units.length)
+    throw new Error('The renewal does not match its order')
+  moved.allocations = movedAllocations
   const { renewal } = sale
   let rebound = {}
 
   if (renewal) {
-    const subscription = startCloudSubscription(order, moved, 0)
-
-    if (!subscription) throw new Error('The renewal does not match its order')
     rebound = {
-      'renewal.binding': bindingOf(subscription),
+      'renewal.binding': bindingOf(moved),
       'renewal.revision': renewal.revision + 1,
     }
   }
   await cloudCheckouts().updateOne(
-    { _id: order._id },
+    { _id: purchaseId },
     {
-      $set: { machineId: order.machineId, generation: order.generation, ...rebound },
+      $set: {
+        machineId: movedSale.machineId,
+        generation: movedSale.generation,
+        units: units.map((unit) => ({
+          orderId: unit._id,
+          unit: unitOf(unit),
+          machineId: unit.machineId,
+          generation: unit.generation,
+        })),
+        ...rebound,
+      },
       $unset: { 'renewal.delivery': '' },
     },
     { session },
@@ -135,11 +200,23 @@ export function renewalRecord(
 ): RenewalRecord {
   const revision = (previous?.revision ?? 0) + 1
   const pending = previous?.pending.filter(({ kind }) => stillNeeded(kind, state)) ?? []
+  const allocations = state.allocations ?? [state.allocation]
 
   for (const kind of actions) {
-    const id = `${state.allocation._id}:${String(revision)}:${kind}`
+    const targets = ['suspend', 'resume', 'retain'].includes(kind)
+      ? allocations
+      : [state.allocation]
 
-    pending.push({ id, kind, revision })
+    for (const allocation of targets) {
+      const id = `${allocation._id}:${String(revision)}:${kind}`
+
+      pending.push({
+        id,
+        kind,
+        revision,
+        ...(allocation._id === state.allocation._id ? {} : { orderId: allocation._id }),
+      })
+    }
   }
 
   return {

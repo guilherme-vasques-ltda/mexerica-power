@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto'
 
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { healthyMachine } from '../cloud-stock/machines'
-import { stockMachines } from '../cloud-stock/store'
+import { purchaseIdOf } from '../cloud-stock/orders'
+import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { readLinkedSubscription, stillNeeded } from './renewal-state'
 
 import type { CloudSubscription, RenewalAction } from './renewal'
+import type { StockOrder } from '../cloud-stock/store'
 
 export type RenewalCommand = {
   id: string
@@ -19,13 +21,19 @@ export type RenewalCommand = {
   deviceId: string
 }
 
-async function ready(kind: RenewalAction, subscription: CloudSubscription, now: Date) {
+async function ready(
+  kind: RenewalAction,
+  subscription: CloudSubscription,
+  order: StockOrder | null,
+  now: Date,
+) {
   if (!stillNeeded(kind, subscription)) return false
   if (kind === 'notify_due') return now < subscription.graceUntil
   if (kind === 'notify_ending') return now < subscription.cycle.periodEnd
   if (kind !== 'resume') return true
   if (now >= subscription.cycle.periodEnd) return false
-  const { _id, machineId, generation } = subscription.allocation
+  if (!order) return false
+  const { _id, machineId, generation } = order
 
   return Boolean(
     await stockMachines().findOne({
@@ -65,10 +73,17 @@ export async function deliverRenewalAction(
   const action = sale?.renewal?.pending[0]
 
   if (!sale || !action) return false
+  const unitOrderId = action.orderId ?? sale._id
+  const order = await stockOrders().findOne({ _id: unitOrderId, status: 'linked' })
   const linked = await readLinkedSubscription(sale, 0)
-  const claim = { _id: orderId, 'renewal.delivery.id': id, 'renewal.pending.0.id': action.id }
+  const claim = { _id: sale._id, 'renewal.delivery.id': id, 'renewal.pending.0.id': action.id }
 
-  if (!linked || !(await ready(action.kind, linked.subscription, now))) {
+  if (
+    !order ||
+    purchaseIdOf(order) !== sale._id ||
+    !linked ||
+    !(await ready(action.kind, linked.subscription, order, now))
+  ) {
     await cloudCheckouts().updateOne(claim, { $unset: { 'renewal.delivery': '' } })
 
     return false
@@ -76,11 +91,11 @@ export async function deliverRenewalAction(
 
   await apply({
     ...action,
-    orderId,
-    teamId: sale.teamId,
-    machineId: sale.machineId,
-    generation: sale.generation,
-    deviceId: linked.subscription.allocation.deviceId,
+    orderId: order._id,
+    teamId: order.teamId,
+    machineId: order.machineId,
+    generation: order.generation,
+    deviceId: order.deviceId!,
   })
   const result = await cloudCheckouts().updateOne(claim, {
     $pull: { 'renewal.pending': { id: action.id } },
