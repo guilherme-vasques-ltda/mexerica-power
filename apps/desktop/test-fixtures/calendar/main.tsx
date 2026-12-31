@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
 import { freshnessApi } from './freshness'
+import { googleDemo } from './google'
 
 import type { AgentTrigger, AgentTriggerItem } from '../../src/api/agent-trigger-types'
 
@@ -176,7 +177,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
   }),
 }
 
-Object.assign(known, freshnessApi(params.get('freshness')))
+if (params.has('freshness')) Object.assign(known, freshnessApi(params.get('freshness')))
+if (params.has('google')) Object.assign(known, googleDemo())
 const api = new Proxy(known, {
   get: (target, key: string) =>
     key === 'clock'

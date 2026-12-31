@@ -35,6 +35,10 @@ export type Correction = {
   sequence: number
 }
 
+/** The version the problem was last seen in: where it was reported or, later, reopened. */
+export const seenRevision = (row: Correction): number =>
+  row.history.findLast((event) => event.action === 'reopened')?.revision ?? row.openedRevision
+
 const ACTIONS = new Set<unknown>(['opened', 'suggested', 'confirmed', 'reopened'])
 
 const isCount = (value: unknown): value is number =>
