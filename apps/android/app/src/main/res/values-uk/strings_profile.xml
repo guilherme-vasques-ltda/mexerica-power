@@ -42,7 +42,7 @@
     <string name="profile_retry">Повторіть спробу</string>
     <string name="profile_devices_sign_out_all">Вийдіть із усіх інших пристроїв</string>
     <string name="profile_devices_sign_out_all_confirm">Вийти на всіх інших пристроях?</string>
-    <string name="profile_devices_sign_out_all_body">На кожному пристрої, окрім цього, потрібно буде повторно ввійти.</string>
+    <string name="profile_devices_sign_out_all_body">На кожному пристрої, окрім цього, потрібно буде повторно ввійти. Підключені застосунки теж буде від’єднано, зокрема на цьому пристрої. Їх можна підключити знову.</string>
     <string name="profile_devices_sign_out_device_body">На цьому пристрої потрібно буде знову ввійти.</string>
     <string name="profile_devices_this_device">Цей пристрій</string>
     <string name="profile_devices_last_active_unknown">Остання активність: невідомо</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Відкликати</string>
     <string name="profile_group_accounts">Облікові записи</string>
     <string name="profile_group_app_icon">Значок програми</string>
-    <string name="profile_group_privacy">Конфіденційність</string>
     <string name="profile_withdraw_action">Відкликати згоду на ШІ</string>
     <string name="profile_ai_sharing_off">Обмін даними із ШІ вимкнено. Закрийте Обліковий запис, щоб прочитати повідомлення.</string>
     <string name="profile_edit_image_unreadable">Не вдалося прочитати це зображення.</string>

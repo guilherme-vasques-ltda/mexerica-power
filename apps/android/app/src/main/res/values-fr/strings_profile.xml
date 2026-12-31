@@ -42,7 +42,7 @@
     <string name="profile_retry">Réessayer</string>
     <string name="profile_devices_sign_out_all">Déconnecter tous les autres appareils</string>
     <string name="profile_devices_sign_out_all_confirm">Déconnecter tous les autres appareils ?</string>
-    <string name="profile_devices_sign_out_all_body">Tous les appareils, sauf celui-ci, devront se reconnecter.</string>
+    <string name="profile_devices_sign_out_all_body">Tous les appareils, sauf celui-ci, devront se reconnecter. Les apps connectées sont aussi déconnectées, y compris sur cet appareil. Vous pouvez les reconnecter.</string>
     <string name="profile_devices_sign_out_device_body">Cet appareil devra se reconnecter.</string>
     <string name="profile_devices_this_device">Cet appareil</string>
     <string name="profile_devices_last_active_unknown">Dernière activité : inconnue</string>
@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Retirer</string>
     <string name="profile_group_accounts">Comptes</string>
     <string name="profile_group_app_icon">Icône de l’app</string>
-    <string name="profile_group_privacy">Confidentialité</string>
     <string name="profile_withdraw_action">Retirer le consentement au partage avec l’IA</string>
     <string name="profile_ai_sharing_off">Le partage de données avec l’IA est désactivé. Fermez Compte pour lire l’avis.</string>
     <string name="profile_edit_image_unreadable">Impossible de lire cette image.</string>

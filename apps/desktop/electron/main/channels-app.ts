@@ -4,8 +4,8 @@ import fs from 'node:fs/promises'
 
 import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
 
-import * as agentChatSkill from '../agent-chat-skill'
 import { importLocalSession } from '../agent/local-session-import'
+import * as agentChatSkill from '../agent-chat-skill'
 import * as atlas from '../atlas'
 import * as auth from '../auth'
 import { readAIConsent, saveAIConsent } from '../auth/ai-consent'
@@ -19,6 +19,7 @@ import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
 import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
+import { rememberResponsesAttachmentPaths } from '../mexerica/responses-attachment-channels.ts'
 import { forgetSignedOutReminders } from '../mexerica/return-reminder/channels'
 import { raiseWindow } from '../window-raise'
 
@@ -28,29 +29,28 @@ import { broadcastBootConfig } from './boot-config'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
 import { pickPaths, savePastedAttachments } from './dialogs'
-import { rememberResponsesAttachmentPaths } from '../mexerica/responses-attachment-channels.ts'
 import { claimFirstLaunchPending } from './first-launch'
 import { setMainLocale } from './i18n-electron.ts'
+import { bundleRoot } from './local-runtime/index'
+import { screenHost } from './local-runtime/mac-screen'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { readLoginItem, writeLoginItem } from './login-item'
-import { openNotificationSettings, requestNotifications } from './notification-permission'
-import { openExternal } from './open-external'
-import { writePersistedThemeSource } from './theme'
 import {
   askMacPermission,
   readDesktopMacPermissions,
   relaunchApp,
   revealMacApp,
 } from './mac-permissions'
-import { bundleRoot } from './local-runtime/index'
-import { screenHost } from './local-runtime/mac-screen'
+import { openNotificationSettings, requestNotifications } from './notification-permission'
+import { openExternal } from './open-external'
+import { writePersistedThemeSource } from './theme'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
 import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
-import type { PastedAttachmentPayload } from './dialogs'
-import type { ThemeSource } from './theme'
 import type { AgentProvider } from '../../src/types/runtime'
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import type { PastedAttachmentPayload } from './dialogs'
+import type { ThemeSource } from './theme'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user) => {
@@ -207,10 +207,14 @@ export const appChannels = {
       withChildren?: boolean
     },
   ) => importLocalSession(args),
-  'dialog:listLocalAgentSessions': async (_e: IpcMainInvokeEvent, rawSource: string) => {
+  'dialog:listLocalAgentSessions': async (
+    _e: IpcMainInvokeEvent,
+    rawSource: string,
+    limit?: number,
+  ) => {
     const source = validateLocalSessionSource(rawSource)
 
-    return listLocalAgentSessions(source)
+    return listLocalAgentSessions(source, limit)
   },
   // Generic "save this text to a file the user picks" — used by the log
   // viewer's Download as Text / CSV. The renderer builds the content; the main

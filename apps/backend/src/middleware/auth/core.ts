@@ -11,6 +11,7 @@ import {
   isMcpRegistrationStepUpRoute,
   isStepUpRoute,
   requireRecentVerification,
+  stepUpWindow,
 } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
@@ -83,7 +84,12 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     throw new AppError(403, 'session_required', 'Sign in again to continue')
   }
   if (!limited && isStepUpRoute(c.req.method, c.req.path)) {
-    await requireRecentVerification(user.id, sessionId)
+    await requireRecentVerification(
+      user.id,
+      sessionId,
+      false,
+      stepUpWindow(c.req.method, c.req.path),
+    )
   }
 
   if (!ObjectId.isValid(user.id)) {
@@ -165,7 +171,8 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
       throw new AppError(403, 'forbidden', 'You are not a member of this team')
     }
 
-    c.set('teamId', teamIdParam)
+    // Team data is stored and matched under the lowercase id.
+    c.set('teamId', teamIdParam.toLowerCase())
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
     const others = bindingAccessPrincipals(c).filter((id) => id !== userId)

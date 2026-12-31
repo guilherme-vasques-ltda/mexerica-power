@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { optional } from './env'
+import { bool, optional } from './env'
 
 import type { coreConfig } from './core'
 
@@ -65,5 +65,6 @@ export function botBridgeConfig(core: PilotCore) {
     ),
     offProviders: offBridgeProviders(optional('MEXERICA_BOT_BRIDGE_DOTS')),
     privateAddress: privateAddressOn(optional('MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS')),
+    capyFiles: bool('MEXERICA_CAPY_FILES', true),
   }
 }

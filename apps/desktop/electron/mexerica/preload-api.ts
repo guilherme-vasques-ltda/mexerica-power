@@ -8,6 +8,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { agentExchangesPreloadApi } from './agent-exchanges-preload'
 import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
@@ -194,6 +195,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:google-calendar', cb),
     onTodoistDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:todoist', cb),
+    onPersonalInboxDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:personal-inbox', cb),
     onMailSignIn: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:mail-sign-in', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
@@ -492,5 +495,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,
+    ...agentExchangesPreloadApi,
   }
 }

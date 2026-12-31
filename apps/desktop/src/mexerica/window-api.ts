@@ -24,6 +24,7 @@ import type { QuickQuestionWindowApi } from '../../shared/mexerica/quick-questio
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
 import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
+import type { AgentExchangesWindowApi } from '../../shared/mexerica/agent-exchanges'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
@@ -221,6 +222,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
+  AgentExchangesWindowApi &
   TeamNoticeWindowApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &

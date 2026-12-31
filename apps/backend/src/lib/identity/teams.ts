@@ -221,10 +221,12 @@ export async function getTeamMembers(
   opts?: { includeRemoved?: boolean },
 ): Promise<NuphosTeamMember[]> {
   if (!MongoObjectId.isValid(teamId)) return []
-  const team = await teams().findOne({
-    _id: new MongoObjectId(teamId),
-    deletedAt: { $exists: false },
-  })
+  const team = await readOnce(`team:${teamId}`, () =>
+    teams().findOne({
+      _id: new MongoObjectId(teamId),
+      deletedAt: { $exists: false },
+    }),
+  )
 
   if (!team) return []
 

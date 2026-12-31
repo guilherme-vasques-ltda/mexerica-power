@@ -44,8 +44,8 @@ async function mcp(server, sessionHeader, method, params) {
   return { message: JSON.parse(data), session: response.headers.get('mcp-session-id') }
 }
 
-/** Calls one Nuphos tool the way a real agent does. */
-export async function call(sessionId, name, args) {
+/** One request to the session's tools server, opened as a real agent opens it. */
+export async function exchange(sessionId, method, params) {
   const server = tools.get(sessionId)
   const opened = await mcp(server, {}, 'initialize', {
     protocolVersion: '2025-06-18',
@@ -55,12 +55,16 @@ export async function call(sessionId, name, args) {
   const { message } = await mcp(
     server,
     opened.session ? { 'mcp-session-id': opened.session } : {},
-    'tools/call',
-    { name, arguments: args },
+    method,
+    params,
   )
 
   return message
 }
+
+/** Calls one Nuphos tool the way a real agent does. */
+export const call = (sessionId, name, args) =>
+  exchange(sessionId, 'tools/call', { name, arguments: args })
 
 /** `call`, reported to the client as a step of the turn, as real agents report their calls. */
 export const reporting = (send) => async (sessionId, name, args) => {

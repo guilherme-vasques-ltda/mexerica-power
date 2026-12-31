@@ -4,13 +4,15 @@ import { useState } from 'react'
 import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 
+import { root, trackCapyRead } from './personal-capy-health'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
 import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
 import type { CapyLinkSource } from '../../../shared/mexerica/personal-capy-contract'
 import type { useSharedTaskScope } from '../shared-tasks/useSharedTasks'
+
+export { root }
 
 export type Scope = NonNullable<ReturnType<typeof useSharedTaskScope>> & {
   connectionVersion: number
@@ -19,9 +21,9 @@ type Operation = Extract<
   BridgeOp,
   { kind: `capy-${string}` | 'capabilities' | 'agent-connect' | 'agent-disconnect' }
 >
-type ReadOp = Exclude<
+export type ReadOp = Exclude<
   Operation,
-  { kind: 'capy-send' | 'capy-link' | 'agent-connect' | 'agent-disconnect' }
+  { kind: 'capy-send' | 'capy-link' | 'capy-save-file' | 'agent-connect' | 'agent-disconnect' }
 >
 export type Status = 'working' | 'waiting' | 'idle' | 'failed' | 'archived' | 'done'
 export type Front = { id: string; title: string; status: Status }
@@ -34,6 +36,16 @@ export type Captain = {
   /** Absent for a preset face and on an older server: draw the Capy mark. */
   face?: { emoji: string; background?: string }
 }
+export type CapyFile = {
+  id: string
+  name: string
+  size: number
+  type: string
+  version?: string
+  /** Changes with the content, where Capy says enough to tell. */
+  mark?: string
+}
+export type CapyFilePage = { before?: string; after?: string }
 export type Catalog =
   | { connected: false }
   | {
@@ -54,19 +66,17 @@ export type CapyTree =
 export type CapySources = { projects: { id: string; name: string }[]; captains: Captain[] }
 export type History = {
   captain: Captain
-  items: { id: string; source: 'user' | 'assistant'; text: string }[]
+  items: {
+    id: string
+    source: 'user' | 'assistant'
+    text: string
+    /** Only where the server offers files, and only with a message that delivered some. */
+    files?: CapyFile[]
+    at?: string
+  }[]
   cursor: string | null
   beforeCursor: string | null
 }
-
-export const root = (scope: Scope | null) =>
-  [
-    ...queryKeys.team(scope?.teamId ?? ''),
-    'personal-capy',
-    scope?.userId,
-    scope?.epoch,
-    scope?.connectionVersion,
-  ] as const
 
 function temporaryFailure(error: unknown) {
   const { code, message } = parseAtlasError(error)
@@ -117,9 +127,16 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       queryKey: key,
       queryFn: async () => {
         if (!scope) throw new Error('Missing account')
+        const health = trackCapyRead(scope, op)
+
         try {
-          return await call<T>(scope, op)
+          const data = await call<T>(scope, op)
+
+          health.succeeded(data)
+
+          return data
         } catch (error) {
+          health.failed(error)
           const previous = queryClient.getQueryState<T>(key)
 
           if (

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { assertNotBlocked } from '@/mexerica/account-standing'
@@ -89,7 +90,7 @@ export async function resolveExecutionAuthorization(trigger: AgentTrigger) {
     ? await getConversationBySessionId(trigger.targetSessionId)
     : null
 
-  if (!target?.teamId || target.teamId !== trigger.teamId) {
+  if (!target?.teamId || target.teamId !== trigger.teamId || target.external) {
     const error = 'The Task this Trigger belongs to no longer exists. The Trigger was paused.'
 
     await pauseTrigger(trigger, error, now)

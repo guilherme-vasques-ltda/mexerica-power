@@ -5,6 +5,7 @@ import { ApprovalSelection } from './ApprovalSelection'
 
 import {
   AnsweredInChatContext,
+  ClosedOptionDetailsContext,
   ApprovalCardsContext,
   AskedCardsContext,
   DecisionAnswersContext,
@@ -75,6 +76,11 @@ function useStableValue<T>(next: T, isEqual: (a: T, b: T) => boolean): T {
 /** A transcript's question cards and their answers, for the cards and notices drawn in it. */
 export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: ReactNode }) {
   const { messages, waitingAnswers: waiting, answeredInChat, approvalCards } = tab
+  const { closedOptionDetails } = tab
+  const details = useMemo(
+    () => new Map(closedOptionDetails?.map((entry) => [entry.requestId, entry])),
+    [closedOptionDetails],
+  )
   const nextAnswers = useMemo(() => decisionAnswers(messages), [messages])
   const nextAsked = useMemo(() => askedCards(messages), [messages])
   const nextNotes = useMemo(
@@ -99,7 +105,9 @@ export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: R
         <WaitingAnswersContext.Provider value={notes}>
           <AnsweredInChatContext.Provider value={chat}>
             <ApprovalCardsContext.Provider value={approvals}>
-              <ApprovalSelection tab={tab}>{children}</ApprovalSelection>
+              <ClosedOptionDetailsContext.Provider value={details}>
+                <ApprovalSelection tab={tab}>{children}</ApprovalSelection>
+              </ClosedOptionDetailsContext.Provider>
             </ApprovalCardsContext.Provider>
           </AnsweredInChatContext.Provider>
         </WaitingAnswersContext.Provider>

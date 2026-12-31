@@ -7,18 +7,18 @@ import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runti
 export type ReplyAi = 'ready' | 'unsupported' | 'missing'
 
 /** A key the person connected, never a teammate's, a managed profile or a subscription. */
-export function eligible(instance: LocalRuntimeInstance, userId: string) {
-  const { local, provider } = instance
+export const ownKey = ({ local, provider }: LocalRuntimeInstance, userId: string) =>
+  provider === ENGINE &&
+  local.ownerUserId === userId &&
+  !local.shared &&
+  local.engine?.kind === 'card'
 
-  return (
-    provider === ENGINE &&
-    local.ownerUserId === userId &&
-    !local.shared &&
-    !local.engine?.profileMissing &&
-    local.engine?.kind === 'card' &&
-    local.signedIn !== false
-  )
-}
+/** The computer reported this key and it works there. */
+export const keyReady = ({ local }: LocalRuntimeInstance) =>
+  !local.engine?.profileMissing && local.signedIn !== false
+
+export const eligible = (instance: LocalRuntimeInstance, userId: string) =>
+  ownKey(instance, userId) && keyReady(instance)
 
 /** An empty advertised list explicitly hides all chat models, including the default. */
 export function names(instance: LocalRuntimeInstance, decisions = false) {

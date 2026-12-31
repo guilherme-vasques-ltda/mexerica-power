@@ -5,6 +5,7 @@ import { showOnScreenChannels } from '../main/mexerica/show-on-screen/bridge.ts'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { agentExchangeChannels } from './agent-exchanges'
 import { agentCredentialChannels } from './agent-credentials/channels'
 import { approvalDefaultChannels } from './approval-default'
 import { areaPreferenceChannels } from './area-preferences'
@@ -116,6 +117,7 @@ export const mexericaAppChannels = {
   ...replySuggestionChannels,
   ...usageSpikeChannels,
   ...responseStyleChannels,
+  ...agentExchangeChannels,
   ...teamNoticeChannels,
   ...instructionReviewChannels,
   ...botInterviewChannels,

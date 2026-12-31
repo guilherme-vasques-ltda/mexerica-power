@@ -33,6 +33,8 @@ export type HeldSkill = {
   requestedBy: string | null
   source: string
   requestedAt: Date
+  /** The conversation where an Agent proposed it; unset when a person saved it. */
+  conversationId?: string
   /** Set when an approved skill was changed; a new skill has none. */
   edit?: HeldEdit
 }

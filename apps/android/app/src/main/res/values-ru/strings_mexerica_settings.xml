@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">Вы</string>
+    <string name="mexerica_settings_agents">Ваши Агенты</string>
+    <string name="mexerica_settings_team">Команда и устройства</string>
+    <string name="mexerica_settings_help">Помощь</string>
+    <string name="mexerica_settings_security">Конфиденциальность и безопасность</string>
+    <string name="mexerica_settings_mode">Сколько показывают Настройки</string>
+    <string name="mexerica_settings_simple">Простой</string>
+    <string name="mexerica_settings_complete">Полный</string>
+    <string name="mexerica_settings_simple_hint">Только то, чем пользуется большинство.</string>
+    <string name="mexerica_settings_complete_hint">Всё на виду. Ничего не меняет места.</string>
+    <string name="mexerica_settings_more">Показать больше параметров</string>
+</resources>

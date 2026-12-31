@@ -48,7 +48,7 @@
     <string name="profile_retry">Retry</string>
     <string name="profile_devices_sign_out_all">Sign out all other devices</string>
     <string name="profile_devices_sign_out_all_confirm">Sign out all other devices?</string>
-    <string name="profile_devices_sign_out_all_body">Every device except this one will need to sign in again.</string>
+    <string name="profile_devices_sign_out_all_body">Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.</string>
     <string name="profile_devices_sign_out_device_body">That device will need to sign in again.</string>
     <string name="profile_devices_this_device">This device</string>
     <string name="profile_devices_last_active_unknown">Last active: unknown</string>
@@ -91,7 +91,6 @@
     <string name="profile_withdraw_confirm">Withdraw</string>
     <string name="profile_group_accounts">Accounts</string>
     <string name="profile_group_app_icon">App icon</string>
-    <string name="profile_group_privacy">Privacy</string>
     <string name="profile_withdraw_action">Withdraw AI sharing consent</string>
     <string name="profile_ai_sharing_off">AI data sharing is off. Close Account to read the notice.</string>
     <string name="profile_edit_image_unreadable">This image could not be read.</string>
