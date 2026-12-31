@@ -313,6 +313,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In a topic with an Agent, an open question can now be answered on its own card, which used to say it was no longer open.",
+        "pt-BR": "Num assunto com um Agente, a pergunta aberta agora pode ser respondida no próprio cartão, que antes dizia que ela não estava mais aberta.",
+        "pt-PT": "Num assunto com um Agente, a pergunta em aberto pode agora ser respondida no próprio cartão, que antes dizia que já não estava aberta.",
+        "es": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "es-AR": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "fr": "Dans un sujet avec un Agent, une question ouverte peut désormais recevoir sa réponse sur sa propre carte, qui indiquait auparavant qu’elle n’était plus ouverte.",
+        "it": "In un argomento con un Agente, ora si può rispondere a una domanda aperta dalla sua scheda, che prima diceva che non era più aperta.",
+        "de": "In einem Thema mit einem Agenten lässt sich eine offene Frage jetzt direkt auf ihrer Karte beantworten; vorher stand dort, sie sei nicht mehr offen.",
+        "pl": "W temacie z Agentem na otwarte pytanie można teraz odpowiedzieć na jego karcie, która wcześniej informowała, że pytanie nie jest już otwarte.",
+        "ru": "В теме с Агентом на открытый вопрос теперь можно ответить в его карточке: раньше там было написано, что вопрос уже закрыт.",
+        "uk": "У темі з Агентом на відкрите запитання тепер можна відповісти в його картці: раніше там було написано, що запитання вже закрите.",
+        "id": "Dalam topik bersama Agen, pertanyaan yang masih terbuka kini bisa dijawab langsung di kartunya, yang sebelumnya menyatakan pertanyaan itu sudah ditutup.",
+        "ja": "エージェントとのトピックで、未回答の質問にそのカードから回答できるようになりました。以前は、質問がすでに終了していると表示されていました。",
+        "ko": "에이전트와의 주제에서 열려 있는 질문에 이제 해당 카드에서 바로 답할 수 있습니다. 이전에는 질문이 더 이상 열려 있지 않다고 표시되었습니다.",
+        "zh-CN": "在与智能体的话题中，现在可以直接在卡片上回答待回答的问题；以前卡片会显示该问题已关闭。",
+        "zh-TW": "在與智慧體的主題中，現在可以直接在卡片上回答待回答的問題；以前卡片會顯示該問題已關閉。",
+        "th": "ในหัวข้อกับเอเจนต์ ตอนนี้ตอบคำถามที่ยังเปิดอยู่ได้จากการ์ดของคำถามนั้น ซึ่งก่อนหน้านี้แจ้งว่าคำถามปิดไปแล้ว",
+        "hi": "एजेंट के साथ किसी विषय में, खुले सवाल का जवाब अब उसी के कार्ड पर दिया जा सकता है। पहले कार्ड कहता था कि सवाल अब खुला नहीं है।",
+        "bn": "এজেন্টের সঙ্গে কোনো বিষয়ে খোলা প্রশ্নের উত্তর এখন তার কার্ডেই দেওয়া যায়। আগে কার্ডে লেখা থাকত যে প্রশ্নটি আর খোলা নেই।",
+        "ur": "ایجنٹ کے ساتھ کسی موضوع میں کھلے سوال کا جواب اب اسی کے کارڈ پر دیا جا سکتا ہے۔ پہلے کارڈ کہتا تھا کہ سوال اب کھلا نہیں ہے۔",
+        "gn": "Peteĩ tema Agente ndive, porandu ojepe’áva ikatúma eñembohovái itarhéta voi. Yma pe tarhéta he’i ndojepe’avéimaha."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Skyberga shows progress on long requests below the bar.",
@@ -2003,6 +2029,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "**Capy Captains** now show when you are the one they are waiting for, why, and which of their jobs need you.",
+        "pt-BR": "Os **Capitães do Capy** agora mostram quando é você que eles esperam, o motivo e quais trabalhos deles precisam de você.",
+        "pt-PT": "Os **Capitães do Capy** mostram agora quando é por si que esperam, o motivo e quais dos trabalhos deles precisam de si.",
+        "es": "Los **Capitanes de Capy** ahora muestran cuándo te esperan a ti, por qué y cuáles de sus trabajos te necesitan.",
+        "es-AR": "Los **Capitanes de Capy** ahora muestran cuándo te esperan a vos, por qué y cuáles de sus trabajos te necesitan.",
+        "fr": "Les **Capitaines Capy** indiquent désormais quand c’est vous qu’ils attendent, pourquoi et lesquels de leurs travaux ont besoin de vous.",
+        "it": "I **Capitani di Capy** ora mostrano quando aspettano proprio te, perché e quali dei loro lavori hanno bisogno di te.",
+        "de": "**Capy-Captains** zeigen jetzt, wann sie auf dich warten, warum, und welche ihrer Aufträge dich brauchen.",
+        "pl": "**Kapitanowie Capy** pokazują teraz, kiedy czekają właśnie na Ciebie, dlaczego i które z ich zleceń Cię wymagają.",
+        "ru": "**Капитаны Capy** теперь показывают, когда они ждут именно вас, почему и какие их работы требуют вашего участия.",
+        "uk": "**Капітани Capy** тепер показують, коли вони чекають саме на вас, чому та які їхні доручення потребують вашої участі.",
+        "id": "**Kapten Capy** kini menunjukkan saat mereka menunggu Anda, alasannya, dan pekerjaan mereka yang memerlukan Anda.",
+        "ja": "**Capy キャプテン**は、あなたの対応を待っているとき、その理由と、対応が必要なジョブを表示するようになりました。",
+        "ko": "이제 **Capy 캡틴**이 내 응답을 기다릴 때와 그 이유, 확인이 필요한 작업을 보여 줍니다.",
+        "zh-CN": "**Capy 队长**现在会显示何时在等您、原因是什么，以及哪些工作需要您处理。",
+        "zh-TW": "**Capy 隊長**現在會顯示何時在等您、原因是什麼，以及哪些工作需要您處理。",
+        "th": "**กัปตัน Capy** จะแสดงให้เห็นแล้วว่ากำลังรอคุณอยู่เมื่อใด เพราะอะไร และงานใดต้องการคุณ",
+        "hi": "**Capy कैप्टन** अब दिखाते हैं कि वे कब आपकी प्रतीक्षा कर रहे हैं, क्यों, और उनके किन कार्यों को आपकी ज़रूरत है।",
+        "bn": "**Capy ক্যাপ্টেন** এখন দেখায় কখন তারা আপনার অপেক্ষায় আছে, কেন, এবং তাদের কোন কাজে আপনাকে প্রয়োজন।",
+        "ur": "**Capy کیپٹن** اب دکھاتے ہیں کہ وہ کب آپ کے منتظر ہیں، کیوں، اور ان کے کن کاموں کو آپ کی ضرورت ہے۔",
+        "gn": "**Capy Captain**-kuéra ohechauka ko’ág̃a araka’épa nde’aha’arõ, mba’érepa ha mba’e hembiapópa oikotevẽ nderehe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "The Director no longer repeats a completed check on the same private request just because new automatic activity appeared.",
@@ -3248,6 +3300,32 @@
         "bn": "Mac-এ Skyberga এখন ব্যাকগ্রাউন্ডে Finder-এর ফাইল বেছে নিতে পারে, আর ডেস্কটপে ফাইল থাকলেও Finder দেখতে পায়।",
         "ur": "Mac پر Skyberga اب پس منظر میں Finder کی فائل چن سکتا ہے، اور ڈیسک ٹاپ پر فائلیں ہونے پر بھی Finder کو دیکھ پاتا ہے۔",
         "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo peteĩ archivo Finder-pe tapykuépe, ha ndohejavéima ohecha Finder oĩramo archivo mesa ári."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can now choose and open a file in TextEdit’s Open window, and no longer stops after picking a folder from a menu.",
+        "pt-BR": "No Mac, a Skyberga agora consegue escolher e abrir um arquivo na janela Abrir do Editor de Texto, e não para mais depois de escolher uma pasta em um menu.",
+        "pt-PT": "No Mac, a Skyberga já consegue escolher e abrir um ficheiro na janela Abrir do Editor de Texto, e já não para depois de escolher uma pasta num menu.",
+        "es": "En el Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "es-AR": "En la Mac, Skyberga ahora puede elegir y abrir un archivo en la ventana Abrir de TextEdit, y ya no se detiene después de elegir una carpeta en un menú.",
+        "fr": "Sur Mac, Skyberga peut désormais choisir et ouvrir un fichier dans la fenêtre Ouvrir de TextEdit, et ne s’arrête plus après le choix d’un dossier dans un menu.",
+        "it": "Sul Mac, Skyberga ora può scegliere e aprire un file nella finestra Apri di TextEdit e non si ferma più dopo aver scelto una cartella da un menu.",
+        "de": "Auf dem Mac kann Skyberga jetzt im Öffnen-Fenster von TextEdit eine Datei auswählen und öffnen und hält nicht mehr an, nachdem ein Ordner aus einem Menü gewählt wurde.",
+        "pl": "Na Macu Skyberga może teraz wybrać i otworzyć plik w oknie Otwórz programu TextEdit i nie zatrzymuje się już po wybraniu folderu z menu.",
+        "ru": "На Mac Skyberga теперь может выбрать и открыть файл в окне «Открыть» программы TextEdit и больше не останавливается после выбора папки в меню.",
+        "uk": "На Mac Skyberga тепер може вибрати й відкрити файл у вікні «Відкрити» програми TextEdit і більше не зупиняється після вибору папки в меню.",
+        "id": "Di Mac, Skyberga kini dapat memilih dan membuka file di jendela Buka TextEdit, dan tidak lagi berhenti setelah memilih folder dari menu.",
+        "ja": "Mac で、Skyberga がテキストエディットの「開く」ウインドウでファイルを選んで開けるようになりました。メニューでフォルダを選んだあとに止まることもなくなりました。",
+        "ko": "Mac에서 이제 Skyberga가 텍스트 편집기의 열기 창에서 파일을 선택해 열 수 있고, 메뉴에서 폴더를 고른 뒤 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在可以在“文本编辑”的打开窗口中选择并打开文件，从菜单中选择文件夹后也不会再停下。",
+        "zh-TW": "在 Mac 上，Skyberga 現在可以在「文字編輯」的打開視窗中選擇並打開檔案，從選單選擇檔案夾後也不會再停下。",
+        "th": "บน Mac ตอนนี้ Skyberga เลือกและเปิดไฟล์ในหน้าต่างเปิดของ TextEdit ได้แล้ว และไม่หยุดหลังจากเลือกโฟลเดอร์จากเมนูอีก",
+        "hi": "Mac पर Skyberga अब TextEdit की खोलने वाली विंडो में फ़ाइल चुनकर खोल सकता है, और मेनू से फ़ोल्डर चुनने के बाद रुकता नहीं है।",
+        "bn": "Mac-এ Skyberga এখন TextEdit-এর খোলার উইন্ডোতে ফাইল বেছে খুলতে পারে, আর মেনু থেকে ফোল্ডার বাছার পর থেমে যায় না।",
+        "ur": "Mac پر Skyberga اب TextEdit کی کھولنے والی ونڈو میں فائل چن کر کھول سکتا ہے، اور مینو سے فولڈر چننے کے بعد نہیں رکتا۔",
+        "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo ha oipe’a peteĩ archivo TextEdit ventana Abrir-pe, ha ndopytavéima oiporavo rire peteĩ carpeta menú-pe."
       }
     },
     {

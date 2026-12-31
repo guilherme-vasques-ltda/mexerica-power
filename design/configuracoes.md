@@ -13,6 +13,17 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - **Ajuste novo:** escolha a página pelo assunto, escreva a frase em `SECTION_HINTS` e deixe no `MoreOptions` se a maioria não vai usar. Funcionalidade (Wiki, Projetos, Minhas páginas, Skills, Arquivado) não entra na lista: mora na área dela e a busca a encontra.
 - **Chaves e senhas** (`mexerica/service-keys/`): o Cofre e a chave de cada serviço numa lista só (`AccountRow`), com o estado em palavras. É a mesma chave das telas de Voz, Pesquisa na web e Criação de imagens.
 
+## Cofre por categorias
+
+Desktop (`mexerica/vault-entries/`), iPhone (`Mexerica/VaultEntries/VaultList.swift`) e Android (`mexerica/vaultentries/VaultList.kt`) mostram a mesma tela.
+
+- **Uma lista só**, em cinco grupos, nesta ordem: **Senhas**, **Chaves de acesso**, **Documentos**, **Dados pessoais** e **Notas**. Todo tipo de item novo entra em um deles. Grupo vazio não aparece. O que o aparelho não consegue abrir fica no fim, em **Indisponível neste aparelho**.
+- **Itens salvos pelo nome**, que os programas e o terminal usam, ficam em **Chaves de acesso** com a legenda **Usada por programas**. Nada é convertido.
+- **Busca** no alto e, com mais de um grupo em uso, filtros em pílula com a contagem.
+- **Adicionar** é o único botão primário. Ele pergunta antes o que a pessoa quer guardar; site ou app, e Agentes ou programas, se escolhem no formulário.
+- **Aparelhos e segurança** vem depois da lista, fechado. Abre sozinho quando há aparelho esperando, código para conferir ou a senha do Cofre para digitar.
+- O laranja fica no ícone de cada grupo.
+
 Em **Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
 
 Em **Aparência**, **Revisão de vídeo** começa ligada e vale para este dispositivo. Desligar oculta a revisão na prévia da conversa e no Estúdio de vídeo.
