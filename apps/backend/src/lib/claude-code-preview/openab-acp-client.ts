@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
-import { connectOpenAbAcpSocket, OpenAbConnectError } from './openab-acp-connect.ts'
+import { connectOpenAbAcpSocket, OpenAbConnectionClosedError } from './openab-acp-connect.ts'
 import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './openab-acp-errors.ts'
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
 import { answerPermissionRequest } from './openab-acp-permission.ts'
@@ -290,7 +290,8 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       return Promise.reject(new StaleHandoffAbortError(`Reservation lost before ${method}`))
     }
     // No bytes sent. Calls already in flight still get OpenAbConnectionLostError.
-    if (this.disconnected) return Promise.reject(new OpenAbConnectError('connection closed'))
+    if (this.disconnected)
+      return Promise.reject(new OpenAbConnectionClosedError('connection closed'))
     const id = this.nextId++
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
