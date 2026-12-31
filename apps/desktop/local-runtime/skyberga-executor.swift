@@ -658,6 +658,144 @@ private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
     return nil
 }
 
+/// Finder edits a name in a window of its own and then answers that no window has the focus. Only
+/// that answer, from Finder by its process, with a plain text field of that process inside the front
+/// window, is read as that field. Mirrors `isNameField` in skyberga-guard.swift.
+private func isNameField(bundle: String?, windowStatus: AXError, samePid: Bool, role: String?,
+                         plain: Bool, secureInput: Bool, field: CGRect?, window: CGRect) -> Bool {
+    bundle == "com.apple.finder" && windowStatus == .noValue && samePid && role == "AXTextField" &&
+        plain && !secureInput && field.map { window.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
+private func nameField(_ app: AXUIElement, _ request: Request, _ window: CGRect) -> AXUIElement? {
+    var value: AnyObject?
+    let windowStatus = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
+    guard windowStatus == .noValue, let item = element(attr(app, kAXFocusedUIElementAttribute)) else { return nil }
+    var pid: pid_t = 0
+    var subrole: AnyObject?
+    // A subrole that cannot be read is not the absence of one.
+    let read = AXUIElementCopyAttributeValue(item, kAXSubroleAttribute as CFString, &subrole)
+    return isNameField(bundle: NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier,
+                       windowStatus: windowStatus,
+                       samePid: AXUIElementGetPid(item, &pid) == .success && pid == request.pid,
+                       role: attr(item, kAXRoleAttribute) as? String,
+                       plain: read == .noValue || read == .attributeUnsupported,
+                       secureInput: IsSecureEventInputEnabled(), field: frame(item), window: window) ? item : nil
+}
+
+/// What a name field takes. Mirrors `fitsNameField` in live-keys.ts.
+private enum NameKeys {
+    static func allows(_ keys: String) -> Bool {
+        var parts = keys.components(separatedBy: "+")
+        let key = parts.removeLast()
+        func only(_ allowed: String...) -> Bool { parts.allSatisfy(allowed.contains) }
+        switch key {
+        case "delete", "backspace", "forwarddelete": return parts.count <= 1 && only("cmd", "opt", "shift")
+        case "left", "right": return only("cmd", "opt", "shift")
+        case "up", "down", "home", "end": return only("shift")
+        case "a": return parts == ["cmd"]
+        case "return", "enter", "escape": return parts.isEmpty
+        default: return false
+        }
+    }
+    /// ⌘ with a delete key would move the file to the Trash if the field were gone, so it is never
+    /// sent as a key there: the characters are taken out of the field itself. Forward or backward.
+    static func erases(_ keys: String) -> Bool? {
+        switch keys {
+        case "cmd+delete", "cmd+backspace": return false
+        case "cmd+forwarddelete": return true
+        default: return nil
+        }
+    }
+}
+
+/// What ⌘ with a delete key takes out: the selection, or else all before or after the cursor.
+private func erasure(_ length: Int, _ selection: CFRange, forward: Bool) -> CFRange? {
+    guard selection.location >= 0, selection.length >= 0, selection.location <= length,
+          selection.length <= length - selection.location else { return nil }
+    if selection.length > 0 { return selection }
+    return forward ? CFRange(location: selection.location, length: length - selection.location)
+        : CFRange(location: 0, length: selection.location)
+}
+
+private func replaced(_ text: String, _ range: CFRange, with insertion: String) -> String? {
+    let whole = text as NSString
+    guard range.location >= 0, range.length >= 0, range.location <= whole.length,
+          range.length <= whole.length - range.location else { return nil }
+    return whole.replacingCharacters(in: NSRange(location: range.location, length: range.length), with: insertion)
+}
+
+/// Finder leaves the extension out of the selection. A name that brings the same extension takes the
+/// whole place, so it is not written twice.
+private func wholeName(_ value: String, _ selection: CFRange, _ text: String) -> CFRange? {
+    let whole = value as NSString
+    let end = selection.location + selection.length
+    guard selection.location == 0, selection.length >= 0, end < whole.length else { return nil }
+    let rest = whole.substring(from: end)
+    guard rest.hasPrefix("."), text.utf16.count > rest.utf16.count,
+          text.lowercased().hasSuffix(rest.lowercased()) else { return nil }
+    return CFRange(location: 0, length: whole.length)
+}
+
+/// Editing and committing a name. Each write is aimed at the field itself, so nothing lands on the
+/// selected file when the field closes, and the field is checked again right before each one.
+private func performNameField(_ request: Request, _ app: AXUIElement, _ window: CGRect,
+                              _ field: AXUIElement, _ deadline: UInt64) -> Evidence {
+    let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    func still() -> Bool {
+        guard allowedProcess(request), windowFrame(request) == window,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+              let now = nameField(app, request, window), CFEqual(now, field) else { return false }
+        return DispatchTime.now().uptimeNanoseconds < deadline
+    }
+    func selection() -> CFRange? {
+        var range = CFRange()
+        guard let value = attr(field, kAXSelectedTextRangeAttribute), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(value, to: AXValue.self), .cfRange, &range) else { return nil }
+        return range
+    }
+    func write(_ insertion: String, over range: CFRange?) -> Evidence {
+        var writable = DarwinBoolean(false)
+        guard let before = attr(field, kAXValueAttribute) as? String,
+              AXUIElementIsAttributeSettable(field, kAXSelectedTextAttribute as CFString, &writable) == .success,
+              writable.boolValue, let target = range ?? selection(),
+              let expected = replaced(before, target, with: insertion) else { return refused }
+        if var chosen = range {
+            guard still(), let value = AXValueCreate(.cfRange, &chosen),
+                  AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, value) == .success
+            else { return refused }
+        }
+        guard still(),
+              AXUIElementSetAttributeValue(field, kAXSelectedTextAttribute as CFString, insertion as CFString) == .success
+        else { return refused }
+        for _ in 0..<8 {
+            if attr(field, kAXValueAttribute) as? String == expected {
+                return Evidence(verified: true, via: "ax-insert", observedSummary: "value_changed")
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        return Evidence(verified: false, via: "ax-insert", observedSummary: "unconfirmed")
+    }
+    guard request.draft == nil else { return refused }
+    if request.action == "name_text" {
+        guard let text = request.text, !text.isEmpty, text.utf16.count <= 255,
+              !text.unicodeScalars.contains(where: { $0.properties.generalCategory == .control })
+        else { return refused }
+        guard let before = attr(field, kAXValueAttribute) as? String, let selected = selection() else { return refused }
+        return write(text, over: wholeName(before, selected, text))
+    }
+    guard request.action == "live_keys", let keys = request.keys, NameKeys.allows(keys) else { return refused }
+    if let forward = NameKeys.erases(keys) {
+        guard let before = attr(field, kAXValueAttribute) as? String, let selected = selection(),
+              let range = erasure(before.utf16.count, selected, forward: forward) else { return refused }
+        return write("", over: range)
+    }
+    guard still(), frontWindowEvents(request, window, sheet: false) else { return refused }
+    // Let posted events drain before main disarms the watchdog for this tag.
+    Thread.sleep(forTimeInterval: 0.08)
+    return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
+}
+
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
@@ -667,7 +805,10 @@ private func performFrontWindow(_ request: Request) -> Evidence {
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
-    guard let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
+    if let field = nameField(app, request, window) {
+        return performNameField(request, app, window, field, deadline)
+    }
+    guard request.action != "name_text", let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
           let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
     guard allowedProcess(request), windowFrame(request) == window,
@@ -754,7 +895,9 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
 }
 
 private func perform(_ request: Request) -> Evidence {
-    if ["keys", "live_keys", "window_scroll", "menu"].contains(request.action) { return performFrontWindow(request) }
+    if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
+        return performFrontWindow(request)
+    }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
           request.action != "paste" || request.mode == "act",
@@ -1039,7 +1182,48 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
                  "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
         precondition(LiveKeys.shortcut(keys) == nil, keys)
     }
-    for action in ["keys", "live_keys", "window_scroll", "menu"] {
+    let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
+    let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
+    func names(_ bundle: String? = "com.apple.finder", _ status: AXError = .noValue, samePid: Bool = true,
+               role: String? = "AXTextField", plain: Bool = true, secureInput: Bool = false,
+               field: CGRect? = inside) -> Bool {
+        isNameField(bundle: bundle, windowStatus: status, samePid: samePid, role: role, plain: plain,
+                    secureInput: secureInput, field: field, window: editor)
+    }
+    precondition(names())
+    precondition(!names("com.apple.TextEdit") && !names(nil) && !names(samePid: false))
+    for status in [AXError.success, .cannotComplete, .failure, .apiDisabled, .invalidUIElement, .attributeUnsupported] {
+        precondition(!names("com.apple.finder", status))
+    }
+    precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
+    precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
+    precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
+    for keys in ["delete", "backspace", "forwarddelete", "cmd+delete", "opt+backspace", "shift+delete",
+                 "cmd+forwarddelete", "left", "cmd+right", "opt+shift+left", "up", "shift+down", "home",
+                 "cmd+a", "return", "enter", "escape"] {
+        precondition(NameKeys.allows(keys), keys)
+    }
+    for keys in ["opt+cmd+delete", "cmd+shift+delete", "ctrl+delete", "cmd+down", "cmd+up", "a", "tab",
+                 "space", "cmd+v", "cmd+w", "cmd+q", "cmd+return", "shift+return", ""] {
+        precondition(!NameKeys.allows(keys), keys)
+    }
+    // Every ⌘ erasing that a name field takes is done on the field, never as a key.
+    for keys in ["cmd+delete", "cmd+backspace", "cmd+forwarddelete"] {
+        precondition(NameKeys.allows(keys) && NameKeys.erases(keys) != nil, keys)
+    }
+    func range(_ a: CFRange?) -> [Int] { a.map { [$0.location, $0.length] } ?? [] }
+    precondition(range(erasure(16, CFRange(location: 0, length: 12), forward: false)) == [0, 12])
+    precondition(range(erasure(16, CFRange(location: 12, length: 0), forward: false)) == [0, 12])
+    precondition(range(erasure(16, CFRange(location: 12, length: 0), forward: true)) == [12, 4])
+    precondition(erasure(4, CFRange(location: 5, length: 0), forward: false) == nil)
+    precondition(range(wholeName("old.txt", CFRange(location: 0, length: 3), "new.TXT")) == [0, 7])
+    precondition(range(wholeName(".txt", CFRange(location: 0, length: 0), "new.txt")) == [0, 4])
+    precondition(wholeName("old.txt", CFRange(location: 0, length: 3), "new") == nil)
+    precondition(wholeName("old.txt", CFRange(location: 0, length: 3), ".txt") == nil)
+    precondition(wholeName("old.txt", CFRange(location: 3, length: 0), "-v2.txt") == nil)
+    precondition(wholeName("old", CFRange(location: 0, length: 3), "new") == nil)
+    precondition(replaced("um dois.txt", CFRange(location: 0, length: 7), with: "novo") == "novo.txt")
+    for action in ["keys", "live_keys", "window_scroll", "menu", "name_text"] {
         var front = state
         front["mode"] = "act"
         front["action"] = action
