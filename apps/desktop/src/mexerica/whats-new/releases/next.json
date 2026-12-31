@@ -601,6 +601,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Search the **Deliverables** of a project by title or folder, and choose **Last change** to see the newest first.",
+        "pt-BR": "Pesquise os **Entregáveis** de um projeto pelo título ou pela pasta e escolha **Última alteração** para ver os mais recentes primeiro.",
+        "pt-PT": "Pesquise os **Entregáveis** de um projeto pelo título ou pela pasta e escolha **Última alteração** para ver primeiro os mais recentes.",
+        "es": "Busca los **Entregables** de un proyecto por título o carpeta y elige **Último cambio** para ver primero los más recientes.",
+        "es-AR": "Buscá los **Entregables** de un proyecto por título o carpeta y elegí **Último cambio** para ver primero los más recientes.",
+        "fr": "Recherchez les **Livrables** d’un projet par titre ou par dossier, et choisissez **Dernière modification** pour voir d’abord les plus récents.",
+        "it": "Cerca gli **Elaborati** di un progetto per titolo o cartella e scegli **Ultima modifica** per vedere prima i più recenti.",
+        "de": "Durchsuche die **Ergebnisse** eines Projekts nach Titel oder Ordner und wähle **Letzte Änderung**, um die neuesten zuerst zu sehen.",
+        "pl": "Wyszukuj **Rezultaty** projektu po tytule lub folderze i wybierz **Ostatnia zmiana**, aby najpierw zobaczyć najnowsze.",
+        "ru": "Ищите **Результаты** проекта по названию или папке и выберите **Последнее изменение**, чтобы сначала видеть самые новые.",
+        "uk": "Шукайте **Результати** проєкту за назвою або папкою та виберіть **Остання зміна**, щоб спочатку бачити найновіші.",
+        "id": "Cari **Hasil kerja** proyek menurut judul atau folder, lalu pilih **Perubahan terakhir** untuk melihat yang terbaru lebih dulu.",
+        "ja": "プロジェクトの**成果物**をタイトルやフォルダで検索できます。**最終変更**を選ぶと、新しいものから順に表示されます。",
+        "ko": "프로젝트의 **산출물**을 제목이나 폴더로 검색하고, **마지막 변경**을 선택해 최신 항목부터 볼 수 있습니다.",
+        "zh-CN": "可按标题或文件夹搜索项目的**交付物**，选择**最后更改**即可先看到最新的内容。",
+        "zh-TW": "可依標題或資料夾搜尋專案的**交付物**，選擇**最後變更**即可先看到最新的內容。",
+        "th": "ค้นหา**ผลงาน**ของโปรเจกต์ด้วยชื่อหรือโฟลเดอร์ และเลือก**การเปลี่ยนแปลงล่าสุด**เพื่อดูรายการใหม่ที่สุดก่อน",
+        "hi": "किसी प्रोजेक्ट के **डिलीवरेबल** शीर्षक या फ़ोल्डर से खोजें, और सबसे नए पहले देखने के लिए **आख़िरी बदलाव** चुनें।",
+        "bn": "প্রকল্পের **ডেলিভারেবল** শিরোনাম বা ফোল্ডার দিয়ে খুঁজুন, আর নতুনগুলো আগে দেখতে **শেষ পরিবর্তন** বেছে নিন।",
+        "ur": "پروجیکٹ کے **ڈیلیوریبلز** عنوان یا فولڈر سے تلاش کریں، اور تازہ ترین پہلے دیکھنے کے لیے **آخری تبدیلی** منتخب کریں۔",
+        "gn": "Eheka peteĩ proyecto **Tembiapokue-kuéra** título térã carpeta rupi, ha eiporavo **Ñemoambue paha** ehecha hag̃ua ipyahuvéva raẽ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If a workflow step may already have acted, Desktop asks you to check before you repeat it or hand it to another Agent.",
         "pt-BR": "Se uma etapa do fluxo pode já ter feito a ação, o Desktop pede que você confira antes de repetir ou passar para outro Agente.",
         "pt-PT": "Se uma etapa do fluxo já puder ter realizado a ação, o Desktop pede que confirme antes de a repetir ou passar a outro Agente.",
