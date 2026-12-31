@@ -13,6 +13,7 @@ let questions: InboxQuestion[] = []
 
 mock.module('../../views/inbox/useInboxQuestions', () => ({
   useInboxQuestions: (_team: string, _key?: unknown, snoozed = false) => (snoozed ? [] : questions),
+  useInboxQuestionList: () => ({ rows: questions, truncated: false, query: {} }),
 }))
 mock.module('../../views/inbox/dismissQuestion', () => ({ snoozeQuestion: async () => {} }))
 // The rows as their ids, and "Dismiss all" as the rows it would take.
@@ -37,7 +38,13 @@ const selection = await import('../../views/inbox/inboxSelection')
 const ask = (id: string, question: string) =>
   ({
     conversation: { sessionId: id, title: 'Release' },
-    request: { id, question },
+    request: {
+      id,
+      question,
+      category: 'preference',
+      status: 'open',
+      askedAt: id === 'a' ? '2026-12-29T10:00:00Z' : '2026-12-31T14:00:00Z',
+    },
   }) as InboxQuestion
 
 test('the Inbox search sits under the sidebar header and narrows the list "Dismiss all" takes', async () => {
@@ -105,6 +112,19 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     assert.equal(box()?.value, '', 'empty at first')
     assert.equal(box()?.placeholder, 'Filter', 'only its placeholder, no count')
     assert.equal(box()?.getAttribute('aria-label'), 'Filter')
+    assert.equal(
+      container.querySelector('[data-oldest-question]')?.getAttribute('data-oldest-question'),
+      'a',
+      'the shortcut names the question that has waited longest',
+    )
+    assert.ok(
+      (container
+        .querySelector('[data-oldest-question]')
+        ?.compareDocumentPosition(container.querySelector('[data-row]') as Node) ?? 0) &
+        dom.Node.DOCUMENT_POSITION_FOLLOWING,
+      'the shortcut sits above the list',
+    )
+    assert.deepEqual(rows(), ['a', 'b'], 'the shortcut does not reorder the list')
     assert.ok(
       header?.contains(dismissAll() as unknown as Node),
       '"Dismiss all" stays in the header',
@@ -113,6 +133,7 @@ test('the Inbox search sits under the sidebar header and narrows the list "Dismi
     await type('deploy')
     assert.equal(selection.inboxSearch('team'), 'deploy', 'the Inbox page reads the same search')
     assert.deepEqual(rows(), ['b'])
+    assert.equal(container.querySelector('[data-oldest-question]'), null, 'one match: no shortcut')
     assert.equal(dismissAll()?.getAttribute('data-n'), '1', '"Dismiss all" takes the row listed')
 
     await type('nothing like it')

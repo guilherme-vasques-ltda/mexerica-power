@@ -17,10 +17,10 @@ import {
   localRuntimeUrl,
   parseLocalRuntimeId,
 } from '@/lib/agent/devices/local-runtime/address'
-import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { holdsTurns } from '@/mexerica/box-idle/pausing'
+import { presenceOf } from '@/mexerica/calm-shutdown/moving'
 import {
   ENGINE,
   enginePlatform,
@@ -44,7 +44,6 @@ import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
-import type { LocalRuntimePresence } from '@/lib/agent/devices/local-runtime/presence'
 import type {
   LocalAgentProvider,
   LocalAgentStatus,
@@ -97,13 +96,13 @@ export type LocalRuntimeInstance = {
 export type LocalRuntimeCatalogDeps = {
   access: DeviceAccessDeps
   isMember: (userId: string, teamId: string) => Promise<boolean>
-  getPresence: (userId: string, deviceId: string) => Promise<LocalRuntimePresence | null>
+  getPresence: typeof presenceOf
 }
 
 const defaultDeps: LocalRuntimeCatalogDeps = {
   access: deviceAccessDeps,
   isMember: (userId, teamId) => isActiveTeamMember(userId, teamId),
-  getPresence: (userId, deviceId) => runtimePresenceStore().get(userId, deviceId),
+  getPresence: presenceOf,
 }
 
 /** Explicit instances never fall back to a provider's legacy default. */
@@ -265,7 +264,7 @@ export async function resolveLocalRuntimeEndpoint(
         )
       : keepsAgent(ref, device)
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
-  const presence = await deps.getPresence(ref.userId, ref.deviceId)
+  const presence = await deps.getPresence(ref.userId, ref.deviceId, true)
   const agent = reportedLocalAgent(presence?.status, ref)
   const { agentUnavailable } = localAgentReachability(presence?.status, agent, device.box)
 
