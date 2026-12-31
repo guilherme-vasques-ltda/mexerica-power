@@ -35,8 +35,7 @@ async function expire(doc: BergaRequestDoc) {
       await endRepeat(doc, step, 'time')
       continue
     }
-    const neverStarted =
-      step.status === 'pending' || Boolean(step.ceilingWait && !step.startedAt)
+    const neverStarted = step.status === 'pending' || Boolean(step.ceilingWait && !step.startedAt)
     const shouldStop = step.prepared && (isLive(step) || isAwaitingOutcome(step))
     const unconfirmed = shouldStop ? await stopTask(doc, step) : undefined
 
@@ -83,7 +82,11 @@ async function checkPausedSteps(doc: BergaRequestDoc, inline = false) {
   for (const step of doc.steps) {
     if (step.repeat && step.status !== 'pending' && step.status !== 'starting') {
       changed = (await moveStep(doc, step, inline)) || changed
-    } else if (step.method && !step.ceilingWait && (step.status === 'running' || step.status === 'waiting')) {
+    } else if (
+      step.method &&
+      !step.ceilingWait &&
+      (step.status === 'running' || step.status === 'waiting')
+    ) {
       if (step.methodWait) changed = (await stopHeldMethod(doc, step)) || changed
       else
         changed = (await holdMethod(doc, step, await checkStepMethod(doc, step), inline)) || changed

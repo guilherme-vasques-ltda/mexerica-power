@@ -187,9 +187,7 @@ export async function recordReceipt(
 ): Promise<string> {
   const unset = (
     ['runtimeId', 'runtimeLabel', 'provider', 'model', 'effort', 'accountPlan'] as const
-  ).filter(
-    (field) => fields[field] === undefined,
-  )
+  ).filter((field) => fields[field] === undefined)
   const set = Object.fromEntries(
     Object.entries(fields as Record<string, unknown>).filter(([, v]) => v !== undefined),
   )

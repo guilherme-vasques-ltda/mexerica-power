@@ -171,12 +171,7 @@ async function route(
   scope: BergaScope,
   bot: AgentConversation,
   step: BergaRouteStep,
-  {
-    key,
-    locale,
-    now,
-    overCeiling,
-  }: RouteOptions & { key: string; locale: RouteLocale; now: Date },
+  { key, locale, now, overCeiling }: RouteOptions & { key: string; locale: RouteLocale; now: Date },
 ): Promise<BergaRoute> {
   const t = routeText(locale)
   const [policy, machines] = await Promise.all([
@@ -191,9 +186,7 @@ async function route(
     candidates: machines.candidates,
     quotaOf: quotaReader(machines.instances, now),
   })
-  const spendPart = overCeiling
-    ? t.overCeiling
-    : await checkSpend(scope, bot, policy, locale, now)
+  const spendPart = overCeiling ? t.overCeiling : await checkSpend(scope, bot, policy, locale, now)
   const max = policy?.maxRunsPerMonth
   const reserved = await reserveRun(scope, bot.sessionId, key, overCeiling ? undefined : max, now)
 

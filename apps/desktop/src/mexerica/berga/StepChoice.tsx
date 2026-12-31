@@ -12,7 +12,8 @@ import type { BergaStep } from './step-types'
 export function StepChoice({ step }: { step: Pick<BergaStep, 'choice' | 'routingReason'> }) {
   const { choice, routingReason } = step
 
-  if (!choice) return routingReason ? <p className="mt-0.5 text-secondary">{routingReason}</p> : null
+  if (!choice)
+    return routingReason ? <p className="mt-0.5 text-secondary">{routingReason}</p> : null
 
   return (
     <p className="mt-0.5 break-words text-secondary">

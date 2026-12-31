@@ -181,9 +181,7 @@ function Editor({
     >
       {!limitsOnly && view.rule && <p className="text-primary">{view.rule}</p>}
       <p className="text-secondary">{usageText(view.usage, limitsOnly)}</p>
-      {!limitsOnly && (
-        <RuntimeChoices runtimes={view.runtimes} draft={draft} setDraft={setDraft} />
-      )}
+      {!limitsOnly && <RuntimeChoices runtimes={view.runtimes} draft={draft} setDraft={setDraft} />}
       <RouteLimits draft={draft} setDraft={setDraft} limitsOnly={limitsOnly} />
       {view.usage.unmeasuredTurns > 0 && (
         <p className="text-status-warning">

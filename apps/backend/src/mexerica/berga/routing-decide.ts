@@ -180,9 +180,15 @@ function chosen(
       result.modelPart,
       ...(effort.part ? [effort.part] : []),
       usedPercent === undefined ? t.usageUnread : t.usageRead(usedPercent),
-      ...(sharedWith?.length ? [t.sharedWith(
-              sharedWith.map(({ agent, computer }) => [agent, computer].filter(Boolean).join(' · ')).join(', '),
-            )] : []),
+      ...(sharedWith?.length
+        ? [
+            t.sharedWith(
+              sharedWith
+                .map(({ agent, computer }) => [agent, computer].filter(Boolean).join(' · '))
+                .join(', '),
+            ),
+          ]
+        : []),
     ],
     choice: choiceOf(input, result.runtime, result.model, result.quota, passed),
   }

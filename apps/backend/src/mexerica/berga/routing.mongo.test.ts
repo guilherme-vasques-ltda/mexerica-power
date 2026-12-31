@@ -219,9 +219,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
       policy: { maxRunsPerMonth: 1, maxCostUsdPerMonth: 0.01 },
     })
     await pickBergaRoute(scope, b, step, { key: 'a', now })
-    expect((await refusalOf(pickBergaRoute(scope, b, step, { key: 'b', now }))).details.reason).toBe(
-      'run_ceiling',
-    )
+    expect(
+      (await refusalOf(pickBergaRoute(scope, b, step, { key: 'b', now }))).details.reason,
+    ).toBe('run_ceiling')
     const over = await pickBergaRoute(scope, b, step, { key: 'b', now, overCeiling: true })
 
     expect(over.reason).toContain('começou acima do teto porque você pediu')

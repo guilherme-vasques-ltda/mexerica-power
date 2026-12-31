@@ -60,9 +60,10 @@ export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
 }
 
 async function withAccountPlan(turn: RuntimeTurnUsage): Promise<RuntimeTurnUsage> {
-  const { accountPlan } = await import('@/mexerica/account-plan')
+  if (!turn.runtimeId) return turn
+  const plan = await import('@/mexerica/account-plan')
 
-  return { ...turn, accountPlan: await accountPlan(turn.runtimeId).catch((): undefined => undefined) }
+  return { ...turn, accountPlan: await plan.accountPlan(turn.runtimeId).catch(() => undefined) }
 }
 
 /** The write itself, so a test can await what the turn path must not. */

@@ -14,7 +14,10 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor, ThreadTurn } from '@/lib/agent/thread-bridge'
 import type { prepareThread } from '@/lib/agent/thread-delegation'
 
-type RouteAsk = Pick<StoredStep, 'title' | 'prompt' | 'runtimeId' | 'model' | 'effort' | 'sessionId'>
+type RouteAsk = Pick<
+  StoredStep,
+  'title' | 'prompt' | 'runtimeId' | 'model' | 'effort' | 'sessionId'
+>
 
 /** The native calls a request makes, as one seam the tests replace. Lazy: the turn graph imports this module. */
 export const bergaDispatchDeps = {

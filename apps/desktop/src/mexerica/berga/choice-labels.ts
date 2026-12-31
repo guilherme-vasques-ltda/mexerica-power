@@ -34,7 +34,8 @@ function why({ ai, why: reason, insteadOf, spentTogether }: BergaChoice) {
   if (reason === 'step') return t('chosen in this request')
   if (reason === 'rule') return t('by this Agent’s rule')
   if (reason === 'own') return t('this Agent’s usual AI')
-  if (spentTogether.length) return t('{names} share a plan that ran out', { names: names(spentTogether) })
+  if (spentTogether.length)
+    return t('{names} share a plan that ran out', { names: names(spentTogether) })
   if (!insteadOf) return t('the first choice was not available')
 
   return insteadOf.computer && insteadOf.computer !== ai.computer
@@ -49,7 +50,9 @@ export function choiceLine(choice: BergaChoice): string {
   return [
     aiName(ai, model),
     why(choice),
-    ...(usedPercent === undefined ? [] : [t('{percent}% of the plan used', { percent: usedPercent })]),
+    ...(usedPercent === undefined
+      ? []
+      : [t('{percent}% of the plan used', { percent: usedPercent })]),
     ...(usedPercent !== undefined && usedPercent >= NEAR_END && sharedWith.length
       ? [t('shared with {names}', { names: names(sharedWith) })]
       : []),
@@ -74,9 +77,12 @@ export function choiceDetails({ usedPercent, sharedWith }: BergaChoice): string[
 export function ceilingReason(kind: BergaCeiling['kind'], name: string): string {
   switch (kind) {
     case 'unmeasured':
-      return t('Agent {name} has a spend limit, and some work this month did not report its cost.', {
-        name,
-      })
+      return t(
+        'Agent {name} has a spend limit, and some work this month did not report its cost.',
+        {
+          name,
+        },
+      )
     case 'unread':
       return t('Agent {name} has a spend limit, and the spend could not be checked now.', { name })
     case 'spent':

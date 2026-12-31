@@ -82,9 +82,7 @@ test('only other AIs on the same account share the limit, by name', () => {
     ] as const
   const instances = new Map([instance('a', 'k1'), instance('b', 'k1'), instance('c', 'k2')])
 
-  expect(sharedWith(instances, 'a', 'k1')).toEqual([
-    { agent: 'Claude Code', computer: 'B' },
-  ])
+  expect(sharedWith(instances, 'a', 'k1')).toEqual([{ agent: 'Claude Code', computer: 'B' }])
   expect(sharedWith(instances, 'a', undefined)).toEqual([])
 })
 
