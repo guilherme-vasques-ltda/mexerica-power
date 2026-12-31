@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button'
 import { AppSelect } from '../components/ui/select'
 import { toast } from '../components/ui/toast'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useTeamRole } from '../hooks/useTeamRole'
 import { t } from '../i18n'
 import { WEB_BASE_URL } from '../lib/webBaseUrl'
 import { ModalBody, ModalFooter } from '../mexerica/dialog/ModalLayout'
@@ -24,8 +25,10 @@ export function VisualProject({ teamId, path, id, name }: Target & { id: string;
   const user = useCurrentUser()?.id ?? ''
   const enabled = useProjectNotesEnabled(teamId)
   const projects = useServerProjects(teamId)
+  const role = useTeamRole(teamId)
 
-  if (!enabled || !projects.length) return null
+  // The backend refuses a Viewer's note.
+  if (role === undefined || role === 'VIEWER' || !enabled || !projects.length) return null
   const url = `${WEB_BASE_URL}/teams/${teamId}/${path}/${id}`
   const save = async () => {
     setSaving(true)

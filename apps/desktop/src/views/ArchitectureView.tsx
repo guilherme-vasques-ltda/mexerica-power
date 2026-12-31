@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Workflow as WorkflowIcon, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -9,6 +10,7 @@ import { ContextMenu } from '../components/ContextMenu'
 import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
+import { useTeamRole } from '../hooks/useTeamRole'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
@@ -76,6 +78,9 @@ export function ArchitectureView({
   const links = useRowLinkActions<DiagramSummary>(
     (row) => `/teams/${teamId}/architecture/${row.id}`,
   )
+  const role = useTeamRole(teamId)
+  // The backend refuses a Viewer's create, rename and delete.
+  const canEdit = role !== undefined && role !== 'VIEWER'
 
   async function createDiagram(example = false, copy?: Diagram) {
     if (!copy && !canWrite) return
@@ -100,7 +105,7 @@ export function ArchitectureView({
   }
 
   useToolbarPrimaryAction(
-    isActive && !openDiagramId && canWrite ? t('New diagram') : null,
+    canEdit && isActive && !openDiagramId && canWrite ? t('New diagram') : null,
     () => void createDiagram(),
     creating,
   )
@@ -252,7 +257,7 @@ export function ArchitectureView({
           onClose={() => setMenu(null)}
           items={[
             ...links(menu.row),
-            ...(canWrite
+            ...(canEdit && canWrite
               ? [
                   {
                     key: 'delete',
@@ -267,7 +272,7 @@ export function ArchitectureView({
           ]}
         />
       )}
-      {canWrite && (
+      {canEdit && canWrite && (
         <VisualStart
           map
           empty={diagrams.length === 0}
@@ -275,6 +280,11 @@ export function ArchitectureView({
           create={(example) => void createDiagram(example)}
           ask={onOpenAgentChat}
         />
+      )}
+      {role === 'VIEWER' && !listLoading && diagrams.length === 0 && (
+        <p className="p-4 text-sm text-tertiary">
+          {t('Architecture diagrams map how your systems connect.')}
+        </p>
       )}
       {!listLoading && data && !error && !canWrite && (
         <p role="status" className="p-4 text-sm text-tertiary">

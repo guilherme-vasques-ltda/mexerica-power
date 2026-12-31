@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 
 import { ReactFlow, Background, Controls, ConnectionMode, MarkerType } from '@xyflow/react'
@@ -7,6 +8,7 @@ import { registerCanvas } from '../activeCanvas'
 
 import '@xyflow/react/dist/style.css'
 
+import { useTeamRole } from '../hooks/useTeamRole'
 import { useTheme } from '../hooks/useTheme'
 import { DEFAULT_FIT_PADDING, reactFlowProps } from '../lib/reactFlow'
 
@@ -75,8 +77,11 @@ export function DiagramCanvas(props: Props) {
     dragSnap,
   })
 
+  const role = useTeamRole(teamId)
+  // A Viewer only looks: the backend refuses their save.
+  const canEdit = role !== undefined && role !== 'VIEWER'
   const readOnly = mapWriteMode(diagram) === 'read-only'
-  const editing = !readOnly && !threeD && mode === 'edit'
+  const editing = canEdit && !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
     diagram.views.find((v) => v.id === viewId) ?? diagram.views[0]
   const selectedNode = editing ? (diagram.nodes.find((n) => n.id === selectedNodeId) ?? null) : null
@@ -160,10 +165,11 @@ export function DiagramCanvas(props: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar
-        onAsk={readOnly ? undefined : onAsk}
-        onCopy={readOnly ? undefined : onCopy}
+        onAsk={canEdit && !readOnly ? onAsk : undefined}
+        onCopy={canEdit && !readOnly ? onCopy : undefined}
         retry={retry}
         diagram={diagram}
+        canEdit={canEdit}
         editing={editing}
         readOnly={readOnly}
         threeD={threeD}

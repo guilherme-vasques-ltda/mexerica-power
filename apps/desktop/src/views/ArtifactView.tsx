@@ -25,6 +25,7 @@ import { agentArtifactUrl } from '../components/agent/sessionUrl'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 import { ChartPlot } from '../components/ChartPlot'
 import { EmptyState } from '../components/EmptyState'
+import { useTeamRole } from '../hooks/useTeamRole'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import {
@@ -91,6 +92,9 @@ export function ArtifactView({
   const report = useReportMode(conversationId, file ? undefined : current, picked, setView)
   const [errors, setErrors] = useState<FrameErrors | null>(null)
   const [addingToDesign, setAddingToDesign] = useState(false)
+  const role = useTeamRole(teamId)
+  // Adding to a design writes it, which the backend refuses a Viewer.
+  const canEdit = role !== undefined && role !== 'VIEWER'
   const Icon = current ? KIND_ICONS[current.kind] : Shapes
   const [pane, width] = usePaneWidth()
   const { undrawable, onStuck } = useUndrawable(current?.kind ?? 'code', current?.content ?? '')
@@ -150,7 +154,9 @@ export function ArtifactView({
             }}
             onAskAgent={onAskAgent}
             // A design runs its screens' scripts; a file's preview never does.
-            onAddToDesign={onOpenDesign && !file ? () => setAddingToDesign(true) : undefined}
+            onAddToDesign={
+              canEdit && onOpenDesign && !file ? () => setAddingToDesign(true) : undefined
+            }
             onSaveToBoards={
               file ? undefined : () => void saveToBoards(api.boardsCreate, teamId, current)
             }
