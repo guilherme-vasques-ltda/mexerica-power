@@ -6512,9 +6512,8 @@ mod acp_requests {
     fn a_turn_whose_server_left_before_it_started_still_starts() {
         let registry = new_reply_registry();
 
-        assert_eq!(
+        assert!(
             super::permission_relay_required(&registry, "acp_channel"),
-            Ok(true),
             "an accepted message runs, and never falls back to deciding without a person"
         );
     }
