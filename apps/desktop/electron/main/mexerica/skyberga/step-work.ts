@@ -76,11 +76,11 @@ export function createStepWork(deps: Deps) {
     const countedUntil = new Map<EndingKind, number>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
-    const look = (whole?: true) => {
+    const look = () => {
       const sending = current.steps[current.report.steps.length]?.ends === 'send'
 
       return deps
-        .look(current.grant, signal, sending ? attempted.textAt : undefined, whole)
+        .look(current.grant, signal, sending ? attempted.textAt : undefined)
         .catch(() => null)
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)

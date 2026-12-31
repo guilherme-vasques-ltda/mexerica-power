@@ -2,7 +2,6 @@
 /* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
-import { surroundings } from './step-around.ts'
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -38,7 +37,7 @@ type Deps = {
   pending: Map<string, PendingDraft>
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
-  look: (whole?: true) => Promise<Sight | null>
+  look: () => Promise<Sight | null>
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
   wait: () => Promise<boolean>
@@ -62,7 +61,8 @@ export function createStepPlace({
   let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
-  const around = surroundings(() => look(true))
+  /** What typing leaves as it is, since the first text of a send still to come. */
+  let around: string | null = null
   let firstForm: string | null = null
   let sending: Sending | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
@@ -230,7 +230,7 @@ export function createStepPlace({
           : null
       place.content = sight.content
       place.tab = sight.tab ?? place.tab
-      around.hold(sight)
+      around ??= sight.around
 
       return sight.scrollTo?.(step) ?? 'here'
     },
@@ -280,7 +280,7 @@ export function createStepPlace({
         !place ||
         moves(steps[index]!) ||
         (firstForm && safariForm(sight) !== firstForm) ||
-        !(await around.same(sight)) ||
+        sight.around !== around ||
         !sameSurface(sight.window, place.window)
       )
         return true
@@ -309,7 +309,7 @@ export function createStepPlace({
             sight &&
             sameSurface(sight.window, place.window) &&
             !otherTab(place.tab, sight.tab) &&
-            (!linked || (await around.same(sight)))
+            (!linked || sight.around === around)
           ) {
             place.content = sight.content
             if (isDraft(step) && !sight.page) {
@@ -321,7 +321,7 @@ export function createStepPlace({
         }
       }
       if (unsettled) {
-        around.drop()
+        around = null
         if (step.direct?.action !== 'window_scroll') delete place?.tab
         if (place) delete place.draft
       }

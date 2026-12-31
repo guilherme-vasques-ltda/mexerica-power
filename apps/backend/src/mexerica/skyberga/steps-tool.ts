@@ -50,9 +50,9 @@ export const stepsToolDefinition = {
     'so the step did not run. Do not say the person cancelled it. ' +
     'target_changed: the window or its content changed. Verify the target from screen or return ' +
     'to it before acting. ' +
-    'screen.cut: true means only the start of a long page was read. If what you need is not ' +
-    'there, do not scroll, search or try again: say the page is too large to be checked whole ' +
-    'and ask the person to finish. ' +
+    'screen.cut: true means the page is too long to be checked whole: after the first field, more ' +
+    'typing or a send is refused there. Do not scroll, search or try again: say the page is too ' +
+    'large to be checked and ask the person to finish. ' +
     'recipient_unknown means the window does not say that who you named in to is what is open, or ' +
     'you named nobody: nothing was written or sent. Open the right conversation, or use the name ' +
     'exactly as the window shows it. If it still does not say, leave the text written without ' +

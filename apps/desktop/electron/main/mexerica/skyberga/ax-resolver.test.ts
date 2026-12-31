@@ -938,8 +938,8 @@ test('an identical title at a different origin is not the same reading or dispat
   assert.equal(await observer({ target, grant }, signal()), null)
 })
 
-// Unless told, the driver stops at 250 elements and one second.
-test('the whole window is asked for only when told, with a ceiling, and a cut one says so', async () => {
+// The driver stops at 250 elements and one second when the read does not say how far to go.
+test('a window longer than the driver reads by itself is read whole before acting', async () => {
   const target = { appPid: 31, windowId: 12 } as OverlayTarget
   const long = Array.from({ length: 700 }, (_, index) => ({
     element_index: index,
@@ -959,23 +959,46 @@ test('the whole window is asked for only when told, with a ceiling, and a cut on
         snapshot_id: 'long',
         elements,
         total_element_count: elements.length,
-        truncated: elements.length < long.length,
       }
     },
     () => ({ ...snapshot }),
   )
-  const short = sightOf((await observer({ target, grant }, signal()))!)
-  const whole = sightOf((await observer({ target, grant, whole: true }, signal()))!)
 
-  assert.deepEqual([asked[0]!.max_elements, asked[0]!.timeout_ms], [undefined, undefined])
+  assert.equal((await observer({ target, grant }, signal()))?.nodes.length, long.length)
   // With a ceiling on both: never an open-ended read.
-  assert.deepEqual([asked[1]!.max_elements, asked[1]!.timeout_ms], [2500, 3000])
-  assert.deepEqual([short.screen.cut, whole.screen.cut], [true, undefined])
-  // What was around in the short read is how the whole one begins.
-  assert.equal(whole.start!.of(short.start!.rows), short.around)
-  assert.notEqual(whole.around, short.around)
+  assert.deepEqual([asked[0]!.max_elements, asked[0]!.timeout_ms], [2500, 3000])
+})
+
+// Past the ceiling the end of the page was never seen: nothing says it is as it was.
+test('a reading the driver cut is told as cut, and what is around in it matches no other', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const elements = Array.from({ length: 400 }, (_, index) => ({
+    element_index: index,
+    depth: 0,
+    role: 'AXLink',
+    label: 'Item ' + index,
+  }))
+  let reads = 0
+  const read = (truncated: boolean) =>
+    createDriverWindowObserver(
+      async () => ({
+        pid: 31,
+        window_id: 12,
+        snapshot_id: 'read-' + String(++reads),
+        elements,
+        total_element_count: elements.length,
+        truncated,
+      }),
+      () => ({ ...snapshot }),
+    )({ target, grant }, signal())
+  const whole = [sightOf((await read(false))!), sightOf((await read(false))!)]
+  const cut = [sightOf((await read(true))!), sightOf((await read(true))!)]
+
+  assert.equal(whole[0]!.around, whole[1]!.around)
+  assert.notEqual(cut[0]!.around, cut[1]!.around)
+  assert.equal(cut[0]!.screen.more, true)
   // What goes to the Agent does not grow with what is read.
-  assert.equal(whole.screen.controls.length, 150)
+  assert.equal(whole[0]!.screen.controls.length, 150)
 })
 
 test('the tab number comes with the reading, and a tab changed during it gives up', async () => {

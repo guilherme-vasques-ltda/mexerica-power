@@ -47,8 +47,8 @@ export type FakeWindow = {
   file?: number
   /** Nothing of it can be read, as the window where Finder edits a name. */
   unreadable?: true
-  /** How many of its controls a read that does not ask for the whole window gets. */
-  short?: number
+  /** The driver stopped before the end of it. */
+  cut?: true
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
@@ -67,8 +67,6 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   acted: string[]
   readMs: number
   actMs: number
-  /** How many times a whole window was asked for. */
-  whole: number
   /** Times spent reading and acting, in milliseconds. */
   spent: { read: number; act: number }
   /** The next actions that land without anything on the screen showing it. */
@@ -142,7 +140,6 @@ export function fakeMac(): FakeMac {
     acted: [],
     readMs: 0,
     actMs: 0,
-    whole: 0,
     spent: { read: 0, act: 0 },
     silent: 0,
     blind: 0,
@@ -195,8 +192,7 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = async (read?: { target?: unknown; whole?: boolean }) => {
-    if (read?.whole) mac.whole++
+  const snapshot = async (): Promise<AxSnapshot | null> => {
     const start = performance.now()
 
     if (mac.readMs) await pause(mac.readMs)
@@ -213,7 +209,7 @@ export async function fakeSession(
 
     readings.set(id, window)
 
-    return fakeReading(window, id, read?.whole)
+    return fakeReading(window, id)
   }
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
@@ -393,8 +389,8 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot: async (read, _, probe) => {
-      const state = await snapshot(read)
+    snapshot: async (_, __, probe) => {
+      const state = await snapshot()
 
       if (state && probe && mac.displayed)
         readDisplayMessage(state, { observations: mac.displayed() }, probe)
