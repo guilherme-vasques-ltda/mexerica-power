@@ -51,7 +51,7 @@ export function TaskHeader({
             aria-label={t('Progress of what is due today')}
           />
           <span>
-            {t('{done} of {total} due today done', {
+            {t('Due today: {done} of {total} done', {
               done: String(progress.done),
               total: String(progress.total),
             })}

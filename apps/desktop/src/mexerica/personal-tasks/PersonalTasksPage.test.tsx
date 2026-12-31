@@ -1233,7 +1233,7 @@ test('Today shows time reserved today with the deadline, and drops it with the l
     assert.deepEqual(times('Friday task'), ['14:00–15:00', '16:00–17:00'])
     assert.deepEqual(times('Due task'), ['11:00–12:00'])
     assert.match(rows().join(' '), /Dec 18/u)
-    assert.match(view.container.textContent, /0 of 1 due today done/u)
+    assert.match(view.container.textContent, /Due today: 0 of 1 done/u)
     assert.equal(
       view.container.querySelector('progress')?.getAttribute('aria-label'),
       'Progress of what is due today',
@@ -1314,7 +1314,7 @@ test('typing a quick task does not render, sort or count the tasks again', async
     const input = quickInput(view.container)
 
     assert.equal(view.container.querySelectorAll('.personal-task-row').length, 20)
-    assert.match(view.container.textContent, /5 of 20 due today done/u)
+    assert.match(view.container.textContent, /Due today: 5 of 20 done/u)
     reads.title = 0
     reads.due = 0
     for (const text of ['C', 'Ca', 'Call tomorrow']) await typeInto(input, text)
