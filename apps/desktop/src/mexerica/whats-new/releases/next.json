@@ -1407,6 +1407,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Each step of the **Helper jobs** tree now shows the model and computer, telling apart what was asked, what the connection confirmed and what it did not report.",
+        "pt-BR": "Cada etapa da árvore de **Trabalhos auxiliares** agora mostra o modelo e o computador, separando o que foi pedido, o que a conexão confirmou e o que ela não informou.",
+        "pt-PT": "Cada etapa da árvore de **Trabalhos auxiliares** mostra agora o modelo e o computador, separando o que foi pedido, o que a ligação confirmou e o que não comunicou.",
+        "es": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y el equipo, separando lo que se pidió, lo que la conexión confirmó y lo que no informó.",
+        "es-AR": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y la computadora, separando lo que se pidió, lo que la conexión confirmó y lo que no informó.",
+        "fr": "Chaque étape de l’arborescence des **Travaux auxiliaires** indique désormais le modèle et l’ordinateur, en distinguant ce qui a été demandé, ce que la connexion a confirmé et ce qu’elle n’a pas communiqué.",
+        "it": "Ogni passaggio dell’albero dei **Lavori ausiliari** ora mostra il modello e il computer, distinguendo ciò che è stato richiesto, ciò che la connessione ha confermato e ciò che non ha comunicato.",
+        "de": "Jeder Schritt im Baum der **Hilfsaufträge** zeigt jetzt Modell und Computer und trennt, was angefragt wurde, was die Verbindung bestätigt hat und was sie nicht gemeldet hat.",
+        "pl": "Każdy etap w drzewie **zleceń pomocniczych** pokazuje teraz model i komputer, rozróżniając to, o co proszono, to, co potwierdziło połączenie, i to, czego nie zgłosiło.",
+        "ru": "Каждый этап в дереве **вспомогательных работ** теперь показывает модель и компьютер, различая, что было запрошено, что подтвердило подключение и чего оно не сообщило.",
+        "uk": "Кожен етап у дереві **допоміжних доручень** тепер показує модель і комп’ютер, розрізняючи, що було запитано, що підтвердило з’єднання і чого воно не повідомило.",
+        "id": "Setiap langkah di pohon **Pekerjaan pendukung** kini menampilkan model dan komputer, membedakan apa yang diminta, apa yang dikonfirmasi koneksi, dan apa yang tidak dilaporkannya.",
+        "ja": "**補助ジョブ**のツリーの各ステップにモデルとコンピューターが表示され、依頼した内容、接続が確認した内容、報告されなかった内容を区別できるようになりました。",
+        "ko": "**보조 작업** 트리의 각 단계에 이제 모델과 컴퓨터가 표시되며, 요청한 것, 연결이 확인한 것, 보고하지 않은 것을 구분합니다.",
+        "zh-CN": "**辅助工作**树的每个步骤现在显示模型和电脑，并区分请求的内容、连接确认的内容和未报告的内容。",
+        "zh-TW": "**輔助工作**樹狀結構的每個步驟現在顯示模型與電腦，並區分要求的內容、連線確認的內容和未回報的內容。",
+        "th": "ทุกขั้นตอนในแผนผัง**ภารกิจเสริม**แสดงโมเดลและคอมพิวเตอร์แล้ว โดยแยกสิ่งที่ขอ สิ่งที่การเชื่อมต่อยืนยัน และสิ่งที่ไม่ได้รายงาน",
+        "hi": "**सहायक काम** के ट्री का हर चरण अब मॉडल और कंप्यूटर दिखाता है, और अलग बताता है कि क्या माँगा गया, कनेक्शन ने क्या पुष्टि की और क्या नहीं बताया।",
+        "bn": "**সহায়ক জব** ট্রির প্রতিটি ধাপ এখন মডেল ও কম্পিউটার দেখায়, আর কী চাওয়া হয়েছিল, সংযোগ কী নিশ্চিত করেছে আর কী জানায়নি তা আলাদা করে।",
+        "ur": "**معاون ٹاسک** کے ٹری کا ہر مرحلہ اب ماڈل اور کمپیوٹر دکھاتا ہے، اور الگ بتاتا ہے کہ کیا مانگا گیا، کنکشن نے کیا تصدیق کی اور کیا نہیں بتایا۔",
+        "gn": "**Tembiapo pytyvõrã** yvyra peteĩteĩ etapa ohechauka koʼág̃a modelo ha mohendaha, oipeʼávo ojejeruréva, conexión omoañetéva ha nomombeʼúiva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
         "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
         "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
