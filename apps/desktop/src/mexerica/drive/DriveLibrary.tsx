@@ -9,9 +9,8 @@ import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
-import { PublicLinksButton } from '../public-links/PublicLinksButton'
-
 import { CreateDocument } from './CreateDocument'
+import { DriveLinks } from './DriveLinks'
 import { TeamPlaceNotice } from './DrivePlace'
 import { DriveShortcuts } from './DriveShortcuts'
 import { DriveToolbar } from './DriveToolbar'
@@ -191,9 +190,7 @@ export function DriveLibrary(props: Props) {
           )}
           {!wiki && (
             <div className="flex flex-wrap items-center gap-2">
-              {drive && (
-                <PublicLinksButton teamId={teamId} userId={userId} initialTarget={target} />
-              )}
+              {drive && <DriveLinks teamId={teamId} userId={userId} initialTarget={target} />}
               {actions()}
             </div>
           )}

@@ -191,7 +191,7 @@ For a built-in provider, both the server and the connected Desktop must support 
 - The same sentences are also recognized in common disguises: encoded (base64, hexadecimal, rot13, web address or page codes), with look-alike letters or digits in place of letters, spelled out letter by letter, or written backwards. Very long texts are not checked in full.
 - It covers Mexerica's own web search (when the server administrator turns it on), web pages, web search and connected MCP services read by Claude Code, connected MCP services read by Codex, and the e-mail and other connected accounts the Agent reads through Mexerica. It does not cover Codex's own web search, terminal commands or the other engines.
 
-### Optional: a check by AI, on your own keys (`Settings → Privacy and security → Hidden order check` on Desktop; **Settings → Security → Hidden order check** on iPhone, iPad and Android)
+### Optional: a check by AI, on your own keys (`Settings → Agents → Hidden order check` on Desktop; **Settings → Security → Hidden order check** on iPhone, iPad and Android)
 - **Off until you turn it on.** While it is off, no text is sent to anyone for this, and the free check above works as always. The section shows only on servers that offer it.
 - **What it needs:** a **Google (Gemini)** key, made at aistudio.google.com/apikey, is required. An **OpenAI** key, made at platform.openai.com/api-keys, is optional and decides the cases in doubt; without it, Google decides alone. Paste each one on that same screen. They are the same keys as in **Settings → Voice**, so one already saved there shows as **Ready**. A ChatGPT plan does not include an OpenAI key.
 - **Where the text goes:** what your Agents read goes to Google and, only when Google is in doubt, to OpenAI. Passwords and keys Mexerica recognizes are removed first. A long text goes as its start and its end. Use a Google account with billing on: on the free plan, Google may use the text to improve its products.
@@ -651,7 +651,7 @@ Select some text inside one message (in a Job or Agent conversation, or in a tea
 
 ## Maps in Chat
 
-Agents can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team → General → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
+Agents can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → Team and plan → In chat → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears. On Desktop, **Appearance → In chat** has a shortcut to these team settings.
 
 ## Text to Send and Status List Cards
 
@@ -669,7 +669,7 @@ When a picture explains an idea better than words (a UI change, a new screen, a 
 - **Diagrams** (flows, steps, states) are drawn right in the chat; click one to enlarge it. One that would need a picture or file from another address shows as its code.
 - **Images** (a simple mockup with made-up data, a chart, a screenshot of your project, or an illustration when the conversation's AI model can create images) are saved in an `assets` folder inside the Agent's work folder and appear inline in the answer on Desktop, iOS and Android; click to enlarge. Up to 8 images per answer, 5 MB each, as PNG, JPEG, GIF or WebP. No extra image service is used.
 
-A team administrator can change this in **Settings → Team → General → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent an Agent from answering a request for one. On an older server the switch does not appear.
+A team administrator can change this in **Settings → Team and plan → In chat → Visuals in answers** (on by default). Turning it off removes the suggestion to add visuals to future answers; it doesn't hide visuals already sent or prevent an Agent from answering a request for one. On an older server the switch does not appear.
 
 ## Archived, Concluded for now and Snoozed
 

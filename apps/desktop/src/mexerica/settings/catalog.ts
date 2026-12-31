@@ -7,6 +7,7 @@ import {
   BookOpen,
   FolderGit2,
   FolderOpen,
+  KeyRound,
   LifeBuoy,
   ListChecks,
   PanelsTopLeft,
@@ -21,36 +22,27 @@ import { BERGA_NAME } from '../berga/name.ts'
 import { BOTS_SECTION, resolveBotEditor } from '../bot-settings/route.ts'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link.ts'
 import { MEMORY_SETTINGS_SECTION, resolveMemorySettings } from '../memory-center/settings-route.ts'
-import { OUTSIDE_CHECK_SECTION } from '../outside-check/settings-nav.ts'
 import { isMac, isWindows } from '../../lib/platform.ts'
-import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import { CHAT_SETTINGS_ENTRY, teamChatKeywords } from './chat-settings-entry.ts'
+import { SETTINGS_PAGES } from './pages.ts'
+import {
+  APPROVALS_SECTION,
+  CONNECTED_APPS_SECTION,
+  FILES_SECTION,
+  HELP_SECTION,
+  KEYS_SECTION,
+  NOTICES_SECTION,
+  PAGES_SECTION,
+  PROJECTS_SECTION,
+  WIKI_SECTION,
+} from './section-keys.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
 export { BOTS_SECTION }
-export const NOTICES_SECTION = 'you.notices'
-export const FILES_SECTION = 'you.files'
-/** What the person published at mexerica.page (MEP-2210). */
-export const PAGES_SECTION = 'you.pages'
-export const APPROVALS_SECTION = 'bots.approvals'
-export const ENGINES_SECTION = 'ai.engines'
-export const CONNECTORS_SECTION = 'connections.connectors'
-/** Apps outside Mexerica that read the person's Bots (MEP-1600). */
-export const CONNECTED_APPS_SECTION = 'account.connectedApps'
-export const HELP_SECTION = 'help.main'
-export const APPEARANCE_SECTION = 'device.appearance'
-/** Every project of the team, to manage (MEP-1293). */
-export const PROJECTS_SECTION = 'workspace.projects'
-export const WIKI_SECTION = 'workspace.wiki'
-
-/** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
-export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
-  [NOTICES_SECTION]: 'settings-notices',
-  [BOT_REACTIONS_SECTION]: 'settings-bot-reactions',
-}
+export * from './section-keys.ts'
 
 /** Resolve older section keys and shortcuts to their current destination. */
 export function resolveSection(key: string) {
@@ -61,11 +53,9 @@ export function resolveSection(key: string) {
 
   if (botEditor) return { section: BOTS_SECTION, botEditor }
   if (key === STORAGE_CONNECT_ANCHOR) return { section: FILES_SECTION, anchor: key }
-  const anchor = APPEARANCE_PARTS[key]
-
   if (key === CHAT_SETTINGS_ENTRY) return { section: 'workspace.general', anchor: key }
 
-  return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }
+  return { section: key }
 }
 
 export type SettingsOffers = {
@@ -85,60 +75,8 @@ export type SettingsOffers = {
   silence?: boolean
 }
 
-/** The one Settings screen (MEP-494): every section in plain words, in this order. */
-const LAYOUT: { title: string; keys: string[] }[] = [
-  {
-    title: t('You'),
-    keys: [
-      'account.profile',
-      APPEARANCE_SECTION,
-      MEMORY_SETTINGS_SECTION,
-      'preferences.localSetup',
-      FILES_SECTION,
-      PAGES_SECTION,
-    ],
-  },
-  {
-    title: t('Team'),
-    keys: [
-      'workspace.general',
-      'workspace.members',
-      WIKI_SECTION,
-      PROJECTS_SECTION,
-      'workspace.billing',
-      'workspace.skills',
-      'workspace.archived',
-      'workspace.audit',
-    ],
-  },
-  { title: t('Bots'), keys: [BOTS_SECTION] },
-  {
-    title: t('AI and voice'),
-    keys: ['device.connectAi', 'account.voice', 'account.research', 'account.images'],
-  },
-  {
-    title: t('Computers'),
-    keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
-  },
-  { title: t('Connections'), keys: ['workspace.webhooks'] },
-  {
-    title: t('Privacy and security'),
-    keys: [
-      'account.authentication',
-      'account.devices',
-      CONNECTED_APPS_SECTION,
-      'account.vault',
-      'device.privacy',
-      OUTSIDE_CHECK_SECTION,
-      ACTION_APPROVAL_SECTION,
-      APPROVALS_SECTION,
-    ],
-  },
-  { title: t('Help'), keys: [HELP_SECTION] },
-  { title: t('Server administration'), keys: ['account.management'] },
-]
-
 const LABELS: Partial<Record<string, string>> = {
+  'account.profile': t('Account'),
   'account.authentication': t('Security'),
   'device.connectAi': t('AI for Bots'),
   'device.localExec': t('This computer'),
@@ -248,6 +186,20 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Tell me when my use is far above my normal'),
     'vCPU',
   ],
+  [KEYS_SECTION]: [
+    t('Your voice keys'),
+    t('Credentials for integrations'),
+    'API key',
+    'OpenAI',
+    'Google',
+    'Gemini',
+    'ElevenLabs',
+    'fal.ai',
+    'Exa',
+    'Firecrawl',
+    'OAuth',
+    'Recall.ai',
+  ],
   [HELP_SECTION]: [
     t('Support|support chat'),
     t('Talk to the people who make Mexerica'),
@@ -308,14 +260,16 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       ? [{ key: CONNECTED_APPS_SECTION, label: t('Connected apps'), icon: Plug }]
       : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
+    { key: KEYS_SECTION, label: t('Service keys'), icon: KeyRound },
     { key: ACTION_APPROVAL_SECTION, label: t('Action approval'), icon: ListChecks },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]
 }
 
 /**
- * Every section of the old User and Team settings, plus Mexerica's own, in the one layout.
- * A section the layout does not place still shows, under More, so nothing goes missing.
+ * Every section of the old User and Team settings, plus Mexerica's own, by the page it is on.
+ * The search runs on this list; `settingsPageList` turns it into the pages to browse.
+ * A section no page places still shows, under More, so nothing goes missing.
  */
 export function unifiedSettingsGroups(
   base: SettingsNavGroup[],
@@ -325,15 +279,14 @@ export function unifiedSettingsGroups(
 
   for (const item of [...base.flatMap((group) => group.items), ...ownItems(offers)])
     items.set(item.key, item)
-  const folded = Object.keys(APPEARANCE_PARTS).flatMap((key) => {
-    const item = items.get(key)
-
-    items.delete(key)
-
-    return item ? [item.label, ...(item.keywords ?? []), ...(KEYWORDS[key] ?? [])] : []
-  })
-  const placed = new Set(LAYOUT.flatMap((group) => group.keys))
-  const groups = LAYOUT.map(({ title, keys }) => ({
+  const layout = SETTINGS_PAGES.map(({ key, title, rows = [], more = [] }) => ({
+    page: key,
+    title,
+    keys: [key, ...rows, ...more],
+  }))
+  const placed = new Set(layout.flatMap((group) => group.keys))
+  const groups = layout.map(({ page, title, keys }) => ({
+    page,
     title,
     items: keys.flatMap((key) => {
       const item = items.get(key)
@@ -348,7 +301,6 @@ export function unifiedSettingsGroups(
                 ...(item.keywords ?? []),
                 ...(KEYWORDS[key] ?? []),
                 ...(key === 'workspace.general' ? teamChatKeywords(offers.teamChatSettings) : []),
-                ...(key === APPEARANCE_SECTION ? folded : []),
                 title,
                 LABELS[key] ? item.label : '',
                 LABELS[key] ?? item.label,
