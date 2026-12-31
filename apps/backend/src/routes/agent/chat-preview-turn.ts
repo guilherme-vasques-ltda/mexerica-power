@@ -599,15 +599,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    const unanswered = !compact && !wait && lostUnanswered(err, state.signal)
+    const unanswered =
+      Boolean(args.queued && args.endpoint.local) &&
+      !compact &&
+      !wait &&
+      lostUnanswered(err, state.signal)
 
     if (!isolated && (unanswered || lostToReattach(err, state.signal))) {
-      const told = unanswered || args.endpoint.local
-
       lost.abort(new RunHandoff('connection lost'))
       if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
-        onLocalDisconnect: told ? state.emit : undefined,
+        onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
       // A held send has its own receipt (computer-wait).
       if (!compact && !wait)
@@ -620,7 +622,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
-      if (told) return 'local-connection-lost'
+      if (args.endpoint.local) return 'local-connection-lost'
 
       return ranToolCount(toolLog.list()) ? 'connection-lost-after-tools' : 'connection-lost'
     }

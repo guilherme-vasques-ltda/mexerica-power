@@ -18,8 +18,8 @@ export function lostToReattach(error: unknown, signal: AbortSignal): boolean {
 }
 
 /**
- * The connection closed on a prompt it had written and nothing had accepted. The runtime can say
- * later whether it arrived; until then the person is told, as nothing shows the turn went on.
+ * The connection to a computer closed on a prompt written but not accepted. That computer can say
+ * later whether the prompt arrived; until then its sender is told the connection dropped.
  */
 export function lostUnanswered(
   error: unknown,
