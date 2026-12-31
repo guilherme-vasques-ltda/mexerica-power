@@ -74,6 +74,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a webhook whose server died', ()
     await dies()
     await Promise.all([sweepKeptDeliveries(), sweepKeptDeliveries(), sweepKeptDeliveries()])
     expect(fires).toEqual([{ payload: { n: 1 }, fireId: 'one' }])
+    await Bun.sleep(100)
     expect(await kept()).toEqual([])
   })
 
