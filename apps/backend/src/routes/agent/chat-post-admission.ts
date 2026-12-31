@@ -78,7 +78,10 @@ export async function admitChatPost(
 
     if (previewWait) {
       const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, id, streamId)
-      const attached = adopted ? handleExistingRun(adopted, resumeParams) : null
+      // The turn may have written here before the app attached, a second card included.
+      const attached = adopted
+        ? handleExistingRun(adopted, { ...resumeParams, body: { ...body, resume: true } })
+        : null
 
       if (!attached) keepAdopting?.()
 
