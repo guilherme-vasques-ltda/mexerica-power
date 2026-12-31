@@ -127,7 +127,8 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
 
-      if (!kept) return fail('target_changed')
+      // What follows was meant for the document, and the panel that asks for a name is in front.
+      if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
@@ -213,9 +214,9 @@ export function createStepWork(deps: Deps) {
           if (previous?.reread) continue
         }
         const { generation } = current.grant
-        const { outcome, sent, savedOnDesktop, tab, another } = await run(step)
+        const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
-        if (sent) attempted.add(step, target)
+        if (sent && !askedName) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
         if (sent) current.tabs = heldTabs(step, tab, current.tabs, outcome, generation)
         // A name is not a draft: nothing of it waits to be sent.
@@ -244,7 +245,7 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
-          report('done', undefined, { sentItem, savedOnDesktop })
+          report('done', undefined, { sentItem, savedOnDesktop, askedName })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
@@ -324,7 +325,10 @@ export function createStepWork(deps: Deps) {
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
-    const missing = ending === 'failed' && reason && gaveUpWith(reason, current.refused, sight)
+    // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
+    const asked = report.steps.at(-2)?.askedName
+    const missing =
+      ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
