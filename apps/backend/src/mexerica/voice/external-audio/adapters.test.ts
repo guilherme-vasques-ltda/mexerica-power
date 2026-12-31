@@ -498,6 +498,26 @@ test('Qwen speech that fails midway or brings no audio is an error, without the 
   })
 })
 
+test('Qwen speech stops at an event line that never ends', async () => {
+  let sent = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      sent += 1
+      controller.enqueue(new Uint8Array(64 * 1024).fill(65))
+      if (sent === 200) controller.close()
+    },
+  })
+  const { upstream } = mockUpstream(
+    () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
+  )
+  const speech = await read(upstream)
+
+  await expect(new Response(speech.body).bytes()).rejects.toMatchObject({
+    code: 'voice_audio_too_large',
+  })
+  expect(sent).toBeLessThan(40)
+})
+
 test('Qwen checks a key by listing models and never repeats what the provider answered', async () => {
   for (const [status, outcome] of [
     [200, 'ok'],

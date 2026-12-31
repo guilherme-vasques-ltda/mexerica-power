@@ -5,6 +5,7 @@ import type { Recording } from '../transcription-upload'
 
 const MAX_AUDIO_BYTES = 32 * 1024 * 1024
 const MAX_TRANSCRIPT_BYTES = 1024 * 1024
+const MAX_EVENT_CHARS = 1024 * 1024
 const MAX_BASE64_BODY_BYTES = Math.ceil(MAX_AUDIO_BYTES / 3) * 4 + 64 * 1024
 const AUDIO_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav' } as const
 
@@ -202,6 +203,7 @@ export function eventSpeech(response: Response, format: AudioFormat, signal: Abo
         const lines = (pending + decoder.decode(chunk, { stream: true })).split('\n')
 
         pending = lines.pop() ?? ''
+        if (pending.length > MAX_EVENT_CHARS) throw tooLarge()
         for (const line of lines) read(line, controller)
       },
       flush(controller) {
