@@ -27,6 +27,7 @@ import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
+import { keepUnrunAsk } from '@/mexerica/queue-delivery/unrun-ask'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
@@ -531,6 +532,7 @@ export async function reportUndelivered(
     const senderId = message.metadata?.sourceSessionId
 
     await keepUndelivered(data, message, reason, error)
+    if (message.source === 'mcp') await keepUnrunAsk(data, message, reason)
     // Only an agent's message is answered. The answer is Nuphos's own notice,
     // never an agent's, so it is never reported back: threads cannot ping-pong.
     if (message.source !== 'agent.thread' || !senderId || message.metadata?.botTopicRelay) continue
