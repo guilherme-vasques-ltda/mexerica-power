@@ -9,11 +9,14 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { signInProblem } from './copy'
+import { settleDraft } from './reply-draft'
 import { applyMark } from './view'
 
 import type {
   InboxItem,
   InboxMark,
+  InboxReplyRequest,
+  InboxSignInAgain,
   InboxSource,
   PersonalInbox,
 } from '../../../shared/mexerica/personal-inbox'
@@ -51,6 +54,8 @@ export function useInboxContext(teamId: string, item: InboxItem) {
       queryKey: [...inboxKey(teamId), 'context', item.accountId, item.key, item.version],
       queryFn: () => window.api.mexericaPersonalInboxContext(teamId, item.accountId, item.key),
       gcTime: 0,
+      // New activity in the thread keeps what is on screen while it is read again.
+      placeholderData: (previous) => previous,
     },
     queryClient,
   )
@@ -77,11 +82,132 @@ export function useInboxMark(teamId: string) {
   )
 }
 
+/** Follows the thread of an item, or stops. */
+export function useInboxFollow(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, key, following }: InboxItem) =>
+        window.api.mexericaPersonalInboxFollow(teamId, accountId, key, !following),
+      onError: (err) =>
+        toast.apiError(t('Could not update the item'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Follows the thread of a pasted link; the answer says why when it could not. */
+export function useFollowLink(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, link }: { accountId: string; link: string }) =>
+        window.api.mexericaPersonalInboxFollowLink(teamId, accountId, link),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Puts away the notice of an interval the person has seen. */
+export function useAckGap(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ accountId, until }: { accountId: string; until: string }) =>
+        window.api.mexericaPersonalInboxAckGap(teamId, accountId, until),
+      onError: (err) =>
+        toast.apiError(t('Could not update the item'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Sends the draft of an item as one operation, recorded before it leaves. */
+export function useSendReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async ({ operationId, text, shared }: Omit<InboxReplyRequest, 'key'>) => {
+        const outcome = await window.api
+          .mexericaPersonalInboxReply(teamId, item.accountId, {
+            operationId,
+            key: item.key,
+            text,
+            shared,
+          })
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome)
+
+        return outcome
+      },
+      onSuccess: (outcome) => {
+        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Asks whether a reply with no answer arrived. */
+export function useCheckReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async (operationId: string) => {
+        const outcome = await window.api
+          .mexericaPersonalInboxCheckReply(teamId, operationId)
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome, true)
+        if ('state' in outcome && outcome.state === 'sent') toast.success(t('Reply sent'))
+
+        return outcome
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** The person says whether an unconfirmed reply is at the source. */
+export function useResolveReply(teamId: string, item: InboxItem) {
+  return useMutation(
+    {
+      mutationFn: async ({ operationId, sent }: { operationId: string; sent: boolean }) => {
+        const outcome = await window.api
+          .mexericaPersonalInboxResolveReply(teamId, operationId, sent)
+          .catch(() => ({ error: 'no_answer' }))
+
+        settleDraft(item.key, operationId, outcome, true)
+
+        return outcome
+      },
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** A server that does not take replies also refuses to be told which account signs in again. */
+const takesReplies = (teamId: string, source: InboxSource) =>
+  queryClient
+    .getQueryData<PersonalInbox | null>(inboxKey(teamId))
+    ?.sources.find((each) => each.source === source)?.canReply === true
+
 /** Opens the source's sign-in in the system browser. */
 export function useStartInbox(teamId: string) {
   return useMutation(
     {
-      mutationFn: (source: InboxSource) => window.api.mexericaPersonalInboxStart(teamId, source),
+      mutationFn: ({ source, ...again }: InboxSignInAgain & { source: InboxSource }) =>
+        window.api.mexericaPersonalInboxStart(
+          teamId,
+          source,
+          takesReplies(teamId, source) ? again : {},
+        ),
       onError: (err) =>
         toast.apiError(t('Could not start the sign-in'), err, {
           fallback: t('Check your connection and try again.'),

@@ -3,6 +3,7 @@
 // account; the service keeps inviting and deleting events with other people to the person.
 import { z } from 'zod'
 
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
@@ -132,6 +133,7 @@ export type CalendarToolDeps = {
   direct: DirectChatDeps
   membership: (teamId: string, userId: string) => Promise<number | null>
   calendar: CalendarDeps
+  markRead?: typeof markGoogleRead
 }
 
 const defaults = (): CalendarToolDeps => ({
@@ -139,6 +141,7 @@ const defaults = (): CalendarToolDeps => ({
   direct: directChatDefaults(),
   membership: currentEntry,
   calendar: {},
+  markRead: markGoogleRead,
 })
 
 const explain = (error: unknown): ToolResult => {
@@ -198,6 +201,7 @@ export function calendarHandler(
         { ...deps.calendar, confirmRead },
       )
 
+      await deps.markRead?.(ctx.sessionId, 'google-calendar')
       logEvent('info', 'mexerica.google_calendar.tool', { tool: name, outcome: 'ok' })
 
       return toolResult({ note: NOTE, ...(data as object) })

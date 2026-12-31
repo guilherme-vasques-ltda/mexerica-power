@@ -4,6 +4,8 @@ export type TeamDirectoryBot = {
   sessionId: string
   name: string
   avatar: string
+  /** What the Bot does, in its owner's words. */
+  role?: string
   public: boolean
   reserved?: true
   /** One's own Bot with team MCP servers: whether teammates may use them. Older servers omit it. */
