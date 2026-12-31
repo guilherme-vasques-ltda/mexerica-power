@@ -36,10 +36,7 @@ export function MemoryModelSettings({
   const { memoryModels: models, memoryModel: saved } = settings
 
   if (!models?.length && !saved) return null
-  const selected =
-    saved === undefined
-      ? models?.find((model) => model.recommended)
-      : models?.find((model) => model.id === saved?.routeId)
+  const selected = models?.find((model) => model.id === saved?.routeId)
   const provider = selected?.provider ?? local
   const effort = saved?.effort ?? 'low'
   const providerOptions = [...new Set(models?.map((model) => model.provider))]
@@ -52,7 +49,9 @@ export function MemoryModelSettings({
         <h3 className="font-semibold">{t('Memory model')}</h3>
       </div>
       <p className="text-secondary">
-        {t('A model can refine an unsuccessful private memory search.')}
+        {t(
+          'If a personal memory search finds nothing, its phrase goes to this model’s provider to be shortened for one more try. Local turns this off.',
+        )}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <AppSelect

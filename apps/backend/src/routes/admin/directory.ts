@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { deleteTeamWithBoxes } from '@/lib/agent/devices/box-delete'
+import { stopTeamTurns } from '@/lib/agent/devices/revoked-turns'
 import { fetchDirectoryTeams, fetchDirectoryUsers } from '@/lib/agent/directory'
 import { AppError } from '@/lib/errors'
 import {
@@ -77,7 +78,9 @@ export function registerAdminDirectoryRoutes(adminRoutes: Hono<{ Variables: Admi
   adminRoutes.delete('/directory/teams/:id', async (c) => {
     // Boxes store the id in lowercase and are matched exactly; the team is found in either case.
     const teamId = c.req.param('id').toLowerCase()
-    const result = await deleteTeamWithBoxes(teamId, (boxes) => deleteTeamForAdmin(teamId, boxes))
+    const result = await deleteTeamWithBoxes(teamId, (boxes) =>
+      deleteTeamForAdmin(teamId, boxes, stopTeamTurns),
+    )
 
     if (result === 'team_not_found') {
       throw new AppError(404, 'not_found', 'Team not found')

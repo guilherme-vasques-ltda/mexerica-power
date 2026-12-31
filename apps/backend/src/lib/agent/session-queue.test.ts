@@ -1251,6 +1251,16 @@ test("a teammate's waiting steering message neither restarts the queue nor block
   }
 })
 
+test("a message a task or agent token sent ends no wait of its person's", async () => {
+  const sent = buildPendingUserMessage({ renderedText: 'go on', source: 'mcp', actorUserId: OWNER })
+
+  await queue({ ...sent, byAgent: true })
+  expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(false)
+  // The same send by the person still does.
+  await queue({ ...sent, id: 'by-person' })
+  expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(true)
+})
+
 test("an agent message never joins or interrupts a person's turn; it runs next as its own", async () => {
   const report = buildPendingUserMessage({
     renderedText: 'CI passed',

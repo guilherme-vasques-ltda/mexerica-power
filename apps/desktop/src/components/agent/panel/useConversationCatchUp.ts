@@ -121,6 +121,7 @@ export function useConversationCatchUp(acc: Acc) {
                     nextPrompt: probe.nextPrompt,
                     waitingAnswers: probe.waitingAnswers,
                     answeredInChat: probe.answeredInChat,
+                    closedOptionDetails: probe.closedOptionDetails,
                     approvalCards: probe.approvalCards,
                     canRewind: probe.canRewind,
                     canStartSelectedProject: probe.canStartSelectedProject,

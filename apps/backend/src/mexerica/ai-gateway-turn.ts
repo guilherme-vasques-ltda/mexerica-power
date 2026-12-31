@@ -10,6 +10,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { verifyAgentForActor } from '@/lib/agents/identity'
@@ -19,6 +20,8 @@ import { getTeamMembership } from '@/lib/identity'
 import { teams } from '@/lib/identity/shared'
 import { signInternalToken } from '@/lib/internal-token'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
+
+import { mexericaAiAllowed } from './ai-gateway-account'
 
 import type { AiCaller } from './ai-gateway'
 import type { MexericaAiRoute } from '@/config/mexerica-ai-gateway'
@@ -74,6 +77,31 @@ type MexericaAiContext = { claudeCodePreviewContext?: { mexericaAiNonce?: string
 const NONCE = 'claudeCodePreviewContext.mexericaAiNonce'
 
 const conversations = () => agentConversations() as unknown as Collection
+
+/** Who pays for a turn: a Bot's owner always, else whoever sent it, else the owner. */
+const payerOf = (turn: { actor: string; owner: string; human?: boolean; bot: boolean }) =>
+  turn.human && !turn.bot ? turn.actor : turn.owner
+
+/**
+ * Whether the payer of this turn has a right to IA do Mexerica. Without one nothing is offered, so
+ * a cloud computer's OpenCode stays on the person's own AI instead of starting on a refused model.
+ */
+export async function mayStartMexericaAiTurn(
+  turn: Pick<MexericaAiTurn, 'sessionId' | 'actorUserId' | 'ownerUserId' | 'humanTurn'>,
+  enabled = config.mexericaAiGateway.enabled,
+  allowed = mexericaAiAllowed(config.mexericaAiGateway.allowedUsers),
+): Promise<boolean> {
+  if (!enabled) return false
+  const { sessionId, actorUserId: actor, ownerUserId: owner, humanTurn: human } = turn
+  const conversation = await agentConversations().findOne(
+    { sessionId, userId: owner },
+    { projection: { _id: 0, kind: 1, avatar: 1 } },
+  )
+
+  return (
+    conversation !== null && allowed(payerOf({ actor, owner, human, bot: isBot(conversation) }))
+  )
+}
 
 /**
  * Called by an execution after it made `turnKey` the conversation's active turn: records a fresh
@@ -147,7 +175,9 @@ export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string,
   enabled = config.mexericaAiGateway.enabled,
   routes: readonly MexericaAiRoute[] = config.mexericaAiGateway.routes,
 ): Promise<T> {
-  if (!enabled || !access.runtimeEnv) return access
+  const chats = chatRoutes(routes)
+
+  if (!enabled || !access.runtimeEnv || (routes.length && !chats.length)) return access
   const token = await mintMexericaAiTurnToken(turn).catch(() => null)
 
   return token
@@ -156,7 +186,7 @@ export async function withMexericaAiTurn<T extends { runtimeEnv?: Record<string,
         runtimeEnv: {
           ...access.runtimeEnv,
           [MEXERICA_AI_TOKEN_ENV]: token,
-          [MEXERICA_AI_MODELS_ENV]: routes.map((r) => r.id).join(','),
+          [MEXERICA_AI_MODELS_ENV]: chats.map((r) => r.id).join(','),
         },
       }
     : access
@@ -230,7 +260,7 @@ export async function turnCaller(authorization: string | undefined): Promise<AiC
   }
   const bot = isBot(conversation)
   const actor = claims.sub
-  const payer = claims.hum && !bot ? actor : claims.own
+  const payer = payerOf({ actor, owner: claims.own, human: claims.hum, bot })
   const allowed =
     (bot || (await verifyAgentForActor(actor, claims.own, claims.sid))) &&
     (await getTeamMembership(actor, claims.tid)) &&

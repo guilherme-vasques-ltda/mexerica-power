@@ -201,7 +201,12 @@ describe('private personal tasks', () => {
     expect((await read('/snapshot')).blocks).toHaveLength(1)
 
     h.blocksOff()
-    expect((await read('/capability')).features).toEqual(['details', 'repeat', 'archive'])
+    expect((await read('/capability')).features).toEqual([
+      'details',
+      'repeat',
+      'archive',
+      'weekPlan',
+    ])
     expect(await read('/snapshot')).not.toHaveProperty('blocks')
     const refused = await h.request('/apply', reserve())
 

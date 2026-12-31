@@ -49,6 +49,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       desktop: ${{ steps.filter.outputs.desktop }}
       rtc_host: ${{ steps.filter.outputs.rtc_host }}
+      local_runtime: ${{ steps.filter.outputs.local_runtime }}
     steps:
       # The base branch is the trusted copy, in base/: scripts, tools and policy
       # come from it. The pull request is checked out beside it, in pr/, as data
@@ -96,7 +97,7 @@ jobs:
             areas="$(bash "$TOOLS/changed-areas.sh" pr "$BASE" "$HEAD")"
           else
             echo "No earlier commit of main passed: checking every area"
-            areas=$'backend=true\ndesktop=true\nrtc_host=true'
+            areas=$'backend=true\ndesktop=true\nrtc_host=true\nlocal_runtime=true'
           fi
           echo "Since ${BASE:-the start}:"
           echo "$areas"
@@ -430,12 +431,68 @@ jobs:
           go vet ./...
           go test -race ./...
 
+  # The local agent Desktop and the CLI ship, staged as a release stages it. Linux compiles openab,
+  # the slow part, and loads what it staged. The Mac and Windows build their own helpers and leave
+  # openab out. Nothing is signed, uploaded or published.
+  local-runtime:
+    name: Desktop (local agent, ${{ matrix.target }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.local_runtime == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04, flags: --require }
+          - { target: darwin-arm64, runner: macos-26, flags: --no-openab }
+          - { target: win32-x64, runner: windows-2025, flags: --no-openab }
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Stage the local agent
+        run: node local-runtime/prepare.mjs --targets ${{ matrix.target }} ${{ matrix.flags }}
+      - name: Load the host and openab
+        if: matrix.target == 'linux-x64'
+        run: |
+          out=build/local-runtime/linux-x64
+          bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm --external @napi-rs/keyring --outfile "$out/host.mjs"
+          (env -u NUPHOS_AGENT_HOME node "$out/host.mjs" 2>&1 || true) | tee /dev/stderr | grep -F 'NUPHOS_AGENT_HOME is not set'
+          node scripts/mexerica/openab-acp.mjs "$out/openab"
+
   # The one check to require on main. It passes only when changes, dco, format
   # and scripts succeeded, each changed area succeeded, and only unchanged areas
   # were skipped. heavy-tests is not part of it (see below).
   ok:
     name: Mexerica PR checks ok
-    needs: [changes, dco, format, scripts, backend, desktop, rtc-host]
+    needs: [changes, dco, format, scripts, backend, desktop, rtc-host, local-runtime]
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -470,9 +527,11 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           DESKTOP: ${{ needs.desktop.result }}
           RTC_HOST: ${{ needs.rtc-host.result }}
+          LOCAL_RUNTIME: ${{ needs.local-runtime.result }}
           BACKEND_AFFECTED: ${{ needs.changes.outputs.backend }}
           DESKTOP_AFFECTED: ${{ needs.changes.outputs.desktop }}
           RTC_HOST_AFFECTED: ${{ needs.changes.outputs.rtc_host }}
+          LOCAL_RUNTIME_AFFECTED: ${{ needs.changes.outputs.local_runtime }}
         run: bash "$TOOLS/pr-checks-verdict.sh"
 
   # The full test suites are too heavy for the GitHub-hosted runner. This job

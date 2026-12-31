@@ -52,7 +52,8 @@ export function explainNotice(
 
 /**
  * A person asks for an open question in plainer words: the Bot that asked is woken to write it on
- * the card. The question is not touched. A second tap, while one is on its way, wakes nobody.
+ * the card, in a turn that runs as that person. The question is not touched. A second tap, while
+ * one is on its way, wakes nobody.
  */
 export async function explainDecision(args: {
   conversation: AgentConversation
@@ -87,6 +88,7 @@ export async function explainDecision(args: {
   const { status, run } = await startConversationTurn(
     {
       userId,
+      actorUserId: actor.id,
       teamId,
       targetSessionId: sessionId,
       messageId,

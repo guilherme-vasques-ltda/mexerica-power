@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -61,6 +61,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   }
+
+  test('one request reads the account once', async () => {
+    const collection = users()
+    const read = spyOn(Object.getPrototypeOf(collection) as typeof collection, 'findOne')
+
+    try {
+      expect((await request('/workspace', { current: true })).status).toBe(403)
+      const reads = read.mock.contexts.filter(
+        (asked) => (asked as typeof collection).collectionName === 'users',
+      )
+
+      expect(reads).toHaveLength(1)
+    } finally {
+      read.mockRestore()
+    }
+  })
 
   test('keeps old clients and account routes working while enforcing current receipts', async () => {
     expect((await app.request('/health/live')).status).toBe(200)
