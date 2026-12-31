@@ -77,7 +77,13 @@ test('no text or translation calls a computer a cloud computer', () => {
 })
 
 test('a group chat is called a channel in each language', () => {
-  const keys = ['New Group Chat', 'Group chat name', 'Could not create the group chat']
+  const keys = [
+    'New Group Chat',
+    'Group chat name',
+    'Could not create the group chat',
+    'Leave chat',
+    'Rename chat',
+  ]
 
   for (const key of keys) assert.match(englishText(key), /channel/iu)
   for (const [language, messages] of Object.entries(MESSAGES)) {
