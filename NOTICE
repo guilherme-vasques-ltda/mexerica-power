@@ -811,6 +811,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-native.test.ts
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- apps/desktop/electron/backend-socket.test.ts
+- apps/desktop/electron/backend-socket.ts
 
 Inherited files modified to show a Bot the Composio catalog connections enabled
 for it, in its opening text and in one skill:
