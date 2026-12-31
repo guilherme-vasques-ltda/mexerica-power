@@ -86,10 +86,16 @@ export function workflowsRequest(
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const { input, automationId, confirmationRequest, expectedRevision } = unchecked
+    const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
+      unchecked
 
     if (confirmationRequest !== undefined && !isConfirmationReference(confirmationRequest))
       fail('Invalid confirmation request')
+    if (
+      automationRevision !== undefined &&
+      (!automationId || !Number.isSafeInteger(automationRevision) || automationRevision < 0)
+    )
+      fail('Invalid automation revision')
 
     return {
       method: 'POST',
@@ -98,6 +104,7 @@ export function workflowsRequest(
         ...reviewedVersion(expectedRevision),
         ...(input === undefined ? {} : { input: boundedInput(input) }),
         ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
+        ...(automationRevision === undefined ? {} : { automationRevision }),
         ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
       },
     }
@@ -116,11 +123,13 @@ export function workflowsRequest(
       body: { decision, ...(version === undefined ? {} : { version }) },
     }
   }
-  if (unchecked.kind === 'recoverWorkflowRun') {
-    const choice: unknown = unchecked.choice
+  if (unchecked.kind === 'recoverWorkflowRun' || unchecked.kind === 'previewWorkflowHandoff') {
+    const preview = unchecked.kind === 'previewWorkflowHandoff'
+    const choice: unknown = preview ? 'handoff' : unchecked.choice
     const version: unknown = unchecked.version
     const guidance: unknown = unchecked.guidance
     const sessionId: unknown = unchecked.sessionId
+    const checked: unknown = 'checked' in unchecked ? unchecked.checked : undefined
 
     if (!isRecoverChoice(choice)) fail('Invalid choice')
     if (!(Number.isSafeInteger(version) && (version as number) >= 0)) fail('Invalid version')
@@ -135,15 +144,21 @@ export function workflowsRequest(
       fail('Invalid guidance')
     if (choice === 'handoff' ? !sessionIdValue(sessionId) : sessionId !== undefined)
       fail('Invalid conversation')
+    if (
+      checked !== undefined &&
+      (preview || checked !== true || !(choice === 'retry' || choice === 'handoff'))
+    )
+      fail('Invalid repeat confirmation')
 
     return {
       method: 'POST',
-      path: `${runPath(base, unchecked.runId)}/recover`,
+      path: `${runPath(base, unchecked.runId)}/${preview ? 'handoff-preview' : 'recover'}`,
       body: {
-        choice,
+        ...(preview ? {} : { choice }),
         version,
         ...(guidance === undefined ? {} : { guidance }),
         ...(sessionId === undefined ? {} : { sessionId }),
+        ...(checked === true ? { checked } : {}),
       },
     }
   }

@@ -134,6 +134,8 @@ final class AgentStore {
         // A full listing of this workspace's Bots: the share sheet stops suggesting any other Bot (#5840).
         if query.isEmpty && !botPage.hasMore { BotShareSuggestions.reconcile(keeping: Set(bots.map(\.sessionId))) }
         if !channelsLoaded { channelsLoaded = true }
+        // One that turned reserved leaves this device now, not on the next whole reload.
+        if query.isEmpty, phase == .loaded, KeptChats.learn(conversations + channels + bots, token: token) { rememberLists(team) }
         // A chat the device keeps, which is behind the posts its preview shows, is read now:
         // opened, it shows them at once, as its preview already does (#5791). It is compared
         // with what it holds, not with the last list, so a read that failed or never ran is
@@ -295,11 +297,13 @@ final class AgentStore {
         guard let team = selectedTeam?.id else { return [] }
         return botsList.compactMap { row in
             guard let bot = bot(of: row) else { return nil }
+            let closed = row.links.closed || bot.links.closed
             return BotWidgetSnapshot.Bot(
                 teamId: row.teamId ?? team, sessionId: row.sessionId, botId: bot.sessionId, name: title(of: row),
                 avatar: bot.avatar, avatarBackground: bot.avatarBackground, runtime: bot.agentRuntime,
-                lastActiveAt: row.lastActiveAt, lastMessage: row.lastMessage.flatMap { BotWidgetSnapshot.post($0.text, mine: $0.mine) },
-                state: pinState(row))
+                lastActiveAt: row.lastActiveAt,
+                lastMessage: closed ? nil : row.lastMessage.flatMap { BotWidgetSnapshot.post($0.text, mine: $0.mine) },
+                state: pinState(row), closed: closed ? true : nil)
         }
     }
 
@@ -722,6 +726,15 @@ final class AgentStore {
         await reload(afterChange: true)
     }
 
+    /// Gives a Bot a photo for a face. It takes effect at once, without Edit Bot's Save, as on Desktop.
+    /// Returns the URL the photo is served from.
+    func uploadBotPhoto(_ botId: String, teamId: String, image: Data) async throws -> String {
+        guard let team = selectedTeam?.id, team == teamId else { throw NuphosAPI.Failure.invalidResponse }
+        let avatar = try await AgentChatAPI.uploadAvatar(token: token, teamId: team, sessionId: botId, image: image)
+        await reload(afterChange: true)
+        return avatar
+    }
+
     func loadNewModelConfig() async {
         guard let team = selectedTeam, let runtime = newConversationRuntime, canConfigureNewModel else {
             newModelConfig = nil
@@ -910,6 +923,7 @@ final class AgentStore {
                 channelsLoaded = true
             }
             launchPins = cached.pins
+            KeptChats.learn(cached.conversations + (cached.channels ?? []) + (cached.bots ?? []), token: token)
             // A property observer does not run for what an initializer sets.
             reindexConversations()
             reindexBots()
@@ -942,6 +956,7 @@ final class AgentStore {
             let firstLoad = self.teams.isEmpty
             let teams = try await NuphosAPI.teams(token: token)
             self.teams = teams
+            LaunchCache.keepTeams(teams.map(\.id), token: token)
             teamsPhase = .loaded
             let remembered = UserDefaults.standard.string(forKey: lastTeamKey)
             let pick = teams.first { $0.id == remembered } ?? teams.first
@@ -1027,12 +1042,7 @@ final class AgentStore {
             if conversations != rows { conversations = rows }
             jobStatusUnavailable = false
             phase = .loaded
-            if search.isEmpty {
-                LaunchCache.write(LaunchCache.Agents(
-                    team: team, conversations: rows, accountKey: LaunchCache.accountKey(token),
-                    channels: channelsLoaded ? channels : nil, bots: channelsLoaded ? bots : nil,
-                    pins: favorites.map { $0.entries.compactMap(\.sessionId) } ?? launchPins))
-            }
+            rememberLists(team)
         } catch {
             guard generation == loadGeneration else { return }
             // Cancelled (a page that went away): the list stays as it was (#3620).
@@ -1048,6 +1058,18 @@ final class AgentStore {
                 retry: { [weak self] in await self?.reload() }
             )
         }
+    }
+
+    private func rememberLists(_ team: Team) {
+        guard search.isEmpty, !LaunchCache.hasEnded(token) else { return }
+        let listed = conversations + channels + bots
+        KeptChats.learn(listed, token: token)
+        let open = KeptChats.open(listed)
+        LaunchCache.write(LaunchCache.Agents(
+            team: team, conversations: KeptChats.rows(conversations, open: open), accountKey: LaunchCache.accountKey(token),
+            channels: channelsLoaded ? KeptChats.rows(channels, open: open) : nil,
+            bots: channelsLoaded ? KeptChats.rows(bots, open: open) : nil,
+            pins: favorites.map { $0.entries.compactMap(\.sessionId) } ?? launchPins))
     }
 
     private var isFailed: Bool {
@@ -1146,6 +1168,8 @@ final class AgentStore {
     }
 
     private var poller: Task<Void, Never>?
+    /// What the server says of the team's conversations, which paces the poll.
+    @ObservationIgnored let listChanges = ListChanges()
     /// When a refused poll last read the teams again.
     private var teamsRecheckedAt: ContinuousClock.Instant?
 
@@ -1160,8 +1184,11 @@ final class AgentStore {
         poller = Task { [weak self] in
             while !Task.isCancelled {
                 guard let store = self else { return }
+                if let team = store.selectedTeam?.id { store.listChanges.follow(token: store.token, teamId: team) }
+                else { store.listChanges.stop() }
                 await store.pollOnce()
-                try? await Task.sleep(for: .seconds(3))
+                let changes = store.listChanges
+                await changes.pause { [weak self] in self?.listsBusy != false }
             }
         }
     }

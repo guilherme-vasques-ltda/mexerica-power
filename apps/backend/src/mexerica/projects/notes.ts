@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
-import type { NoteInput } from './note-input'
+import type { NoteChange, NoteInput } from './note-input'
 
 import { projectOrigins, verifyCapture, copyId } from '../wiki-source'
 import { AppError } from '@/lib/errors'
@@ -19,11 +19,11 @@ import { canEditProject, canSeeProject } from './access'
 import type { ProjectActor } from './service'
 import type { ProjectStore } from './store'
 import type { NotebookEntry } from '@/mexerica/notebooks/store'
-import type { Filter, UpdateFilter } from 'mongodb'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 import { checked, NOTE_LIMITS } from './note-input'
 export { NOTE_LIMITS, noteSchema } from './note-input'
-export type { NoteInput } from './note-input'
+export type { NoteChange, NoteInput } from './note-input'
 type State = 'active' | 'forgotten'
 
 export const noteTarget = (projectId: string) => `project:${projectId}`
@@ -121,6 +121,7 @@ export async function createNote(
   actor: ProjectActor,
   projectId: string,
   input: NoteInput,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
@@ -168,7 +169,7 @@ export async function createNote(
   await full(actor, projectId, input.kind)
   await checkAccess(store, actor, project)
   try {
-    await entries().insertOne(row)
+    await entries().insertOne(row, { session })
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) conflict()
     throw error
@@ -177,8 +178,6 @@ export async function createNote(
   return view(actor, canEditProject(project, actor.userId, actor.role), row)
 }
 
-export type NoteChange = NoteInput | 'forget' | 'purge'
-
 export async function changeNote(
   store: ProjectStore,
   actor: ProjectActor,
@@ -186,6 +185,7 @@ export async function changeNote(
   id: string,
   version: number,
   action: NoteChange,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
@@ -282,7 +282,7 @@ export async function changeNote(
     row = await entries().findOneAndUpdate(
       cas,
       { ...update, $inc: { version: 1 } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', session },
     )
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return conflict()

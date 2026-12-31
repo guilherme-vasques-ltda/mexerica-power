@@ -119,7 +119,16 @@ export const FR: Record<MessageKey, string> = {
   bgGroupDesc: 'Garde les travaux dans un groupe coloré dans cette fenêtre.',
   bgWindow: 'Fenêtre dédiée',
   bgWindowDesc: 'Ouvre une fenêtre séparée en arrière-plan.',
-  bgTabsCount: '{n} onglets en arrière-plan',
+  browserTabsCount: '{n} onglets Chrome',
+  browserTab: 'Onglet Chrome',
+  takeBrowserTab: 'Prendre la main',
+  returnBrowserTab: 'Rendre la main à l’agent',
+  youControlTab: 'Vous avez la main',
+  waitingForTabControl: 'Arrêt du travail dans cet onglet…',
+  tabControlNotConfirmed:
+    'Impossible de confirmer la prise en main de cet onglet. Réessayez ou arrêtez le travail depuis le panneau latéral.',
+  tabAgentUnknown: 'Agent non confirmé',
+  tabHeldElsewhere: 'Vous avez la main dans une autre conversation',
   closeBgTabs: 'Fermer les onglets Mexerica',
   connected: 'Navigateur connecté',
   connecting: 'Connexion…',
@@ -171,6 +180,8 @@ export const FR: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Contrôle sûr en arrière-plan',
   onboardingFeat3Desc:
     'Des onglets séparés qui ne volent pas votre focus, avec protection sur les mots de passe et cartes.',
+  onboardingXMentionsDesc:
+    'Lorsque vous êtes connecté et que vous mentionnez @mexericabot dans une réponse sur X, l’extension garde sur cet ordinateur votre réponse et jusqu’à 12 posts du fil. Quand le panneau latéral est ouvert, elle les envoie au serveur de votre compte, pour l’Agent et l’IA qu’il utilise. Désactiver cette option ici ou vous déconnecter supprime ce qui n’a pas encore été envoyé. Vous pourrez changer ce choix dans les réglages.',
   onboardingReadyTitle: 'Tout est prêt !',
   onboardingReadyBody:
     'Votre compte Mexerica est connecté. Cliquez sur l’icône Mexerica dans la barre Chrome pour ouvrir le panneau latéral sur n’importe quel site.',

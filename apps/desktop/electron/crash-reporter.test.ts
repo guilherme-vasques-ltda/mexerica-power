@@ -22,8 +22,6 @@ const settingFile = path.join(userData, 'diagnostics.json')
 let uploads = false
 let started: StartOptions | undefined
 let launchSteps: string[] = []
-let analytics: boolean[] = []
-let broadcasts: unknown[][] = []
 const syncHandlers = new Map<string, (event: { returnValue?: unknown }) => void>()
 const CLOUD = 'https://api.mexerica.app'
 const SELF_HOSTED = 'https://api.example.test'
@@ -58,12 +56,7 @@ before(async () => {
   process.env.NUPHOS_API_URL = SELF_HOSTED
   mock.module('electron', {
     namedExports: {
-      app: { getPath: () => userData },
-      BrowserWindow: {
-        getAllWindows: () => [
-          { webContents: { send: (...args: unknown[]) => broadcasts.push(args) } },
-        ],
-      },
+      app: { getPath: () => userData, getVersion: () => '1.2.3' },
       ipcMain: {
         on: (channel: string, handler: (event: { returnValue?: unknown }) => void) => {
           syncHandlers.set(channel, handler)
@@ -85,7 +78,7 @@ before(async () => {
   mock.module('./analytics.ts', {
     namedExports: {
       captureMainException: noop,
-      setMainAnalyticsEnabled: (on: boolean) => analytics.push(on),
+      startUsageData: noop,
     },
   })
   mock.module('node:child_process', {
@@ -103,8 +96,6 @@ beforeEach(() => {
   started = undefined
   launchSteps = []
   processes = ''
-  analytics = []
-  broadcasts = []
   extra.clear()
 })
 
@@ -126,40 +117,29 @@ test('uploads plain minidumps to the backend with non-identifying annotations', 
   assert.equal(extra.size, 0)
 })
 
-test('a self-hosted backend gets crash reports and never starts usage analytics', async () => {
+test('a self-hosted backend gets its own crash reports', async () => {
   consent()
   const { setSendDiagnostics } = await launch()
 
   assert.equal(started?.submitURL, `${SELF_HOSTED}/desktop/crash-reports`)
   assert.equal(started?.uploadToServer, true)
-  assert.deepEqual(analytics, [false])
   assert.equal(syncValue(), true, 'the setting itself is on')
-  assert.equal(syncValue('diagnostics:usage'), false)
 
   // Saving the setting as on does not start it either.
   assert.equal(setSendDiagnostics(true), true)
-  assert.deepEqual(analytics, [false, false])
-  assert.deepEqual(broadcasts, [['diagnostics:changed', false]])
 })
 
-test('moving to a self-hosted backend stops usage analytics and disables crash uploads until restart', async () => {
+test('moving to a self-hosted backend disables crash uploads until restart', async () => {
   setApiUrl(CLOUD)
   consent()
   await launch()
   assert.equal(started?.submitURL, `${CLOUD}/desktop/crash-reports`)
-  assert.equal(analytics.at(-1), true)
-  assert.equal(syncValue('diagnostics:usage'), true)
 
   // Stop uploads before a later crash can use the previous destination.
   setApiUrl(SELF_HOSTED)
-  assert.equal(analytics.at(-1), false)
-  assert.equal(syncValue('diagnostics:usage'), false)
-  assert.deepEqual(broadcasts.at(-1), ['diagnostics:changed', false])
   assert.equal(uploads, false)
 
   setApiUrl(CLOUD)
-  assert.equal(analytics.at(-1), true)
-  assert.deepEqual(broadcasts.at(-1), ['diagnostics:changed', true])
   assert.equal(uploads, false)
 })
 
@@ -168,9 +148,7 @@ test('with no saved choice, or an unreadable one, nothing is sent until the pers
   await launch()
 
   assert.equal(started?.uploadToServer, false)
-  assert.equal(analytics.at(-1), false)
   assert.equal(syncValue(), false)
-  assert.equal(syncValue('diagnostics:usage'), false)
 
   writeFileSync(settingFile, '{not json')
   await launch()
@@ -184,37 +162,30 @@ test('with no saved choice, or an unreadable one, nothing is sent until the pers
   assert.equal(started?.uploadToServer, false, 'only an explicit true counts as consent')
 })
 
-test('turning the setting on needs a restart for crash uploads; off stops analytics and uploads', async () => {
+test('turning the setting on needs a restart for crash uploads; off stops uploads', async () => {
   setApiUrl(CLOUD)
   consent()
   // Earlier launches are still subscribed to the backend and have flagged their own Crashpad.
   extra.clear()
   const { setSendDiagnostics } = await launch()
 
-  assert.equal(syncValue('diagnostics:usage'), true)
-
-  assert.equal(analytics.at(-1), true)
   assert.equal(extra.get('upload_off'), undefined)
   assert.equal(syncValue(), true)
 
   assert.equal(setSendDiagnostics(false), false)
   assert.equal(uploads, false)
-  assert.equal(analytics.at(-1), false)
-  assert.deepEqual(broadcasts.at(-1), ['diagnostics:changed', false])
   assert.equal(syncValue(), false)
-  assert.equal(syncValue('diagnostics:usage'), false)
   assert.deepEqual(JSON.parse(readFileSync(settingFile, 'utf8')), { send: false })
   setSendDiagnostics(true)
   assert.equal(uploads, false, 'upload consent is restored only at the next launch')
   assert.throws(() => setSendDiagnostics('no'))
 })
 
-test('a saved opt-out keeps uploads and analytics off from launch', async () => {
+test('a saved opt-out keeps uploads off from launch', async () => {
   writeFileSync(settingFile, JSON.stringify({ send: false }))
   await launch()
 
   assert.equal(started?.uploadToServer, false)
-  assert.equal(analytics.at(-1), false)
   assert.equal(syncValue(), false)
 })
 

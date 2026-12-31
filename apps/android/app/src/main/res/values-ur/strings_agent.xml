@@ -32,7 +32,7 @@
     <string name="agent_unlinking">الگ کیا جا رہا ہے…</string>
     <string name="agent_turn_into_task">ٹاسک میں تبدیل کریں</string>
     <string name="agent_make_bot">اسے ایجنٹ بنائیں</string>
-    <string name="agent_archive_bot">آرکائیو ایجنٹ</string>
+    <string name="agent_archive_bot">ایجنٹ آرکائیو کریں</string>
     <string name="agent_collapsed">سمٹا ہوا</string>
     <string name="agent_expanded">پھیلا ہوا</string>
     <plurals name="agent_show_sub_agents">

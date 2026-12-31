@@ -117,8 +117,8 @@ export async function removalFingerprint(root: string) {
     if (!isInside(root, filename) || filename === root)
       throw new Error('Unexpected Git status path')
     const stat = await lstat(filename, { bigint: true }).catch((error: unknown) => {
-      if (missingFile(error)) return null
-      throw error
+      if (missingFile(error) && kind !== '?' && kind !== '!') return null
+      throw new Error('Could not verify local files')
     })
 
     if (stat?.isDirectory() && kind !== 'u')

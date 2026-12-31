@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -7,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { automationOf, rehearsalOf } from '@/mexerica/automation-permissions/decide'
+import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -27,6 +29,8 @@ import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { enqueueCompletedSlots } from '@/mexerica/routine-notices/completed'
+import { admitRoutineRecovery } from '@/mexerica/routine-reconnect/decide'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -74,6 +78,7 @@ type ConversationTurn = {
   PendingUserMessage,
   | 'answers'
   | 'answerSessionId'
+  | 'answerAttachments'
   | 'speaksIn'
   | 'ownTurn'
   | 'scheduledFor'
@@ -82,6 +87,7 @@ type ConversationTurn = {
   | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
+  | 'routineRecovery'
 >
 
 type TurnArgs = [
@@ -111,6 +117,17 @@ export async function startConversationTurn(...args: TurnArgs): Promise<TurnStar
 export async function startTriggerOrConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<TurnStart | { status: 'dropped'; run: Promise<undefined> }> {
+  const id = data.trigger?.id ?? triggerIdOf({ source, metadata })
+  const packageRoutineId =
+    id &&
+    (await packageRoutineConnections({
+      packageRoutineId: id,
+      sessionId: data.targetSessionId,
+      teamId: data.teamId,
+      userId: data.userId,
+    }))
+      ? id
+      : undefined
   const message = {
     ...buildPendingUserMessage({
       renderedText,
@@ -124,12 +141,15 @@ export async function startTriggerOrConversationTurn(
     ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
+    ...(data.routineRecovery ? { routineRecovery: data.routineRecovery } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
+    ...(data.answerAttachments ? { answerAttachments: data.answerAttachments } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
-    ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
+    ...(data.ownTurn || packageRoutineId ? { ownTurn: true as const } : {}),
+    ...(packageRoutineId ? { packageRoutineId } : {}),
   }
 
   if (!(await admitsDelivery(data, target, message)))
@@ -312,6 +332,10 @@ export async function runTurn(
 
     taken = fresh
     if (!head) return
+    const packageRoutineId = fresh.find((message) => message.packageRoutineId)?.packageRoutineId
+
+    if (packageRoutineId && fresh.length !== 1)
+      throw new AppError(409, 'routine_turn_must_run_alone', 'Run this routine in its own turn')
     const publicSearch = fresh.some(({ metadata }) => isPublicSearchNotice(metadata))
 
     unmarkRead = await markRead()
@@ -338,6 +362,19 @@ export async function runTurn(
         'conversation_read_only',
         'its author can no longer reply in this conversation.',
       )
+    let recoveryAccount: Awaited<ReturnType<typeof admitRoutineRecovery>>
+
+    if (head.routineRecovery) {
+      const triggerId = triggerIdOf(head)
+
+      if (!triggerId || fresh.length !== 1) return
+      recoveryAccount = await admitRoutineRecovery(
+        triggerId,
+        history.conversation,
+        head.routineRecovery,
+      )
+      if (!recoveryAccount) return
+    }
     if (head.gateConsent) await data.beforeRun?.()
     started = true
     const turnStartedAt = new Date()
@@ -354,12 +391,9 @@ export async function runTurn(
         nuphosToken: signNuphosToken(actor, 8 * 60 * 60, data.targetSessionId),
         messages: [
           ...(publicSearch ? [] : prior),
-          ...fresh.map((message): UIMessage => ({
-            id: message.id,
-            role: 'user',
-            metadata: message.metadata,
-            parts: [{ type: 'text', text: message.renderedText }],
-          })),
+          ...(await Promise.all(
+            fresh.map((message) => decisionAnswerMessage(message, history.conversation, actor)),
+          )),
         ],
         firstMessage: target.firstMessage,
         source,
@@ -375,6 +409,8 @@ export async function runTurn(
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         automationId: automationOf(fresh),
+        ...(packageRoutineId ? { packageRoutineId } : {}),
+        ...(recoveryAccount ? { recoveryAccount } : {}),
         rehearsal: rehearsalOf(fresh),
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }
@@ -397,7 +433,6 @@ export async function runTurn(
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
-        const requeued = { ...head, offlineSince }
         const usage = limited && {
           until: await usageResetsAtOf(target).catch((): undefined => undefined),
         }
@@ -406,7 +441,10 @@ export async function runTurn(
         taken = []
         await unmarkRead?.()
         if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
-        await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
+        await requeueTurnQueue(data.userId, data.targetSessionId, rest, head, {
+          usage,
+          offlineSince,
+        })
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
           for (const channelId of new Set(fresh.flatMap((m) => channelIdOf(m) ?? [])))
@@ -431,8 +469,11 @@ export async function runTurn(
 
     // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
     await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
-    if (outcome.ranToEnd && outcome.finishReason === 'stop') await recordGoodRuns(fresh)
-    else if (outcome.finishReason?.includes('connection-lost')) void recordLateGoodRuns(data, fresh)
+    if (outcome.ranToEnd && outcome.finishReason === 'stop') {
+      await recordGoodRuns(fresh)
+      if (outcome.noNews === undefined) await enqueueCompletedSlots(target.sessionId, fresh)
+    } else if (outcome.finishReason?.includes('connection-lost'))
+      void recordLateGoodRuns(data, fresh)
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {

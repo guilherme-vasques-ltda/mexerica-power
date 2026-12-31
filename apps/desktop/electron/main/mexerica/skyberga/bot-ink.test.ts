@@ -140,6 +140,7 @@ test('device admits a current draw ticket only on its verified window and clears
   hold = true
   const pending = ink.submit({ ...draw, ...refreshed }, grant, packet.turnId)
 
+  await new Promise<void>((resolve) => setImmediate(resolve))
   assert.ok(finishDraw)
   await ink.clear('user')
   finishDraw()
@@ -154,4 +155,69 @@ test('device admits a current draw ticket only on its verified window and clears
   canWatch = false
   await ink.clear('user')
   assert.equal(await ink.issue(grant, packet.turnId), null)
+})
+
+test('a clear or another window during a look leaves nothing drawn, and slow looks do not pile up', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const surface = {
+    identity: 'window-a',
+    appPid: 42,
+    windowId: 3,
+    displayId: 'display',
+    bounds: { x: 100, y: 80, width: 320, height: 240 },
+  }
+  let looks = 0
+  let answer: ((seen: typeof surface | null) => void) | undefined
+  let slow = false
+  let drawn = 0
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
+  const ink = createBotInk({
+    now: () => 1000,
+    enabled: () => true,
+    surface: () => {
+      looks++
+
+      return slow
+        ? new Promise((resolve) => {
+            answer = resolve
+          })
+        : surface
+    },
+    overlay: {
+      watchInk: async () => true,
+      onInkLoss: () => () => {},
+      ink: async () => {
+        drawn++
+
+        return { ok: true, drawnIds: ['mark'], erased: 0, cleared: 0 }
+      },
+      clearInk: async () => ({ cleared: 1 }),
+    },
+  })
+  const seen: boolean[] = []
+
+  ink.subscribe((visible) => seen.push(visible))
+  const ops = [{ op: 'box', id: 'mark', x: 10, y: 12, w: 30, h: 20 }]
+  const first = await ink.issue(grant, 'turn')
+
+  slow = true
+  const asked = ink.submit({ ...first, ops }, grant, 'turn')
+
+  await ink.clear('user')
+  answer?.(surface)
+  assert.equal((await asked).ok, false)
+  assert.equal(drawn, 0)
+
+  slow = false
+  const second = await ink.issue(grant, 'turn')
+
+  assert.equal((await ink.submit({ ...second, ops }, grant, 'turn')).ok, true)
+  assert.deepEqual(seen, [true])
+  slow = true
+  looks = 0
+  t.mock.timers.tick(1200)
+  assert.equal(looks, 1)
+  answer?.({ ...surface, identity: 'window-b' })
+  await settle()
+  assert.deepEqual(seen, [true, false])
 })

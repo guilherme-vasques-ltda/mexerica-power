@@ -2,8 +2,19 @@ import Foundation
 
 /// Account operations deliberately do not use the agent transport.
 enum AccountAPI {
-    /// Bump together with the displayed notice and backend AI_CONSENT_VERSION.
-    static let aiConsentVersion = "2026-11-23"
+    /// The notice this build shows. Bump with its text, and list it in the backend's SHOWN_VERSIONS first.
+    static let shownConsentVersion = "2026-12-30"
+    private static let serverConsentKey = "mexerica.aiConsent.serverVersion"
+    nonisolated(unsafe) private static let shared = UserDefaults(suiteName: "group.computer.mexerica.appios") ?? .standard
+
+    /// The notice every other request names. A server one version behind refuses a notice it does not know,
+    /// so while it answers with an earlier one, that is what it is sent.
+    static var aiConsentVersion: String { consentVersion(server: shared.string(forKey: serverConsentKey)) }
+
+    static func consentVersion(server: String?) -> String { min(server ?? shownConsentVersion, shownConsentVersion) }
+
+    static func keepConsentVersion(server: String) { shared.set(server, forKey: serverConsentKey) }
+
     struct Consent: Codable { let version: String; let accepted: Bool }
     struct SignIn: Decodable { let token: String; let user: NuphosUser }
     struct OK: Decodable { let ok: Bool }
@@ -29,8 +40,8 @@ enum AccountAPI {
         request.setValue("nuphos-ios/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")", forHTTPHeaderField: "x-atlas-client")
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         // GET ai-consent answers for the notice this build shows.
-        request.setValue(aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
-        request.setValue(aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        request.setValue(shownConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
+        request.setValue(shownConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
         request.httpBody = upload ?? request.httpBody

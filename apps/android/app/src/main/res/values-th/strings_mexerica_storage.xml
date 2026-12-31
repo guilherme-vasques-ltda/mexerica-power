@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">จะลองอีกครั้ง</string>
     <string name="mexerica_storage_move_running">มีการย้ายที่กำลังทำงานอยู่ รอให้เสร็จก่อน</string>
     <string name="mexerica_storage_backup_title">สำรองและส่งออก</string>
-    <string name="mexerica_storage_backup_note">บันทึกสำเนาของ เอเจนต์ หรือบทสนทนาเป็นไฟล์ในพื้นที่ของ เอเจนต์ เอง</string>
-    <string name="mexerica_storage_backup_make">สำรอง เอเจนต์</string>
+    <string name="mexerica_storage_backup_note">บันทึกสำเนาของเอเจนต์หรือบทสนทนาเป็นไฟล์ในพื้นที่ของเอเจนต์เอง</string>
+    <string name="mexerica_storage_backup_make">สำรองเอเจนต์</string>
     <string name="mexerica_storage_export_make">ส่งออกบทสนทนา</string>
     <string name="mexerica_storage_backup_done">บันทึกข้อมูลสำรองไว้ในสำรองข้อมูลแล้ว</string>
     <string name="mexerica_storage_backup_left">บางรายการใส่ในข้อมูลสำรองไม่ได้: %1$d</string>

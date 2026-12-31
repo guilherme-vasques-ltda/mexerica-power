@@ -58,6 +58,7 @@ export type ResolvedQuickApp = {
   shown?: string
   /** The name the app says of itself, when it is neither of those. */
   declared?: string
+  bundleName?: string
   bundleId: string
   sensitive: boolean
   ownApp: boolean
@@ -68,7 +69,7 @@ export type QuickRunnerDeps = {
   supports?: (intent: InstantIntent['kind']) => boolean
   flags: () => { quick: boolean; instant: boolean; instantInShow: boolean }
   session: () => { grant: SkybergaGrant; paused: boolean; screenLocked: boolean } | null
-  inspectSurface: () => QuickSurfaceState
+  inspectSurface: () => QuickSurfaceState | Promise<QuickSurfaceState>
   safetyCheck: (intent: InstantIntent, grant: SkybergaGrant, surface: Surface) => CuaGateResult
   clearInk: () => Promise<{ cleared: number }> | { cleared: number }
   pauseSession: () => Promise<void> | void

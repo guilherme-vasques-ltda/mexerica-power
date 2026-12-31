@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query'
@@ -5,6 +6,13 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import {
+  forgetFreshCredential,
+  freshCredential,
+  keepFreshCredential,
+} from '../../mexerica/bot-bridge/freshCredential'
+
+import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 import type { AgentConversation, AgentPersistedMessage } from '../../api'
 import type { UserInfo } from '../../types'
 import type { RuntimeInstance, RuntimeQuota } from '../../types/runtime'
@@ -48,6 +56,7 @@ const pending = new Proxy(
     get:
       (_target, key) =>
       (...args: unknown[]) => {
+        if (key === 'apiUrlSync') return 'https://api.example.invalid'
         if (key === 'mexericaListBotTopics' && args[1] === 'topic-bot')
           return Promise.resolve({ topics: [], capabilities: ['quote_results'] })
         if (key === 'mexericaReadTopicResults') {
@@ -126,6 +135,76 @@ const row = (fields: Partial<AgentConversation> & { sessionId: string }): AgentC
   createdAt: '2026-01-01T00:00:00.000Z',
   lastActiveAt: '2026-01-01T00:00:00.000Z',
   ...fields,
+})
+
+test('the conversation breadcrumb closes a newly opened connection and clears its credential', async () => {
+  const teamId = 'external-team'
+  const channelId = 'new-external-chat'
+  const id = 'new-external-link'
+  const title = 'Grok'
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const breadcrumb = () =>
+    container.querySelector<HTMLButtonElement>(`nav[aria-label="${title}"] button`)
+
+  queryClient.setQueryData<AgentConversation[]>(queryKeys.agentSessions(teamId), [
+    row({ sessionId: channelId, kind: 'channel', title }),
+  ])
+  queryClient.setQueryData<BridgeLink[]>(
+    [...queryKeys.team(teamId), 'external-bots', ''],
+    [
+      {
+        id,
+        name: title,
+        account: title,
+        provider: 'Grok Bot',
+        activation: 'manual',
+        conversations: [{ channel: channelId, kind: 'direct' }],
+      },
+    ],
+  )
+  keepFreshCredential(channelId, id, 'test-credential')
+  try {
+    await act(() =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          createElement(ChannelPane, {
+            teamId,
+            channelId,
+            user: { id: 'me', name: 'Me' } as UserInfo,
+            dockOpen: false,
+            onOpenSession: () => {},
+          }),
+        ),
+      ),
+    )
+    const back = breadcrumb()
+
+    assert.ok(back)
+    assert.match(container.textContent ?? '', /Copy value/)
+    await act(() => back.click())
+    assert.ok(!breadcrumb(), 'the breadcrumb closes the connection on the first click')
+    assert.equal(freshCredential(channelId), undefined)
+
+    const connection = container.querySelector<HTMLButtonElement>(
+      'button[title="Connection with Grok"]',
+    )
+
+    assert.ok(connection)
+    await act(() => connection.click())
+    assert.ok(breadcrumb())
+    assert.doesNotMatch(container.textContent ?? '', /Copy value/)
+  } finally {
+    await act(() => root.unmount())
+    frames.length = 0
+    forgetFreshCredential(channelId)
+    queryClient.clear()
+    container.remove()
+  }
 })
 
 test('a listed Bot chat opens with its name, runtime and credentials before it loads', async () => {
@@ -677,26 +756,23 @@ test("a named chat the backend asks a Bot's questions in shows its question card
       revision: '1',
     })
 
-  queryClient.setQueryData(
-    [...queryKeys.inbox('team'), 'onboarding'],
-    [
-      row({
-        sessionId: 'cto-bot',
-        title: 'CTO Bot',
-        canManage: true,
-        inputRequests: [
-          {
-            id: 'q-cto',
-            category: 'preference',
-            question: 'Which release train should ship first?',
-            options: ['Mobile', 'Desktop'],
-            status: 'open',
-            askedAt: '2026-12-01T00:00:00.000Z',
-          },
-        ],
-      } as Partial<AgentConversation> & { sessionId: string }),
-    ],
-  )
+  queryClient.setQueryData(queryKeys.inbox('team'), [
+    row({
+      sessionId: 'cto-bot',
+      title: 'CTO Bot',
+      canManage: true,
+      inputRequests: [
+        {
+          id: 'q-cto',
+          category: 'preference',
+          question: 'Which release train should ship first?',
+          options: ['Mobile', 'Desktop'],
+          status: 'open',
+          askedAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    } as Partial<AgentConversation> & { sessionId: string }),
+  ])
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)

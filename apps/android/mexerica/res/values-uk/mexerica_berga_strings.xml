@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Для спілкування потрібен комп’ютер</string>
-    <string name="mexerica_berga_delegates">Представники працюють у вашому Агенти</string>
+    <string name="mexerica_berga_delegates">Делегує роботу вашим Агентам</string>
     <string name="mexerica_berga_chat">Побалакати з Berga</string>
     <string name="mexerica_berga_handoff_approved">Передача схвалена</string>
-    <string name="mexerica_berga_bot_created">Агент створено</string>
+    <string name="mexerica_berga_bot_created">Агента створено</string>
     <string name="mexerica_berga_create_title">Створити %1$s?</string>
-    <string name="mexerica_berga_create_body">Агент створюється без з’єднань. Ви вибираєте, до чого він може дійти пізніше, у його налаштуваннях.</string>
+    <string name="mexerica_berga_create_body">Агент створюється без підключень. До чого він матиме доступ, ви виберете пізніше в його налаштуваннях.</string>
     <string name="mexerica_berga_cancel">Скасувати</string>
     <string name="mexerica_berga_create_bot">Створити Агента</string>
     <string name="mexerica_berga_needs_computer_title">Berga потрібен комп\'ютер</string>
@@ -32,7 +32,7 @@
     </plurals>
     <string name="mexerica_berga_orders">Запити</string>
     <string name="mexerica_berga_delegated">Делеговані запити</string>
-    <string name="mexerica_berga_permissions">Наступні кроки використовують поточні права кожного Агент. Продовження не схвалює дії.</string>
+    <string name="mexerica_berga_permissions">Наступні кроки використовують поточні права кожного Агента. Продовження не схвалює дії.</string>
     <string name="mexerica_berga_final">Скасування остаточне. Завершена робота зберігається.</string>
     <string name="mexerica_berga_progress">В роботі</string>
     <string name="mexerica_berga_pausing">Пауза</string>

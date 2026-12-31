@@ -118,7 +118,16 @@ export const HI: Record<MessageKey, string> = {
   bgGroupDesc: 'इसी विंडो में काम को रंगीन टैब समूह में रखता है।',
   bgWindow: 'अलग विंडो',
   bgWindowDesc: 'पीछे की तरफ एक अलग विंडो खोलता है।',
-  bgTabsCount: '{n} बैकग्राउंड टैब',
+  browserTabsCount: 'Chrome के {n} टैब',
+  browserTab: 'Chrome टैब',
+  takeBrowserTab: 'नियंत्रण लें',
+  returnBrowserTab: 'एजेंट को लौटाएँ',
+  youControlTab: 'टैब आपके नियंत्रण में है',
+  waitingForTabControl: 'इस टैब पर काम रोक रहे हैं…',
+  tabControlNotConfirmed:
+    'इस टैब का नियंत्रण पक्का नहीं हो सका। फिर से कोशिश करें या साइड पैनल से काम रोकें।',
+  tabAgentUnknown: 'एजेंट की पुष्टि नहीं हुई',
+  tabHeldElsewhere: 'आपने इसे दूसरी बातचीत में संभाला है',
   closeBgTabs: 'Mexerica टैब बंद करें',
   connected: 'ब्राउज़र जुड़ गया',
   connecting: 'जुड़ रहा है…',
@@ -168,6 +177,8 @@ export const HI: Record<MessageKey, string> = {
   onboardingFeat3Title: 'पीछे सुरक्षित नियंत्रण',
   onboardingFeat3Desc:
     'अलग टैब जो आपका ध्यान नहीं बँटाते, और पासवर्ड व कार्ड पर अपने आप रुकते हैं।',
+  onboardingXMentionsDesc:
+    'जब आप साइन इन हों और X पर किसी जवाब में @mexericabot को मेंशन करें, तो एक्सटेंशन आपका जवाब और थ्रेड के 12 तक पोस्ट इस कंप्यूटर पर रखता है। साइड पैनल खुला होने पर वह इन्हें आपके खाते के सर्वर पर भेजता है, ताकि एजेंट और उसका AI इनका उपयोग कर सकें। इसे यहाँ बंद करने या साइन आउट करने पर जो अभी तक नहीं भेजा गया, वह मिट जाता है। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
   onboardingReadyTitle: 'सब तैयार है!',
   onboardingReadyBody:
     'आपका Mexerica खाता जुड़ गया है। किसी भी साइट पर साइड पैनल खोलने के लिए Chrome बार में Mexerica आइकन पर क्लिक करें।',

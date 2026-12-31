@@ -120,7 +120,16 @@ export const UK: Record<MessageKey, string> = {
   bgGroupDesc: 'Тримає доручення в кольоровій групі вкладок у цьому вікні.',
   bgWindow: 'Окреме вікно',
   bgWindowDesc: 'Відкриває окреме вікно у фоні.',
-  bgTabsCount: 'Фонових вкладок: {n}',
+  browserTabsCount: 'Вкладки Chrome: {n}',
+  browserTab: 'Вкладка Chrome',
+  takeBrowserTab: 'Перебрати керування',
+  returnBrowserTab: 'Повернути агенту',
+  youControlTab: 'Ви керуєте вкладкою',
+  waitingForTabControl: 'Зупиняємо роботу на цій вкладці…',
+  tabControlNotConfirmed:
+    'Не вдалося підтвердити керування цією вкладкою. Спробуйте ще раз або зупиніть роботу в бічній панелі.',
+  tabAgentUnknown: 'Агента не підтверджено',
+  tabHeldElsewhere: 'Ви керуєте нею в іншій розмові',
   closeBgTabs: 'Закрити вкладки Mexerica',
   connected: 'Браузер підключено',
   connecting: 'Підключення…',
@@ -169,6 +178,8 @@ export const UK: Record<MessageKey, string> = {
   onboardingFeat2Desc: 'Ставте позначки на інтерфейсі й надсилайте знімок прямо в чат.',
   onboardingFeat3Title: 'Безпечна робота у фоні',
   onboardingFeat3Desc: 'Окремі вкладки, що не забирають увагу, із захистом паролів і карток.',
+  onboardingXMentionsDesc:
+    'Коли ви ввійшли в акаунт і згадуєте @mexericabot у відповіді в X, розширення зберігає на цьому комп’ютері вашу відповідь і до 12 дописів гілки. Коли бічна панель відкрита, воно надсилає їх на сервер вашого акаунта, для Агента та ШІ, який він використовує. Якщо вимкнути це тут або вийти з акаунта, усе, що ще не надіслано, буде видалено. Пізніше це можна змінити в налаштуваннях.',
   onboardingReadyTitle: 'Усе готово!',
   onboardingReadyBody:
     'Ваш акаунт Mexerica підключено. Натисніть значок Mexerica на панелі Chrome, щоб відкрити бічну панель на будь-якому сайті.',

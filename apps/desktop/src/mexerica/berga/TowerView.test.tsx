@@ -225,6 +225,59 @@ async function render(feed = false) {
   return { container, text, button, click, opened, drafts, inbox: () => inbox, root, show }
 }
 
+test('the Tower asks for review consent and resumes only with an unsent draft', async () => {
+  const item = {
+    id: 'pending-review',
+    conversationId: 'private-agent-chat',
+    quote: 'Compare preços e multas.',
+    missing: 'multas',
+  }
+  let enabled = false
+  let dismissed = false
+  const review = () => ({
+    ok: true as const,
+    value: { enabled, items: enabled && !dismissed ? [item] : [] },
+  })
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, missedRequests: 1 } }
+    if (op.kind === 'missedRequests') return review()
+    if (op.kind !== 'changeMissedRequests') return serve(op)
+    if ('enabled' in op.change) {
+      enabled = op.change.enabled
+
+      return review()
+    }
+    if (op.change.choice === 'resume') return { ok: true, value: { selected: item } }
+    dismissed = true
+
+    return review()
+  }
+  const ui = await render()
+
+  try {
+    assert.ok(!ui.text().includes(item.quote))
+    await ui.click('Review earlier requests')
+    assert.ok(ui.text().includes(item.quote))
+    assert.ok(ui.text().includes('May still be missing: multas'))
+    await ui.click('Resume')
+    assert.deepEqual(ui.drafts, [
+      {
+        id: item.conversationId,
+        team: 'team1',
+        text: 'Please cover multas from my previous request.',
+      },
+    ])
+    assert.deepEqual(ui.opened, [])
+    await ui.click('Already resolved')
+    assert.ok(!ui.text().includes(item.quote))
+    await ui.click('Review earlier requests')
+    assert.ok(!ui.text().includes(item.quote))
+  } finally {
+    await act(() => ui.root.unmount())
+  }
+})
+
 function adjustmentTower(): BergaResponse {
   const original = tower.requests[0]
 

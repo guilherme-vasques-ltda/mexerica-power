@@ -118,6 +118,8 @@ export async function resumeCrashedStep(
       [field(step, 'reasonCode')]: RUN_CRASHED,
       [field(step, 'sessionId')]: step.sessionId,
       [field(step, 'crashedAt')]: step.crashedAt,
+      [field(step, 'methodWait')]: { $exists: false },
+      [field(step, 'methodResumeAt')]: step.methodResumeAt ?? { $exists: false },
     },
     {
       $set: { [field(step, 'status')]: 'running', updatedAt: at },

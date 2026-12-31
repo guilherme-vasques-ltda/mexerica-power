@@ -46,6 +46,9 @@ export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
   const [visited, setVisited] = useState(tab === 'wiki')
 
   if (!visited && tab === 'wiki') setVisited(true)
+  const [rules, keepRules] = useState(tab === 'rules' ? { ruleId } : undefined)
+
+  if (tab === 'rules' && (!rules || rules.ruleId !== ruleId)) keepRules({ ruleId })
 
   return (
     <>
@@ -56,7 +59,9 @@ export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
               key={value}
               type="button"
               aria-pressed={tab === value}
-              onClick={() => onGo(value)}
+              onClick={() =>
+                onGo(value, value === 'rules' && tab !== 'rules' ? rules?.ruleId : undefined)
+              }
             >
               {label()}
             </button>
@@ -72,13 +77,15 @@ export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
             <Wiki teamId={teamId} projectId={project.id} />
           </div>
         )}
-        {tab === 'rules' && keepsRules && (
-          <RulesPanel
-            teamId={teamId}
-            project={project}
-            ruleId={ruleId}
-            onOpen={(id) => onGo('rules', id)}
-          />
+        {rules && keepsRules && (
+          <div hidden={tab !== 'rules'}>
+            <RulesPanel
+              teamId={teamId}
+              project={project}
+              ruleId={rules.ruleId}
+              onOpen={(id) => onGo('rules', id)}
+            />
+          </div>
         )}
       </div>
     </>

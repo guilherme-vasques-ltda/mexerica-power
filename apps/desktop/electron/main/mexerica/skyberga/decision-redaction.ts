@@ -2,7 +2,8 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { BUTTON_LABELS } from './button-labels.ts'
-import { careOf } from './careful-labels.ts'
+import { careOf, negatesAction } from './careful-labels.ts'
+import { paysNow } from './pay-labels.ts'
 
 const secretField =
   /\b(?:password|passwd|passphrase|pin|senha|secret|segredo|api[ _-]?key|token|authorization|chave)\b/giu
@@ -129,6 +130,8 @@ const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
 // Slavic verbs that only gain a prefix: "instaluj" and "zainstaluj" are the same button.
 const sameVerb = /(?:^|\s)(?:za|за)$/u
 
+const undecorated = (text: string) => text.replace(/^[^\p{L}\p{N}]*/u, '')
+const beginning = (text: string) => /^[\p{L}\p{M}\p{N}\p{Pd}']+/u.exec(text)?.[0] ?? ''
 const ending = (text: string) => text.slice(-128).trim().split(/\s+/u).slice(-2).join(' ')
 // A click on these opens an item, such as a conversation. Any other role may act.
 const itemRoles = new Set(['AXRow', 'AXCell'])
@@ -143,7 +146,8 @@ const itemRoles = new Set(['AXRow', 'AXCell'])
  */
 export function standsIn(request: string): (text: string, node?: Partial<AxText>) => boolean {
   const known = !exportAxLabel(request).includes('[redacted]')
-  const asked = careOf(plain(request))
+  const action = plain(request)
+  const asked = careOf(action)
   const exact = !known && /[\p{N}@]/u.test(request)
 
   const reverts = (hint: string) => {
@@ -156,11 +160,22 @@ export function standsIn(request: string): (text: string, node?: Partial<AxText>
   }
 
   return (text, { role = '', label = '', title = '', description = '' } = {}) => {
-    const care = careOf(plain(text))
-    const others = [label, title, description].map(plain).filter((other) => other !== plain(text))
-    const deletes =
-      (care.deletes && !asked.deletes) ||
-      others.some((other) => reverts(other.split(' ', 1)[0] ?? '') || reverts(ending(other)))
+    const main = plain(text)
+    const care = careOf(main)
+    const others = [label, title, description].map(plain).filter((other) => other !== main)
+    const deletes = care.deletes && !asked.deletes
+    const differs = others.some((other) => {
+      const hint = undecorated(other)
+      const first = beginning(hint)
+
+      return (
+        reverts(first) ||
+        reverts(ending(hint)) ||
+        (!asked.sends &&
+          ((knownLabels.has(first) && careOf(first).sends) || paysNow(hint, true))) ||
+        (!asked.denies && negatesAction(hint, action))
+      )
+    })
     const undoes = care.undoes && !asked.undoes
     const sends = known && care.sends && !asked.sends
     const whole = !known && (care.sends || care.deletes || exact)
@@ -177,7 +192,7 @@ export function standsIn(request: string): (text: string, node?: Partial<AxText>
         continue
       const opens = itemRoles.has(role) && !known && !hasWord.test(before)
 
-      if (sends || (deletes && !opens)) continue
+      if (sends || ((deletes || differs) && !opens)) continue
       // Some languages put the verb last. Earlier on, it is part of a message.
       if (
         undoes &&

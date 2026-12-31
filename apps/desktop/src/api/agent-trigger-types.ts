@@ -50,6 +50,8 @@ export type AgentTrigger = {
   canManage?: boolean
   /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
   canRunNow?: true
+  /** This server offers the private e-mail notice settings for this automation. */
+  completionNoticeOffered?: true
   /** Offered only for an owned schedule whose restrictions can be preserved. */
   canCopy?: true
   nextRunAt?: string | null
@@ -60,6 +62,8 @@ export type AgentTrigger = {
   executionAuthorizationStatus?: 'unchecked' | 'valid' | 'invalid'
   executionAuthorizationCheckedAt?: string
   executionAuthorizationError?: string
+  autoPausedAt?: string
+  autoPauseReason?: string
   teamId?: string
   name: string
   triggerType: AgentTriggerType
@@ -127,7 +131,12 @@ export type AgentTriggerRunAnomaly = {
   kind: 'scheduled' | 'manual'
   at: string
   firedAt?: string
-  reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+  reason?:
+    | 'did-not-run'
+    | 'cut-off-after-tools'
+    | 'timed-out'
+    | 'late-window-expired'
+    | 'account-disconnected'
   readsDrop?: 'target_busy' | 'check_not_standing'
 }
 
@@ -135,6 +144,7 @@ export type AgentTriggerNotifyMode = 'always' | 'news'
 
 /** MEP-1768: one run of a Trigger in `news` mode; no `result` while it runs or when nobody knows. */
 export type AgentTriggerNewsRun = {
+  delivery?: { sessionId: string; title: string }
   id: string
   at: string
   kind?: 'scheduled' | 'manual' | 'webhook'

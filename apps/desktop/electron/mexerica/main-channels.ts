@@ -5,6 +5,7 @@ import { chatPreviewChannels } from './chat-previews'
 import { computerUseChannels } from './computer-use-channels'
 import { outsideCheckChannels } from './outside-check'
 import { imageChannels } from './images'
+import { videoFrameChannels } from './video-frame'
 import { reservedBotChannels } from './reserved-bots'
 import { specialistChannels } from './specialists'
 import { planStatusChannels } from './plan-status'
@@ -13,6 +14,7 @@ import { skillApprovalChannels } from './skill-approval'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
 import { skillsDiscoverChannels } from './skills-discover'
+import { usageDataChannels } from './usage-data/channels'
 import { whatsappChannels } from './whatsapp'
 
 export { startCalendlyNotices } from './calendly-notices'
@@ -36,4 +38,6 @@ export const mexericaChannels = {
   ...researchChannels,
   ...outsideCheckChannels,
   ...imageChannels,
+  ...usageDataChannels,
+  ...videoFrameChannels,
 }

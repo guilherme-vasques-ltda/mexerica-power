@@ -8,6 +8,7 @@ import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { agentName } from '../../../lib/agentName'
 import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
+import { useSteadyOrder } from '../../../mexerica/steady-order/useSteadyOrder'
 import { agentProvider } from '../../../types/runtime'
 import { useAgentDevices } from '../../../views/settings/useAgentDevices'
 import { ConfirmDialog } from '../../ConfirmDialog'
@@ -130,7 +131,7 @@ export function RuntimeSelector({
     enabled: open && Boolean(teamId),
     teamId,
   })
-  const groups = selectorBoxes(options, devices.list?.devices)
+  const groups = useSteadyOrder(selectorBoxes(options, devices.list?.devices), open)
   const label = value
     ? agentName(selected ?? { ...(value.id ? { id: value.id } : {}), label: value.label }, owner)
     : loading

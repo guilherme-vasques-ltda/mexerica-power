@@ -192,7 +192,7 @@ function handlers(
     async (args) => {
       const parsed = schema.safeParse(args)
 
-      if (!parsed.success) return toolError(t.invalid)
+      if (!parsed.success) return toolError(`${t.invalid} ${z.prettifyError(parsed.error)}`)
       try {
         if (!(await allowed())) return toolError(t.denied)
         const result = await work(parsed.data)
@@ -221,7 +221,8 @@ function handlers(
       return toolResult({
         ...(wiki && query ? coverage : {}),
         documents: docs.map((doc) => summary(doc, wiki)),
-        note: t.note,
+        ...(wiki && query && !docs.length ? { hint: t.none } : {}),
+        note: wiki ? `${t.note} ${t.companyOnly}` : t.note,
       })
     })
   const reading = (wiki: boolean) =>

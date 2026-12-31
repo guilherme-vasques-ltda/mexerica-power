@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
+import { ordinaryPage } from './browser-page.ts'
 import { SafetyGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 import { TYPED_LINE_CAP } from './typed-guard.ts'
@@ -64,7 +65,7 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   let page: string | null = null
   const gate = new SafetyGate({
     probe,
-    browserPage: () => page,
+    browserPage: (sample) => (sample.pages === undefined ? page : ordinaryPage(sample.pages)),
     enabled: () => true,
     currentGrant: () => current,
     surface: () => {
@@ -369,6 +370,116 @@ test('browser binding, mutation authority and destination are checked independen
   assert.deepEqual(f.gate.action(action), denied)
 })
 
+test('browser pages reserved for manual input still allow reading', () => {
+  const f = fixture()
+
+  f.setSurface({ bundleId: 'com.google.Chrome', appName: 'Chrome', windowTitle: 'Exemplo' })
+  f.setBrowser()
+  for (const pages of [
+    ['http://localhost:8888/'],
+    ['https://example.test/', 'http://[::1]:8888/'],
+    ['https://example.test/', 'http://127.0.0.1:8888/'],
+    ['https://example.test/', 'https://colab.research.google.com/'],
+  ]) {
+    f.setSurface({ pages, pageTakesExecution: true })
+    assert.equal(f.gate.capture(grant).kind, 'allowed')
+    assert.equal(f.gate.pointPasteTarget()?.targetProtected, true)
+    assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
+    assert.deepEqual(f.gate.action(intent), denied)
+    for (const keys of ['a', 'return', 'shift+return', 'ctrl+enter', 'cmd+v', 'cmd+z'])
+      assert.deepEqual(f.gate.key(grant, keys, window), denied)
+    assert.equal(f.gate.key(grant, 'cmd+f', window).kind, 'allowed')
+    assert.deepEqual(
+      f.gate.action({
+        ...intent,
+        action: 'browser_type',
+        args: { text: 'Amostra' },
+        browser: {
+          target_id: 'target',
+          tab_id: 'tab',
+          url: pages[0]!,
+          origin: new URL(pages[0]!).origin,
+          profile: { authenticated: false },
+          mutation_allowed: true,
+        },
+      }),
+      denied,
+    )
+  }
+  for (const [pages, pageTakesExecution] of [
+    [['http://localhost:8888/'], false],
+    [['https://example.test/', 'https://other.test/'], undefined],
+  ] as const) {
+    f.setSurface({ pages, pageTakesExecution })
+    assert.equal(f.gate.action(typeText('Amostra')).kind, 'allowed')
+    assert.equal(f.gate.action(intent).kind, 'allowed')
+    assert.equal(f.gate.key(grant, 'shift+return', window).kind, 'allowed')
+    assert.equal(f.gate.pointPasteTarget()?.targetProtected, false)
+  }
+  f.setSurface({ pages: ['https://colab.research.google.com/'], pageTakesExecution: undefined })
+  assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
+})
+
+test('an action bound to a page left to the person is refused whatever is in front', () => {
+  const f = fixture()
+
+  f.setSurface({
+    bundleId: 'com.google.Chrome',
+    appName: 'Chrome',
+    windowTitle: 'Exemplo',
+    pages: ['https://example.test/'],
+  })
+  f.setBrowser()
+  const actions = (url: string): ActionIntent[] => {
+    const browser = {
+      target_id: 'target',
+      tab_id: 'tab',
+      url,
+      origin: new URL(url).origin,
+      profile: { authenticated: false } as const,
+      mutation_allowed: true,
+    }
+
+    return [
+      { ...intent, action: 'browser_type', args: { text: 'Amostra' }, browser },
+      { ...intent, action: 'browser_click', args: {}, browser },
+    ]
+  }
+
+  for (const url of [
+    'http://localhost:8888/terminals/1',
+    'http://[::1]:8888/notebooks/a.ipynb',
+    'http://127.0.0.1:8888/lab/tree/pasta/a.ipynb',
+    'http://demo.localhost:8888/lab/workspaces/demo/tree/a.ipynb',
+  ])
+    for (const action of actions(url)) assert.deepEqual(f.gate.action(action), denied, url)
+  for (const url of [
+    'http://localhost:8888/lab',
+    'http://localhost:8888/projeto/lab/',
+    'http://localhost:8888/?next=/terminals/1',
+    'http://127.example.test/terminals/1',
+    'https://example.test/notebooks/a.ipynb',
+  ])
+    for (const action of actions(url))
+      assert.deepEqual(f.gate.action(action), { kind: 'allowed' }, url)
+})
+
+test('native browser typing admits text but not an address reserved for manual input', () => {
+  const f = fixture()
+
+  f.setSurface({ bundleId: 'com.google.Chrome', appName: 'Chrome', windowTitle: 'Exemplo' })
+  f.setPage('https://example.test/form')
+  assert.equal(f.gate.action(typeText('https://example.test/')).kind, 'allowed')
+  assert.equal(f.gate.action(typeText('Exemplo: javascript:')).kind, 'allowed')
+  assert.deepEqual(f.gate.action(typeText('  JaVaScRiPt:')), denied)
+  const first = typeText('java')
+
+  assert.equal(f.gate.action(first).kind, 'allowed')
+  f.gate.typedLine.recordDispatched(first)
+  assert.deepEqual(f.gate.action(typeText('script:')), denied)
+  assert.deepEqual(f.gate.action(typeText('script:')), denied)
+})
+
 test('split typed destructive and unchecked self-launch commands are denied fail-closed', () => {
   const f = fixture()
   const type = (text: string): ActionIntent => ({
@@ -607,9 +718,42 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
 
   f.setSurface({ bundleId: 'com.exemplo.notas', appName: 'Notas', windowTitle: 'Rascunho' })
-  for (const text of ['Preço: ${valor}', 'use `npm test` antes', "$'texto'", 'total $(a+b)'])
+  for (const text of [
+    'R$10',
+    'US$5',
+    'Preço: ${valor}',
+    'use `npm test` antes',
+    "$'texto'",
+    'total $(a+b)',
+    'function exemplo(a,b) {}',
+    'import {a,b} from "exemplo"',
+    'const {a,b} = exemplo',
+    'exemplo={a:1,b:2}',
+    '{"a":1,"b":2}',
+  ])
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
+})
+
+test('two ordinary text fields can be filled without sending either field', () => {
+  const f = fixture()
+  const first = typeText('a'.repeat(1400))
+  const second = { ...typeText('b'.repeat(1400)), requestId: 'req-2' }
+
+  assert.equal(f.gate.action(first).kind, 'allowed')
+  f.gate.typedLine.recordDispatched(first)
+  f.gate.typedLine.recordDispatched(intent)
+  assert.equal(f.gate.action(second).kind, 'allowed')
+})
+
+test('an empty ordinary field accepts a single text action at its size limit', () => {
+  const f = fixture()
+  const text = 'a'.repeat(8192)
+
+  assert.equal(f.gate.action(typeText(text)).kind, 'allowed')
+  assert.deepEqual(f.gate.action(typeText(text + 'a')), denied)
+  f.gate.typedLine.recordDispatched(typeText(text))
+  assert.deepEqual(f.gate.action(typeText('b')), denied)
 })
 
 const window = { appPid: intent.target.appPid, windowId: intent.target.windowId }

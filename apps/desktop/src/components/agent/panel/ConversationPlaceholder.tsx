@@ -1,11 +1,16 @@
 import { Loader2, MessageSquareOff, SquarePen } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { KeptTranscript } from '../../../mexerica/kept-chats/KeptTranscript'
 import { EmptyState } from '../../EmptyState'
+
+import type { KeptMessage } from '../../../../shared/mexerica/kept-chats'
 
 type Props = {
   /** The chat could not be read: private to others, or deleted. */
   unavailable: boolean
+  /** Its last messages, as this computer kept them. */
+  kept?: KeptMessage[]
   onNewChat: () => void
 }
 
@@ -15,7 +20,7 @@ type Props = {
  * private chat and a deleted one the same way, so one message covers both, and
  * it names nothing about the chat itself.
  */
-export function ConversationPlaceholder({ unavailable, onNewChat }: Props) {
+export function ConversationPlaceholder({ unavailable, kept, onNewChat }: Props) {
   if (unavailable) {
     return (
       <EmptyState
@@ -28,6 +33,8 @@ export function ConversationPlaceholder({ unavailable, onNewChat }: Props) {
       />
     )
   }
+
+  if (kept?.length) return <KeptTranscript messages={kept} />
 
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center" aria-busy="true">

@@ -155,6 +155,7 @@ function Feed({
       proposals={[]}
       refresh={refresh}
       onOpenSession={onOpenConversation}
+      onOpenDraft={onOpenAdjustment}
       onShowWork={(botId) => state.change({ botId, tab: 'all' })}
     />
   )

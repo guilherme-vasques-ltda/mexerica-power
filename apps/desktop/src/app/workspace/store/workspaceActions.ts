@@ -49,6 +49,7 @@ export type WorkspaceAction =
   | { type: 'closeOtherTabs'; tabId: string }
   | { type: 'reorderTab'; tabId: string; targetTabId: string; placement: TabDropPlacement }
   | { type: 'updateTab'; tabId: string; updater: TabUpdater; history?: TabHistoryMode }
+  | { type: 'showKeptTeams'; teamIds: readonly string[] }
   | { type: 'retainTeams'; teamIds: readonly string[]; preferredTeamId: string | null }
   | { type: 'removeTeam'; teamId: string }
   | { type: 'adoptBuckets'; buckets: Readonly<Record<string, TabBucket>> }

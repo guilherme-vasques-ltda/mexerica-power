@@ -3,9 +3,6 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
-import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
-import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
-import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
 import type { GeneralAccess } from './access'
 import type { ArchiveChange } from './archive-log'
@@ -20,8 +17,12 @@ import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
+import type { StoredReceipt } from '@/mexerica/bot-bridge/receipts'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
+import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
+import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
@@ -81,14 +82,17 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  activePackageConnections?: string[]
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
-  newsTurn?: { noNews?: string }
+  newsTurn?: { noNews?: string; fire?: { triggerId: string; messageId: string } }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
+  /** The child's server-authored outcome notice opened this exact, channel-less turn. */
+  threadReportRead?: { streamId: string; childSessionId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
   notebookSource?: { messageId: string; channelId?: string; streamId: string; singlePost?: true }
   /** Whether that turn's client declared it can run local (Desktop) tools. */
@@ -345,6 +349,8 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
+  /** Mexerica: server-side delivery evidence on the original external Bot request. */
+  externalBotReceipt?: StoredReceipt
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

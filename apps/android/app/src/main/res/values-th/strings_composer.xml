@@ -96,7 +96,7 @@
     <string name="composer_secret_closed">คำขอ %1$s ปิดแล้ว ให้เอเจนต์ขออีกครั้ง</string>
     <string name="composer_secret_owner_only">เฉพาะเจ้าของภารกิจนี้เท่านั้นที่ให้ข้อมูลลับนี้ได้</string>
     <string name="composer_secret_busy">เอเจนต์กำลังทำงานอยู่ คุณส่งข้อมูลนี้ได้เมื่อรอบการทำงานจบ</string>
-    <string name="composer_secret_save_failed">ไม่สามารถบันทึกบนคอมพิวเตอร์ของเอเจนต์ ลองอีกครั้ง (%1$s)</string>
+    <string name="composer_secret_save_failed">ไม่สามารถบันทึกบนคอมพิวเตอร์ของเอเจนต์ลองอีกครั้ง (%1$s)</string>
     <string name="composer_unknown_error">ข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
     <string name="composer_secret_needed">ต้องการข้อมูลลับ:</string>
     <string name="composer_paste_value">วางค่า</string>

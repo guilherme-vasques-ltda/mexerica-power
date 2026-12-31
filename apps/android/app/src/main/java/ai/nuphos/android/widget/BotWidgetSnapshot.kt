@@ -1,5 +1,6 @@
 package ai.nuphos.android.widget
 
+import ai.nuphos.android.mexerica.keptchats.KeptChats
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.botsList
 import ai.nuphos.android.ui.chats.PinStatus
@@ -44,6 +45,8 @@ data class BotWidgetSnapshot(
         /** Plain text, first paragraph, at most 280 characters. */
         val lastMessage: String? = null,
         val state: State,
+        /** Mexerica: a reserved Bot, whose words never stay on this device. */
+        val closed: Boolean = false,
     ) {
         val id: String get() = "$teamId/$sessionId"
     }
@@ -97,6 +100,7 @@ data class BotWidgetSnapshot(
             botsList(channels, bots).mapNotNull { row ->
                 val bot = if (row.isBot) row else row.botId?.let { id -> (bots + agents).firstOrNull { it.sessionId == id && it.isBot } }
                     ?: return@mapNotNull null
+                val closed = with(KeptChats) { row.closed || bot.closed }
                 Bot(
                     teamId = row.teamId ?: team, sessionId = row.sessionId, botId = bot.sessionId,
                     name = if (row.isChannel) row.title.ifBlank { row.faces?.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: bot.displayTitle }
@@ -104,7 +108,8 @@ data class BotWidgetSnapshot(
                     avatar = bot.avatar, avatarBackground = bot.avatarBackground, runtime = bot.agentRuntime,
                     lastActiveAt = row.lastActiveAt.toEpochMilli(),
                     // The bubble is the Bot speaking: the viewer's own message is not its post (#6570).
-                    lastMessage = row.lastPost?.takeIf { it.mine != true }?.text?.let(::plain),
+                    lastMessage = row.lastPost?.takeIf { it.mine != true }?.text?.takeUnless { closed }?.let(::plain),
+                    closed = closed,
                     state = when (pinStatus(row, agents)) {
                         PinStatus.Waiting -> State.Waiting
                         PinStatus.Running -> State.Running
@@ -144,10 +149,16 @@ object BotWidgetFiles {
         val index = snapshot.bots.indexOfFirst { it.teamId == teamId && (it.sessionId == sessionId || it.botId == sessionId) }
         if (index < 0) return false
         val bot = snapshot.bots[index]
-        val patched = if (bot.state == BotWidgetSnapshot.State.Waiting) bot.copy(lastMessage = BotWidgetSnapshot.plain(text))
-            else bot.copy(lastMessage = BotWidgetSnapshot.plain(text), state = BotWidgetSnapshot.State.Unread, lastActiveAt = now)
+        val post = BotWidgetSnapshot.plain(text).takeUnless { bot.closed }
+        val patched = if (bot.state == BotWidgetSnapshot.State.Waiting) bot.copy(lastMessage = post)
+            else bot.copy(lastMessage = post, state = BotWidgetSnapshot.State.Unread, lastActiveAt = now)
         save(file, BotWidgetSnapshot(snapshot.bots.toMutableList().also { it[index] = patched }))
         true
+    }
+
+    /** Mexerica: the posts an earlier version kept, which does not say whose were reserved. */
+    fun forgetPosts(file: File) = synchronized(lock) {
+        read(file)?.let { kept -> save(file, BotWidgetSnapshot(kept.bots.map { it.copy(lastMessage = null) })) }
     }
 
     /** Signing out leaves nothing behind for the widget. */

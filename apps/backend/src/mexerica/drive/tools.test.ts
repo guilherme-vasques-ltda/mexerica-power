@@ -204,6 +204,38 @@ test('Wiki calls request only published data and omit grants, history and commen
   })
 })
 
+test('a Wiki search with no match and a wrong field both say what to try next', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  expect((await run.wiki_search!({ query: 'return policy' })).structuredContent).toMatchObject({
+    documents: [],
+    hint: expect.stringContaining('one key word'),
+  })
+  const wrong = await run.wiki_read!({ documentId: 'doc' })
+
+  expect(wrong.isError).toBe(true)
+  expect(JSON.stringify(wrong)).toContain('documentId')
+  expect(service.readBotDocument).not.toHaveBeenCalled()
+})
+
+test('a company Wiki search says project notes are out of reach there and what to do instead', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const found = await run.wiki_search!({ query: 'Guides' })
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  const empty = await run.wiki_search!({ query: 'pilot deadline' })
+
+  for (const result of [found, empty]) {
+    expect(result.structuredContent).toMatchObject({
+      note: expect.stringMatching(/company pages only.*nor through files.*job of that project/),
+    })
+  }
+  expect(JSON.stringify(await run.bot_documents_list!({}))).not.toContain('company pages only')
+})
+
 test('only the bot identity reaches the service for private and shared documents', async () => {
   const { open, service } = fixture()
   const run = (await open()).handlers(ctx)

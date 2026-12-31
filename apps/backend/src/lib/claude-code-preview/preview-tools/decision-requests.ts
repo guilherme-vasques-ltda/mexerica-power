@@ -253,7 +253,7 @@ export async function questionFiles(
  * the owner's answer; a Bot that wants one there posts it itself. Otherwise none is guessed,
  * nor for the questions a card answers by itself.
  */
-async function askedInChannel(
+export async function askedInChannel(
   ctx: PreviewToolContext,
   category: unknown,
 ): Promise<{ channelId?: string }> {

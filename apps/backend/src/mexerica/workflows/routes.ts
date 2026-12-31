@@ -18,11 +18,13 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, recover } from './recovery'
+import { previewHandoff, recover } from './recovery'
+import { workflowRepeatMode } from './repeat-client'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
   decideBody,
+  handoffPreviewBody,
   patchBody,
   project,
   recoverBody,
@@ -39,6 +41,12 @@ import type { ProjectActor, ProjectDeps } from '@/mexerica/projects/service'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
+
+const runActions: Record<string, typeof resumeRun> = {
+  pause: pauseRun,
+  resume: resumeRun,
+  cancel: cancelRun,
+}
 
 const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
@@ -81,13 +89,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     return workflowRun
   }
   const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
-    presentLiveRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
+    presentLiveRun(workflowRun, live.now(), {
+      userId: c.get('userId'),
+      canDecide: true,
+      repeatMode: workflowRepeatMode(c),
+    })
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
     const { who, doc } = await visible(c, projectId)
-    const viewer = { userId: who.userId, canDecide: canDecideOnRun(doc, who.userId, who.role) }
+    const viewer = {
+      userId: who.userId,
+      canDecide: canDecideOnRun(doc, who.userId, who.role),
+      repeatMode: workflowRepeatMode(c),
+    }
     const now = live.now()
     const list = await listProjectWorkflows(who.teamId, projectId, now)
     const waits = await queueWaits(who.teamId, list)
@@ -98,15 +114,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
-          presentLiveRun(
-            row,
-            now,
-            {
-              ...viewer,
-              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-            },
-            waits.get(row._id.toHexString()),
-          ),
+          presentLiveRun(row, now, viewer, waits.get(row._id.toHexString())),
         ),
       ),
     })
@@ -184,7 +192,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId, confirmationRequest, expectedRevision } = c.req.valid('json')
+      const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
+        c.req.valid('json')
 
       return c.json(
         await present(
@@ -198,6 +207,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               expectedRevision,
               ...(input === undefined ? {} : { input }),
               ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
+              automationRevision,
               ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
@@ -225,22 +235,16 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       ),
     )
   })
-  app.post('/:projectId/workflows/runs/:runId/pause', workflowOnly, run, async (c) => {
-    const { projectId, runId } = c.req.valid('param')
-    const who = await decideable(c, projectId)
+  for (const [action, move] of Object.entries(runActions))
+    app.post(`/:projectId/workflows/runs/:runId/${action}`, workflowOnly, run, async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const who = await decideable(c, projectId)
 
-    await runInProject(c, projectId, runId)
+      await runInProject(c, projectId, runId)
+      const updated = await move(who.teamId, runId, live.now(), who.userId, workflowRepeatMode(c))
 
-    return c.json(await present(c, await pauseRun(who.teamId, runId, live.now(), who.userId)))
-  })
-  app.post('/:projectId/workflows/runs/:runId/resume', workflowOnly, run, async (c) => {
-    const { projectId, runId } = c.req.valid('param')
-    const who = await decideable(c, projectId)
-
-    await runInProject(c, projectId, runId)
-
-    return c.json(await present(c, await resumeRun(who.teamId, runId, live.now(), who.userId)))
-  })
+      return c.json(await present(c, updated))
+    })
   app.post(
     '/:projectId/workflows/runs/:runId/recover',
     workflowOnly,
@@ -255,19 +259,39 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       return c.json(
         await present(
           c,
-          await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now()),
+          await recover(
+            who.teamId,
+            runId,
+            who.userId,
+            c.req.valid('json'),
+            live.now(),
+            workflowRepeatMode(c),
+          ),
         ),
       )
     },
   )
-  app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {
-    const { projectId, runId } = c.req.valid('param')
-    const who = await decideable(c, projectId)
+  app.post(
+    '/:projectId/workflows/runs/:runId/handoff-preview',
+    workflowOnly,
+    run,
+    handoffPreviewBody,
+    async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const { userId } = await decideable(c, projectId)
+      const workflowRun = await runInProject(c, projectId, runId)
 
-    await runInProject(c, projectId, runId)
-
-    return c.json(await present(c, await cancelRun(who.teamId, runId, live.now(), who.userId)))
-  })
+      return c.json(
+        await previewHandoff(
+          workflowRun,
+          userId,
+          c.req.valid('json'),
+          live.now(),
+          workflowRepeatMode(c),
+        ),
+      )
+    },
+  )
 
   return app
 }

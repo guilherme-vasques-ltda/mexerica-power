@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { parseAtlasLink } from '../../../lib/atlasLinkMention'
 import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
+import { SavePersonalMessage } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { AddReactionButton, ReactionChips } from '../../reactions/MessageReactions'
@@ -67,8 +68,10 @@ export const UserMessage = memo(
     onEdit,
     teamId,
     reactTo,
+    correction,
   }: {
     message: Message
+    correction?: ReactNode
     /** Where the viewer reacts; absent where they may not. */
     reactTo?: ReactionTarget
     /** Lets uploaded images and videos preview inline. */
@@ -247,7 +250,9 @@ export const UserMessage = memo(
                     className="h-7 w-7 rounded-md"
                   />
                 )}
+                {correction}
                 {canEdit && <EditMessageButton onClick={() => setEditing(true)} />}
+                <SavePersonalMessage message={message} />
                 {copyableText && (
                   <CopyMessageButton text={copyableText} label={t('Copy message')} />
                 )}

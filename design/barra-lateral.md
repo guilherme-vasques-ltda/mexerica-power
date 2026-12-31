@@ -4,7 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Navegação do Desktop
 
-O atalho de atualização usa `RailButton` no rodapé do trilho, inclusive com a lista recolhida. Mostra disponível, baixando (com porcentagem quando conhecida), pronta ou erro. O estado também é o rótulo do botão e do tooltip; clicar abre **Dispositivo → Atualizações**. Sem atualização, o atalho não ocupa espaço.
+O atalho de atualização usa `RailButton` no rodapé do trilho, inclusive com a lista recolhida. Mostra disponível, baixando (com porcentagem quando conhecida), pronta, retirada ou erro. O estado também é o rótulo do botão e da dica; clicar abre a janela **Atualizações**. Sem atualização, o atalho não ocupa espaço. No menu da conta, **Buscar atualizações** fica entre **Configurações** e **Sair**, com `RefreshCw`; um ponto em `action.primary` e o estado no nome acessível indicam que o app está pronto para reiniciar, sem outro aviso. Ao fechar a janela, o foco volta à foto.
 
 O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Conversas, Trabalhos, Pendências e o atalho de Automações. O Calendário abre na área principal sem mover nem recolher a lista; Automações fica destacado no rodapé e o conteúdo da lista permanece como estava. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
 
@@ -35,6 +35,8 @@ Capitães do Capy, cada grupo e Meus Agentes usam o mesmo título (`mexerica/hom
 Em Ativos, Conversas e Trabalhos têm um segundo seletor **Tudo / Não lidas** abaixo do seletor de situação. Não lidas é uma lista plana, inclui fixados sem duplicar linhas e mantém a conversa aberta até sair dela. Perguntas abertas entram na Inbox, não no contador de não lidas. Uma linha recolhida mostra primeiro falha, depois trabalho em execução e, por fim, atividade em segundo plano quando houver mais de um estado escondido.
 
 Um Agente fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo teclado. Use a superfície elevada, com nome, rosto, hora, até três linhas e um estado textual. Ancore o cartão na borda da prateleira de fixados para não cobrir o clique dos Agentes vizinhos. Esc ou arrastar fecha o cartão; a conversa não é aberta nem marcada como lida.
+
+Junto de Não lidas, as setas aparecem só quando uma resposta não lida fica fora da vista. Cada seta centraliza a linha mais próxima na direção indicada. Preserva seleção e rascunho, sem abrir, expandir grupos ou marcar a conversa como lida. Pelo teclado, o foco segue para a linha encontrada.
 
 Em uma conversa inativa com título, **Rascunho** fica junto ao nome na lista e abaixo do nome nos fixados. O texto fica no campo de mensagem. A marca aparece somente para texto por enviar neste computador, na conta e equipe atuais. Uma aprovação pendente mantém a indicação de que a pessoa precisa agir.
 

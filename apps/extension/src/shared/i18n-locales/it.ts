@@ -118,7 +118,16 @@ export const IT: Record<MessageKey, string> = {
   bgGroupDesc: 'Mantiene i lavori in un gruppo colorato in questa finestra.',
   bgWindow: 'Finestra dedicata',
   bgWindowDesc: 'Apre una finestra separata in background.',
-  bgTabsCount: '{n} schede in background',
+  browserTabsCount: '{n} schede di Chrome',
+  browserTab: 'Scheda di Chrome',
+  takeBrowserTab: 'Prendi il controllo',
+  returnBrowserTab: 'Restituisci all’agente',
+  youControlTab: 'Hai il controllo',
+  waitingForTabControl: 'Interruzione del lavoro nella scheda…',
+  tabControlNotConfirmed:
+    'Impossibile confermare il controllo della scheda. Riprova o interrompi il lavoro dal pannello laterale.',
+  tabAgentUnknown: 'Agente non confermato',
+  tabHeldElsewhere: 'La controlli in un’altra conversazione',
   closeBgTabs: 'Chiudi schede di Mexerica',
   connected: 'Browser connesso',
   connecting: 'Connessione…',
@@ -168,6 +177,8 @@ export const IT: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Controllo sicuro in background',
   onboardingFeat3Desc:
     'Schede separate che non tolgono il focus, con protezione su password e carte.',
+  onboardingXMentionsDesc:
+    'Quando hai effettuato l’accesso e menzioni @mexericabot in una risposta su X, l’estensione conserva su questo computer la tua risposta e fino a 12 post della discussione. Con il pannello laterale aperto, li invia al server del tuo account, per l’Agente e l’IA che usa. Disattivando qui l’opzione o uscendo dall’account si elimina ciò che non è ancora stato inviato. Puoi cambiare scelta in seguito nelle impostazioni.',
   onboardingReadyTitle: 'Tutto pronto!',
   onboardingReadyBody:
     'Il tuo account Mexerica è connesso. Fai clic sull’icona di Mexerica nella barra di Chrome per aprire il pannello laterale su qualsiasi sito.',

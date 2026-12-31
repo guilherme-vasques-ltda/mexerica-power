@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { createQuickHostHooks } from './quick-host.ts'
+
+import type { ResolvedQuickApp } from './quick-runner-types.ts'
 
 const coreType = (value: unknown) => value as Parameters<typeof createQuickHostHooks>[0]
 
@@ -26,7 +29,8 @@ test('production host passes unimplemented label clicks to the model before any 
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
 
-test('production host refuses to open a link when the grant, the window or the rules changed during loading', async () => {
+test('production host refuses to open a link when the grant, the window or the rules changed during loading', async (t) => {
+  t.after(() => registerOwnOrigins(() => []))
   const initial = {
     userId: 'fixture-owner',
     conversationId: 'fixture-chat',
@@ -36,7 +40,15 @@ test('production host refuses to open a link when the grant, the window or the r
     mode: 'act',
   }
 
-  for (const change of ['session', 'window', 'flag', 'cancel', 'gate', 'none'] as const) {
+  for (const change of [
+    'session',
+    'window',
+    'flag',
+    'cancel',
+    'gate',
+    'none',
+    'destination',
+  ] as const) {
     let gate = 'allowed'
     let current = initial
     let windowId = 1
@@ -51,7 +63,7 @@ test('production host refuses to open a link when the grant, the window or the r
           grant: () => current,
           snapshot: () => ({ state: 'idle' }),
         },
-        driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
+        driver: { probe: async () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
         runtime: { checkOpen: () => ({ kind: gate }) },
       }),
       async () => {
@@ -60,6 +72,7 @@ test('production host refuses to open a link when the grant, the window or the r
         if (change === 'session') current = { ...current, generation: 2 }
         if (change === 'window') windowId = 2
         if (change === 'flag') enabled = false
+        if (change === 'destination') registerOwnOrigins(() => ['https://example.invalid'])
 
         return {
           async openExternal() {
@@ -79,7 +92,10 @@ test('production host refuses to open a link when the grant, the window or the r
     } else {
       assert.equal(opens, 0)
       assert.ok(result?.handled && !result.ok)
-      assert.equal(result.error, 'quick_stale_target')
+      assert.equal(
+        result.error,
+        change === 'destination' ? 'quick_protected_app' : 'quick_stale_target',
+      )
     }
   }
 })
@@ -88,7 +104,7 @@ type Fixture = {
   mode?: 'act' | 'show'
   session?: boolean
   gate?: string
-  app?: { name: string; bundleId: string; sensitive: boolean; ownApp: boolean } | 'ambiguous' | null
+  app?: ResolvedQuickApp | 'ambiguous' | null
   openExternal?: (url: string) => Promise<void>
   /** Nothing in front: the desk, or only a full-screen menu. */
   emptyDesk?: boolean
@@ -118,7 +134,7 @@ function openAppHost(fixture: Fixture = {}) {
         snapshot: () => ({ state: 'idle' }),
       },
       driver: {
-        surface: () =>
+        probe: async () =>
           fixture.emptyDesk ? null : { windowId: 1, appPid: 7, identity: 'fixture-window' },
       },
       runtime: { checkOpen: () => ({ kind: fixture.gate ?? 'allowed' }) },
@@ -167,6 +183,13 @@ test('open app refuses protected apps and Mexerica itself without launching anyt
   for (const app of [
     { name: 'Passwords', bundleId: 'com.apple.Passwords', sensitive: true, ownApp: false },
     { name: 'Mexerica', bundleId: 'computer.mexerica.desktop', sensitive: false, ownApp: true },
+    {
+      name: 'Journal',
+      bundleName: 'Vault',
+      bundleId: 'com.example.diary',
+      sensitive: false,
+      ownApp: false,
+    },
   ]) {
     const { hooks, calls } = openAppHost({ app })
     const result = await hooks.onQuickText?.(`abre o ${app.name}`)
@@ -249,6 +272,33 @@ test('a known site opens at its fixed address only when no app has that name', a
   assert.equal(refused.error, 'quick_protected_app')
 })
 
+test('Quick opens only ordinary web destinations', async (t) => {
+  registerOwnOrigins(() => ['https://private.example.test'])
+  t.after(() => registerOwnOrigins(() => []))
+  let opens = 0
+  const { hooks } = openAppHost({
+    app: null,
+    openExternal: async () => {
+      opens++
+    },
+  })
+
+  const allowed = await hooks.onQuickText('abre https://public.example.test/')
+
+  assert.ok(allowed.handled && allowed.ok)
+  for (const url of [
+    'https://private.example.test/',
+    'https://bank.example.test/',
+    'https://vault.bitwarden.com/',
+    'https://www.paypal.com/',
+  ]) {
+    const result = await hooks.onQuickText(`abre ${url}`)
+
+    assert.equal(result.handled && !result.ok && result.error, 'quick_protected_app')
+  }
+  assert.equal(opens, 1)
+})
+
 type InputFixture = {
   mode?: 'act' | 'show'
   instantInShow?: boolean
@@ -289,17 +339,16 @@ function inputHost(fixture: InputFixture = {}) {
       controller: {
         grant: () => (fixture.session === false ? null : grant),
         snapshot: () => ({ state: 'idle' }),
+        signalFor: () => new AbortController().signal,
       },
-      driver: {
-        surface: () => ({
-          ...window,
-          bundleId: 'com.apple.Safari',
-          appName: 'Safari',
-          windowTitle: 'Fixture',
-          focused: true,
-          category: 'ordinary',
-        }),
-      },
+      lookInFront: async () => ({
+        ...window,
+        bundleId: 'com.apple.Safari',
+        appName: 'Safari',
+        windowTitle: 'Fixture',
+        focused: true,
+        category: 'ordinary',
+      }),
       runtime: {
         checkCapture: () =>
           fixture.gate ? { kind: fixture.gate } : { kind: 'allowed', surface: window },

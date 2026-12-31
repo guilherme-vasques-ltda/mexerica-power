@@ -1,15 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../../main/i18n.ts'
 import { inspectGit } from '../../project-workspaces/git.ts'
 import { workspaceTurnActive } from '../../project-workspaces/turns.ts'
 import { githubToken, resolveGithubInstallation } from '../github-git/account.ts'
 import { createPull, findOpenPull } from '../github-git/github-api.ts'
-import { GithubGitError, localGit, localGitPaths, networkGit } from '../github-git/network.ts'
+import { GithubGitError, localGitPaths, networkGit } from '../github-git/network.ts'
 import { githubHttpsUrl, parseGithubRemote } from '../github-git/remote.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
 
 import { commitIdentity, needsSignoff } from './commit-identity.ts'
+import { pullBody, pullTitle } from './pull-summary.ts'
+import { commitSelection, previewSelection, selectionChanged } from './selection.ts'
 
+import type { PublishSelection } from '../../../shared/mexerica/worktree-publish.ts'
 import type { SignedIn } from '../../account-request.ts'
 import type { StoredWorktree } from '../../project-workspaces/registry.ts'
 import type { Worktrees } from '../../project-workspaces/worktrees.ts'
@@ -17,7 +19,14 @@ import type { GithubInstallation, GithubToken } from '../github-git/account.ts'
 import type { NetworkGitOptions } from '../github-git/network.ts'
 
 export type PublishStep = 'commit' | 'push' | 'review'
-export type PublishInput = { id: string; step: PublishStep; message?: string }
+export type PublishInput = {
+  id: string
+  step: PublishStep
+  message?: string
+  selection?: PublishSelection
+  expectedHead?: string
+  expectedTarget?: string
+}
 export type PublishResult = { sha?: string | null; pullUrl?: string; pullNumber?: number }
 export type PublishContext = {
   account: SignedIn
@@ -54,6 +63,7 @@ async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   const status = await ctx.store.readStatus(record)
 
   if (
+    !status.head ||
     status.missing ||
     status.locked ||
     status.operation ||
@@ -66,6 +76,8 @@ async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   if (record.sessionId && workspaceTurnActive(ctx.account, ctx.teamId, record.sessionId))
     throw new GithubGitError('unavailable', 'Wait for the conversation response to finish')
   ctx.guard()
+
+  return status
 }
 
 async function originUrl(ctx: PublishContext, record: StoredWorktree) {
@@ -78,6 +90,9 @@ async function originUrl(ctx: PublishContext, record: StoredWorktree) {
 
   return parseGithubRemote(url.trim())
 }
+
+type GithubDestination = NonNullable<ReturnType<typeof parseGithubRemote>>
+const destinationId = ({ owner, repo }: GithubDestination) => `${owner}/${repo}`.toLowerCase()
 
 async function githubAccess(ctx: PublishContext, owner: string) {
   const installation = await (ctx.github?.installation ?? resolveGithubInstallation)(
@@ -101,41 +116,48 @@ async function githubAccess(ctx: PublishContext, owner: string) {
 async function commit(
   ctx: PublishContext,
   record: StoredWorktree,
-  rawMessage: string | undefined,
+  input: PublishInput,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
-  const message = validMessage(rawMessage)
-  const status = await ctx.store.readStatus(record)
+  const message = validMessage(input.message)
+  const selection = input.selection
 
-  if (!status.dirty) return { sha: null }
-  await localGit(record.worktreeRoot, ['add', '-A', '--', '.'], { signal })
-  const staged = await localGitPaths(
-    record.worktreeRoot,
-    ['diff', '--cached', '--name-only', '-z'],
-    { signal },
-  )
+  if (!selection) throw selectionChanged()
+  const sha = await commitSelection({
+    record,
+    readStatus: () => checkReady(ctx, record),
+    guard: ctx.guard,
+    selection,
+    message,
+    signal,
+    identity: () =>
+      commitIdentity(record.worktreeRoot, async () => {
+        const remote = await originUrl(ctx, record).catch(() => null)
 
-  if (!staged.length) return { sha: null }
-  const blocked = blockedSecretPaths(staged)
-
-  if (blocked.length) {
-    await localGit(record.worktreeRoot, ['reset', '-q'], { signal })
-    throw new GithubGitError('secret-files', 'Some files look like secrets', blocked)
-  }
-  const identity = await commitIdentity(record.worktreeRoot, async () => {
-    const remote = await originUrl(ctx, record).catch(() => null)
-
-    return remote ? (await githubAccess(ctx, remote.owner)).commitCoAuthor : null
+        return remote ? (await githubAccess(ctx, remote.owner)).commitCoAuthor : null
+      }),
+    signoff: () => needsSignoff(record.worktreeRoot),
   })
-  const signoff = await needsSignoff(record.worktreeRoot)
-  const args = ['commit', '--no-verify', ...(signoff ? ['--signoff'] : []), '-m', message]
-
-  await localGit(record.worktreeRoot, args, { signal, env: identity })
-  const sha = (await localGit(record.worktreeRoot, ['rev-parse', 'HEAD'], { signal })).trim()
 
   ctx.store.invalidateStatus(record.id)
 
   return { sha }
+}
+
+export async function publishPreview(ctx: PublishContext, id: string, signal?: AbortSignal) {
+  const initial = ctx.store.get(id)
+
+  return ctx.store.serialize(initial.repositoryId, async () => {
+    const record = ctx.store.get(id)
+
+    await checkReady(ctx, record)
+    const preview = await previewSelection(record, () => checkReady(ctx, record), signal)
+    const remote = await originUrl(ctx, record)
+
+    ctx.guard()
+
+    return remote ? { ...preview, target: destinationId(remote) } : preview
+  })
 }
 
 /** The revisions GitHub already has, as `git log` arguments that leave them out. */
@@ -160,11 +182,10 @@ async function publishedRevisions(
 async function push(
   ctx: PublishContext,
   record: StoredWorktree,
+  head: string,
+  remote: GithubDestination,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
-  const remote = await originUrl(ctx, record)
-
-  if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
   const auth = await githubAccess(ctx, remote.owner)
 
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
@@ -181,17 +202,18 @@ async function push(
   // -c lists what a merge itself adds, without the files either parent already has.
   const history = await localGitPaths(
     record.worktreeRoot,
-    ['log', '-c', '-z', '--name-only', '--format=', '--ignore-missing', 'HEAD', ...published],
+    ['log', '-c', '-z', '--name-only', '--format=', '--ignore-missing', head, ...published],
     { signal },
   )
   const blockedHistory = [...new Set(blockedSecretPaths(history))]
 
   if (blockedHistory.length)
     throw new GithubGitError('secret-files', 'Some files look like secrets', blockedHistory)
+  ctx.guard()
 
   await networkGit(
     record.worktreeRoot,
-    ['push', '--porcelain', '--no-verify', url, `HEAD:refs/heads/${record.branch}`],
+    ['push', '--porcelain', '--no-verify', url, `${head}:refs/heads/${record.branch}`],
     network,
   )
   ctx.store.invalidateStatus(record.id)
@@ -199,48 +221,14 @@ async function push(
   return {}
 }
 
-async function pullTitle(
-  record: StoredWorktree,
-  message: string | undefined,
-  signal?: AbortSignal,
-) {
-  if (typeof message === 'string' && message.trim()) {
-    const first = validMessage(message).split(/\r?\n/)[0]?.trim() ?? ''
-
-    return first.slice(0, 256)
-  }
-  const subject = (
-    await localGit(record.worktreeRoot, ['log', '-1', '--format=%s'], { signal })
-  ).trim()
-  const line = subject.split(/\r?\n/)[0]?.trim()
-
-  if (!line) throw new GithubGitError('unknown', 'No commit summary available')
-
-  return line.slice(0, 256)
-}
-
-async function pullBody(record: StoredWorktree, signal?: AbortSignal) {
-  const log = (
-    await localGit(
-      record.worktreeRoot,
-      ['log', '--format=- %s', '-n', '50', `refs/heads/${record.baseBranch}..HEAD`],
-      { signal },
-    )
-  ).trimEnd()
-  const lines = log ? log.split(/\r?\n/).slice(0, 50) : []
-
-  return [t('Changes from {branch}.', { branch: record.branch }), '', ...lines].join('\n').trimEnd()
-}
-
 async function review(
   ctx: PublishContext,
   record: StoredWorktree,
+  expectedHead: string,
+  remote: GithubDestination,
   message: string | undefined,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
-  const remote = await originUrl(ctx, record)
-
-  if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
   const auth = await githubAccess(ctx, remote.owner)
   const input = {
     owner: remote.owner,
@@ -248,17 +236,22 @@ async function review(
     token: auth.token,
     signal,
     fetchImpl: ctx.fetch,
+    expectedHead,
   }
-  const open = await findOpenPull({ ...input, branch: record.branch })
+  const open = await findOpenPull({ ...input, branch: record.branch, base: record.baseBranch })
 
   if (open) {
+    ctx.guard()
     ctx.store.patch(record.id, { pullUrl: open.url, pullNumber: open.number })
     ctx.store.invalidateStatus(record.id)
 
     return { pullUrl: open.url, pullNumber: open.number }
   }
-  const title = await pullTitle(record, message, signal)
-  const body = await pullBody(record, signal)
+  const summary = message?.trim() ? validMessage(message) : undefined
+  const title = await pullTitle(record, expectedHead, summary, signal)
+  const body = await pullBody(record, expectedHead, signal)
+
+  ctx.guard()
   const created = await createPull({
     ...input,
     title,
@@ -267,6 +260,7 @@ async function review(
     body,
   })
 
+  ctx.guard()
   ctx.store.patch(record.id, { pullUrl: created.url, pullNumber: created.number })
   ctx.store.invalidateStatus(record.id)
 
@@ -283,13 +277,17 @@ export async function publishStep(
   return await ctx.store.serialize(initial.repositoryId, async () => {
     const record = ctx.store.get(input.id)
 
-    await checkReady(ctx, record)
+    const { head } = await checkReady(ctx, record)
     const step: string = input.step
 
-    if (step === 'commit') return await commit(ctx, record, input.message, signal)
-    if (step === 'push') return await push(ctx, record, signal)
-    if (step === 'review') return await review(ctx, record, input.message, signal)
+    if (step === 'commit') return await commit(ctx, record, input, signal)
+    if (!head || input.expectedHead !== head) throw selectionChanged()
+    const remote = await originUrl(ctx, record)
 
+    if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
+    if (input.expectedTarget !== destinationId(remote)) throw selectionChanged()
+    if (step === 'push') return await push(ctx, record, head, remote, signal)
+    if (step === 'review') return await review(ctx, record, head, remote, input.message, signal)
     throw new GithubGitError('unknown', 'Unknown publish step')
   })
 }

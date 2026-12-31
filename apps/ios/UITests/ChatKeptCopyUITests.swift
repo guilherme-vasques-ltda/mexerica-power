@@ -59,21 +59,22 @@ final class ChatKeptCopyUITests: XCTestCase {
     /// would save the value and close the request, then drop the reply the agent waits for.
     func testASecretWaitsForTheLatestTranscript() throws {
         var responses = try keepCopy(askingForASecret: true)
-        var entry = try XCTUnwrap(responses[detail] as? [String: Any])
-        entry["delayMs"] = 25000
-        responses[detail] = entry
         responses["POST /agent/conversations/push-a/secrets"] = ["status": 200, "body": ["ok": true, "path": "/tmp/nuphos-secret-preview/VALUE"]]
-        try reopen(responses)
+        var unread = responses
+        unread[detail] = ["status": 500, "body": ["error": ["message": "Server error"]]]
+        try reopen(unread)
 
+        // A question is a step of the Agent, which this device does not keep: its card waits for the read.
         let field = app.secureTextFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "No secret card on the kept copy")
+        attach("secret-kept-copy")
+        XCTAssertFalse(field.waitForExistence(timeout: 5), "The kept copy holds the secret card")
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "No secret card after the read")
         field.tap()
         field.typeText("preview-value")
         let send = app.buttons["Send securely"]
-        attach("secret-kept-copy")
-        XCTAssertFalse(send.isEnabled, "The secret can be sent on the kept copy")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 50), .completed, "The secret stayed unsendable after the read")
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "The secret stayed unsendable after the read")
         send.tap()
         XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10), "The secret was not saved")
         attach("secret-sent")

@@ -23,6 +23,27 @@ export type AgentRef = {
   credentialLimit?: Readonly<Record<string, readonly string[]>>
   /** From an exchanged conversation token: the turn it was minted for. */
   turnKey?: string
+  activePackageScope?: { connections: string[]; turnKey?: string }
+}
+
+const scopeProjection = {
+  'claudeCodePreviewContext.activePackageConnections': 1,
+  'claudeCodePreviewContext.activeTurnKey': 1,
+} as const
+
+function activePackageScope(conversation: {
+  claudeCodePreviewContext?: { activePackageConnections?: string[]; activeTurnKey?: string }
+}) {
+  const context = conversation.claudeCodePreviewContext
+
+  return context?.activePackageConnections
+    ? {
+        activePackageScope: {
+          connections: context.activePackageConnections,
+          turnKey: context.activeTurnKey,
+        },
+      }
+    : {}
 }
 
 export function agentSubjectId(ref: AgentRef): string {
@@ -38,7 +59,7 @@ export async function verifyAgent(userId: string, sessionId: string): Promise<Ag
   if (!sessionId || sessionId.length === 0) return null
   const conv = await agentConversations().findOne(
     { sessionId, userId },
-    { projection: { _id: 1, runtimeId: 1, agentRuntime: 1 } },
+    { projection: { _id: 1, runtimeId: 1, agentRuntime: 1, ...scopeProjection } },
   )
 
   if (!conv) return null
@@ -46,6 +67,7 @@ export async function verifyAgent(userId: string, sessionId: string): Promise<Ag
   return {
     userId,
     sessionId,
+    ...activePackageScope(conv),
     ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
     ...(conv.agentRuntime ? { agentRuntime: conv.agentRuntime } : {}),
   }
@@ -73,6 +95,7 @@ export async function verifyAgentForActor(
         ...ACCESS_PROJECTION,
         runtimeId: 1,
         agentRuntime: 1,
+        ...scopeProjection,
       },
     },
   )
@@ -83,6 +106,7 @@ export async function verifyAgentForActor(
     userId: actorUserId,
     sessionId,
     conversationOwnerUserId,
+    ...activePackageScope(conv),
     ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
     ...(conv.agentRuntime ? { agentRuntime: conv.agentRuntime } : {}),
   }

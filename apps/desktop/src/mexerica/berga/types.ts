@@ -1,5 +1,7 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
+import type { CouncilOperation } from '../../../shared/mexerica/council.ts'
+
 import type { Autonomy, AutonomyDecision } from './autonomy-types.ts'
 import type {
   AutopilotReviewDecision,
@@ -7,6 +9,7 @@ import type {
   AutopilotSettingsPatch,
 } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
+import type { TopicOperation } from '../specialist-choice/topic-contract.ts'
 import type { DirectorOperation } from './director/director-types.ts'
 import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
@@ -165,8 +168,10 @@ export type BergaAttentionItem = {
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
+    | 'routine_reconnect'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'page_check'
     | 'workflow_waiting'
     | 'workflow_repair'
     | 'workflow_failed'
@@ -176,30 +181,56 @@ export type BergaAttentionItem = {
   /** Automatic checks run and notices opened in the period behind the monthly question. */
   scans?: number
   opened?: number
+  checkDay?: 14 | 28
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
   projectId?: string
   runId?: string
+  resultWithheld?: true
+  triggerId?: string
+  configRevision?: number
+  routineId?: string
+  recoveryId?: string
+  routineReconnect?: 'waiting' | 'ready' | 'check'
   at: string
 }
 
+export type MissedRequestChoice = 'open' | 'resume' | 'resolved' | 'dismissed'
+export type MissedRequestChange =
+  { enabled: boolean } | { id: string; conversationId: string; choice: MissedRequestChoice }
+
 export type BergaOperation =
+  | TopicOperation
   | { kind: 'capabilities' }
+  | { kind: 'correctionDestination'; sessionId: string }
+  | {
+      kind: 'confirmCorrection'
+      sessionId: string
+      originSessionId: string
+      messageId: string
+      excerpt: string
+      replaces?: string
+    }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
   | { kind: 'attention' }
   | { kind: 'readAdjustments'; id: string }
   | { kind: 'confirmAdjustment'; id: string; index: number; sessionId: string }
+  | { kind: 'routineReconnect'; id: string; recoveryId: string; choice: 'run' | 'wait' }
   | { kind: 'stop'; id: string }
   | { kind: 'pause'; id: string; expectedRevision: number }
   | { kind: 'resume'; id: string; expectedRevision: number }
   | { kind: 'answer'; id: string; accept: boolean | 'draft' }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
+  | { kind: 'missedRequests' }
+  | { kind: 'changeMissedRequests'; change: MissedRequestChange }
   | { kind: 'dismiss'; id: string; told?: string[] }
   | { kind: 'opened'; id: string; told?: string[] }
   | { kind: 'briefAnswer'; id: string; answer: BriefAnswer }
+  | { kind: 'noticeReply'; id: string; revision: string; text: string }
+  | { kind: 'confirmNoticeReply'; id: string; token: string; accept: boolean }
   | { kind: 'undoBriefRule'; id: string }
   | { kind: 'preferences'; preferences: Partial<BriefPreferences> }
   | { kind: 'route'; botId: string }
@@ -219,12 +250,13 @@ export type BergaOperation =
   | HistoryOperation
   | AloneOperation
   | DelegationGuideOperation
+  | CouncilOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
 export type BergaHttpRequest = {
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   body?: unknown
 }

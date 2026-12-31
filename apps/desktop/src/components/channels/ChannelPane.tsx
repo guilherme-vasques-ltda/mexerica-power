@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { GroupQuestionsButton } from '../../mexerica/group-questions/GroupQuestionsButton'
 import { videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -32,14 +33,18 @@ import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
+import { GroupLeadPause } from '../../mexerica/group-bot-pause/GroupBotPause'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useKeptChat } from '../../mexerica/kept-chats/keptChats'
+import { KeptTranscript } from '../../mexerica/kept-chats/KeptTranscript'
 import { GameChat, useGames } from '../../mexerica/games/GameChat'
 import { MotionChat } from '../../mexerica/motion/MotionPost'
 import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
+import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -71,7 +76,6 @@ import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
-import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -91,6 +95,7 @@ import { useSendingPosts } from './useSendingPosts'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
+import type { ExternalAsk } from '../../mexerica/bot-bridge/conversationLinks'
 import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
@@ -131,7 +136,8 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+  const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),
@@ -152,18 +158,13 @@ export function ChannelPane({
   }))
 
   // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
-  const [connectionPage, setConnectionPage] = useState<string>()
-  const [askedGrok, setAskedGrok] = useState<string>()
+  const [connectionPage, setConnectionPage] = useState<{ channelId: string; open: boolean }>()
+  const [lastExternalAsk, setLastExternalAsk] = useState<ExternalAsk>()
   const showConnection =
     bridgeBots.length > 0 &&
-    (connectionPage === channelId || freshCredential(channelId) !== undefined)
-  const grokWaiting = bridgeBots.some((item) =>
-    item.conversations.some(
-      (grant) =>
-        grant.channel === channelId &&
-        (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId)),
-    ),
-  )
+    (connectionPage?.channelId === channelId
+      ? connectionPage.open
+      : freshCredential(channelId) !== undefined)
 
   useConversationRead(channelId, visible)
   useReopenChatAtMark(channelId)
@@ -382,7 +383,7 @@ export function ChannelPane({
     try {
       await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
       externalRequest.current = undefined
-      setAskedGrok(channelId)
+      setLastExternalAsk({ channel: channelId, link: id })
       stickToBottom()
       refresh()
       void externalBots.refresh()
@@ -484,7 +485,7 @@ export function ChannelPane({
     channelId,
     bot,
     userId: user.id,
-    visible,
+    visible: visible && !showConnection,
     detail,
     runtimeState: botState,
     questions: [...questions.rows, ...topicQuestions],
@@ -541,6 +542,9 @@ export function ChannelPane({
         : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
     [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
+  const onboardingConnector = bot && botOwned && (
+    <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+  )
 
   return (
     <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -562,7 +566,8 @@ export function ChannelPane({
               <ExternalBotContext
                 channel={channelId}
                 bots={bridgeBots}
-                onOpen={() => setConnectionPage(channelId)}
+                lastAsk={lastExternalAsk}
+                onOpen={() => setConnectionPage({ channelId, open: true })}
               />
             ) : (
               externalDirect && (
@@ -573,6 +578,12 @@ export function ChannelPane({
         }
         actions={
           <>
+            {visible && detail && !detail.readOnly && !detail.archivedAt && !showConnection && (
+              <ReturnReminderTrigger
+                key={JSON.stringify([user.id, teamId, channelId])}
+                scope={{ userId: user.id, teamId, sessionId: channelId }}
+              />
+            )}
             {games.trigger}
             {motion.trigger}
             <ChatSummaryButton
@@ -590,6 +601,7 @@ export function ChannelPane({
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
+      {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
         <BotTopicStrip
           teamId={teamId}
@@ -610,7 +622,7 @@ export function ChannelPane({
           onOpenChat={onOpenSession}
           onClose={() => {
             forgetFreshCredential(channelId)
-            setConnectionPage(undefined)
+            setConnectionPage({ channelId, open: false })
           }}
         />
       ) : (
@@ -644,6 +656,7 @@ export function ChannelPane({
                       }
                     />
                   )}
+                  {keptMessages?.length ? <KeptTranscript messages={keptMessages} /> : null}
                   {detail && (
                     <QuoteJumpContext.Provider value={jumpToQuoted}>
                       <VisualizePromptContext.Provider value={prompt.actions}>
@@ -667,6 +680,7 @@ export function ChannelPane({
                                 channelId={channelId}
                                 extraRows={timelineRows}
                                 fallbackBot={fallbackBot}
+                                external={externalBots}
                                 onReply={detail.readOnly ? undefined : handleReply}
                               />
                             </MotionChat.Provider>
@@ -684,6 +698,13 @@ export function ChannelPane({
                       userId={user.id}
                       sessionId={channelId}
                       agentId={bot}
+                      name={title}
+                      revision={
+                        !bridgeBots.length && latest?.metadata?.sender?.id === bot
+                          ? latest.id
+                          : undefined
+                      }
+                      onOpen={onOpenSession}
                     />
                   )}
                   {pluginPlans.pinned}
@@ -718,6 +739,16 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible && chat?.group && detail && !detail.readOnly && !externalDirect && (
+                        <GroupQuestionsButton
+                          key={JSON.stringify([user.id, teamId, channelId])}
+                          teamId={teamId}
+                          groupId={channelId}
+                          userId={user.id}
+                          title={title}
+                          agents={agents}
+                        />
+                      )}
                       {visible &&
                         bot &&
                         botOwned &&
@@ -731,18 +762,20 @@ export function ChannelPane({
                           />
                         )}
                       {replying ? (
-                        replying.excerpt ? (
-                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
-                        ) : (
-                          <ReplyingBanner reply={replying} onCancel={setReplying} />
-                        )
-                      ) : grokWaiting ? (
-                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
+                        <QuoteBanner
+                          quote={replying}
+                          wholeMessage={!replying.excerpt}
+                          onCancel={() => setReplying(null)}
+                        />
+                      ) : bridgeBots.length > 0 ? (
+                        <ExternalBotHint
+                          bots={bridgeBots}
+                          channel={channelId}
+                          lastAsk={lastExternalAsk}
+                          fallback={onboardingConnector}
+                        />
                       ) : (
-                        bot &&
-                        botOwned && (
-                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                        )
+                        onboardingConnector
                       )}
                     </>
                   }

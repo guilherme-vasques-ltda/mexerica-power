@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">Чтобы открыть этот чат, нужно подключение.</string>
+    <string name="mexerica_kept_words_only">Шаги, изображения и файлы появятся, когда Mexerica подключится.</string>
+</resources>

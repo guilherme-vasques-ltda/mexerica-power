@@ -181,6 +181,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     try {
       expect(await (await enabled.request('/berga/capabilities')).json()).toMatchObject({
         requestPause: 1,
+        council: 1,
+        missedRequests: 1,
       })
       expect(await (await app.request('/berga/tower')).json()).not.toHaveProperty('requestPause')
       expect((await app.request(`${path}/pause`, post({ expectedRevision: 0 }))).status).toBe(404)
@@ -385,6 +387,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const before = {
       berga: 1,
       ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
+      corrections: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -394,7 +397,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       actAlone: 1,
       director: 1,
       directorLessons: 1,
+      council: 1,
       delegationGuide: 1,
+      missedRequests: 1,
     }
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')

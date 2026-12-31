@@ -119,7 +119,16 @@ export const ES_AR: Record<MessageKey, string> = {
   bgGroupDesc: 'Mantiene los trabajos en un grupo de color en esta ventana.',
   bgWindow: 'Ventana dedicada',
   bgWindowDesc: 'Abre una ventana separada en segundo plano.',
-  bgTabsCount: '{n} pestañas en segundo plano',
+  browserTabsCount: '{n} pestañas de Chrome',
+  browserTab: 'Pestaña de Chrome',
+  takeBrowserTab: 'Tomar el control',
+  returnBrowserTab: 'Devolver al agente',
+  youControlTab: 'Tenés el control',
+  waitingForTabControl: 'Deteniendo el trabajo en esta pestaña…',
+  tabControlNotConfirmed:
+    'No se pudo confirmar el control de esta pestaña. Volvé a intentarlo o detené el trabajo desde el panel.',
+  tabAgentUnknown: 'Agente sin confirmar',
+  tabHeldElsewhere: 'La controlás en otra conversación',
   closeBgTabs: 'Cerrar pestañas de Mexerica',
   connected: 'Navegador conectado',
   connecting: 'Conectando…',
@@ -169,6 +178,8 @@ export const ES_AR: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Control seguro en segundo plano',
   onboardingFeat3Desc:
     'Pestañas separadas que no te roban el foco, con protección en contraseñas y tarjetas.',
+  onboardingXMentionsDesc:
+    'Cuando tenés la sesión iniciada y mencionás a @mexericabot en una respuesta en X, la extensión guarda en esta computadora tu respuesta y hasta 12 publicaciones del hilo. Con el panel lateral abierto, las envía al servidor de tu cuenta, para el Agente y la IA que usa. Desactivarlo acá o cerrar sesión borra lo que todavía no se envió. Podés cambiarlo después en la configuración.',
   onboardingReadyTitle: '¡Todo listo!',
   onboardingReadyBody:
     'Tu cuenta Mexerica ya está conectada. Hacé clic en el ícono de Mexerica en la barra de Chrome para abrir el panel lateral en cualquier sitio.',

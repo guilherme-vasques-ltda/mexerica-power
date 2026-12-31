@@ -4,11 +4,9 @@ import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab.ts'
 
 import { useWhereYouLeftOffOn } from './preference.ts'
 import { asksKey, briefOf, isReturn, lastWhole } from './rule.ts'
-import { readVisit, saveVisit } from './visits.ts'
+import { isLooking, readVisit, saveVisit } from './visits.ts'
 
 import type { Arrival, Brief, SeenMessage } from './rule.ts'
-
-const isLooking = () => document.visibilityState !== 'hidden' && document.hasFocus()
 
 /**
  * Remembers on this device when the person last looked at a conversation, and says what changed

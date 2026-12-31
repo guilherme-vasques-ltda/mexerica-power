@@ -6,12 +6,14 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
 import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
+import { PersonalMemoryScope } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
@@ -120,6 +122,7 @@ function MessageList({
   })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
   const stepResult = useStepResult(tab, teamId)
+  const correctionFor = useBergaCorrection(teamId, tab, onOpenNuphosLink)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -256,6 +259,7 @@ function MessageList({
               >
                 <UserMessage
                   message={m}
+                  correction={correctionFor(m)}
                   teamId={teamId}
                   onOpenNuphosLink={onOpenNuphosLink}
                   onEdit={onEditMessage?.allowed(m) ? onEditMessage.edit : undefined}
@@ -356,7 +360,9 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
       <CardConversationContext.Provider value={conversation}>
         <RewindScope tab={props.tab} teamId={teamId}>
           <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
-            <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+            <PersonalMemoryScope tab={props.tab} teamId={teamId}>
+              <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+            </PersonalMemoryScope>
           </OpenQuestionsContext.Provider>
         </RewindScope>
       </CardConversationContext.Provider>

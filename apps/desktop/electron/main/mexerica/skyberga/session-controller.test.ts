@@ -866,6 +866,33 @@ test('unavailable crop delivery wipes both buffers and never acknowledges a send
   assert.equal(r.controller.readCropPreview(owner, 'crop-probe'), null)
 })
 
+test('an uncaptioned crop reaches delivery only on confirmation', async () => {
+  const sent: (true | undefined)[] = []
+  const r = rig({
+    confirmCrop: (_, bytes, { cropOnly }) => {
+      sent.push(cropOnly)
+      bytes.fill(0)
+    },
+  })
+
+  await r.start()
+  r.controller.setPointingRecipient({ id: 'chat', name: 'Recipient' })
+  await r.command('beginPointing')
+  await flush()
+  assert.equal(await r.controller.capturePointing(), true)
+  assert.deepEqual(sent, [])
+  assert.ok(
+    (
+      await r.command('confirmPointingCrop', {
+        selectionId: 'sel-1',
+        confirmed: true,
+        cropOnly: true,
+      })
+    ).ok,
+  )
+  assert.deepEqual(sent, [true])
+})
+
 test('stopping after consent aborts the new crop delivery generation and refuses a late ack', async () => {
   let sending!: AbortSignal
   let finish!: () => void
