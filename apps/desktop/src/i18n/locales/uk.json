@@ -8378,7 +8378,7 @@
   "Otto did not accept this key. Copy it again from Otto and paste it here.": "Otto не прийняв цей ключ. Скопіюйте його в Otto ще раз і вставте сюди.",
   "Otto did not answer. Try again in a moment.": "Otto не відповів. Спробуйте ще раз трохи згодом.",
   "Otto key": "Ключ Otto",
-  "Out of usage": "Вийшов з ужитку",
+  "Out of usage": "Ліміт вичерпано",
   "Out of usage. These run when usage resets in {time}.": "Вийшов з ужитку. Вони запускаються, коли використання скидається в {time}.",
   "Out of usage. These run when usage resets.": "Вийшов з ужитку. Вони запускаються, коли використання скидається.",
   "Outbound": "Вихідний",

@@ -8378,7 +8378,7 @@
   "Otto did not accept this key. Copy it again from Otto and paste it here.": "Otto এই কী গ্রহণ করেনি। Otto থেকে আবার কপি করে এখানে পেস্ট করুন।",
   "Otto did not answer. Try again in a moment.": "Otto সাড়া দেয়নি। একটু পরে আবার চেষ্টা করুন।",
   "Otto key": "Otto কী",
-  "Out of usage": "ব্যবহারের বাইরে",
+  "Out of usage": "ব্যবহারের সীমা শেষ",
   "Out of usage. These run when usage resets in {time}.": "ব্যবহারের সীমা পৌঁছেছে। এটি {time} এ পুনর্নবীকরণের সময় পাঠানো হয়।",
   "Out of usage. These run when usage resets.": "ব্যবহারের সীমা পৌঁছেছে। যখন এটি পুনর্নবীকরণ করা হয় তখন এইগুলি পাঠানো হয়।",
   "Outbound": "আউটবাউন্ড",
