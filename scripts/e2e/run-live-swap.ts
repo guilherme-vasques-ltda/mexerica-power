@@ -4,6 +4,7 @@
 //
 //   SWAP_OTHER    the apps/backend of another version; swaps alternate between it and this one
 //   SWAP_STREAMS  app change streams kept open (100)   SWAP_CHATS  conversations writing (20)
+//   SWAP_APPROVE_EVERY  one conversation in this many asks for approvals (5)
 //   SWAP_PLAN     swap | kill-new | kill-old | kill-proxy, separated by commas
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,6 +21,8 @@ const HERE = resolve(import.meta.dirname, '../../apps/backend')
 const OTHER = process.env.SWAP_OTHER ?? HERE
 const STREAMS = Number(process.env.SWAP_STREAMS ?? 100)
 const CHATS = Number(process.env.SWAP_CHATS ?? 20)
+/** One conversation in this many asks for an approval in every turn. */
+const APPROVE_EVERY = Number(process.env.SWAP_APPROVE_EVERY ?? 5)
 const PLAN = (process.env.SWAP_PLAN ?? 'swap,swap,kill-new,swap,kill-old,kill-proxy,swap').split(
   ',',
 )
@@ -149,7 +152,7 @@ try {
 
     for (let turn = 0; !stopped; turn++) {
       const marker = `E2E_DELIVERY:p${String(index)}-t${String(turn)}`
-      const approval = index % 5 === 4
+      const approval = index % APPROVE_EVERY === 0
       const id = randomUUID()
       const work = pick(WORK_MS)
       const text = `Work ${approval ? 'E2E_PERMISSION_TITLED' : ''} E2E_WORK_MS=${String(work)} ${marker}`
