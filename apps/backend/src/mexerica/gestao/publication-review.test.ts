@@ -17,7 +17,13 @@ test('publication review is invisible with the switch off, even to the reports o
   expect(
     await (await app.fetch(signedRequest('/v1/me', { session: OWNER_TOKEN }))).json(),
   ).toMatchObject({
-    capabilities: ['self.read', 'moderation.read', 'moderation.decide'],
+    capabilities: [
+      'self.read',
+      'moderation.read',
+      'moderation.decide',
+      'stock.read',
+      'stock.write',
+    ],
   })
 })
 
@@ -50,6 +56,8 @@ test('review needs the designated owner, a signed session and a valid refusal re
       'moderation.decide',
       'publication_review.read',
       'publication_review.decide',
+      'stock.read',
+      'stock.write',
     ],
   })
 })
