@@ -10,6 +10,7 @@ export type FakeTask = {
   projects: { name: string }[]
   due_on?: string | null
   due_at?: string | null
+  assignee?: { gid: string } | null
 }
 
 export type FakeStory = {
@@ -33,6 +34,7 @@ export const fakeTask = (gid: string, over: Partial<FakeTask> = {}): FakeTask =>
   modified_at: '2026-12-01T10:00:00.000Z',
   permalink_url: `https://app.asana.com/0/0/${gid}`,
   projects: [],
+  assignee: { gid: ME },
   ...over,
 })
 
@@ -65,6 +67,7 @@ export function fakeAsana() {
   const stories = new Map<string, FakeStory[]>()
   const failures = new Map<string, Failure>()
   const calls: { url: URL; init: RequestInit }[] = []
+  let posted = 0
   const fake = {
     workspaces,
     tasks,
@@ -73,6 +76,9 @@ export function fakeAsana() {
     failures,
     calls,
     pageSize: 100,
+    now: () => Date.now(),
+    /** A comment lost on the way there, or one that arrives and whose answer is lost. */
+    posting: undefined as 'network' | 'lost' | undefined,
     me: { gid: ME, name: 'Ana Exemplo', email: 'ana@example.test' },
     fetch: (async (target, init) => {
       const url = new URL(target)
@@ -89,7 +95,13 @@ export function fakeAsana() {
         return json(body ?? { errors: [{ message: 'conteúdo do Asana' }] }, status, headers)
       }
 
-      return answer(url, init)
+      if (init.method !== 'POST' || !url.pathname.endsWith('/stories')) return answer(url, init)
+      if (fake.posting === 'network') throw new TypeError('socket hang up')
+      const stored = answer(url, init)
+
+      if (fake.posting === 'lost') throw new TypeError('socket hang up')
+
+      return stored
     }) as InboxFetch,
     /** Back to one workspace and nothing else. */
     reset() {
@@ -97,10 +109,14 @@ export function fakeAsana() {
       calls.length = 0
       workspaces.splice(0, workspaces.length, { gid: '1', name: 'Oficina Exemplo' })
       fake.pageSize = 100
+      fake.now = () => Date.now()
+      fake.posting = undefined
       fake.me = { gid: ME, name: 'Ana Exemplo', email: 'ana@example.test' }
     },
     paths: () => calls.map(({ url }) => url.pathname),
     storyReads: () => calls.filter(({ url }) => url.pathname.endsWith('/stories')).length,
+    posts: () =>
+      calls.filter(({ url, init }) => init.method === 'POST' && url.pathname.startsWith('/api/')),
   }
 
   const page = (url: URL, rows: unknown[]) => {
@@ -120,7 +136,29 @@ export function fakeAsana() {
       return json({ access_token: 'acesso', refresh_token: 'renovação', expires_in: 3600 })
     }
     if (path === '/-/oauth_revoke') return json({})
-    if (init.method === 'POST') return json({}, 404)
+    const commented = /^\/api\/1\.0\/tasks\/(\d+)\/stories$/u.exec(path)?.[1]
+
+    if (init.method === 'POST' && commented) {
+      const { data } = JSON.parse(init.body as string) as { data: { text: string } }
+      const story: FakeStory = comment(`80${++posted}`, new Date(fake.now()).toISOString(), {
+        created_by: { gid: fake.me.gid, name: fake.me.name },
+        text: data.text,
+      })
+
+      stories.set(commented, [...(stories.get(commented) ?? []), story])
+
+      return json({ data: story }, 201)
+    }
+    if (init.method && init.method !== 'GET') return json({}, 404)
+    const named = /^\/api\/1\.0\/tasks\/(\d+)$/u.exec(path)?.[1]
+
+    if (named) {
+      const found = [...tasks.values()].flat().find(({ gid }) => gid === named)
+
+      if (!found) return json({}, 404)
+
+      return json({ data: { gid: named, assignee: found.assignee ?? null } })
+    }
     if (path === '/api/1.0/users/me') return json({ data: fake.me })
     if (path === '/api/1.0/workspaces') return page(url, workspaces)
     if (path === '/api/1.0/tasks') {
@@ -130,11 +168,17 @@ export function fakeAsana() {
 
     if (!task) return json({}, 404)
     const only = url.searchParams.get('resource_subtype')
-    const rows = (stories.get(task) ?? []).filter((s) => !only || s.resource_subtype === only)
+    const after = url.searchParams.get('created_after')
+    // The bound is truncated to the second, so what was made within it is returned.
+    const from = after ? Math.floor(Date.parse(after) / 1000) * 1000 : 0
+    const rows = (stories.get(task) ?? []).filter(
+      (s) => (!only || s.resource_subtype === only) && (!from || Date.parse(s.created_at) >= from),
+    )
+    const direction = url.searchParams.get('sort_ascending') === 'true' ? 1 : -1
 
     return page(
       url,
-      rows.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+      rows.toSorted((a, b) => (Date.parse(a.created_at) - Date.parse(b.created_at)) * direction),
     )
   }
 
