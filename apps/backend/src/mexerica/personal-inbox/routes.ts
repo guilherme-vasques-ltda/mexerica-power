@@ -9,13 +9,12 @@ import { startDepartureSweep } from '../official-mcp/departure-sweep'
 import { currentOwner, personSession } from '../official-mcp/person'
 
 import { disconnect } from './accounts'
-import { availableProvider, inboxAvailable, inboxUnavailable } from './availability'
+import { inboxAvailable, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { acknowledgeGap, followLink, setFollow } from './follow'
 import { contextOf, inboxOf } from './list'
 import { MARK_ACTIONS, setMark } from './marks'
-import { startSlackRecovery } from './slack/recovery'
 import { createSlackInboxEvents } from './slack/routes'
 import './sources'
 import { INBOX_SOURCES } from './types'
@@ -153,4 +152,3 @@ export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInb
 export const personalInboxRoutes = createPersonalInboxRoutes()
 
 if (inboxAvailable()) startDepartureSweep(reconcileInboxDepartures)
-if (availableProvider('slack')) startSlackRecovery()
