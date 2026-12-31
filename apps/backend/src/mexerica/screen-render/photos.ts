@@ -50,7 +50,7 @@ const bounded = async (response: Response) => {
 }
 
 /** The chat whose post woke the turn, else the Agent's own conversation. */
-async function conversationOf(ctx: PreviewToolContext) {
+export async function conversationOf(ctx: PreviewToolContext) {
   if (ctx.turnOrigin !== 'trigger') return getConversationBySessionId(ctx.sessionId)
   const bot = await agentConversations().findOne({
     sessionId: ctx.sessionId,

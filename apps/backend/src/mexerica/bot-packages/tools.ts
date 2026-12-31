@@ -11,9 +11,10 @@ import { isBergaStep } from '../berga/step-key'
 import { SCREEN_DEFINITIONS, SCREEN_PACKAGES, screenHandlers } from '../screen-render/tool'
 
 import { CONFERIR_CONTA, conferirConta } from './conta'
-import { CONTAR_POST, contarPost, SOCIAL_PACKAGES } from './contar-post'
+import { CONTAR_POST, SOCIAL_PACKAGES } from './contar-post'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
+import { contarComOrigem } from './origem-fonte'
 
 import type { PackageDeps } from './context'
 import type {
@@ -123,7 +124,7 @@ export async function botPackageToolModule(
       }
 
       if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
-      if (social) handlers.contar_post = (args) => Promise.resolve(contarPost(args))
+      if (social) handlers.contar_post = (args) => contarComOrigem(args, current)
       if (screens) Object.assign(handlers, screenHandlers(current))
 
       return handlers
