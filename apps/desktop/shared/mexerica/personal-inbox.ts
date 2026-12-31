@@ -20,7 +20,13 @@ export const INBOX_MARKS = ['read', 'unread', 'dismiss', 'snooze', 'restore'] as
 export type InboxCoverage = (typeof INBOX_COVERAGES)[number]
 export type InboxItemReason = (typeof INBOX_ITEM_REASONS)[number]
 
-export type InboxSourceState = { source: InboxSource; available: boolean; canReply: boolean }
+export type InboxSourceState = {
+  source: InboxSource
+  available: boolean
+  canReply: boolean
+  /** Present when a thread can be followed from a pasted link. */
+  followsLinks?: true
+}
 
 export type InboxAccount = {
   id: string
@@ -49,6 +55,8 @@ export type InboxItem = {
   url: string
   read: boolean
   snoozedUntil?: string
+  /** Present only when the server can follow this item's thread. */
+  following?: boolean
 }
 
 export type PersonalInbox = {
