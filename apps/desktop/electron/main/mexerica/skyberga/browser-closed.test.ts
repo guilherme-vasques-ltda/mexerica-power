@@ -4,39 +4,33 @@ import { test } from 'node:test'
 
 import { browserClosed } from './browser-closed.ts'
 
-const safari = { name: 'Safari', bundleId: 'com.apple.Safari', sensitive: false, ownApp: false }
+const safari = async () => '/Applications/Safari.app'
+const list = (...paths: string[]) => async () => paths.join('\n')
+const web =
+  '/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking'
+const helper =
+  '/Applications/Safari.app/Contents/XPCServices/SafariLaunchAgent.xpc/Contents/MacOS/SafariLaunchAgent'
 
-test('only a browser known not to be running counts as closed', async () => {
-  let running = false
-  let asked = 0
-  const closed = browserClosed(
-    {
-      resolve: async (name) => {
-        asked++
+test('a browser is closed when its own program is not running, wherever macOS keeps it', async () => {
+  const closed = (...paths: string[]) => browserClosed(safari, list(...paths), 'darwin')
 
-        return name === 'Safari' ? safari : name === 'Two' ? 'ambiguous' : null
-      },
-      running: async () => running,
-    },
-    async () => name,
+  assert.equal(await closed('/usr/libexec/logd', web, helper), true)
+  assert.equal(await closed(web, '/Applications/Safari.app/Contents/MacOS/Safari'), false)
+  assert.equal(
+    await closed(
+      '/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari',
+    ),
+    false,
   )
-  let name = 'Safari'
-
-  assert.equal(await closed(), true)
-  running = true
-  assert.equal(await closed(), false)
-  assert.equal(asked, 1)
-  running = false
-  for (name of ['Two', 'Unknown']) assert.equal(await closed(), false)
 })
 
-test('a computer that does not say which browser it uses waits as before', async () => {
-  const closed = browserClosed(
-    { resolve: async () => safari, running: async () => false },
-    async () => {
-      throw new Error('no browser')
-    },
-  )
+test('a computer that does not say which browser it uses, or what runs, waits as before', async () => {
+  const fails = async () => {
+    throw new Error('no answer')
+  }
 
-  assert.equal(await closed(), false)
+  assert.equal(await browserClosed(fails, list(), 'darwin'), false)
+  assert.equal(await browserClosed(safari, fails, 'darwin'), false)
+  assert.equal(await browserClosed(async () => '', list(), 'darwin'), false)
+  assert.equal(await browserClosed(safari, list(), 'win32'), false)
 })
