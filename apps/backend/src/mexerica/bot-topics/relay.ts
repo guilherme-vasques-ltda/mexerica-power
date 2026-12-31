@@ -4,6 +4,7 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { redactSecrets } from '@/lib/secrets/scan'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 
 import {
   privateTopicRoom,
@@ -141,6 +142,8 @@ export async function sendBotTopicNote(
     ...(await askMark(ctx)),
   }
   const { appendConversationMessages } = await import('@/lib/agent/db/transcript-autonomous')
+
+  await passChrome(room.sessionId, [ctx.sessionId])
   const appended = await appendConversationMessages({
     sessionId: room.sessionId,
     userId: ctx.userId,

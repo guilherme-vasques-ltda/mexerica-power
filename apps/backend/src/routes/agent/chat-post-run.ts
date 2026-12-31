@@ -11,6 +11,7 @@ import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
 
@@ -19,6 +20,7 @@ import { beginSlackBoundTurnDelivery } from './chat-slack-bound'
 import { decisionReplyOf } from './decision-reply'
 import {
   appendAgentRunDone,
+  appendAgentRunTurnComplete,
   appendAgentRunError,
   appendAgentRunPhase,
   finishAgentRun,
@@ -299,7 +301,9 @@ export function launchAcceptedChatTurn(args: {
       })
       chatSpan.end()
       if (!run.abortController.signal.aborted) {
-        appendAgentRunError(run, err)
+        // The line is already in the conversation; an error here makes a Desktop send it all again.
+        if (isChromeModelRefused(err)) appendAgentRunTurnComplete(run)
+        else appendAgentRunError(run, err)
         appendAgentRunDone(run)
       }
       finishAgentRun(run)

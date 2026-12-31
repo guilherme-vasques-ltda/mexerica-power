@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 
+import { relevantToQuestion, skipPersonalContext } from '@/mexerica/automatic-context'
+import { bestAnswers } from '@/mexerica/memory-evidence'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
+import { factQuery, ticketMention } from '@/mexerica/memory-question'
 import { UNRESOLVED_RECALL_SUBJECT } from '@/mexerica/memory-recall-language'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
@@ -9,6 +12,7 @@ import { memoryFreshness } from '../freshness'
 import { segmentCjk } from '../search-text'
 
 import { availableTo } from './availability'
+import { lexicalRecall } from './personal-recall-lexical'
 import {
   noRelevantSubjects,
   rankRecallQuery,
@@ -196,7 +200,7 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
     })
 
 export async function personalRecall(input: Owner & { query: string; subject?: string }) {
-  if (!input.userId || !input.teamId) return []
+  if (!input.userId || !input.teamId || skipPersonalContext(input.query)) return []
   const eligibility = () => availableTo(input.userId, input.teamId).catch(() => {})
   const allowed = await eligibility()
 
@@ -205,7 +209,13 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
   const filter = { ...personal(input), $and: [allowed] }
   const subject = input.subject
   const subjectWords = subject ? terms(subject, 12) : []
-  const { words, rank } = rankRecallQuery(input.query, subjectWords, terms, subject)
+  const query = factQuery(input.query)
+  const { words, rank, groups } = rankRecallQuery(query, subjectWords, terms, subject)
+  const windowSize = groups.length ? 8 : 2
+  const ticket = query.startsWith('/') ? undefined : ticketMention(query)
+  const candidates = ticket
+    ? { recallTerms: { $exists: true }, $or: [{ title: ticket.pattern }, { text: ticket.pattern }] }
+    : { recallTerms: { $in: words } }
   const scoped =
     subject === UNRESOLVED_RECALL_SUBJECT
       ? noRelevantSubjects
@@ -230,18 +240,18 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
       .sort({ profileSlot: 1 })
       .limit(SLOTS)
       .toArray(),
-    words.length && scoped !== noRelevantSubjects
+    (words.length || ticket) && scoped !== noRelevantSubjects
       ? searchHybrid<AgentMemoryRecord>({
           collection: agentMemories(),
           viewer: JSON.stringify([input.teamId, input.userId]),
-          query: input.query,
+          query,
           automatic: true,
-          limit: 2,
+          limit: windowSize,
           fields: { text: 1, title: 1 },
           text: recordText,
           projection: { ...projection, title: 1 },
-          scope: async () => {
-            const current = await eligibility()
+          scope: async (refresh) => {
+            const current = refresh || subject ? await eligibility() : allowed
 
             if (!current) throw policyUnavailable
 
@@ -252,25 +262,23 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
             }
           },
           lexical: (current) =>
-            agentMemories()
-              .aggregate<AgentMemoryRecord>(
-                [
-                  { $match: { ...current, recallTerms: { $in: words } } },
-                  {
-                    $project: {
-                      ...projection,
-                      title: 1,
-                      updatedAt: 1,
-                      revision: 1,
-                      hits: rank,
-                    },
+            lexicalRecall(
+              [
+                { $match: { ...current, ...candidates } },
+                {
+                  $project: {
+                    ...projection,
+                    title: 1,
+                    updatedAt: 1,
+                    revision: 1,
+                    hits: rank,
                   },
-                  { $sort: { hits: -1, _id: -1 } },
-                  { $limit: 2 },
-                ],
-                { maxTimeMS: 150, allowDiskUse: false },
-              )
-              .toArray(),
+                },
+                { $sort: { hits: -1, _id: -1 } },
+                { $limit: windowSize },
+              ],
+              ticket?.number,
+            ),
         }).catch((error: unknown) => {
           if (error === policyUnavailable) return []
 
@@ -282,5 +290,9 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
   const verified =
     scoped && subject ? relevant.filter((row) => recordAboutSubject(row, subject)) : relevant
 
-  return [...items(profile, 'profile'), ...items(verified, 'relevant')]
+  const matches = relevantToQuestion(query, Boolean(scoped))
+  const selected = verified.filter((row) => matches(recordText(row)))
+  const answers = bestAnswers(groups, selected, recordText).slice(0, 2)
+
+  return [...items(profile, 'profile'), ...items(answers, 'relevant')]
 }

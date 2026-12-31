@@ -3,28 +3,29 @@
 // Tasks and decisions the person can see.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { resolveConversationAccessList } from '@/lib/agent/devices/conversation-computer'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
-import { personalCredentials } from '@/models'
-
-import { config } from '@/config'
 import { db } from '@/lib/db'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { personalAreaEnabled } from '@/mexerica/area-preferences/store'
+import { personalNotesEnabled } from '@/mexerica/personal-notes/availability'
 import { ownerKey } from '@/mexerica/personal-notes/store'
 import { silencedUntilOf } from '@/mexerica/silence/store'
-import { DAY } from './brief-policy'
+import { personalCredentials } from '@/models'
+
 import {
   buildRecentMeetingNotesRecap,
   MAX_PAST_NOTES,
   MAX_SOURCE_LENGTH,
 } from './brief-meeting-prep'
+import { DAY } from './brief-policy'
 import { filterOf, readRuleTriggers } from './brief-rule-triggers'
 import { readDirectorDraft } from './director-brief'
 
 import type { PreMeetingPrep } from './brief-meeting-prep'
-
 import type { BriefPreferences } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
 import type {
@@ -238,10 +239,12 @@ async function readSources(
   return { calendar, email, git }
 }
 
-async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
+async function readMeetingPrep(scope: BriefScope, meetingTitle: string): Promise<PreMeetingPrep> {
   const server = config.auth.publicBaseUrl
+  const allowed = async () =>
+    personalNotesEnabled(scope) && (await personalAreaEnabled(scope, 'notes'))
 
-  if (!server) return { bullets: [] }
+  if (!server || !meetingTitle.trim() || !(await allowed())) return { bullets: [] }
   const owner = ownerKey({ server, teamId: scope.teamId, userId: scope.userId })
   const rows = await db()
     .collection<{
@@ -258,6 +261,8 @@ async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
     .limit(MAX_PAST_NOTES)
     .toArray()
 
+  if (!(await allowed())) return { bullets: [] }
+
   return buildRecentMeetingNotesRecap(
     rows.map((row) => ({
       id: row.noteId,
@@ -266,6 +271,7 @@ async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
       updatedAt:
         row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
     })),
+    meetingTitle,
   )
 }
 

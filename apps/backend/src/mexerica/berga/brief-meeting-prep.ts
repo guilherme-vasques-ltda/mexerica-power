@@ -1,5 +1,6 @@
 // Builds a short, bounded pre-meeting brief from the user's own past meeting notes.
 // Enforces hard caps so context cost stays predictable and never dumps old transcripts.
+import { normalize } from '@/mexerica/notebooks/terms'
 
 export const MAX_PAST_NOTES = 8
 export const MAX_SOURCE_LENGTH = 6_000
@@ -49,8 +50,9 @@ function extractSummaryBullet(note: PastMeetingNote): string | null {
     const cleaned = line.replace(/^[-*•]\s*(\[[ xX]\]\s*)?/, '').trim()
 
     if (cleaned.length < 8) continue
-    const prefix = datePart ? `${note.title} (${datePart}): ` : `${note.title}: `
-    const remaining = Math.max(20, MAX_BULLET_LENGTH - prefix.length)
+    const title = note.title.slice(0, 100)
+    const prefix = datePart ? `${title} (${datePart}): ` : `${title}: `
+    const remaining = MAX_BULLET_LENGTH - prefix.length
     const snippet =
       cleaned.length > remaining ? `${cleaned.slice(0, remaining - 1).trimEnd()}…` : cleaned
 
@@ -81,15 +83,31 @@ function collectBoundedBullets(notes: readonly PastMeetingNote[]): PreMeetingPre
   return { bullets }
 }
 
-/**
- * Fallback recap when a calendar alert has no event title or participants yet:
- * returns up to `MAX_BRIEF_BULLETS` concise lines from the newest saved meeting notes.
- */
+const generic = new Set(
+  'a o da do de das dos com sobre e reuniao semanal diaria diario ata pauta notas resumo meeting weekly daily sync call notes summary'.split(
+    ' ',
+  ),
+)
+
+// Keep names, numbers and qualifiers together. A shared word like "campanha"
+// does not make a note for "Campanha Norte" relevant to "Campanha Sul".
+function subject(title: string) {
+  const words = (normalize(title).match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (word) => !generic.has(word),
+  )
+
+  return words.some((word) => /\p{L}/u.test(word)) ? words.join(' ') : ''
+}
+
 export function buildRecentMeetingNotesRecap(
   pastNotes: readonly PastMeetingNote[],
+  meetingTitle: string,
 ): PreMeetingPrep {
+  const topic = subject(meetingTitle)
+
+  if (!topic) return { bullets: [] }
   const sorted = [...pastNotes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const capped = sorted.slice(0, MAX_PAST_NOTES)
 
-  return collectBoundedBullets(capped)
+  return collectBoundedBullets(capped.filter((note) => subject(note.title) === topic))
 }

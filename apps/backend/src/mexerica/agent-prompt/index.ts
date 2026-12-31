@@ -87,7 +87,10 @@ export async function agentBasePrompt(locale: string, dir?: URL): Promise<Resolv
     template = withMexericaReporting(
       withMexericaCore(
         replaceBody(
-          loadTemplate(UPSTREAM_FILE, dir),
+          loadTemplate(UPSTREAM_FILE, dir).replace(
+            'Before you answer, search:',
+            'For external research, search allowed sources first:',
+          ),
           '# Memory',
           loadTemplate('memory.md', CORE_DIR),
         ),

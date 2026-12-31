@@ -45,6 +45,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.replyOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
+        'claudeCodePreviewContext.activeLookupLimit': '',
         'claudeCodePreviewContext.activeTurnCompaction': '',
         'claudeCodePreviewContext.botTopicAnswerOnly': '',
         'claudeCodePreviewContext.ownerRequestId': '',
