@@ -56,6 +56,12 @@ Only you, signed in to the app or the CLI, invite people to a conversation, open
 
 An agent key also cannot share a connection with the team or make it private again, approve or reject a permission request, open a terminal on a cloud instance, replace an on-prem cluster's connection token, connect and disconnect a Slack or Lark channel, install or remove Slack, Lark or Discord, choose the Discord channels, or add, test, change or delete a database connection. It can still read these connections and run the database queries its person may run. Do these yourself, in the app.
 
+## When a custom connection is available again
+
+In Antigravity, if a selected custom MCP connection briefly fails to list its actions, keep using the other available connections. If the actions return on a later request in this conversation within 60 seconds on the same server process, you can mention the recovery once. The server administrator can turn these notices off.
+
+Recovery does not renew access or repeat a previous action. If the outcome of a previous action is unclear, check what happened before asking to try it again.
+
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Agent acts without asking) or **Ask first** (Auto Mode: the Agent asks before actions that change something). Each conversation can still switch with the toggle in its composer.
 - **Where:** on the Desktop in `Settings → Privacy and security → Action approval`; on the iPhone and Android in `Settings → Conversations → Action approval`; in the CLI with `/full-access`, which switches between approving automatically and asking first.
@@ -63,7 +69,8 @@ Choose how new conversations on this device start: **Approve automatically** (Fu
 - **Checked again before the first message.** Right before the first message of a conversation that would start with Full Access you never picked, the app asks the server again. If the server no longer checks destructive commands, or does not answer, the conversation starts in **Ask first**. Pressing Stop (or Esc in the CLI) during that moment keeps the message from being sent.
 - **A choice you made stays.** Picking a mode in Settings, in the composer of a new conversation on the home screen, or with `/full-access` in the CLI, is kept on that device and always wins over the default. If the app cannot read the saved choice, it asks first.
 - **Some conversations never get Full Access,** whatever you pick: Berga and conversations a webhook starts for an Agent.
-- **Full Access pauses** when **Hidden order check** is on and an order is found in something the Agent read. It comes back when you write to the Agent again in the app, or after 36 hours.
+- **One line about the hidden order check.** The first time you turn on Full Access on a computer, with **Hidden order check** off, Desktop shows one line that leads to it. It shows once and holds nothing back.
+- **Full Access pauses** when a hidden order is found in something the Agent read. With **Hidden order check** on, the AI decides whether it is one; without it, or when the AI does not answer, the free check does. It comes back when you write to the Agent again in the app, or after 36 hours.
 - A new Agent starts in Full Access, as before; change it on the Agent's page.
 
 ## Destructive commands always ask, even with Full Access
@@ -109,7 +116,9 @@ Parallel side chat between you and one Agent (**New incognito conversation**, al
 
 ## Privacy, Audit Log, Billing & Server Administration
 - **AI data sharing:** before using AI, each account accepts a notice saying what is sent and to which providers. To withdraw it, open **Settings → Privacy** in the iPhone or Android app and choose the withdraw option; this stops new AI use for the account but does not undo data already sent or stop work already running. Desktop shows the notice but has no withdraw button yet.
-- **Privacy (`Settings → Privacy`):** toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)**, saved only on this computer.
+- **Privacy (`Settings → Privacy`):** two separate choices, both **OFF by default (opt-in)** and saved only on this computer. A yes to one is never a yes to the other.
+  - **Send crash reports:** if the app crashes, a snapshot of its memory goes to the Mexerica server, which discards it and keeps only the version, system, part that crashed and size for 7 days. Takes effect after a restart.
+  - **Send usage data:** appears only when the installed version has a place to send it to; otherwise nothing is asked or sent. The app then asks each account once on each computer, after some days of use, and never again; the answer counts only for that account on that computer. It carries only numbers and kinds of screen and error, with no account, team, text or saved identifier. Each item says only the date and hour; the server that receives it also saves the exact time each group arrives. **See everything that is sent** opens the complete list in plain words, the same one the app obeys; **See technical names** adds the exact codes. Never on a self-hosted server.
 - **Reporting a problem to the Mexerica team:** when an Agent prepares a report, a card shows exactly what would leave, with the hidden parts marked by labels such as "hidden e-mail" and a line saying how many hidden parts are marked in the text. In the Desktop app, **Edit** lets you change the title, description and steps before sending; whatever you type is cleaned again before it leaves, and text in brackets can be left as is. Nothing is sent until you press **Send report**, and **Don't send** sends nothing.
 - **Personal data in error reports:** before a crash report, error report, diagnostic event or support report leaves the Desktop or the server, Mexerica removes the person's name from folder paths (macOS `/Users/…`, Linux `/home/…`, Windows `C:\Users\…`), e-mail addresses, user names and passwords inside links, sensitive link parameters (`token`, `key`, `secret`, `password`, `code`, `signature` and similar), `Authorization`, `Cookie` and `Set-Cookie` headers, and well-known key formats. Page-view diagnostics never carry the title of a conversation, document or sheet. It is always on and needs no setting. The support report card says so when the server does it (servers updated before this change keep their older cleaning and show no such line).
 - Mexerica also masks recognized keys in titles, quotes and messages when saving or importing conversations. The filter can miss unfamiliar formats. Review the content before sharing.

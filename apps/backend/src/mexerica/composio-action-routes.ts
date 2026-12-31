@@ -21,6 +21,7 @@ import { restrictedCatalogTool } from './composio-restricted-tools'
 import { decideConnectionAction, policyGrantsAny } from './connection-policy'
 import { resolveLanguage } from './error-copy'
 import { boundedCatalogMailResult } from './mail-catalog-result'
+import { serviceWarning } from './outside-check/service-reply'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -280,12 +281,14 @@ export function createComposioActionRoutes(
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
       : boundedCatalogMailResult(done)
+    const warning = bot.claims ? await serviceWarning(result, bot.claims) : {}
 
     return c.json({
       connection: await named(bot, done.connection),
       action: done.action.slug,
       effects: done.effects,
       ...result,
+      ...warning,
       ...(diagnostic ? { connectorDiagnostic: diagnostic } : {}),
     })
   })

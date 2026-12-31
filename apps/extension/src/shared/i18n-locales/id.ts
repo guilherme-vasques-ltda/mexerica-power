@@ -180,6 +180,8 @@ export const ID: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Kontrol aman di latar belakang',
   onboardingFeat3Desc:
     'Tab terpisah yang tidak mengganggu fokus Anda, dengan pengaman kata sandi dan kartu.',
+  onboardingXMentionsDesc:
+    'Saat Anda sudah masuk dan menyebut @mexericabot dalam balasan di X, ekstensi menyimpan balasan Anda dan hingga 12 postingan dari utas itu di komputer ini. Saat panel samping terbuka, semuanya dikirim ke server akun Anda, untuk Agen dan AI yang dipakainya. Mematikannya di sini atau keluar dari akun akan menghapus yang belum terkirim. Anda bisa mengubahnya nanti di Pengaturan.',
   onboardingReadyTitle: 'Semuanya siap!',
   onboardingReadyBody:
     'Akun Mexerica Anda sudah terhubung. Klik ikon Mexerica di bilah Chrome untuk membuka panel samping di situs mana pun.',

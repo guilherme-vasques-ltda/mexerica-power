@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 import { track } from '../../../lib/analytics'
 
@@ -14,6 +15,7 @@ type EndEffectArgs = {
   sawTurnPaused: { reason: string; detail?: StallDetail } | undefined
   streamOwner: { sessionId: string; title: string } | undefined
   decision: EndDecision
+  startedAt: number | null | undefined
 }
 
 function notifyClosedConversationStop(
@@ -38,7 +40,7 @@ export function runEndEventEffects(
   args: EndEffectArgs,
 ) {
   const { tabsRef, fireStopNotification } = ctx
-  const { streamId, sawTurnComplete, sawTurnPaused, streamOwner, decision } = args
+  const { streamId, sawTurnComplete, sawTurnPaused, streamOwner, decision, startedAt } = args
 
   // Which end-of-stream outcome this turn took. Behind the guard with every
   // other side effect — a double-counted outcome would misread as two turns ending.
@@ -52,6 +54,12 @@ export function runEndEventEffects(
     orphaned: decision.orphaned,
     deferred: !decision.updaterRan,
   })
+
+  if (startedAt && !decision.clientToolPayload)
+    track('task_ended', {
+      finished: sawTurnComplete,
+      seconds: (Date.now() - startedAt) / 1000,
+    })
 
   // Outside the updater: one native notification per stop, not one per updater run.
   // The main process still decides whether to show it (it is suppressed while

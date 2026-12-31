@@ -61,6 +61,8 @@ test('provider contract: older servers mean Grok; unknown providers are not offe
     privateAddress: [],
     schedule: false,
   })
+  assert.deepEqual(readCapabilities({ providers: [] }).providers, [])
+  assert.deepEqual(readCapabilities({ providers: [{ id: 'future', wake: 'poll' }] }).providers, [])
   assert.deepEqual(
     readCapabilities({
       providers: [
@@ -127,6 +129,17 @@ test('delivery needs the exact server capability and no new request shape', () =
   assert.equal(readCapabilities({ delivery: 2 }).delivery, undefined)
   assert.equal(readCapabilities({ delivery: 1 }).delivery, 1)
   assert.deepEqual(bridgeRequest(team, { kind: 'list', delivery: 1 }).body, { kind: 'list' })
+})
+
+test('history receipts are version-gated and request only validated IDs in the conversation', () => {
+  assert.equal(readCapabilities({ requestReceipts: true }).requestReceipts, undefined)
+  assert.equal(readCapabilities({ requestReceipts: 1 }).requestReceipts, 1)
+  const op = { kind: 'receipts', channel: room, requestIds: [request] }
+
+  assert.deepEqual(bridgeRequest(team, op).body, op)
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: ['../../other'] }))
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: [] }))
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: Array(101).fill(request) }))
 })
 
 test('agent operations carry the provider, a pasted key and a checked organization only', () => {

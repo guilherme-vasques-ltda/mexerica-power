@@ -126,3 +126,25 @@ test('a link or a plain text only counts from its start', () => {
     [],
   )
 })
+
+test('formatting preserves the labels of actions and ordinary text', () => {
+  for (const link of [false, true]) {
+    assert.deepEqual(
+      wrong(
+        'Concluir\u200bcompra|Confirm\u2060purchase|Pay\u200bnow|Enviar\u200bR$\u200e50|Zahlungs\u00adpflichtig bestellen',
+        true,
+        link,
+      ),
+      [],
+    )
+    assert.deepEqual(
+      wrong(
+        'Ver\u200bdetalhes|Transferir\u200barquivo|Send\u200b3 files|My\u200borders|Pay\u200bment notes|Pre\u00adpay guide',
+        false,
+        link,
+      ),
+      [],
+    )
+  }
+  assert.deepEqual(wrong('How to confirm\u200bpurchase details', false, true), [])
+})

@@ -799,7 +799,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
       await evaluate(
         blank,
         `const payload = { replyText: 'x', ask: 'x', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: Date.now() };
-        await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', payload }] });`,
+        await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', account: '${server.url.origin} u1', payload }] });`,
       )
       await waitFor((now) => now.chat === 'Bot B')
       await Bun.sleep(100)
@@ -813,7 +813,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     }, 20_000)
   }
 
-  test('a post saved from X waits for the account that saved it', async () => {
+  test('a post saved from X never goes out with another account, and leaves at sign-out', async () => {
     await signInAgain('u2')
     await evaluate(
       blank,
@@ -823,9 +823,11 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await Bun.sleep(300)
     expect(sent).toEqual([])
     await signInAgain('u1')
-    await waitFor((now) => now.shown === 1)
-    await Bun.sleep(200)
-    expect(sent).toHaveLength(1)
+    await Bun.sleep(300)
+    expect(sent).toEqual([])
+    expect(
+      await evaluate<object>(blank, `return chrome.storage.local.get('mexerica.xMentionPending')`),
+    ).toEqual({})
   }, 20_000)
 
   test('text alone comes back too when stopped just before it leaves', async () => {
@@ -851,7 +853,7 @@ describe.skipIf(!chromePath)('a message that never left the side panel', () => {
     await evaluate(
       blank,
       `const payload = { replyText: 'x', ask: 'x', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: Date.now() };
-      await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', payload }] });`,
+      await chrome.storage.local.set({ 'mexerica.xMentionPending': [{ id: 'x', account: '${server.url.origin} u1', payload }] });`,
     )
     expect(await waitFor((now) => now.shown === 1)).toMatchObject({ shown: 1 })
     await pick('Bot B')

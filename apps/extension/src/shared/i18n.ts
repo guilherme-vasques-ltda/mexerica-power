@@ -198,6 +198,8 @@ const PT_BR = {
   onboardingFeat2Desc: 'Marque pontos na interface e envie o print anotado direto pro chat.',
   onboardingFeat3Title: 'Controle seguro em segundo plano',
   onboardingFeat3Desc: 'Abas separadas que não roubam seu foco, com trava em senhas e cartões.',
+  onboardingXMentionsDesc:
+    'Quando você está na sua conta e cita @mexericabot ao responder a um post no X, a extensão guarda neste computador a sua resposta e até 12 posts da conversa. Com o painel aberto, ela envia tudo ao servidor da sua conta, para o Agente e a IA que ele usa. Desligar aqui ou sair da conta apaga o que ainda não foi enviado. Você pode mudar isso depois nas Configurações.',
   onboardingReadyTitle: 'Tudo pronto!',
   onboardingReadyBody:
     'Sua conta Mexerica já está conectada. Clique no ícone do Mexerica na barra do Chrome para abrir o painel lateral em qualquer site.',
@@ -430,6 +432,8 @@ const EN: Record<keyof typeof PT_BR, string> = {
   onboardingFeat3Title: 'Safe background control',
   onboardingFeat3Desc:
     'Separate tabs that never steal focus, with automatic sensitive-field guards.',
+  onboardingXMentionsDesc:
+    'When you are signed in and mention @mexericabot in a reply on X, the extension keeps your reply and up to 12 posts of the thread on this computer. With the side panel open, it sends them to your account’s server, for the Agent and the AI it uses. Turning this off here or signing out deletes what was not sent yet. You can change it later in Settings.',
   onboardingReadyTitle: 'You’re all set!',
   onboardingReadyBody:
     'Your Mexerica account is connected. Click the Mexerica icon in Chrome’s toolbar to open the side panel on any site.',

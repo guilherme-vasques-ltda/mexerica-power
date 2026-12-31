@@ -179,6 +179,8 @@ export const DE: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Sichere Steuerung im Hintergrund',
   onboardingFeat3Desc:
     'Separate Tabs, die keinen Fokus stehlen, mit Schutz bei Passwörtern und Karten.',
+  onboardingXMentionsDesc:
+    'Wenn du angemeldet bist und @mexericabot in einer Antwort auf X erwähnst, speichert die Erweiterung deine Antwort und bis zu 12 Beiträge des Threads auf diesem Computer. Bei geöffneter Seitenleiste sendet sie alles an den Server deines Kontos, für den Agenten und die KI, die er nutzt. Wenn du das hier ausschaltest oder dich abmeldest, wird gelöscht, was noch nicht gesendet wurde. Du kannst es später in den Einstellungen ändern.',
   onboardingReadyTitle: 'Alles bereit!',
   onboardingReadyBody:
     'Dein Mexerica-Konto ist verbunden. Klicke auf das Mexerica-Symbol in der Chrome-Leiste, um die Seitenleiste überall zu öffnen.',
