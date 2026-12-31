@@ -54,13 +54,12 @@ async function chain(sessionId: string, userId: string) {
   return found
 }
 
-async function typed({ sessionId, userId, teamId }: Sender) {
-  const conversations = await chain(sessionId, userId)
-  const channels = await turnChannels({ sessionId, userId, teamId, locale: 'en' })
+/** The text of the latest messages the person wrote themselves in these conversations. */
+export async function writtenByPerson(userId: string, sessionIds: string[]): Promise<string[]> {
   const messages = await agentMessages()
     .find(
       {
-        sessionId: { $in: [...conversations.map((one) => one.sessionId), ...channels] },
+        sessionId: { $in: sessionIds },
         role: 'user',
         'metadata.unattested': { $ne: true },
         $or: [
@@ -73,11 +72,21 @@ async function typed({ sessionId, userId, teamId }: Sender) {
     .sort({ createdAt: -1 })
     .limit(MAX_MESSAGES)
     .toArray()
-  const texts = messages.map(({ parts }) =>
+
+  return messages.map(({ parts }) =>
     (parts as { type?: unknown; text?: unknown }[])
       .flatMap((part) => (part.type === 'text' && typeof part.text === 'string' ? [part.text] : []))
       .join('\n'),
   )
+}
+
+async function typed({ sessionId, userId, teamId }: Sender) {
+  const conversations = await chain(sessionId, userId)
+  const channels = await turnChannels({ sessionId, userId, teamId, locale: 'en' })
+  const texts = await writtenByPerson(userId, [
+    ...conversations.map((one) => one.sessionId),
+    ...channels,
+  ])
 
   return {
     all: [...texts, ...conversations.map((one) => one.instructions ?? '')].join('\n'),

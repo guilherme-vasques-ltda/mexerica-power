@@ -271,6 +271,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Following a confirmation in its 
       sessionId,
       turnHuman: true,
     } as never).workflow_start!
+
+    await agentMessages().insertOne({
+      sessionId,
+      userId: owner,
+      messageId: 'link',
+      index: 0,
+      role: 'user',
+      parts: [{ type: 'text', text: `Start it, I sign at ${LINK}` }],
+      createdAt: at(0),
+    } as never)
     const result = await tool({
       workflowId: flow._id.toHexString(),
       input: '482',
