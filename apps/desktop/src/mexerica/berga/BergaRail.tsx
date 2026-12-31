@@ -57,7 +57,9 @@ export function BergaRail({
         label={t('Conversations')}
         aria-pressed={botsActive}
         onClick={onOpenBots}
-        icon={<img src={BRAND_SYMBOL} alt="" className="size-7 object-contain" />}
+        icon={
+          <img data-public-media="" src={BRAND_SYMBOL} alt="" className="size-7 object-contain" />
+        }
         badge={
           urgent || suggestion ? (
             <StatusDot

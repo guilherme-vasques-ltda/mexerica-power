@@ -317,6 +317,8 @@ export async function previewSessionAccess(
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
+      // Mexerica: this server answers for the AI's own web search (chrome-extension/web-lock.ts).
+      MEXERICA_WEB_SEARCH_ASKS: '1',
       NUPHOS_HIDDEN_SKILLS: [
         ...hiddenSkills(selected, coding),
         ...(packs?.hiddenSkills ?? []),
