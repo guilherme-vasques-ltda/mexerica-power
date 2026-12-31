@@ -9,21 +9,21 @@ import {
   composioUserId,
   executeComposioTool,
 } from '@/lib/personal-credentials/composio'
-import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
-import { microsoftDispatch } from '@/mexerica/microsoft-dispatch'
-import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { NAMES } from '@/lib/personal-credentials/exchange'
+import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
 import { pluginsBrandText } from '@/mexerica/brand'
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
-import { countConnectorCall } from '@/mexerica/connector-usage/count'
 import {
   classifyComposioToolProvenance,
   enforceComposioToolProvenanceWithFields,
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
+import { countConnectorCall } from '@/mexerica/connector-usage/count'
+import { assertDestinations } from '@/mexerica/destinations/guard'
 import { createDirectConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
 import {
   assertGmailReplySource,
@@ -33,7 +33,7 @@ import {
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
-import { assertDestinations } from '@/mexerica/destinations/guard'
+import { microsoftDispatch } from '@/mexerica/microsoft-dispatch'
 import { serviceWarning } from '@/mexerica/outside-check/service-reply'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
@@ -171,6 +171,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
       )
     : undefined
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+
   // Before the call: the refusal of a reply already tells the addresses read.
   await markGoogleRead(claims.sid, provider)
   const raw = await countConnectorCall(
