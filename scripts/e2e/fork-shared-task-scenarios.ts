@@ -64,9 +64,7 @@ export const forkSharedTaskScenarios: Scenario[] = [
         const toasts = page.getByRole('region', { name: 'Notifications' })
 
         await toasts.getByText('Could not fork', { exact: true }).waitFor()
-        await toasts
-          .getByText('Connect an AI in Settings → Computers to get started.')
-          .waitFor()
+        await toasts.getByText('Connect an AI in Settings → Computers to get started.').waitFor()
         await page.screenshot({ path: `${artifacts}/fork-shared-task-no-agent.png` })
         if ((await mine()).length !== before.length)
           throw new Error('A fork was made with no agent to run it')
