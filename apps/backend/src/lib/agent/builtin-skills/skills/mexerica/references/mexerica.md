@@ -17,7 +17,7 @@ Desktop groups settings by what they are for. A page opens its options, and some
 - **Team and devices:** Team and plan (name and icon, Members, Billing, Files and storage), Computers (This computer, Device apps, Skyberga, and the team's computers), Privacy and security (Security, Signed-in devices, Privacy, Connected apps).
 - **Help**, and **Advanced** in the Complete mode (Sync my setup, Webhooks, Audit log, and server administration for server operators).
 
-**Simple and Complete (Desktop):** the switch is at the foot of the Settings list and is saved on that computer. **Simple**, the default, shows what most people use; each page has **Show more options** for the rest. **Complete** shows everything. Nothing changes place between the two, and the search finds every setting in both. If someone cannot find an option, suggest the search first, then **Complete**.
+**Simple and Complete (Desktop, iPhone and Android):** the switch is at the foot of the Settings list and is saved on that device. **Simple**, the default, shows what most people use; each page has **Show more options** for the rest. **Complete** shows everything. Nothing changes place between the two, and the search finds every setting in both. If someone cannot find an option, suggest the search first, then **Complete**.
 
 **No longer in the Settings list (Desktop):** the Team Wiki and My pages (open them from Drive), Projects (sidebar), Skills (Plugins → Skills) and Archived (foot of the conversation list). The Settings search still opens them. An older Desktop app keeps the previous groups.
 
