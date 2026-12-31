@@ -12,6 +12,7 @@ import {
   useBotDetailsOpen,
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
+import { wearsChannelMark } from '../../mexerica/channels/channel'
 import { BotSettingsSections } from '../../mexerica/bot-settings/BotSettingsSections'
 import { BotGoals } from '../../mexerica/goals/BotGoals'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
@@ -38,6 +39,7 @@ import type { AgentConversation, ChannelAgent, ChannelFace } from '../../api'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 import type { CredentialSelectorControl } from '../agent/panel/credentialSections'
 import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
+import type { ReactNode } from 'react'
 
 /** A Bot chat's face and name: one button for the Bot's details beside the chat, as ⌘I is. */
 function BotDetailsToggle({
@@ -103,8 +105,11 @@ export function ChannelHeading({
   chat,
   title,
   visible,
+  detail,
 }: {
   teamId: string
+  /** A quiet line under a channel's name. */
+  detail?: ReactNode
   /** Undefined while the chat loads. */
   chat:
     | {
@@ -114,34 +119,46 @@ export function ChannelHeading({
         group?: true
         groupPhoto?: string
         external?: AgentConversation['external']
+        externalBotDirect?: true
       }
     | undefined
   title: string
   visible: boolean
 }) {
   const bot = botOfChannel(chat)
+  const mark = wearsChannelMark(chat)
 
   if (bot) return <BotDetailsToggle bot={bot} faces={chat?.faces} title={title} visible={visible} />
 
   return (
     <>
       {chat && canChangeGroupPhoto(chat) ? (
-        <GroupPhotoButton key={chat.sessionId} teamId={teamId} chat={chat} title={title} />
+        <GroupPhotoButton
+          key={chat.sessionId}
+          teamId={teamId}
+          chat={chat}
+          title={title}
+          mark={mark}
+        />
       ) : (
         <ChatHeaderIcon
           faces={chat?.faces}
           groupPhoto={chat?.groupPhoto}
           title={title}
           loading={!chat}
+          mark={mark}
         />
       )}
-      <span className="flex min-w-0 text-[15px] font-semibold text-main [&_button]:text-start [&_button_svg]:opacity-100">
-        <EditableConversationTitle
-          sessionId={chat?.sessionId ?? null}
-          teamId={teamId}
-          title={title}
-          canRename={chat?.isOwner === true}
-        />
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 text-[15px] font-semibold leading-5 text-main [&_button]:text-start [&_button_svg]:opacity-100">
+          <EditableConversationTitle
+            sessionId={chat?.sessionId ?? null}
+            teamId={teamId}
+            title={title}
+            canRename={chat?.isOwner === true}
+          />
+        </span>
+        {detail}
       </span>
     </>
   )

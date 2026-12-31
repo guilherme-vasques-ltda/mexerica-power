@@ -33,7 +33,7 @@ function findRanges(root: HTMLElement, query: string): Range[] {
   // Messages only: the pane also holds the conversation rail, the composer
   // draft and side panels. Matches are searched across node boundaries, so a
   // hit inside syntax-highlighted code or inline formatting is still found.
-  for (const message of root.querySelectorAll('[data-message-id]')) {
+  for (const message of root.querySelectorAll('[data-message-id], [data-post-id]')) {
     const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT)
 
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
