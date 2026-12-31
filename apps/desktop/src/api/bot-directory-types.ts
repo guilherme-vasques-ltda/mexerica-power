@@ -6,6 +6,8 @@ export type TeamDirectoryBot = {
   avatar: string
   public: boolean
   reserved?: true
+  /** One's own Bot with team MCP servers: whether teammates may use them. Older servers omit it. */
+  teammatesMcp?: boolean
 }
 
 export type TeamDirectoryMember = {

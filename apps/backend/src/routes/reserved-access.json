@@ -1,5 +1,7 @@
 {
   "refuses": [
+    "GET /teams/:teamId/agent-exchanges/:sessionId/:peerId",
+    "GET /teams/:teamId/agent-exchanges/capability",
     "POST /agent/conversations/:sessionId/browser/hand-back",
     "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft",
     "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft",
@@ -24,6 +26,7 @@
     "GET /agent/triggers/:triggerId/items/:itemId/quote",
     "GET /teams/:teamId/agent-triggers/:triggerId/items/:itemId/quote",
     "GET /teams/:teamId/browser-tabs/:sessionId",
+    "GET /teams/:teamId/mexerica-projects/confirmation-waits/:sessionId",
     "POST /teams/:teamId/browser-tabs/:sessionId",
     "DELETE /teams/:teamId/browser-tabs/:sessionId/:tab",
     "POST /teams/:teamId/browser-tabs/:sessionId/:tab/focus",
@@ -1749,6 +1752,7 @@
     "GET /teams/:teamId/mexerica-shared-tasks/recipients",
     "GET /teams/:teamId/mexerica-skill-approval",
     "GET /teams/:teamId/mexerica-skill-approval/capabilities",
+    "GET /teams/:teamId/mexerica-skill-approval/proposals",
     "GET /teams/:teamId/mexerica-skill-links",
     "GET /teams/:teamId/mexerica-skill-links/capabilities",
     "GET /teams/:teamId/mexerica-skill-packs",

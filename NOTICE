@@ -710,6 +710,14 @@ Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
 
+Additional inherited files modified for where and how long a two-factor check
+counts, adapted from later Nuphos changes:
+
+- apps/backend/src/lib/cookie-auth.ts
+- apps/backend/src/lib/identity/step-up.test.ts
+- apps/backend/src/routes/device-approval.mongo.test.ts
+- apps/backend/src/routes/oauth/account-state.mongo.test.ts
+
 Additional inherited files modified so the Desktop shows and opens the
 Mexerica addresses:
 
@@ -761,6 +769,12 @@ collector and a Box installs only the configured Mexerica CLI installer:
 - apps/backend/src/test-preload.ts
 - apps/backend/src/lib/claude-code-preview/box-update.test.ts
 - apps/backend/src/lib/agent/devices/box-update-sweep.ts
+
+Inherited files modified so a runtime's state keeps a bounded size, adapted from
+later Nuphos changes:
+
+- apps/backend/src/lib/claude-code-preview/runtime-execution-snapshot.ts
+- apps/backend/src/lib/claude-code-preview/runtime-snapshot-limit.ts
 
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
@@ -1733,6 +1747,22 @@ Modified paths for starting the Vault again from Android and iOS:
 - apps/ios/Shared/Localizable.xcstrings
 - apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
+Modified paths for letting teammates use an Agent's team MCP servers:
+
+- apps/backend/src/lib/agent/db/credential-source.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/team-directory.ts
+- apps/backend/src/routes/agent-sessions/credential-limit.ts
+- apps/backend/src/routes/agent-sessions/shared.ts
+- apps/backend/src/routes/agent/routes-conversations-avatar.ts
+- apps/backend/src/routes/agent/routes-conversations-visibility.test.ts
+- apps/desktop/electron/agent/channels.ts
+- apps/desktop/electron/main/channels-agent-channels.ts
+- apps/desktop/electron/preload-parts/api-channels.ts
+- apps/desktop/src/api/bot-directory-types.ts
+- apps/desktop/src/api/channels-api.ts
+- apps/desktop/src/api/window-channels.ts
 
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):

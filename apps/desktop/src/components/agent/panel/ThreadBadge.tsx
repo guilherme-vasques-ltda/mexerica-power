@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Check, ChevronRight, CircleAlert, Loader2, Square } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { AgentExchangeButton } from '../../../mexerica/agent-exchanges/AgentExchangeButton'
 import { AgentAvatar } from '../AgentAvatar'
 import { ChatLink } from '../MessageResponse'
 
@@ -129,7 +130,7 @@ export function ThreadBadge({
   )
 
   return (
-    <div className="t-chat-card-in flex min-w-0">
+    <div className="t-chat-card-in flex min-w-0 items-center gap-1">
       {href ? (
         <ChatLink
           link={href}
@@ -147,6 +148,9 @@ export function ThreadBadge({
         <span className={BADGE} aria-busy={info.pending}>
           {body}
         </span>
+      )}
+      {info.threadId && !info.pending && (
+        <AgentExchangeButton peerId={info.threadId} onOpenLink={onOpen} />
       )}
     </div>
   )
