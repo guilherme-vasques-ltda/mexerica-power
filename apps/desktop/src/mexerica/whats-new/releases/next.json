@@ -2083,6 +2083,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On Mac, Skyberga now types in Notes and TextEdit even when the title looks like a terminal, such as “SSH keys”.",
+        "pt-BR": "No Mac, a Skyberga agora digita no Notas e no TextEdit mesmo quando o título lembra um terminal, como “SSH keys”.",
+        "pt-PT": "No Mac, a Skyberga já escreve nas Notas e no Editor de Texto mesmo quando o título faz lembrar um terminal, como “SSH keys”.",
+        "es": "En Mac, Skyberga ya escribe en Notas y TextEdit aunque el título recuerde a un terminal, como “SSH keys”.",
+        "es-AR": "En Mac, Skyberga ahora escribe en Notas y TextEdit aunque el título se parezca a una terminal, como “SSH keys”.",
+        "fr": "Sur Mac, Skyberga saisit désormais du texte dans Notes et TextEdit même quand le titre évoque un terminal, comme « SSH keys ».",
+        "it": "Su Mac, Skyberga ora scrive in Note e TextEdit anche quando il titolo fa pensare a un terminale, come “SSH keys”.",
+        "de": "Auf dem Mac schreibt Skyberga jetzt in Notizen und TextEdit, auch wenn der Titel nach einem Terminal klingt, etwa „SSH keys“.",
+        "pl": "Na Macu Skyberga pisze teraz w Notatkach i TextEdit, nawet gdy tytuł przypomina terminal, na przykład „SSH keys”.",
+        "ru": "На Mac Skyberga теперь печатает в «Заметках» и TextEdit, даже если название напоминает терминал, например «SSH keys».",
+        "uk": "На Mac Skyberga тепер друкує в «Нотатках» і TextEdit, навіть коли назва нагадує термінал, наприклад «SSH keys».",
+        "id": "Di Mac, Skyberga kini mengetik di Catatan dan TextEdit meskipun judulnya mirip terminal, seperti “SSH keys”.",
+        "ja": "Macで、「SSH keys」のようにタイトルがターミナルを思わせる場合でも、Skybergaが「メモ」と「テキストエディット」に入力できるようになりました。",
+        "ko": "Mac에서 “SSH keys”처럼 제목이 터미널을 떠올리게 해도 이제 Skyberga가 메모와 텍스트 편집기에 입력합니다.",
+        "zh-CN": "在 Mac 上，即使标题像是终端（例如“SSH keys”），Skyberga 现在也能在“备忘录”和“文本编辑”中输入文字。",
+        "zh-TW": "在 Mac 上，即使標題像是終端機（例如「SSH keys」），Skyberga 現在也能在「備忘錄」和「文字編輯」中輸入文字。",
+        "th": "บน Mac ตอนนี้ Skyberga พิมพ์ในโน้ตและ TextEdit ได้ แม้ชื่อเรื่องจะดูเหมือนเทอร์มินัล เช่น “SSH keys”",
+        "hi": "Mac पर, Skyberga अब Notes और TextEdit में तब भी टाइप करती है जब शीर्षक टर्मिनल जैसा लगे, जैसे “SSH keys”।",
+        "bn": "Mac-এ Skyberga এখন Notes ও TextEdit-এ টাইপ করে, এমনকি শিরোনাম টার্মিনালের মতো শোনালেও, যেমন “SSH keys”।",
+        "ur": "Mac پر Skyberga اب Notes اور TextEdit میں تب بھی ٹائپ کرتی ہے جب عنوان ٹرمینل جیسا لگے، جیسے “SSH keys”۔",
+        "gn": "Mac-pe, Skyberga ko’ág̃a ohai Notas ha TextEdit-pe jepe téra ojoguáramo peteĩ terminal réra, taha’e “SSH keys”."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "When a window changes partway through a request, Skyberga now says that is why it stopped.",
         "pt-BR": "Quando a janela muda no meio de um pedido, a Skyberga agora diz que parou por isso.",
         "pt-PT": "Quando a janela muda a meio de um pedido, a Skyberga passa a dizer que parou por isso.",
