@@ -31,6 +31,8 @@ export const OPENCODE_MCP_TIMEOUT_MS = 180_000
 
 // OpenCode's built-in agents, whose rules are not in the configuration unless a layer names them.
 const BUILT_IN_AGENTS = ['build', 'plan', 'general', 'explore']
+const isHelper = (name, agent) =>
+  agent.mode ? agent.mode === 'subagent' : ['general', 'explore'].includes(name)
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -129,6 +131,14 @@ function restricted(entries, fallback = 'ask') {
 function last(map, key, value) {
   delete map[key]
   map[key] = value
+}
+
+// OpenCode's own web search asks nobody (search-asks.mjs). A helper's question never reaches the server,
+// so a helper has no such search, asks before it starts, and starts no helpers of its own.
+function askToSearch(result, entries, helper) {
+  const own = (tool) => entries.filter(([key]) => matches(key, tool))
+  last(result, 'websearch', helper ? 'deny' : restricted(own('websearch')))
+  last(result, 'task', helper ? 'deny' : restricted(own('task')))
 }
 
 // What the person wrote in OpenCode's own global configuration. There a later rule takes the place
@@ -346,7 +356,7 @@ function protect(permission, entries, servers, shell, agent) {
   return result
 }
 
-export function openCodeSessionPolicy(session, env, servers = []) {
+export function openCodeSessionPolicy(session, env, servers = [], searchAsks = false) {
   let source
   try {
     source = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
@@ -360,12 +370,14 @@ export function openCodeSessionPolicy(session, env, servers = []) {
   const entries = Object.entries(rules(source.permission))
   const shell = env[OPENCODE_SHELL_ENV] === 'ask' ? 'ask' : 'deny'
   config.permission = protect(config.permission, entries, servers, shell)
+  if (searchAsks) askToSearch(config.permission, entries)
   const person = openCodeGlobalRules(
     [join(configHome(env), 'opencode'), env[OPENCODE_OWNER_CONFIG_ENV]].filter(Boolean),
   )
   for (const [name, agent] of Object.entries(config.agent)) {
     const own = Object.entries(rules(source.agent?.[name]?.permission))
     const permission = protect(agent.permission, [...entries, ...own], servers, shell, name)
+    if (searchAsks) askToSearch(permission, [...entries, ...own], isHelper(name, agent))
     agent.permission = withPersonRules(
       permission,
       name,

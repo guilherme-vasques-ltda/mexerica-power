@@ -101,6 +101,8 @@ export type TeamSession = {
   handoffAdoptionId?: string
   activeTurn?: {
     cancelled: boolean
+    /** When the computer accepted the message. */
+    acceptedAt?: number
     client?: TeamPreviewClient
     turnKey?: string
     turnOrigin?: AgentSessionOrigin

@@ -92,6 +92,8 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
   'mexerica/opencode-call-first.mjs',
+  'mexerica/search-asks.mjs',
+  'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',

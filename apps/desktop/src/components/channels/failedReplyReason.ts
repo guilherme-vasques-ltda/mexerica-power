@@ -22,7 +22,7 @@ const LEAD = String.raw`(?:^|\n|[:>] )`
 const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   [
     'context_too_long',
-    /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|Conversation history too large to compact/iu,
+    /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|too large to compact/iu,
   ],
   [
     'model_unavailable',
@@ -44,7 +44,7 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   [
     'balance_exhausted',
-    /(?:^|\n)(?:Internal error: |> )?(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
+    /(?:^|\n)(?:Internal error: |> )?(?:Error running remote compact task: )?(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
   ],
   [
     'usage_limit',
