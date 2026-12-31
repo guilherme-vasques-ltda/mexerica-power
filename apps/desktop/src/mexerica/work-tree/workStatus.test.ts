@@ -24,6 +24,12 @@ const question = (extra: Partial<AgentInputRequest> = {}) => ({
   ],
 })
 
+test('a turn that ended after nobody approved its step is not done, unless it was recorded', () => {
+  assert.equal(workStatusOf({ expiredApproval: true }, ended), 'unconfirmed')
+  assert.equal(workStatusOf({ ...checkpoint('done'), expiredApproval: true }, ended), 'done')
+  assert.equal(workStatusOf({ expiredApproval: true }, { state: 'active' }), 'running')
+})
+
 test('each status needs its own proof', () => {
   const approval: RuntimeExecution = {
     state: 'active',
@@ -182,6 +188,16 @@ test('a turn record older than the report changes nothing', () => {
 
   assert.equal(workStatusOf({ ...done, ...lastTurn('failed', earlier) }, undefined), 'done')
   assert.equal(workStatusOf({ ...done, ...lastTurn('interrupted', earlier) }, ended), 'done')
+})
+
+test('a job with no report still says it failed once the runtime state is gone', () => {
+  const failed = lastTurn('failed', '2026-12-31T00:05:00Z')
+
+  assert.equal(workStatusOf(failed, undefined), 'failed')
+  assert.equal(workStatusOf(failed, idle), 'failed')
+  assert.equal(workStatusOf(failed, { state: 'disconnected' }), 'failed')
+  assert.equal(workStatusOf(failed, ended), 'done')
+  assert.equal(workStatusOf(lastTurn('normal', '2026-12-31T00:05:00Z'), idle), 'unconfirmed')
 })
 
 test('without the field from the server the rule stays as it was', () => {

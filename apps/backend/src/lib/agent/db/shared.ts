@@ -131,6 +131,10 @@ export type AgentConversation = ConversationTaskState & {
   resourceLinkRevision?: number
   linkedResources?: SessionResource[]
   titleManuallySet?: boolean
+  /** Mexerica: the title an agent chose. One that differs may be the person's own first words. */
+  titleNamed?: string
+  /** Mexerica: the Bot this Task left, or lost when it was deleted; its limits still hold. */
+  heldFromBot?: string
   title: string
   /** Bot avatar picked by the owner or a manager, e.g. `05-rembrandt`. Absent = derived from sessionId. */
   avatar?: string

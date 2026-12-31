@@ -7,6 +7,7 @@ import { buildSchema, parse, validate, Kind } from 'graphql'
 import * as comments from './comment-queries'
 import * as hierarchy from './hierarchy-queries'
 import * as queries from './queries'
+import * as sync from './sync-queries'
 
 import type { FieldNode, SelectionSetNode } from 'graphql'
 
@@ -14,7 +15,7 @@ const schema = buildSchema(
   readFileSync(join(import.meta.dir, '../linear/linear-schema.fixture.graphql'), 'utf8'),
 )
 
-const documents = Object.entries({ ...queries, ...hierarchy, ...comments }).filter(
+const documents = Object.entries({ ...queries, ...hierarchy, ...comments, ...sync }).filter(
   (entry): entry is [string, string] =>
     typeof entry[1] === 'string' && /^\s*(?:query|mutation)\b/u.test(entry[1]),
 )
@@ -43,7 +44,7 @@ function fieldCost(field: FieldNode): number {
 }
 
 test('every GraphQL document of project issues validates against the public schema fixture', () => {
-  expect(documents).toHaveLength(21)
+  expect(documents).toHaveLength(24)
   for (const [name, document] of documents) {
     const errors = validate(schema, parse(document)).map((error) => error.message)
 

@@ -156,6 +156,8 @@ export type AgentConversation = AgentDecisionCardState & {
   }
   /** Mexerica (MEP-2700): who ran the work; absent from an older server. */
   workExecution?: import('../mexerica/work-executor/types').WorkExecution
+  /** A step nobody approved in time, still to be answered; older servers do not say. */
+  expiredApproval?: boolean
   /** The last structured report the agent filed on this conversation; `ready` awaits review. */
   taskReport?: { status: 'waiting' | 'ready' | 'blocked' | 'failed' | 'done'; at: string }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
@@ -332,6 +334,8 @@ export type {
 export type AgentConversationDetail = AgentConversation &
   import('../../shared/mexerica/rewind').RewindFields & {
     messages: AgentPersistedMessage[]
+    /** The people in it besides its owner. */
+    participantIds?: string[]
     /** Absolute transcript index of messages[0]; > 0 when fetched with `tail` and earlier
      *  messages exist (page backwards with agentGetConversationMessages). */
     messagesFirstIndex?: number

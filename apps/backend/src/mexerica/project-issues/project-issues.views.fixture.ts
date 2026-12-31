@@ -20,6 +20,8 @@ export type Variables = Record<string, unknown> & {
     subIssueSortOrder?: number
     emoji: string
     commentId: string
+    stateId?: string
+    assigneeId?: string
   }
 }
 

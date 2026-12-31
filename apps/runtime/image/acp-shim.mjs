@@ -46,6 +46,7 @@ import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
+import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
 import {
   dshPagePatch,
   grokPageHook,
@@ -197,6 +198,8 @@ export const PROVIDERS = {
     serialPrompts: true,
     // A refused turn never ends on its own: see opencode-session.mjs.
     refusal: true,
+    // Mexerica: a session waits for its MCP servers to connect (mexerica/silent-mcp.mjs).
+    probeMcp: true,
   },
   hermes: {
     name: 'Hermes Agent',
@@ -521,6 +524,8 @@ export function runShim({
   readOpenCodeRefusal = openCodeRefusal,
   // How long a prompt waits for its session's MCP servers (spec.mcpReady).
   mcpReadyMs = 20_000,
+  // How long an MCP server has to answer before a session opens without it (spec.probeMcp).
+  mcpSilentMs = 30_000,
   // Where a turn the agent has gone quiet in is described, and after how long (#4521).
   log = (line) => process.stderr.write(`acp-shim: ${line}\n`),
   stallLogMs = 300_000,
@@ -1207,7 +1212,7 @@ export function runShim({
       await validateCompatible(cwd)
     }
     let meta = openMeta
-    const text = [
+    let text = [
       typeof context?.systemPrompt === 'string' ? context.systemPrompt : '',
       spec.teamSkillsNote && teamSkills?.length ? teamSkillsNote(teamSkills) : '',
     ]
@@ -1229,6 +1234,11 @@ export function runShim({
           message: `The Mexerica tools could not start: ${problem}. If this computer reaches the internet through a proxy or a TLS-inspecting gateway, give the runtime HTTPS_PROXY or NODE_EXTRA_CA_CERTS.`,
         },
       })
+    const silent = spec.probeMcp ? await silentMcpServers(params.mcpServers, mcpSilentMs) : []
+    if (silent.length) {
+      params.mcpServers = params.mcpServers.filter((server) => !silent.includes(server))
+      text = [text, silentMcpNotice(silent)].filter(Boolean).join('\n\n')
+    }
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (provider === 'pi' && params.sessionId) {
       piConfirmed.delete(params.sessionId)

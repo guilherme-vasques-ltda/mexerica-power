@@ -29,6 +29,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "When a conversation is too long for the AI even after it is shortened, your next message now continues in it from its recent part, instead of failing every time.",
+        "pt-BR": "Quando uma conversa é longa demais para a IA mesmo depois de resumida, sua próxima mensagem agora continua nela a partir da parte recente, em vez de falhar sempre.",
+        "pt-PT": "Quando uma conversa é demasiado longa para a IA mesmo depois de resumida, a sua próxima mensagem continua agora nela a partir da parte recente, em vez de falhar sempre.",
+        "es": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora continúa en ella desde la parte reciente, en lugar de fallar siempre.",
+        "es-AR": "Cuando una conversación es demasiado larga para la IA incluso después de resumirla, tu próximo mensaje ahora sigue en ella desde la parte reciente, en lugar de fallar siempre.",
+        "fr": "Quand une conversation est trop longue pour l’IA même une fois raccourcie, votre prochain message la poursuit désormais à partir de sa partie récente, au lieu d’échouer à chaque fois.",
+        "it": "Quando una conversazione è troppo lunga per l’IA anche dopo essere stata riassunta, il tuo prossimo messaggio ora continua dalla parte recente, invece di fallire ogni volta.",
+        "de": "Wenn eine Unterhaltung auch gekürzt noch zu lang für die KI ist, geht sie mit deiner nächsten Nachricht jetzt ab dem letzten Teil weiter, statt jedes Mal zu scheitern.",
+        "pl": "Gdy rozmowa jest za długa dla AI nawet po skróceniu, Twoja następna wiadomość kontynuuje ją teraz od ostatniej części, zamiast za każdym razem kończyć się błędem.",
+        "ru": "Если беседа слишком длинная для ИИ даже после сокращения, следующее сообщение теперь продолжает её с недавней части, а не завершается ошибкой каждый раз.",
+        "uk": "Якщо розмова задовга для ШІ навіть після скорочення, ваше наступне повідомлення тепер продовжує її з недавньої частини, а не завершується помилкою щоразу.",
+        "id": "Saat percakapan terlalu panjang untuk AI meski sudah diringkas, pesan Anda berikutnya kini melanjutkannya dari bagian terbaru, bukan selalu gagal.",
+        "ja": "要約しても AI にとって長すぎる会話では、毎回失敗する代わりに、次のメッセージが最近の部分から会話を続けるようになりました。",
+        "ko": "요약한 뒤에도 AI가 처리하기에 너무 긴 대화에서는 이제 매번 실패하는 대신 다음 메시지가 최근 부분부터 대화를 이어 갑니다.",
+        "zh-CN": "对话即使压缩后对 AI 来说仍然太长时，您的下一条消息现在会从最近的部分继续对话，而不是每次都失败。",
+        "zh-TW": "對話即使壓縮後對 AI 來說仍然太長時，您的下一則訊息現在會從最近的部分繼續對話，而不是每次都失敗。",
+        "th": "เมื่อการสนทนายาวเกินไปสำหรับ AI แม้จะย่อแล้ว ข้อความถัดไปของคุณจะสนทนาต่อจากส่วนล่าสุด แทนที่จะล้มเหลวทุกครั้ง",
+        "hi": "जब कोई बातचीत छोटी करने के बाद भी AI के लिए बहुत लंबी हो, तो आपका अगला संदेश अब हर बार विफल होने के बजाय उसके हाल के हिस्से से आगे बढ़ता है।",
+        "bn": "সংক্ষিপ্ত করার পরেও কোনো কথোপকথন AI-এর জন্য খুব দীর্ঘ হলে, আপনার পরের বার্তা এখন প্রতিবার ব্যর্থ না হয়ে সাম্প্রতিক অংশ থেকে সেটি চালিয়ে যায়।",
+        "ur": "جب کوئی گفتگو مختصر کرنے کے بعد بھی AI کے لیے بہت لمبی ہو تو آپ کا اگلا پیغام اب ہر بار ناکام ہونے کے بجائے اس کے حالیہ حصے سے جاری رہتا ہے۔",
+        "gn": "Peteĩ ñemongeta ipukuetereírõ IA-pe g̃uarã oñemombyky rire jepe, nde marandu oúva oku’e jey ko’ág̃a pe ñemongetápe ipahague guive, ofalla rangue tapiaite."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "The notice that a pull request’s checks finished now counts all of them, and a failed check is no longer hidden by another one with the same name.",
         "pt-BR": "O aviso de que as verificações de um pull request terminaram agora conta todas, e uma que falhou não fica mais escondida por outra com o mesmo nome.",
         "pt-PT": "O aviso de que as verificações de um pull request terminaram conta agora todas, e uma que falhou já não fica escondida por outra com o mesmo nome.",
@@ -362,6 +388,32 @@
         "bn": "Skyberga দীর্ঘ সময় লাগা অনুরোধের অগ্রগতি বারের নিচে দেখায়।",
         "ur": "Skyberga زیادہ وقت لینے والی درخواستوں کی پیش رفت بار کے نیچے دکھاتا ہے۔",
         "gn": "Skyberga ohechauka barra guýpe mba’éichapa oho ne rembiapo ipukúva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, a group chat is now a **channel**, like #sales, with the same people, Agents, messages and links. Beside the conversation you see who is in it and what each Agent does, and the message box says who can answer. **Find a channel** lists the channels open to your team.",
+        "pt-BR": "No Desktop, o chat em grupo agora é um **canal**, como #vendas, com as mesmas pessoas, Agentes, mensagens e links. Ao lado da conversa você vê quem está nele e o que cada Agente faz, e a caixa de mensagem diz quem pode responder. **Encontrar um canal** mostra os canais abertos à sua equipe.",
+        "pt-PT": "No Desktop, o chat em grupo é agora um **canal**, como #vendas, com as mesmas pessoas, Agentes, mensagens e ligações. Ao lado da conversa vê quem está nele e o que cada Agente faz, e a caixa de mensagem diz quem pode responder. **Encontrar um canal** mostra os canais abertos à sua equipa.",
+        "es": "En Desktop, el chat de grupo ahora es un **canal**, como #ventas, con las mismas personas, Agentes, mensajes y enlaces. Junto a la conversación ves quién está en él y qué hace cada Agente, y el cuadro de mensaje dice quién puede responder. **Encontrar un canal** muestra los canales abiertos a tu equipo.",
+        "es-AR": "En Desktop, el chat de grupo ahora es un **canal**, como #ventas, con las mismas personas, Agentes, mensajes y enlaces. Al lado de la conversación ves quién está y qué hace cada Agente, y el cuadro de mensaje dice quién puede responder. **Encontrar un canal** muestra los canales abiertos a tu equipo.",
+        "fr": "Sur Desktop, une discussion de groupe est maintenant un **canal**, comme #ventes, avec les mêmes personnes, Agents, messages et liens. À côté de la conversation, vous voyez qui en fait partie et ce que fait chaque Agent, et la zone de message indique qui peut répondre. **Trouver un canal** affiche les canaux ouverts à votre équipe.",
+        "it": "Su Desktop, una chat di gruppo ora è un **canale**, come #vendite, con le stesse persone, gli stessi Agenti, messaggi e link. Accanto alla conversazione vedi chi c’è e cosa fa ogni Agente, e la casella del messaggio dice chi può rispondere. **Trova un canale** mostra i canali aperti alla tua squadra.",
+        "de": "Auf dem Desktop ist ein Gruppenchat jetzt ein **Kanal**, etwa #vertrieb, mit denselben Personen, Agenten, Nachrichten und Links. Neben der Unterhaltung siehst du, wer dabei ist und was jeder Agent macht, und das Nachrichtenfeld zeigt, wer antworten kann. **Kanal finden** zeigt die Kanäle, die für dein Team offen sind.",
+        "pl": "Na Desktopie czat grupowy to teraz **kanał**, na przykład #sprzedaż, z tymi samymi osobami, Agentami, wiadomościami i linkami. Obok rozmowy widać, kto w nim jest i co robi każdy Agent, a pole wiadomości mówi, kto może odpowiedzieć. **Znajdź kanał** pokazuje kanały otwarte dla Twojego zespołu.",
+        "ru": "На компьютере групповой чат теперь называется **каналом**, например #продажи. В нём те же люди, Агенты, сообщения и ссылки. Рядом с беседой видно, кто в канале и что делает каждый Агент, а поле сообщения подсказывает, кто может ответить. **Найти канал** показывает каналы, открытые для вашей команды.",
+        "uk": "На комп’ютері груповий чат тепер називається **каналом**, наприклад #продажі. У ньому ті самі люди, Агенти, повідомлення й посилання. Поруч із розмовою видно, хто в каналі й що робить кожен Агент, а поле повідомлення підказує, хто може відповісти. **Знайти канал** показує канали, відкриті для вашої команди.",
+        "id": "Di Desktop, obrolan grup kini menjadi **kanal**, misalnya #penjualan, dengan orang, Agen, pesan, dan tautan yang sama. Di samping percakapan terlihat siapa saja yang ada dan tugas setiap Agen, dan kotak pesan menunjukkan siapa yang bisa membalas. **Temukan kanal** menampilkan kanal yang terbuka untuk tim Anda.",
+        "ja": "デスクトップのグループチャットが、#営業 のような**チャンネル**になりました。メンバー、エージェント、メッセージ、リンクはそのままです。会話の横にメンバーと各エージェントの役割が表示され、メッセージ欄には誰が返信できるかが表示されます。**チャンネルを探す**では、チームに公開されているチャンネルを確認できます。",
+        "ko": "데스크톱의 그룹 채팅이 이제 #영업 같은 **채널**이 되었습니다. 사람, 에이전트, 메시지, 링크는 그대로입니다. 대화 옆에서 누가 있는지와 각 에이전트가 하는 일을 볼 수 있고, 메시지 입력란에 누가 답할 수 있는지 표시됩니다. **채널 찾기**에서 팀에 공개된 채널을 볼 수 있습니다.",
+        "zh-CN": "桌面版的群聊现在改为**频道**，例如 #销售，其中的成员、智能体、消息和链接都保持不变。对话旁边会显示频道里有谁以及每个智能体的职责，消息框会说明谁可以回复。**查找频道**会列出向你的团队开放的频道。",
+        "zh-TW": "桌面版的群組聊天現在改為**頻道**，例如 #業務，其中的成員、智慧體、訊息和連結都維持不變。對話旁邊會顯示頻道裡有誰以及每個智慧體的職責，訊息框會說明誰可以回覆。**尋找頻道**會列出向你的團隊開放的頻道。",
+        "th": "บนเดสก์ท็อป แชตกลุ่มเปลี่ยนเป็น**ช่อง**แล้ว เช่น #ขาย โดยมีคน เอเจนต์ ข้อความ และลิงก์ชุดเดิม ข้างการสนทนาจะเห็นว่าใครอยู่ในช่องและเอเจนต์แต่ละตัวทำอะไร ส่วนกล่องข้อความจะบอกว่าใครตอบได้ **ค้นหาช่อง** แสดงช่องที่เปิดให้ทีมของคุณ",
+        "hi": "डेस्कटॉप पर ग्रुप चैट अब #बिक्री जैसा **चैनल** है, जिसमें वही लोग, एजेंट, संदेश और लिंक हैं। बातचीत के बगल में दिखता है कि चैनल में कौन है और हर एजेंट क्या करता है, और संदेश बॉक्स बताता है कि कौन जवाब दे सकता है। **चैनल ढूँढें** आपकी टीम के लिए खुले चैनल दिखाता है।",
+        "bn": "ডেস্কটপে গ্রুপ চ্যাট এখন #বিক্রয় এর মতো একটি **চ্যানেল**, একই মানুষ, এজেন্ট, বার্তা ও লিংক নিয়ে। কথোপকথনের পাশে দেখা যায় কে কে আছেন ও প্রতিটি এজেন্ট কী করে, আর বার্তার বাক্স জানায় কে উত্তর দিতে পারে। **একটি চ্যানেল খুঁজুন** আপনার টিমের জন্য খোলা চ্যানেলগুলো দেখায়।",
+        "ur": "ڈیسک ٹاپ پر گروپ چیٹ اب #فروخت جیسا ایک **چینل** ہے، جس میں وہی لوگ، ایجنٹ، پیغامات اور لنکس ہیں۔ گفتگو کے ساتھ نظر آتا ہے کہ چینل میں کون ہے اور ہر ایجنٹ کیا کرتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے سکتا ہے۔ **کوئی چینل تلاش کریں** آپ کی ٹیم کے لیے کھلے چینل دکھاتا ہے۔",
+        "gn": "Desktop-pe, pe ñomongeta aty rehegua ha’e ko’ág̃a peteĩ **canal**, #vendas-icha, umi tapicha, Agente, marandu ha joaju peteĩchagua reheve. Ñomongeta ykére rehecha máva oĩ ha mba’épa ojapo peteĩteĩ Agente, ha marandu ryru he’i máva ikatu ombohovái. **Ejuhu peteĩ canal** ohechauka umi canal ojepe’áva ne atýpe g̃uarã."
       }
     },
     {
@@ -1561,6 +1613,58 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
+        "pt-BR": "Na árvore de **Trabalhos auxiliares**, agora você responde, para e tenta de novo sem abrir a conversa. O que aguarda você ou falhou vem primeiro.",
+        "pt-PT": "Na árvore de **Trabalhos auxiliares**, já podes responder, parar e tentar de novo sem abrir a conversa. O que espera por ti ou falhou vem primeiro.",
+        "es": "En el árbol de **Trabajos auxiliares**, ahora puedes responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "es-AR": "En el árbol de **Trabajos auxiliares**, ahora podés responder, detener y volver a intentar sin abrir la conversación. Lo que te espera o falló va primero.",
+        "fr": "Dans l’arbre des **Travaux auxiliaires**, vous pouvez maintenant répondre, arrêter et réessayer sans ouvrir la conversation. Ce qui vous attend ou a échoué vient en premier.",
+        "it": "Nell’albero dei **Lavori ausiliari** ora puoi rispondere, fermare e riprovare senza aprire la conversazione. Ciò che aspetta te o non è riuscito viene per primo.",
+        "de": "Im Baum der **Hilfsaufträge** kannst du jetzt antworten, stoppen und es erneut versuchen, ohne die Unterhaltung zu öffnen. Was auf dich wartet oder fehlgeschlagen ist, steht zuerst.",
+        "pl": "W drzewie **Zlecenia pomocnicze** możesz teraz odpowiadać, zatrzymywać i próbować ponownie bez otwierania rozmowy. To, co czeka na ciebie lub się nie powiodło, jest na początku.",
+        "ru": "В дереве **Вспомогательные работы** теперь можно ответить, остановить и попробовать ещё раз, не открывая чат. Сначала идёт то, что ждёт вас или завершилось ошибкой.",
+        "uk": "У дереві **Допоміжні доручення** тепер можна відповісти, зупинити й спробувати знову, не відкриваючи розмову. Спершу йде те, що чекає на вас або не вдалося.",
+        "id": "Di pohon **Pekerjaan pendukung**, kini kamu bisa membalas, menghentikan, dan mencoba lagi tanpa membuka percakapan. Yang menunggu kamu atau gagal muncul lebih dulu.",
+        "ja": "**補助ジョブ**のツリーで、会話を開かずに返信、停止、再試行ができるようになりました。あなたを待っているものや失敗したものが先に表示されます。",
+        "ko": "**보조 작업** 트리에서 이제 대화를 열지 않고도 답장하고, 중지하고, 다시 시도할 수 있습니다. 나를 기다리거나 실패한 작업이 먼저 표시됩니다.",
+        "zh-CN": "在**辅助工作**的树中，现在无需打开对话即可回复、停止和重试。等待你处理或失败的工作排在最前面。",
+        "zh-TW": "在**輔助工作**的樹狀結構中，現在不必開啟對話就能回覆、停止和再試一次。等待你處理或失敗的工作排在最前面。",
+        "th": "ในแผนผัง**ภารกิจเสริม** ตอนนี้คุณตอบ หยุด และลองอีกครั้งได้โดยไม่ต้องเปิดการสนทนา สิ่งที่รอคุณหรือล้มเหลวจะอยู่ก่อน",
+        "hi": "**सहायक काम** के ट्री में अब आप बातचीत खोले बिना जवाब दे सकते हैं, रोक सकते हैं और फिर से कोशिश कर सकते हैं। जो आपका इंतज़ार कर रहा है या विफल हुआ है, वह सबसे पहले आता है।",
+        "bn": "**সহায়ক জব** ট্রিতে এখন কথোপকথন না খুলেই উত্তর দিতে, থামাতে ও আবার চেষ্টা করতে পারবেন। যা আপনার অপেক্ষায় আছে বা ব্যর্থ হয়েছে, তা আগে দেখায়।",
+        "ur": "**معاون ٹاسک** کے ٹری میں اب آپ گفتگو کھولے بغیر جواب دے سکتے ہیں، روک سکتے ہیں اور دوبارہ کوشش کر سکتے ہیں۔ جو آپ کا منتظر ہے یا ناکام ہوا، وہ پہلے آتا ہے۔",
+        "gn": "**Tembiapo pytyvõrã** yvyrápe ikatúma reñembohovái, remombyta ha reñeha’ã jey reipe’a’ỹre pe ñemongeta. Nde rehe oha’arõva térã ndosẽporãiva osẽ tenonderã."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Inside a project, the panel beside the chat now shows its jobs as a tree, where you reply, stop and try again, and it can be closed. **Project settings** now has **Context**, **Library**, **Members** and **Wiki** in one place.",
+        "pt-BR": "Dentro do projeto, o painel ao lado da conversa agora mostra os trabalhos em árvore, onde você responde, para e tenta de novo, e pode ser fechado. **Configurações do projeto** agora reúne **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "pt-PT": "Dentro do projeto, o painel ao lado da conversa mostra agora os trabalhos em árvore, onde responde, para e tenta de novo, e pode ser fechado. **Definições do projeto** reúne agora **Contexto**, **Biblioteca**, **Membros** e **Wiki**.",
+        "es": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondes, detienes y vuelves a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "es-AR": "Dentro de un proyecto, el panel junto a la conversación ahora muestra los trabajos en árbol, donde respondés, detenés y volvés a intentar, y se puede cerrar. **Configuración del proyecto** ahora reúne **Contexto**, **Biblioteca**, **Miembros** y **Wiki**.",
+        "fr": "Dans un projet, le panneau à côté de la conversation affiche désormais les travaux en arbre, où vous répondez, arrêtez et réessayez, et il peut être fermé. **Réglages du projet** réunit désormais **Contexte**, **Bibliothèque**, **Membres** et **Wiki**.",
+        "it": "In un progetto, il pannello accanto alla conversazione ora mostra i lavori ad albero, dove rispondi, interrompi e riprovi, e si può chiudere. **Impostazioni del progetto** ora riunisce **Contesto**, **Libreria**, **Membri** e **Wiki**.",
+        "de": "In einem Projekt zeigt der Bereich neben der Unterhaltung die Aufträge jetzt als Baum, in dem du antwortest, stoppst und es erneut versuchst. Er lässt sich schließen. **Projekteinstellungen** vereint jetzt **Kontext**, **Bibliothek**, **Mitglieder** und **Wiki**.",
+        "pl": "W projekcie panel obok rozmowy pokazuje teraz zlecenia jako drzewo, w którym odpowiadasz, zatrzymujesz i ponawiasz próbę, i można go zamknąć. **Ustawienia projektu** gromadzi teraz **Kontekst**, **Biblioteka**, **Członkowie** i **Wiki**.",
+        "ru": "В проекте панель рядом с разговором теперь показывает работы деревом, где можно ответить, остановить и повторить, и её можно закрыть. В разделе **Настройки проекта** теперь собраны **Контекст**, **Библиотека**, **Члены** и **Вики**.",
+        "uk": "У проєкті панель поруч із розмовою тепер показує доручення деревом, де можна відповісти, зупинити й спробувати ще раз, і її можна закрити. У розділі **Налаштування проекту** тепер зібрано **Контекст**, **Бібліотека**, **Члени** та **Wiki**.",
+        "id": "Di dalam proyek, panel di samping percakapan kini menampilkan pekerjaan sebagai pohon, tempat Anda membalas, menghentikan, dan mencoba lagi, dan panel itu bisa ditutup. **Pengaturan proyek** kini memuat **Konteks**, **Pustaka**, **Anggota**, dan **Wiki**.",
+        "ja": "プロジェクトでは、会話の横のパネルにジョブがツリーで表示され、そこで返信、停止、再試行ができます。パネルは閉じることもできます。**プロジェクト設定**に**コンテキスト**、**ライブラリ**、**メンバー**、**Wiki**がまとまりました。",
+        "ko": "프로젝트에서 대화 옆 패널이 이제 작업을 트리로 보여 주며, 그 자리에서 답하고 중지하고 다시 시도할 수 있고 닫을 수도 있습니다. **프로젝트 설정**에 **컨텍스트**, **라이브러리**, **멤버**, **Wiki**이(가) 모였습니다.",
+        "zh-CN": "在项目中，对话旁的面板现在以树状显示工作，可在其中回复、停止和重试，也可以关闭。**项目设置**现在汇集了**Context**、**资料库**、**成员**和**Wiki**。",
+        "zh-TW": "在專案中，對話旁的面板現在以樹狀顯示工作，可在其中回覆、停止和重試，也可以關閉。**專案設定**現在彙集了**Context**、**資料庫**、**成員**和**Wiki**。",
+        "th": "ในโปรเจ็กต์ แผงข้างบทสนทนาแสดงภารกิจเป็นแผนผังต้นไม้แล้ว คุณตอบ หยุด และลองใหม่ได้ในที่เดียว และปิดแผงได้ **การตั้งค่าโปรเจกต์** รวม **Context**, **คลัง**, **สมาชิก** และ **Wiki** ไว้ด้วยกันแล้ว",
+        "hi": "प्रोजेक्ट में बातचीत के बगल का पैनल अब कामों को ट्री के रूप में दिखाता है, जहाँ आप जवाब देते, रोकते और फिर कोशिश करते हैं, और उसे बंद किया जा सकता है। **प्रोजेक्ट सेटिंग्स** में अब **प्रसंग**, **लाइब्रेरी**, **सदस्य** और **विकि** एक साथ हैं।",
+        "bn": "প্রকল্পে কথোপকথনের পাশের প্যানেল এখন জবগুলো ট্রি আকারে দেখায়, সেখানেই আপনি উত্তর দেন, থামান ও আবার চেষ্টা করেন, আর প্যানেলটি বন্ধ করা যায়। **প্রকল্প সেটিংস**-এ এখন **প্রসঙ্গ**, **লাইব্রেরি**, **সদস্যরা** ও **উইকি** একসঙ্গে আছে।",
+        "ur": "پروجیکٹ میں گفتگو کے ساتھ والا پینل اب ٹاسک درخت کی شکل میں دکھاتا ہے، جہاں آپ جواب دیتے، روکتے اور دوبارہ کوشش کرتے ہیں، اور اسے بند کیا جا سکتا ہے۔ **پروجیکٹ کی ترتیبات** میں اب **سیاق و سباق**، **لائبریری**، **ممبران** اور **ویکی** ایک جگہ ہیں۔",
+        "gn": "Proyecto ryepýpe, panel oĩva ñomongeta ykére ko’ág̃a ohechauka tembiapokuéra yvyráicha, upépe embohovái, ejoko ha eñeha’ã jey, ha ikatu emboty. **Proyecto ñemboheko**-pe oĩ ko’ág̃a **Contexto rehegua**, **Biblioteca**, **Miembro-kuéra** ha **Wiki** oñondive."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In the **Conversations** sidebar, each project now shows what needs you and opens to show up to four jobs waiting, running or failed.",
@@ -1636,6 +1740,32 @@
         "bn": "কোনো এজেন্ট নতুন জব খুলতে বা অন্য জবে লিখতে চাইলে কথোপকথনে এখন **একবার অনুমোদন করুন** এবং **অস্বীকার করুন** দেখা যায়। আগে শুধু অপেক্ষার কথা লেখা থাকত, কোনো বোতাম ছিল না।",
         "ur": "جب کوئی ایجنٹ نیا ٹاسک کھولنے یا کسی دوسرے ٹاسک میں لکھنے کی اجازت مانگے تو بات چیت میں اب **ایک بار منظور کریں** اور **مسترد کریں** نظر آتے ہیں۔ پہلے صرف انتظار کا لکھا ہوتا تھا، کوئی بٹن نہیں تھا۔",
         "gn": "Peteĩ Agente ojeruréramo oipe’a hag̃ua tembiapo térã ohai hag̃ua ambuépe, pe ñomongeta ko’ág̃a ohechauka **Omonéĩ peteĩ jey** ha **Onega**. Yma he’ínte oha’arõha, ndaipóri votõ."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A job that failed, was stopped or whose request expired without your answer no longer shows as done, neither on its card in the conversation nor in the job tree.",
+        "pt-BR": "Um trabalho que falhou, foi parado ou teve um pedido vencido sem a sua resposta não aparece mais como concluído, nem no cartão da conversa nem na árvore de trabalhos.",
+        "pt-PT": "Um trabalho que falhou, foi parado ou teve um pedido expirado sem a sua resposta já não aparece como concluído, nem no cartão da conversa nem na árvore de trabalhos.",
+        "es": "Un trabajo que falló, se detuvo o tuvo una solicitud vencida sin tu respuesta ya no aparece como terminado, ni en su tarjeta de la conversación ni en el árbol de trabajos.",
+        "es-AR": "Un trabajo que falló, se detuvo o tuvo una solicitud vencida sin tu respuesta ya no aparece como terminado, ni en su tarjeta de la conversación ni en el árbol de trabajos.",
+        "fr": "Un travail qui a échoué, a été arrêté ou dont une demande a expiré sans votre réponse ne s’affiche plus comme terminé, ni sur sa carte dans la conversation ni dans l’arborescence des travaux.",
+        "it": "Un lavoro che non è riuscito, è stato fermato o ha avuto una richiesta scaduta senza la tua risposta non appare più come completato, né sulla scheda nella conversazione né nell’albero dei lavori.",
+        "de": "Ein Auftrag, der fehlgeschlagen ist, angehalten wurde oder dessen Anfrage ohne deine Antwort abgelaufen ist, wird nicht mehr als fertig angezeigt, weder auf seiner Karte im Gespräch noch im Auftragsbaum.",
+        "pl": "Zlecenie, które się nie powiodło, zostało zatrzymane lub którego prośba wygasła bez Twojej odpowiedzi, nie jest już pokazywane jako ukończone – ani na karcie w rozmowie, ani w drzewie zleceń.",
+        "ru": "Работа, которая завершилась ошибкой, была остановлена или запрос которой истёк без вашего ответа, больше не показывается как выполненная – ни на карточке в беседе, ни в дереве работ.",
+        "uk": "Доручення, яке не вдалося, було зупинене або запит якого минув без вашої відповіді, більше не показується як виконане – ні на картці в розмові, ні в дереві доручень.",
+        "id": "Pekerjaan yang gagal, dihentikan, atau permintaannya kedaluwarsa tanpa jawaban Anda tidak lagi tampil sebagai selesai, baik di kartunya dalam percakapan maupun di pohon pekerjaan.",
+        "ja": "失敗したジョブ、停止したジョブ、回答がないまま依頼の期限が切れたジョブが、会話のカードでもジョブのツリーでも完了と表示されなくなりました。",
+        "ko": "실패했거나, 중지되었거나, 답변 없이 요청이 만료된 작업이 대화의 카드와 작업 트리에서 더 이상 완료로 표시되지 않습니다.",
+        "zh-CN": "失败、已停止或请求过期而你未答复的工作，在对话卡片和工作树中都不再显示为已完成。",
+        "zh-TW": "失敗、已停止或請求逾期而你未回覆的工作，在對話卡片和工作樹中都不再顯示為已完成。",
+        "th": "ภารกิจที่ล้มเหลว ถูกหยุด หรือมีคำขอที่หมดเวลาโดยคุณไม่ได้ตอบ จะไม่แสดงว่าเสร็จแล้วอีกต่อไป ทั้งบนการ์ดในการสนทนาและในแผนผังภารกิจ",
+        "hi": "जो काम विफल हुआ, रोका गया या जिसका अनुरोध आपके जवाब के बिना समाप्त हो गया, वह अब पूरा हुआ नहीं दिखता, न बातचीत के कार्ड पर और न कामों के पेड़ में।",
+        "bn": "যে জব ব্যর্থ হয়েছে, থামানো হয়েছে বা যার অনুরোধ আপনার উত্তর ছাড়াই মেয়াদ পেরিয়েছে, তা আর সম্পন্ন হিসেবে দেখায় না, কথোপকথনের কার্ডেও নয়, জবের ট্রিতেও নয়।",
+        "ur": "جو ٹاسک ناکام ہوا، روکا گیا یا جس کی درخواست آپ کے جواب کے بغیر ختم ہو گئی، وہ اب مکمل نہیں دکھایا جاتا، نہ بات چیت کے کارڈ پر اور نہ ٹاسکس کے درخت میں۔",
+        "gn": "Tembiapo ojavýva, oñemombytáva térã mba’ejerure opámava nerembohovái’ỹre ndojehechauka’véima oñemohu’ãmava ramo, ni pe ñomongeta tarhétape ni tembiapo yvyrápe."
       }
     },
     {
@@ -3175,6 +3305,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If you can only view a team, its maps and screens now open for reading, without editing tools that would not work for you.",
+        "pt-BR": "Se você só pode ver uma equipe, os mapas e as telas dela agora abrem para leitura, sem ferramentas de edição que não funcionariam para você.",
+        "pt-PT": "Se só pode ver uma equipa, os mapas e os ecrãs dela abrem agora para leitura, sem ferramentas de edição que não funcionariam para si.",
+        "es": "Si solo puedes ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "es-AR": "Si solo podés ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "fr": "Si vous pouvez seulement consulter une équipe, ses schémas et ses écrans s’ouvrent désormais en lecture, sans outils de modification qui ne fonctionneraient pas pour vous.",
+        "it": "Se puoi solo visualizzare un team, le sue mappe e le sue schermate ora si aprono in lettura, senza strumenti di modifica che per te non funzionerebbero.",
+        "de": "Wenn du ein Team nur ansehen darfst, öffnen sich seine Architekturdiagramme und Bildschirme jetzt zum Lesen, ohne Bearbeitungswerkzeuge, die bei dir nicht funktionieren würden.",
+        "pl": "Jeśli możesz tylko przeglądać zespół, jego mapy i ekrany otwierają się teraz do odczytu, bez narzędzi edycji, które i tak by u Ciebie nie działały.",
+        "ru": "Если вы можете только просматривать команду, её схемы и экраны теперь открываются для чтения, без инструментов редактирования, которые у вас не сработали бы.",
+        "uk": "Якщо ви можете лише переглядати команду, її схеми та екрани тепер відкриваються для читання, без інструментів редагування, які у вас не спрацювали б.",
+        "id": "Jika Anda hanya dapat melihat sebuah tim, peta dan layarnya kini terbuka untuk dibaca, tanpa alat pengeditan yang tidak akan berfungsi bagi Anda.",
+        "ja": "チームを閲覧だけできる場合、そのマップと画面は読み取り専用で開くようになりました。使えない編集ツールは表示されません。",
+        "ko": "팀을 볼 수만 있는 경우, 이제 그 팀의 맵과 화면이 읽기용으로 열리며 사용할 수 없는 편집 도구는 표시되지 않습니다.",
+        "zh-CN": "如果你只能查看某个团队，它的架构图和屏幕现在会以只读方式打开，不再显示你用不了的编辑工具。",
+        "zh-TW": "如果你只能檢視某個團隊，它的架構圖和畫面現在會以唯讀方式開啟，不再顯示你無法使用的編輯工具。",
+        "th": "หากคุณดูทีมได้อย่างเดียว แผนผังและหน้าจอของทีมนั้นจะเปิดให้อ่านเท่านั้น โดยไม่มีเครื่องมือแก้ไขที่คุณใช้ไม่ได้",
+        "hi": "अगर आप किसी टीम को सिर्फ़ देख सकते हैं, तो उसके मैप और स्क्रीन अब पढ़ने के लिए खुलते हैं, बिना उन संपादन टूल के जो आपके लिए काम नहीं करते।",
+        "bn": "আপনি যদি কোনো টিম শুধু দেখতে পারেন, তাহলে তার ম্যাপ ও স্ক্রিন এখন পড়ার জন্য খোলে, যে সম্পাদনার টুল আপনার ক্ষেত্রে কাজ করত না সেগুলো ছাড়াই।",
+        "ur": "اگر آپ کسی ٹیم کو صرف دیکھ سکتے ہیں تو اس کے نقشے اور اسکرینیں اب پڑھنے کے لیے کھلتی ہیں، ترمیم کے ان ٹولز کے بغیر جو آپ کے لیے کام نہ کرتے۔",
+        "gn": "Rehechánte ikatúramo peteĩ equipo, imapa ha ipantallakuéra ojepeʼa koʼág̃a remoñeʼẽ hag̃uánte, umi tembipuru omoambuéva ndoikomoʼãiva ndéve g̃uarã ndojehechavéima."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "Forking a teammate’s task now works and runs on your own Agent.",
         "pt-BR": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
         "pt-PT": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
@@ -3638,6 +3794,32 @@
         "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে।",
         "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
         "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows with a recent Git, the app reads project folders again: working copies, sending to GitHub and the notice of files not sent before a conversation moves.",
+        "pt-BR": "No Windows com um Git recente, o app volta a ler as pastas de projeto: cópias de trabalho, envio ao GitHub e o aviso de arquivos não enviados antes de mover uma conversa.",
+        "pt-PT": "No Windows com um Git recente, a app volta a ler as pastas de projeto: cópias de trabalho, envio para o GitHub e o aviso de ficheiros não enviados antes de mover uma conversa.",
+        "es": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, envío a GitHub y el aviso de archivos sin enviar antes de mover una conversación.",
+        "es-AR": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, envío a GitHub y el aviso de archivos sin enviar antes de mover una conversación.",
+        "fr": "Sous Windows avec une version récente de Git, l’app lit de nouveau les dossiers de projet : copies de travail, envoi vers GitHub et avis des fichiers non envoyés avant de déplacer une conversation.",
+        "it": "Su Windows con un Git recente, l’app legge di nuovo le cartelle dei progetti: copie di lavoro, invio a GitHub e avviso dei file non inviati prima di spostare una conversazione.",
+        "de": "Unter Windows mit einem aktuellen Git liest die App Projektordner wieder: Arbeitskopien, Senden an GitHub und der Hinweis auf nicht gesendete Dateien, bevor eine Unterhaltung verschoben wird.",
+        "pl": "W systemie Windows z nowym Gitem aplikacja znów odczytuje foldery projektów: kopie robocze, wysyłanie do GitHub i informację o niewysłanych plikach przed przeniesieniem rozmowy.",
+        "ru": "В Windows с новой версией Git приложение снова читает папки проектов: рабочие копии, отправку в GitHub и предупреждение о неотправленных файлах перед переносом разговора.",
+        "uk": "У Windows із новою версією Git застосунок знову читає теки проєктів: робочі копії, надсилання в GitHub і попередження про ненадіслані файли перед перенесенням розмови.",
+        "id": "Di Windows dengan Git terbaru, aplikasi kembali membaca folder proyek: salinan kerja, pengiriman ke GitHub, dan pemberitahuan file yang belum terkirim sebelum percakapan dipindahkan.",
+        "ja": "新しい Git を入れた Windows で、プロジェクトのフォルダーを再び読み取れるようになりました。作業コピー、GitHub への送信、会話を移す前の未送信ファイルのお知らせが対象です。",
+        "ko": "최신 Git을 쓰는 Windows에서 앱이 프로젝트 폴더를 다시 읽습니다. 작업 사본, GitHub로 보내기, 대화를 옮기기 전 보내지 않은 파일 알림이 해당됩니다.",
+        "zh-CN": "在装有新版 Git 的 Windows 上，应用又能读取项目文件夹了：工作副本、发送到 GitHub，以及移动对话前的未发送文件提示。",
+        "zh-TW": "在裝有新版 Git 的 Windows 上，應用程式又能讀取專案資料夾了：工作副本、傳送到 GitHub，以及移動對話前的未傳送檔案提示。",
+        "th": "บน Windows ที่ใช้ Git รุ่นใหม่ แอปอ่านโฟลเดอร์โปรเจกต์ได้อีกครั้ง ทั้งสำเนางาน การส่งไปยัง GitHub และการแจ้งไฟล์ที่ยังไม่ได้ส่งก่อนย้ายการสนทนา",
+        "hi": "नए Git वाले Windows पर ऐप प्रोजेक्ट फ़ोल्डर फिर से पढ़ता है: काम की कॉपियाँ, GitHub पर भेजना और बातचीत ले जाने से पहले न भेजी गई फ़ाइलों की सूचना।",
+        "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, GitHub-এ পাঠানো এবং কথোপকথন সরানোর আগে না পাঠানো ফাইলের নোটিশ।",
+        "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، GitHub پر بھیجنا اور گفتگو منتقل کرنے سے پہلے نہ بھیجی گئی فائلوں کی اطلاع۔",
+        "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemondo GitHub-pe ha marandu archivo noñemondóiva rehegua oñembohasa mboyve peteĩ ñemongeta."
       }
     }
   ]
