@@ -1975,6 +1975,32 @@
         "ur": "systemd کے پرانے ورژن والے منسلک Linux کمپیوٹرز، جیسے Ubuntu 22.04، پر ایجنٹ دوبارہ شروع ہوتے ہیں۔",
         "gn": "Agente-kuéra ombaʼapo jey mohendaha Linux ojoajúvape oguerekóva systemd tuichave ymaguare, Ubuntu 22.04 háicha."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On a cloud computer, OpenCode can now use the computer’s screen, as Claude Code and Codex already do, and asks you first.",
+        "pt-BR": "Em um computador na nuvem, o OpenCode agora consegue usar a tela do computador, como o Claude Code e o Codex já faziam, e pergunta a você antes.",
+        "pt-PT": "Num computador na nuvem, o OpenCode já consegue usar o ecrã do computador, como o Claude Code e o Codex já faziam, e pergunta-lhe antes.",
+        "es": "En un ordenador en la nube, OpenCode ya puede usar la pantalla del ordenador, como ya hacían Claude Code y Codex, y te pregunta antes.",
+        "es-AR": "En una computadora en la nube, OpenCode ya puede usar la pantalla de la computadora, como ya hacían Claude Code y Codex, y te pregunta antes.",
+        "fr": "Sur un ordinateur dans le cloud, OpenCode peut désormais utiliser l’écran de l’ordinateur, comme Claude Code et Codex le faisaient déjà, et vous demande d’abord.",
+        "it": "Su un computer nel cloud, OpenCode ora può usare lo schermo del computer, come già facevano Claude Code e Codex, e prima te lo chiede.",
+        "de": "Auf einem Cloud-Computer kann OpenCode jetzt den Bildschirm des Computers benutzen, wie es Claude Code und Codex schon konnten, und fragt dich vorher.",
+        "pl": "Na komputerze w chmurze OpenCode może teraz korzystać z ekranu komputera, tak jak wcześniej Claude Code i Codex, i najpierw pyta o zgodę.",
+        "ru": "На облачном компьютере OpenCode теперь может пользоваться экраном компьютера, как уже умели Claude Code и Codex, и сначала спрашивает вас.",
+        "uk": "На хмарному комп’ютері OpenCode тепер може користуватися екраном комп’ютера, як уже вміли Claude Code і Codex, і спершу запитує вас.",
+        "id": "Di komputer cloud, OpenCode kini bisa memakai layar komputer, seperti yang sudah dilakukan Claude Code dan Codex, dan bertanya kepada Anda dulu.",
+        "ja": "クラウドコンピューターで、OpenCode も Claude Code や Codex と同じようにコンピューターの画面を使えるようになりました。使う前に確認します。",
+        "ko": "클라우드 컴퓨터에서 OpenCode도 이제 Claude Code와 Codex처럼 컴퓨터 화면을 사용할 수 있으며, 먼저 물어봅니다.",
+        "zh-CN": "在云端电脑上，OpenCode 现在也能像 Claude Code 和 Codex 一样使用电脑的屏幕，并会先询问你。",
+        "zh-TW": "在雲端電腦上，OpenCode 現在也能像 Claude Code 和 Codex 一樣使用電腦的螢幕，並會先詢問你。",
+        "th": "บนคอมพิวเตอร์บนคลาวด์ ตอนนี้ OpenCode ใช้หน้าจอของคอมพิวเตอร์ได้แล้ว เหมือนที่ Claude Code และ Codex ทำได้อยู่ก่อน และจะถามคุณก่อน",
+        "hi": "क्लाउड कंप्यूटर पर OpenCode अब कंप्यूटर की स्क्रीन का इस्तेमाल कर सकता है, जैसे Claude Code और Codex पहले से करते थे, और पहले आपसे पूछता है।",
+        "bn": "ক্লাউড কম্পিউটারে OpenCode এখন কম্পিউটারের স্ক্রিন ব্যবহার করতে পারে, যেমন Claude Code ও Codex আগে থেকেই পারত, এবং আগে আপনাকে জিজ্ঞাসা করে।",
+        "ur": "کلاؤڈ کمپیوٹر پر OpenCode اب کمپیوٹر کی اسکرین استعمال کر سکتا ہے، جیسے Claude Code اور Codex پہلے سے کرتے تھے، اور پہلے آپ سے پوچھتا ہے۔",
+        "gn": "Peteĩ computadora nube-pegua-pe, OpenCode ikatúma oipuru computadora pantalla, Claude Code ha Codex ojapoháicha voi, ha oporandu ndéve raẽ."
+      }
     }
   ]
 }

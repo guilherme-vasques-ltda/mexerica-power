@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nuphosBoxDesktopMcpServers } from './box-desktop-mcp.mjs'
 import { nuphosAuthorizeComputerUse } from './computer-use-permission.mjs'
 import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
@@ -43,14 +44,26 @@ const importTeamSkills = (source) =>
  * adapters (in its own module), and the desktop's skills sync.
  */
 export function patchDesktopShim(source) {
-  const patched = replaceOnce(
+  let patched = replaceOnce(
     importTeamSkills(source),
     'await nuphosSyncRuntimeSkills(message.params)',
     'await nuphosLocalSyncSkills(message.params)',
   )
 
+  // The same `nuphos-desktop` server as Claude's and Codex's, only for the runtime verified with
+  // it. Added before the shim reads the list, so its permission rules cover it too.
+  patched = replaceOnce(
+    patched,
+    "    const servers =\n      provider === 'opencode'\n",
+    `    if (provider === 'opencode' && message.params?.mcpServers)
+      message = { ...message, params: { ...message.params, mcpServers: nuphosBoxDesktopMcpServers(message.params.mcpServers, context?.env, runtimeEnv) } }
+    const servers =\n      provider === 'opencode'\n`,
+  )
+
   // Appended: a declaration hoists, and the shim's #! line has to stay first.
-  return withTerminalKeyTurn(`${patched}\n${SKILLS_SYNC}`)
+  return withTerminalKeyTurn(
+    `${patched}\n${SKILLS_SYNC}\n${nuphosBoxDesktopMcpServers.toString()}\n`,
+  )
 }
 
 export function patchDesktopAdapter(source, provider) {
