@@ -547,8 +547,11 @@ describe('routes', () => {
     const other = h.as({ userId: bia })
     const chosen = await call('PUT', `${base}/tasks/${sessionId}`, { issueId: issue.id })
 
-    expect(chosen.body.task).toMatchObject({ sessionId, issueId: issue.id, sync: 'ok' })
-    expect((await other('GET', `${base}/tasks`)).body.tasks[0].issueId).toBeNull()
+    expect(chosen.body.task).toMatchObject({ sessionId, issueId: issue.id, sync: 'ok', own: true })
+    expect((await other('GET', `${base}/tasks`)).body.tasks[0]).toMatchObject({
+      issueId: null,
+      own: false,
+    })
     expect((await other('PUT', `${base}/tasks/${sessionId}`, { issueId: null })).status).toBe(403)
     const filtered = await call('GET', `${base}/tasks?issueId=${crypto.randomUUID()}`)
 

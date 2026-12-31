@@ -90,6 +90,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect((await call('GET', `${base}/${blueIssue.id}`)).status).toBe(404)
   })
 
+  test('the list can be narrowed to kinds of state, inside the scope', async () => {
+    const { base } = await linked({ kind: 'team', id: linear.red })
+    const call = as({ userId: ana })
+
+    linear.issues[0].stateType = 'backlog'
+    expect(titles((await call('GET', `${base}?stateType=backlog`)).body)).toEqual(['red launch'])
+    expect(titles((await call('GET', `${base}?stateType=started,completed`)).body)).toEqual([
+      'red only',
+    ])
+    expect((await call('GET', `${base}?stateType=nope`)).status).toBe(400)
+  })
+
   test('an issue outside the scope is 404 to read and to change, though Linear shows it', async () => {
     const { base } = await linked({ kind: 'project', id: linear.launch })
     const call = as({ userId: ana })

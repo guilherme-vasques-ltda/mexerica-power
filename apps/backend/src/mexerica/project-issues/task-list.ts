@@ -145,6 +145,7 @@ export async function listTasks(
     return {
       sessionId: row.sessionId,
       title: row.title,
+      own: row.userId === owner.userId,
       status: row.taskReport?.status ?? 'open',
       bot: botOf(row),
       pulls: pullsOf(row).map(({ key, title, url, state }) => ({ key, title, url, state })),
