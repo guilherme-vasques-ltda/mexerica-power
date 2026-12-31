@@ -42,7 +42,7 @@ export function keepUnsavedText(key: string, value: unknown) {
     const older = keys().filter((kept) => kept !== PREFIX + key)
 
     if (older.length >= LIMIT) {
-      const [oldest] = older.sort((a, b) => (read(a)?.at ?? 0) - (read(b)?.at ?? 0))
+      const [oldest] = older.toSorted((a, b) => (read(a)?.at ?? 0) - (read(b)?.at ?? 0))
 
       localStorage.removeItem(oldest)
     }
