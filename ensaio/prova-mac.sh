@@ -28,8 +28,8 @@ if [ "$MODO" = por-cima ]; then
   "$EXE" > "$P/registros/antes.log" 2>&1 & ANTIGO=$!
   sleep 25; kill -0 "$ANTIGO" 2>/dev/null || falhou "a $DE não ficou aberta"
   osascript -e 'tell application id "computer.mexerica.desktop" to quit' || true
-  for _ in $(seq 20); do [ -z "$(abertos)" ] && break; sleep 2; done; pkill -f "$EXE" || true; sleep 2
-  rm -rf "$APP"; ditto -x -k "$P/site/Mexerica-$PARA-arm64.zip" "$HOME/Applications"
+  for _ in $(seq 20); do [ -z "$(abertos)" ] && break; sleep 2; done; pkill -9 -f "$APP" || true; sleep 5
+  ditto -x -k "$P/site/Mexerica-$PARA-arm64.zip" "$P/nova"; mv "$APP" "$P/velha.app"; mv "$P/nova/Mexerica.app" "$APP"
   [ "$(versao)" = "$PARA" ] || falhou "por cima ficou $(versao)"
   codesign --verify --deep --strict "$APP" && spctl --assess --type execute -v "$APP"
   open "$APP"; sleep 30; [ -n "$(abertos)" ] || falhou "a $PARA fechou sozinha"
