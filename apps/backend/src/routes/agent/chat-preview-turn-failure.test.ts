@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
@@ -30,6 +31,9 @@ let cleared = 0
 let carried: PendingUserMessage[] = []
 /** Set to stop that run before its prompt is sent, as the real prompt reports it. */
 let stopBeforeSend: ReturnType<typeof createAgentRun> | null = null
+/** Set when whoever sent the turn lost the computer; `withheld`, before the prompt was sent. */
+let revoked = false
+let withheld = false
 /** Set to lose the connection before the turn ran any tool. */
 let beforeAnyTool = false
 
@@ -38,6 +42,7 @@ useRedis({ redisEnabled: () => false, withRedis: async () => null })
 const unstored: string[][] = []
 
 useAgentDb({
+  isTurnRevoked: () => Promise.resolve(revoked),
   appendTranscriptMessages: (args) => {
     if (disconnectStorageFailure === 'write') return Promise.reject(new Error('write unavailable'))
     const occupied = new Set(seeded.map((message) => message.id))
@@ -83,6 +88,7 @@ useChatPreviewPrepare({
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
     prompts++
+    if (withheld) return { stopReason: 'cancelled', unsent: true }
     if (stopBeforeSend) {
       stopBeforeSend.abortController.abort()
 
@@ -583,6 +589,55 @@ test('Stop before the agent receives a direct send records the stop and keeps wh
   expect(unstored.at(-1)).toEqual(['queued-behind'])
   expect(run.frames.join('')).toContain('turn-interrupted')
   expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'queued-behind' }),
+  ])
+})
+
+test.each([true, false])(
+  'a connection closed because the computer was lost is shown as stopped (accepted: %p)',
+  async (admitted) => {
+    revoked = true
+    cause = new OpenAbConnectionLostError('Your access to this computer was removed', admitted)
+    const run = createAgentRun('user-failure', 'session-failure', `run-lost-${String(admitted)}`)
+
+    try {
+      const args = turnArgs(run)
+      const local = { userId: 'device-owner', deviceId: 'mac' }
+
+      expect(
+        await runClaudeCodePreviewChatTurn({ ...args, endpoint: { ...args.endpoint, local } }),
+      ).toBe('cancelled')
+    } finally {
+      revoked = false
+    }
+    expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
+      expect.objectContaining({ type: 'turn-interrupted', reason: 'cancelled' }),
+    )
+  },
+)
+
+test('a prompt withheld because the computer was lost ends as a Stop would', async () => {
+  const { drainPendingUserMessages, enqueuePendingUserMessage } =
+    await import('@/lib/agent/pending-messages')
+  const queued = waiting('user-message', 'fix it')
+  const before = persisted.length
+  const run = createAgentRun('user-failure', 'session-failure', 'run-withheld')
+
+  await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+
+  carried = [waiting('queued-behind', 'also this')]
+  revoked = true
+  withheld = true
+  try {
+    expect(await runClaudeCodePreviewChatTurn({ ...turnArgs(run), queued })).toBe('cancelled')
+  } finally {
+    revoked = false
+    withheld = false
+    carried = []
+  }
+  expect(persisted).toHaveLength(before)
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'user-message' }),
     expect.objectContaining({ id: 'queued-behind' }),
   ])
 })

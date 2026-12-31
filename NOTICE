@@ -1895,6 +1895,35 @@ Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 - apps/backend/src/routes/agent-sessions/plaud.test.ts
 - apps/backend/src/routes/agent-sessions/plaud.ts
 
+Files added or modified to stop the turns of people who may no longer use a
+computer, adapted from later Nuphos changes:
+
+- apps/backend/src/lib/agent/db.ts
+- apps/backend/src/lib/agent/db/conversations-runtime.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/devices/box-access.ts
+- apps/backend/src/lib/agent/devices/local-share-revoke.ts
+- apps/backend/src/lib/agent/devices/revoked-turns.ts
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime-reconnect.test.ts
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime.ts
+- apps/backend/src/lib/claude-code-preview/session-execution-state.ts
+- apps/backend/src/lib/claude-code-preview/turn-cancel.ts
+- apps/backend/src/lib/identity/directory-admin.ts
+- apps/backend/src/lib/identity/team-removal.ts
+- apps/backend/src/routes/admin/directory.ts
+- apps/backend/src/routes/agent/chat-preview-context.test.ts
+- apps/backend/src/routes/agent/chat-preview-handoff.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/chat-preview-turn-failure.test.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/backend/src/routes/agent/computer-access-turns.mongo.test.ts
+- apps/backend/src/routes/agent/routes-device-runtime.ts
+- apps/backend/src/routes/agent/routes-devices.ts
+- apps/backend/src/routes/teams/computers.ts
+- apps/backend/src/routes/teams/disband.ts
+- apps/backend/src/routes/teams/management.ts
+- docs/shared-computers.md
+
 Inherited files modified for the member roles behind shared connections, adapted
 from later Nuphos changes:
 
