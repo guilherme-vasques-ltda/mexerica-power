@@ -7,7 +7,7 @@ import {
   resolveLocalRuntimeEndpoint,
 } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { ENGINE } from '@/mexerica/engine/report'
-import { eligible } from '@/mexerica/next-prompt/replies/models'
+import { keyReady, ownKey } from '@/mexerica/next-prompt/replies/models'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { reserveKeyCheck } from '@/mexerica/voice/key-store'
 
@@ -38,6 +38,7 @@ export type OwnConnection = {
   runtimeId: string
   label: string
   company: string
+  /** False also while the key is not ready, so that its place never goes to another company. */
   online: boolean
   models: string[]
   /** What helps when the person leaves the choice to Mexerica. */
@@ -70,7 +71,7 @@ export function ownConnection(
   const { engine, deviceLabel, agentLabel, online } = instance.local
   const company = engine?.company
 
-  if (!eligible(instance, userId) || !company || !COMPANIES.has(company)) return
+  if (!ownKey(instance, userId) || !company || !COMPANIES.has(company)) return
   const models = (engine.models ?? (engine.model ? [engine.model] : [])).filter(
     (id) => modelAllowed(id) && (company !== 'openrouter' || MAKERS.has(makerOf(id))),
   )
@@ -83,7 +84,7 @@ export function ownConnection(
     runtimeId: instance.id,
     label: [agentLabel, deviceLabel].filter(Boolean).join(' · ') || instance.label,
     company,
-    online,
+    online: online && keyReady(instance),
     models,
     model,
     ...(model !== chosen && { insteadOf: chosen }),

@@ -93,6 +93,25 @@ test('a choice that is gone or offline is never replaced by another company', ()
   ).toBeUndefined()
 })
 
+test('a key that is not ready keeps its place, and no other company gets the phrase', () => {
+  const spare = {
+    ...ownConnection(key({ company: 'xai', model: 'grok-4' }), owner.userId)!,
+    runtimeId: 'spare',
+  }
+
+  for (const waiting of [
+    key(openai, { signedIn: false }),
+    key({ ...openai, profileMissing: true }),
+    key({ ...openai, profileMissing: true }, { signedIn: false }),
+  ]) {
+    const own = { ...ownConnection(waiting, owner.userId)!, inUse: true as const }
+
+    expect(own).toMatchObject({ company: 'openai', online: false })
+    for (const connections of [[own], [own, spare], [spare, own]])
+      expect(selectHelper(undefined, catalog, connections)).toBeUndefined()
+  }
+})
+
 test('a dear model gives way to the cheapest of the same company, and says so', () => {
   const found = (engine: Record<string, unknown>) => ownConnection(key(engine), owner.userId)
 
@@ -120,7 +139,6 @@ test('only the person’s own key, of a company that does not train on what it r
     key({ ...openai, kind: 'managed' }),
     key(openai, { ownerUserId: 'teammate' }),
     key(openai, { shared: { level: 'full' } }),
-    key(openai, { signedIn: false }),
     { ...key(openai), provider: 'claude-code' } as LocalRuntimeInstance,
   ]
 
