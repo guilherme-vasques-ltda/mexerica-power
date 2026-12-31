@@ -136,7 +136,7 @@ const holdsKey = (name: string) =>
 
 /** What is a key by its shape, wherever it is. */
 const KEY_SHAPES: [RegExp, string][] = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, MASK],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g, MASK],
   [/\beyJ[\w-]{8,}\.[\w-]+(?:\.[\w-]*)*/g, MASK],
   [
     /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bA[KS]IA[A-Z\d]{12,}|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|(?<!\d)\d{6,}:[\w-]{30,}/g,

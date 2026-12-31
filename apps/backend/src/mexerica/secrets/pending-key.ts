@@ -49,8 +49,8 @@ const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
 const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
 // A private key block, from its first line to its last. The line may still be arriving.
 const BLOCK_OPENING = /^-----B(?:E|EG|EGI|EGIN(?: [A-Z0-9 ]{0,64}-{0,5})?)?$/
-const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY-----/
-const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY(?: BLOCK)?-----/
+const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY(?: BLOCK)?-----/
 // So many short words in a row are a sentence about the block, not the key inside it.
 const SENTENCE_WORDS = 8
 const SHORT_WORD = 16
