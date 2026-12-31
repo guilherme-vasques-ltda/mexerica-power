@@ -89,7 +89,12 @@ export function useWorkTreeActions({
     canStop: ({ conversation, finished }) =>
       !finished && stoppableIn(conversation.sessionId).length > 0,
     canResume: ({ conversation }: Node) => Boolean(conversation.isOwner) && !conversation.readOnly,
-    busy: ({ conversation }) => open?.sessionId === conversation.sessionId,
+    // What was asked may be over by itself: the work ended, or was stopped or answered elsewhere.
+    busy: ({ conversation }) =>
+      open?.sessionId === conversation.sessionId &&
+      (open.kind === 'stop'
+        ? stoppableIn(conversation.sessionId).length > 0
+        : Boolean(askedBy(conversation))),
     onReply: ({ conversation }) => {
       const { sessionId } = conversation
 

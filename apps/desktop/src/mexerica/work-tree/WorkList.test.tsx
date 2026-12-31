@@ -212,6 +212,17 @@ test('one task stops at once and can go on; a branch asks first and says how man
   await list.close()
 })
 
+test('the question to stop a branch leaves when its work ends by itself', async () => {
+  const list = await mount(branch(node('texts', 'done'), [node('sun', 'running', 'texts')]))
+
+  await list.click('Stop everything in here')
+  await list.render(branch(node('texts', 'done'), [node('sun', 'failed', 'texts')]))
+  assert.equal(list.button('Stop all'), undefined)
+  await list.render(branch(node('texts', 'failed'), [node('sun', 'done', 'texts')]))
+  assert.ok(list.button('Try again'))
+  await list.close()
+})
+
 test('what failed is tried again without repeating what went out', async () => {
   const list = await mount([{ ...node('sum', 'failed'), note: 'One test did not pass' }])
 
