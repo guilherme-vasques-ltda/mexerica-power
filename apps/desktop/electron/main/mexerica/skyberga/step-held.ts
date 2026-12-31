@@ -18,14 +18,14 @@ export const isHeld = (controller: Sessions, grant: SkybergaGrant) =>
   controller.snapshot(grant)?.state === 'paused_human'
 
 /**
- * What `status` says while a pause is held: no session, so nothing starts, and that the person
- * holds it. A pause of another kind, as for a password field, says nothing.
+ * What `status` says while a pause is held: no session, so nothing starts, that the person holds
+ * it, and in which mode. A pause of another kind, as for a password field, says nothing.
  */
 export function heldStatus(controller: Sessions, grant: SkybergaGrant) {
   const snapshot = controller.snapshot(grant)
 
   return snapshot?.state === 'paused_human' && pauseError(snapshot.pauseReason) === 'busy_human'
-    ? ({ kind: 'busy_human', status: 409 } as const)
+    ? ({ kind: 'busy_human', status: 409, mode: grant.mode } as const)
     : null
 }
 

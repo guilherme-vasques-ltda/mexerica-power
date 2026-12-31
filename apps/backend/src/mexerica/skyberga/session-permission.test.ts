@@ -36,7 +36,7 @@ async function ask(
     knownTool?: KnownTool
     over?: Partial<typeof turn>
     live?: boolean
-    panel?: 'closed' | null
+    panel?: 'closed' | 'paused' | null
     bypass?: boolean
   } = {},
 ) {
@@ -221,17 +221,27 @@ test('the panel says it is paused also with more than one computer connected', a
     teamId: 'team',
     deviceId: 'mac',
   })
-  const paused = computer(() => held)
+  let mode = 'act'
+  const paused = computer(() => ({ ...held, mode }))
 
   try {
     // Only the chat knows which computer is its own.
     await onComputer(
       async (ctx, device) => (device === 'mac' ? paused(ctx, device) : null),
       async () => {
-        const result = await steps({ panel: undefined })
+        for (mode of ['act', 'show']) {
+          const result = await steps({ panel: undefined })
 
-        expect(result).toMatchObject({ cards: 0, answer: 'no' })
-        expect(result.told.join()).toContain('press Continue')
+          expect(result).toMatchObject({ cards: 0, answer: 'no' })
+          expect(result.told.join()).toContain('press Continue')
+        }
+        // Asking for work runs where the paused session acted, and nowhere else.
+        const look = () => ask(own('skyberga_steps', { work: 'w-1' }), 'x', { live: true })
+
+        mode = 'act'
+        expect(await look()).toMatchObject({ cards: 0, answer: 'yes' })
+        mode = 'show'
+        expect((await look()).told).toContain(NOT_IN_SKYBERGA)
       },
     )
   } finally {
@@ -301,5 +311,64 @@ test('in a pause the person holds, the turn says to press Continue and not to ca
   await onComputer(
     computer(() => null),
     async () => expect(await skybergaTurnLine(mine)).toBeNull(),
+  )
+})
+
+const lookup = { work: 'w-1' }
+const heldIn = (mode: string) => computer(() => ({ ...held, mode }))
+const asked = (input: unknown, options: Parameters<typeof ask>[2] = {}) =>
+  ask(own('skyberga_steps', input), 'unused', { live: true, panel: null, ...options })
+
+test('on pause, asking only for work already started is answered as with the session open', async () => {
+  for (const mode of ['act', 'background'])
+    await onComputer(heldIn(mode), async () => {
+      for (const input of [lookup, { ...lookup, device: 'mac' }])
+        for (const panel of [null, 'paused'] as const)
+          expect(await asked(input, { panel })).toMatchObject({ cards: 0, answer: 'yes' })
+    })
+})
+
+test('on pause, a new list or a look-up with anything else is still refused', async () => {
+  const inputs = [
+    { steps: [] },
+    {},
+    { ...lookup, steps: [] },
+    { ...lookup, steps: [{ action: 'open_app', app: 'Notes' }] },
+    { ...lookup, steps: null },
+    { ...lookup, more: true },
+    { ...lookup, device: 1 },
+    { work: '' },
+    { work: 'two words' },
+    { work: 7 },
+    { work: 'w'.repeat(129) },
+  ]
+
+  await onComputer(heldIn('act'), async () => {
+    for (const input of inputs)
+      for (const panel of [null, 'paused'] as const) {
+        const result = await asked(input, { panel })
+
+        expect(result).toMatchObject({ cards: 0, answer: 'no' })
+        expect(result.told.join()).toContain('press Continue')
+      }
+  })
+})
+
+test('on pause, a look-up gets no more than it would with the session open', async () => {
+  // In Show, for someone else's conversation or for no person, an open session asks too.
+  await onComputer(heldIn('show'), async () => {
+    expect(await asked(lookup)).toMatchObject({ cards: 1 })
+    expect((await asked(lookup, { panel: 'closed' })).told).toContain(NOT_IN_SKYBERGA)
+  })
+  await onComputer(heldIn('act'), async () => {
+    for (const over of [{ turnHuman: false }, { conversationOwnerUserId: 'someone' }])
+      expect(await asked(lookup, { over })).toMatchObject({ cards: 1 })
+  })
+  // Any other reason for no session stays as it was.
+  await onComputer(
+    computer(() => null),
+    async () => {
+      expect(await asked(lookup)).toMatchObject({ cards: 1 })
+    },
   )
 })

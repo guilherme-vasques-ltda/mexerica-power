@@ -86,7 +86,7 @@ async function rig(holdMs = 5) {
 
   const status = () => request({ owner, teamId, op: 'status' })
 
-  return { ...session, mac, begin, ask, off, stop, status }
+  return { ...session, mac, begin, ask, off, stop, status, request }
 }
 
 /** Runs `then` once, the moment the step of this number is told as over. */
@@ -418,7 +418,7 @@ test('status says the person holds a pause, and gives no grant to act on', async
 
   assert.ok((await status()) && 'grant' in ((await status()) as object))
   work.pause()
-  assert.deepEqual(await status(), { kind: 'busy_human', status: 409 })
+  assert.deepEqual(await status(), { kind: 'busy_human', status: 409, mode: 'act' })
   t.mock.method(controller, 'snapshot', () => ({
     state: 'paused_human',
     pauseReason: 'secureInput',
@@ -440,4 +440,31 @@ test('work a new message dropped while paused stays dropped after Continue', asy
   await new Promise((resolve) => setTimeout(resolve, 5000))
 
   assert.deepEqual(mac.sent, [])
+})
+
+test('work is told to no other conversation or person, on pause or after it', async () => {
+  const { begin, ask, work, steps, hold, owner, request } = await rig(400)
+  const id = begin()
+  const others = [{ conversationId: 'another' }, { userId: 'another' }]
+  const asOther = async () => {
+    for (const other of others)
+      assert.equal(
+        await request({
+          owner: { ...owner, ...other },
+          teamId,
+          op: 'steps-wait',
+          work: id,
+          turnId: turn,
+        }),
+        null,
+      )
+  }
+
+  await until(() => hold.current() !== null)
+  work.pause()
+  await asOther()
+  assert.equal((await ask(id))?.status, 'paused')
+  assert.equal(await work.resume(), true)
+  await steps.wait(id, 20_000)
+  await asOther()
 })

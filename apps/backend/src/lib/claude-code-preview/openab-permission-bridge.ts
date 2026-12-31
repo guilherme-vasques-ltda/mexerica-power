@@ -23,6 +23,7 @@ import {
   skybergaChatSession,
 } from '@/mexerica/skyberga/session-permission'
 import { PAUSED_BY_PERSON } from '@/mexerica/skyberga/session-status'
+import { onlyAsksForWork } from '@/mexerica/skyberga/steps-tool'
 
 import {
   awaitPreviewDecision,
@@ -268,7 +269,9 @@ export async function handleOpenAbPermissionRequest(
 
   if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
   // Skyberga's own chat also knows its computer when more than one is connected.
-  if (skyberga === 'paused' || (ownChat === 'paused' && revealedTool === 'skyberga_steps'))
+  const newList = revealedTool === 'skyberga_steps' && !onlyAsksForWork(call.input)
+
+  if (skyberga === 'paused' || (ownChat?.startsWith('paused') && newList))
     return settleDenied(PAUSED_BY_PERSON, 'reject')
   const { changes } = request.toolCall
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)

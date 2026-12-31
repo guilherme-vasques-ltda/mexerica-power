@@ -150,6 +150,21 @@ type Params = {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const isWorkId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
+
+/** A call that only asks how work already started is doing: it can start nothing. */
+export function onlyAsksForWork(input: unknown) {
+  if (!input || typeof input !== 'object') return false
+  const { work, device, ...rest } = input as Record<string, unknown>
+
+  return (
+    isWorkId(work) &&
+    (device === undefined || typeof device === 'string') &&
+    Object.keys(rest).length === 0
+  )
+}
+
 export async function handleSkybergaSteps(params: Params) {
   const { raw, ctx, enabled, resolveLink, open, mark, now = Date.now, wait = pause } = params
   const { device, work, steps = [], ...rest } = raw
@@ -160,8 +175,7 @@ export async function handleSkybergaSteps(params: Params) {
   if (
     Object.keys(rest).length > 0 ||
     (device !== undefined && typeof device !== 'string') ||
-    (work !== undefined &&
-      (typeof work !== 'string' || !/^[a-zA-Z0-9._:-]{1,128}$/.test(work) || 'steps' in raw)) ||
+    (work !== undefined && (!isWorkId(work) || 'steps' in raw)) ||
     !Array.isArray(steps) ||
     steps.length > MAX_STEPS
   )

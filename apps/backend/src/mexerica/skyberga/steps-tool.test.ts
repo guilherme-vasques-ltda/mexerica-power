@@ -421,3 +421,14 @@ test('a form button held back after a pause is left for the person to press', as
   expect(note).toContain('Do not type them again')
   expect(note).not.toContain('only what is still missing')
 })
+
+test('a look-up given on pause only reads once the person has pressed Continue', async () => {
+  // The permission was asked while paused; by the time it runs the session is open again.
+  const done = { work: 'w1', status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const { run, calls } = await setup({ answers: [done] })
+
+  expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(JSON.stringify((await run({ work: 'gone' })).content)).toContain('may have run')
+  expect((await run({ work: 'w1', steps })).isError).toBe(true)
+  expect(calls.map(({ op }) => op)).not.toContain('steps')
+})

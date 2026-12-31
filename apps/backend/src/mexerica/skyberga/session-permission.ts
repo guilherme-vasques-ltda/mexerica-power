@@ -9,7 +9,7 @@ import type { Closed } from './session-status'
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
 import { PAUSED_BY_PERSON, pausedByPerson } from './session-status'
-import { stepActions } from './steps-tool'
+import { onlyAsksForWork, stepActions } from './steps-tool'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -56,14 +56,19 @@ async function openSession(turn: Turn, device?: string, closed?: Closed) {
   return link && status(link, undefined, closed)
 }
 
-/** The mode of the open session, or `paused` while the person holds a pause and none shows. */
+/** No session shows while the person holds a pause: the mode it was put on. */
+type Held = { paused: unknown }
+const isHeld = (mode: unknown): mode is Held =>
+  typeof mode === 'object' && mode !== null && 'paused' in mode
+
+/** The mode of the open session, or what a pause the person holds was put on. */
 async function openMode(turn: Turn, device?: string) {
-  let paused = false
+  let held: Held | null = null
   const session = await openSession(turn, device, (reply) => {
-    paused = pausedByPerson(reply)
+    if (pausedByPerson(reply)) held = { paused: (reply as { mode?: unknown }).mode }
   })
 
-  return session?.grant.mode ?? (paused ? 'paused' : null)
+  return session?.grant.mode ?? held
 }
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
@@ -126,14 +131,17 @@ export async function skybergaAnswer(
   if ((turn.conversationOwnerUserId ?? turn.userId) !== turn.userId) return null
   const mode = await deps.mode(turn).catch(() => null)
 
+  if (!isHeld(mode)) return acts(mode) ? answer : null
+  if (call.name !== 'skyberga_steps') return null
   // A list is turned down at once: it must not run on an approval given while it was paused.
-  if (mode === 'paused') return call.name === 'skyberga_steps' ? 'paused' : null
+  if (!onlyAsksForWork(call.input)) return 'paused'
 
-  return acts(mode) ? answer : null
+  // Asking for work already started runs nothing: it is answered as with the session open.
+  return acts(mode.paused) ? answer : null
 }
 
 /** In Skyberga's own chat, what its session on that computer lets run: null in any other chat. */
-export type ChatSession = 'acts' | 'shows' | 'closed' | 'paused' | null
+export type ChatSession = 'acts' | 'shows' | 'closed' | 'paused' | 'paused_idle' | null
 type ChatDeps = {
   chat: typeof skybergaChatOf
   mode: (turn: Turn, device?: string) => Promise<unknown>
@@ -153,14 +161,18 @@ export async function skybergaChatSession(
   const { userId, teamId, deviceId } = chat
   const mode = await deps.mode({ userId, teamId, sessionId }, deviceId).catch(() => null)
 
-  if (mode === 'paused') return 'paused'
+  if (isHeld(mode)) return acts(mode.paused) ? 'paused' : 'paused_idle'
 
   return acts(mode) ? 'acts' : mode === 'show' ? 'shows' : 'closed'
 }
 
 /** Whether a call the person's own message led to runs there. The Vault stays with the person. */
-export function runsInSkybergaChat(session: ChatSession, { name, id }: AskedCall): boolean {
+export function runsInSkybergaChat(session: ChatSession, call: AskedCall): boolean {
+  const { name, id } = call
+
   if (session === 'shows') return name === 'skyberga_show' || name === 'skyberga_ink'
+  // On pause only asking for work already started runs there.
+  if (session === 'paused') return name === 'skyberga_steps' && onlyAsksForWork(call.input)
 
   return session === 'acts' && !/vault/iu.test(name ?? id ?? '')
 }
