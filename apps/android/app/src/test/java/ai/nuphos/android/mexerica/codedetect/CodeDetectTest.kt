@@ -14,7 +14,7 @@ class CodeDetectTest {
     private class Example(val name: String, val text: String, val parts: List<Pair<String?, String>>)
 
     private val cases = Json.parseToJsonElement(File("../../../packages/code-detect/src/cases.json").readText()).jsonObject
-    private val code = cases.getValue("code").jsonArray.map { it.jsonObject }.map { example ->
+    private val code = (cases.getValue("code").jsonArray + cases.getValue("table").jsonArray).map { it.jsonObject }.map { example ->
         Example(
             example.getValue("name").jsonPrimitive.content,
             example.getValue("text").jsonPrimitive.content,
@@ -23,7 +23,7 @@ class CodeDetectTest {
             },
         )
     }
-    private val plain = cases.getValue("plain").jsonArray.map { it.jsonPrimitive.content }
+    private val plain = (cases.getValue("plain").jsonArray + cases.getValue("plainTable").jsonArray).map { it.jsonPrimitive.content }
 
     private fun joined(text: String, streaming: Boolean = false) = detectCode(text, streaming).joinToString("") { it.text }
 
@@ -81,7 +81,7 @@ class CodeDetectTest {
         val size = 400_000
         val rows = "{\"rows\":[" + (0 until 8_000).joinToString(",") { "{\"id\":$it,\"texto\":\"linha $it\"}" } + "]}"
         val pieces = listOf(
-            "[", "{\"a\":", "[[] ", "` {", "<div>\n", "<!--\n", "npm run\n", "npm i \"a\\", "a:\n  b\n", "select a\n", "x = 1\n", "const a\n\n",
+            "[", "{\"a\":", "[[] ", "` {", "<div>\n", "<!--\n", "npm run\n", "npm i \"a\\", "a:\n  b\n", "select a\n", "x = 1\n", "const a\n\n", "a,b,c\n", "a\t",
         )
         for (text in listOf("/editar $rows", rows.dropLast(1)) + pieces.map { it.repeat(size / it.length) }) {
             val start = System.nanoTime()
