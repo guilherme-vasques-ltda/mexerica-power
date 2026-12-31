@@ -23,6 +23,7 @@ test('a turn that failed or was stopped is not done', () => {
   assert.equal(threadStatusOf(ended('failed')), 'failed')
   assert.equal(threadStatusOf(ended('resume_failed')), 'failed')
   assert.equal(threadStatusOf(ended('stopped')), 'stopped')
+  assert.equal(threadStatusOf(ended('cancelled')), 'stopped')
 })
 
 test('only a registered request a person answers makes an active thread wait', () => {

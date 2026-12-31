@@ -17,7 +17,8 @@ export function threadStatusOf(snapshot: RuntimeExecution | undefined): ThreadSt
 
   if (['failed', 'resume_failed'].includes(snapshot.phase ?? '')) return 'failed'
 
-  return ['interrupted', 'disconnected'].includes(snapshot.state) || snapshot.phase === 'stopped'
+  return ['interrupted', 'disconnected'].includes(snapshot.state) ||
+    ['cancelled', 'stopped'].includes(snapshot.phase ?? '')
     ? 'stopped'
     : 'done'
 }
