@@ -16,7 +16,12 @@ import type { SkillApprovalStore } from './store'
 import type { SkillObjectWrite } from '@/lib/agent/skill-store/service/types'
 
 /** `appSession` is set only for a person signed in to the app, never for a CLI token or a task. */
-type Actor = { userId: string | null; source: string; appSession?: boolean }
+type Actor = {
+  userId: string | null
+  source: string
+  appSession?: boolean
+  conversationId?: string | null
+}
 
 export type SkillApprovalDeps = {
   enabled: () => boolean
@@ -141,6 +146,8 @@ export async function gateTeamSkillWrite(
     source: actor.source,
     requestedAt: new Date(),
     edit,
+    ...(actor.source === 'agent' &&
+      actor.conversationId && { conversationId: actor.conversationId }),
   })
 
   return saved
