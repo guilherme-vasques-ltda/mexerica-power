@@ -237,7 +237,7 @@ test('a refused key offers a new one, a profile without access says where to che
           dom.document.querySelector('input[type="password"]') !== null,
           reason === 'key_refused',
         )
-        assert.equal(text().includes('Try again'), reason === 'no_access')
+        assert.equal(text().includes('Try again'), reason !== 'captain_gone')
       },
     )
   }

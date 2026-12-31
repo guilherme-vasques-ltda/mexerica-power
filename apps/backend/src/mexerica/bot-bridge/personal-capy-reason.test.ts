@@ -60,7 +60,7 @@ const catalog = () => readPersonalCapy({ kind: 'capy-captains', revision }, conn
 const cases = [
   [401, 409, 'agent_unauthorized', 'key_refused'],
   [403, 409, 'agent_unauthorized', 'no_access'],
-  [404, 409, 'agent_unauthorized', 'captain_gone'],
+  [404, 409, 'agent_unauthorized', undefined],
   [429, 503, 'bridge_temporary', 'rate_limited'],
   [500, 503, 'bridge_temporary', 'unreachable'],
   [400, 503, 'bridge_temporary', undefined],

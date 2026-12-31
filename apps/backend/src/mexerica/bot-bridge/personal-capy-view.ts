@@ -20,10 +20,16 @@ export const capyLost = (reason?: CapyReason) =>
 export function capyFailure(error: unknown) {
   if (error instanceof ZodError) return new AgentApiError('unavailable')
   if (!(error instanceof AgentApiError)) return error
-  if (error.status === 404) return capyLost('captain_gone')
+  if (error.status === 404) return capyLost()
   if (error.kind !== 'unauthorized') return error
 
   return capyLost(error.status === 403 ? 'no_access' : 'key_refused')
+}
+
+/** Only a read of the Captain itself can say it is gone. */
+export function captainGone(error: unknown): never {
+  if (error instanceof AgentApiError && error.status === 404) throw capyLost('captain_gone')
+  throw error
 }
 
 /** What may leave the server from Capy's answers, read with the person's key. */

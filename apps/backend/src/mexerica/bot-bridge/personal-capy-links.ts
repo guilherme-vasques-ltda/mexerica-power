@@ -12,7 +12,7 @@ import { readCapy } from './agent-clients'
 import { personalCapyAccount } from './agents'
 import { CAPY_LINK_LIMIT } from './personal-capy-link-write'
 import { capyId, captainPage } from './personal-capy-schema'
-import { capyFailure, capyLost, capyView } from './personal-capy-view'
+import { captainGone, capyFailure, capyLost, capyView } from './personal-capy-view'
 import { conflict, member } from './store'
 
 import type { CapyLink } from './agents'
@@ -189,9 +189,13 @@ async function link(
     const id = capyView(key, get).opaque(sourceId)
     const found = z
       .object({ id: capyId })
-      .parse(await get(source === 'captain' ? `/captains/${id}` : `/projects/${id}`, key))
+      .parse(
+        source === 'captain'
+          ? await get(`/captains/${id}`, key).catch(captainGone)
+          : await get(`/projects/${id}`, key),
+      )
 
-    if (found.id !== sourceId) throw capyLost('captain_gone')
+    if (found.id !== sourceId) throw capyLost(source === 'captain' ? 'captain_gone' : undefined)
   }
   const fresh = await reauthorize()
 
