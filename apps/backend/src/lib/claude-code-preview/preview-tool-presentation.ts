@@ -41,6 +41,7 @@ const CLARIFICATION_FIELDS = new Set([
   'body',
   'options',
   'multiSelect',
+  'askAgain',
 ])
 
 export function isSimpleClarification(input: unknown): boolean {

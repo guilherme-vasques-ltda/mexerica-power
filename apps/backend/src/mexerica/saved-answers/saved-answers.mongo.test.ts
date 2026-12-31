@@ -1,0 +1,650 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { agentRuns } from '@/lib/agent/run-admission'
+import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { teams, users } from '@/lib/identity/shared'
+import { rememberAnswer } from '@/mexerica/berga/answer-suggestions'
+import { settings, updatePreferences } from '@/mexerica/memory-control/settings'
+import { humanGrant } from '@/mexerica/notebooks/access'
+import { sweepOrphanNotebooks } from '@/mexerica/notebooks/cleanup'
+import { entries, search } from '@/mexerica/notebooks/store'
+import { projectDataDeps } from '@/mexerica/projects/cleanup'
+import { listDecisions } from '@/mexerica/projects/decision-store'
+import { listNotes } from '@/mexerica/projects/notes'
+import { mongoProjectStore, projects } from '@/mexerica/projects/store'
+import { NOTEBOOK_DATA } from '@/mexerica/team-data/notebook-data'
+import { createAgentRun } from '@/routes/agent/run-registry'
+
+import { createSavedAnswerRoutes } from './routes'
+import { savedAnswers } from './store'
+import { savedAnswerToolModule } from './tool'
+import * as turns from './turn'
+
+import type { SavedAnswerView } from './service'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { InputRequest } from '@/lib/agent/db/pending-decision'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
+
+const id = () => new ObjectId().toHexString()
+const ana = id()
+const bia = id()
+const viewer = id()
+const stranger = id()
+const teamId = id()
+const date = new Date()
+const people = [ana, bia, viewer]
+const QUESTION = 'Which palette should I use?'
+
+/** The team gate and the sign-in, as the server sets them before the routes. */
+const app = new Hono<{ Variables: TeamAuthVariables }>()
+  .use('*', async (c, next) => {
+    const userId = c.req.header('x-user')!
+
+    c.set('teamId', teamId)
+    c.set('userId', userId)
+    if (c.req.header('x-as') === 'agent') c.set('agentRun', true)
+    else if (c.req.header('x-as') === 'cli') c.set('cliToken', { kind: 'user' } as never)
+    else c.set('sessionId', 'signed-in')
+    await next()
+  })
+  .route('/', createSavedAnswerRoutes())
+  .onError(errorHandler)
+
+async function send(who: string, method: string, path: string, body?: unknown, as = 'app') {
+  const response = await app.request(path, {
+    method,
+    headers: { 'x-user': who, 'x-as': as, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+
+  return { status: response.status, body: response.status === 204 ? null : await response.json() }
+}
+
+async function chat(fields: Partial<AgentConversation> = {}) {
+  const row = {
+    sessionId: crypto.randomUUID(),
+    userId: ana,
+    teamId,
+    title: 'Example',
+    firstMessage: '',
+    messageCount: 0,
+    generalAccess: 'none' as const,
+    createdAt: date,
+    lastActiveAt: date,
+    ...fields,
+  }
+
+  await agentConversations().insertOne(row)
+
+  return (await agentConversations().findOne({ sessionId: row.sessionId }))!
+}
+
+const bot = (fields: Partial<AgentConversation> = {}) => chat({ avatar: '01', ...fields })
+
+async function project(visibility: 'team' | 'private' | 'members', createdBy = ana) {
+  const _id = crypto.randomUUID()
+
+  await projects().insertOne({
+    _id,
+    teamId,
+    name: _id,
+    folder: _id,
+    visibility,
+    createdBy,
+    memberIds: [],
+    repos: [],
+    instructions: '',
+    revision: 1,
+    createdAt: date,
+    updatedAt: date,
+  })
+
+  return _id
+}
+
+/** A question the person answered in the app, as the answer route leaves it. */
+async function answered(
+  conversation: AgentConversation,
+  card: Partial<InputRequest> = {},
+  answer: { choices?: string[]; text?: string } = { choices: ['Warm'] },
+) {
+  const request: InputRequest = {
+    id: crypto.randomUUID(),
+    category: 'preference',
+    question: QUESTION,
+    body: 'For the chart.',
+    options: ['Warm', 'Cool'],
+    askedAt: date,
+    status: 'open',
+    ...card,
+  }
+
+  await agentConversations().updateOne(
+    { sessionId: conversation.sessionId },
+    {
+      $push: {
+        closedInputRequests: { id: request.id, question: request.question, outcome: 'answered' },
+      },
+    },
+  )
+  await rememberAnswer({ ...conversation, inputRequests: [request] }, request.id, answer)
+
+  return request.id
+}
+
+const keep = (who: string, requestId: string, scope: string, extra: object = {}) =>
+  send(who, 'POST', '/', { requestId, scope, ...extra })
+
+async function kept(
+  conversation: AgentConversation,
+  scope: string,
+  card: Partial<InputRequest> = {},
+  choice = 'Warm',
+  extra: object = {},
+) {
+  const requestId = await answered(conversation, card, { choices: [choice] })
+  const made = await keep(conversation.userId, requestId, scope, extra)
+
+  expect(made.status).toBe(201)
+
+  return made.body as SavedAnswerView
+}
+
+/** A running turn of the person's own in `conversation`. */
+async function turn(
+  conversation: AgentConversation,
+  fields: Partial<PreviewToolContext> = {},
+): Promise<PreviewToolContext> {
+  const turnKey = crypto.randomUUID()
+  const run = createAgentRun(conversation.userId, conversation.sessionId, turnKey, undefined, {
+    channelIds: [],
+  })
+
+  agentRuns.set(run.key, run)
+  await agentConversations().updateOne(
+    { sessionId: conversation.sessionId },
+    {
+      $set: {
+        claudeCodePreviewContext: {
+          activeTurnKey: turnKey,
+          activeTurnOrigin: fields.turnOrigin ?? 'user',
+        } as never,
+      },
+    },
+  )
+
+  return {
+    userId: conversation.userId,
+    teamId,
+    sessionId: conversation.sessionId,
+    turnKey,
+    turnOrigin: 'user',
+    turnHuman: true,
+    locale: 'en',
+    ...fields,
+  }
+}
+
+async function ask(ctx: PreviewToolContext, extra: Record<string, unknown> = {}) {
+  const tool = decisionToolModule({ publish: async () => {} }).handlers(ctx).request_user_decision!
+  const result = await tool({
+    label: 'Palette',
+    category: 'preference',
+    question: QUESTION,
+    body: 'For the chart.',
+    options: ['Warm', 'Cool'],
+    ...extra,
+  })
+
+  return { error: result.isError === true, text: (result.content[0] as { text: string }).text }
+}
+
+const open = async (ctx: PreviewToolContext) =>
+  (await agentConversations().findOne({ sessionId: ctx.sessionId }))?.inputRequests ?? []
+
+const use = async (ctx: PreviewToolContext, answerId: string) => {
+  const result = await savedAnswerToolModule().handlers(ctx).use_saved_answer!({ id: answerId })
+
+  return { error: result.isError === true, text: (result.content[0] as { text: string }).text }
+}
+
+/** A fresh conversation asks the same question: whether it got the kept answer. */
+async function reused(
+  conversation: Partial<AgentConversation> = {},
+  fields: Partial<PreviewToolContext> = {},
+) {
+  const ctx = await turn(await chat(conversation), fields)
+  const result = await ask(ctx)
+
+  return result.error && result.text.startsWith('Not asked')
+}
+
+const mongoSuite = describe.skipIf(!process.env.TEST_MONGODB_URI)
+
+mongoSuite('answer once', () => {
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use an isolated Mongo test database')
+    await connectDb()
+    await users().insertMany(
+      [...people, stranger].map((person) => ({
+        _id: new ObjectId(person),
+        name: 'Example',
+        username: person,
+        email: `${person}@example.invalid`,
+        language: 'en',
+        avatarURL: '',
+        createdAt: date,
+        updatedAt: date,
+      })),
+    )
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      name: 'Test',
+      avatarUrl: '',
+      ownerID: new ObjectId(ana),
+      contactEmails: [],
+      createdAt: date,
+      updatedAt: date,
+      members: [
+        { userId: new ObjectId(ana), role: 'ADMINISTRATOR', joinedAt: date },
+        { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: date },
+        { userId: new ObjectId(viewer), role: 'VIEWER', joinedAt: date },
+      ],
+    })
+  })
+
+  beforeEach(async () => {
+    agentRuns.clear()
+    await entries().deleteMany({ teamId })
+    await projects().deleteMany({ teamId })
+    await settings().deleteMany({ teamId })
+    await agentConversations().deleteMany({ teamId })
+  })
+
+  afterAll(async () => {
+    await teams().deleteOne({ _id: new ObjectId(teamId) })
+    await users().deleteMany({ _id: { $in: [...people, stranger].map((p) => new ObjectId(p)) } })
+    await closeDb()
+  })
+
+  test('keeps only what the closed question holds, for a person in the app', async () => {
+    const task = await chat()
+    const requestId = await answered(task)
+
+    for (const as of ['agent', 'cli'])
+      expect((await send(ana, 'POST', '/', { requestId, scope: 'team' }, as)).status).toBe(403)
+    for (const as of ['agent', 'cli'])
+      expect((await send(ana, 'GET', '/', undefined, as)).status).toBe(403)
+    expect((await keep(ana, requestId, 'team', { answer: { text: 'x' } })).status).toBe(400)
+    expect((await keep(bia, requestId, 'team')).status).toBe(404)
+    expect((await keep(ana, crypto.randomUUID(), 'team')).status).toBe(404)
+    const made = await keep(ana, requestId, 'team')
+
+    expect(made.body).toMatchObject({
+      question: QUESTION,
+      options: ['Warm', 'Cool'],
+      answer: { choices: ['Warm'] },
+      scope: 'team',
+      keptBy: { userId: ana },
+      version: 1,
+    })
+    expect((await send(ana, 'GET', '/capabilities')).body).toEqual({ savedAnswers: 1 })
+  })
+
+  test('each place has its own people', async () => {
+    const task = await chat()
+    const mine = await bot()
+    const theirs = await bot({ userId: bia })
+    const shared = await project('team')
+    const hidden = await project('private', bia)
+
+    expect((await keep(ana, await answered(task), 'agent')).status).toBe(403)
+    const request = await answered(task)
+
+    expect((await keep(ana, request, 'agent', { agentSessionId: theirs.sessionId })).status).toBe(
+      403,
+    )
+    expect((await keep(ana, request, 'project', { projectId: hidden })).status).toBe(403)
+    expect((await keep(ana, request, 'agent', { agentSessionId: mine.sessionId })).status).toBe(201)
+    const viewerTask = await chat({ userId: viewer })
+
+    expect((await keep(viewer, await answered(viewerTask), 'team')).status).toBe(403)
+    const editorTask = await chat({ userId: bia })
+    const editorRequest = await answered(editorTask)
+
+    // An editor of the team writes its answers, not those of a project someone else made.
+    expect((await keep(bia, editorRequest, 'project', { projectId: shared })).status).toBe(403)
+    expect((await keep(bia, editorRequest, 'team')).status).toBe(201)
+    expect((await keep(ana, request, 'project', { projectId: shared })).status).toBe(201)
+
+    const list = async (who: string) =>
+      ((await send(who, 'GET', '/')).body as { items: SavedAnswerView[] }).items
+    const scopes = async (who: string) =>
+      (await list(who)).map((item) => item.scope).sort((a, b) => a.localeCompare(b))
+
+    expect(await scopes(ana)).toEqual(['agent', 'project', 'team'])
+    expect(await scopes(viewer)).toEqual(['project', 'team'])
+    expect((await list(viewer)).every((item) => !item.canManage)).toBe(true)
+    expect(await list(stranger)).toHaveLength(0)
+    const agentRow = (await list(ana)).find((item) => item.scope === 'agent')!
+
+    expect((await send(bia, 'DELETE', `/${agentRow.id}`)).status).toBe(404)
+    expect((await send(viewer, 'DELETE', `/${(await list(viewer))[0]!.id}`)).status).toBe(403)
+    expect((await send(ana, 'GET', '/?scope=project')).body).toMatchObject({
+      items: [{ scope: 'project' }],
+    })
+  })
+
+  test('changes with a version check, and moves only where the person may write', async () => {
+    const item = await kept(await chat(), 'team')
+    const patch = (who: string, body: object) => send(who, 'PATCH', `/${item.id}`, body)
+
+    expect((await patch(ana, { version: 2, answer: { choices: ['Cool'] } })).status).toBe(409)
+    expect((await patch(ana, { version: 1, answer: { choices: ['Red'] } })).status).toBe(400)
+    expect((await patch(ana, { version: 1, answer: { text: 'Send it' } })).status).toBe(400)
+    expect((await patch(viewer, { version: 1, answer: { choices: ['Cool'] } })).status).toBe(403)
+    const hidden = await project('private', bia)
+
+    expect(
+      (await patch(ana, { version: 1, where: { scope: 'project', projectId: hidden } })).status,
+    ).toBe(403)
+    const shared = await project('team')
+    const moved = await patch(ana, {
+      version: 1,
+      answer: { choices: ['Cool'] },
+      where: { scope: 'project', projectId: shared },
+    })
+
+    expect(moved.body).toMatchObject({ scope: 'project', projectId: shared, version: 2 })
+    expect(await savedAnswers().countDocuments({ teamId, kind: 'answer' })).toBe(1)
+  })
+
+  test('refuses what is not a plain preference, keeping and using', async () => {
+    const task = await chat()
+    const unsafe = await answered(task, { question: 'Posso enviar a proposta?' })
+    const body = await answered(task, { body: 'Then I will pay the invoice.' })
+
+    expect((await keep(ana, unsafe, 'team')).status).toBe(400)
+    expect((await keep(ana, body, 'team')).status).toBe(400)
+
+    // A row that slipped in is still not used.
+    const item = await kept(task, 'team')
+
+    await savedAnswers().updateOne({ _id: item.id }, { $set: { answer: { text: 'Send it' } } })
+    expect(await reused()).toBe(false)
+    expect((await use(await turn(await chat()), item.id)).error).toBe(true)
+  })
+
+  test('the same question in another conversation opens no card, until deleted', async () => {
+    const item = await kept(await chat(), 'team')
+    const first = await turn(await chat())
+    const result = await ask(first)
+
+    expect(result.text).toContain(item.id)
+    expect(await open(first)).toHaveLength(0)
+    const used = await use(first, item.id)
+
+    expect(used.error).toBe(false)
+    expect(JSON.parse(used.text).savedAnswer).toMatchObject({
+      question: QUESTION,
+      answer: { choices: ['Warm'] },
+      scope: 'team',
+      keptBy: { userId: ana, name: 'Example' },
+    })
+    expect((await send(ana, 'DELETE', `/${item.id}`)).status).toBe(204)
+    const second = await turn(await chat())
+
+    expect((await ask(second)).error).toBe(false)
+    expect(await open(second)).toHaveLength(1)
+    // And the same answer can be kept again.
+    await kept(await chat(), 'team')
+  })
+
+  test('the person can be asked this time, and a repeat never loops', async () => {
+    await kept(await chat(), 'team')
+    const skipped = await turn(await chat())
+
+    expect((await ask(skipped, { askAgain: true })).error).toBe(false)
+    expect(await open(skipped)).toHaveLength(1)
+
+    const insisting = await turn(await chat())
+
+    expect((await ask(insisting)).error).toBe(true)
+    expect((await ask(insisting)).error).toBe(true)
+    expect((await ask(insisting)).error).toBe(false)
+    expect(await open(insisting)).toHaveLength(1)
+  })
+
+  test('without an exact match it lists a few once per turn, then asks', async () => {
+    const task = await chat()
+
+    for (let n = 0; n < 7; n++) await kept(task, 'team', { question: `Palette number ${n}?` })
+    const ctx = await turn(await chat())
+    const listed = await ask(ctx)
+
+    expect(listed.error).toBe(true)
+    expect(JSON.parse(listed.text.split('\n')[1]!)).toHaveLength(5)
+    expect((await ask(ctx)).error).toBe(false)
+    expect(await open(ctx)).toHaveLength(1)
+  })
+
+  test('this Agent comes before the project, and the project before the team', async () => {
+    const shared = await project('team')
+    const mine = await bot({ mexericaProjectId: shared })
+    const team = await kept(mine, 'team', {}, 'Cool')
+    const inProject = await kept(mine, 'project')
+    const own = await kept(mine, 'agent')
+
+    for (const expected of [own, inProject, team]) {
+      expect((await ask(await turn(mine))).text).toContain(expected.id)
+      await send(ana, 'DELETE', `/${expected.id}`)
+    }
+  })
+
+  test('no unattended, shared, outside or channel turn uses one', async () => {
+    await kept(await chat(), 'team')
+    expect(await reused()).toBe(true)
+    expect(await reused({}, { turnHuman: false })).toBe(false)
+    expect(await reused({}, { turnOrigin: 'trigger', turnHuman: false })).toBe(false)
+    expect(await reused({ generalAccess: 'team' as never })).toBe(false)
+    expect(await reused({ participantIds: [bia] })).toBe(false)
+    expect(await reused({ external: true as never })).toBe(false)
+    expect(await reused({ public: true })).toBe(false)
+    expect(await reused({ kind: 'channel' })).toBe(false)
+    expect(await reused({ mexericaChromeReadAt: date })).toBe(false)
+    expect(await reused({}, { slackThread: { teamId: 't', channelId: 'c', threadTs: '1' } })).toBe(
+      false,
+    )
+  })
+
+  test('a project answer is used only inside that project, and agent only by that Agent', async () => {
+    const shared = await project('team')
+    const mine = await bot()
+
+    await kept(await chat({ mexericaProjectId: shared }), 'project')
+    expect(await reused()).toBe(false)
+    expect(await reused({ mexericaProjectId: shared })).toBe(true)
+    await entries().deleteMany({ teamId })
+    await kept(mine, 'agent')
+    expect(await reused({ avatar: '02' })).toBe(false)
+    expect((await ask(await turn(mine))).error).toBe(true)
+  })
+
+  test('pause, temporary tasks, ignored sources and Chrome neither keep nor use', async () => {
+    const source = await chat()
+
+    await kept(source, 'team')
+    const chrome = await chat({ mexericaChromeReadAt: date })
+
+    expect((await keep(ana, await answered(chrome), 'team')).status).toBe(403)
+
+    for (const excluded of [{ paused: true }, { temporaryTasks: true }, { ignored: true }]) {
+      await settings().deleteMany({ teamId })
+      await updatePreferences(
+        { userId: ana, teamId },
+        { revision: 0, paused: 'paused' in excluded },
+      )
+      if (!('paused' in excluded))
+        await settings().updateOne(
+          { teamId, userId: ana },
+          {
+            $set:
+              'ignored' in excluded
+                ? { ignoredSources: [source.sessionId] }
+                : { temporaryTasks: [source.sessionId] },
+          },
+        )
+      expect([excluded, await reused()]).toEqual([excluded, false])
+      expect((await keep(ana, await answered(source), 'team')).status).toBe(403)
+    }
+  })
+
+  test("the owner's own post in their private chat with an Agent uses one; others do not", async () => {
+    await kept(await chat(), 'team')
+    const agent = await bot()
+    const direct = await chat({ kind: 'channel', agentSessionIds: [agent.sessionId] })
+    const postId = crypto.randomUUID()
+
+    await agentMessages().insertOne({
+      sessionId: direct.sessionId,
+      userId: ana,
+      messageId: postId,
+      role: 'user',
+      index: 0,
+      metadata: { source: 'nuphos', sender: { type: 'user', id: ana } },
+      parts: [],
+      createdAt: date,
+      updatedAt: date,
+    } as never)
+    const woken = async () => {
+      const streamId = crypto.randomUUID()
+      const run = createAgentRun(ana, agent.sessionId, streamId, undefined, {
+        channelIds: [direct.sessionId],
+      })
+
+      agentRuns.clear()
+      agentRuns.set(run.key, run)
+      await agentConversations().updateOne(
+        { sessionId: agent.sessionId },
+        {
+          $set: {
+            claudeCodePreviewContext: {
+              activeTurnKey: streamId,
+              activeTurnOrigin: 'trigger',
+              notebookSource: { channelId: direct.sessionId, messageId: postId, streamId },
+            } as never,
+          },
+        },
+      )
+
+      return ask({
+        userId: ana,
+        teamId,
+        sessionId: agent.sessionId,
+        turnKey: streamId,
+        turnOrigin: 'trigger',
+        locale: 'en',
+      })
+    }
+
+    // Not stamped as typed in the signed-in app: the card opens.
+    expect((await woken()).error).toBe(false)
+    await agentMessages().updateOne({ messageId: postId }, { $set: { signedInPostId: postId } })
+    expect((await woken()).text).toStartWith('Not asked')
+    await agentMessages().deleteMany({ messageId: postId })
+  })
+
+  test('a failure falls back to asking', async () => {
+    await kept(await chat(), 'team')
+    const broken = spyOn(turns, 'usableAnswers').mockRejectedValue(new Error('down'))
+
+    try {
+      const ctx = await turn(await chat())
+
+      expect((await ask(ctx)).error).toBe(false)
+      expect(await open(ctx)).toHaveLength(1)
+    } finally {
+      broken.mockRestore()
+    }
+  })
+
+  test('leaves pending approvals, payments, sends and access requests as they were', async () => {
+    const item = await kept(await chat(), 'team')
+    const pending = [
+      { category: 'approval', question: 'Run this command?' },
+      { category: 'approval', question: 'Pay the invoice?' },
+      { category: 'approval', question: 'Send this email?' },
+      { category: 'integration', question: 'Connect the account?', providers: ['github'] },
+    ].map((card) => ({ ...card, id: crypto.randomUUID(), askedAt: date, status: 'open' as const }))
+    const task = await chat({ inputRequests: pending as InputRequest[] })
+    const ctx = await turn(task)
+    const before = await agentConversations().findOne({ sessionId: task.sessionId })
+
+    expect((await ask(ctx)).text).toContain(item.id)
+    expect((await use(ctx, item.id)).error).toBe(false)
+    const after = await agentConversations().findOne({ sessionId: task.sessionId })
+
+    expect(after?.inputRequests).toEqual(before!.inputRequests!)
+    expect(after?.closedInputRequests).toEqual(before!.closedInputRequests)
+  })
+
+  test('two keeps at once leave one answer, and two questions may share an answer', async () => {
+    const task = await chat()
+    const [one, two] = [await answered(task), await answered(task)]
+    const both = await Promise.all([keep(ana, one, 'team'), keep(ana, two, 'team')])
+
+    expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409])
+    await kept(task, 'team', { question: 'Which palette for slides?' })
+    expect(await savedAnswers().countDocuments({ teamId })).toBe(2)
+  })
+
+  test('no other reader of the collection returns one', async () => {
+    const shared = await project('team')
+    const mine = await bot({ mexericaProjectId: shared })
+
+    await kept(mine, 'agent')
+    await kept(mine, 'project')
+    await kept(mine, 'team')
+    const actor = { teamId, userId: ana, role: 'ADMINISTRATOR' as const }
+
+    for (const state of ['active', 'forgotten'] as const) {
+      expect(await listNotes(mongoProjectStore, actor, shared, '', state)).toEqual([])
+      expect(await search(() => humanGrant(actor, mine.sessionId), '', state)).toEqual([])
+    }
+    expect(await listNotes(mongoProjectStore, actor, shared, 'palette')).toEqual([])
+    expect(await listDecisions(actor, shared)).toEqual([])
+    expect(await savedAnswers().countDocuments({ teamId, kind: 'decision' as never })).toBe(0)
+  })
+
+  test('leaves with its Agent, project, account and team', async () => {
+    const shared = await project('team')
+    const mine = await bot({ mexericaProjectId: shared })
+
+    await kept(mine, 'agent')
+    await kept(mine, 'project')
+    await kept(mine, 'team')
+    const left = async () =>
+      (await savedAnswers().find({ teamId }).toArray())
+        .map((row) => row.scope)
+        .sort((a, b) => a.localeCompare(b))
+
+    await agentConversations().deleteOne({ sessionId: mine.sessionId })
+    for (let pass = 0; pass < 3; pass++) await sweepOrphanNotebooks()
+    expect(await left()).toEqual(['project', 'team'])
+    await projectDataDeps.removeNotes(teamId, shared)
+    expect(await left()).toEqual(['team'])
+    await NOTEBOOK_DATA[0]!.eraseAccount!(ana)
+    expect(await left()).toEqual([])
+    await kept(await chat(), 'team')
+    await NOTEBOOK_DATA[0]!.eraseTeam!(teamId)
+    expect(await db().collection('mexerica_notebook_entries').countDocuments({ teamId })).toBe(0)
+  })
+})

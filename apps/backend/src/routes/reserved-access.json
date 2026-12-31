@@ -1,5 +1,10 @@
 {
   "refuses": [
+    "GET /teams/:teamId/mexerica-saved-answers",
+    "GET /teams/:teamId/mexerica-saved-answers/capabilities",
+    "POST /teams/:teamId/mexerica-saved-answers",
+    "PATCH /teams/:teamId/mexerica-saved-answers/:id",
+    "DELETE /teams/:teamId/mexerica-saved-answers/:id",
     "GET /teams/:teamId/agent-exchanges/:sessionId/:peerId",
     "GET /teams/:teamId/agent-exchanges/capability",
     "POST /agent/conversations/:sessionId/browser/hand-back",

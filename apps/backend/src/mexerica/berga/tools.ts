@@ -250,6 +250,7 @@ const decision = z
     multiSelect: z.boolean().optional(),
     // A secret the person types into the Vault card: its name, never its value.
     secretName: z.string().regex(SECRET_NAME).optional(),
+    askAgain: z.boolean().optional(),
   })
   .strict()
   .refine((d) => (d.category === 'credential') === (d.secretName !== undefined))
