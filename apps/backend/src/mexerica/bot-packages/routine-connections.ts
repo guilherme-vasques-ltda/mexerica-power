@@ -5,7 +5,7 @@ import { validRoutineConnections } from '@/lib/claude-code-preview/mcp-token-pat
 import { AppError } from '@/lib/errors'
 
 import { mongoPackageStore } from './store'
-import { routineKey } from './routine-checks'
+import { readPackageRoutines } from './routine-checks'
 
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 
@@ -43,7 +43,10 @@ export async function packageRoutineConnections(turn: RoutineTurn): Promise<stri
   return routine.packageConnections
 }
 
-/** Whether this turn runs one of the routines the Agent's own package brought. */
+/**
+ * Whether this turn runs one of the routines the Agent's own package brought, as the server's record
+ * of its creation proves: anyone who creates an automation may give it the same key.
+ */
 export async function broughtByPackage({
   sessionId: botId,
   teamId,
@@ -52,17 +55,14 @@ export async function broughtByPackage({
   scheduledTriggerId,
 }: RoutineTurn): Promise<boolean> {
   const id = automationId ?? scheduledTriggerId
+  const owner = { botId, teamId, ownerId }
+  const installed = id ? await mongoPackageStore.read(owner) : null
 
-  if (!id || !ObjectId.isValid(id)) return false
-  const routine = await agentTriggers().findOne(
-    { _id: new ObjectId(id), targetSessionId: botId, teamId, userId: ownerId },
-    { projection: { dedupeKey: 1 } },
+  if (!installed) return false
+
+  return (await readPackageRoutines(owner, installed)).some(
+    (routine) => 'id' in routine && routine.id === id,
   )
-  const key = routineKey(routine?.dedupeKey, botId)
-
-  if (!key) return false
-
-  return Boolean((await mongoPackageStore.read({ botId, teamId, ownerId }))?.routines.includes(key))
 }
 
 export function assertPackageRoutineCaller(
