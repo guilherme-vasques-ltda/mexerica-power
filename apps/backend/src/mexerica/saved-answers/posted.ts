@@ -3,6 +3,8 @@
 import { isBotChat } from '@/lib/agent/db/archive'
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { nameless } from './mark'
+
 import type { UsedAnswer } from './mark'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -11,13 +13,6 @@ const FIELD = 'mexericaUsedAnswers'
 
 type Pending = { turnKey: string; answers: UsedAnswer[] }
 type Turn = Pick<PreviewToolContext, 'sessionId' | 'turnKey'>
-
-/** Names stay out of the stored copy: the app reads them from the team, so none outlives its account. */
-const nameless = ({ keptBy, editedBy, ...answer }: UsedAnswer): UsedAnswer => ({
-  ...answer,
-  keptBy: { userId: keptBy.userId },
-  ...(editedBy ? { editedBy: { userId: editedBy.userId } } : {}),
-})
 
 /** Remembers the answer for this turn's next post; an earlier turn's are forgotten. */
 export async function noteUsedAnswer({ sessionId, turnKey }: Turn, used: UsedAnswer) {

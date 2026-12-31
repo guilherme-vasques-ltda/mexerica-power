@@ -9,6 +9,8 @@ const own = 'mexerica/saved-answers/'
 const ENTRIES: Record<string, string[]> = {
   // What a post shows of the answers its turn already used.
   'lib/agent/channel-chat.ts': ['mark'],
+  // What a stored transcript keeps of the call: no names.
+  'lib/agent/db/transcript-tool-output.ts': ['mark'],
   'lib/agent/message-metadata.ts': ['mark'],
   'lib/claude-code-preview/preview-tools/channels.ts': ['posted'],
   'lib/claude-code-preview/preview-tools/decisions.ts': ['consult'],
