@@ -44,6 +44,12 @@ async function personalTasks(_event: unknown, scope: TaskScope, request: Request
       case 'snapshot':
         response = await fetch(`${base}/snapshot`, init)
         break
+      case 'week':
+        response = await fetch(
+          `${base}/week?${String(new URLSearchParams({ zone: request.zone, weekStart: String(request.weekStart) }))}`,
+          init,
+        )
+        break
       case 'meeting-links':
         if (typeof request.noteId !== 'string' || !/^[a-f0-9-]{36}$/iu.test(request.noteId))
           return { ok: false, status: 404 }
