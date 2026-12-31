@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 
+import { holdsGoogle } from '../chrome-extension/web-lock'
 import { loadRecipeCatalog, selectRecipes } from '../websearch/catalog'
 import { createWebSearchEngine, WebSearchError } from '../websearch/engine'
 import { groupRisk } from '../whatsapp/group-dlp'
@@ -156,7 +157,7 @@ export function guardRoutineSearch(
 }
 
 export const routineSearchEngine = (ctx: PreviewToolContext): WebSearchEngine =>
-  guardRoutineSearch(createWebSearchEngine(), async () => {
+  guardRoutineSearch(createWebSearchEngine({ holdsGoogle }), async () => {
     const [context, team] = await Promise.all([
       readPackage(ctx.sessionId, ctx.teamId),
       ctx.teamId
