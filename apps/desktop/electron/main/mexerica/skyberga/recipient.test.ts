@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { afterStep, NO_DRAFTS, openNames, recipientOf } from './recipient.ts'
+import { openNames } from './window-names.ts'
+import { afterStep, NO_DRAFTS, recipientOf } from './recipient.ts'
 import { readWorkSteps, sendsOnReturn } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
