@@ -45,6 +45,10 @@ const row = (n: number): Inbox['items'][number] => ({
   url: `https://app.asana.com/0/1/${n}`,
   read: false,
 })
+const sources: Inbox['sources'] = [
+  { source: 'slack', available: true, canReply: false },
+  { source: 'asana', available: true, canReply: false },
+]
 let answer: Inbox | null = null
 const marks: unknown[] = []
 
@@ -94,7 +98,7 @@ test('a server without these sources shows nothing', async () => {
 })
 
 test('every action has a label and the arrows walk the rows', async () => {
-  const view = await render({ sources: [], accounts: [account], items: [row(1), row(2)] })
+  const view = await render({ sources, accounts: [account], items: [row(1), row(2)] })
   const labels = [...view.container.querySelectorAll('button[aria-label]')].map((button) =>
     button.getAttribute('aria-label'),
   )
@@ -143,5 +147,17 @@ test('a partial or lost account says so in one line', async () => {
   assert.match(view.container.textContent!, /may be missing items/)
   assert.match(view.container.textContent!, /needs to be connected again/)
   assert.doesNotMatch(view.container.textContent!, /caught up/)
+  await view.close()
+})
+
+test('with one source the label and the failure name only it', async () => {
+  const view = await render({
+    sources: [{ ...sources[0]!, available: false }, sources[1]!],
+    accounts: [account],
+    items: [row(1)],
+  })
+
+  assert.ok(view.container.querySelector('section[aria-label="Asana"]'))
+  assert.doesNotMatch(view.container.textContent!, /Slack/)
   await view.close()
 })

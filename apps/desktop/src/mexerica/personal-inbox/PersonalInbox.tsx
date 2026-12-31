@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { noticeText } from './copy'
+import { noticeText, sourcesText } from './copy'
 import { InboxRow } from './InboxRow'
 import { useInboxMark, useInboxReturn, usePersonalInbox, useStartInbox } from './queries'
 import { needsNotice, shownItems } from './view'
@@ -34,6 +34,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
   const accounts = read.data?.accounts ?? []
   const items = shownItems(read.data)
   const notices = accounts.filter(needsNotice)
+  const sources = sourcesText(read.data)
 
   if (!read.isError && notices.length === 0 && items.length === 0) return null
 
@@ -56,16 +57,14 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
 
   return (
     <section
-      aria-label={t('Slack and Asana')}
+      aria-label={sources}
       className="flex-shrink-0 border-b border-line-control/70"
       onKeyDown={walk}
     >
-      <div className="px-4 pt-3 pb-1 text-[12px] font-medium text-tertiary">
-        {t('Slack and Asana')}
-      </div>
+      <div className="px-4 pt-3 pb-1 text-[12px] font-medium text-tertiary">{sources}</div>
       {read.isError && (
         <div role="status" className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px]">
-          <span className="text-secondary">{t('Could not load Slack and Asana.')}</span>
+          <span className="text-secondary">{t('Could not load {name}.', { name: sources })}</span>
           <Button size="xs" variant="secondary" onClick={() => void read.refetch()}>
             {t('Retry')}
           </Button>

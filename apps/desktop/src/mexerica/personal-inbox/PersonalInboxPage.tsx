@@ -45,7 +45,7 @@ export function PersonalInboxPage({ teamId }: { teamId: string }) {
     <div className="space-y-5 px-6 pb-8 pt-2 selectable">
       <div className="space-y-1">
         <h2 className="text-[18px] font-semibold text-main">{inboxTitle()}</h2>
-        <p className="text-[13px] text-secondary">{inboxDescription()}</p>
+        <p className="text-[13px] text-secondary">{inboxDescription(read.data)}</p>
       </div>
       {read.data?.sources
         .filter((source) => source.available)
