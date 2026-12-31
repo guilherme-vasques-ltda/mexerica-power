@@ -20,15 +20,10 @@ const attention = {
   crewNeedsYou: z.number().int().nonnegative().optional().catch(undefined),
   ask: z
     .object({
-      kind: z.enum([
-        'conversation',
-        'environment',
-        'mcp',
-        'credits',
-        'desktop',
-        'feedback',
-        'terminal',
-      ]),
+      kind: z
+        .enum(['conversation', 'environment', 'mcp', 'credits', 'desktop', 'feedback', 'terminal'])
+        .optional()
+        .catch(undefined),
       text: z.string().nullish().catch(undefined),
     })
     .optional()

@@ -98,7 +98,11 @@ function Disclosure({
         </span>
         {lead}
         <bdi className="min-w-0 flex-1 truncate">{title}</bdi>
-        {mark ? <NeedsYouMark {...mark} /> : <StatusMark status={status} />}
+        {mark ? (
+          <NeedsYouMark {...mark} label={`${mark.label} · ${statusText(status)}`} />
+        ) : (
+          <StatusMark status={status} />
+        )}
       </Tooltip>
       {open && <div className="ms-2.5 border-s border-line-control ps-2">{children}</div>}
     </div>

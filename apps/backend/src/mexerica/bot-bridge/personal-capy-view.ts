@@ -36,8 +36,9 @@ export function captainGone(error: unknown): never {
 export function capyView(key: string, get: typeof readCapy) {
   const secret = /capy_[A-Za-z0-9_-]{43,}/gu
   const filterText = (value: string) => redact(value, key).replace(secret, REMOVED)
+  // By code points, so the cut never splits an emoji.
   const display = (value: string, limit: number) =>
-    filterText(value).replace(/\s+/gu, ' ').trim().slice(0, limit)
+    Array.from(filterText(value).replace(/\s+/gu, ' ').trim()).slice(0, limit).join('')
   const opaque = (value: string) => {
     if (value.includes(key) || value.replace(secret, REMOVED) !== value) throw capyLost()
 
@@ -53,7 +54,9 @@ export function capyView(key: string, get: typeof readCapy) {
     return {
       ...(needsYou !== undefined && { needsYou }),
       ...(crewNeedsYou !== undefined && { crewNeedsYou }),
-      ...(ask && { ask: { kind: ask.kind, ...(text && { text }) } }),
+      ...((ask?.kind || text) && {
+        ask: { ...(ask?.kind && { kind: ask.kind }), ...(text && { text }) },
+      }),
     }
   }
   const show = (raw: z.infer<typeof captain>) => ({

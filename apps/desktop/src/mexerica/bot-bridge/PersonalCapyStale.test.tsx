@@ -136,7 +136,7 @@ async function conversation(server: Server) {
   return mount(createElement(CapyHistory, { scope, captain, revision }))
 }
 
-test('the page claims nobody while its history is stale, and says it again on recovery', async () => {
+test('the page keeps what it knew while its history is stale, and drops the mark on recovery', async () => {
   const server: Server = { revision }
   const page = await conversation(server)
 
@@ -144,8 +144,9 @@ test('the page claims nobody while its history is stale, and says it again on re
     assert.match(page.text(), /Needs you.*Which shelf goes first\?/)
     server.fails = unreachable()
     await page.poll()
-    assert.doesNotMatch(page.text(), /Needs you|shelf/)
-    assert.equal(page.row('Reply'), undefined)
+    assert.match(page.text(), /Needs you.*Which shelf goes first\?/)
+    assert.match(page.text(), /Not updated · Last updated/)
+    assert(page.row('Reply'))
     assert.equal(page.text().split('Could not reach Capy.').length, 2)
     delete server.fails
     await page.poll()
@@ -210,13 +211,15 @@ test('the Captain and task rows in Jobs go stale with their own reads and recove
     await page.wait()
     const labels = () => ['Orchard', 'Count stock'].map((title) => mark(page.row(title))?.label)
 
-    assert.deepEqual(labels(), ['Needs you', 'Needs you'])
+    const fresh = ['Needs you · Waiting', 'Needs you · Waiting']
+
+    assert.deepEqual(labels(), fresh)
     server.fails = unreachable()
     await page.poll()
-    assert.deepEqual(labels(), ['Not updated', 'Not updated'])
+    assert.deepEqual(labels(), ['Not updated · Waiting', 'Not updated · Waiting'])
     delete server.fails
     await page.poll()
-    assert.deepEqual(labels(), ['Needs you', 'Needs you'])
+    assert.deepEqual(labels(), fresh)
   } finally {
     await page.close()
   }

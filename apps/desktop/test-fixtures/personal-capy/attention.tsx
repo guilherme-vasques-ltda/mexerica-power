@@ -11,7 +11,7 @@ export function waitingOn(state: string, id: string) {
 
   return {
     needsYou: false,
-    crewNeedsYou: state === 'needs' ? 2 : state === 'resolved' ? 1 : 0,
+    crewNeedsYou: state === 'needs' ? 3 : state === 'resolved' ? 1 : 0,
   }
 }
 

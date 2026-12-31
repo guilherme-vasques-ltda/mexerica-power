@@ -143,13 +143,9 @@ test('two tasks waiting for different things are listed, and a resolved one leav
 
   try {
     assert.equal(page.status()?.textContent, '2 jobs need you')
-    assert.equal(
-      page.container.querySelector('[role="img"]')?.getAttribute('aria-label'),
-      '2 jobs need you',
-    )
     assert.match(page.button('Count stock')!.textContent, /Which shelf goes first\?/)
-    // Without a reason from Capy, a generic one.
-    assert.match(page.button('Open the shop')!.textContent, /Waiting for your answer/)
+    // Without a kind or a reason from Capy, nothing is claimed about an answer.
+    assert.match(page.button('Open the shop')!.textContent, /Needs you/)
     assert.equal(page.button('Count stock')!.getAttribute('aria-expanded'), 'false')
     await page.press('Count stock')
     assert.equal(page.button('Count stock')!.getAttribute('aria-expanded'), 'true')
@@ -166,7 +162,7 @@ test('two tasks waiting for different things are listed, and a resolved one leav
       { ...access, needsYou: false },
     ]
     await page.poll()
-    assert.equal(page.status()?.textContent, 'Waiting for its jobs')
+    assert.equal(page.status()?.textContent, 'Its jobs are still open')
     assert.equal(page.container.querySelector('ul'), null)
   } finally {
     await page.close()
@@ -175,7 +171,7 @@ test('two tasks waiting for different things are listed, and a resolved one leav
 
 test('the Captain needing the person shows the reason, focuses the message box and stays quiet', async () => {
   const server: Server = {
-    captain: { ...captain, needsYou: true },
+    captain: { ...captain, needsYou: true, ask: { kind: 'conversation' } },
     crew: [],
     asked: [],
   }
@@ -301,11 +297,11 @@ test('the sidebar and the task list mark who needs the person, by name and not o
       page.button(text)!.querySelector('[role="img"]')?.getAttribute('aria-label')
 
     try {
-      assert.equal(mark('Orchard'), '2 jobs need you')
+      assert.equal(mark('Orchard'), tasks ? '2 jobs need you · Waiting' : '2 jobs need you')
       assert.equal(page.status(), null)
       if (tasks) {
         await page.press('Orchard')
-        assert.equal(mark('Count stock'), 'Needs you')
+        assert.equal(mark('Count stock'), 'Needs you · Waiting')
         assert.equal(mark('Open the shop'), 'Waiting')
       }
     } finally {

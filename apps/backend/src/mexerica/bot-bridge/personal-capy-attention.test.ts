@@ -87,7 +87,7 @@ test('a missing reason keeps only the kind', async () => {
 test('a provider without the fields, or with another shape, changes nothing and never fails', async () => {
   for (const extra of [
     {},
-    { needsYou: 'yes', crewNeedsYou: -1, ask: { kind: 'unheard_of', text: 'x' } },
+    { needsYou: 'yes', crewNeedsYou: -1, ask: { kind: 'unheard_of' } },
     { needsYou: null, crewNeedsYou: null, ask: null },
   ]) {
     for (const row of Object.values(await reading(extra).all())) {
@@ -110,4 +110,18 @@ test('the new fields cost no extra provider call', async () => {
     await full.run(op)
     expect(full.paths).toEqual(bare.paths)
   }
+})
+
+test('an unknown kind of request drops only the kind', async () => {
+  const { catalog } = await reading({ ask: { kind: 'unheard_of', text: 'Pick one' } }).all()
+
+  expect(catalog.ask).toEqual({ text: 'Pick one' })
+})
+
+test('a long reason is cut between characters, never inside an emoji', async () => {
+  const { catalog } = await reading({
+    ask: { kind: 'conversation', text: `${'y'.repeat(199)}🍊🍊` },
+  }).all()
+
+  expect(catalog.ask.text).toBe(`${'y'.repeat(199)}🍊`)
 })

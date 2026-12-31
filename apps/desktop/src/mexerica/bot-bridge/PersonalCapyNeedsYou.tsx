@@ -30,3 +30,25 @@ export function NeedsYouMark({
     </span>
   )
 }
+
+/** Words an agent wrote: always a quote with its author, so they never pass for the app's. */
+export function CapyQuote({
+  text,
+  author,
+  clip,
+}: {
+  text: string
+  author: string
+  clip?: boolean
+}) {
+  return (
+    <span className="block border-s-2 border-line-control ps-2 text-secondary">
+      <q className={clsx('block', clip ? 'truncate' : 'break-words')}>
+        <bdi>{text}</bdi>
+      </q>
+      <cite className="block truncate text-[12px] not-italic">
+        — <bdi>{author}</bdi>
+      </cite>
+    </span>
+  )
+}

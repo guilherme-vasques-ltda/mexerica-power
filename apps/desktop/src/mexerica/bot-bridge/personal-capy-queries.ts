@@ -26,7 +26,7 @@ export type ReadOp = Exclude<
   { kind: 'capy-send' | 'capy-link' | 'agent-connect' | 'agent-disconnect' }
 >
 export type Status = 'working' | 'waiting' | 'idle' | 'failed' | 'archived' | 'done'
-export type Ask = { kind: string; text?: string }
+export type Ask = { kind?: string; text?: string }
 /** Absent on an older server and when Capy does not say. */
 type Waiting = { needsYou?: boolean; crewNeedsYou?: number; ask?: Ask }
 export type Front = Waiting & { id: string; title: string; status: Status }

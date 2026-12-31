@@ -14,6 +14,7 @@ import { statusText, useCapy } from './personal-capy-queries'
 import { CapyAttention } from './PersonalCapyAttention'
 import { CapyComposer } from './PersonalCapyComposer'
 import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
+import { useCapyAttention } from './useCapyAttention'
 
 import type { Captain, History, Scope } from './personal-capy-queries'
 
@@ -35,6 +36,7 @@ export function CapyHistory({
   const history = useCapy<History>(scope, op)
   const health = useCapyHealth(scope, op)
   const data = history.isSuccess ? history.data : null
+  const attention = useCapyAttention(scope, target, data?.captain, health)
   const latest = () => {
     if (page.before || page.after) setPage({})
     else void history.refetch()
@@ -51,7 +53,7 @@ export function CapyHistory({
           <h2 className="min-w-0 truncate text-[13px] font-medium text-main" dir="auto">
             {name}
           </h2>
-          {data && (
+          {data && !attention.needed && (
             <span className="shrink-0 text-[12px] text-secondary">
               {statusText(data.captain.status)}
             </span>
@@ -65,10 +67,8 @@ export function CapyHistory({
         />
       </div>
       <CapyAttention
-        scope={scope}
-        target={target}
         captain={data?.captain}
-        health={health}
+        view={attention}
         reply={() => view.current?.querySelector('textarea')?.focus()}
       />
       <HeaderEdge className="flex min-h-0 flex-1 flex-col">

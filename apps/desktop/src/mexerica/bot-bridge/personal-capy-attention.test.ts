@@ -17,8 +17,12 @@ test('counts the crew tasks that need the person and drops a resolved one', () =
   })
   assert.deepEqual(
     captainAttention({ ...waiting, crewNeedsYou: 2 }, [crew[0]!, task('waiting', false)]),
-    { kind: 'crew-person', count: 1 },
+    { kind: 'crew-person', count: 2 },
   )
+  assert.deepEqual(captainAttention(waiting, [crew[0]!, task('waiting', false)]), {
+    kind: 'crew-person',
+    count: 1,
+  })
   assert.deepEqual(captainAttention({ ...waiting, crewNeedsYou: 3 }), {
     kind: 'crew-person',
     count: 3,
@@ -55,4 +59,5 @@ test('a failed or refused last read claims nobody', () => {
   for (const reason of ['key_refused', 'no_access', 'captain_gone', 'connection_changed'] as const)
     assert.deepEqual(health(reason), { kind: 'no-access' })
   assert.deepEqual(health(), { kind: 'person' })
+  assert.deepEqual(captainAttention(captain, [], { failed: true }), { kind: 'stale' })
 })

@@ -16,9 +16,13 @@ export function captainAttention(
   crew?: readonly Pick<Front, 'status' | 'needsYou'>[],
   health?: CapyHealth,
 ): CaptainAttention {
-  if (health?.failure) return { kind: passing.includes(health.failure) ? 'stale' : 'no-access' }
+  const { failure, failed } = health ?? {}
+
+  if (failure && !passing.includes(failure)) return { kind: 'no-access' }
+  if (failure || failed) return { kind: 'stale' }
   if (captain.needsYou) return { kind: 'person' }
-  const count = crew?.filter((front) => front.needsYou).length || captain.crewNeedsYou
+  // Capy's number wins: the list may be partial, and only fills the rows.
+  const count = captain.crewNeedsYou ?? crew?.filter((front) => front.needsYou).length
 
   if (count) return { kind: 'crew-person', count }
   if (
