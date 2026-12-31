@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Calendar**, a Google event now shows its account and guests, and you can join the meeting, copy its link or open it in Google Calendar.",
+        "pt-BR": "Na **Agenda**, um evento do Google agora mostra a conta e os convidados, e dá para entrar na reunião, copiar o link ou abrir no Google Agenda.",
+        "pt-PT": "Na **Agenda**, um evento do Google mostra agora a conta e os convidados, e pode entrar na reunião, copiar a ligação ou abrir no Google Calendar.",
+        "es": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y puedes unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
+        "es-AR": "En el **Calendario**, un evento de Google ahora muestra la cuenta y los invitados, y podés unirte a la reunión, copiar el enlace o abrirlo en Google Calendar.",
+        "fr": "Dans le **Calendrier**, un événement Google affiche désormais le compte et les invités, et vous pouvez rejoindre la réunion, copier son lien ou l’ouvrir dans Google Agenda.",
+        "it": "Nel **Calendario**, un evento Google ora mostra l’account e gli invitati, e puoi partecipare alla riunione, copiarne il link o aprirlo in Google Calendar.",
+        "de": "Im **Kalender** zeigt ein Google-Termin jetzt Konto und Gäste, und du kannst an der Besprechung teilnehmen, den Link kopieren oder den Termin in Google Kalender öffnen.",
+        "pl": "W **Kalendarzu** wydarzenie Google pokazuje teraz konto i gości, a do spotkania można dołączyć, skopiować link lub otworzyć je w Kalendarzu Google.",
+        "ru": "В **Календаре** событие Google теперь показывает аккаунт и гостей: можно присоединиться к встрече, скопировать ссылку или открыть событие в Google Календаре.",
+        "uk": "У **Календарі** подія Google тепер показує обліковий запис і гостей: можна приєднатися до зустрічі, скопіювати посилання або відкрити подію в Google Календарі.",
+        "id": "Di **Kalender**, acara Google kini menampilkan akun dan tamunya, dan Anda bisa bergabung ke rapat, menyalin link, atau membukanya di Google Kalender.",
+        "ja": "**カレンダー**の Google の予定にアカウントとゲストが表示され、会議への参加、リンクのコピー、Google カレンダーで開く操作ができるようになりました。",
+        "ko": "**캘린더**의 Google 일정에 이제 계정과 참석자가 표시되며, 회의에 참여하거나 링크를 복사하거나 Google 캘린더에서 열 수 있습니다.",
+        "zh-CN": "在**日历**中，Google 活动现在会显示账号和邀请对象，你还可以加入会议、复制链接或在 Google 日历中打开。",
+        "zh-TW": "在**日曆**中，Google 活動現在會顯示帳戶和邀請對象，你也可以加入會議、複製連結或在 Google 日曆中開啟。",
+        "th": "ใน**ปฏิทิน** กิจกรรมของ Google จะแสดงบัญชีและผู้ได้รับเชิญ และคุณเข้าร่วมประชุม คัดลอกลิงก์ หรือเปิดใน Google ปฏิทินได้",
+        "hi": "**कैलेंडर** में Google इवेंट अब खाता और मेहमान दिखाता है, और आप मीटिंग में शामिल हो सकते हैं, लिंक कॉपी कर सकते हैं या इसे Google Calendar में खोल सकते हैं।",
+        "bn": "**ক্যালেন্ডার**-এ Google ইভেন্টে এখন অ্যাকাউন্ট ও অতিথি দেখা যায়, আর আপনি মিটিংয়ে যোগ দিতে, লিংক কপি করতে বা Google Calendar-এ খুলতে পারেন।",
+        "ur": "**کیلنڈر** میں Google ایونٹ اب اکاؤنٹ اور مہمان دکھاتا ہے، اور آپ میٹنگ میں شامل ہو سکتے ہیں، لنک کاپی کر سکتے ہیں یا اسے Google Calendar میں کھول سکتے ہیں۔",
+        "gn": "**Arange**-pe, peteĩ evento Google-pegua ohechauka ko’ág̃a cuenta ha umi oñeinvitáva, ha ikatu reike ñembyatýpe, rekopia joajuha térã rembojuruja Google Calendar-pe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "**Incognito** no longer shows an error on its own when you come back to the app. It speaks only when you open it.",
@@ -1272,6 +1298,32 @@
         "bn": "Capy ক্যাপ্টেনের সঙ্গে কথোপকথনে তার দেওয়া ফাইল এখন আপনার Drive-এ সংরক্ষণ করতে পারবেন এবং সেখানে দেখতে পারবেন সেটি কোথা থেকে এসেছে।",
         "ur": "Capy کیپٹن کے ساتھ گفتگو میں اب آپ اس کی دی ہوئی فائل اپنے Drive میں محفوظ کر سکتے ہیں اور وہاں دیکھ سکتے ہیں کہ وہ کہاں سے آئی۔",
         "gn": "Capy Capitán ndive ñemongetápe ikatúma eñongatu nde Drive-pe marandurenda ome’ẽva ndéve ha ehecha upépe moõguipa ou."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The Desktop **Calendar** now shows when each calendar was last read, and warns you when empty times may not be free.",
+        "pt-BR": "O **Calendário** no computador agora mostra quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "pt-PT": "O **Calendário** no computador mostra agora quando cada agenda foi lida e avisa quando um horário vazio pode não estar livre.",
+        "es": "El **Calendario** del ordenador ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "es-AR": "El **Calendario** de la computadora ahora muestra cuándo se leyó cada agenda y avisa cuando un horario vacío puede no estar libre.",
+        "fr": "Le **Calendrier** sur ordinateur indique désormais quand chaque agenda a été lu et vous avertit quand un créneau vide n’est peut-être pas libre.",
+        "it": "Il **Calendario** sul computer ora mostra quando è stata letta ogni agenda e avvisa quando un orario vuoto potrebbe non essere libero.",
+        "de": "Der **Kalender** am Computer zeigt jetzt, wann jeder Kalender zuletzt gelesen wurde, und warnt, wenn eine leere Zeit vielleicht nicht frei ist.",
+        "pl": "**Kalendarz** na komputerze pokazuje teraz, kiedy odczytano każdy kalendarz, i ostrzega, gdy pusta godzina może nie być wolna.",
+        "ru": "**Календарь** на компьютере теперь показывает, когда был прочитан каждый календарь, и предупреждает, если пустое время может быть занято.",
+        "uk": "**Календар** на комп’ютері тепер показує, коли прочитано кожен календар, і попереджає, якщо порожній час може бути зайнятий.",
+        "id": "**Kalender** di komputer kini menampilkan kapan setiap kalender dibaca, dan memberi tahu jika waktu kosong mungkin tidak bebas.",
+        "ja": "パソコンの**カレンダー**で、各カレンダーを最後に読み込んだ時刻が分かるようになりました。空いて見える時間に予定があるかもしれないときは知らせます。",
+        "ko": "컴퓨터의 **캘린더**에서 각 캘린더를 언제 읽었는지 보여 주고, 빈 시간이 비어 있지 않을 수 있으면 알려 줍니다.",
+        "zh-CN": "电脑版**日历**现在会显示每个日历的读取时间，并在空白时间未必有空时提醒你。",
+        "zh-TW": "電腦版**行事曆**現在會顯示每個行事曆的讀取時間，並在空白時段不一定有空時提醒你。",
+        "th": "**ปฏิทิน**บนคอมพิวเตอร์แสดงแล้วว่าอ่านแต่ละปฏิทินเมื่อไร และเตือนเมื่อเวลาที่ว่างอาจไม่ว่างจริง",
+        "hi": "कंप्यूटर पर **कैलेंडर** अब दिखाता है कि हर कैलेंडर कब पढ़ा गया, और बताता है जब खाली समय शायद खाली न हो।",
+        "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
+        "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
+        "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
       }
     },
     {
@@ -2546,6 +2598,32 @@
         "bn": "Mac-এ Safari-এ অনেক লিংকওয়ালা পেজের ফর্ম Skyberga এখন মাঝপথে না থেমে শেষ করে। পেজটি খুব বড় হলে সে আপনাকে ফর্মটি শেষ করতে বলতে পারে।",
         "ur": "Mac پر Safari میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
         "gn": "Mac-pe, Safari-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Sign out all other devices** now also disconnects connected apps, including on the device you are using. The confirmation says so.",
+        "pt-BR": "**Sair de todos os outros dispositivos** agora também desconecta os apps conectados, inclusive no dispositivo em uso. A confirmação avisa disso.",
+        "pt-PT": "**Sair de todos os outros dispositivos** agora também desliga as apps ligadas, incluindo no dispositivo em uso. A confirmação avisa disso.",
+        "es": "**Cerrar sesión en los demás dispositivos** ahora también desconecta las apps conectadas, incluso en el dispositivo que usas. La confirmación lo avisa.",
+        "es-AR": "**Cerrar sesión en los demás dispositivos** ahora también desconecta las apps conectadas, incluso en el dispositivo que usás. La confirmación lo avisa.",
+        "fr": "**Déconnecter tous les autres appareils** déconnecte désormais aussi les apps connectées, y compris sur l’appareil que vous utilisez. La confirmation le précise.",
+        "it": "**Esci da tutti gli altri dispositivi** ora scollega anche le app collegate, compreso il dispositivo in uso. La conferma lo indica.",
+        "de": "**Melde alle anderen Geräte ab** trennt jetzt auch verbundene Apps, auch auf dem Gerät, das Sie gerade verwenden. Die Bestätigung weist darauf hin.",
+        "pl": "**Wyloguj się ze wszystkich pozostałych urządzeń** teraz odłącza też połączone aplikacje, również na używanym urządzeniu. Potwierdzenie o tym informuje.",
+        "ru": "**Выйдите из всех других устройств** теперь отключает и подключённые приложения, в том числе на текущем устройстве. Об этом сказано в подтверждении.",
+        "uk": "**Вийдіть із усіх інших пристроїв** тепер від’єднує й підключені застосунки, зокрема на поточному пристрої. Про це сказано в підтвердженні.",
+        "id": "**Keluarkan semua perangkat lain** kini juga memutus aplikasi terhubung, termasuk di perangkat yang sedang Anda pakai. Konfirmasinya memberi tahu hal ini.",
+        "ja": "**他のすべてのデバイスからサインアウト**を実行すると、使用中のデバイスを含め、接続済みのアプリの接続も解除されるようになりました。確認画面でもお知らせします。",
+        "ko": "**다른 모든 기기에서 로그아웃**을 선택하면 이제 사용 중인 기기를 포함해 연결된 앱도 연결이 해제됩니다. 확인 창에서 이를 알려 줍니다.",
+        "zh-CN": "**退出所有其他设备** 现在也会断开已连接的应用，包括你正在使用的设备上的应用。确认窗口会说明这一点。",
+        "zh-TW": "**登出所有其他裝置** 現在也會中斷已連接的 App，包括你正在使用的裝置上的 App。確認視窗會說明這一點。",
+        "th": "**ออกจากระบบอุปกรณ์อื่นทั้งหมด** ตอนนี้จะตัดการเชื่อมต่อแอปที่เชื่อมต่อด้วย รวมถึงในอุปกรณ์ที่คุณใช้อยู่ หน้ายืนยันจะแจ้งเรื่องนี้",
+        "hi": "**अन्य सभी डिवाइस से साइन आउट करें** अब कनेक्ट किए गए ऐप भी डिस्कनेक्ट करता है, इस्तेमाल हो रहे डिवाइस पर भी। पुष्टि में यह बताया जाता है।",
+        "bn": "**অন্য সব ডিভাইস সাইন আউট করুন** এখন সংযুক্ত অ্যাপগুলোও বিচ্ছিন্ন করে, আপনার ব্যবহার করা ডিভাইসেও। নিশ্চিতকরণে তা জানানো হয়।",
+        "ur": "**دیگر تمام آلات سے سائن آؤٹ کریں** اب منسلک ایپس کو بھی منقطع کرتا ہے، آپ کے زیر استعمال ڈیوائس پر بھی۔ تصدیق میں یہ بتایا جاتا ہے۔",
+        "gn": "**Esẽ opaite ambue tembipuru’ígui** ko’ág̃a oipe’a avei app ojoajúva, tembipuru reipurúvape avei. Ñemoneĩ omombe’u upéva."
       }
     }
   ]

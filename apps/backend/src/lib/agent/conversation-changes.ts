@@ -64,7 +64,9 @@ type Listener = (conversation: ChangedConversation) => void
 // Everyone in a chat lists it again at the same moment, and polls in step from then on. A larger
 // one is left to each app's own poll, so what one post costs does not grow with the team.
 const SMALL_CHAT = 10
-const isSmall = ({ participantIds = [] }: ChangedConversation) => participantIds.length < SMALL_CHAT
+
+export const isSmall = ({ participantIds = [] }: Pick<AgentConversation, 'participantIds'>) =>
+  participantIds.length < SMALL_CHAT
 
 /** The chats that have `member` in them, each with its own grants. */
 const chatsWith = (member: ChangedConversation) =>
