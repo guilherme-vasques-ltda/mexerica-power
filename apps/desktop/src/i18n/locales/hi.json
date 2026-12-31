@@ -12465,6 +12465,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "यह बातचीत निजी है। विकी में अंश सहेजने के लिए इसे टीम के साथ साझा करें।",
   "This conversation is resolved. Write here to open it again.|support chat": "यह बातचीत हल हो चुकी है। इसे फिर से खोलने के लिए यहाँ लिखें।",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "यह बातचीत मॉडल के लिए बहुत लंबी है। नई बातचीत शुरू करें या ऐसा मॉडल चुनें जो लंबी बातचीत स्वीकार करता हो।",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "यह बातचीत मॉडल के लिए बहुत लंबी है। आपका अगला संदेश इसके हाल के हिस्से से आगे बढ़ेगा। अगर फिर ऐसा हो, तो छोटा संदेश भेजें या लंबी बातचीत लेने वाला मॉडल चुनें।",
   "This conversation keeps working as it does today.": "यह बातचीत आज की तरह ही चलती रहेगी।",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "इस बातचीत की फ़ाइलें ले जाने की सीमा से ज़्यादा हैं। सिर्फ़ बातचीत ले जाई जाएगी; उसकी फ़ाइलें साथ नहीं जाएँगी।",
   "This conversation’s model can no longer be used. Choose another.": "इस बातचीत का मॉडल अब इस्तेमाल नहीं हो सकता। कोई दूसरा चुनें।",

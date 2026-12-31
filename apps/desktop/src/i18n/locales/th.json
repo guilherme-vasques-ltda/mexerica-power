@@ -12465,6 +12465,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "บทสนทนานี้เป็นส่วนตัว แชร์กับทีมเพื่อบันทึกข้อความบางส่วนลงใน Wiki",
   "This conversation is resolved. Write here to open it again.|support chat": "บทสนทนานี้ได้รับการแก้ไขแล้ว เขียนที่นี่เพื่อเปิดอีกครั้ง",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "บทสนทนานี้ยาวเกินไปสำหรับโมเดล เริ่มบทสนทนาใหม่หรือเลือกโมเดลที่รับบทสนทนายาวกว่านี้ได้",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "บทสนทนานี้ยาวเกินไปสำหรับโมเดล ข้อความถัดไปของคุณจะต่อจากส่วนล่าสุด หากเกิดขึ้นอีก ให้ส่งข้อความที่สั้นลงหรือเลือกโมเดลที่รองรับบทสนทนาที่ยาวขึ้น",
   "This conversation keeps working as it does today.": "การสนทนานี้ยังใช้งานได้เหมือนเดิม",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "ไฟล์ของการสนทนานี้เกินขีดจำกัดในการย้าย จะย้ายเฉพาะการสนทนาเท่านั้น ไฟล์จะไม่ไปด้วย",
   "This conversation’s model can no longer be used. Choose another.": "ใช้โมเดลของการสนทนานี้ไม่ได้แล้ว เลือกโมเดลอื่น",
