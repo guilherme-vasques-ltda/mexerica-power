@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { MAX_PAGE_MARKS, pageImagesFit } from '../../../shared/mexerica/review-images'
+import { isConversationUnavailable } from '../../api/errors'
 import { openInApp } from '../../app/workspace/openInApp'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -81,7 +82,7 @@ export function usePageComments(
   }
   const valid = () => showing.current === scope && active.current && view.current?.getURL() === url
 
-  const transfer = async (rows: PageMark[], current: () => boolean) => {
+  const transfer = async (rows: PageMark[], current: () => boolean, delivered?: () => void) => {
     if (!ref || !userId || !options || !current()) return false
     const bytes = await readPreviewFile(ref)
     const screenshots = rows.map((row) => row.image)
@@ -90,12 +91,14 @@ export function usePageComments(
       ref,
       ref.title,
       bytes,
-      (chatId) =>
+      (chatId) => {
+        delivered?.()
         openInApp(
           pageLocationForNavigation(
             emptyNavigation({ kind: 'team', teamId }, 'team.agent', { agentSessionId: chatId }),
           ).href,
-        ),
+        )
+      },
       userId,
       {
         text: rows
@@ -129,18 +132,18 @@ export function usePageComments(
     view,
     onComment,
     ref
-      ? async (picked, note, image, current) => {
+      ? async (picked, note, image, current, delivered) => {
           if (!userId || !valid() || !current()) return false
           const row = { picked, note, image }
 
-          if (!notes) return transfer([row], () => valid() && current())
-          const next = [...notes, row]
+          const next = [...(notes ?? []), row]
 
           if (!pageImagesFit(next.map((entry) => entry.image))) {
             toast.error(t('Too big to keep (over 5 MB).'))
 
             return false
           }
+          if (!notes) return transfer(next, () => valid() && current(), delivered)
           setNotes(next)
 
           return true
@@ -148,7 +151,14 @@ export function usePageComments(
       : undefined,
   )
 
-  const { reset } = comments
+  const { reset, discardDrawing } = comments
+  // A read that only failed to arrive is not a refusal: the send reads again anyway.
+  const lost =
+    !!ref && (options === null || (query.isError && isConversationUnavailable(query.error)))
+
+  useEffect(() => {
+    if (lost) discardDrawing()
+  }, [lost, discardDrawing])
 
   useLayoutEffect(() => {
     showing.current = scope
@@ -210,6 +220,7 @@ export function usePageComments(
               notes={notes}
               change={setNotes}
               disabled={comments.active || sending}
+              keep={sending || comments.saving}
               pick={comments.toggle}
               ready={() => void ready()}
             />

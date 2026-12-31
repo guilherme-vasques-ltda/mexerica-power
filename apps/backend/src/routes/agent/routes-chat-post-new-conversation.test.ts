@@ -517,7 +517,7 @@ test('a resolved preview wait hands the owner stream to awaitAdoptedPreviewRun a
     },
   })
   installRunStore({
-    streamAgentRunFromRedis: (userId: string, streamId: string) =>
+    streamAgentRunFromRedis: (userId: string, _sessionId: string, streamId: string) =>
       Promise.resolve(
         new Response(
           `data: ${JSON.stringify({ type: 'atlas-stream-done', userId, streamId })}\n\n`,
