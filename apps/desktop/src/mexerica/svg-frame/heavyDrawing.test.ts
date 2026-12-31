@@ -47,3 +47,17 @@ test('a picture of a drawing inside a drawing with many repeated parts is left a
   assert.equal(heavy(`<svg>${inner}</svg>`), false)
   assert.equal(heavy(`<svg>${inner}${'<use href="#a"/>'.repeat(30)}</svg>`), true)
 })
+
+test('a page is not taken for a drawing by its own links, icon or background', () => {
+  const links = '<a href="/x">x</a>'.repeat(25)
+  const icon = '<link rel="icon" href="data:image/svg+xml,%3Csvg/%3E">'
+  const text = '<p>x</p>'.repeat(2_000)
+
+  assert.equal(heavy(`<html><head>${icon}</head><body>${links}</body></html>`), false)
+  assert.equal(
+    heavy(`<style>body{background:url("data:image/svg+xml,%3Csvg/%3E")}</style>${links}`),
+    false,
+  )
+  assert.equal(heavy(`${'<a href="#c">x</a>'.repeat(30)}<main id="c">${text}</main>`), false)
+  assert.equal(heavy(`<body>${links}${nested(8, 10, use)}</body>`), true)
+})

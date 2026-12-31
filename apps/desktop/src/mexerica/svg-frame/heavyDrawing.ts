@@ -5,12 +5,16 @@ const HEAVY = 50_000
 // With fewer, a drawing cannot repeat its parts enough to matter.
 const FEW = 20
 const REFERENCES = /href|url\(/gi
-const INNER = /data:image\/svg/i
+const INNER = /^\s*data:image\/svg/i
+const SVG = 'http://www.w3.org/2000/svg'
 
 const parseInert: HtmlParser = (html) => new DOMParser().parseFromString(html, 'text/html')
 
+/** Only a drawing repeats its parts: a page's own links, or a link in a drawing, only lead there. */
 function referencesOf(element: Element): string[] {
   const ids: string[] = []
+
+  if (element.namespaceURI !== SVG || element.localName === 'a') return ids
 
   for (const { name, value } of element.attributes) {
     if (/^(?:xlink:)?href$/i.test(name) && value.trim().startsWith('#'))
@@ -23,12 +27,16 @@ function referencesOf(element: Element): string[] {
 
 /** Whether the parts a drawing repeats would add up to more than a page can draw in good time. */
 export function isHeavyDrawing(source: string, parse: HtmlParser = parseInert): boolean {
-  const references = source.match(REFERENCES)?.length ?? 0
+  if ((source.match(REFERENCES)?.length ?? 0) < FEW) return false
+  const doc = parse(source)
+  const drawn = [...doc.querySelectorAll('svg *')]
+  const isInner = (element: Element) =>
+    INNER.test(element.getAttribute('href') ?? element.getAttribute('xlink:href') ?? '')
+  const references = drawn.reduce((sum, element) => sum + referencesOf(element).length, 0)
 
   if (references < FEW) return false
   // A drawing inside another as a picture would have to be read apart.
-  if (INNER.test(source)) return true
-  const doc = parse(source)
+  if (drawn.some(isInner)) return true
   const byId = new Map([...doc.querySelectorAll('[id]')].map((element) => [element.id, element]))
   const known = new Map<Element, number>()
   const weigh = (element: Element): number => {
