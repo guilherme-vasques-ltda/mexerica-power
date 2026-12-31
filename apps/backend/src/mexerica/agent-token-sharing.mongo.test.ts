@@ -253,6 +253,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a token that acts for a person',
       expect((await stored(bot))?.public).toBeUndefined()
     })
 
+    test(`${as}: cannot let teammates use the team MCP servers of a Bot`, async () => {
+      expect(
+        await call(as, 'PATCH', `/conversations/${bot}/visibility${query}`, {
+          teammatesMcp: true,
+        }),
+      ).toMatchObject(REFUSED)
+      expect((await stored(bot))?.teammatesMcp).toBeUndefined()
+    })
+
     test(`${as}: cannot bring a Bot into a chat`, async () => {
       expect(
         await call(as, 'POST', `/conversations/${chat}/agents${query}`, { sessionId: bot }),

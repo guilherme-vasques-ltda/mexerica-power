@@ -23,6 +23,7 @@ import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
 import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
+import { useFollowConfirmation } from '../../mexerica/follow-confirmation/useFollowConfirmation'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
@@ -497,6 +498,12 @@ export function ChannelPane({
     plan: botPlan.ended,
     scrollRef,
   })
+  // Mexerica (MEP-2636): what the owner is awaited on; the server shows it to them alone.
+  const followed = useFollowConfirmation({
+    teamId,
+    sessionId: visible && bot && botOwned && detail && !detail.readOnly ? channelId : undefined,
+    streaming: preparingFirstReply,
+  })
   // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
   const methodProposal = useMethodProposalDock({
     teamId,
@@ -790,7 +797,16 @@ export function ChannelPane({
                       )}
                     </>
                   }
-                  queued={methodProposal ?? agendaOffer}
+                  queued={
+                    followed ? (
+                      <>
+                        {followed}
+                        {methodProposal ?? agendaOffer}
+                      </>
+                    ) : (
+                      (methodProposal ?? agendaOffer)
+                    )
+                  }
                   replies={replies}
                   onSend={send}
                   onStop={() => {}}

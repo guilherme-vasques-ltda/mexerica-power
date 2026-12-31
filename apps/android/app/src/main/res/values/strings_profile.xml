@@ -48,7 +48,7 @@
     <string name="profile_retry">Retry</string>
     <string name="profile_devices_sign_out_all">Sign out all other devices</string>
     <string name="profile_devices_sign_out_all_confirm">Sign out all other devices?</string>
-    <string name="profile_devices_sign_out_all_body">Every device except this one will need to sign in again.</string>
+    <string name="profile_devices_sign_out_all_body">Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.</string>
     <string name="profile_devices_sign_out_device_body">That device will need to sign in again.</string>
     <string name="profile_devices_this_device">This device</string>
     <string name="profile_devices_last_active_unknown">Last active: unknown</string>

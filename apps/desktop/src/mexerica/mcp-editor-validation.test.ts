@@ -9,7 +9,7 @@ test('MCP identifiers match team server limits and reserved namespaces', () => {
   for (const name of ['Example Tools', '_start', 'á', 'a.b', 'x'.repeat(65), ' ']) {
     assert.equal(invalidMcpField({ ...draft, name }), 'name')
   }
-  for (const name of ['NUPHOS-tools_test', 'nuphos-credentials']) {
+  for (const name of ['NUPHOS-tools_test', 'nuphos-credentials', 'nuphos-desktop']) {
     assert.equal(invalidMcpField({ ...draft, name }), 'reserved')
   }
   for (const name of [' 3_my-tools ', 'x'.repeat(64)]) {

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isTurnRevoked } from '@/lib/agent/db'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 
@@ -13,6 +15,30 @@ export const CONNECTION_LOST_TOOL_ERROR =
  */
 export function lostToReattach(error: unknown, signal: AbortSignal): boolean {
   return error instanceof OpenAbConnectionLostError && error.admitted && !signal.aborted
+}
+
+/** The connection went because whoever sent this turn lost the computer: it ends as stopped. */
+export async function lostToRevocation(
+  error: unknown,
+  sessionId: string,
+  turnKey: string,
+): Promise<boolean> {
+  return (
+    error instanceof OpenAbConnectionLostError &&
+    (await isTurnRevoked(sessionId, turnKey).catch(() => false))
+  )
+}
+
+/** A prompt withheld because its sender lost the computer ends the run as a Stop does. */
+export async function stopWhenRevoked<T extends { unsent?: true }>(
+  result: T,
+  run: AbortController,
+  sessionId: string,
+  turnKey: string,
+): Promise<T> {
+  if (result.unsent && !run.signal.aborted && (await isTurnRevoked(sessionId, turnKey))) run.abort()
+
+  return result
 }
 
 /** Settles only when a draining replica lets go of the turn; a user stop still cancels it. */
