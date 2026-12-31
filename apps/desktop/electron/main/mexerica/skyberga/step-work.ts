@@ -67,7 +67,7 @@ export function createStepWork(deps: Deps) {
   )
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
-  let shown: { turnId: string; place: Shown } | null = null
+  let shown: { turnId: string; place: Shown; held?: string } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
 
@@ -102,8 +102,8 @@ export function createStepWork(deps: Deps) {
       },
     })
 
+    current.held = previous ? shown?.held : undefined
     shown = null
-    current.held = previous?.tab
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
       const bind = () => place.of(index, true)

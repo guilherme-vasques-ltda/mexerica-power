@@ -80,9 +80,9 @@ export function heldTab({ step, direct }: WorkStep, at?: string, held?: string) 
 }
 
 /**
- * What the steps leave on screen, for the next call to go on from: in the tab held, when another is
- * in front. After `target_changed` the Agent knows to look again, so the next call goes on from what
- * is shown, held only to that tab.
+ * What the steps leave on screen, for the next call to go on from: in the tab typed in and not yet
+ * acted on, when another is in front. With none, what is in front is what was shown. After
+ * `target_changed` the Agent knows to look again, so the next call goes on from there.
  */
 export function shownAfter(
   { window, content, tab }: Sight,
@@ -92,7 +92,9 @@ export function shownAfter(
   const told = report.steps.at(-1)?.reason === 'target_changed'
   const kept = !told && otherTab(held, tab) ? held : tab
 
-  return { turnId, place: { window, content, form, tab: kept, exact: !told } }
+  const place = { window, content, form, tab: kept, exact: !told }
+
+  return { turnId, held: held && kept, place }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */

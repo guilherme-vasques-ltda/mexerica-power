@@ -2617,6 +2617,34 @@ for (const [label, rest] of [
       assert.equal((await all([form[2]!]))?.status, 'done')
     })
 
+const link = { action: 'click', role: 'AXLink', label: 'Next page' }
+const search = [type('Search', 'mexerica'), { action: 'keys', keys: 'return' }]
+
+for (const [way, steps] of [
+  ['a link', [link]],
+  ['a link after a fill', [form[1]!, link]],
+  ['Return in a search', search],
+] as const)
+  for (const [after, between] of [
+    ['looks', []],
+    ['scrolls', [scroll]],
+  ] as const)
+    test(`a page that ${way} loads after the call does not stop a fill, when the next call only ${after}`, async () => {
+      const { all, window } = await shownTab()
+
+      window.controls.push(
+        { role: 'AXLink', label: 'Next page' },
+        { role: 'AXTextField', label: 'Search' },
+      )
+      assert.equal((await all([...steps]))?.status, 'done')
+      // The page that loads is told apart as another tab would be, and keeps the title.
+      window.tab = OTHER_TAB
+      assert.equal((await all([...between]))?.status, 'done')
+
+      assert.equal((await all([form[2]!]))?.status, 'done')
+      assert.equal(window.controls[1]!.value, 'ana at lab')
+    })
+
 test('looking on purpose after a refused switch goes on in the tab then in front', async () => {
   const { all, window } = await withPassword()
 
