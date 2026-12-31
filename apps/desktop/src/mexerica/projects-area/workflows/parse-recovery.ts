@@ -28,6 +28,7 @@ export function parseFailure(value: unknown): WorkflowFailure | undefined {
     ),
     canGuide: value.canGuide === true,
     ...(value.canPreviewHandoff === true ? { canPreviewHandoff: true } : {}),
+    ...(value.repeatRequired === true ? { repeatRequired: true } : {}),
   }
 }
 

@@ -19,6 +19,14 @@
 - **Interrupted job:** if the same Job starts working again while its request is still open, the Control tower can show the step as in progress again. This status change does not start a new Job or resend the earlier request. It does not undo a pause or stop. Open Berga’s waiting items from the **Berga** tab on iPhone or from **Conversations** on Android and look under **Needs you** for an interrupted step whose request is still open and not paused. **Open** shows the original Job and its saved conversation without sending or retrying anything. The shortcut is available when the server supports it; it does not restore unsaved work.
 - **Awaiting review:** with structured outcomes enabled, a step that reports completion without evidence stays in review. Berga keeps the request open and waits before starting its dependent steps. A corrected report with a summary and what the Agent checked releases them. A blocked or failed result, a stop request, or the deadline ends the wait without releasing the dependent steps. A step explicitly handed to the person for review keeps its existing behavior. If another report arrives after a step already has a verified outcome, it is held for review and the step does not reopen.
 
+### A step needs a specific method
+
+When you ask Berga to follow a particular Skill from an Agent's package, Berga checks that the chosen Agent has the Skill and access to the required connections. If you named an account, that account must be available to the Agent. Steps that can work independently still start. Berga explains what the waiting step needs in your original conversation, including when the problem arises after the request began.
+
+After you restore the Skill or allow the right connection for the Agent, ask Berga in the same conversation to recheck the step. If you named a Microsoft account and later disconnected it, the step still needs that connection even if a second Microsoft account is available. If the package version changed, Berga asks you to confirm the change first. The step continues in its original request. If it was already checking the result, those checks resume. Checking a Skill leaves connections and approvals as they were.
+
+A server administrator can switch required-method checks off.
+
 ## Control Tower
 On iPhone, swipe left on the **Berga** tab or inside Berga’s chat. The tower opens partway. Swipe right, tap outside or close the panel to go straight back to Berga. Tap the diagonal arrows to expand the tower to full screen. You can also use the centered **+** above the message field or open **Areas → Control Tower**. In a specialist’s chat, swiping left opens that Agent’s options.
 
@@ -26,6 +34,7 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - Lists **Requests**, **Jobs**, **Agent chats**, **Proposals** (new Agents and Agent-to-Agent handoffs), **Specialists**, **Automatic approvals**, **Stalled jobs**, and **Director mode**.
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
 - **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device). A repair of a stopped automation appears only for its owner and has no **Approve** there: it is approved on the workflow page, where the change is shown.
+- **Undo a dismissal (Desktop):** in **Inbox → Needs a look**, after choosing **Dismiss**, **Undo** is available for five seconds. Hover over the notice or focus it using the keyboard to pause the countdown. The latest dismissal replaces the previous Undo. It brings back the same notice if it still needs you and only changes your Inbox on this device. If the notice is already resolved, the app says it is no longer available.
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - In the Desktop Inbox, **Result withheld** appears on an approval when the Agent step it reviews has a verified record of a withheld result. The row shows the approval prompt and the reason the result is unavailable.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
@@ -43,6 +52,10 @@ Use **Open conversation** to check the original. **Resume** adds an editable dra
 - **How long it goes back:** replies are kept for **90 days** and outside services for **7 days** and changes you can undo for **30 days**. If one part cannot load, the window says which.
 - **Not included yet:** actions taken directly in Mexerica Plugins connectors (e-mail, calendar and others).
 - The button appears only when the server supports it.
+
+### Continuing a long conversation with a different AI
+
+When you switch AI in your private Berga conversation, Berga can carry excerpts from the beginning, middle and end of long instructions that fall outside the recent history. It keeps the order and the connection to the original message. If the excerpts leave out something that could change the action, Berga checks the original conversation or asks you to confirm. The original messages stay in the conversation.
 
 ## Acting without asking when it can be undone (Desktop, iPhone and Android)
 On by default. When you ask for one of these in your private chat, Berga does it right away, with no approval card. So does an Agent whose conversation is set to **Approve automatically**:
@@ -88,6 +101,10 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - **Advanced actions:** **Check all jobs again** (*Olhar todos os trabalhos de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - On Desktop, **Activity** explains the reason recorded for each check, such as quiet hours, Focus mode, the daily model-check limit, the AI usage limit, no available model, or an error. Any partial summary stays with that check alongside the links to jobs it found.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
+
+### What makes a stalled job eligible again
+
+The Director may evaluate a private stalled job when its owner writes a new message. A completed check still counts when it leaves no suggestion. Automatic activity can appear in the summary without reopening a check. A temporary failure allows up to two later retries within the Director's limits.
 
 ## Ask for advice in private Berga
 
@@ -141,6 +158,10 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 - **Learning from answers (Desktop, iPhone and Android):** a notice about e-mail, a meeting or an unblocked pull request takes **Sooner**, **Later** or **Not needed** (meetings have no **Later**). **Two equal answers in a row** within **14 days**, about two different notices of the same kind and trigger, become a rule; it uses no AI. **Later** keeps the notice for the daily summary while the summary is on and comes every day; otherwise the notice shows when it happens. Waiting notices are under **Kept for the daily summary**. Every rule shows in **What Berga learned**, in the notice settings on Desktop and in the **Control tower** on the phone, with **Undo**, up to **20 rules**. A rule ends when its trigger is deleted or its filter changes. Open decisions, changed meetings, blocked pull requests and source problems are **never silenced**, and quiet hours, focus and Do not disturb come before any rule. Agents cannot read or change the rules.
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.
 
+### Steps in progress and waiting
+
+On Desktop, the request row can show **2 in progress · 1 waiting**. These are counts of steps in the same request. A step that has not started, including one waiting for an earlier step, stays out of both counts. A waiting step may have a question for the person, miss a Skill or account, or wait for something outside the conversation. Open the request to see which one.
+
 ### A delegated job is waiting for usage
 
 On Desktop, **Usage limit reached** on a delegated step in the Control tower means the queue of that specific job is waiting for usage to become available. Open the request to identify the step. A question for you takes priority. The notice clears on refresh after work resumes. Do not infer a reset time, change services or ask the person to send the job again.
@@ -158,3 +179,7 @@ Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decis
 In the Desktop Director's lesson editor, fill in the words, meaning and audience. Open **Try these words on two examples**. Use only examples you can read for that audience. Paste a request that needed correction and a different, approved request that should stay unchanged. The local check looks for the exact phrase, ignoring case and extra spaces. It cannot predict an Agent's answer. **Verified** means the phrase matched only the first example. A false alarm means it also matched the approved example. Try a narrower phrase. Missing or identical examples leave the result unverified. Close the test to discard both texts. Only **Save** changes the lesson.
 
 - **Waiting for another step on Desktop:** Open the request and find the waiting note below its step. Choose the note to focus the prerequisite. The number drops as earlier steps finish. A failed prerequisite keeps its own result. Pausing or stopping the request removes the waiting note. The note only links to steps in your request.
+
+### Share a correction with Berga
+
+On Desktop, open the actions on your own message in a private delegated job and choose **Notify Berga**. Review the exact excerpt and private destination. You can choose to replace one earlier correction. Berga considers the correction in the next summary of that request or in your next private conversation. On a closed request, open Berga to ask for a review. Changing the project's agreements or starting work again requires a separate decision. The option depends on server support.

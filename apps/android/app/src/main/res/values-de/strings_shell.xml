@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Ausschlafen</string>
     <string name="desktop_fit_window">Vorderes Fenster einpassen</string>
     <string name="desktop_show_whole">Ganzen Desktop anzeigen</string>
+    <string name="shell_desktop_sharing_stopped">Die Bildschirmfreigabe auf diesem Mac wurde beendet. Warte zwei Minuten, bevor du den Bildschirm wieder öffnest.</string>
     <string name="shell_desktop_permission_screen">Auf dem Mac: Systemeinstellungen &gt; Datenschutz &amp; Sicherheit &gt; Bildschirmaufnahme. Erlaube %1$s und starte die App neu.</string>
     <string name="shell_desktop_permission_accessibility">Auf dem Mac, der den Desktop hostet: Systemeinstellungen &gt; Datenschutz und Sicherheit &gt; Barrierefreiheit. Erlaube %1$s und versuche es erneut.</string>
     <string name="shell_use_passkey">Verwende einen Passkey</string>

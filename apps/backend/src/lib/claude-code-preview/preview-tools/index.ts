@@ -37,6 +37,7 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { countNativeTools } from '@/mexerica/connector-usage/count'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
+import { destinationToolModule, guardDestinations } from '@/mexerica/destinations/tool'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
@@ -239,6 +240,8 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => Promise.resolve(gatedBoxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
   () => Promise.resolve(chatMcpStatusModule()),
+  // Mexerica: with Full Access, an address found only in outside text waits for the person.
+  () => Promise.resolve(destinationToolModule()),
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
@@ -299,6 +302,14 @@ export function toolModulesForRuntime(
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+  if (ctx.packageRoutine) {
+    const { packageRoutineTools } = await import('@/mexerica/bot-packages/routine-tools')
+
+    return toolModulesForRuntime(
+      brandModules(markOutsideTools(await packageRoutineTools(ctx), ctx)),
+      ctx.agentRuntime,
+    )
+  }
   if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
       brandModules(
@@ -347,7 +358,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
               .filter((tools) => Object.keys(tools).length > 0)
               .map((tools) => toolModuleFromAiSdkTools(tools)),
             // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
-            ...checkOwnReads(await withReactionTools(extras, ctx), ctx),
+            ...checkOwnReads(guardDestinations(await withReactionTools(extras, ctx), ctx), ctx),
             ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
             // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
             ...(ctx.bergaRole === 'leader' ? leaderTools() : []),

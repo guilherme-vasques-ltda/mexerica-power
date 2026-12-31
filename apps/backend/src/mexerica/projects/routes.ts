@@ -121,14 +121,19 @@ export function createProjectRoutes(
     await next()
   })
   registerSelection(app)
-  app.use(
-    '*',
+  const limit = (maxSize: number) =>
     bodyLimit({
-      maxSize: 64_000,
+      maxSize,
       onError: () => {
         throw new AppError(413, 'payload_too_large', 'The project is too large')
       },
-    }),
+    })
+  const projectLimit = limit(64_000)
+  // Eight excerpts of 4,000 characters, in a script that takes three bytes for each.
+  const selectionLimit = limit(256_000)
+
+  app.use('*', (c, next) =>
+    (c.req.path.endsWith('/from-selection') ? selectionLimit : projectLimit)(c, next),
   )
 
   app.get('/capabilities', (c) =>

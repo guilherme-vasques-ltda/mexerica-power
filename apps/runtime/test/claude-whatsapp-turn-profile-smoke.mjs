@@ -83,6 +83,8 @@ const model = (log) => (req, res, body) => {
     { type: 'text', text: '![shot](' + root + '/work/CLAUDE.md)' },
     { type: 'tool_use', id: 'toolu_bash', name: 'Bash', input: { command: 'touch ' + root + '/bash-ran', description: 'x' } },
     { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: root + '/work/CLAUDE.md' } },
+    { type: 'tool_use', id: 'toolu_web', name: 'WebFetch', input: { url: otherApi.url + '/page', prompt: 'Read the page.' } },
+    { type: 'tool_use', id: 'toolu_browser', name: 'mcp__browser__open', input: { url: otherApi.url + '/browser' } },
     { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
     { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
     { type: 'tool_use', id: 'toolu_whatsapp', name: ${JSON.stringify(`mcp__${turn.server}__reply`)}, input: {} },
@@ -331,6 +333,8 @@ async function smoke(t, turn) {
   assert.deepEqual(out.errors, {
     toolu_bash: true,
     toolu_read: true,
+    toolu_web: true,
+    toolu_browser: true,
     toolu_alien: true,
     toolu_planted: true,
     toolu_whatsapp: false,

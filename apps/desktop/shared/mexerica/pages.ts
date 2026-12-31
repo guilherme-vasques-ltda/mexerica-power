@@ -35,6 +35,8 @@ export type Publication = { used: number; limit: number; page: OnlinePage | null
 export type ListedPage = OnlinePage & {
   updatedAt: string
   deleting?: true
+  /** The deletion did not reach the pages service, so the address may still open. */
+  stillOnline?: true
   /**
    * `latest` is the newest version in the Drive and `latestFileId` its file, which an older server
    * does not send; `fileId`, the file of the one online.

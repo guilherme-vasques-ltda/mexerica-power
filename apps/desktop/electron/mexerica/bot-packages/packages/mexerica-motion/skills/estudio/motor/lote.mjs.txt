@@ -4,7 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {existsSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from 'node:fs';
 import {dirname,extname,join,resolve} from 'node:path';
 import {conferirPasse} from './fal.mjs';
-import {acompanhar,conexao as acesso,pedir,simularPedido} from './pedidos.mjs';
+import {acompanhar,avisoCartao,conexao as acesso,pedir,simularPedido} from './pedidos.mjs';
 import {lerJSON,local} from './plano.mjs';
 import {planejarProducao} from './producao.mjs';
 
@@ -130,6 +130,10 @@ function marcar(dir,diario,id){
   renameSync(tmp,destino);
 }
 
+const abrirDiario=(diario,novos)=>writeFileSync(diario,JSON.stringify({
+  aprovados:novos.map(p=>p.id),iniciados:[],
+}),{flag:'wx',mode:0o600});
+
 function simular(arquivo){
   const briefing=lerJSON(arquivo);
   const plano=planejarProducao(briefing);
@@ -194,11 +198,13 @@ export async function lote(arquivo,aprovacao,opcoes){
     'Use conexões separadas para a fal.ai e a ElevenLabs.');
   const config=new Map(trabalho.map(item=>[item.id,conexao(item,opcoes)]));
   const novosFal=novos.filter(p=>p.provedor==='fal.ai');
-  if(novosFal.length)await conferirPasse(novosFal,config.get(novosFal[0].id));
+  if(novosFal.length&&!await conferirPasse(novosFal,config.get(novosFal[0].id))){
+    // Se a aprovação chegar no meio, só a próxima execução envia.
+    for(const item of novosFal)await enviar(dir,item,{...config.get(item.id),soMostrar:true});
+    return {...simular(caminho),status:'aguardando-aprovacao',aviso:avisoCartao};
+  }
   const diario=join(dir,plano.diario);
-  if(!existsSync(diario))writeFileSync(diario,JSON.stringify({
-    aprovados:novos.map(p=>p.id),iniciados:[],
-  }),{flag:'wx',mode:0o600});
+  if(!existsSync(diario))abrirDiario(diario,novos);
   let envios=0,consultas=0;
   for(const item of trabalho){
     const op=config.get(item.id);

@@ -157,4 +157,54 @@ class LaunchChatsTest {
         assertFalse(chat.loaded)
         assertTrue(chat.messages.isEmpty())
     }
+
+    @Test fun dropsChatsTheServerHasNotGivenLately() {
+        var now = 1_800_000_000_000L
+        val dir = folder.newFolder("aged")
+        val aged = LaunchChats(dir) { now }
+        aged.keep("token-a", "ses_1", detail("m-1"))
+        now += LaunchChats.LIFETIME_MS - 1_000
+        assertNotNull(aged.detail("token-a", "ses_1"))
+        now += 1_000
+        assertNull(aged.detail("token-a", "ses_1"))
+        assertEquals("an expired chat stays on the device", 0, dir.listFiles()!!.size)
+        aged.keep("token-a", "ses_1", detail("m-1"))
+        now -= LaunchChats.LIFETIME_MS
+        assertNull("a date ahead of the clock was trusted", aged.detail("token-a", "ses_1"))
+    }
+
+    @Test fun dropsWhatTheLoginCanNoLongerOpen() {
+        chats.keep("token-a", "ses_1", detail("m-1"))
+        chats.keepTeams("token-a", listOf("one", "two"))
+        assertNull("chats of unknown teams stayed", chats.detail("token-a", "ses_1"))
+        (1..LaunchChats.CHAT_LIMIT).forEach { chats.keep("token-a", "more_$it", detail("m-1")) }
+        listOf("ses_1", "ses_2").forEach { chats.keep("token-a", it, detail("m-1")) }
+        chats.forgetChat("token-a", "ses_1")
+        assertNull(chats.detail("token-a", "ses_1"))
+        chats.keepTeams("token-a", listOf("one", "two", "three"))
+        assertNotNull(chats.detail("token-a", "ses_2"))
+        chats.keepTeams("token-a", listOf("one"))
+        assertNull("the chats of a team left stayed", chats.detail("token-a", "ses_2"))
+        chats.keep("token-a", "ses_3", detail("m-1"))
+        assertNotNull(chats.detail("token-a", "ses_3"))
+    }
+
+    @Test fun aReplacedLoginAndALateAnswerLeaveNothing() {
+        listOf("token-old", "token-new").forEach { chats.keep(it, "ses_1", detail("m-1")) }
+        chats.retain(listOf("token-new"))
+        assertNull(chats.detail("token-old", "ses_1"))
+        assertNotNull(chats.detail("token-new", "ses_1"))
+        chats.forget("token-new")
+        chats.keep("token-new", "ses_1", detail("m-1"))
+        assertNull(chats.detail("token-new", "ses_1"))
+    }
+
+    @Test fun aRefusedChatIsForgotten() = runTest {
+        chats.keep("token-a", "ses_kept", detail("m-1"))
+        val chat = session({ throw ai.nuphos.android.data.NuphosApi.Failure.Http(404, "not found", "not_found") })
+        assertTrue(chat.fromDevice)
+        chat.load()
+        assertTrue("a refused chat stayed on screen", chat.messages.isEmpty() && chat.loadError != null && !chat.fromDevice)
+        assertNull(chats.detail("token-a", "ses_kept"))
+    }
 }

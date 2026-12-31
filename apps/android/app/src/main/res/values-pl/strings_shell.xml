@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Włącz drzemkę</string>
     <string name="desktop_fit_window">Dopasuj przednie okno</string>
     <string name="desktop_show_whole">Pokaż cały Pulpit</string>
+    <string name="shell_desktop_sharing_stopped">Udostępnianie ekranu na tym Macu zostało zatrzymane. Poczekaj dwie minuty przed ponownym otwarciem ekranu.</string>
     <string name="shell_desktop_permission_screen">Na Macu: Ustawienia systemowe &gt; Prywatność i ochrona &gt; Nagrywanie ekranu. Zezwól %1$s i uruchom ponownie.</string>
     <string name="shell_desktop_permission_accessibility">Na komputerze Mac hostującym pulpit: Ustawienia systemowe &gt; Prywatność i bezpieczeństwo &gt; Dostępność. Zezwól na %1$s i spróbuj ponownie.</string>
     <string name="shell_use_passkey">Użyj hasła</string>

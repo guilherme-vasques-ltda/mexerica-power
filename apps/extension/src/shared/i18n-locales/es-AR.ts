@@ -40,6 +40,11 @@ export const ES_AR: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Automático',
   modelAuto: 'Modelo: Predeterminado',
+  modelRefused:
+    'Este modelo gratuito puede usar tus datos para mejorar o entrenar la IA. Para usar Mexerica en Chrome, elegí otro modelo.',
+  modelUnknown:
+    'No se pudo confirmar el modelo de esta conversación. Elegí un modelo y enviá de nuevo.',
+  modelChoose: 'Elegir modelo',
   prefsToggle: 'Preferencias',
   composerPlaceholder: 'Preguntá sobre esta página o pedí un trabajo en el navegador…',
   send: 'Enviar',
@@ -76,6 +81,7 @@ export const ES_AR: Record<MessageKey, string> = {
     'El Agente seleccionado para las menciones en X no está disponible en este espacio de trabajo. Elegí otro en Configuración.',
   xMentionDefaultAsk: 'Resumí y analizá esta publicación y el contexto del hilo de arriba.',
   xMentionReceived: 'Hilo de X enviado a Mexerica',
+  noticeClose: 'Entendido',
   xLinkLabel: 'Tu cuenta de X',
   xLinkDesc:
     '@mexericabot solo responde en X a las menciones hechas desde la cuenta de X que vinculés acá.',
@@ -178,6 +184,8 @@ export const ES_AR: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Control seguro en segundo plano',
   onboardingFeat3Desc:
     'Pestañas separadas que no te roban el foco, con protección en contraseñas y tarjetas.',
+  onboardingXMentionsDesc:
+    'Cuando tenés la sesión iniciada y mencionás a @mexericabot en una respuesta en X, la extensión guarda en esta computadora tu respuesta y hasta 12 publicaciones del hilo. Con el panel lateral abierto, las envía al servidor de tu cuenta, para el Agente y la IA que usa. Desactivarlo acá o cerrar sesión borra lo que todavía no se envió. Podés cambiarlo después en la configuración.',
   onboardingReadyTitle: '¡Todo listo!',
   onboardingReadyBody:
     'Tu cuenta Mexerica ya está conectada. Hacé clic en el ícono de Mexerica en la barra de Chrome para abrir el panel lateral en cualquier sitio.',

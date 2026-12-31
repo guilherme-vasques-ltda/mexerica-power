@@ -45,13 +45,14 @@ export function PersonalReadHistory({
       <ModalBody>
         {entries.length ? (
           <ul className="space-y-3">
-            {entries.map(({ id, at, areas, outcome, hasResult }) => (
+            {entries.map(({ id, at, areas, outcome, hasResult, skippedForDelay }) => (
               <li className="space-y-2 text-sm" key={id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-1">
                     <p>{areas.map(areaLabel).join(' · ')}</p>
                     <p className="text-xs text-secondary">
-                      {clockLabel(at, stamp)} · {label[outcome]}
+                      {clockLabel(at, stamp)} ·{' '}
+                      {skippedForDelay ? t('The report was too late to start.') : label[outcome]}
                     </p>
                   </div>
                   {hasResult && (

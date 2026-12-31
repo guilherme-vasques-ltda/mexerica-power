@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1940] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1970] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -63,6 +63,8 @@ import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
 import type { PointAim } from './pointing-wire.ts'
 import { createSharedInput } from './shared-input.ts'
+import { cropTab, sameTab } from './crop-tab.ts'
+import type { CropTab } from './crop-tab.ts'
 import {
   blockerError,
   gateError,
@@ -152,6 +154,8 @@ export type SessionDependencies = {
   capturePointing: CapturePointing
   previewLost?: () => void
   confirmCrop: ConfirmCrop
+  /** The window in front, looked at without holding the process, before a crop is sent. */
+  look?: (signal: AbortSignal) => Promise<Surface | null>
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
@@ -229,7 +233,7 @@ export class SkybergaSessionController {
   private drag?: { bounds: PointBounds; expiresAt: number }
   private pointAnswer?: { reply: PointReply; window: PointWindow | null }
   private pasting?: AbortSignal
-  private crop?: Crop & { surface: CaptureSurface }
+  private crop?: Crop & { surface: CaptureSurface; tab: CropTab | null }
   private pendingCrop?: PendingCapture
   private recipient?: Recipient
   private cropRecipient?: Recipient
@@ -747,6 +751,7 @@ export class SkybergaSessionController {
         selection: structuredClone(crop.selection),
         bytes: crop.bytes,
         surface: before,
+        tab: sameTab(cropTab(seen), cropTab(crop.seen)) ? cropTab(seen) : null,
       }
 
       crop = null
@@ -767,6 +772,15 @@ export class SkybergaSessionController {
       crop?.bytes.fill(0)
       if (this.pendingCrop === pending) this.pendingCrop = undefined
     }
+  }
+
+  /** The window of a crop in sight: the same in everything, or the same tab with another title. */
+  private cropStands(
+    crop: { surface: CaptureSurface; tab: CropTab | null },
+    surface: CaptureSurface,
+    seen?: Surface | null,
+  ): boolean {
+    return sameSurface(crop.surface, surface) || sameTab(crop.tab, cropTab(seen))
   }
 
   readCropPreview(owner: SessionOwner, ref: string, seen?: Surface | null): Uint8Array | null {
@@ -803,7 +817,7 @@ export class SkybergaSessionController {
 
     if (
       !surface ||
-      !sameSurface(surface, crop.surface) ||
+      !this.cropStands(crop, surface, seen) ||
       this.now() >= crop.selection.createdAt + CROP_TTL_MS
     ) {
       const blocker = this.reason()
@@ -1357,14 +1371,26 @@ export class SkybergaSessionController {
     pending?.job.abort()
   }
 
+  /** Undefined leaves the look to the gate, which then holds the title to be the same. */
+  private async lookAtCrop(
+    look: NonNullable<SessionDependencies['look']>,
+  ): Promise<Surface | undefined> {
+    return (await look(this.generationAbort.signal).catch(() => null)) ?? undefined
+  }
+
   private async confirm(
     input: Extract<SessionCommand, { type: 'confirmPointingCrop' }>,
   ): Promise<CommandReply> {
+    const asked = this.crop
+    const seen =
+      asked && input.confirmed && this.deps.look ? await this.lookAtCrop(this.deps.look) : undefined
+    // From here to the pause nothing waits. Whatever happened during the look is seen here.
     const current = this.state
     const crop = this.crop
     const recipient = this.cropRecipient
 
     if (
+      asked !== crop ||
       current?.state !== 'confirming_crop' ||
       !crop ||
       !recipient ||
@@ -1372,14 +1398,14 @@ export class SkybergaSessionController {
     )
       return denied('invalid_command')
     const grant = this.grant()
-    const surface = input.confirmed && grant && this.captureAdmission(grant)
+    const surface = input.confirmed && grant && this.captureAdmission(grant, seen)
     const confirmed =
       current === this.state &&
       crop === this.crop &&
       recipient === this.recipient &&
       confirmsCurrentCrop(current, input, this.now()) &&
       !!surface &&
-      sameSurface(crop.surface, surface)
+      this.cropStands(crop, surface, seen)
     const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
     let failed = false
 
@@ -1407,6 +1433,7 @@ export class SkybergaSessionController {
           signal,
           selectionId: input.selectionId,
           expiresAt: current.selection.createdAt + CROP_TTL_MS,
+          ...(input.cropOnly && { cropOnly: input.cropOnly }),
         })
         if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
       } catch {

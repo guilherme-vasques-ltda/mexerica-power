@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
 
+import { externalBotProviderIds } from './providers'
+import { cancelOpenReceipts } from './receipts'
 import {
   after,
   bridgeLinks,
@@ -16,93 +18,14 @@ import {
   member,
   unavailable,
 } from './store'
-import { agentView } from './agents'
-import { bellView } from './bell'
-import {
-  externalBotProviderIds,
-  externalBotProviders,
-  linkProvider,
-  supportsDelivery,
-} from './providers'
-import { canFetch } from './turn-deadline'
+import { DEFAULT_DOTS_HOURS } from './turn-deadline'
 import { touch } from './turns'
 
 import type { BridgeProvider } from './providers'
+import type { Grant, Schedule, Scope } from './store'
 
-import type { Grant, Link, Schedule, Scope } from './store'
+export { list } from './channel-list'
 
-export async function list(scope: Scope) {
-  await member(scope)
-  const active = await bridgeLinks()
-    .aggregate<Link & { mongoNow: Date }>([
-      { $match: { ...live(scope), bearer: { $exists: true } } },
-      { $limit: 12 },
-      {
-        $project: {
-          name: 1,
-          account: 1,
-          provider: 1,
-          grants: 1,
-          turns: 1,
-          seenAt: 1,
-          expiresAt: 1,
-          bell: 1,
-          agent: 1,
-          schedule: 1,
-        },
-      },
-      { $set: { mongoNow: '$$NOW' } },
-    ])
-    .toArray()
-
-  return active.map((link) => {
-    const { _id, name, account, grants, turns, seenAt, expiresAt, mongoNow } = link
-    const providerId = linkProvider(link)
-
-    return {
-      id: _id,
-      name,
-      account,
-      // Apps before providers existed keep only "Grok Bot" links with manual activation.
-      provider: externalBotProviders[providerId].label,
-      activation: 'manual',
-      providerId,
-      wake: externalBotProviders[providerId].wake,
-      renews: true,
-      ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
-      ...(link.schedule ? { schedule: link.schedule } : {}),
-      ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
-      seenAt: seenAt?.toISOString() ?? null,
-      expiresAt: expiresAt.toISOString(),
-      conversations: grants.map(({ channel, epoch, kind, paused }) => {
-        const active = turns.filter(
-          (turn) => turn.channel === channel && turn.epoch === epoch && turn.expiresAt > mongoNow,
-        )
-        const last =
-          !paused && supportsDelivery(providerId)
-            ? active.findLast((turn) => turn.state !== 'canceled')
-            : undefined
-
-        return {
-          channel,
-          kind,
-          ...(paused ? { paused } : {}),
-          waiting: active.some((turn) => canFetch(turn, mongoNow)),
-          ...(last && {
-            delivery: {
-              requestId: last.id,
-              ...(last.noticeAcceptedAt && {
-                noticeAcceptedAt: last.noticeAcceptedAt.toISOString(),
-              }),
-              ...(last.fetchedAt && { fetchedAt: last.fetchedAt.toISOString() }),
-              ...(last.answeredAt && { answeredAt: last.answeredAt.toISOString() }),
-            },
-          }),
-        }
-      }),
-    }
-  })
-}
 function named(value: string) {
   let label = ''
 
@@ -179,7 +102,38 @@ export async function schedule(scope: Scope, id: string, hours: Schedule) {
       bearer: { $exists: true },
       provider: { $in: externalBotProviderIds('poll') },
     },
-    { $set: { schedule: hours } },
+    [
+      {
+        $set: {
+          schedule: { $literal: hours },
+          scheduleChangedAt: {
+            $let: {
+              vars: {
+                previous: {
+                  $ifNull: [
+                    '$schedule',
+                    { $cond: [{ $eq: ['$provider', 'dots'] }, DEFAULT_DOTS_HOURS, {}] },
+                  ],
+                },
+              },
+              in: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$$previous.from', hours.from] },
+                      { $eq: ['$$previous.to', hours.to] },
+                      { $eq: ['$$previous.timeZone', { $literal: hours.timeZone }] },
+                    ],
+                  },
+                  '$scheduleChangedAt',
+                  '$$NOW',
+                ],
+              },
+            },
+          },
+        },
+      },
+    ],
   )
 
   if (!changed.matchedCount) throw unavailable()
@@ -192,7 +146,7 @@ export async function rotate(scope: Scope, id: string) {
     await member(scope, session)
     const won = await bridgeLinks().updateOne(
       { ...live(scope), _id: id, bearer: { $exists: true } },
-      { $set: { bearer: hash(bearer) } },
+      { $set: { bearer: hash(bearer) }, $unset: { 'grants.$[].lastCheckInAt': '' } },
       { session },
     )
 
@@ -252,16 +206,17 @@ export async function attach(scope: Scope, id: string, channel: string, kind: Gr
 }
 
 export async function revoke(scope: Scope, id: string, channel?: string) {
-  await member(scope)
-  if (!channel) {
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    await cancelOpenReceipts(scope, id, channel, session)
     await bridgeLinks().updateOne(
       { ...scope, _id: id },
-      { $set: { revoked: true }, $unset: { bearer: '', invite: '', bell: '' } },
+      channel
+        ? { $pull: { grants: { channel } } }
+        : { $set: { revoked: true }, $unset: { bearer: '', invite: '', bell: '' } },
+      { session },
     )
-
-    return
-  }
-  await bridgeLinks().updateOne({ ...scope, _id: id }, { $pull: { grants: { channel } } })
+  })
 }
 
 export async function pause(scope: Scope, id: string, channel: string, paused: boolean) {
@@ -270,6 +225,7 @@ export async function pause(scope: Scope, id: string, channel: string, paused: b
   await withTransaction(async (session) => {
     await member(scope, session)
     await touch(guard, session)
+    await cancelOpenReceipts(scope, id, channel, session)
     const changed = await bridgeLinks().updateOne(
       {
         ...live(scope),
@@ -282,7 +238,10 @@ export async function pause(scope: Scope, id: string, channel: string, paused: b
           'grants.$[grant].epoch': randomUUID(),
           ...(paused ? { 'grants.$[grant].paused': true as const } : {}),
         },
-        ...(!paused ? { $unset: { 'grants.$[grant].paused': '' } } : {}),
+        $unset: {
+          'grants.$[grant].lastCheckInAt': '',
+          ...(!paused && { 'grants.$[grant].paused': '' as const }),
+        },
       },
       { session, arrayFilters: [{ 'grant.channel': channel }] },
     )

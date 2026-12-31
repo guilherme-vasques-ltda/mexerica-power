@@ -7,7 +7,7 @@ import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { stepNavigation } from '../../lib/navHistory'
-import { keepTeams, keptTeams } from '../../mexerica/opening/kept'
+import { keepTeams, keptTeamIds, keptTeams } from '../../mexerica/opening/kept'
 import { takeBackStep } from '../../mexerica/connectors/back-step'
 
 import { selectHistoryStep, selectScope } from './store/workspaceState'
@@ -182,7 +182,7 @@ export function useWorkspaceTeams(a: Args) {
     const kept = keptTeams()
 
     if (!workspaceStore.getState().teamsKnown) {
-      workspaceActions.showKeptTeams(kept.map((team) => team.id))
+      workspaceActions.showKeptTeams(keptTeamIds())
       if (workspaceStore.getState().teamsKnown) {
         setTeams(kept)
         setTeamsLoaded(true)

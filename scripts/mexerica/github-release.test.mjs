@@ -52,7 +52,7 @@ test('notes link only our download site and attach nothing', () => {
     downloads: [
       {
         label: 'macOS Apple Silicon',
-        url: 'https://download.mexerica.app/desktop/stable/Mexerica-0.173.1-arm64.dmg',
+        url: 'https://download.mexerica.app/desktop/releases/Mexerica-0.173.1-arm64.dmg',
       },
     ],
   })

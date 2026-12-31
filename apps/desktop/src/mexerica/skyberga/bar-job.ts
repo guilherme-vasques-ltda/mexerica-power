@@ -3,7 +3,8 @@
 import { sky } from './copy.ts'
 import { actionText, outcomeText } from './step-result-text.ts'
 
-import type { BarGoal, BarJob } from '../../../../../packages/skyberga/src/bar.ts'
+import type { BarGoal, BarJob, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
+import type { SessionSnapshot } from './bridge.ts'
 import type { SkyLanguage } from './copy.ts'
 
 export type BarResult = { text: string; outcome: Exclude<BarGoal['outcome'], 'waiting'> }
@@ -45,9 +46,18 @@ export const unsure = ({ outcome }: Pick<BarGoal, 'outcome'>) =>
  * How each send, save or deletion ended, with what the person has to check first. A confirmation is
  * only what the record has as proof.
  */
-export function jobEnd(job: BarJob | null, language: SkyLanguage) {
-  if (!job?.over) return { yours: null, results: [], toClose: false }
-  const ended = job.goals
+export function jobEnd(
+  { job, step }: BarUpdate,
+  language: SkyLanguage,
+  state: SessionSnapshot['state'] | undefined,
+  kept: readonly BarGoal[] = [],
+  ending: boolean,
+) {
+  const active = state !== undefined && state !== 'stopped' && !ending
+  const current = active && job?.over ? job : null
+  const full = state === 'idle' && !step && !ending
+  const goals = current?.goals ?? []
+  const ended = (active ? [...kept, ...(full ? goals : goals.filter(unsure))] : [])
     .flatMap(({ action, outcome }) => (outcome === 'waiting' ? [] : [{ action, outcome }]))
     .sort((a, b) => Number(unsure(b)) - Number(unsure(a)))
   const results: BarResult[] = counted(
@@ -57,14 +67,16 @@ export function jobEnd(job: BarJob | null, language: SkyLanguage) {
   ).map(({ text, item }) => ({ text, outcome: item.outcome }))
 
   return {
-    yours: job.yours
-      ? sky(
-          'This screen is protected. Do this part yourself, then ask me for the rest.',
-          undefined,
-          language,
-        )
-      : null,
+    yours:
+      full && current?.yours
+        ? sky(
+            'This screen is protected. Do this part yourself, then ask me for the rest.',
+            undefined,
+            language,
+          )
+        : null,
     results,
-    toClose: job.yours || ended.some(unsure),
+    toClose: (full && current?.yours === true) || ended.some(unsure),
+    replacesDetail: full && goals.length > 0,
   }
 }

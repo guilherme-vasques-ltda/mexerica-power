@@ -20,9 +20,13 @@ export type BarGoal = {
 export type BarJob = {
   over: boolean
   goals: BarGoal[]
+  receiptId?: string
   /** It ended at a password, the Vault, a payment or a protected app: that part is the person's. */
   yours: boolean
 }
+export const isReceiptId = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value)
 /** What the bar says of the work. Translated, and never a password or typed text. */
 export type Activity = {
   step: string | null

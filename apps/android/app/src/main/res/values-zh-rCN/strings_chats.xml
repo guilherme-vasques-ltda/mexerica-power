@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">用量已用完</string>
     <string name="chats_presence_unavailable">不可用</string>
     <string name="chats_presence_note">%1$s%2$s</string>
+    <string name="chats_presence_why_tool">电脑已连接，但工具不可用。</string>
     <string name="chats_presence_why_computer">这个智能体所在的电脑已休眠或断开连接。</string>
     <string name="chats_presence_why_sign_in">这个智能体在它的电脑上已退出登录。</string>
     <string name="chats_presence_why_usage">这个智能体的用量已用完。</string>

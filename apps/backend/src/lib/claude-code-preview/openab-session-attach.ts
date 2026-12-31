@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
+import { keepPickMadeWhileOpening } from '@/mexerica/model-config/opening-pick'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
@@ -211,6 +212,8 @@ export async function attachOpenAbSession(
       runtimeUrl: runtimeAddress(endpoint.url),
       runtimeDefaults: defaults,
     })
+    if (!stored)
+      await keepPickMadeWhileOpening(conversationId, teamId, conversation?.initialSessionConfig)
 
     return {
       openabSessionId,

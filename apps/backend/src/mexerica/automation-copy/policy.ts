@@ -15,6 +15,7 @@ export function canCopyAutomation(trigger: AgentTrigger, now = new Date()): bool
     !trigger.scheduledGate &&
     !trigger.precheck &&
     !trigger.personalReads &&
+    trigger.packageConnections === undefined &&
     !trigger.executionCredentialAccess &&
     trigger.credentialMode !== 'selected' &&
     !trigger.payloadFilters?.length &&
@@ -62,5 +63,6 @@ export function pausedCopy(
     ...(source.timeoutSeconds != null ? { timeoutSeconds: source.timeoutSeconds } : {}),
     ...(source.stopPoints?.length ? { stopPoints: source.stopPoints } : {}),
     ...(source.notifyMode === 'news' ? { notifyMode: 'news' } : {}),
+    ...(source.reserve ? { reserve: source.reserve } : {}),
   }
 }

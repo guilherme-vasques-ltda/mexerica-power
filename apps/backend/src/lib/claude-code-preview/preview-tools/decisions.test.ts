@@ -193,6 +193,32 @@ describe('decision tool module', () => {
     )
   })
 
+  test('a failed private clarification write returns an error without a second card', async () => {
+    const frames: unknown[] = []
+    const tools = decisionToolModule({
+      publish: async (_ctx, frame) => {
+        frames.push(frame)
+      },
+    }).handlers({
+      ...ctx,
+      callerTurnOrigin: 'user',
+      turnOrigin: 'user',
+      turnHuman: true,
+      turnKey: 'turn',
+      callerTurnKey: 'turn',
+    })
+
+    const result = await tools.request_user_decision!({
+      label: 'Month',
+      category: 'preference',
+      question: 'Which month?',
+      body: 'The report needs a month.',
+    })
+
+    expect(result.isError).toBe(true)
+    expect(frames).toEqual([])
+  })
+
   test('request_user_decision returns at once; the answer arrives as a new message', async () => {
     const frames: Record<string, unknown>[] = []
     const tools = decisionToolModule({
@@ -534,7 +560,11 @@ describe('decision tool module', () => {
         },
         $inc: { 'inputRequests.$.revision': 1 },
         // Mexerica (MEP-1808): what explained the question before the change goes with it.
-        $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
+        $unset: {
+          'inputRequests.$.explain.text': '',
+          'inputRequests.$.explain.written': '',
+          'inputRequests.$.privateClarificationKey': '',
+        },
       },
     ])
   })

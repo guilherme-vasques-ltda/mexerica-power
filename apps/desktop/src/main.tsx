@@ -15,7 +15,7 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { ThemeProvider } from './hooks/ThemeProvider'
 import { locale } from './i18n'
-import { initAnalytics, track } from './lib/analytics'
+import { initAnalytics } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
 import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
@@ -28,7 +28,6 @@ import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkRelo
 import { ShowOnScreenHost } from './mexerica/show-on-screen/ShowOnScreenHost'
 
 initAnalytics()
-track('app_ready')
 
 if (isMac) {
   document.documentElement.classList.add('platform-darwin')

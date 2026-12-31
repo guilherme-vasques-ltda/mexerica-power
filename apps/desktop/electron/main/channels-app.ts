@@ -6,7 +6,6 @@ import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
 
 import * as agentChatSkill from '../agent-chat-skill'
 import { importLocalSession } from '../agent/local-session-import'
-import { setAnalyticsTeam, setAnalyticsUser } from '../analytics'
 import * as atlas from '../atlas'
 import * as auth from '../auth'
 import { readAIConsent, saveAIConsent } from '../auth/ai-consent'
@@ -18,7 +17,9 @@ import { readImageAttachment, readOriginalImageAttachment } from '../imageAttach
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
+import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
+import { forgetSignedOutReminders } from '../mexerica/return-reminder/channels'
 import { raiseWindow } from '../window-raise'
 
 import { mayLeaveAccount } from './account-leave'
@@ -98,36 +99,38 @@ export const appChannels = {
   'atlas:removePasskey': (_e: unknown, id: string, code: string) => atlas.removePasskey(id, code),
   'auth:uploadAvatar': (_e: unknown, image: Uint8Array) => uploadAvatar(image),
   'auth:removeAvatar': () => removeAvatar(),
-  'auth:status': () => auth.status(),
-  // login/logout PostHog events are owned by the renderer (posthog-js in
-  // App.tsx), which has the user object at the moment of success. The main
-  // process only manages identity stitching (alias/identify/reset), not the
-  // events, to avoid double-counting.
+  'auth:status': () => auth.status().finally(() => void forgetLeftChats()),
   'auth:socialProviders': () => auth.socialProviders(),
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
-  // The analytics identity is reset when the account is left (account-leave.ts),
-  // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => auth.logout().finally(forgetSignedOutMessages),
+  'auth:logout': () =>
+    thenForgetLeft(auth.logout())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
-  'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
+  'auth:switchAccount': (_e: unknown, key: string) =>
+    thenForgetLeft(auth.switchAccount(key)).finally(forgetSignedOutReminders),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    auth.signOutAccount(key).finally(forgetSignedOutMessages),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAccount(key))
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
+  'auth:signOutAllAccounts': () =>
+    thenForgetLeft(auth.signOutAllAccounts())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
   'auth:mfaVerify': (_e: unknown, mfaToken: string, code: string) => auth.verifyMfa(mfaToken, code),
   'auth:mfaVerifyPasskey': (_e: unknown, mfaToken: string) => auth.verifyMfaWithPasskey(mfaToken),
-  'analytics:identify': (_e: unknown, userId: string, props?: Record<string, unknown>) => {
-    setAnalyticsUser(userId, props)
-  },
-  'analytics:setTeam': (_e: unknown, teamId: string | null) => {
-    setAnalyticsTeam(teamId)
-  },
-  'app:bootState': () => handleBootState(),
+  // The server may have just refused the account saved here.
+  'app:bootState': () =>
+    handleBootState().finally(() => {
+      void forgetLeftChats()
+      void forgetSignedOutReminders()
+    }),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)
 

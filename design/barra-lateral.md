@@ -4,7 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Navegação do Desktop
 
-O atalho de atualização usa `RailButton` no rodapé do trilho, inclusive com a lista recolhida. Mostra disponível, baixando (com porcentagem quando conhecida), pronta ou erro. O estado também é o rótulo do botão e do tooltip; clicar abre **Dispositivo → Atualizações**. Sem atualização, o atalho não ocupa espaço.
+O atalho de atualização usa `RailButton` no rodapé do trilho, inclusive com a lista recolhida. Mostra disponível, baixando (com porcentagem quando conhecida), pronta, retirada ou erro. O estado também é o rótulo do botão e da dica; clicar abre a janela **Atualizações**. Sem atualização, o atalho não ocupa espaço. No menu da conta, **Buscar atualizações** fica entre **Configurações** e **Sair**, com `RefreshCw`; um ponto em `action.primary` e o estado no nome acessível indicam que o app está pronto para reiniciar, sem outro aviso. Ao fechar a janela, o foco volta à foto.
 
 O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Conversas, Trabalhos, Pendências e o atalho de Automações. O Calendário abre na área principal sem mover nem recolher a lista; Automações fica destacado no rodapé e o conteúdo da lista permanece como estava. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
 

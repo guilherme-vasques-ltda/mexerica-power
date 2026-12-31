@@ -37,6 +37,9 @@ struct ChannelView: View {
     @State private var mentionable: (scope: [String], people: [TeamMember])?
     private var mentionScope: [String] { [channel.teamId, channel.channelId, channel.viewerId ?? ""] }
     @State private var editedDraft = MexericaComposerDraft()
+    private var draftScope: DraftPhotos.Scope {
+        DraftPhotos.shared.scope(identity: store.token, team: channel.teamId, conversation: channel.channelId)
+    }
     @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -433,7 +436,13 @@ struct ChannelView: View {
                 if let id = memberBot { memberBot = nil; openBot(id)() }
             }) {
                 // Tall enough for every row, with the chat still showing above it.
-                ChannelMembersSheet(channel: channel, onLeft: onLeft, onOpenBot: { memberBot = $0 })
+                let scope = draftScope
+                ChannelMembersSheet(channel: channel, onLeft: {
+                    guard DraftPhotos.shared.isCurrent(scope) else { return }
+                    DraftPhotos.shared.discard(scope)
+                    ComposerDrafts.set("", team: scope.team, session: scope.conversation, identity: scope.identity)
+                    onLeft()
+                }, onOpenBot: { memberBot = $0 })
                     .presentationDetents([.fraction(0.85), .large])
             }
             .sheet(isPresented: Binding(get: { switchingBot != nil }, set: { if !$0 { switchingBot = nil } })) {
@@ -627,8 +636,14 @@ struct ChannelView: View {
         }
     }
 
+    private var canSend: Bool {
+        channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true
+    }
+
     private var composer: some View {
-        VStack(spacing: 6) {
+        let scope = draftScope
+        return VStack(spacing: 6) {
+            KeptChatNote(shown: channel.showsOnlyWords)
             TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
@@ -645,12 +660,11 @@ struct ChannelView: View {
             }
             ChatComposerBar(
                 text: Binding(
-                    get: { editedDraft.text ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
-                    set: { text in
-                        editedDraft.text = text
-                        ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token)
-                    }),
-                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
+                    get: { editedDraft.text(in: scope) },
+                    set: { editedDraft.set($0, in: scope) }),
+                canSend: canSend,
+                photoDraftScope: scope,
+                maySendPreparedDraft: { _ in canSend },
                 editRequest: $channel.unsent,
                 replies: replyChat,
                 // `@` offers participants, then the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
@@ -679,6 +693,7 @@ struct ChannelView: View {
                 },
                 controls: { EmptyView() }
             )
+            .id(scope)
             .id(mentionScope)
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })

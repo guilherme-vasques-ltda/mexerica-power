@@ -454,6 +454,24 @@ test('capture fails closed and only explicit confirmation of the current selecti
   ).toBe(false)
 })
 
+test('a crop without a question still requires positive, current confirmation', () => {
+  const current = fixtures.confirming_crop
+  const command = {
+    type: 'confirmPointingCrop',
+    sessionId: current.sessionId,
+    generation: current.generation,
+    selectionId: current.selection.selectionId,
+    confirmed: true,
+    cropOnly: true,
+  }
+
+  expect(confirmsCurrentCrop(current, command, FIXTURE_NOW)).toBe(true)
+  expect(isSessionCommand({ ...command, confirmed: false })).toBe(false)
+  expect(isSessionCommand({ ...command, cropOnly: 'true' })).toBe(false)
+  expect(confirmsCurrentCrop(current, { ...command, generation: 2 }, FIXTURE_NOW)).toBe(false)
+  expect(confirmsCurrentCrop(current, command, FIXTURE_NOW + CROP_TTL_MS)).toBe(false)
+})
+
 const pending = { ...scope, requestId: 'request-1', minConfidence: 0.8 }
 const config = fixtures.byok_ready.decision
 const result = {

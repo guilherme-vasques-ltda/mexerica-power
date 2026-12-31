@@ -2,7 +2,25 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Agente compartilhado no celular
+
+Se faltar a ferramenta, mostre **Indisponível** na lista de membros e explique que o computador está conectado. Oriente o dono a trocar de ferramenta. Para outra pessoa, indique quem pode ajudar. Reserve a faixa de computador desconectado para uma desconexão.
+
+## Agente indisponível no Desktop
+
+Se o computador conectado informar a lista de ferramentas e faltar a ferramenta escolhida, mostre **Indisponível** junto ao nome dela. Mantenha a opção de tentar novamente ou trocar a ferramenta. Preserve os estados de computador desconectado e de Box em pausa. Não exiba diagnósticos internos na faixa da conversa.
+
+Para um Agente compartilhado, a lista de membros explica que o computador está conectado e a ferramenta está indisponível. Oriente o responsável a trocar a ferramenta e os demais membros a pedir ajuda a ele. Mantenha os detalhes técnicos privados.
+
+## Login do terminal no Desktop
+
+Ao adicionar uma ferramenta neste computador, mostre **Usar o login deste computador** como ação secundária se houver um login compatível disponível. Antes do botão, avise que alterar o login pode afetar tanto o terminal quanto a ferramenta. O aviso e o botão podem ocupar linhas separadas. Mantenha o fluxo normal de entrada e não mostre a opção para um computador remoto. Só vincule após o clique e a nova conferência da sessão e do arquivo. Se a conferência falhar, retome o login normal.
+
 ## Tela remota do Mac
+
+Se o Mac recusar a abertura, mostre no Desktop, no iPhone e no Android o motivo conhecido no idioma da pessoa. Diferencie a parada manual da falta de permissão para gravar a tela ou usar a acessibilidade. Preserve o aviso genérico quando não houver um motivo reconhecido.
+
+No iPhone e no Android, use o mesmo aviso na prévia e na tela cheia. Ao encerrar a conexão, libere o controle, as teclas e o acesso à área de transferência. Mantenha o botão para tentar de novo.
 
 Quando a pessoa encerra o compartilhamento no Mac, desconecte todos os visualizadores. Ao tentar reabrir durante os dois minutos seguintes, explique a espera. Uma falha de captura encerra apenas a conexão afetada e permite nova tentativa.
 

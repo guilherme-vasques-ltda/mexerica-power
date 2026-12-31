@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">이 대화를 열려면 연결이 필요합니다.</string>
+    <string name="mexerica_kept_words_only">단계, 이미지, 파일은 Mexerica가 연결되면 표시됩니다.</string>
+</resources>

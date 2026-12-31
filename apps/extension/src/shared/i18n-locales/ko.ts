@@ -40,6 +40,10 @@ export const KO: Record<MessageKey, string> = {
   modelLabel: '모델',
   runtimeAuto: '엔진: 자동',
   modelAuto: '모델: 기본값',
+  modelRefused:
+    '이 무료 모델은 AI 개선이나 학습에 내 데이터를 사용할 수 있습니다. Chrome에서 Mexerica를 사용하려면 다른 모델을 선택하세요.',
+  modelUnknown: '이 대화의 모델을 확인할 수 없습니다. 모델을 선택하고 다시 보내세요.',
+  modelChoose: '모델 선택',
   prefsToggle: '환경설정',
   composerPlaceholder: '이 페이지에 대해 묻거나 브라우저 작업을 부탁하세요…',
   send: '보내기',
@@ -76,6 +80,7 @@ export const KO: Record<MessageKey, string> = {
     'X 멘션용으로 선택한 에이전트를 이 워크스페이스에서 사용할 수 없습니다. 설정에서 다른 에이전트를 선택하세요.',
   xMentionDefaultAsk: '이 게시물과 위 스레드 내용을 요약하고 분석해 주세요.',
   xMentionReceived: 'X 스레드를 Mexerica로 보냈습니다',
+  noticeClose: '확인',
   xLinkLabel: '내 X 계정',
   xLinkDesc: '@mexericabot은 여기에 연결한 X 계정에서 보낸 멘션에만 답장합니다.',
   xLinkConnect: '내 X 계정 연결',
@@ -175,6 +180,8 @@ export const KO: Record<MessageKey, string> = {
   onboardingFeat2Desc: '화면 요소에 핀을 꽂고 표시된 스크린샷을 채팅으로 보내세요.',
   onboardingFeat3Title: '안전한 백그라운드 제어',
   onboardingFeat3Desc: '집중을 방해하지 않는 별도 탭에서 동작하며 비밀번호와 카드를 보호합니다.',
+  onboardingXMentionsDesc:
+    '로그인한 상태에서 X 답글에 @mexericabot을 멘션하면 확장 프로그램이 내 답글과 스레드 게시물을 최대 12개까지 이 컴퓨터에 저장합니다. 사이드 패널이 열려 있으면 이를 내 계정의 서버로 보내 에이전트와 에이전트가 사용하는 AI에 전달합니다. 여기서 끄거나 로그아웃하면 아직 보내지 않은 내용이 삭제됩니다. 나중에 설정에서 바꿀 수 있습니다.',
   onboardingReadyTitle: '준비 완료!',
   onboardingReadyBody:
     'Mexerica 계정이 연결되었습니다. Chrome 도구 모음의 Mexerica 아이콘을 눌러 어느 사이트에서나 사이드 패널을 여세요.',

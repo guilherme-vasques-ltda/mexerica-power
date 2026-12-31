@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub ojoaju. Ehechauka mbohapy pull request térã issue ipaháva.</string>
     <string name="onboarding_try_prompt_sentry">Sentry ojoaju. Ehechauka mbohapy javy ipaháva.</string>
     <string name="my_workspace">Che mba’apoha renda</string>
+    <string name="onboarding_greeting_box">Eg̃uahẽporãite! Kóva ha’e ne Box peteĩha, peteĩ Mexerica computadora. Oguereko crédito IA rehegua gratis reipuru hag̃ua ñeha’ãrã: eme’ẽ chéve peteĩ tembiapo michĩva ha ehecha mba’épa ikatu ojapo peteĩ Agente.</string>
+    <string name="onboarding_greeting_trial">Ko Box oĩ peteĩ ñeha’ã sapy’aguápe g̃uarã. Reku’eséramo tenonde, ikatu roipytyvõ rembojuaju hag̃ua ne IA suscripción térã ne computadóra teete.</string>
+    <string name="onboarding_greeting_ask">Mba’épa reñeha’ãse raẽ?</string>
+    <string name="onboarding_greeting_picked">Reiporavo: %1$s. Epoko Ombojoaju rehe iguýpe ha ikatu ñañeha’ã peteĩ tembiapo michĩva ne crédito ñeha’ãrã reheve, techapyrã: %2$s.</string>
+    <string name="onboarding_greeting_google">Google rembipurukuéra oike ne cuenta Google teete rupive.</string>
+    <string name="onboarding_task_gmail">amombyky ne correo ipahaguéva</string>
+    <string name="onboarding_task_google_drive">ajuhu umi kuatia remba’apo ramoite hague</string>
+    <string name="onboarding_task_google_calendar">ahecha mba’épa ou ne calendario-pe</string>
+    <string name="onboarding_task_linear">ahecha mba’épa oĩ ne rembiaporã rysýipe</string>
+    <string name="onboarding_task_jira">ahecha mba’e ticket-pa oñeme’ẽ ndéve</string>
+    <string name="onboarding_task_asana">ahecha mba’e tembiapópa oĩ nde pópe</string>
+    <string name="onboarding_task_trello">amombyky mba’épa oĩ ne tablero-kuérape</string>
+    <string name="onboarding_task_plaud">amombyky ne grabación ipahaguéva</string>
+    <string name="onboarding_task_github">amombe’u ndéve umi pull request ha issue ipahaguéva</string>
+    <string name="onboarding_task_sentry">ahecha mba’e javýpa oiko ramoite</string>
 </resources>

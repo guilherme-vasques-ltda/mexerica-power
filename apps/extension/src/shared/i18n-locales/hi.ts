@@ -40,6 +40,10 @@ export const HI: Record<MessageKey, string> = {
   modelLabel: 'मॉडल',
   runtimeAuto: 'इंजन: अपने आप',
   modelAuto: 'मॉडल: डिफ़ॉल्ट',
+  modelRefused:
+    'यह मुफ़्त मॉडल AI को बेहतर बनाने या प्रशिक्षित करने के लिए आपके डेटा का उपयोग कर सकता है। Chrome में Mexerica का उपयोग करने के लिए दूसरा मॉडल चुनें।',
+  modelUnknown: 'इस बातचीत के मॉडल की पुष्टि नहीं हो सकी। कोई मॉडल चुनें और फिर से भेजें।',
+  modelChoose: 'मॉडल चुनें',
   prefsToggle: 'पसंद',
   composerPlaceholder: 'इस पेज के बारे में पूछें या ब्राउज़र का काम बताएँ…',
   send: 'भेजें',
@@ -76,6 +80,7 @@ export const HI: Record<MessageKey, string> = {
     'X पर उल्लेख के लिए चुना गया एजेंट इस वर्कस्पेस में उपलब्ध नहीं है। सेटिंग में दूसरा एजेंट चुनें।',
   xMentionDefaultAsk: 'इस पोस्ट और ऊपर के थ्रेड का सारांश और विश्लेषण करें।',
   xMentionReceived: 'X थ्रेड Mexerica को भेज दिया गया',
+  noticeClose: 'समझ गया',
   xLinkLabel: 'आपका X खाता',
   xLinkDesc: '@mexericabot केवल उसी X खाते के मेंशन का जवाब देता है जिसे आप यहाँ जोड़ते हैं।',
   xLinkConnect: 'मेरा X खाता जोड़ें',
@@ -177,6 +182,8 @@ export const HI: Record<MessageKey, string> = {
   onboardingFeat3Title: 'पीछे सुरक्षित नियंत्रण',
   onboardingFeat3Desc:
     'अलग टैब जो आपका ध्यान नहीं बँटाते, और पासवर्ड व कार्ड पर अपने आप रुकते हैं।',
+  onboardingXMentionsDesc:
+    'जब आप साइन इन हों और X पर किसी जवाब में @mexericabot को मेंशन करें, तो एक्सटेंशन आपका जवाब और थ्रेड के 12 तक पोस्ट इस कंप्यूटर पर रखता है। साइड पैनल खुला होने पर वह इन्हें आपके खाते के सर्वर पर भेजता है, ताकि एजेंट और उसका AI इनका उपयोग कर सकें। इसे यहाँ बंद करने या साइन आउट करने पर जो अभी तक नहीं भेजा गया, वह मिट जाता है। आप इसे बाद में सेटिंग्स में बदल सकते हैं।',
   onboardingReadyTitle: 'सब तैयार है!',
   onboardingReadyBody:
     'आपका Mexerica खाता जुड़ गया है। किसी भी साइट पर साइड पैनल खोलने के लिए Chrome बार में Mexerica आइकन पर क्लिक करें।',

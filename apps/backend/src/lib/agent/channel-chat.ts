@@ -18,6 +18,7 @@ import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
@@ -45,6 +46,7 @@ import { sessionReleased } from './session-released'
 import type { AgentConversation } from './db'
 import type { ReplyOrigin } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
+import type { Filter } from 'mongodb'
 
 export { hasChannelPost } from './channel-post-transcript'
 
@@ -55,6 +57,9 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  /** Scheduled posts wait for an agent to become available without steering active work. */
+  deferWake?: true
+  requireConversation?: Filter<AgentConversation>
   chatClient?: import('@/mexerica/chat-ui/channel-client').ChatClient
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
@@ -150,7 +155,7 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
-  post?: Pick<Post, 'text' | 'metadata' | 'signedIn' | 'newsOnly'> & { id?: string },
+  post?: Pick<Post, 'text' | 'metadata' | 'signedIn' | 'newsOnly' | 'deferWake'> & { id?: string },
 ): Promise<boolean> {
   const recipients = await addressedAgents(
     channel,
@@ -160,7 +165,7 @@ export async function wakeChannelAgents(
 
   if (recipients.length === 0) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
-  const waits = authorSessionId !== undefined || post?.newsOnly === true
+  const waits = authorSessionId !== undefined || post?.newsOnly === true || post?.deferWake === true
   const woken = await Promise.all(
     recipients.map((sessionId) =>
       notifyAgent(
@@ -330,7 +335,10 @@ export async function notifyAgent(
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
   // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
-  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
+  if (person === agent.userId) {
+    await ownerWroteInChat(sessionId, channel.sessionId)
+    await ownerWentFirst(agent)
+  }
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) =>
       message.metadata?.sender?.id === metadata.sender.id &&

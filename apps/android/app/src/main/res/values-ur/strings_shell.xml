@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">اسنوز ختم کریں</string>
     <string name="desktop_fit_window">سامنے کی ونڈو فٹ کریں</string>
     <string name="desktop_show_whole">پورا ڈیسک ٹاپ دکھائیں</string>
+    <string name="shell_desktop_sharing_stopped">اس Mac پر اسکرین شیئر کرنا بند کر دیا گیا ہے۔ اسکرین دوبارہ کھولنے سے پہلے دو منٹ انتظار کریں۔</string>
     <string name="shell_desktop_permission_screen">Mac پر: سسٹم سیٹنگز &gt; رازداری &gt; اسکرین ریکارڈنگ میں %1$s کو اجازت دیں۔</string>
     <string name="shell_desktop_permission_accessibility">ڈیسک ٹاپ کی میزبانی کرنے والے میک پر: سسٹم سیٹنگز&gt; پرائیویسی اور سیکیورٹی&gt; ایکسیسبیلٹی۔ %1$s کی اجازت دیں اور دوبارہ کوشش کریں۔</string>
     <string name="shell_use_passkey">پاسکی استعمال کریں</string>

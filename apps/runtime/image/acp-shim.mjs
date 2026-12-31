@@ -21,6 +21,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
+import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -38,7 +39,10 @@ import {
   choosesModel,
   needsModelChoice,
   NO_MODEL_CHOSEN,
+  shareModelList,
+  withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
@@ -126,7 +130,10 @@ export const PROVIDERS = {
       '--gemini-dir',
       join(env.NUPHOS_AGENT_HOME, '.gemini'),
     ],
-    home: (runtimeHome) => ({ NUPHOS_AGENT_HOME: runtimeHome }),
+    home: (runtimeHome, _session, runtimeEnv) => {
+      refuseSchedule(runtimeHome, runtimeEnv)
+      return { NUPHOS_AGENT_HOME: runtimeHome }
+    },
     // Reuse the existing first-prompt instruction path.
     instruct: null,
     // Keep separate Nuphos turns separate: native ACP treats overlapping prompts as steering.
@@ -139,18 +146,21 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env, session, servers) => ({
-      OPENCODE_DISABLE_AUTOUPDATE: '1',
-      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeSessionPolicy(
-        openCodeSessionConfig(
-          { ...env, ...openCodePermissions(env) },
-          session?.NUPHOS_HIDDEN_SKILLS,
+    home: (runtimeHome, sessionHome, env, session, servers) => {
+      if (sessionHome) shareModelList(runtimeHome, sessionHome)
+      return {
+        OPENCODE_DISABLE_AUTOUPDATE: '1',
+        // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+        ...openCodeSessionPolicy(
+          openCodeSessionConfig(
+            { ...env, ...openCodePermissions(env) },
+            session?.NUPHOS_HIDDEN_SKILLS,
+          ),
+          env,
+          servers,
         ),
-        env,
-        servers,
-      ),
-    }),
+      }
+    },
     // OpenCode reads hidden skills and MCP permissions only at startup.
     boundTo: (session, servers) => JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
@@ -724,6 +734,11 @@ export function runShim({
       superseded.clear()
       output.write('', () => onExit(1))
     })
+    const relay = (message) => {
+      if (agent === child) fromAgent(message)
+    }
+    // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
+    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -740,7 +755,7 @@ export function runShim({
           initializeCache?.write(pendingInitialize.params, message.result)
         pendingInitialize = undefined
       }
-      fromAgent(message)
+      deliver(message)
     })
   }
   const forward = (message) => {
@@ -802,6 +817,11 @@ export function runShim({
         },
       }
     }
+    if (kind === 'config_option_update' && awaitingModel.has(sessionId))
+      message = {
+        ...message,
+        params: { ...message.params, update: withoutModel(message.params.update) },
+      }
     if (kind === 'usage_update' && givenInstructions.has(sessionId) && !opening.has(sessionId)) {
       const used = message.params.update.used
       if (Number.isFinite(used) && used >= 0) {
@@ -1185,7 +1205,11 @@ export function runShim({
       return {
         ...reply,
         result:
-          provider === 'pi' ? piReportedConfiguration(result, piConfirmed.get(sessionId)) : result,
+          provider === 'pi'
+            ? piReportedConfiguration(result, piConfirmed.get(sessionId))
+            : context && awaitingModel.has(sessionId)
+              ? withoutModel(result)
+              : result,
       }
     })
     send({ ...message, params })
@@ -1311,6 +1335,11 @@ export function runShim({
         })
       }
     }
+    if (message.method === 'session/set_config_option' && awaitingModel.has(sessionId))
+      transforms.set(message.id, async (reply) => ({
+        ...reply,
+        ...(reply.result ? { result: withoutModel(reply.result) } : {}),
+      }))
     if (message.method !== 'session/prompt') return send(message)
     if (awaitingModel.has(sessionId))
       return write({

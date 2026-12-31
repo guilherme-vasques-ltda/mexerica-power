@@ -166,6 +166,20 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
+  correctionDestination: (base, op) => ({
+    method: 'GET',
+    path: `${base}/corrections/${segment(op.sessionId)}`,
+  }),
+  confirmCorrection: (base, op) => ({
+    method: 'POST',
+    path: `${base}/corrections/${segment(op.sessionId)}`,
+    body: {
+      messageId: checked(op.messageId, ID),
+      originSessionId: checked(op.originSessionId, ID),
+      excerpt: op.excerpt,
+      ...(op.replaces ? { replaces: checked(op.replaces, /^[a-f0-9]{64}$/u) } : {}),
+    },
+  }),
   specialistView: (base, op) => ({
     method: 'GET',
     path: `${base}/specialist/${segment(op.sessionId)}?${new URLSearchParams({
@@ -187,6 +201,18 @@ const HANDLERS: {
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
   council: (base, op) => councilRequest(base, op.command),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
+  routineReconnect: (base, op) => {
+    const id = checked(op.id, /^[a-f0-9]{24}$/iu)
+    const recoveryId = checked(op.recoveryId, /^[a-f0-9-]{36}$/iu)
+
+    if (op.choice !== 'run' && op.choice !== 'wait') throw new Error('Invalid choice')
+
+    return {
+      method: 'POST',
+      path: `${base}/routine-reconnect/${id}`,
+      body: { recoveryId, choice: op.choice },
+    }
+  },
   chat: chatRequest,
   tower: towerRequest,
   readAdjustments: (base, op) => ({

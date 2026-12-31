@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { logError } from '@/lib/observability'
+import { waitsForModel } from '@/mexerica/model-config/waits-for-model'
 
 import { noteReplyFailed } from './reply-failed'
 import { startConversationTurn } from './conversation-turn'
@@ -53,6 +54,7 @@ export async function startBotOnboarding(
   ) {
     throw new AppError(404, 'not_found', 'New Bot chat not found')
   }
+  if (bot.botOnboarding === 'pending' && (await waitsForModel(bot))) return { started: false }
   const claimed = await agentConversations().updateOne(
     { sessionId: botId, userId, teamId, botOnboarding: 'pending', archivedAt: { $exists: false } },
     { $set: { botOnboarding: 'active' } },

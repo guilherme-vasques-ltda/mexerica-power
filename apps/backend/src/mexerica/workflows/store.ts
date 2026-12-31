@@ -5,7 +5,9 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
+import type { FailureExcerpt } from './failure-excerpt'
 import type {
   CancelledStage,
   RunHistoryEntry,
@@ -51,8 +53,10 @@ export type WorkflowRun = {
   input?: string
   confirmationRequest?: string
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotices?: ConfirmationDeadlineNotice[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
+  failureExcerpt?: FailureExcerpt
   /** The failed steps a person skipped or marked as done. */
   setAside?: SetAside[]
   /** The steps a person handed to another of their Bots. */
@@ -94,6 +98,13 @@ export async function setupWorkflowIndexes(): Promise<void> {
   await workflowRuns().createIndex(
     { status: 1, stageDeadlineAt: 1 },
     { name: 'workflow_run_status_deadline' },
+  )
+  await workflowRuns().createIndex(
+    { 'confirmationDeadlineNotices.at': 1 },
+    {
+      name: 'workflow_run_confirmation_notice_due',
+      partialFilterExpression: { 'confirmationDeadlineNotices.at': { $exists: true } },
+    },
   )
   await workflowRuns().createIndex(
     { workflowId: 1, status: 1, queuedAt: 1 },

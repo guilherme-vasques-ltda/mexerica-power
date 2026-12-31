@@ -23,7 +23,7 @@ import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
-import { createPanelChat } from './panel-chat.ts'
+import { createPanelResults } from './panel-result.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -155,7 +155,7 @@ export function createDesktopSession(state: PanelState) {
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
   }
-  const chat = createPanelChat({
+  const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
@@ -189,8 +189,8 @@ export function createDesktopSession(state: PanelState) {
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
     // A crop leaves with the session paused, when `live` is empty.
     host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
-    accept: (place, part) => {
-      chat.attach(place, part)
+    accept: (place, part, cropOnly) => {
+      chat.attach(place, part, cropOnly)
       state.cropTaken?.()
     },
   })
@@ -265,6 +265,7 @@ export function createDesktopSession(state: PanelState) {
       capture: pointCapture,
     }),
     confirmCrop: crops.send,
+    look: surfaces.sight,
     pointReplyActions: {
       copy: (text) => void clipboard.writeText(text),
       openConversation: (context) => {
@@ -282,6 +283,8 @@ export function createDesktopSession(state: PanelState) {
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+
+  controller.subscribe(({ state }) => driver.holdProbe(state === 'confirming_crop'))
   const changed = () => state.barMoved?.()
   const pointing = desktopPointing({
     ...{ runtime, driver, live: () => live, dir, root, changed },
@@ -305,6 +308,7 @@ export function createDesktopSession(state: PanelState) {
     pointing,
     runtime,
     chat,
+    resultTarget: target(() => state.hud?.win.webContents),
     openChat,
     controller,
     work,

@@ -66,13 +66,14 @@ export const IMAGES_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_fal_passes',
-    holds: 'The hash of each pass a Bot got to send approved requests to fal.ai',
+    holds:
+      'Each batch a Bot asked to send to fal.ai: its texts, settings, cost and what the person decided',
     exported: false,
-    why: 'It lasts an hour and only works on this server',
+    why: "A request to the person's own account; its pass only works on this server",
     eraseTeam: (teamId) => falPassCollection().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount,
     sweep,
-    expiresWithin: '1 hour',
+    expiresWithin: '90 days',
   },
   {
     collection: 'mexerica_fal_requests',

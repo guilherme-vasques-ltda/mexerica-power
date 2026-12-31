@@ -18,6 +18,7 @@ import ai.nuphos.android.data.ConversationActions
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.TransferDownloads
+import ai.nuphos.android.mexerica.keptchats.KeptChats
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.model.BotFaces
@@ -447,8 +448,11 @@ class AgentStore(
             return makeBotChat(team, botId, ::current)?.also { read() }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
-            if (current()) { botChatError = Words(R.string.fixed_bot_open_failed); botChatFailedId = botId }
+        } catch (e: Exception) {
+            if (current()) {
+                botChatError = Words(if (KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.fixed_bot_open_failed)
+                botChatFailedId = botId
+            }
             return null
         } finally {
             if (workspaceRevision == workspace) openingBotId = null
@@ -681,6 +685,20 @@ class AgentStore(
                 }
         }
     }
+
+    /** What the server says of the workspace's conversations, which paces the lists' refresh; null with none to read. */
+    internal fun listChanges(): ai.nuphos.android.mexerica.listchanges.ListChanges? {
+        val team = selectedTeam ?: return null
+        if (disposed || !hasAiAccess()) return null
+        val api = ChannelSession.Api(token, team.id, "")
+        return ai.nuphos.android.mexerica.listchanges.ListChanges { opened, changed -> api.changes(8_000, opened, changed) }
+    }
+
+    /** Something here moves on without the server announcing each step. */
+    internal fun listsBusy(now: Double = RuntimeObservation.now()): Boolean =
+        phase != Phase.Loaded || (conversations + channels + bots).any { row ->
+            row.activeRun != null && row.activeRun != JsonValue.Null || historyObservation(row)?.kind(now) != null
+        }
 
     private var inbox: Pair<String, OpenQuestions>? = null
 
@@ -1233,6 +1251,7 @@ class AgentStore(
             val loaded = ai.nuphos.android.data.WorkspaceApi(token).memberships()
             if (disposed || !hasAiAccess() || request != membershipRequest) return
             teams = loaded
+            keepTeams(loaded)
             teamsPhase = Phase.Loaded
             val remembered = prefs.getString(LAST_TEAM_KEY, null)
             val pick = loaded.firstOrNull { it.id == remembered } ?: loaded.firstOrNull()
@@ -1279,11 +1298,19 @@ class AgentStore(
         storeScope.launch { loadTeams() }
     }
 
+    /** What was kept while in a team the account left goes with it. */
+    private fun keepTeams(now: List<Team>) {
+        val ids = now.map { it.id }
+        if (savedLists?.team?.id?.let { it !in ids } == true) { savedLists = null; launchLists.forget(token) }
+        storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.keepTeams(token, ids) }
+    }
+
     fun acceptMemberships(saved: List<Team>, selectId: String? = null): Boolean {
         if (disposed || !hasAiAccess()) return false
         val verified = selectId?.let { id -> saved.firstOrNull { it.id == id } ?: return false }
         membershipRequest++
         teams = saved
+        keepTeams(saved)
         teamsPhase = Phase.Loaded
         selectedTeam?.let { old ->
             val refreshed = saved.firstOrNull { it.id == old.id }
@@ -1549,14 +1576,26 @@ class AgentStore(
     private var listsFromCache = false
     /** The record last read from or written to the device, so a poll that changed nothing writes nothing. */
     private var savedLists: LaunchLists.Lists? = null
+    private var listsSavedAt = 0L
+    private var knownChats: KeptChats.Known? = null
 
     private fun rememberLists(team: Team, conversations: List<AgentConversation>? = null,
         channels: List<AgentConversation>? = null, bots: List<AgentConversation>? = null, pins: List<String>? = null) {
         if (disposed || !hasAiAccess()) return
         val kept = savedLists?.takeIf { it.team.id == team.id }
-        val next = LaunchLists.Lists(team, conversations ?: kept?.conversations, channels ?: kept?.channels,
-            bots ?: kept?.bots, pins ?: kept?.pins).bounded()
-        if (next == kept?.copy(savedAt = 0)) return
+        // Mexerica: told apart over every list, since a chat is only as open as the Bot it belongs to.
+        val known = KeptChats.known(this.conversations + this.channels + this.bots)
+        if (known != knownChats) {
+            knownChats = known
+            storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
+        }
+        fun words(rows: List<AgentConversation>?) = rows?.let { KeptChats.rows(it, known.open) }
+        val next = LaunchLists.Lists(team, words(conversations ?: kept?.conversations), words(channels ?: kept?.channels),
+            words(bots ?: kept?.bots), pins ?: kept?.pins).bounded()
+        // Unchanged lists are written once a day, so they stay dated by the server's last answer.
+        val now = System.currentTimeMillis()
+        if (next == kept?.copy(savedAt = 0) && now - listsSavedAt in 0..86_400_000L) return
+        listsSavedAt = now
         savedLists = next
         launchLists.remember(token, next)
     }
@@ -1565,6 +1604,7 @@ class AgentStore(
         // Paint what this account last read; the first listing then refreshes it in place.
         launchLists.read(token)?.takeIf { hasAiAccess() }?.let { cached ->
             savedLists = cached.copy(savedAt = 0)
+            listsSavedAt = cached.savedAt
             selectedTeam = cached.team
             listsFromCache = true
             cached.conversations?.let { rows ->
@@ -1578,6 +1618,10 @@ class AgentStore(
                 cachedPins = cached.pins
                 BotFaces.learn(cached.channels)
                 channelsLoaded = true
+            }
+            KeptChats.known(conversations + channels + bots).let { known ->
+                knownChats = known
+                storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
             }
         }
     }

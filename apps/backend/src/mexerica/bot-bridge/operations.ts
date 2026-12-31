@@ -27,6 +27,9 @@ const label = z
 /** Every owner operation the bridge accepts, checked before anything runs. */
 export const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('list') }).strict(),
+  z
+    .object({ kind: z.literal('receipts'), channel: id, requestIds: z.array(id).min(1).max(100) })
+    .strict(),
   z.object({ kind: z.literal('capabilities') }).strict(),
   z
     .object({

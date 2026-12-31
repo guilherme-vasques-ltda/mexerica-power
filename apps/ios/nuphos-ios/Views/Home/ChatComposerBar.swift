@@ -15,6 +15,10 @@ struct ChatComposerBar<Controls: View>: View {
     /// The turn accepts steering, so what is typed mid-reply goes into it.
     var canSteer = false
     var allowsAttachments = true
+    /// Existing conversations can keep photos when the composer leaves the screen.
+    var photoDraftScope: DraftPhotos.Scope? = nil
+    /// Reads current submission rules after asynchronous image fitting.
+    var maySendPreparedDraft: ((ComposerSubmission) -> Bool)? = nil
     /// An unsent message to take back into the draft, for editing.
     var editRequest: Binding<ComposerSubmission?> = .constant(nil)
     var nextPromptScope: String? = nil
@@ -57,12 +61,14 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var showCamera = false
     @State private var cameraRefused = false
     @State private var attachmentError: String?
-    @State private var preparingSubmission = false
+    @State private var preparation: UUID?
     @State private var importingAttachments = 0
+    @State private var confirmDiscard = false
     @State private var activeNextPromptScope: String?
     @State private var replyAsks = ReplyAsks()
     /// Counts sends; each one taps the phone once.
     @State private var sends = 0
+    @State private var editorRevision = 0
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var dictation: VoiceDictation?
     @State private var transcription: Task<Void, Never>?
@@ -93,7 +99,22 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    private var hasPayload: Bool { hasText || !attachments.isEmpty }
+    private var photos: [DraftPhotos.Photo] { photoDraftScope.map { DraftPhotos.shared.photos(in: $0) } ?? [] }
+    private var draftAttachments: [ComposerAttachment] {
+        photos.compactMap { photo -> ComposerAttachment? in
+            guard case .ready(let data) = photo.state else { return nil }
+            return ComposerAttachment(id: photo.id, name: photo.name, kind: .image(data))
+        } + attachments
+    }
+    private var hasPayload: Bool { hasText || !photos.isEmpty || !attachments.isEmpty }
+    private var preparingSubmission: Bool { preparation != nil }
+    private var importingPhotos: Bool { photos.contains { $0.state == .preparing } }
+    private var incompletePhotos: Bool {
+        photos.contains { photo in
+            if case .ready = photo.state { return false }
+            return true
+        }
+    }
     /// An input method has text it has not committed yet.
     private var composing: Bool {
         #if canImport(UIKit)
@@ -104,7 +125,8 @@ struct ChatComposerBar<Controls: View>: View {
     }
     private var expanded: Bool { focused || hasPayload || importingAttachments > 0 || dictation != nil }
     private var canSubmitDraft: Bool {
-        canSend && !preparingSubmission && importingAttachments == 0 && hasPayload && (allowsAttachments || attachments.isEmpty)
+        canSend && !preparingSubmission && importingAttachments == 0 && !incompletePhotos && hasPayload &&
+            (allowsAttachments || (photos.isEmpty && attachments.isEmpty))
     }
     private var editorLines: Int { typeSize.isAccessibilitySize || heightClass == .compact ? 3 : 8 }
     private var composerAnimation: Animation? { reduceMotion ? nil : .easeOut(duration: 0.18) }
@@ -165,9 +187,9 @@ struct ChatComposerBar<Controls: View>: View {
 
     private var takesSuggestion: Bool {
         NextPromptPreference.shared.shows(account: auth.user?.id) && NextPromptOffer.canInsert(
-            draft: text, attachments: attachments.count,
+            draft: text, attachments: photos.count + attachments.count,
             blocked: !canSend || isStreaming || editRequest.wrappedValue != nil || preparingSubmission ||
-                showPhotos || showFiles || showCamera || !photoItems.isEmpty || importingAttachments > 0 ||
+                showPhotos || showFiles || showCamera || importingAttachments > 0 ||
                 dictation != nil || transcription != nil || attachmentError != nil,
             composing: composing
         )
@@ -214,6 +236,7 @@ struct ChatComposerBar<Controls: View>: View {
     // a dictation or an attachment updates the original binding directly.
     private var editorText: Binding<String> {
         Binding(get: { text }, set: { changed in
+            if changed != text { editorRevision += 1 }
             if NextPromptOffer.acceptsSpace(draft: text, edit: changed, focused: focused, composing: composing),
                actOnSuggestion(insert: true) { return }
             text = changed
@@ -266,7 +289,7 @@ struct ChatComposerBar<Controls: View>: View {
             .padding(.trailing, expanded ? 16 : 6)
             .padding(.vertical, expanded ? 0 : 4)
 
-            if expanded, !attachments.isEmpty {
+            if expanded, !photos.isEmpty || !attachments.isEmpty {
                 attachmentStrip
                     .transition(.opacity)
             }
@@ -313,7 +336,7 @@ struct ChatComposerBar<Controls: View>: View {
             }
         }
         .animation(composerAnimation, value: expanded)
-        .animation(composerAnimation, value: attachments.map(\.id))
+        .animation(composerAnimation, value: photos.map(\.id) + attachments.map(\.id))
         .animation(composerAnimation, value: isStreaming)
         .animation(composerAnimation, value: dictation == nil)
         .animation(composerAnimation, value: sessions.map(\.sessionId))
@@ -322,7 +345,10 @@ struct ChatComposerBar<Controls: View>: View {
         .task(id: "\(mentions?.teamId ?? "")|\(focused)") {
             if focused || mentions?.sessions == nil || mentions?.people == nil { await mentions?.refresh() }
         }
-        .onDisappear(perform: cancelDictation)
+        .onDisappear {
+            cancelDictation()
+            preparation = nil
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: sends)
         .onChange(of: focused) { _, focused in if focused { ownsKeyboard = true } }
         #if canImport(UIKit)
@@ -335,18 +361,6 @@ struct ChatComposerBar<Controls: View>: View {
             paste(providers)
             return true
         }
-        .onChange(of: photoItems) { _, items in
-            guard !items.isEmpty else { return }
-            importingAttachments += 1
-            photoItems = []
-            Task {
-                defer { importingAttachments -= 1 }
-                for item in items {
-                    if let attachment = await ComposerAttachment.load(item) { attachments.append(attachment) }
-                    else { attachmentError = String(localized: "Couldn’t prepare this photo or video. Try a different one or choose it from Files.") }
-                }
-            }
-        }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result {
                 attachments.append(contentsOf: urls.compactMap { ComposerAttachment.load(fileURL: $0) })
@@ -357,12 +371,26 @@ struct ChatComposerBar<Controls: View>: View {
         } message: {
             Text(attachmentError ?? "")
         }
-        .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 6, matching: .any(of: [.images, .videos]))
+        .confirmationDialog("Discard changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("Discard", role: .destructive, action: discardDraft)
+        }
+        .photosPicker(isPresented: $showPhotos, selection: Binding(get: { photoItems }, set: { items in
+            guard items != photoItems else { return }
+            photoItems = items
+            importPhotos(items)
+        }),
+                      maxSelectionCount: 6, matching: .any(of: [.images, .videos]))
         #if os(iOS)
         .fullScreenCover(isPresented: $showCamera) {
             CameraCapture(onPhoto: { image in
                 if let data = image.jpegData(compressionQuality: 1), let jpeg = ImageAttachment.jpeg(from: data) {
-                    attachments.append(ComposerAttachment(name: "Photo", kind: .image(jpeg)))
+                    if let scope = photoDraftScope {
+                        if DraftPhotos.shared.isCurrent(scope), !DraftPhotos.shared.keep(jpeg, name: "Photo", in: scope) {
+                            attachmentError = draftPhotoLimit
+                        }
+                    } else {
+                        attachments.append(ComposerAttachment(name: "Photo", kind: .image(jpeg)))
+                    }
                 } else {
                     attachmentError = String(localized: "Couldn’t prepare this photo or video. Try a different one or choose it from Files.")
                 }
@@ -445,7 +473,7 @@ struct ChatComposerBar<Controls: View>: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            TextEditor(text: suggestion == nil ? $text : editorText)
+            TextEditor(text: editorText)
                 .scrollContentBackground(.hidden)
                 .focused($focused)
                 .accessibilityLabel(Text(prompt))
@@ -505,7 +533,7 @@ struct ChatComposerBar<Controls: View>: View {
             text = [submission.text, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
             mentionPeople.insert(contentsOf: submission.mentions, at: 0)
             botPicks.merge(submission.botMentions) { _, restored in restored }
-            attachments.insert(contentsOf: submission.attachments, at: 0)
+            restoreAttachments(submission.attachments)
             editRequest.wrappedValue = nil
             focused = true
         }
@@ -621,7 +649,7 @@ struct ChatComposerBar<Controls: View>: View {
     /// iOS only: the macOS build has no microphone entitlement.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
-        if voiceTeamId != nil || VoiceToText.personalShown(auth) {
+        if !VoiceOffer.shared.cannotDictate(for: auth.token), voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")
                     .font(.system(size: 17, weight: .medium))
@@ -632,7 +660,7 @@ struct ChatComposerBar<Controls: View>: View {
             .buttonStyle(.plain)
             .hoverEffect()
             // A live call holds the microphone.
-            .disabled(preparingSubmission || importingAttachments > 0 || LiveCallCenter.shared.active)
+            .disabled(preparingSubmission || importingAttachments > 0 || importingPhotos || LiveCallCenter.shared.active)
             .accessibilityLabel("Voice input")
             .mexericaVoiceNote($voiceNote)
         }
@@ -668,16 +696,19 @@ struct ChatComposerBar<Controls: View>: View {
                 .disabled(dictation.phase != .recording)
                 .accessibilityLabel("Finish voice input")
 
-                Button { finishDictation(thenSend: true) } label: {
-                    LucideIcon("arrow-up", size: 18)
-                        .foregroundStyle(Theme.textInverse)
-                        .frame(width: 34, height: 34)
-                        .background(Theme.actionPrimary, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                // This iPhone's words join the draft first, to be read before they are sent.
+                if !VoiceOffer.shared.onlyDevice(for: auth.token) {
+                    Button { finishDictation(thenSend: true) } label: {
+                        LucideIcon("arrow-up", size: 18)
+                            .foregroundStyle(Theme.textInverse)
+                            .frame(width: 34, height: 34)
+                            .background(Theme.actionPrimary, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(dictation.phase != .recording || !canSend || incompletePhotos)
+                    .accessibilityLabel("Send voice input")
                 }
-                .disabled(dictation.phase != .recording || !canSend)
-                .accessibilityLabel("Send voice input")
             }
         }
         .buttonStyle(.plain)
@@ -743,7 +774,8 @@ struct ChatComposerBar<Controls: View>: View {
                 if !Task.isCancelled, let note = VoiceReserveStore.shared.takeDictationNote(token: scope.token) { voiceNote = note }
                 if !Task.isCancelled, !words.isEmpty {
                     text = text.isEmpty || text.last?.isWhitespace == true ? text + words : text + " " + words
-                    if thenSend { send() }
+                    // The offer may have arrived after the arrow was tapped.
+                    if thenSend, !VoiceOffer.shared.onlyDevice(for: scope.token) { send() }
                 }
             } catch {
                 // The notice just tapped may still be closing; another one asked for now might not show.
@@ -772,6 +804,15 @@ struct ChatComposerBar<Controls: View>: View {
     private var attachmentStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                if let scope = photoDraftScope {
+                    ForEach(photos) { photo in
+                        DraftPhotoTile(photo: photo, retry: {
+                            DraftPhotos.shared.retry(photo.id, in: scope)
+                        }, remove: {
+                            DraftPhotos.shared.remove(photo.id, in: scope)
+                        })
+                    }
+                }
                 ForEach(attachments) { attachment in
                     AttachmentTile(attachment: attachment) {
                         attachments.removeAll { $0.id == attachment.id }
@@ -780,6 +821,7 @@ struct ChatComposerBar<Controls: View>: View {
             }
             .padding(.horizontal, 12)
         }
+        .disabled(preparingSubmission)
     }
 
     private var attachmentMenu: some View {
@@ -788,16 +830,24 @@ struct ChatComposerBar<Controls: View>: View {
                 #if os(iOS)
                 Button { Task { await openCamera() } } label: { Label("Take photo", image: "lucide-camera") }
                 #endif
-                Button { showPhotos = true } label: { Label("Photos", image: "lucide-image") }
+                Button {
+                    photoItems = []
+                    showPhotos = true
+                } label: { Label("Photos", image: "lucide-image") }
                 Button { showFiles = true } label: { Label("Files", image: "lucide-paperclip") }
             }
             .disabled(!allowsAttachments)
             #if canImport(UIKit)
             Button { paste(UIPasteboard.general.itemProviders) } label: { Label("Paste", image: "lucide-clipboard-list") }
             #endif
+            if photoDraftScope != nil, hasPayload {
+                Button(role: .destructive) { confirmDiscard = true } label: {
+                    Label("Discard draft", image: "lucide-trash-2")
+                }
+            }
         } label: {
             ZStack {
-                if importingAttachments > 0 {
+                if importingAttachments > 0 || importingPhotos {
                     ProgressView().controlSize(.small)
                 } else {
                     LucideIcon("plus", size: 20)
@@ -811,6 +861,54 @@ struct ChatComposerBar<Controls: View>: View {
         .disabled(importingAttachments > 0 || preparingSubmission)
         .accessibilityLabel("Attachment")
         .accessibilityIdentifier("composer.attach")
+    }
+
+    private var draftPhotoLimit: String {
+        String(localized: "Draft photo limit reached. Remove a photo and try again.")
+    }
+
+    private func importPhotos(_ items: [PhotosPickerItem]) {
+        var localItems = items
+        if let scope = photoDraftScope {
+            guard DraftPhotos.shared.isCurrent(scope) else { return }
+            let loaders: [DraftPhotos.Loader] = items.filter { !ComposerAttachment.isMovie($0) }.map { item in
+                { await ComposerAttachment.loadPhoto(item) }
+            }
+            if !DraftPhotos.shared.importPhotos(loaders, in: scope) { attachmentError = draftPhotoLimit }
+            localItems = items.filter(ComposerAttachment.isMovie)
+        }
+        guard !localItems.isEmpty else { return }
+        importingAttachments += 1
+        Task {
+            defer { importingAttachments -= 1 }
+            for item in localItems {
+                if let attachment = await ComposerAttachment.load(item) { attachments.append(attachment) }
+                else { attachmentError = String(localized: "Couldn’t prepare this photo or video. Try a different one or choose it from Files.") }
+            }
+        }
+    }
+
+    private func restoreAttachments(_ recovered: [ComposerAttachment]) {
+        let current = Set(draftAttachments.map(\.id))
+        let local = recovered.filter { attachment in
+            guard !current.contains(attachment.id) else { return false }
+            if let scope = photoDraftScope, case .image(let data) = attachment.kind {
+                return !DraftPhotos.shared.keep(data, name: attachment.name, id: attachment.id, in: scope)
+            }
+            return true
+        }
+        attachments.insert(contentsOf: local, at: 0)
+    }
+
+    private func discardDraft() {
+        preparation = nil
+        if let scope = photoDraftScope { DraftPhotos.shared.discard(scope) }
+        text = ""
+        photoItems = []
+        attachments = []
+        mentionLinks = [:]
+        botPicks = [:]
+        mentionPeople = []
     }
 
     #if os(iOS)
@@ -914,14 +1012,19 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func send(keepingFocus: Bool = false) {
         guard canSubmitDraft else { return }
-        if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
+        let attachmentsToSend = draftAttachments
+        if let command = CompactCommand.read(text, files: attachmentsToSend.count) { return compact(command, keepingFocus: keepingFocus) }
+        let originalText = text
+        let originalRevision = editorRevision
+        let photoIDs = photos.map(\.id)
         let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks, picked: mentionPeople).trimmingCharacters(in: .whitespacesAndNewlines),
-            attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering,
-            botMentions: ChannelAgent.mentions(in: text, agents: agents, picks: botPicks), mentions: mentionedPeople)
-        preparingSubmission = true
+        let draft = ComposerSubmission(text: SessionMention.expand(originalText, links: mentionLinks, picked: mentionPeople).trimmingCharacters(in: .whitespacesAndNewlines),
+            attachments: attachmentsToSend, queueOnly: sendKeyMode.queuesInsteadOfSteering,
+            botMentions: ChannelAgent.mentions(in: originalText, agents: agents, picks: botPicks), mentions: mentionedPeople)
+        let request = UUID()
+        preparation = request
         Task {
-            defer { preparingSubmission = false }
+            defer { if preparation == request { preparation = nil } }
             do {
                 let submission = try await Task.detached(priority: .userInitiated) {
                     var submission = draft
@@ -943,17 +1046,21 @@ struct ChatComposerBar<Controls: View>: View {
                     }
                     return submission
                 }.value
-                guard canSend, allowsAttachments || submission.attachments.isEmpty else { return }
-                text = ""
-                mentionLinks = [:]
-                botPicks = [:]
-                mentionPeople = []
+                guard preparation == request,
+                      maySendPreparedDraft?(submission) ?? (canSend && (allowsAttachments || submission.attachments.isEmpty)) else { return }
+                if let scope = photoDraftScope, !DraftPhotos.shared.consume(photoIDs, in: scope) { return }
+                if text == originalText, editorRevision == originalRevision {
+                    text = ""
+                    mentionLinks = [:]
+                    botPicks = [:]
+                    mentionPeople = []
+                }
                 attachments.removeAll { attachment in draft.attachments.contains { $0.id == attachment.id } }
                 focused = keepingFocus
                 sends += 1
                 onSend(submission)
             } catch {
-                attachmentError = error.localizedDescription
+                if preparation == request { attachmentError = error.localizedDescription }
             }
         }
     }
@@ -996,7 +1103,7 @@ private struct DictationMeter: View {
 /// A small pill control for the composer's top row.
 struct ComposerChip: View {
     var systemImage: String? = nil
-    /// An asset-catalog mark (`Logos/`) instead of a symbol.
+    /// A service whose icon shows instead of a symbol.
     var logo: String? = nil
     let title: String
     var isActive = false
@@ -1023,9 +1130,8 @@ struct ComposerChip: View {
     }
 }
 
-/// A brand mark from the asset catalog, sized like an inline symbol.
-/// Monochrome marks are template images and take the foreground colour.
-/// An asset-catalog mark; without one it holds the same space empty, never a guess.
+/// The icon of the AI or service `name` stands for, sized like an inline symbol: the brand's own, unaltered,
+/// else ours for its kind (`ServiceMarks`). Without a name it holds the same space empty, never a guess.
 struct BrandLogo: View {
     let name: String?
     var size: CGFloat = 16
@@ -1033,7 +1139,11 @@ struct BrandLogo: View {
     var body: some View {
         Group {
             if let name {
-                Image(name).resizable().scaledToFit()
+                if let icon = ServiceMarks.brandIcon(name) {
+                    Image(icon).resizable().interpolation(.high).scaledToFit()
+                } else {
+                    ServiceMark(kind: ServiceMarks.known(name) ?? .plugin, size: size)
+                }
             } else {
                 Color.clear
             }

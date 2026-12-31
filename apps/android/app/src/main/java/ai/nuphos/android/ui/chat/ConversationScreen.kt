@@ -595,6 +595,7 @@ fun ConversationScreen(
                         session.agentRuntime == null && session.runtimeDeviceLabel == null -> stringResource(R.string.agent_choose_runtime)
                         else -> ai.nuphos.android.model.RuntimeIdentity.detail(session.agentRuntime, session.runtimeDeviceLabel)
                     }
+                    ai.nuphos.android.mexerica.keptchats.KeptChatNote(session.showsOnlyWords)
                     ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceRequestsControl(session)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)

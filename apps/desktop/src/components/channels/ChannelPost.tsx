@@ -87,7 +87,7 @@ export const ChannelMessage = memo(function ChannelMessage({
   // Whoever may reply may react, to any post.
   const reactTo = useReactionTarget(teamId, links.channelId, Boolean(onReply))
   const metadata = parseMessageMetadata(message.metadata)
-  const { text, offer } = useStudioPost(message, textOf(message))
+  const { text, fenced, offer } = useStudioPost(message, textOf(message))
   const posted = channelFiles(message)
   const refs = links.onOpenEntity ? entityRefsOf(message) : []
 
@@ -108,11 +108,12 @@ export const ChannelMessage = memo(function ChannelMessage({
       className="[&_p]:whitespace-pre-wrap"
       // An agent's ```nuphos-visualize runs live, as in its own conversation; a person's stays code.
       visualize={Boolean(agentId)}
+      selectInlineCode={Boolean(agentId)}
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
     >
       {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(linkEntityRefs(text), [
+      {linkMentions(linkEntityRefs(fenced), [
         ...(links.agentMentions ?? []),
         ...(metadata.mentions ?? []),
       ])}

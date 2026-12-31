@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { z } from 'zod'
+
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
@@ -11,6 +13,7 @@ import { preferences } from '../memory-control/settings'
 import { canSeeProject } from '../projects/access'
 import { notesReachEveryReader, readNotes } from '../projects/prompt'
 import { mongoProjectStore } from '../projects/store'
+import { withheldDecisions } from '../projects/withheld'
 
 import { actorFor } from './access'
 import { listFor } from './catalog'
@@ -22,7 +25,6 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
-import type { z } from 'zod'
 
 type Context = PreviewToolContext
 type Gate = {
@@ -136,7 +138,7 @@ export async function taskWikis(
         async (args) => {
           const parsed = schema.safeParse(args)
 
-          if (!parsed.success) return toolError(t.invalid)
+          if (!parsed.success) return toolError(`${t.invalid} ${z.prettifyError(parsed.error)}`)
           try {
             const scope = await access(current, gate)
 
@@ -160,6 +162,7 @@ export async function taskWikis(
           return toolResult({
             ...(query ? coverage : {}),
             documents: rows.map(({ id, title, version }) => ({ id, title, version })),
+            ...(query && !rows.length ? { hint: t.none } : {}),
             note: t.note,
           })
         }),
@@ -174,7 +177,7 @@ export async function taskWikis(
           return toolResult({ document: { id, title, version, content }, note: t.note })
         }),
         project_wiki_search: run(list, async ({ query }, { room, project }) => {
-          const notes = await readNotes(room, project, 'wiki')
+          const { notes, withheld } = await readNotes(room, project, 'wiki')
           const terms = [...words(query ?? '')]
           const entries = notes.filter(({ text }) => {
             const found = words(text)
@@ -182,7 +185,13 @@ export async function taskWikis(
             return !query || (terms.length > 0 && terms.every((term) => found.has(term)))
           })
 
-          return toolResult({ project: project.name, entries, note: t.note })
+          return toolResult({
+            project: project.name,
+            entries,
+            ...(query && !entries.length ? { hint: t.none } : {}),
+            ...(withheld ? { withheld: withheldDecisions(withheld) } : {}),
+            note: t.note,
+          })
         }),
       }
     },

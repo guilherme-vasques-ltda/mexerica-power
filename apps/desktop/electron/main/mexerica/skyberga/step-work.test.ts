@@ -142,6 +142,15 @@ test('opening a site alone waits for the requested page, not just a front window
   assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
 })
 
+test('a refused web destination does not open or run the next step', async () => {
+  const { all, mac } = await rig()
+  const report = await all([{ ...site, url: 'https://bank.example.test/' }, ...form.slice(1)])
+
+  assert.equal(report?.steps[0]?.reason, 'locked')
+  assert.deepEqual(mac.acted, [])
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a missing name on the same returned form goes back to the Bot without a loading wait', async () => {
   const { all, mac } = await rig()
   const opened = await all([site])
@@ -1173,7 +1182,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
       hold.cancel(notice.id)
     })
     const action = { action: 'keys', keys, to: 'Bia' }
-    const batch = [action, click('Finish', { ends: kind, to: 'Bia' })]
+    const batch = [action, click('Finish', { ends: kind, to: 'Caio' })]
     const result = await all(batch)
 
     assert.equal(result?.status, 'cancelled')
@@ -1181,7 +1190,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
       seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
-      [[kind, 2, 'Bia', 3]],
+      [[kind, 2, null, 3]],
     )
     assert.deepEqual(mac.acted, [])
   }
@@ -1396,6 +1405,108 @@ test('the number a site makes reaches a message and a note once, through a pause
   assert.equal(told.at(-1)?.status, 'done')
   for (const report of [first, cut, last])
     t.diagnostic('ms: ' + report!.steps.map(({ ms }) => String(ms)).join(', '))
+})
+
+test('successive order results carry only their own reference', async () => {
+  const orders = [
+    { turn: 'first order', caption: 'Order number:', reference: '20270101-0401' },
+    { turn: 'second order', caption: 'Número do pedido:', reference: '20270101-0402' },
+  ]
+  const number = '2025550142'
+  const { all, mac } = await rig((desk) => {
+    const { controls } = desk.windows.Safari!
+    const { press } = controls[2]!
+    let submitted = 0
+
+    controls[2]!.press = (current) => {
+      press!(current)
+      const index = submitted++
+      const { caption, reference } = orders[index]!
+
+      controls.splice(
+        3,
+        controls.length - 3,
+        { role: 'AXStaticText', label: 'Cliente' },
+        { role: 'AXStaticText', label: 'Telefone' },
+        { role: 'AXStaticText', label: caption },
+        { role: 'AXStaticText', label: index ? '1' + number : number },
+        { role: 'AXStaticText', label: `${caption} ${reference}` },
+      )
+    }
+  })
+
+  for (const order of orders) {
+    const result = await all(form, order.turn)
+
+    assert.equal(result?.status, 'done', result?.steps.at(-1)?.reason)
+    const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+    const other = orders.find((one) => one !== order)!
+
+    assert.ok(labels.includes(`${order.caption} ${order.reference}`))
+    assert.ok(labels.every((label) => !label.includes(other.reference)))
+    assert.ok(labels.every((label) => !label.includes(number)))
+  }
+  assert.equal(mac.sent.length, orders.length)
+})
+
+test('adjacent column captions do not identify the next value on their own', async () => {
+  const captions = [
+    'Telefone',
+    'Phone',
+    'Telefon',
+    'Contato',
+    'Telefone do cliente',
+    'Telefone fixo',
+    'Mobile phone',
+    'Móvil',
+    'Telepon',
+    'WhatsApp',
+  ]
+  const samples = ['440000000104', '5500000000104', '49000000000105', '550000000000106']
+  const protocol = '482134907715'
+  const order = 'Número do pedido: 482134907716'
+  const references = ['Número do pedido: 2026-1047', 'Protocolo 2026-1234']
+  const { all } = await rig(({ windows }) => {
+    const labels = captions.flatMap((caption, index) => [
+      'Cliente',
+      caption,
+      ...(index === 2 ? ['Status'] : []),
+      'Número do pedido:',
+      samples[index % samples.length]!,
+    ])
+
+    windows.Safari!.controls.push(
+      ...[...labels, 'Protocolo:', protocol, order, ...references].map((label) => ({
+        role: 'AXStaticText',
+        label,
+      })),
+    )
+  })
+  const result = await all([site])
+  const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+
+  assert.equal(result?.status, 'done')
+  assert.equal(samples.filter((value) => labels.some((label) => label.includes(value))).length, 0)
+  assert.ok(labels.includes(protocol))
+  assert.ok(labels.includes(order))
+  for (const reference of references) assert.ok(labels.includes(reference))
+})
+
+test('an order number still reaches the screen after an empty contact field', async () => {
+  const order = '4821349'
+  const { all } = await rig(({ windows }) => {
+    windows.Safari!.controls.push(
+      ...['Telefone', 'Não informado', 'Número do pedido:', order].map((label) => ({
+        role: 'AXStaticText',
+        label,
+      })),
+    )
+  })
+  const result = await all([site])
+  const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+
+  assert.equal(result?.status, 'done')
+  assert.ok(labels.includes(order))
 })
 
 test('text never lands in the window the person moved to, even with no pause', async () => {
@@ -2004,6 +2115,144 @@ test('work that gives up says once, at the end, that it did not find what it nee
   assert.equal((await all([site, click('Nowhere')]))?.status, 'failed')
   assert.deepEqual([...new Set(errors)], ['target_not_found'])
   assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped by a window that changed says so, not that something was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const { controls } = mac.windows.Safari!
+  const submit = controls[2]!
+  const errors: string[] = []
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action !== 'click') return
+    submit.label = 'Send to someone else'
+    mac.unready = 1
+  }
+  const result = await all(form)
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped on a control that is there does not say it was not found', async () => {
+  const { all, mac, controller } = await rig()
+  const errors: string[] = []
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  mac.prepared = (action) => {
+    if (action === 'click') mac.unready = Infinity
+  }
+  const result = await all([site, click('Send form')])
+
+  assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+  assert.deepEqual(mac.sent, [])
+})
+
+test('work stopped by a window it cannot read says so, not that the Mac was lost', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  const errors: string[] = []
+  let blinded = false
+
+  controller.subscribe((snapshot) => {
+    if (snapshot.state === 'error') errors.push(snapshot.error)
+  })
+  steps.subscribe(({ steps: over }) => {
+    if (blinded || over.length !== 1) return
+    blinded = true
+    mac.blind = Infinity
+  })
+  steps.start(controller.grant()!, 'turn', 'cut', readWorkSteps(chat)!)
+  const report = await steps.wait('cut', 20_000)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'screen_unavailable')
+  assert.deepEqual([...new Set(errors)], ['target_changed'])
+})
+
+test('partial names resolve or stop without an approval or countdown', async () => {
+  const results: string[] = []
+  let approvals = 0
+  let countdowns = 0
+
+  for (const [context, request, control] of [
+    ['trash', 'Файл', { label: 'Переместить файл примера в корзину' }],
+    ['ordinary place', 'Файл', { label: 'Переместить файл примера в папку' }],
+    ['shopping cart', 'Корзина', { label: 'Корзина покупок' }],
+    ['action in title', 'Arquivo', { label: 'Arquivo de teste', title: 'Enviar' }],
+    ['action in description', 'Arquivo', { label: 'Arquivo de teste', description: 'Enviar' }],
+    ['negation in title', 'Salvar', { label: 'Salvar arquivo', title: 'Não salvar' }],
+    ['negation in description', 'Salvar', { label: 'Salvar arquivo', description: "Don't save" }],
+    ['decorated title', 'Arquivo', { label: 'Arquivo de teste', title: '📁 Excluir este arquivo' }],
+    [
+      'decorated description',
+      'Arquivo',
+      { label: 'Arquivo de teste', description: '📁 Excluir este arquivo' },
+    ],
+    [
+      'ordinary decoration',
+      'Arquivo',
+      { label: 'Arquivo de teste', title: '📁 Abrir este arquivo' },
+    ],
+    [
+      'item preview',
+      'Projeto Demo',
+      { role: 'AXRow', label: 'Projeto Demo da turma', description: 'Enviar um arquivo' },
+    ],
+    ['unread status', 'Chats', { label: 'Chats da equipe', description: '3 mensagens não lidas' }],
+    ['empty inbox status', 'Inbox', { label: 'Inbox Work', description: 'No unread messages' }],
+    ['sharing status', 'Budget', { label: 'Budget 2026', description: 'Shared with you' }],
+    ['order details', 'Pedido', { label: 'Abrir pedido', description: 'Detalhes da compra' }],
+  ] as const) {
+    const role = 'role' in control ? control.role : 'AXButton'
+    const { all, mac, controller, hold } = await rig((desk) => {
+      desk.front = 'Notes'
+      desk.windows.Notes!.controls = [{ ...control, role }]
+    })
+
+    controller.subscribe(({ state }) => {
+      if (state === 'awaiting_approval') approvals++
+    })
+    hold.subscribe((notice) => {
+      if (notice) countdowns++
+    })
+    const result = await all([click(request, { role })])
+
+    assert.equal(result?.steps.length, 1, context)
+    if (mac.acted.length) {
+      assert.equal(mac.acted.length, 1, context)
+      results.push(`${context}: pressed`)
+    } else {
+      assert.equal(result?.steps[0]?.reason, 'target_changed', context)
+      results.push(`${context}: not found`)
+    }
+  }
+  assert.deepEqual({ approvals, countdowns }, { approvals: 0, countdowns: 0 })
+  assert.deepEqual(results, [
+    'trash: not found',
+    'ordinary place: pressed',
+    'shopping cart: pressed',
+    'action in title: not found',
+    'action in description: not found',
+    'negation in title: not found',
+    'negation in description: not found',
+    'decorated title: not found',
+    'decorated description: not found',
+    'ordinary decoration: pressed',
+    'item preview: pressed',
+    'unread status: pressed',
+    'empty inbox status: pressed',
+    'sharing status: pressed',
+    'order details: pressed',
+  ])
 })
 
 test('a conversation opened while the text is being written does not get it sent', async () => {

@@ -571,14 +571,24 @@ test('a queued send whose turn runs cannot be moved', async () => {
     id: 'next',
   })
   const done = busy()
-  const response = await app.request(`/agent/conversations/${SESSION}/queue/order`, {
-    method: 'PUT',
-    headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ids: ['next', 'running'] }),
-  })
 
-  done()
-  expect(response.status).toBe(409)
+  try {
+    for (const ids of [
+      ['next', 'running'],
+      ['running', 'next'],
+    ]) {
+      const response = await app.request(`/agent/conversations/${SESSION}/queue/order`, {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({ error: { code: 'started' } })
+    }
+  } finally {
+    done()
+  }
   expect((await listPendingUserMessages(OWNER, SESSION)).map((m) => m.id)).toEqual([
     'running',
     'next',
@@ -768,7 +778,7 @@ test('a requeued turn avoids attempt 1’s finished stream and keeps queue route
 
     await enqueuePendingUserMessage(OWNER, SESSION, firstItem)
     await enqueuePendingUserMessage(OWNER, SESSION, secondItem)
-    await requeueTurnQueue(OWNER, SESSION, [], firstItem, undefined, true)
+    await requeueTurnQueue(OWNER, SESSION, [], firstItem, { waiting: true })
 
     // Queue listing reflects the requeued item's stream id; looking it up on pod 1
     // must NOT hit attempt 1's stale finished `message_queued` run.

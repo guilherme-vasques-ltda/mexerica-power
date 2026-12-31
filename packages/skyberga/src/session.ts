@@ -74,7 +74,13 @@ export function createSessionGuards<
     record({ ...scope, type: literal('stop', 'pause', 'resume', 'beginPointing', 'endPointing') }),
     record({ ...scope, type: literal('setMode'), mode: isMode }),
     respondApproval,
-    record({ ...scope, type: literal('confirmPointingCrop'), selectionId: id, confirmed: bool }),
+    refine(
+      record(
+        { ...scope, type: literal('confirmPointingCrop'), selectionId: id, confirmed: bool },
+        { cropOnly: literal(true) },
+      ),
+      (command) => command.confirmed || !command.cropOnly,
+    ),
     record({ ...scope, type: literal('configureDecision'), source: isJevSource, consent: bool }),
   )
 

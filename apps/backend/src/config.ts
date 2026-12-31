@@ -46,6 +46,8 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
+import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
   mexericaIdleHibernationEnabled,
@@ -138,10 +140,13 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaGroupQuestions: bool('MEXERICA_GROUP_QUESTIONS_ENABLED', true),
   mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
+  mexericaBergaCorrections: bool('MEXERICA_BERGA_CORRECTIONS', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
@@ -170,6 +175,8 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
+  mexericaKeptChats: mexericaKeptChatsEnabled(),
+  mexericaUsageImage: mexericaUsageImageConfig(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
@@ -212,8 +219,10 @@ export const config = {
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
+  mexericaReuseOpenClarifications: bool('MEXERICA_REUSE_OPEN_CLARIFICATIONS', true),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaMcpRecoveryNotices: bool('MEXERICA_MCP_RECOVERY_NOTICES', true),
   mexericaSearch: mexericaSearchConfig(),
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),

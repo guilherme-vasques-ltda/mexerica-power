@@ -40,6 +40,11 @@ export const PT_PT: Record<MessageKey, string> = {
   modelLabel: 'Modelo',
   runtimeAuto: 'Motor: Automático',
   modelAuto: 'Modelo: Predefinido',
+  modelRefused:
+    'Este modelo gratuito pode usar os seus dados para melhorar ou treinar a IA. Para usar o Mexerica no Chrome, escolha outro modelo.',
+  modelUnknown:
+    'Não foi possível confirmar o modelo desta conversa. Escolha um modelo e envie de novo.',
+  modelChoose: 'Escolher modelo',
   prefsToggle: 'Preferências',
   composerPlaceholder: 'Pergunte sobre esta página ou peça um trabalho no navegador…',
   send: 'Enviar',
@@ -76,6 +81,7 @@ export const PT_PT: Record<MessageKey, string> = {
     'O Agente escolhido para menções no X está indisponível neste espaço de trabalho. Escolha outro nas Definições.',
   xMentionDefaultAsk: 'Resuma e analise esta publicação e o contexto da conversa acima.',
   xMentionReceived: 'Conversa do X enviada para o Mexerica',
+  noticeClose: 'Percebi',
   xLinkLabel: 'A sua conta do X',
   xLinkDesc: 'A @mexericabot só responde no X às menções feitas pela conta do X que associar aqui.',
   xLinkConnect: 'Associar a minha conta do X',
@@ -177,6 +183,8 @@ export const PT_PT: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Controlo seguro em segundo plano',
   onboardingFeat3Desc:
     'Separadores dedicados que não tiram o foco, com proteção em palavras-passe e cartões.',
+  onboardingXMentionsDesc:
+    'Quando tem a sessão iniciada e menciona @mexericabot numa resposta no X, a extensão guarda neste computador a sua resposta e até 12 publicações da conversa. Com o painel lateral aberto, envia tudo para o servidor da sua conta, para o Agente e a IA que ele usa. Desligar aqui ou terminar sessão apaga o que ainda não foi enviado. Pode mudar isto depois nas Definições.',
   onboardingReadyTitle: 'Tudo pronto!',
   onboardingReadyBody:
     'A sua conta Mexerica já está ligada. Clique no ícone do Mexerica na barra do Chrome para abrir o painel lateral em qualquer site.',

@@ -21,6 +21,7 @@ import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
@@ -29,6 +30,7 @@ import type { InstructionReviewWindowApi } from '../../shared/mexerica/instructi
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
+import type { KeptChatsWindowApi } from '../../shared/mexerica/kept-chats'
 import type { OpeningWindowApi } from '../../shared/mexerica/opening'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
@@ -158,6 +160,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = BrowserProfilesApi &
+  UsageDataWindowApi &
   SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &
@@ -179,6 +182,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ComputerUseWindowApi &
   LegalConsentWindowApi &
   OpeningWindowApi &
+  KeptChatsWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
+import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
@@ -102,7 +103,12 @@ afterEach(() => {
   sessionsByConversation.delete('team:conversation')
 })
 
-const run = (token: string, systemPrompt?: string, publicSearchRevision?: string) =>
+const run = (
+  token: string,
+  systemPrompt?: string,
+  publicSearchRevision?: string,
+  custom: PromptSessionContext['mcpServers'] = [],
+) =>
   runClaudeCodePreviewPrompt({
     ...(systemPrompt ? { systemPrompt } : {}),
     publicSearchRevision,
@@ -120,11 +126,35 @@ const run = (token: string, systemPrompt?: string, publicSearchRevision?: string
         url: 'http://backend/mcp-tools',
         headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
       },
+      ...custom,
     ],
     runtime: { provider: 'codex', env: { NUPHOS_TOKEN: token } },
     signal: new AbortController().signal,
     onTextDelta: noop,
   })
+
+test('a warm session receives the restored MCP declaration and recovery context in its next prompt', async () => {
+  placeSession(Date.now())
+  const base = 'You are an Agent.'
+  const calendar = {
+    name: 'Calendar',
+    url: 'http://backend/calendar',
+    type: 'http' as const,
+    headers: [],
+  }
+  const notice = 'The actions from Calendar are available again in this conversation.'
+
+  await run('turn-1', appendMcpServerNotices(base, ['Calendar was unavailable.']))
+  await run('turn-2', appendMcpServerNotices(base, [notice]), undefined, [calendar])
+  await run('turn-3', base, undefined, [calendar])
+
+  expect(calls).toEqual(['prompt', 'prompt', 'prompt'])
+  expect(
+    promptedContexts.map((context) => context?.mcpServers.some(({ name }) => name === 'Calendar')),
+  ).toEqual([false, true, true])
+  expect(promptedContexts[1]?.systemPrompt).toContain(notice)
+  expect(promptedContexts[2]?.systemPrompt).toBe(base)
+})
 
 test('every prompt on a live session carries the turn’s fresh credentials', async () => {
   placeSession(Date.now())

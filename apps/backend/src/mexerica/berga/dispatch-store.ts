@@ -1,14 +1,20 @@
 import { config } from '@/config'
 import { db } from '@/lib/db'
 
+import { methodExplanation } from '../bot-packages/required-method'
+
+import { stepRouteView } from './dispatch-view'
+import { reviewerView } from './reviewer-view'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
+import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
+import type { MethodWait } from './dispatch-method'
 import type { DeadlineRef } from './deadline-reference'
+import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
-import { reviewerView } from './reviewer-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -26,6 +32,7 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  method?: RequiredMethod
   projectDeadline?: DeadlineRef
   /** Repeats the step until this is met or a limit is reached (MEP-1577). */
   until?: BergaUntil
@@ -69,8 +76,11 @@ export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'projectDeadline'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'method' | 'projectDeadline'> & {
     deadlineCheckId?: string
+    methodPin?: MethodPin
+    methodWait?: MethodWait
+    methodResumeAt?: Date
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
@@ -130,6 +140,7 @@ export type BergaRequestDoc = {
   pauseRevision?: number
   expiringAt?: Date
   stopRequestedAt?: Date
+  corrections?: Correction[]
   delivery?: {
     claimedAt?: Date
     deliveredAt?: Date
@@ -248,7 +259,14 @@ export function requestView(
       ...(open && step.status === 'pending' && !step.reason
         ? { blockedBy: viewDependencies(doc, step) }
         : {}),
-      ...(step.reason ? { reason: step.reason } : {}),
+      ...(model && step.method && step.methodWait && step.status === 'waiting'
+        ? {
+            reason: methodExplanation(step.method, step.methodWait.problem),
+            methodWait: step.methodWait,
+          }
+        : step.reason
+          ? { reason: step.reason }
+          : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
       ...(step.outcome
         ? {
@@ -265,16 +283,7 @@ export function requestView(
       ...untilView(step, audience),
       ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
-      ...(step.route
-        ? {
-            route: {
-              ...(step.route.runtimeId ? { runtimeId: step.route.runtimeId } : {}),
-              ...(step.route.model ? { model: step.route.model } : {}),
-              ...(step.route.effort ? { effort: step.route.effort } : {}),
-              reason: step.route.reason,
-            },
-          }
-        : {}),
+      ...(step.route ? { route: stepRouteView(step.route) } : {}),
     })),
   }
 }

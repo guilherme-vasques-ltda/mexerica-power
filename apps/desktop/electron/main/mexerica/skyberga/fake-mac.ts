@@ -17,12 +17,12 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
 
-export type FakeControl = {
-  role: string
-  label?: string
+export type FakeControl = AxFacts & {
+  automation_id?: string
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
@@ -48,6 +48,7 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  focusRole?: () => string
   windows: Record<string, FakeWindow>
   /** The app in front, or null for the empty desk. */
   front: string | null
@@ -210,17 +211,19 @@ export async function fakeSession(
       bundleId: window.bundle,
       windowTitle: window.title,
       site: window.site,
-      nodes: window.controls.map(({ role, label, value, inside, row, frame }, index) => ({
-        index,
-        parent_index: inside ?? null,
-        depth: inside === undefined ? 0 : 1,
-        role,
-        // As the driver does: a field with no name of its own gets what was typed in it.
-        label: label ?? value,
-        ...(role.startsWith('AXText') && { title: label }),
-        frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
-        element_token: id + ':' + String(index),
-      })),
+      nodes: window.controls.map(
+        ({ label, title, value, inside, row, frame, ...facts }, index) => ({
+          ...facts,
+          index,
+          parent_index: inside ?? null,
+          depth: inside === undefined ? 0 : 1,
+          // As the driver does: a field with no name of its own gets what was typed in it.
+          label: label ?? value,
+          title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
+          frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
+          element_token: id + ':' + String(index),
+        }),
+      ),
     }
   }
   const act = async (what: string, effect: () => void) => {
@@ -338,7 +341,7 @@ export async function fakeSession(
     checkKey: () => ({ kind: 'allowed' }),
     waited: (signal) => controller.sharedInput.waited(signal),
     surface,
-    focus: () => ({ role: 'AXTextArea' }),
+    focus: () => ({ role: mac.focusRole?.() ?? 'AXTextArea' }),
     page: () => null,
     trace: async () => JSON.stringify(mac.front && mac.windows[mac.front]),
     written: async ({ windowId }) => {

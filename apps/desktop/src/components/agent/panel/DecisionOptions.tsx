@@ -48,8 +48,11 @@ export type DecisionFormProps = Omit<Props, 'onSubmit'> & ReturnType<typeof useU
 
 /** A question card's options as vertical numbered rows (`OPTION_ROW`) with `PILL` actions below. */
 export function DecisionOptions(props: Props) {
-  const form = useUnsentForm(props)
-  const upload = useAnswerFiles(props.typeable && !props.disabled ? props.files : undefined)
+  const upload = useAnswerFiles(
+    props.typeable && !props.disabled ? props.files : undefined,
+    props.questions,
+  )
+  const form = useUnsentForm({ ...props, carriedFiles: upload.carried })
   const singleFreeAnswerWithFiles = upload.available && props.questions[0]?.options.length === 0
 
   return clickOptions(props.questions) && !singleFreeAnswerWithFiles ? (
@@ -68,8 +71,9 @@ function ClickRow({
   restored,
   discard,
   changed,
-  setDictating,
-  asked,
+  review,
+  fieldOf,
+  slots,
   first,
   states,
   setStates,
@@ -83,7 +87,7 @@ function ClickRow({
   children,
 }: DecisionFormProps & { question: DecisionQuestion }) {
   const state = states[0]
-  const setState = (next: QuestionState) => setStates([next])
+  const setState = (next: QuestionState) => setStates([next], 0)
   // Put away while another field takes the words' place, and back as it was after.
   const open = state.other && !closesWords
   const toggleField = (value: boolean) => {
@@ -94,7 +98,7 @@ function ClickRow({
 
   return (
     <div ref={box} className="flex flex-col gap-3 pt-3 first:pt-0">
-      {changed && <QuestionChanged />}
+      {(changed || review[0]) && <QuestionChanged />}
       {restored && <RestoredDraft discard={discard} />}
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (
@@ -141,14 +145,16 @@ function ClickRow({
         {open && typeable && (
           <div data-card-answer-field>
             <AnswerField
+              key={slots[0]}
               text={state.words}
-              onText={(words) => setState({ ...state, words })}
+              onText={(words, earlier) =>
+                setStates([{ ...state, words }], 0, earlier ? 'earlier' : 'words')
+              }
               onSend={(text) => onSubmit({ text }, [{ ...state, words: text }])}
               onClose={() => toggleField(false)}
               // Words that come back leave the caret where it is.
               autoFocus={states !== first}
-              asked={asked}
-              onDictating={(on) => setDictating(on ? 0 : undefined)}
+              {...fieldOf(0)}
               voiceTeamId={voiceTeamId}
             />
           </div>

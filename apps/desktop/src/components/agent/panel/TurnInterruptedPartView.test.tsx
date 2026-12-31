@@ -146,6 +146,16 @@ test('a failure without a cause says its next step, and hides an unknown raw err
     )
 
   assert.match(
+    shown('The AI returned an incomplete or invalid action.'),
+    /The AI returned an incomplete or invalid action\./u,
+  )
+  assert.match(
+    shown(
+      'The AI returned an incomplete or invalid action. An earlier action may already have run. Check the conversation before sending again.',
+    ),
+    /An earlier action may already have run\./u,
+  )
+  assert.match(
     shown(
       "This computer couldn't reach the model provider's API. Check its network, proxy or VPN, then resend your message.",
     ),

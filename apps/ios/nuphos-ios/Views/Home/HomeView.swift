@@ -537,7 +537,8 @@ struct HomeView: View {
             if !Task.isCancelled { privateRoomEnabled = enabled }
         }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
-        .task(id: store != nil) { await loadWorkspace() }
+        // Read again once a Home opened offline is confirmed.
+        .task(id: "\(store != nil)/\(session.unverified)") { await loadWorkspace() }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
             panel = nil
             // Another team, or none left: the old team's questions leave the badge and the detail.
@@ -814,7 +815,7 @@ struct HomeView: View {
                 openChat = .init(channel: channel)
             } catch {
                 guard team == store.selectedTeam?.id, before == openChat?.id else { return }
-                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: KeptChats.unread(error)) {
                     openBot(id, in: store)
                 }
             }
@@ -1108,11 +1109,13 @@ extension ToolbarContent {
 }
 
 #if DEBUG
-/// `-preview-logos`: every brand mark from the asset catalog, to eyeball
-/// that Xcode rendered each SVG.
+/// `-preview-logos`: the icon of every AI and service, to look at them together.
 private struct LogoPreviewGrid: View {
     private var names: [String] {
-        CredentialCatalog.providers.map(\.logo) + ["logo-claude", "logo-openai", "logo-grok", "logo-antigravity", "logo-opencode", "logo-deepseek"]
+        let runtimes = ["claude", "openai", "grok", "antigravity", "opencode", "deepseek", "hermes", "pi", "cursor", "codebuddy", "minimax"]
+        return runtimes.map { "logo-" + $0 } + ConnectAiCards.cards.compactMap(\.asset) + StorageService.allCases.map(\.asset)
+            + Connector.all.map(\.logo) + ["logo-gmail", "logo-instagram", "logo-google-calendar", "logo-google-drive"]
+            + MexericaOfficialMcp.known.map(\.logo)
     }
 
     var body: some View {
@@ -1121,7 +1124,7 @@ private struct LogoPreviewGrid: View {
                 ForEach(names, id: \.self) { name in
                     VStack(spacing: 6) {
                         BrandLogo(name: name, size: 40).foregroundStyle(Theme.heading)
-                        Text(name.replacingOccurrences(of: "logo-", with: "")).font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        Text(ServiceMarks.id(name)).font(.system(size: 11)).foregroundStyle(Theme.muted)
                     }
                 }
             }

@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
+import { keepsChats } from '../kept-chats/keptChats'
 import { keepConsent, keptConsent } from '../opening/kept'
 
 import { COVER_ATTR, coverOpen, setCoverOpen } from './consentCover'
@@ -19,15 +20,18 @@ import { LegalConsentStep } from './LegalConsentStep'
 import type { LegalConsentStatus } from '../../../shared/mexerica/legal-consent'
 import type { ReactNode } from 'react'
 
+const ASK_AGAIN_MS = 15_000
+
 type GateOutcome =
-  | { key: string; kind: 'allowed' }
+  | { key: string; kind: 'allowed'; unanswered?: true }
   | { key: string; kind: 'needed'; status: LegalConsentStatus }
   | { key: string; kind: 'failed' }
 
 /** Blocks signed-in access until the account accepts the current Terms of Service and Privacy Policy.
  * When the backend starts asking with the workspace open, the screen covers it: the workspace stays
  * mounted, with what the person was writing, and loads again once the account accepts. An account
- * that had accepted when the app last asked goes in at once, and the answer covers it if that changed. */
+ * that had accepted when the app last asked goes in at once, and the answer covers it if that changed.
+ * With no answer it stays in only if this computer keeps Chats to read, and is asked again. */
 export function LegalConsentGate({
   userId,
   onLogout,
@@ -62,6 +66,8 @@ export function LegalConsentGate({
   )
 
   const again = useCallback(() => setAttempt((n) => n + 1), [])
+  // The account whose workspace opened with no answer; it stays open whichever team is looked at.
+  const openedOffline = useRef<string | null>(null)
   const returnFocus = useRef<Element | null>(null)
 
   useEffect(
@@ -90,8 +96,16 @@ export function LegalConsentGate({
           setOutcome({ key: requestKey, kind: 'needed', status: res.status })
         }
       })
-      .catch(() => {
+      .catch(async () => {
+        const readable = keptConsent() && (openedOffline.current === userId || (await keepsChats()))
+
         if (!active) return
+        if (readable) {
+          openedOffline.current = userId
+          setOutcome({ key: requestKey, kind: 'allowed', unanswered: true })
+
+          return
+        }
         refused.current = true
         setOutcome({
           key: requestKey,
@@ -119,6 +133,20 @@ export function LegalConsentGate({
 
     return () => window.removeEventListener('online', again)
   }, [failed, again])
+
+  const unanswered = outcome?.kind === 'allowed' && outcome.unanswered
+
+  useEffect(() => {
+    if (!unanswered) return
+    const timer = window.setTimeout(again, ASK_AGAIN_MS)
+
+    window.addEventListener('online', again)
+
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('online', again)
+    }
+  }, [unanswered, again, attempt])
 
   useEffect(() => {
     if (!covered) return

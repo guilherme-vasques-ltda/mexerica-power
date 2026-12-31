@@ -47,6 +47,11 @@ mock.module('electron', {
     dialog: { showOpenDialog: mock.fn() },
   },
 })
+const forgottenReminders = mock.fn()
+
+mock.module('./return-reminder/channels.ts', {
+  namedExports: { forgetConversationReminder: forgottenReminders },
+})
 mock.module('../main/local-runtime/index.ts', { namedExports: { chatImages: api } })
 mock.module('../agent/http.ts', { namedExports: { agentAccount: () => Promise.resolve(owner) } })
 mock.module('../agent/conversations.ts', {
@@ -136,7 +141,13 @@ test('only a confirmed conversation deletion also deletes its own local images',
   deletionAllowed = false
   await assert.rejects(deleteConversationWithImages(scope.sessionId, scope.teamId))
   assert.equal(api.clear.mock.callCount(), 0)
+  assert.equal(forgottenReminders.mock.callCount(), 0)
   deletionAllowed = true
   await deleteConversationWithImages(scope.sessionId, scope.teamId)
   assert.deepEqual(api.clear.mock.calls[0]?.arguments, [owner, scope])
+  assert.deepEqual(forgottenReminders.mock.calls[0]?.arguments, [
+    owner,
+    scope.sessionId,
+    scope.teamId,
+  ])
 })

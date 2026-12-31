@@ -53,6 +53,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.threadReportRead': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
+        'claudeCodePreviewContext.activePackageConnections': '',
         'claudeCodePreviewContext.itemRuns': '',
         'claudeCodePreviewContext.newsTurn': '',
         'claudeCodePreviewContext.runStopPoints': '',
@@ -241,6 +242,14 @@ export async function keepFirstSessionPick(
     { sessionId, teamId, claudeCodePreview: { $exists: false } },
     { $set: { initialSessionConfig: pick } },
     by,
+  )
+}
+
+// Reinstate only a consumed mark. A newer retraction keeps its own timestamp.
+export async function markConversationRetracted(sessionId: string, teamId: string): Promise<void> {
+  await agentConversations().updateOne(
+    { sessionId, teamId, claudeCodePreviewRetractedAt: { $exists: false } },
+    { $set: { claudeCodePreviewRetractedAt: new Date() } },
   )
 }
 

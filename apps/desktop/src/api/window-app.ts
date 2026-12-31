@@ -41,6 +41,7 @@ import type {
 } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
   AccountSummary,
@@ -61,6 +62,7 @@ import type {
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
+  ReturnReminderApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>
@@ -109,12 +111,8 @@ export type WindowAppApi = MexericaWindowApi &
     authSignOutAllAccounts(): Promise<void>
     authEmailRequestCode(email: string): Promise<void>
     authEmailVerifyCode(email: string, code: string): Promise<UserInfo>
-    analyticsIdentify(userId: string, props?: Record<string, unknown>): Promise<void>
-    analyticsSetTeam(teamId: string | null): Promise<void>
     sendDiagnostics(): boolean
     setSendDiagnostics(send: boolean): Promise<boolean>
-    sendUsageData(): boolean
-    onSendUsageDataChanged(listener: (send: boolean) => void): () => void
     appGetVersion(): Promise<string>
     appSetApiEndpoint(url: string | null): Promise<string>
     appGetPlatform(): Promise<string>

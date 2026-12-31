@@ -316,6 +316,7 @@ export function createSkybergaRuntime(options: Options) {
     capturePointing: options.capturePointing,
     previewLost: options.previewLost,
     confirmCrop: options.confirmCrop,
+    look: options.look,
     pointPinCapture: options.pointPinCapture,
     pointReplyActions: {
       copy:
@@ -489,13 +490,11 @@ export function createSkybergaRuntime(options: Options) {
     const allowed = async () => {
       if (signal.aborted || !isExecutionMode(grant.mode)) return false
       const seen = options.probe && (await options.probe(signal))
+      const keys = keyOf(input)
 
       return (
         !signal.aborted &&
-        (input.action === 'live_keys' || input.action === 'menu'
-          ? checkKey(grant, keyOf(input)!, target, seen)
-          : checkCapture(grant, seen)
-        ).kind === 'allowed'
+        (keys ? checkKey(grant, keys, target, seen) : checkCapture(grant, seen)).kind === 'allowed'
       )
     }
 

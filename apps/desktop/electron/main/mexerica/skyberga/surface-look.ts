@@ -26,7 +26,15 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  return { ...value, category: 'ordinary' }
+  const { tab, pageTakesExecution, noteApp, ...sample } = value
+
+  return {
+    ...sample,
+    ...(typeof tab === 'string' && { tab }),
+    ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
+    ...(noteApp === true && { noteApp }),
+    category: 'ordinary',
+  }
 }
 
 export function readSurface(

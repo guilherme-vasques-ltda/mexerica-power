@@ -40,6 +40,10 @@ export const PL: Record<MessageKey, string> = {
   modelLabel: 'Model',
   runtimeAuto: 'Silnik: Automatyczny',
   modelAuto: 'Model: Domyślny',
+  modelRefused:
+    'Ten darmowy model może używać Twoich danych do ulepszania lub trenowania AI. Aby korzystać z Mexerica w Chrome, wybierz inny model.',
+  modelUnknown: 'Nie udało się potwierdzić modelu tej rozmowy. Wybierz model i wyślij ponownie.',
+  modelChoose: 'Wybierz model',
   prefsToggle: 'Preferencje',
   composerPlaceholder: 'Zapytaj o tę stronę lub poproś o zlecenie w przeglądarce…',
   send: 'Wyślij',
@@ -76,6 +80,7 @@ export const PL: Record<MessageKey, string> = {
     'Agent wybrany do wzmianek na X nie jest dostępny w tym obszarze roboczym. Wybierz innego w ustawieniach.',
   xMentionDefaultAsk: 'Streść i przeanalizuj ten wpis oraz wątek powyżej.',
   xMentionReceived: 'Wątek z X wysłany do Mexerica',
+  noticeClose: 'Rozumiem',
   xLinkLabel: 'Twoje konto X',
   xLinkDesc: '@mexericabot odpowiada na X tylko na wzmianki z konta X, które tutaj połączysz.',
   xLinkConnect: 'Połącz moje konto X',
@@ -178,6 +183,8 @@ export const PL: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Bezpieczna praca w tle',
   onboardingFeat3Desc:
     'Osobne karty, które nie zabierają uwagi, z ochroną haseł i kart płatniczych.',
+  onboardingXMentionsDesc:
+    'Gdy masz otwarte konto i wspomnisz @mexericabot w odpowiedzi na X, rozszerzenie zapisuje na tym komputerze Twoją odpowiedź i do 12 wpisów z wątku. Przy otwartym panelu bocznym wysyła je na serwer Twojego konta, dla Agenta i AI, z której korzysta. Wyłączenie tej opcji tutaj lub wylogowanie się usuwa to, co nie zostało jeszcze wysłane. Możesz to później zmienić w ustawieniach.',
   onboardingReadyTitle: 'Wszystko gotowe!',
   onboardingReadyBody:
     'Twoje konto Mexerica jest połączone. Kliknij ikonę Mexerica na pasku Chrome, aby otworzyć panel boczny na dowolnej stronie.',

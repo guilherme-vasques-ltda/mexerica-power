@@ -34,6 +34,7 @@ import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-b
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
+import type { RecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -46,6 +47,8 @@ export type PreviewChatTurnArgs = {
   scheduledTriggerId?: string
   /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
   automationId?: string
+  packageRoutineId?: string
+  routineRecovery?: RecoveryAccount
   /** Its owner watches this run and answers what it asks: what the automation was when it started. */
   rehearsal?: string
   isolatedAutomation?: boolean
@@ -184,10 +187,7 @@ export async function requeueUnsent(
   error?: unknown,
   handedOff = false,
 ): Promise<boolean> {
-  // Its turn reached the computer, so a wait for one is over. The turn keeps `turn.queued` as
-  // stored, which takeLaunched matches by value.
-  const queued =
-    stopped && turn.direct ? undefined : turn.queued && { ...turn.queued, offlineSince: undefined }
+  const queued = stopped && turn.direct ? undefined : turn.queued
   const { teamId, userId, endpoint } = turn
   const usage = outOfUsageUntilReset(error) && {
     until: await usageResetsAtOf({ teamId, userId, runtimeId: endpoint.runtimeId }).catch(
@@ -198,7 +198,7 @@ export async function requeueUnsent(
   // A send that never left the queue is counted where it waits, unless taken back.
   const waiting = Boolean(queued) && !turn.direct && !handedOff
 
-  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, usage, waiting)
+  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, { usage, waiting })
   steered.length = 0
   // A copy left behind still runs on the retry (turn-history), so a failed removal only shows it.
   await unstoreRequeuedMessages({

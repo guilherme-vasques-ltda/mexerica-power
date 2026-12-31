@@ -40,6 +40,11 @@ export const JA: Record<MessageKey, string> = {
   modelLabel: 'モデル',
   runtimeAuto: 'エンジン: 自動',
   modelAuto: 'モデル: 標準',
+  modelRefused:
+    'この無料モデルは、AI の改善や学習にあなたのデータを使うことがあります。Chrome で Mexerica を使うには、別のモデルを選んでください。',
+  modelUnknown:
+    'この会話のモデルを確認できませんでした。モデルを選んで、もう一度送信してください。',
+  modelChoose: 'モデルを選ぶ',
   prefsToggle: '設定',
   composerPlaceholder: 'このページについて質問するか、ブラウザ作業を頼んでください…',
   send: '送信',
@@ -76,6 +81,7 @@ export const JA: Record<MessageKey, string> = {
     'X のメンション用に選択したエージェントは、このワークスペースでは利用できません。設定で別のエージェントを選んでください。',
   xMentionDefaultAsk: 'この投稿と上のスレッドの内容を要約して分析してください。',
   xMentionReceived: 'X スレッドを Mexerica に送りました',
+  noticeClose: 'わかりました',
   xLinkLabel: 'あなたの X アカウント',
   xLinkDesc: '@mexericabot は、ここで連携した X アカウントからのメンションにだけ返信します。',
   xLinkConnect: 'X アカウントを連携',
@@ -177,6 +183,8 @@ export const JA: Record<MessageKey, string> = {
   onboardingFeat2Desc: '画面の要素にピンを置いて、注釈付き画像をそのままチャットへ送れます。',
   onboardingFeat3Title: '安全なバックグラウンド操作',
   onboardingFeat3Desc: '作業を邪魔しない別タブで動き、パスワードやカード入力では自動で止まります。',
+  onboardingXMentionsDesc:
+    'サインイン中に X の返信で @mexericabot をメンションすると、拡張機能はあなたの返信とスレッドの投稿を最大 12 件、このコンピューターに保存します。サイドパネルが開いていると、それらをアカウントのサーバーに送り、エージェントとそのエージェントが使う AI に渡します。ここでオフにするかサインアウトすると、まだ送っていないものは削除されます。あとから設定で変更できます。',
   onboardingReadyTitle: '準備完了です！',
   onboardingReadyBody:
     'Mexerica アカウントが接続されました。Chrome のツールバーの Mexerica アイコンをクリックすると、どのサイトでもサイドパネルを開けます。',

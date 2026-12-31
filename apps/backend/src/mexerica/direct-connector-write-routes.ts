@@ -34,6 +34,8 @@ import {
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
+import { mimeRecipients } from './destinations/addresses'
+import { assertDestinations } from './destinations/guard'
 import { ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
@@ -126,6 +128,11 @@ export function createDirectConnectorWriteRoutes(deps: {
     if (!personal) throw notConnected(NAMES.gmail)
     const provenance = await resolveProvenanceForClaims(claims)
     const rawMime = buildRawGmailMime(input)
+
+    await assertDestinations(claims, 'gmail_send', {
+      to: input.rawMime ? mimeRecipients(input.rawMime) : input.to,
+      threadId: input.threadId,
+    })
 
     if (provenance.kind !== 'owner_direct') await assertDirectGmailReply(personal.token, input)
 

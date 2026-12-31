@@ -210,6 +210,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     desktopDriver: () => ({
       surface: () => surface,
       probe: async () => surface,
+      holdProbe: () => {},
       glance: () => surface,
       look: async () => surface,
       metadata: () => ({
