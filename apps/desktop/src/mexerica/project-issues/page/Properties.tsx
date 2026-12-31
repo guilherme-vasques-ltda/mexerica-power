@@ -1,9 +1,10 @@
 // The values of the issue, each changed where it is read.
 import { Box, Clock, RefreshCw, Tag } from 'lucide-react'
+import { useRef } from 'react'
 
 import { t } from '../../../i18n'
 import { useBoard } from '../context'
-import { cycleName, isOverdue, priorityName } from '../copy'
+import { cycleName, dayText, isOverdue, priorityName } from '../copy'
 import { LabelPill, PersonMark, PriorityMark } from '../marks'
 import { isDone } from '../model'
 import { IssueStateMark } from '../parts'
@@ -48,25 +49,37 @@ const Heading = ({ children }: { children: ReactNode }) => (
 
 function DueDate({ issue, onDue }: { issue: Issue; onDue: (date: string | null) => void }) {
   const { canWrite } = useBoard()
+  const field = useRef<HTMLInputElement>(null)
   const late = issue.dueDate && !isDone(issue.state.type) && isOverdue(issue.dueDate)
 
+  if (!issue.dueDate && !canWrite) return null
+
+  const tone = late ? 'text-status-danger' : issue.dueDate ? 'text-main' : 'text-tertiary'
+
   return (
-    <section>
+    <section className="relative">
       <Heading>{t('Due date')}</Heading>
-      <label
-        className={`flex min-h-8 items-center gap-2 px-2 text-[13px] ${late ? 'text-status-danger' : 'text-main'}`}
+      <button
+        type="button"
+        disabled={!canWrite}
+        onClick={() => field.current?.showPicker()}
+        className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-start text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-line-focus enabled:cursor-pointer enabled:hover:bg-state-hover ${tone}`}
       >
         <Clock className="h-4 w-4 shrink-0" aria-hidden />
-        <input
-          type="date"
-          aria-label={t('Due date')}
-          disabled={!canWrite}
-          value={issue.dueDate ?? ''}
-          onChange={(event) => onDue(event.target.value || null)}
-          className="min-w-0 flex-1 rounded bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
-        />
+        <span className="sr-only">{t('Due date')}</span>
+        {issue.dueDate ? dayText(issue.dueDate) : t('Add date')}
         {late && <span className="sr-only">{t('Overdue')}</span>}
-      </label>
+      </button>
+      {/* Only the system's calendar is shown, never the field's own text. */}
+      <input
+        ref={field}
+        type="date"
+        tabIndex={-1}
+        aria-hidden
+        value={issue.dueDate ?? ''}
+        onChange={(event) => onDue(event.target.value || null)}
+        className="pointer-events-none absolute bottom-0 start-2 h-0 w-0 opacity-0"
+      />
     </section>
   )
 }

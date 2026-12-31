@@ -19,7 +19,7 @@ import type { Issue } from '../../../../shared/mexerica/project-issues/model'
 function Bar({ children }: { children: Issue[] }) {
   const rank = (issue: Issue) =>
     isDone(issue.state.type) ? 0 : issue.state.type === 'started' ? 1 : 2
-  const tone = ['bg-status-success', 'bg-status-attention', 'bg-surface-sunken']
+  const tone = ['bg-status-success', 'bg-line-brand', 'bg-surface-sunken']
 
   return (
     <span className="ms-auto flex max-w-[220px] flex-1 gap-[3px]" aria-hidden>

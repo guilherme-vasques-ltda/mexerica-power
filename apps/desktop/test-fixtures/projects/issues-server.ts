@@ -90,6 +90,9 @@ function applied(issue: Issue, changes: Record<string, unknown>): Issue {
     ...(changes.title !== undefined && { title: changes.title as string }),
     ...(changes.dueDate !== undefined && { dueDate: changes.dueDate as string | null }),
     ...(changes.parentId !== undefined && { parentId: changes.parentId as string | null }),
+    ...(changes.subIssueSortOrder !== undefined && {
+      subIssueSortOrder: changes.subIssueSortOrder as number,
+    }),
     ...(changes.priority !== undefined && { priority: changes.priority as number }),
     ...(changes.stateId !== undefined && {
       state: team.states.find((state) => state.id === changes.stateId)!,
@@ -133,7 +136,12 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
         nextCursor: null,
       })
     case 'projectIssueChildren':
-      return ok({ issues: issues.filter((i) => i.parentId === op.issueId), nextCursor: null })
+      return ok({
+        issues: issues
+          .filter((i) => i.parentId === op.issueId)
+          .sort((a, b) => (a.subIssueSortOrder ?? 1e9) - (b.subIssueSortOrder ?? 1e9)),
+        nextCursor: null,
+      })
     case 'projectIssueTasks':
       return ok({
         tasks:

@@ -109,7 +109,13 @@ const history = () => {
   ]
 }
 
-export function detail(screen: string, issue: Issue): IssueDetail {
+const earlier = comment(90, {
+  body: 'Alguém já mediu o banner no celular?',
+  createdAt: at(27, 11),
+  updatedAt: at(27, 11),
+})
+
+export function detail(screen: string, issue: Issue, older = false): IssueDetail {
   const full = issue.id === numbered(30).id
   const parent = ISSUES.find((each) => each.id === issue.parentId)
 
@@ -123,8 +129,11 @@ export function detail(screen: string, issue: Issue): IssueDetail {
         (screen === 'subissue' ? 'Testar com uma pessoa de fora.' : ''),
     },
     ancestors: parent ? [parent] : [],
-    comments: { nodes: full ? comments : [], nextCursor: null },
-    history: { nodes: full ? history() : [], nextCursor: null },
+    comments: {
+      nodes: structuredClone(full ? (older ? [earlier] : comments) : []),
+      nextCursor: full && !older ? 'older' : null,
+    },
+    history: { nodes: full && !older ? history() : [], nextCursor: null },
   }
 }
 
@@ -154,7 +163,9 @@ export async function pageAnswer(screen: string, op: IssuePageOperation, issues:
 
       if (!issue) return failure(404, 'linear_not_found', 'Not found')
 
-      return ok(detail(screen, renamed ? { ...issue, title: renamed } : issue))
+      return ok(
+        detail(screen, renamed ? { ...issue, title: renamed } : issue, Boolean(op.commentsAfter)),
+      )
     }
     case 'projectIssueComment': {
       if (screen === 'commentfail') return failure(502, 'linear_failed', 'O Linear não respondeu.')

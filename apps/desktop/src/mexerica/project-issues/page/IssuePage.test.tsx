@@ -274,3 +274,52 @@ test('a new order that Linear refuses goes back', async () => {
   assert.equal(typeof of('projectIssueUpdate')[0]?.changes.subIssueSortOrder, 'number')
   assert.deepEqual(order(), before)
 })
+
+const comment = (text: string) =>
+  [...page().querySelectorAll<HTMLElement>('article')].find((each) =>
+    each.textContent?.includes(text),
+  )!
+const inside = (box: HTMLElement, name: string) =>
+  [...box.querySelectorAll<HTMLElement>('button')].find(
+    (each) => (each.getAttribute('aria-label') ?? each.textContent) === name,
+  )
+
+test('a reply goes under the comment it answers', async () => {
+  await open(PAGES.issue!)
+  await press(inside(comment('samambaia'), 'Reply'))
+  const box = field('Reply to Ana Prado')
+
+  await type(box, 'Go ahead')
+  await key(box, 'Enter', { ctrlKey: true })
+  await settle()
+
+  assert.equal(of('projectIssueComment')[0]?.parentId, 'c0000000-0000-4000-8000-000000000001')
+  assert.match(comment('samambaia').textContent ?? '', /Go ahead/)
+  assert.equal(page().querySelector('textarea[aria-label="Reply to Ana Prado"]'), null)
+})
+
+test('an edited comment keeps the mention as Linear reads it', async () => {
+  await open(PAGES.issue!)
+  await press(inside(comment('pull request com as fotos'), 'Edit comment'))
+  await type(field('Edit comment'), 'Ready @Caio Lemos')
+  await press(button(/^Save$/))
+
+  assert.equal(
+    of('projectIssueCommentEdit')[0]?.body,
+    'Ready https://linear.app/example/profiles/3',
+  )
+  assert.ok(comment('Ready @Caio Lemos'))
+})
+
+test('an existing issue is linked as a sub-issue of this one', async () => {
+  await open(PAGES.issue!)
+  await press(button(/^Link existing$/))
+  const found = [...page().querySelectorAll<HTMLElement>('[role="dialog"] button')].find((each) =>
+    each.textContent?.includes('LOJ-49'),
+  )
+
+  await press(found)
+
+  assert.deepEqual(of('projectIssueUpdate')[0]?.changes, { parentId: PAGES.issue })
+  assert.equal(page().querySelector('[role="dialog"]'), null)
+})

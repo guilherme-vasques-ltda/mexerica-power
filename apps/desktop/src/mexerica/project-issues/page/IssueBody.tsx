@@ -14,6 +14,7 @@ import { Properties } from './Properties'
 import { SubIssues } from './SubIssues'
 import { Description, Title } from './TitleAndDescription'
 import { useEditable } from './useEditable'
+import { useLoadedBelow } from './useLoadedBelow'
 import { usePlace } from './usePlace'
 import { Working } from './Working'
 
@@ -67,7 +68,7 @@ export function IssueBody(props: Props) {
   const [adding, setAdding] = useState(false)
   const children = useInfiniteQuery(childrenQuery(at, issue.id), queryClient)
   const scroller = usePlace(spots, issue.id, children.data !== undefined)
-  const below = children.data?.pages.flatMap((page) => page.issues) ?? []
+  const below = useLoadedBelow(at, issue.id)
   const people = meta?.teams.find((each) => each.id === issue.team.id)?.members ?? []
   const viewer = meta?.viewer
   const open = (id: string) =>
@@ -87,7 +88,7 @@ export function IssueBody(props: Props) {
           ref={scroller}
           className="min-h-0 flex-1 overflow-auto px-8 pb-7 pt-6 scrollbar-thin max-[1150px]:px-5"
         >
-          <div className="max-w-[780px]">
+          <div className="mx-auto max-w-[780px]">
             <Title field={title} readOnly={!canWrite} />
             <Working
               issue={issue}
@@ -129,7 +130,7 @@ export function IssueBody(props: Props) {
         </div>
         {canWrite && (
           <div className="shrink-0 border-t border-line-control px-8 pb-3.5 pt-2 max-[1150px]:px-5">
-            <div className="max-w-[780px]">
+            <div className="mx-auto max-w-[780px]">
               <CommentBox
                 issueId={issue.id}
                 people={people}

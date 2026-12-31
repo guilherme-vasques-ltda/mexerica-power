@@ -14,7 +14,12 @@ export const PROJECT_ID = '10000000-0000-4000-8000-000000000001'
 const uuid = (kind: number, n: number) =>
   `${kind}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
-const person = (n: number, name: string): Person => ({ id: uuid(2, n), name, avatarUrl: null })
+const person = (n: number, name: string): Person => ({
+  id: uuid(2, n),
+  name,
+  avatarUrl: null,
+  url: `https://linear.app/example/profiles/${n}`,
+})
 
 export const PEOPLE = {
   ma: person(1, 'Marina Prado'),
@@ -163,8 +168,18 @@ export const ISSUES: Issue[] = [
   issue(31, 'Fotos novas na página inicial', dn, 3, ma, [], parent),
   issue(32, 'Textos das 12 plantas', dn, 3, ri, [], parent),
   issue(33, 'Preço e estoque da coleção', dn, 3, an, [], parent),
-  issue(34, 'Comprar pelo celular sem ajuda', pg, 1, ca, [cel], parent),
+  issue(34, 'Comprar pelo celular sem ajuda', pg, 1, ca, [cel], {
+    ...parent,
+    subIssues: { done: 1, total: 2, more: false },
+  }),
+  issue(35, 'Testar a compra em um celular pequeno', pg, 2, ma, [cel], {
+    ...open,
+    parentId: uuid(8, 34),
+  }),
+  issue(36, 'Aumentar o botão de pagar', dn, 3, ri, [], { ...open, parentId: uuid(8, 34) }),
 ]
+
+for (const [place, each] of ISSUES.entries()) if (each.parentId) each.subIssueSortOrder = place
 
 const post = (
   number: number,
@@ -222,6 +237,8 @@ export const TASKS: IssueTask[] = [
     ],
   },
   task('t56', 'Corrigir o preço repetido', 56, 'done'),
+  task('t34', 'Revisar o caminho da compra', 34, 'open', BOTS[1]),
+  task('t35', 'Testar no celular pequeno', 35, 'open'),
   {
     ...task('t31', 'Trocar as fotos da página inicial', 30, 'done', BOTS[1]),
     report: {
@@ -231,4 +248,4 @@ export const TASKS: IssueTask[] = [
   },
 ]
 
-export const RUNNING = ['t57', 't55', 't30']
+export const RUNNING = ['t57', 't55', 't30', 't34', 't35']

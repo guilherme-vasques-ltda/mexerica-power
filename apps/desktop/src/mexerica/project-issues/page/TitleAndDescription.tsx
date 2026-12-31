@@ -128,13 +128,15 @@ export function Description({
           className="-mx-2 block min-h-[110px] w-[calc(100%+16px)] resize-none overflow-hidden rounded-lg bg-surface-panel p-2 text-[14px] leading-relaxed text-main outline-none ring-[1.5px] ring-line-focus"
         />
       ) : field.value ? (
-        // The text itself opens the editor; the button is the way for a keyboard.
+        // The text itself opens the editor, and so does the button shown over it.
         <div
           dir="auto"
           onClick={(event) => {
             if (!readOnly && !(event.target as Element).closest('a, button')) field.start()
           }}
-          className={readOnly ? '' : '-mx-2 cursor-text rounded-lg p-2 hover:bg-state-hover'}
+          className={
+            readOnly ? '' : 'group relative -mx-2 cursor-text rounded-lg p-2 hover:bg-state-hover'
+          }
         >
           <MessageResponse teamId={teamId} disableRawHtml disableDiagrams>
             {withNames(field.value, people)}
@@ -144,7 +146,7 @@ export function Description({
               variant="ghost"
               size="xs"
               onClick={field.start}
-              className="sr-only focus-visible:not-sr-only"
+              className="absolute end-1 top-1 bg-surface-muted opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
             >
               {t('Edit description')}
             </Button>
