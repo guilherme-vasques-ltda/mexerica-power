@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { RefreshCw } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
 import { ChatColumn } from '../../components/agent/panel/ChatColumn'
@@ -11,6 +11,15 @@ import { t } from '../../i18n'
 
 import { useCapyHealth, useCapyRefused } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
+import {
+  attemptsId,
+  awaitsReply,
+  observeHistory,
+  readAttempts,
+  settleAttempts,
+  slowDown,
+  subscribeCapyConnection,
+} from './personal-capy-session'
 import { useSavingCapyFile } from './personal-capy-saving'
 import { CapyAttention } from './PersonalCapyAttention'
 import { CapyComposer } from './PersonalCapyComposer'
@@ -41,11 +50,22 @@ export function CapyHistory({
     ...page,
     ...(offersFiles ? { files: true as const } : {}),
   } as const
-  const history = useCapy<History>(scope, op)
+  const id = attemptsId(scope, target)
+  const attempts = useSyncExternalStore(subscribeCapyConnection, () => readAttempts(id))
+  const latestPage = !page.before && !page.after
+  const history = useCapy<History>(scope, op, true, () => latestPage && awaitsReply(id))
   const health = useCapyHealth(scope, op)
   const refused = useCapyRefused(scope)
   const data = history.isSuccess ? history.data : null
   const attention = useCapyAttention(scope, target, data?.captain, health)
+
+  useEffect(() => {
+    if (data) observeHistory(id, data.items)
+  }, [id, data, attempts])
+  useEffect(() => {
+    if (health.failure === 'rate_limited') slowDown(id)
+  }, [id, health, attempts])
+  useEffect(() => () => settleAttempts(id), [id])
   const latest = () => {
     if (page.before || page.after) setPage({})
     else void history.refetch()

@@ -318,7 +318,11 @@ test('an older server shows the plain state and reads nothing more', async () =>
     assert.equal(page.status()?.textContent, '')
     assert.equal(page.container.querySelector('[role="img"]'), null)
     assert.match(page.container.textContent, /Waiting/)
-    assert.deepEqual([...new Set(server.asked)], ['capy-history'])
+    // The conversation also asks what the server offers, to show delivered files.
+    assert.deepEqual(
+      [...new Set(server.asked)].filter((kind) => kind !== 'capabilities'),
+      ['capy-history'],
+    )
   } finally {
     await page.close()
   }
