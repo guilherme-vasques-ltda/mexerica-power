@@ -119,7 +119,7 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
-If the Agent's computer loses its connection for a moment before the Agent has your message, the message waits and goes by itself when the computer is back. If the computer stays away, the conversation says the message was not sent.
+If the Agent's computer loses its connection for a moment before the Agent has your message, the message waits and goes by itself when the computer is back. If the computer stays away, the conversation says the message was not sent. If the connection drops during the reply, the reply goes on from where it stopped once the computer is back. This last part needs an up-to-date Mexerica on the Agent's computer.
 
 If the wait for an offline computer expires, choose **Prepare a draft to resend** to bring the text back to that conversation's message box. In a narrow Desktop window, look below the notice. Preparing a draft does not send it.
 
