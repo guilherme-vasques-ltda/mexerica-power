@@ -7,6 +7,7 @@ import { resolveRecordsProvider } from './records-wire'
 
 import type { OwnerTurnMessage } from './types-events'
 
+export { memoryModelOptions, memoryModelSelection } from '@/mexerica/memory-control/model-config'
 export { preferences, updatePreferences } from '@/mexerica/memory-control/settings'
 
 /** Search by meaning in this process: a status only, never the installation path. */
