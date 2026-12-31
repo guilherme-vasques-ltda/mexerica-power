@@ -53,7 +53,7 @@ function words({ kind, agents }: Answering, everyone: number) {
 
       return one ? t('{name} can answer', { name: names }) : t('{names} can answer', { names })
     case 'only':
-      return one ? t('Only {name} answers', { name: names }) : t('Only {names} answer', { names })
+      return one ? t('{name} answers first', { name: names }) : t('{names} answer first', { names })
     case 'paused':
       if (agents.length === everyone && !one) return t('The Agents of this channel are paused')
 

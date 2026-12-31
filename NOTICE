@@ -840,6 +840,8 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.test.ts
 - apps/backend/src/routes/cli-auth.ts
+- apps/ios/nuphos-ios/Services/AgentStore.swift
+- apps/ios/tests/ChatReopenTests.swift
 - apps/ios/UITests/InboxUITests.swift
 - apps/ios/UITests/LoginUITests.swift
 - apps/ios/UITests/NewRuntimeUITests.swift

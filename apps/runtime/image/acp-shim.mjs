@@ -25,6 +25,7 @@ import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
+  forgetOpenCodePrompt,
   openCodeBuild,
   openCodeCompatibleSession,
   openCodeEndpoint,
@@ -547,6 +548,9 @@ export function runShim({
   const pendingInstructions = new Map()
   const givenInstructions = new Map()
   const contextUsed = new Map()
+  // What the session's latest prompt started from: when, its blocks, the instructions it led
+  // with, if any, and the context size before it.
+  const promptStart = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
   // session/prompt ids in flight, by session, and the sessions running a turn the
@@ -571,6 +575,11 @@ export function runShim({
   const transforms = new Map()
   // Why each prompt's provider refused it; the agent's answer to the cancel closes them.
   const refused = new Map()
+  // Refused prompts still to be taken out of the agent's history once it answers the cancel.
+  const forgetting = new Set()
+  // Prompts OpenCode failed, taken out of its history only once another prompt carries all of
+  // one: nothing else brings it back, and the history or updates ahead of it are sent once.
+  const failedPrompts = new Map()
   // When the agent last sent anything for each session.
   const heard = new Map()
   const activityVersion = new Map()
@@ -941,6 +950,13 @@ export function runShim({
         }
       }
     }
+    if (message.method === undefined && forgetting.delete(message.id)) {
+      const promptSession = prompts.get(message.id)
+      return void forgetPrompt(promptSession, {
+        ...promptStart.get(promptSession),
+        cancelled: true,
+      }).then(() => fromAgent(message))
+    }
     if (message.method === undefined && prompts.has(message.id)) {
       const promptSession = prompts.get(message.id)
       prompts.delete(message.id)
@@ -961,6 +977,8 @@ export function runShim({
         refused.get(message.id) ??
         (message.result && spec.turnError?.(agentEnvironment, promptSession))
       refused.delete(message.id)
+      if (spec.refusal && message.error?.data?.errorName === 'APIError')
+        failedPrompts.set(promptSession, promptStart.get(promptSession))
       const next = queued.get(promptSession)?.shift()
       if (!next) {
         queued.delete(promptSession)
@@ -1104,6 +1122,7 @@ export function runShim({
         return
       clearInterval(timer)
       refused.set(id, why)
+      if (agentEndpoint) forgetting.add(id)
       send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
     }, refusalPollMs)
     timer.unref?.()
@@ -1433,10 +1452,28 @@ export function runShim({
       if (!queued.has(sessionId)) queued.set(sessionId, [])
       return void queued.get(sessionId).push(message)
     }
+    const failed = failedPrompts.get(sessionId)
+    // Awaited here, so that a Stop sent meanwhile still follows the prompt.
+    const blocks = failed && promptBlocks(message)
+    if (failed?.blocks.every((block) => blocks.includes(block)))
+      await forgetPrompt(sessionId, failed)
     sendPrompt(message)
+  }
+  const promptBlocks = (message) => message.params.prompt.map((block) => JSON.stringify(block))
+  const forgetPrompt = async (sessionId, { since, cancelled, text, used }) => {
+    if (!agentEndpoint) return
+    const directory = sessionDirectories.get(sessionId)
+    if (!(await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))) return
+    // The history is as it was before the prompt. The empty context a refused turn reports
+    // is no compaction, and must not hide the next one.
+    if (text) pendingInstructions.set(sessionId, text)
+    else pendingInstructions.delete(sessionId)
+    if (used === undefined) contextUsed.delete(sessionId)
+    else contextUsed.set(sessionId, used)
   }
   const sendPrompt = (message) => {
     const sessionId = message.params.sessionId
+    failedPrompts.delete(sessionId)
     prompts.set(message.id, sessionId)
     if (spec.promptSteering)
       turns.set(sessionId, {
@@ -1457,6 +1494,13 @@ export function runShim({
     const compaction = prompt?.length === 1 && /^\/comp(?:act|ress)$/u.test(prompt[0].text ?? '')
     const text = compaction ? undefined : pendingInstructions.get(sessionId)
     if (!compaction) pendingInstructions.delete(sessionId)
+    if (spec.refusal)
+      promptStart.set(sessionId, {
+        since: Date.now(),
+        blocks: promptBlocks(message),
+        text,
+        used: contextUsed.get(sessionId),
+      })
     send(
       text
         ? {
