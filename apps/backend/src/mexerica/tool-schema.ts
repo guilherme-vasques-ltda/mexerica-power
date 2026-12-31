@@ -45,7 +45,7 @@ export function objectInput(schema: Schema): Schema {
   const properties = Object.fromEntries(
     names.map((name) => [
       name,
-      sharedField(options.flatMap((option) => option.properties?.[name] ?? [])),
+      sharedField(options.flatMap(({ properties: own }) => (own?.[name] ? [own[name]] : []))),
     ]),
   )
   const choice = names.find((name) =>
