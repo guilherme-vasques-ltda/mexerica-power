@@ -32,7 +32,7 @@ export function FilePreviewFrame({
     )
 
   return (
-    <PrivateMedia itemKey={html} className={clsx('block', className)}>
+    <PrivateMedia kind="preview" itemKey={html} className={clsx('block', className)}>
       <iframe
         key={name}
         name={name}

@@ -69,6 +69,7 @@ export function LocalPreviewCard({
 
   return (
     <PrivateMedia
+      kind="preview"
       // The picture is part of the key, so a new capture of the same address starts covered.
       itemKey={`page:${url.href}:${snapshot?.image ?? ''}`}
       className="block w-full max-w-[520px]"

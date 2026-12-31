@@ -27,13 +27,13 @@ const nothing = () => {}
 createRoot(document.getElementById('root')!).render(
   which === 'progress' ? (
     <ChatImageProgress
-      progress={{ stage: 'rendering_preview', previewUrl: url, elapsedMs: 0 }}
+      progress={{ approvalId: 'a', stage: 'rendering_preview', previewUrl: url, elapsedMs: 0 }}
       editing={false}
       onCancel={nothing}
     />
   ) : which === 'review' ? (
     <ReviewEditor
-      edit={{ id: 'n', time: 1, text: 'note', source: 'video', image }}
+      edit={{ id: 1, time: 1, text: 'note', image } as never}
       change={nothing}
       onSave={nothing}
       busy={false}

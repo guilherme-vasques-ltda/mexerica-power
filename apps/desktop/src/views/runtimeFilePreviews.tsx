@@ -7,6 +7,7 @@ import { MessageResponse } from '../components/agent/MessageResponse'
 import { composerDraftKey } from '../components/agent/panel/composerDrafts'
 import { filePreviewKind, filePreviewTitle } from '../lib/filePreviews'
 import { PrivateMedia } from '../mexerica/broadcast-mode/PrivateMedia'
+import { PrivateVideo } from '../mexerica/broadcast-mode/PrivateVideo'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 
 import type { ArtifactViewMode } from '../components/agent/artifacts/ArtifactToolbar'
@@ -126,7 +127,11 @@ function MediaElement({ media, fileName }: { media: Media; fileName: string }) {
   if (media.kind === 'audio') return <audio src={media.url} controls className="w-full max-w-md" />
 
   return (
-    <PrivateMedia itemKey={media.url} className={FILL_PANE}>
+    <PrivateMedia
+      itemKey={media.url}
+      kind={media.kind === 'pdf' ? 'document' : media.kind === 'video' ? 'video' : 'image'}
+      className={FILL_PANE}
+    >
       <VisualElement media={media} fileName={fileName} />
     </PrivateMedia>
   )
@@ -134,7 +139,14 @@ function MediaElement({ media, fileName }: { media: Media; fileName: string }) {
 
 function VisualElement({ media, fileName }: { media: Media; fileName: string }) {
   if (media.kind === 'video')
-    return <video src={media.url} controls className="max-h-full max-w-full rounded" />
+    return (
+      <PrivateVideo
+        itemKey={media.url}
+        src={media.url}
+        controls
+        className="max-h-full max-w-full rounded"
+      />
+    )
   if (media.kind === 'pdf')
     return <iframe src={media.url} title={fileName} className="h-full w-full rounded bg-white" />
 

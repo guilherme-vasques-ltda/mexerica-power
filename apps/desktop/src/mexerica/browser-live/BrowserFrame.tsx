@@ -101,7 +101,11 @@ function Picture({ session, team, tab }: FrameProps) {
     )
 
   return image ? (
-    <PrivateMedia itemKey={`browser:${team}:${session}:${id}`} className="block size-full">
+    <PrivateMedia
+      kind="preview"
+      itemKey={`browser:${team}:${session}:${id}`}
+      className="block size-full"
+    >
       <img
         className="size-full object-contain"
         src={image}

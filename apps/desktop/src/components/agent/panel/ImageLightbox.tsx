@@ -16,6 +16,7 @@ import { useClaimPageZoomKeys, useGrowing, useViewerVisit } from './useViewerVis
 import { ViewerBar } from './ViewerBar'
 import { ViewerDetails } from './ViewerDetails'
 import { SideArrows } from './ViewerSideControls'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
 
 import type { LightboxImage } from './viewerItems'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
@@ -196,11 +197,13 @@ export function ImageLightbox({
                     onClick={dismissOnEmpty}
                     onContextMenu={imageMenu.onContextMenu}
                   >
-                    <ViewerMedia
-                      {...{ image, zoom, visit, enter: growing, onLanded: land, onClose: close }}
-                      annotating={annotation.active}
-                      overlay={overlay}
-                    />
+                    <PrivateMediaPosition value={count > 1 ? i + 1 : undefined}>
+                      <ViewerMedia
+                        {...{ image, zoom, visit, enter: growing, onLanded: land, onClose: close }}
+                        annotating={annotation.active}
+                        overlay={overlay}
+                      />
+                    </PrivateMediaPosition>
                     <SideArrows
                       count={count}
                       hidden={growing || !visit.open || annotation.active}

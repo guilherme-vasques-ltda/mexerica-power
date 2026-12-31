@@ -47,6 +47,7 @@ export function PageThumbnail({ page }: { page: ListedPage }) {
 
   return (
     <PrivateMedia
+      kind="preview"
       itemKey={html ?? page.id}
       className="block shrink-0"
       toggle={Boolean(html)}

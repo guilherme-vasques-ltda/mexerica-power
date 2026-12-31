@@ -3,11 +3,12 @@ import { EyeOff } from 'lucide-react'
 import { createContext, useContext } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
 
 import { useBroadcastModeEnabled } from './broadcastStore'
+import { mediaLabel, PrivateMediaPosition } from './mediaLabel'
 import { setPrivateMediaRevealed, usePrivateMediaRevealed } from './privateMediaStore'
 
+import type { MediaKind } from './mediaLabel'
 import type { ReactNode, SyntheticEvent } from 'react'
 
 /** Inside an item that already has its own control. */
@@ -23,11 +24,13 @@ const CORNER =
 /** Shows or covers one item. Draws nothing while broadcast mode is off. */
 export function PrivateMediaToggle({
   itemKey,
+  kind = 'image',
   compact = false,
   coverClassName,
   revealedClassName,
 }: {
   itemKey: string
+  kind?: MediaKind
   /** A small thumbnail: the shown state takes a smaller corner. */
   compact?: boolean
   coverClassName?: string
@@ -35,9 +38,10 @@ export function PrivateMediaToggle({
 }) {
   const on = useBroadcastModeEnabled()
   const revealed = usePrivateMediaRevealed(itemKey)
+  const position = useContext(PrivateMediaPosition)
 
   if (!on) return null
-  const label = revealed ? t('Hide image') : t('Show image')
+  const label = mediaLabel(kind, revealed, position)
 
   return (
     <Button
@@ -83,6 +87,7 @@ export function PrivateMediaToggle({
  */
 export function PrivateMedia({
   itemKey,
+  kind,
   children,
   className = 'inline-block max-w-full align-middle',
   toggle = true,
@@ -91,6 +96,7 @@ export function PrivateMedia({
   coverClassName,
 }: {
   itemKey: string
+  kind?: MediaKind
   children: ReactNode
   /** The box while the mode is on; it must take the size the child takes. */
   className?: string
@@ -119,9 +125,7 @@ export function PrivateMedia({
           {children}
         </span>
       </InsidePrivateMedia>
-      {!inside && toggle && (
-        <PrivateMediaToggle itemKey={itemKey} compact={compact} coverClassName={coverClassName} />
-      )}
+      {!inside && toggle && <PrivateMediaToggle {...{ itemKey, kind, compact, coverClassName }} />}
       {!inside && !toggle && covered && (
         <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
           <EyeOff className="size-4 text-secondary" />

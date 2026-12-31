@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
+import { PrivateVideo } from '../../../mexerica/broadcast-mode/PrivateVideo'
 
 import { MEDIA_BOX, MEDIA_FRAME, PDF_PREVIEW_BYTES_MAX } from './transferDownloads'
 
@@ -114,7 +115,8 @@ export function VideoThumb({
           {name}
         </span>
       ) : (
-        <video
+        <PrivateVideo
+          itemKey={itemKey}
           src={url}
           preload="metadata"
           muted
@@ -133,7 +135,7 @@ export function VideoThumb({
   if (audio) return thumb
 
   return (
-    <PrivateMedia itemKey={itemKey} className={clsx('block shrink-0', MEDIA_BOX)}>
+    <PrivateMedia kind="video" itemKey={itemKey} className={clsx('block shrink-0', MEDIA_BOX)}>
       {thumb}
     </PrivateMedia>
   )
@@ -223,7 +225,7 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
 
   if (blob)
     return (
-      <PrivateMedia itemKey={fileId} className="block h-full w-full">
+      <PrivateMedia kind="document" itemKey={fileId} className="block h-full w-full">
         <iframe
           src={
             source.fitWidth

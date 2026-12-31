@@ -13,6 +13,7 @@ import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
 import { MEDIA_BOX, previewKind, transferExpired, transferIsGone } from './transferDownloads'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
 
 import type { FileTransferFile } from '../../../types'
 import type { TransferFailure } from './transferDownloads'
@@ -123,37 +124,39 @@ export function TransferPreviews({
     <>
       {media.length > 0 && (
         <div className={rowClass}>
-          {media.map((f) =>
-            'svg' in f ? (
-              <SvgButton
-                key={f.id}
-                source={f.svg}
-                name={f.fileName}
-                className={clsx('shrink-0', MEDIA_BOX)}
-                onOpen={() => setPreview(f.id)}
-              />
-            ) : f.video || f.audio ? (
-              <VideoThumb
-                key={f.id}
-                itemKey={f.id}
-                url={f.url}
-                name={f.fileName}
-                audio={f.audio}
-                onOpen={() => setPreview(f.id)}
-                onError={retry}
-              />
-            ) : (
-              <ImageAttachmentThumb
-                key={f.id}
-                size="md"
-                url={f.url}
-                fileName={f.fileName}
-                transfer={f}
-                onOpen={() => setPreview(f.id)}
-                onError={retry}
-              />
-            ),
-          )}
+          {media.map((f, n) => (
+            <PrivateMediaPosition key={f.id} value={media.length > 1 ? n + 1 : undefined}>
+              {'svg' in f ? (
+                <SvgButton
+                  key={f.id}
+                  source={f.svg}
+                  name={f.fileName}
+                  className={clsx('shrink-0', MEDIA_BOX)}
+                  onOpen={() => setPreview(f.id)}
+                />
+              ) : f.video || f.audio ? (
+                <VideoThumb
+                  key={f.id}
+                  itemKey={f.id}
+                  url={f.url}
+                  name={f.fileName}
+                  audio={f.audio}
+                  onOpen={() => setPreview(f.id)}
+                  onError={retry}
+                />
+              ) : (
+                <ImageAttachmentThumb
+                  key={f.id}
+                  size="md"
+                  url={f.url}
+                  fileName={f.fileName}
+                  transfer={f}
+                  onOpen={() => setPreview(f.id)}
+                  onError={retry}
+                />
+              )}
+            </PrivateMediaPosition>
+          ))}
           <ImageLightbox
             images={media}
             index={open < 0 ? null : open}

@@ -121,7 +121,7 @@ export function ArtifactFrame({
   const restarts = useFrameRestarts()
 
   return (
-    <PrivateMedia itemKey={html} className={clsx('block', className)}>
+    <PrivateMedia kind="preview" itemKey={html} className={clsx('block', className)}>
       <iframe
         key={restarts}
         ref={frame}

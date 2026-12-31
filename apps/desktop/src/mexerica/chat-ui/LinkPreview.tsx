@@ -104,6 +104,7 @@ export function LinkPreviewCard({
 
   return (
     <PrivateMedia
+      kind="preview"
       itemKey={fetched?.image ?? url}
       className="flex max-w-[520px]"
       toggle={Boolean(fetched?.image)}

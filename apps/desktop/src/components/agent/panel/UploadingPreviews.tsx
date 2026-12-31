@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { ImageLightbox } from './ImageLightbox'
 import { ImageAttachmentThumb } from './messageInline'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
 
 import type { TransferUploadPart } from './parts'
 
@@ -17,7 +18,9 @@ export function UploadingPreviews({ files }: { files: TransferUploadPart['files'
   return (
     <div className="flex max-w-[480px] flex-wrap justify-end gap-2 self-end" aria-busy="true">
       {images.map((file, index) => (
-        <ImageAttachmentThumb key={index} size="md" {...file} onOpen={() => setPreview(index)} />
+        <PrivateMediaPosition key={index} value={files.length > 1 ? index + 1 : undefined}>
+          <ImageAttachmentThumb size="md" {...file} onOpen={() => setPreview(index)} />
+        </PrivateMediaPosition>
       ))}
       <ImageLightbox images={images} index={preview} onIndexChange={setPreview} />
     </div>

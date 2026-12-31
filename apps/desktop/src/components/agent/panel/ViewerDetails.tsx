@@ -5,6 +5,7 @@ import { t } from '../../../i18n'
 import { PrivateMedia, PrivateMediaToggle } from '../../../mexerica/broadcast-mode/PrivateMedia'
 
 import { KIND_ICON } from './viewerItems'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
 
 import type { ViewerItem } from './viewerItems'
 
@@ -76,11 +77,13 @@ export function ViewerDetails({
                 </button>
                 {/* Over the thumbnail, beside the row's button: a button cannot hold another. */}
                 {entry.kind === 'image' && entry.url && (
-                  <PrivateMediaToggle
-                    itemKey={entry.key}
-                    coverClassName="inset-auto start-1.5 top-1.5 h-10 min-h-0 w-10 min-w-0"
-                    revealedClassName="bottom-auto end-auto start-1.5 top-1.5 h-5 w-5"
-                  />
+                  <PrivateMediaPosition value={n + 1}>
+                    <PrivateMediaToggle
+                      itemKey={entry.key}
+                      coverClassName="inset-auto start-1.5 top-1.5 h-10 min-h-0 w-10 min-w-0"
+                      revealedClassName="bottom-auto end-auto start-1.5 top-1.5 h-5 w-5"
+                    />
+                  </PrivateMediaPosition>
                 )}
               </li>
             )

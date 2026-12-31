@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { PrivateMediaPosition } from '../broadcast-mode/mediaLabel'
 
 import type { PickedElement } from '../../lib/browserAnnotate'
 
@@ -95,7 +96,9 @@ export function ReviewNotes({
           return (
             <li key={captureId(image)} className="flex items-center gap-2">
               <span>{index + 1}</span>
-              <Capture image={image} />
+              <PrivateMediaPosition value={notes.length > 1 ? index + 1 : undefined}>
+                <Capture image={image} />
+              </PrivateMediaPosition>
               <InputGroup className="min-w-0 flex-1">
                 <InputGroupInput
                   render={<textarea rows={2} />}

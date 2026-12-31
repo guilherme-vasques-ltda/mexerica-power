@@ -165,6 +165,40 @@ const browserFrame = (session: string, id = 1) => {
   })
 }
 
+const { PreviewVideo } = await import('../chat-ui/PreviewVideo')
+const { PdfView } = await import('../../views/PdfView')
+const { AttachmentChips } = await import('../../components/agent/panel/composerAttachments')
+const { S3ObjectPreviewPanel } = await import('../../views/cloud/s3-object-preview')
+
+const s3Panel = () =>
+  createElement(S3ObjectPreviewPanel, {
+    scope: 's',
+    bucket: { name: 'b' } as never,
+    object: { key: 'secret-name.png', size: 1 } as never,
+    onClose: nothing,
+    onDownload: nothing,
+    getDownloadUrl: () => Promise.resolve(PIXEL),
+  })
+
+const VIDEO = 'data:video/mp4;base64,AAAA'
+
+/** What each area's button calls its item; the rest are images. */
+const KINDS: Record<string, string> = {
+  'video still': 'video',
+  'viewer video': 'video',
+  'runtime video': 'video',
+  'preview video': 'video',
+  'viewer pdf': 'document',
+  'runtime pdf': 'document',
+  'agent browser frame': 'preview',
+  'file preview frame': 'preview',
+  'artifact frame': 'preview',
+  'artifact card preview': 'preview',
+  visualization: 'preview',
+  'link preview': 'preview',
+  'local preview card': 'preview',
+}
+
 const file = (name: string, contentType: string) =>
   ({ id: `id-${name}`, fileName: name, contentType, downloadUrl: PIXEL }) as never
 const nothing = () => {}
@@ -178,6 +212,19 @@ const preview = (name: string, extra: object) =>
 
 const AREAS: [string, () => ReactNode][] = [
   ['agent browser frame', () => browserFrame('chat')],
+  [
+    'runtime video',
+    () =>
+      createElement(RuntimeMediaPreview, {
+        media: { kind: 'video', url: VIDEO } as never,
+        fileName: 'secret-name',
+      }),
+  ],
+  [
+    'preview video',
+    () => createElement(PreviewVideo, { id: 'clip', src: VIDEO, name: 'secret-name' }),
+  ],
+  ['s3 object image', s3Panel],
   ['markdown image', () => createElement(MarkdownImage, { src: PIXEL, alt: 'secret-name' })],
   [
     'cited reply image',
@@ -453,6 +500,8 @@ test('the attribute is set while the store loads, before the first render', () =
 
 for (const [name, area] of AREAS) {
   test(`${name}: covered, shown and hidden again by a real button`, async () => {
+    const kind = KINDS[name] ?? 'image'
+
     await render(area())
     const found = media()
 
@@ -461,17 +510,17 @@ for (const [name, area] of AREAS) {
       assert.ok(element.closest('[data-private-area]'), 'inside a private area')
       assert.equal(shown(element), false)
     }
-    const show = button('Show image')!
+    const show = button(`Show ${kind}`)!
 
     assert.equal(show.type, 'button')
-    assert.equal(show.closest('a, button:not([aria-label="Show image"]), [inert]'), null)
+    assert.equal(show.closest(`a, button:not([aria-label="Show ${kind}"]), [inert]`), null)
     show.focus()
     assert.equal(document.activeElement as unknown, show)
     assert.doesNotMatch(show.outerHTML, /secret-name/)
 
     await click(show)
     assert.ok(media().some(shown))
-    const hide = button('Hide image')!
+    const hide = button(`Hide ${kind}`)!
 
     assert.equal(document.activeElement as unknown, hide, 'focus stays on the control')
     await click(hide)
@@ -495,7 +544,7 @@ for (const [name, area] of AREAS) {
 test('a shown browser picture belongs to its conversation and tab', async () => {
   const draw = await render(browserFrame('chat', 1))
 
-  await click(button('Show image')!)
+  await click(button('Show preview')!)
   assert.equal(shown(host().querySelector('img')), true)
   for (const next of [browserFrame('other', 1), browserFrame('chat', 2)]) {
     await draw(next)
@@ -517,7 +566,7 @@ test('a capture does not inherit the one removed before it', async () => {
     })
   const draw = await render(notes([first, second]))
 
-  await click(button('Show image')!)
+  await click(button('Show image · 1')!)
   assert.equal(shown(host().querySelector('img')), true)
   await draw(notes([second]))
   assert.equal(shown(host().querySelector('img')), false)
@@ -546,11 +595,111 @@ test('a new capture of the same local page starts covered', async () => {
       }),
     ),
   )
-  await click(button('Show image')!)
+  await click(button('Show preview')!)
   await publish(PIXEL)
   assert.equal(shown(host().querySelector('img')), true)
   await publish('data:image/png;base64,iVBORw0KGgoAAAA=')
   assert.equal(shown(host().querySelector('img')), false)
+})
+
+for (const name of ['video still', 'viewer video', 'runtime video', 'preview video']) {
+  test(`${name}: a covered video loads and plays nothing, and pauses when covered again`, async () => {
+    await render(AREAS.find(([area]) => area === name)![1]())
+    const video = host().querySelector('video')!
+    let paused = 0
+
+    video.pause = () => {
+      paused += 1
+    }
+    assert.equal(video.getAttribute('src'), null)
+    assert.equal(video.hasAttribute('autoplay'), false)
+    await click(button('Show video')!)
+    assert.ok(video.getAttribute('src'))
+    paused = 0
+    await click(button('Hide video')!)
+    assert.equal(paused, 1)
+    // A media key or a script must not restart it behind the cover.
+    await act(async () => {
+      video.dispatchEvent(new dom.Event('play'))
+    })
+    assert.equal(paused, 2)
+  })
+}
+
+test('with the mode off a video loads and autoplays as before', async () => {
+  await act(async () => setBroadcastMode(false))
+  await render(createElement(PreviewVideo, { id: 'clip', src: VIDEO }))
+  const video = host().querySelector('video')!
+
+  assert.equal(video.getAttribute('src'), VIDEO)
+  assert.equal(video.hasAttribute('autoplay'), true)
+})
+
+test('the button says which of several it is', async () => {
+  await render(
+    createElement(ImageLightbox, {
+      images: [
+        { url: PIXEL, fileName: 'secret-name' },
+        { url: 'https://files.test/two.png', fileName: 'secret-two' },
+      ],
+      index: 1,
+      onIndexChange: nothing,
+    }),
+  )
+
+  assert.ok(button('Show image · 2'))
+})
+
+test('captures are told apart by number', async () => {
+  const note = { picked: {} as never, note: '' }
+
+  await render(
+    createElement(ReviewNotes, {
+      notes: [
+        { ...note, image: new ArrayBuffer(1) },
+        { ...note, image: new ArrayBuffer(2) },
+      ],
+      change: nothing,
+      disabled: false,
+      pick: nothing,
+      ready: nothing,
+    }),
+  )
+
+  assert.ok(button('Show image · 1'))
+  assert.ok(button('Show image · 2'))
+})
+
+test('the PDF header hides the file name until the document is shown', async () => {
+  await render(
+    createElement(PdfView, {
+      source: { teamId: 'team', groupId: 'g', fileId: 'pdf-view' },
+      name: 'secret-name.pdf',
+    }),
+  )
+
+  assert.doesNotMatch(host().textContent, /secret-name/)
+  assert.equal(host().querySelector('span[title*="secret-name"]'), null)
+  await act(async () => setBroadcastMode(false))
+  assert.match(host().textContent, /secret-name\.pdf/)
+})
+
+test('a deferred image chip has no tooltip naming the file', async () => {
+  await render(
+    createElement(AttachmentChips, {
+      filePaths: ['/files/secret-name.png'],
+      folderPaths: new Set<string>(),
+      imageThumbs: {},
+      deferredPreviewPaths: ['/files/secret-name.png'],
+      onPreview: nothing,
+      onRemove: nothing,
+      pastes: { items: [] } as never,
+    }),
+  )
+
+  assert.equal(host().querySelector('[title*="secret-name"]'), null)
+  await act(async () => setBroadcastMode(false))
+  assert.ok(host().querySelector('[title="/files/secret-name.png"]'))
 })
 
 const thumb = (url: string) =>
@@ -617,7 +766,7 @@ test('the viewer details list its pictures covered, without their file names', a
 
   assert.doesNotMatch(details.textContent, /secret/)
   assert.equal([...details.querySelectorAll('img')].some(shown), false)
-  await click(details.querySelector('button[aria-label="Show image"]') as never)
+  await click(details.querySelector('button[aria-label="Show image · 1"]') as never)
   assert.match(details.textContent, /secret-name/)
   assert.equal(shown(details.querySelector('img')), true)
   assert.equal(shown(document.querySelector('[role="region"] img')), true)

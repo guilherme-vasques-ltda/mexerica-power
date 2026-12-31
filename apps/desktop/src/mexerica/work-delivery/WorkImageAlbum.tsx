@@ -15,6 +15,7 @@ import { ModalBody } from '../dialog/ModalLayout'
 import { albumBySource, imageIsNew, parseAlbumVisit, recordAlbumPage } from './album'
 import { AlbumThumbnail } from './AlbumThumbnail'
 import { OutputImage } from './OutputImage'
+import { PrivateMediaPosition } from '../broadcast-mode/mediaLabel'
 
 import type { WorkImage } from '../../../shared/mexerica/work-images'
 
@@ -141,9 +142,11 @@ function AlbumContent({ teamId, userId, sessionId, onOpenSession }: Props) {
                   </Button>
                 </div>
                 <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-                  {images.map((image) => (
+                  {images.map((image, index) => (
                     <li key={image.id} className="min-w-0 space-y-1">
-                      <AlbumThumbnail image={image} teamId={teamId} />
+                      <PrivateMediaPosition value={images.length > 1 ? index + 1 : undefined}>
+                        <AlbumThumbnail image={image} teamId={teamId} />
+                      </PrivateMediaPosition>
                       <div className="flex flex-wrap items-center gap-1">
                         <AlbumName image={image} />
                         {imageIsNew(image, visit) && (

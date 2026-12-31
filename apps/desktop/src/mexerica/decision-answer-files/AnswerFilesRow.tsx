@@ -10,6 +10,7 @@ import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 
 import { photoIds } from './photoText'
+import { PrivateMediaPosition } from '../broadcast-mode/mediaLabel'
 
 import type { AnswerFiles } from './useAnswerFiles'
 
@@ -30,7 +31,7 @@ export function AnswerFilesRow({
     <div className="flex min-w-0 flex-col items-start gap-1.5">
       {upload.files
         .filter((file) => file.index === index)
-        .map((file) => {
+        .map((file, position, rows) => {
           const expired = upload.expired(file)
           const uploading = file.state === 'uploading'
           const number = images.indexOf(file.id) + 1
@@ -40,7 +41,9 @@ export function AnswerFilesRow({
               key={file.id}
               className="surface-muted flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg p-1.5 text-[12px]"
             >
-              <AnswerFilePreview key={file.transferId} path={file.path} />
+              <PrivateMediaPosition value={rows.length > 1 ? position + 1 : undefined}>
+                <AnswerFilePreview key={file.transferId} path={file.path} />
+              </PrivateMediaPosition>
               <AnswerFileName
                 path={file.path}
                 name={file.name}

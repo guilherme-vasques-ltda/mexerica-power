@@ -75,6 +75,7 @@ export function ArtifactPreview({
   // An excerpt keeps its text readable; its images are shown from the artifact once opened.
   return (
     <PrivateMedia
+      kind="preview"
       itemKey={payload.content}
       className="block w-full"
       toggle={payload.kind === 'html' || payload.kind === 'svg'}

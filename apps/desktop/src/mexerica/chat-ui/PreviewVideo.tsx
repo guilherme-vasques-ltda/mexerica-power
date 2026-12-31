@@ -3,6 +3,7 @@ import { useContext, useImperativeHandle, useRef, useState } from 'react'
 import { VisualizePromptContext } from '../../components/agent/visualize/visualizePromptContext'
 import { t } from '../../i18n'
 import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { PrivateVideo } from '../broadcast-mode/PrivateVideo'
 import { reviewKey } from '../video-review/reviewStore'
 import { shownFrame } from '../video-review/shownFrame'
 import { VideoReview } from '../video-review/VideoReview'
@@ -64,8 +65,9 @@ export function PreviewVideo({
 
   return (
     <div className="relative flex max-h-full max-w-full flex-col">
-      <PrivateMedia itemKey={id} className="flex min-h-0 max-w-full flex-col">
-        <video
+      <PrivateMedia kind="video" itemKey={id} className="flex min-h-0 max-w-full flex-col">
+        <PrivateVideo
+          itemKey={id}
           ref={video}
           src={src}
           controls

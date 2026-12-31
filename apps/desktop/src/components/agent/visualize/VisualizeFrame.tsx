@@ -107,7 +107,7 @@ export function VisualizeFrame({
   }
 
   return (
-    <PrivateMedia itemKey={html} className="block w-full">
+    <PrivateMedia kind="preview" itemKey={html} className="block w-full">
       <iframe
         key={restarts}
         ref={frame}
