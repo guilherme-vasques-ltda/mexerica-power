@@ -3,6 +3,7 @@
 import { ownReadyGroups } from '@/mexerica/question-files/own-groups'
 
 import { optionDetailsProblem } from './check'
+import { strictOptionDetails } from './fields'
 
 import type { Card } from './check'
 import type { AskedOptionDetail, OptionDetail } from './types'
@@ -43,16 +44,41 @@ function keptDetail(
   }
 }
 
+/** The tools advertise a bare list, so its shape is checked here. */
+function shapeProblem({ optionDetails }: Asked): string | null {
+  const issues = strictOptionDetails.optional().safeParse(optionDetails).error?.issues
+  const problems = issues?.map(({ path, message }) => `${path.join('.')}: ${message}`)
+
+  return problems ? `Invalid \`optionDetails\`: ${problems.join('; ')}` : null
+}
+
+function parsedChoice(choice: Asked): Asked {
+  const { optionDetails } = choice
+
+  return optionDetails
+    ? { ...choice, optionDetails: strictOptionDetails.parse(optionDetails) }
+    : choice
+}
+
 /** The card's details with resolved ids, the same shape as asked, or why they cannot be kept. */
 export async function keptOptionDetails<T extends AskedCard>(
   ctx: PreviewToolContext,
   ownerUserId: string,
   card: T,
 ): Promise<(Kept & { questions?: DecisionQuestion[] }) | string> {
-  const problem = optionDetailsProblem(card)
+  const given = [card, ...(card.questions ?? [])] as Asked[]
+  const malformed = given.map(shapeProblem).find(Boolean)
+
+  if (malformed) return malformed
+  const choices = given.map(parsedChoice)
+  const [asked, ...parts] = choices
+  const problem = optionDetailsProblem({
+    ...card,
+    ...asked,
+    ...(card.questions && { questions: parts as DecisionQuestion[] }),
+  })
 
   if (problem) return problem
-  const choices = [card, ...(card.questions ?? [])] as Asked[]
   const ids = choices.flatMap(
     (choice) => choice.optionDetails?.flatMap(({ image }) => image?.groupId ?? []) ?? [],
   )

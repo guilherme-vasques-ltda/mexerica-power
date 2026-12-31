@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import type { AskedOptionDetail } from './types'
+
 const fraction = z.number().min(0).max(1)
 const INSIDE = 1 + 1e-9
 
@@ -18,7 +20,7 @@ const image = z.strictObject({
   crop: crop.optional(),
 })
 
-export const optionDetailsList = z
+export const strictOptionDetails = z
   .array(
     z.strictObject({
       option: z.string().trim().min(1).max(300),
@@ -29,6 +31,16 @@ export const optionDetailsList = z
   .min(1)
   .max(5)
 
-export const optionDetailsField = optionDetailsList.describe(
-  'You made the versions and ask which direction: per `option` (same text), a short `effect` and/or `image` (a transfer-push.sh groupId, `fileName` if it has several files, `alt`, `crop` in fractions 0 to 1). Single choice only. A pick is a preference: it authorizes no publishing or spending.',
+// Every Agent carries its tools on every turn, so they advertise the shape once, in words, and
+// `strictOptionDetails` checks it when the question is asked.
+const advertised = z.array(z.looseObject({})) as unknown as z.ZodType<AskedOptionDetail[]>
+
+export const subOptionDetailsField = advertised
+
+export const optionDetailsField = advertised.describe(
+  'To pick between versions you made, single choice: [{option (same text), effect?, image?: {groupId (transfer-push.sh), fileName?, alt, crop?: {x,y,width,height} 0-1}}]. A pick authorizes no publishing or spending.',
+)
+
+export const sameOptionDetailsField = advertised.describe(
+  "Same as request_user_decision's `optionDetails`.",
 )

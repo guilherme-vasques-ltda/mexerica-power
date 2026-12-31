@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { optionDetailsList } from '@/mexerica/option-images/fields'
+import { subOptionDetailsField } from '@/mexerica/option-images/fields'
 
 // The fields of request_user_decision and its follow-ups.
 
@@ -62,7 +62,7 @@ const subQuestionField = z
     question,
     options: options.optional(),
     multiSelect: z.boolean().optional(),
-    optionDetails: optionDetailsList.optional(),
+    optionDetails: subOptionDetailsField.optional(),
   })
   .strict()
 
