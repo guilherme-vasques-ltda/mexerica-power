@@ -2495,6 +2495,32 @@
         "ur": "سائٹ دوبارہ کھولنے کے بعد Skyberga اب خالی فارم نہیں بھیجتی۔",
         "gn": "Skyberga nomondovéima formulario nandi oipe’a jey rire sitio web."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, in Safari and Chrome, Skyberga now gets through forms on pages with many links instead of stopping halfway. If a page is too large for that, it may ask you to finish the form.",
+        "pt-BR": "No Mac, no Safari e no Chrome, a Skyberga agora vai até o fim de formulários em páginas com muitos links, em vez de parar no meio. Se a página for grande demais, ela pode pedir que você termine o formulário.",
+        "pt-PT": "No Mac, no Safari e no Chrome, a Skyberga agora chega ao fim de formulários em páginas com muitas ligações, em vez de parar a meio. Se a página for grande demais, pode pedir-te que termines o formulário.",
+        "es": "En Mac, en Safari y Chrome, Skyberga ahora completa los formularios de páginas con muchos enlaces en lugar de detenerse a la mitad. Si la página es demasiado grande, puede pedirte que termines el formulario.",
+        "es-AR": "En Mac, en Safari y Chrome, Skyberga ahora completa los formularios de páginas con muchos enlaces en vez de frenarse a la mitad. Si la página es demasiado grande, puede pedirte que termines el formulario.",
+        "fr": "Sur Mac, dans Safari et Chrome, Skyberga va désormais au bout des formulaires sur les pages qui comptent beaucoup de liens, au lieu de s’arrêter à mi-chemin. Si la page est trop grande, elle peut vous demander de terminer le formulaire.",
+        "it": "Sul Mac, in Safari e Chrome, Skyberga ora porta a termine i moduli nelle pagine con molti link invece di fermarsi a metà. Se la pagina è troppo grande, può chiederti di completare il modulo.",
+        "de": "Auf dem Mac kommt Skyberga in Safari und Chrome jetzt auch auf Seiten mit vielen Links durch Formulare, statt mittendrin aufzuhören. Ist eine Seite dafür zu groß, bittet sie dich unter Umständen, das Formular abzuschließen.",
+        "pl": "Na Macu w Safari i Chrome Skyberga wypełnia teraz do końca formularze na stronach z wieloma linkami, zamiast zatrzymywać się w połowie. Jeśli strona jest na to zbyt duża, może poprosić Cię o dokończenie formularza.",
+        "ru": "На Mac в Safari и Chrome Skyberga теперь доводит до конца формы на страницах с большим количеством ссылок, а не останавливается на полпути. Если страница для этого слишком большая, она может попросить вас закончить форму.",
+        "uk": "На Mac у Safari та Chrome Skyberga тепер доводить до кінця форми на сторінках із великою кількістю посилань, а не зупиняється на півдорозі. Якщо сторінка для цього завелика, вона може попросити вас закінчити форму.",
+        "id": "Di Mac, di Safari dan Chrome, Skyberga kini menyelesaikan formulir pada halaman dengan banyak tautan, bukan berhenti di tengah jalan. Jika halamannya terlalu besar, Skyberga mungkin meminta Anda menyelesaikan formulir itu.",
+        "ja": "Mac の Safari と Chrome で、リンクの多いページのフォームを Skyberga が途中で止まらずに最後まで進められるようになりました。ページが大きすぎる場合は、フォームの仕上げをあなたにお願いすることがあります。",
+        "ko": "Mac의 Safari와 Chrome에서 Skyberga가 이제 링크가 많은 페이지의 양식을 중간에 멈추지 않고 끝까지 처리합니다. 페이지가 너무 크면 양식을 직접 마무리해 달라고 할 수 있습니다.",
+        "zh-CN": "在 Mac 的 Safari 和 Chrome 中，遇到链接很多的页面，Skyberga 现在能把表单做完，而不是中途停下。如果页面太大，它可能会请你自己完成表单。",
+        "zh-TW": "在 Mac 的 Safari 和 Chrome 中，遇到連結很多的頁面，Skyberga 現在能把表單做完，而不是中途停下。如果頁面太大，它可能會請你自行完成表單。",
+        "th": "บน Mac ใน Safari และ Chrome ตอนนี้ Skyberga ทำแบบฟอร์มในหน้าที่มีลิงก์จำนวนมากได้จนจบ ไม่หยุดกลางคัน หากหน้าใหญ่เกินไป ระบบอาจขอให้คุณกรอกแบบฟอร์มให้เสร็จเอง",
+        "hi": "Mac पर Safari और Chrome में, बहुत सारे लिंक वाले पेजों पर Skyberga अब फ़ॉर्म बीच में रुके बिना पूरा करती है। अगर पेज इसके लिए बहुत बड़ा हो, तो वह आपसे फ़ॉर्म पूरा करने को कह सकती है।",
+        "bn": "Mac-এ Safari ও Chrome-এ অনেক লিংকওয়ালা পেজের ফর্ম Skyberga এখন মাঝপথে না থেমে শেষ করে। পেজটি খুব বড় হলে সে আপনাকে ফর্মটি শেষ করতে বলতে পারে।",
+        "ur": "Mac پر Safari اور Chrome میں، بہت زیادہ لنکس والے صفحات پر Skyberga اب فارم بیچ میں رکے بغیر مکمل کرتی ہے۔ اگر صفحہ اس کے لیے بہت بڑا ہو تو وہ آپ سے فارم مکمل کرنے کو کہہ سکتی ہے۔",
+        "gn": "Mac-pe, Safari ha Chrome-pe, Skyberga ko’ág̃a omohu’ã formulario umi página heta enlace orekóvape, opyta rãngue mbytépe. Pe página tuichaiterei ramo, ikatu ojerure ndéve remohu’ã hag̃ua pe formulario."
+      }
     }
   ]
 }
