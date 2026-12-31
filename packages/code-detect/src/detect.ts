@@ -3,6 +3,7 @@ import { indentJson, scanJson } from './json.ts'
 import { indentMarkup, scanMarkup } from './markup.ts'
 import { commandLines } from './shell.ts'
 import { breakSql, sqlLines } from './sql.ts'
+import { csvLines, tsvLines } from './table.ts'
 
 import type { LineScan } from './blocks.ts'
 
@@ -15,7 +16,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/
 // Lists, quotes, headings, tables and indented blocks belong to Markdown.
 const MARKDOWN = /^(?: {4}|\t| {0,3}(?:[-*+]\s|\d{1,9}[.)]\s|>|#{1,6}\s|\|))/
 const BRACKET = /[{[]/g
-const ANY_CODE = /[{[<]|[;:=(]|^(?:\$ |[a-z][\w-]* )/m
+const ANY_CODE = /[{[<]|[;:=(\t]|,\S|^(?:\$ |[a-z][\w-]* )/m
 
 /** JSON inside the line, from `at`: whole values with named fields, set apart from the words around. */
 function jsonAt(text: string, at: number, lineStart: number): { found?: Found; next: number } {
@@ -44,6 +45,8 @@ const READERS: [string, Reader][] = [
   ['bash', commandLines],
   ['sql', sqlLines],
   ['yaml', yamlLines],
+  ['csv', csvLines],
+  ['tsv', tsvLines],
   ['', sourceLines],
 ]
 
