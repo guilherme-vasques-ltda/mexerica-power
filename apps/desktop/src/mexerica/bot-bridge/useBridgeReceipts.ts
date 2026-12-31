@@ -41,7 +41,7 @@ export function useBridgeReceipts(
   team: string,
   user: string,
   channel: string,
-  messages: AgentPersistedMessage[],
+  messages: Pick<AgentPersistedMessage, 'id'>[],
   source?: BridgeReceiptSource,
 ) {
   const live = new Map<string, BridgeReceipt>()
