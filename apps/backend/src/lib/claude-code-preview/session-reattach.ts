@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { parseLocalRuntimeUrl, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -141,14 +140,12 @@ export async function resumeSessionOn(
   let result: { alive: boolean }
 
   try {
-    const runtime = await storedRuntime(session)
-
     result = await client.loadSession(
       session.openabSessionId,
       RUNTIME_CWD,
       session.mcpServers,
       session.systemPrompt,
-      runtime,
+      await storedRuntime(session),
       getSessionResumeFence(session),
     )
   } catch (error) {
