@@ -4,6 +4,9 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { validRoutineConnections } from '@/lib/claude-code-preview/mcp-token-paths'
 import { AppError } from '@/lib/errors'
 
+import { mongoPackageStore } from './store'
+import { routineKey } from './routine-checks'
+
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 
 type RoutineTurn = {
@@ -38,6 +41,30 @@ export async function packageRoutineConnections(turn: RoutineTurn): Promise<stri
     )
 
   return routine.packageConnections
+}
+
+/** Whether this turn runs one of the routines the Agent's own package brought. */
+export async function broughtByPackage({
+  sessionId: botId,
+  teamId,
+  userId: ownerId,
+  automationId,
+  scheduledTriggerId,
+}: RoutineTurn): Promise<boolean> {
+  const id = automationId ?? scheduledTriggerId
+
+  if (!id || !ObjectId.isValid(id)) return false
+  const routine = await agentTriggers().findOne(
+    { _id: new ObjectId(id), targetSessionId: botId, teamId, userId: ownerId },
+    { projection: { dedupeKey: 1 } },
+  )
+  const key = routineKey(routine?.dedupeKey, botId)
+
+  if (!key) return false
+
+  return Boolean(
+    (await mongoPackageStore.read({ botId, teamId, ownerId }))?.routines.includes(key),
+  )
 }
 
 export function assertPackageRoutineCaller(

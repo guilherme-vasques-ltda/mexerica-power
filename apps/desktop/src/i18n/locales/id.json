@@ -12352,6 +12352,7 @@
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Alamat ini ditambahkan dengan header, jadi Agen tidak dapat menggunakannya. Hapus header dari server.",
   "This address will stop opening the folder and its current and future contents. Other links will still work.": "Alamat ini tidak lagi membuka folder beserta isi sekarang dan yang ditambahkan nanti. Tautan lain tetap berfungsi.",
   "This address will stop working. A public folder can still give access to this item.": "Alamat ini akan berhenti berfungsi. Folder publik mungkin masih memberikan akses ke item ini.",
+  "This answer did not search the internet. To allow it, add your Exa or Firecrawl key and turn it on for this Agent.": "Jawaban ini tidak mencari di internet. Untuk mengizinkannya, tambahkan kunci Exa atau Firecrawl Anda dan aktifkan untuk Agen ini.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Aplikasi ini tidak memiliki penetapan peran pada langganan. Berikan peran di portal Azure (Kontrol akses → Tambahkan penetapan peran).",
   "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "Aplikasi ini memakai server sendiri, jadi tidak mencari pembaruan. Unduh versi baru dari situs Mexerica.",
   "This approval was already answered or has expired.": "Persetujuan ini sudah dijawab atau sudah kedaluwarsa.",

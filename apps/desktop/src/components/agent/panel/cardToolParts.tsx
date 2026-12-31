@@ -10,8 +10,9 @@ import { FalBatchToolPart } from '../../../mexerica/images/FalBatchCard'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
 import { readDeliverableCard } from '../../../mexerica/projects-area/deliverables/deliverableToolResult'
 import { DeliverableCard } from '../../../mexerica/projects-area/deliverables/DeliverableCard'
+import { ResearchSetupCard } from '../../../mexerica/research/ResearchSetupCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
-import { readResearchSources } from '../../../mexerica/research/sources'
+import { readResearchSources, researchNotSetUp } from '../../../mexerica/research/sources'
 import { SpaceCard } from '../../../mexerica/specialists/SpaceCard'
 import { readSpaceCard } from '../../../mexerica/specialists/space-card'
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
@@ -85,6 +86,7 @@ export function renderCardToolPart(
   const found = readResearchSources(part)
 
   if (found) return <ResearchSourcesCard key={key} found={found} now={now} />
+  if (researchNotSetUp(part)) return <ResearchSetupCard key={key} />
   const space = readSpaceCard(part)
 
   if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />

@@ -86,7 +86,7 @@ function sourceOf(value: unknown, isManaged: boolean): ResearchSource[] {
   ]
 }
 
-type ResearchPart = { toolName: string; state?: string; output?: unknown }
+type ResearchPart = { toolName: string; state?: string; output?: unknown; errorText?: string }
 
 export function readResearchSources(part: ResearchPart): ResearchSources | null {
   if (!TOOL.test(part.toolName) || part.state !== 'output-available') return null
@@ -99,5 +99,22 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }
 
-/** A research call that brought sources: a card of its own, so the sources are never folded away. */
-export const isResearchCardPart = (part: ResearchPart) => readResearchSources(part) !== null
+const NOT_SET_UP = /^research_(?:off|not_allowed|key_missing):/u
+
+/** A search that did not run for lack of a service, a key or this Agent's permission to use it. */
+export function researchNotSetUp(part: ResearchPart): boolean {
+  if (!TOOL.test(part.toolName)) return false
+  const output = unpack(part.output) as { content?: unknown } | unknown[] | null
+  const blocks = Array.isArray(output) ? output : (output?.content ?? [])
+  const said = [part.errorText, part.output, ...(Array.isArray(blocks) ? blocks : [])]
+
+  return said.some((one) => {
+    const text = (one as { text?: unknown } | null | undefined)?.text ?? one
+
+    return typeof text === 'string' && NOT_SET_UP.test(text)
+  })
+}
+
+/** A research call with a card of its own, so what it brought, or why it did not run, is not folded away. */
+export const isResearchCardPart = (part: ResearchPart) =>
+  readResearchSources(part) !== null || researchNotSetUp(part)

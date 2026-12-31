@@ -14,7 +14,7 @@ type RoutineCheck = { key: string } & (
   { state: 'unverified' | 'unread' | 'deleted' } | { state: 'on' | 'off'; id: string; name: string }
 )
 
-function routineKey(dedupeKey: string | undefined, botId: string) {
+export function routineKey(dedupeKey: string | undefined, botId: string) {
   const origin = /^bot-import:(?:[a-f0-9]{64}|package:([^:]+)):bot:[a-z0-9-]+:([a-z0-9-]+)$/u.exec(
     dedupeKey ?? '',
   )

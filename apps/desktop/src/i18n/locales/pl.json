@@ -12352,6 +12352,7 @@
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Ten adres dodano z nagłówkiem, więc Agenci nie mogą go używać. Usuń nagłówek z serwera.",
   "This address will stop opening the folder and its current and future contents. Other links will still work.": "Ten adres przestanie otwierać folder i jego obecną oraz przyszłą zawartość. Inne linki nadal będą działać.",
   "This address will stop working. A public folder can still give access to this item.": "Ten adres przestanie działać. Folder publiczny nadal może dawać dostęp do tego elementu.",
+  "This answer did not search the internet. To allow it, add your Exa or Firecrawl key and turn it on for this Agent.": "Ta odpowiedź powstała bez szukania w internecie. Aby na to pozwolić, dodaj swój klucz Exa lub Firecrawl i włącz go dla tego Agenta.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Ta aplikacja nie ma przypisanych ról w ramach subskrypcji. Przydziel mu rolę w Azure Portal (Kontrola dostępu → Dodaj przypisanie roli).",
   "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "Ta aplikacja używa własnego serwera, więc nie szuka aktualizacji. Pobieraj nowe wersje ze strony Mexerica.",
   "This approval was already answered or has expired.": "Na to zatwierdzenie już odpowiedziano lub wygasło.",

@@ -12352,6 +12352,7 @@
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "此位址新增時帶有標頭，因此智慧體無法使用。請從伺服器移除該標頭。",
   "This address will stop opening the folder and its current and future contents. Other links will still work.": "此網址將無法開啟該資料夾及其目前和未來的內容。其他連結仍可使用。",
   "This address will stop working. A public folder can still give access to this item.": "此網址將失效。仍有可能透過公開資料夾存取這個項目。",
+  "This answer did not search the internet. To allow it, add your Exa or Firecrawl key and turn it on for this Agent.": "此回答沒有搜尋網際網路。如需允許，請新增您的 Exa 或 Firecrawl 金鑰，並為此智慧體開啟。",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "此應用程式在該訂閱上沒有任何角色指派。請在 Azure 入口網站中為它指派角色（存取控制 → 新增角色指派）。",
   "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "此應用程式使用自己的伺服器，因此不會尋找更新。請從 Mexerica 網站下載新版本。",
   "This approval was already answered or has expired.": "此核准已回覆或已過期。",

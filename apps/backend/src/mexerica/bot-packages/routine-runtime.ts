@@ -6,16 +6,33 @@ import { onlyTools, runRestrictedTurn, turnTransportOk } from '../whatsapp/wake-
 
 import { ROUTINE_CATALOG_TOOL } from './routine-catalog'
 
+import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PromptTurnArgs } from '@/lib/claude-code-preview/prompt-turn-args'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { PreviewPromptResult } from '@/mexerica/auto-compaction/runtime'
 import type { RestrictedTurn } from '../whatsapp/wake-turn'
 
+const PREFIX = `mcp__${GUEST_TURN_SERVER}__`
 const tools = new Set(
-  ['read_bot_package', 'web_search', 'web_fetch', ROUTINE_CATALOG_TOOL].map(
-    (tool) => `mcp__${GUEST_TURN_SERVER}__${tool}`,
-  ),
+  [
+    'read_bot_package',
+    'web_search',
+    'web_fetch',
+    'research_search',
+    'research_read_page',
+    ROUTINE_CATALOG_TOOL,
+  ].map((tool) => `${PREFIX}${tool}`),
 )
+
+/** The routine's own calls, named as in any other turn, so the chat shows them the same way. */
+function shownCall(update: PreviewAgentUpdate): PreviewAgentUpdate | null {
+  if (update.kind !== 'tool') return null
+  const { mcpToolId } = update
+
+  return mcpToolId?.startsWith(PREFIX)
+    ? { ...update, mcpToolId: `mcp__nuphos-tools__${mcpToolId.slice(PREFIX.length)}` }
+    : update
+}
 
 export const unsupportedRoutineRuntime = (locale: string) =>
   new AppError(
@@ -74,6 +91,11 @@ export async function runPackageRoutinePrompt(
     },
     signal,
     onText: args.onTextDelta,
+    onUpdate: (update) => {
+      const shown = shownCall(update)
+
+      if (shown) args.onAgentUpdate?.(shown)
+    },
     permission: onlyTools(tools),
   })
 

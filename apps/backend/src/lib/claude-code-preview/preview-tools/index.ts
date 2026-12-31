@@ -278,10 +278,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
-  (ctx) =>
-    config.mexericaResearch.enabled
-      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
-      : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  (ctx) => import('@/mexerica/bot-packages/routine-web').then((m) => m.webModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
 ]
