@@ -9,13 +9,14 @@ import { startDepartureSweep } from '../official-mcp/departure-sweep'
 import { currentOwner, personSession } from '../official-mcp/person'
 
 import { disconnect } from './accounts'
-import { asanaProvider } from './asana/provider'
 import { inboxAvailable, inboxUnavailable } from './availability'
 import { reconcileInboxDepartures } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
+import { followLink, setFollow } from './follow'
 import { contextOf, inboxOf } from './list'
 import { MARK_ACTIONS, setMark } from './marks'
-import { registerInboxProvider } from './providers'
+import { createSlackInboxEvents } from './slack/routes'
+import './sources'
 import { INBOX_SOURCES } from './types'
 
 import type { InboxDeps } from './types'
@@ -28,6 +29,8 @@ const oneTime = z.string().min(1).max(256)
 const startBody = z.object({ source: z.enum(INBOX_SOURCES), initiator }).strict()
 const completeBody = z.object({ state: oneTime, code: oneTime, initiator }).strict()
 const itemKey = z.string().min(1).max(512)
+const linkBody = z.object({ link: z.string().min(1).max(2048) }).strict()
+const followBody = z.object({ key: itemKey, following: z.boolean() }).strict()
 const markBody = z
   .object({
     accountId: z.string().min(1).max(64),
@@ -44,7 +47,7 @@ type Vars = { Variables: AuthVariables & { teamId: string } }
  * A person's own Slack and Asana in a team, for the person signed in to the app and nobody else:
  * no Agent reads or changes any of it.
  */
-export function createPersonalInboxRoutes(deps: InboxDeps = {}) {
+export function createPersonalInboxRoutes(deps: Parameters<typeof createSlackInboxEvents>[0] = {}) {
   const team = new Hono<Vars>()
 
   team.use('*', async (c, next) => {
@@ -92,6 +95,22 @@ export function createPersonalInboxRoutes(deps: InboxDeps = {}) {
     return c.json({ ok: true })
   })
 
+  team.put('/accounts/:accountId/follow', zv('json', followBody), async (c) => {
+    const input = { accountId: c.req.param('accountId')!, ...c.req.valid('json') }
+
+    await setFollow(await currentOwner(c), input, deps)
+
+    return c.json({ ok: true })
+  })
+
+  team.post('/accounts/:accountId/follow-link', zv('json', linkBody), async (c) => {
+    const input = { accountId: c.req.param('accountId')!, ...c.req.valid('json') }
+
+    await followLink(await currentOwner(c), input, deps)
+
+    return c.json({ ok: true })
+  })
+
   team.get('/accounts/:accountId/context', zv('query', z.object({ key: itemKey })), async (c) =>
     c.json(
       await contextOf(
@@ -116,10 +135,10 @@ export function createPersonalInboxRoutes(deps: InboxDeps = {}) {
     return desktopCallbackResponse(c, DESKTOP_RETURN, result)
   })
 
+  callback.route('/slack', createSlackInboxEvents(deps))
+
   return { team, callback }
 }
-
-registerInboxProvider(asanaProvider)
 
 export const personalInboxRoutes = createPersonalInboxRoutes()
 

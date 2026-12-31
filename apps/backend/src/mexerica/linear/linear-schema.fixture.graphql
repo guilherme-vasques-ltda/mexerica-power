@@ -76,6 +76,15 @@ type Query {
     last: Int
     orderBy: PaginationOrderBy
   ): WorkflowStateConnection!
+  issueLabels(
+    after: String
+    before: String
+    filter: IssueLabelFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueLabelConnection!
 }
 
 type Mutation {
@@ -131,6 +140,8 @@ type Comment {
   updatedAt: DateTime!
   url: String!
   user: User
+  issue: Issue
+  parent: Comment
 }
 
 scalar DateTime
@@ -149,6 +160,7 @@ type User {
   ): IssueConnection!
   id: ID!
   name: String!
+  avatarUrl: String
 }
 
 input IssueFilter {
@@ -1788,6 +1800,23 @@ type Issue {
   title: String!
   updatedAt: DateTime!
   url: String!
+  history(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueHistoryConnection!
+  inverseRelations(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueRelationConnection!
+  sortOrder: Float!
 }
 
 type AttachmentConnection {
@@ -1798,6 +1827,9 @@ type Attachment {
   id: ID!
   title: String!
   url: String!
+  createdAt: DateTime!
+  sourceType: String
+  subtitle: String
 }
 
 type CommentConnection {
@@ -1818,6 +1850,7 @@ type Cycle {
   number: Float!
   progress: Float!
   startsAt: DateTime!
+  team: Team!
 }
 
 scalar TimelessDate
@@ -1853,6 +1886,15 @@ type Project {
   targetDate: TimelessDate
   updatedAt: DateTime!
   url: String!
+  teams(
+    after: String
+    before: String
+    filter: TeamFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): TeamConnection!
 }
 
 enum ProjectUpdateHealthType {
@@ -1880,6 +1922,7 @@ type IssueRelation {
   id: ID!
   relatedIssue: Issue!
   type: String!
+  issue: Issue!
 }
 
 type WorkflowState {
@@ -1887,6 +1930,8 @@ type WorkflowState {
   name: String!
   position: Float!
   type: String!
+  color: String!
+  team: Team!
 }
 
 type Team {
@@ -1932,6 +1977,7 @@ type Team {
     last: Int
     orderBy: PaginationOrderBy
   ): WorkflowStateConnection!
+  visibility: TeamVisibility!
 }
 
 type CycleConnection {
@@ -2261,6 +2307,7 @@ type IssueSearchResult {
 
 type TeamConnection {
   nodes: [Team!]!
+  pageInfo: PageInfo!
 }
 
 enum GitLinkKind {
@@ -2431,4 +2478,34 @@ input ProjectUpdateCreateInput {
 type ProjectUpdatePayload {
   projectUpdate: ProjectUpdate!
   success: Boolean!
+}
+
+type IssueHistoryConnection {
+  nodes: [IssueHistory!]!
+  pageInfo: PageInfo!
+}
+
+type IssueHistory {
+  actor: User
+  addedLabels: [IssueLabel!]
+  createdAt: DateTime!
+  fromAssignee: User
+  fromCycle: Cycle
+  fromDueDate: TimelessDate
+  fromEstimate: Float
+  fromPriority: Float
+  fromProject: Project
+  fromState: WorkflowState
+  fromTitle: String
+  id: ID!
+  removedLabels: [IssueLabel!]
+  toAssignee: User
+  toCycle: Cycle
+  toDueDate: TimelessDate
+  toEstimate: Float
+  toPriority: Float
+  toProject: Project
+  toState: WorkflowState
+  toTitle: String
+  updatedDescription: Boolean
 }
