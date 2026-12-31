@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { OptionDetail, RecordedDetails } from '../mexerica/option-images/model.ts'
 import type { ToolRisk } from '../mexerica/outside-signals/tool-risk.ts'
 import type { PersonalCredentialProvider } from '../types/team.ts'
 
@@ -22,7 +23,14 @@ export type AgentInputRequest = {
   /** Any number of `options` may be picked. */
   multiSelect?: boolean
   /** Related questions answered together; `question` is their headline. */
-  questions?: { question: string; options?: string[]; multiSelect?: boolean }[]
+  questions?: {
+    question: string
+    options?: string[]
+    multiSelect?: boolean
+    optionDetails?: OptionDetail[]
+  }[]
+  /** Mexerica: more about one of `options`; only its owner gets the picture. */
+  optionDetails?: OptionDetail[]
   /** Transfer groups the agent pushed, shown as file cards with the question. */
   files?: string[]
   /** The secret a `credential` request asks for, the providers an `integration` one connects (any access) or the member's own credentials it asks for (only selecting one answers), or the plan it approves. */
@@ -86,4 +94,6 @@ export type AgentApprovalCard = {
 export type AgentDecisionCardState = {
   approvalCards?: AgentApprovalCard[]
   answeredInChat?: { requestId: string; messageId?: string }[]
+  /** Mexerica: the option details of closed questions, sent to their owner. */
+  closedOptionDetails?: ({ requestId: string } & RecordedDetails)[]
 }

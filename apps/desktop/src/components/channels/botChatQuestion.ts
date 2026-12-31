@@ -1,6 +1,6 @@
+import { parseChoiceRequest } from '../agent/panel/choiceRequest.ts'
 import {
   answeredBySelection,
-  parseChoiceRequest,
   parseConnectRequest,
   parseSecretRequest,
 } from '../agent/panel/connectCardModel.ts'
