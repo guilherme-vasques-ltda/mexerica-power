@@ -298,7 +298,8 @@ export function createStepPlace({
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
-        place.content = place.form = null
+        place.content = null
+        place.form = null
         const linked = feeds(index)
 
         if (!unsettled && confirmed && (linked || isDraft(step))) {

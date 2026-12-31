@@ -213,11 +213,19 @@ test('a window that moved only around the page is looked at again before the fir
     shownPlace(readings, steps).check(0, paused)
   const moved = (change?: (sight: Sight) => void) => [reading('frame moved', change)]
   const refused = {
-    'another page': moved((sight) => (sight.pageContent = 'another form')),
-    'other surroundings': moved((sight) => (sight.around = 'other surroundings')),
+    'another page': moved((sight) => {
+      sight.pageContent = 'another form'
+    }),
+    'other surroundings': moved((sight) => {
+      sight.around = 'other surroundings'
+    }),
     'another window': moved((sight) => sight.window.windowId++),
-    'another origin': moved((sight) => (sight.window.site = 'https://other.test')),
-    'part of the page unread': moved((sight) => (sight.screen.more = true)),
+    'another origin': moved((sight) => {
+      sight.window.site = 'https://other.test'
+    }),
+    'part of the page unread': moved((sight) => {
+      sight.screen.more = true
+    }),
     'still moving': [reading('frame moved'), reading('moved again')],
   }
 
