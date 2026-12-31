@@ -717,6 +717,21 @@ test('shutdown hands on a runtime-started turn this replica carries, even mid-tu
   expect(published()).toEqual(['team:carried'])
 })
 
+test('shutdown hands on an adopted turn that has shown no output yet', async () => {
+  // Two deploys in a row: this replica took the turn from another one and leaves before it speaks.
+  hold('adopted', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:adopted')!, {
+    turnKey: 'turn',
+    handoffAdoptionId: 'adoption-1',
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(JSON.parse(stored.get('team:adopted')!)).toMatchObject({
+    turnKey: 'turn',
+    previousAdoptionId: 'adoption-1',
+  })
+})
+
 test('shutdown hands on a force-paused turn still running here, and closes its connection', async () => {
   // The drain let go of the turn, but the runtime keeps running it and sends
   // its output to this replica's connection until that connection closes.
