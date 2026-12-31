@@ -1899,29 +1899,29 @@
       }
     },
     {
-      "kind": "improved",
+      "kind": "fixed",
       "text": {
-        "en": "A project rule you have not saved waits for you when you leave the project and come back.",
-        "pt-BR": "Uma regra que você ainda não salvou espera por você quando sai do projeto e volta.",
-        "pt-PT": "Uma regra que ainda não guardou espera por si quando sai do projeto e volta.",
-        "es": "Una regla del proyecto que aún no guardaste te espera cuando sales del proyecto y vuelves.",
-        "es-AR": "Una regla del proyecto que todavía no guardaste te espera cuando salís del proyecto y volvés.",
-        "fr": "Une règle de projet pas encore enregistrée vous attend quand vous quittez le projet et y revenez.",
-        "it": "Una regola del progetto non ancora salvata ti aspetta quando esci dal progetto e ci torni.",
-        "de": "Eine noch nicht gespeicherte Projektregel wartet auf dich, wenn du das Projekt verlässt und zurückkommst.",
-        "pl": "Niezapisana reguła projektu czeka na Ciebie, gdy wyjdziesz z projektu i wrócisz.",
-        "ru": "Несохранённое правило проекта дождётся вас, если вы выйдете из проекта и вернётесь.",
-        "uk": "Незбережене правило проєкту чекатиме на вас, якщо ви вийдете з проєкту й повернетеся.",
-        "id": "Aturan proyek yang belum Anda simpan tetap menunggu saat Anda keluar dari proyek lalu kembali.",
-        "ja": "まだ保存していないプロジェクトのルールは、プロジェクトを離れて戻ってきても残っています。",
-        "ko": "아직 저장하지 않은 프로젝트 규칙은 프로젝트를 나갔다가 돌아와도 그대로 남아 있습니다.",
-        "zh-CN": "尚未保存的项目规则会在您离开项目再返回时保留。",
-        "zh-TW": "尚未儲存的專案規則會在您離開專案再返回時保留。",
-        "th": "กฎของโปรเจกต์ที่คุณยังไม่ได้บันทึกจะยังรออยู่เมื่อคุณออกจากโปรเจกต์แล้วกลับมา",
-        "hi": "प्रोजेक्ट का जो नियम आपने अभी सहेजा नहीं है, वह प्रोजेक्ट से बाहर जाकर लौटने पर भी बना रहता है।",
-        "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
-        "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
-        "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
+        "en": "What you type in a document or a project rule and do not save now waits for you on this computer, even if the app closes. Signing out erases it.",
+        "pt-BR": "O que você escreve em um documento ou em uma regra de projeto e não salva agora espera por você neste computador, mesmo se o app fechar. Sair da conta apaga.",
+        "pt-PT": "O que escreve num documento ou numa regra de projeto e não guarda espera agora por si neste computador, mesmo que a aplicação feche. Terminar sessão apaga-o.",
+        "es": "Lo que escribes en un documento o en una regla de proyecto y no guardas ahora te espera en este equipo, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "es-AR": "Lo que escribís en un documento o en una regla de proyecto y no guardás ahora te espera en esta computadora, aunque la aplicación se cierre. Al cerrar sesión se borra.",
+        "fr": "Ce que vous écrivez dans un document ou une règle de projet sans l’enregistrer vous attend maintenant sur cet ordinateur, même si l’application se ferme. La déconnexion l’efface.",
+        "it": "Quello che scrivi in un documento o in una regola di progetto e non salvi ora ti aspetta su questo computer, anche se l’app si chiude. Uscendo dall’account viene cancellato.",
+        "de": "Was du in einem Dokument oder einer Projektregel schreibst und nicht speicherst, wartet jetzt auf diesem Computer auf dich, auch wenn die App geschlossen wird. Beim Abmelden wird es gelöscht.",
+        "pl": "To, co wpiszesz w dokumencie lub regule projektu i czego nie zapiszesz, czeka teraz na Ciebie na tym komputerze, nawet gdy aplikacja się zamknie. Wylogowanie to usuwa.",
+        "ru": "Текст, который вы ввели в документе или правиле проекта и не сохранили, теперь ждёт вас на этом компьютере, даже если приложение закроется. При выходе из аккаунта он удаляется.",
+        "uk": "Текст, який ви ввели в документі або правилі проєкту й не зберегли, тепер чекає на вас на цьому комп’ютері, навіть якщо застосунок закриється. Після виходу з облікового запису він видаляється.",
+        "id": "Yang Anda tulis di dokumen atau aturan proyek dan belum disimpan kini menunggu Anda di komputer ini, meski aplikasi ditutup. Keluar dari akun akan menghapusnya.",
+        "ja": "ドキュメントやプロジェクトのルールに入力して保存していない内容は、アプリが閉じてもこのコンピューターに残るようになりました。サインアウトすると消去されます。",
+        "ko": "문서나 프로젝트 규칙에 쓰고 저장하지 않은 내용이 이제 앱이 닫혀도 이 컴퓨터에 남아 있습니다. 로그아웃하면 지워집니다.",
+        "zh-CN": "您在文档或项目规则中输入但未保存的内容，现在即使应用关闭也会保留在这台电脑上。退出登录后会被清除。",
+        "zh-TW": "您在文件或專案規則中輸入但未儲存的內容，現在即使應用程式關閉也會保留在這台電腦上。登出後會被清除。",
+        "th": "สิ่งที่คุณพิมพ์ในเอกสารหรือกฎของโปรเจกต์แล้วยังไม่ได้บันทึก ตอนนี้จะรอคุณอยู่บนคอมพิวเตอร์เครื่องนี้ แม้แอปจะปิดไป การออกจากระบบจะลบข้อความนั้น",
+        "hi": "दस्तावेज़ या प्रोजेक्ट के नियम में आप जो लिखते हैं और सहेजते नहीं, वह अब ऐप बंद होने पर भी इस कंप्यूटर पर बना रहता है। साइन आउट करने पर वह मिट जाता है।",
+        "bn": "কোনো নথি বা প্রকল্পের নিয়মে আপনি যা লেখেন কিন্তু সংরক্ষণ করেন না, অ্যাপ বন্ধ হলেও তা এখন এই কম্পিউটারে থেকে যায়। সাইন আউট করলে তা মুছে যায়।",
+        "ur": "کسی دستاویز یا پروجیکٹ کے اصول میں آپ جو لکھتے ہیں اور محفوظ نہیں کرتے، وہ اب ایپ بند ہونے پر بھی اس کمپیوٹر پر باقی رہتا ہے۔ سائن آؤٹ کرنے پر وہ مٹ جاتا ہے۔",
+        "gn": "Rehaíva peteĩ documento-pe térã tembiaporã rembipotápe ha neñongatúiva opyta ko’ág̃a nera’arõvo ko computadora-pe, oñembotýramo jepe pe aplicación. Resẽramo ne cuenta-gui oñembogue."
       }
     },
     {
@@ -2962,6 +2962,32 @@
         "bn": "Mac থেকে রিমোট স্ক্রিন নিয়ন্ত্রণ করার সময় Command শর্টকাট ও Option অক্ষর এখন ঠিকভাবে পৌঁছায়।",
         "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
         "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent whose AI ran out of credit now shows **Out of usage**, and messages are no longer retried when waiting would not help.",
+        "pt-BR": "Um Agente cuja IA ficou sem crédito agora mostra **Sem uso disponível**, e as mensagens não são mais repetidas quando esperar não adianta.",
+        "pt-PT": "Um Agente cuja IA ficou sem crédito mostra agora **Sem uso disponível**, e as mensagens já não são repetidas quando esperar não ajuda.",
+        "es": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "es-AR": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "fr": "Un Agent dont l’IA n’a plus de crédit affiche désormais **Quota épuisé**, et les messages ne sont plus renvoyés quand attendre ne sert à rien.",
+        "it": "Un Agente la cui IA ha finito il credito ora mostra **Quota esaurita**, e i messaggi non vengono più ritentati quando aspettare non serve.",
+        "de": "Ein Agent, dessen KI kein Guthaben mehr hat, zeigt jetzt **Kontingent aufgebraucht**, und Nachrichten werden nicht mehr wiederholt, wenn Warten nichts bringt.",
+        "pl": "Agent, którego AI nie ma już środków, pokazuje teraz **Limit wykorzystany**, a wiadomości nie są ponawiane, gdy czekanie nic nie da.",
+        "ru": "Агент, у ИИ которого закончились средства, теперь показывает **Лимит исчерпан**, а сообщения больше не отправляются повторно, если ждать бесполезно.",
+        "uk": "Агент, у ШІ якого закінчилися кошти, тепер показує **Ліміт вичерпано**, а повідомлення більше не надсилаються повторно, якщо чекати марно.",
+        "id": "Agen yang AI-nya kehabisan kredit kini menampilkan **Kuota habis**, dan pesan tidak lagi dicoba ulang bila menunggu tidak membantu.",
+        "ja": "AI のクレジットがなくなったエージェントに **使用量の上限** と表示されるようになり、待っても回復しない場合はメッセージを再試行しなくなりました。",
+        "ko": "AI 크레딧이 떨어진 에이전트에 이제 **사용량 소진**이 표시되며, 기다려도 소용없을 때는 메시지를 더 이상 다시 시도하지 않습니다.",
+        "zh-CN": "AI 额度耗尽的智能体现在会显示 **用量已用完**，等待无济于事时也不再重试消息。",
+        "zh-TW": "AI 額度耗盡的智慧體現在會顯示 **用量已用完**，等待無濟於事時也不再重試訊息。",
+        "th": "เอเจนต์ที่ AI หมดเครดิตจะแสดง **ใช้งานครบโควตา** และจะไม่ลองส่งข้อความซ้ำอีกเมื่อการรอไม่ช่วยอะไร",
+        "hi": "जिस एजेंट के AI का क्रेडिट खत्म हो गया है, वह अब **उपयोग सीमा समाप्त** दिखाता है, और जब इंतज़ार से फ़ायदा न हो तो संदेश दोबारा नहीं भेजे जाते।",
+        "bn": "যে এজেন্টের AI-এর ক্রেডিট শেষ, সে এখন **ব্যবহারের সীমা শেষ** দেখায়, আর অপেক্ষায় লাভ না হলে বার্তা আর বারবার পাঠানো হয় না।",
+        "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
+        "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
     }
   ]

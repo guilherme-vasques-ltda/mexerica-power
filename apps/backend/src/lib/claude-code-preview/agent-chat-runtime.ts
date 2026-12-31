@@ -35,7 +35,7 @@ import {
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
-import { agentHostAway } from './openab-acp-connect'
+import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
@@ -453,6 +453,8 @@ async function promptTurn(
       )
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
+        // The connection had closed already, so the client sent nothing.
+        if (error instanceof OpenAbConnectError) pass.sent = false
         throw await promptFailure(error, session, nextContext.runtime.defaults, putBack)
       })
       .finally(async () => {

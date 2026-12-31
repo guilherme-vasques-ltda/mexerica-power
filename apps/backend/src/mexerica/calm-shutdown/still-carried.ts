@@ -1,7 +1,7 @@
 // Which sessions a server that is stopping hands to another one (MEP-2656).
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { parseSessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
-import { tookSessionLast } from '@/lib/claude-code-preview/session-holder'
+import { holdsSession, tookSessionLast } from '@/lib/claude-code-preview/session-holder'
 
 import { letGo } from './detach'
 
@@ -21,6 +21,8 @@ export async function sessionsToHandOff(): Promise<TeamSession[]> {
   const sessions = await Promise.all(
     [...sessionsByConversation.values()].map(async (session) => {
       if (session.activeTurn && !session.activeTurn.cancelled) return session
+      // A server that froze may still look like the carrier of a turn another one took meanwhile.
+      if (!(await holdsSession(session))) return undefined
       // Its turn may have ended since: the computer keeps the answer for whoever comes next.
       if (letGo(session)) return session
       if (session.autonomousTranscriptOpen) return session
