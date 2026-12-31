@@ -10,6 +10,7 @@ import {
   isMcpRegistrationStepUpRoute,
   isStepUpRoute,
   requireRecentVerification,
+  stepUpWindow,
 } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
 import { adoptRequestLanguage } from '@/mexerica/language-adopt'
@@ -70,7 +71,12 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     throw new AppError(403, 'session_required', 'Sign in again to continue')
   }
   if (!limited && isStepUpRoute(c.req.method, c.req.path)) {
-    await requireRecentVerification(user.id, sessionId)
+    await requireRecentVerification(
+      user.id,
+      sessionId,
+      false,
+      stepUpWindow(c.req.method, c.req.path),
+    )
   }
 
   if (!ObjectId.isValid(user.id)) {
