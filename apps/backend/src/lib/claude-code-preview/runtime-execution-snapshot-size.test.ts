@@ -226,7 +226,10 @@ const beside = (toolCall: Record<string, unknown>) =>
   }).requests![0]!.toolCall!
 
 test.each<[string, Record<string, unknown>]>([
-  ['a long body', { title: 'Send email', input: { to: 'a@example.com', body: 'b'.repeat(20_000) } }],
+  [
+    'a long body',
+    { title: 'Send email', input: { to: 'a@example.com', body: 'b'.repeat(20_000) } },
+  ],
   ['a long body already cut', { title: 'Send email', input: `${'b'.repeat(8_000)}…` }],
   ['a long command', { title: 'Run a command', input: { command: 'c'.repeat(5_000) } }],
   ['a long title', { title: 'Delete '.repeat(100), input: { id: 1 } }],
