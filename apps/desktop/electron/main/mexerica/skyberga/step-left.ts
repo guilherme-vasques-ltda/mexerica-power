@@ -154,6 +154,10 @@ export function effectRecord(typed: Map<string, string>) {
   }
 }
 
+/** A copy of the report, told as paused while the work waits on a pause. */
+export const reportedAs = (report: WorkReport, paused: boolean): WorkReport =>
+  structuredClone(report.status === 'running' && paused ? { ...report, status: 'paused' } : report)
+
 export const startingReport = (work: string, steps: readonly WorkStep[]): WorkReport => ({
   work,
   status: 'running',

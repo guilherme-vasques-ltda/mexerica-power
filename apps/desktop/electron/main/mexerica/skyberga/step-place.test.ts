@@ -21,6 +21,35 @@ const page = (content: string, identity = 'first', around = content): Sight => (
   screen: { app: 'Safari', title: 'Test', controls: [], more: false },
 })
 
+test('what was typed is not kept with what is left to send', () => {
+  const steps = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana at home' },
+  ])!
+  const shown = {
+    window: page('form').window,
+    content: null,
+    tab: TAB,
+    wrote: { tab: TAB, generation: 1, fields: steps },
+  }
+  const pending = new Map()
+  const place = createStepPlace({
+    steps,
+    turnId: 'test',
+    shown,
+    drafts: NO_DRAFTS,
+    pending,
+    here: () => page('form').window,
+    look: async () => null,
+    appears: async () => true,
+    wait: async () => false,
+  })
+
+  place.written(steps[0]!, true, TAB)
+
+  assert.equal(pending.size, 1)
+  assert.ok(!JSON.stringify([...pending.values()]).includes('Ana at home'))
+})
+
 function opening(items: object[], readings: Sight[]) {
   const steps = readWorkSteps(items)!
   const place = createStepPlace({

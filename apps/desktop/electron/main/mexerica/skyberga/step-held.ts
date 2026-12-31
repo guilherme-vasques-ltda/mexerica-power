@@ -73,10 +73,9 @@ export function heldReport({ resumed: _resumed, ...report }: WorkReport): WorkRe
 }
 
 /** A lost connection is not a pause: the work goes on by itself. */
-export function noteHeld(report: WorkReport, snapshot: Snapshot) {
+export function noteHeld<Job extends { report: WorkReport }>(job: Job, snapshot: Snapshot): Job {
   if (snapshot.state === 'paused_human' && snapshot.pauseReason !== 'disconnected')
-    report.resumed = true
-}
+    job.report.resumed = true
 
-export const reportedAs = (report: WorkReport, paused: boolean): WorkReport =>
-  structuredClone(report.status === 'running' && paused ? { ...report, status: 'paused' } : report)
+  return job
+}

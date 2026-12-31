@@ -2447,6 +2447,58 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "On the Mac, Skyberga now sends a web form even when it filled one field at a time, after the same three seconds. It checks again the fields filled earlier and, if one of them changed, it doesn't send.",
+        "pt-BR": "No Mac, a Skyberga agora envia um formulário de site mesmo quando preencheu um campo de cada vez, depois dos mesmos três segundos. Ela confere de novo os campos preenchidos antes e, se algum mudou, não envia.",
+        "pt-PT": "No Mac, a Skyberga envia agora um formulário de um site mesmo quando preencheu um campo de cada vez, depois dos mesmos três segundos. Volta a conferir os campos preenchidos antes e, se algum tiver mudado, não envia.",
+        "es": "En el Mac, Skyberga ahora envía un formulario web aunque lo haya rellenado campo a campo, después de los mismos tres segundos. Vuelve a comprobar los campos rellenados antes y, si alguno cambió, no envía.",
+        "es-AR": "En la Mac, Skyberga ahora envía un formulario web aunque lo haya completado campo por campo, después de los mismos tres segundos. Vuelve a revisar los campos completados antes y, si alguno cambió, no envía.",
+        "fr": "Sur Mac, Skyberga envoie désormais un formulaire web même lorsqu’elle l’a rempli un champ à la fois, après les mêmes trois secondes. Elle revérifie les champs remplis auparavant et, si l’un d’eux a changé, elle n’envoie pas.",
+        "it": "Sul Mac, Skyberga ora invia un modulo web anche quando l’ha compilato un campo alla volta, dopo gli stessi tre secondi. Ricontrolla i campi compilati prima e, se uno è cambiato, non invia.",
+        "de": "Auf dem Mac sendet Skyberga ein Webformular jetzt auch dann, wenn sie es Feld für Feld ausgefüllt hat, nach denselben drei Sekunden. Sie prüft die zuvor ausgefüllten Felder erneut und sendet nicht, wenn eines geändert wurde.",
+        "pl": "Na Macu Skyberga wysyła teraz formularz na stronie także wtedy, gdy wypełniła go po jednym polu, po tych samych trzech sekundach. Ponownie sprawdza wcześniej wypełnione pola i jeśli któreś się zmieniło, nie wysyła.",
+        "ru": "На Mac Skyberga теперь отправляет веб-форму, даже если заполняла её по одному полю, после тех же трёх секунд. Она заново проверяет заполненные ранее поля и, если какое-то из них изменилось, не отправляет форму.",
+        "uk": "На Mac Skyberga тепер надсилає вебформу, навіть якщо заповнювала її по одному полю, після тих самих трьох секунд. Вона знову перевіряє заповнені раніше поля і, якщо якесь із них змінилося, не надсилає.",
+        "id": "Di Mac, Skyberga kini mengirim formulir web meskipun mengisinya satu kolom demi satu kolom, setelah tiga detik yang sama. Skyberga memeriksa lagi kolom yang diisi sebelumnya dan, jika ada yang berubah, tidak mengirim.",
+        "ja": "Mac では、Skyberga が入力欄を一つずつ埋めた場合でも、Web フォームを同じ 3 秒のあとに送信するようになりました。先に埋めた入力欄をもう一度確認し、どれかが変わっていれば送信しません。",
+        "ko": "Mac에서 Skyberga가 입력란을 하나씩 채운 경우에도 이제 똑같이 3초 뒤에 웹 양식을 보냅니다. 앞서 채운 입력란을 다시 확인하고, 하나라도 바뀌었으면 보내지 않습니다.",
+        "zh-CN": "在 Mac 上，即使 Skyberga 是逐个填写字段的，现在也会在同样的三秒之后发送网页表单。它会再次检查之前填写的字段，如果有任何一个发生变化，就不会发送。",
+        "zh-TW": "在 Mac 上，即使 Skyberga 是逐一填寫欄位，現在也會在同樣的三秒之後送出網頁表單。它會再次檢查先前填寫的欄位，如果有任何一個變更，就不會送出。",
+        "th": "บน Mac ตอนนี้ Skyberga ส่งแบบฟอร์มบนเว็บได้แม้จะกรอกทีละช่อง หลังจากสามวินาทีเช่นเดิม โดยจะตรวจช่องที่กรอกไว้ก่อนหน้าอีกครั้ง หากมีช่องใดเปลี่ยนไป จะไม่ส่ง",
+        "hi": "Mac पर Skyberga अब वेब फ़ॉर्म तब भी भेजती है जब उसने उसे एक-एक फ़ील्ड करके भरा हो, उन्हीं तीन सेकंड के बाद। वह पहले भरे गए फ़ील्ड फिर से जाँचती है और अगर उनमें से कोई बदल गया हो, तो नहीं भेजती।",
+        "bn": "Mac-এ Skyberga এখন একটি একটি করে ঘর পূরণ করলেও ওয়েব ফর্ম পাঠায়, একই তিন সেকেন্ড পরে। আগে পূরণ করা ঘরগুলো সে আবার যাচাই করে, আর কোনোটি বদলে গেলে পাঠায় না।",
+        "ur": "Mac پر Skyberga اب ویب فارم اس وقت بھی بھیجتی ہے جب اس نے اسے ایک ایک خانہ کر کے بھرا ہو، انہی تین سیکنڈ کے بعد۔ وہ پہلے بھرے گئے خانوں کو دوبارہ دیکھتی ہے اور اگر ان میں سے کوئی بدل گیا ہو تو نہیں بھیجتی۔",
+        "gn": "Mac-pe, Skyberga ko’ág̃a omondo formulario web omyenyhẽramo jepe peteĩteĩ, umi mbohapy segundo rire avei. Ohesa’ỹijo jey umi campo omyenyhẽva’ekue mboyve ha, peteĩva iñambuéramo, nomondói."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Skyberga no longer sends an empty form after it opens a site again.",
+        "pt-BR": "A Skyberga não envia mais um formulário vazio depois de abrir um site de novo.",
+        "pt-PT": "A Skyberga já não envia um formulário vazio depois de voltar a abrir um site.",
+        "es": "Skyberga ya no envía un formulario vacío después de volver a abrir un sitio.",
+        "es-AR": "Skyberga ya no envía un formulario vacío después de volver a abrir un sitio.",
+        "fr": "Skyberga n’envoie plus un formulaire vide après avoir rouvert un site.",
+        "it": "Skyberga non invia più un modulo vuoto dopo aver riaperto un sito.",
+        "de": "Skyberga sendet kein leeres Formular mehr, nachdem sie eine Website erneut geöffnet hat.",
+        "pl": "Skyberga nie wysyła już pustego formularza po ponownym otwarciu strony.",
+        "ru": "Skyberga больше не отправляет пустую форму после повторного открытия сайта.",
+        "uk": "Skyberga більше не надсилає порожню форму після повторного відкриття сайту.",
+        "id": "Skyberga tidak lagi mengirim formulir kosong setelah membuka situs lagi.",
+        "ja": "サイトを開き直したあとに、Skyberga が空のフォームを送信することはなくなりました。",
+        "ko": "이제 Skyberga는 사이트를 다시 연 뒤에 빈 양식을 보내지 않습니다.",
+        "zh-CN": "重新打开网站后，Skyberga 不会再发送空白表单。",
+        "zh-TW": "重新開啟網站後，Skyberga 不會再送出空白表單。",
+        "th": "Skyberga จะไม่ส่งแบบฟอร์มเปล่าหลังจากเปิดเว็บไซต์อีกครั้งแล้ว",
+        "hi": "साइट को दोबारा खोलने के बाद Skyberga अब खाली फ़ॉर्म नहीं भेजती।",
+        "bn": "সাইটটি আবার খোলার পর Skyberga আর খালি ফর্ম পাঠায় না।",
+        "ur": "سائٹ دوبارہ کھولنے کے بعد Skyberga اب خالی فارم نہیں بھیجتی۔",
+        "gn": "Skyberga nomondovéima formulario nandi oipe’a jey rire sitio web."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "After you pause and continue, Skyberga now goes on from where it stopped. If a field was left half written, it tells you.",
         "pt-BR": "Depois de pausar e continuar, a Skyberga agora segue de onde parou. Se um campo ficou pela metade, ela avisa.",
         "pt-PT": "Depois de pausar e continuar, a Skyberga segue agora a partir de onde parou. Se um campo ficou a meio, avisa.",

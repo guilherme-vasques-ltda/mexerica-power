@@ -16,14 +16,16 @@ import { finishSave } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
+import { createReadBack } from './step-read-back.ts'
 import { opens } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
-import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
+import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place, Shown } from './step-place.ts'
-import type { DraftCheck, MessageProbe, StepBinding } from './step-draft.ts'
+import type { ReadBackDeps } from './step-read-back.ts'
+import type { MessageProbe, StepBinding } from './step-draft.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -34,17 +36,8 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string; another?: true }
-type Deps = {
-  allowAct: () => boolean
-  appsAllowed: () => boolean
-  checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+type Deps = ReadBackDeps & {
   written?: ReturnType<typeof fileMark>
-  checkDraft: (
-    target: StepWindow,
-    draft: DraftCheck,
-    keys: string | undefined,
-    signal: AbortSignal,
-  ) => Promise<boolean>
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
@@ -66,8 +59,6 @@ type Deps = {
     only: StepBinding & { signal: AbortSignal },
   ) => Promise<ActionResult>
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
-  /** Aborts when this grant is paused, replaced or ended. */
-  signalFor: (grant: SkybergaGrant) => AbortSignal | null
 }
 
 /** A page or an app may take this long to show what the next step needs. */
@@ -76,6 +67,8 @@ const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
 export function createStepHands(deps: Deps) {
+  const readBack = createReadBack(deps)
+
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
     const admitted = deps.checkCapture(grant)
 
@@ -196,25 +189,7 @@ export function createStepHands(deps: Deps) {
   }
 
   return {
-    async matchesDraft(step: WorkStep, grant: SkybergaGrant, signal: AbortSignal, place: Place) {
-      const live = deps.signalFor(grant)
-
-      if (!live || !place.draft || !deps.allowAct() || !deps.appsAllowed()) return false
-      const either = AbortSignal.any([live, signal])
-      const here = () => {
-        const now = deps.checkCapture(grant)
-
-        return !either.aborted && now.kind === 'allowed' && sameSurface(now.surface, place.window)
-      }
-
-      if (!here()) return false
-      const keys = step.direct?.action === 'keys' ? step.direct.keys : undefined
-      const matches = await deps
-        .checkDraft(place.window, place.draft, keys, either)
-        .catch(() => false)
-
-      return matches && here()
-    },
+    matchesDraft: readBack.matchesDraft,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
         grant.mode !== 'act' ||
@@ -287,7 +262,9 @@ export function createStepHands(deps: Deps) {
       const now = deps.checkCapture(grant)
       const sight = sightOf(state, probe)
 
-      return now.kind === 'allowed' && sameSurface(now.surface, sight.window) ? sight : null
+      if (now.kind !== 'allowed' || !sameSurface(now.surface, sight.window)) return null
+
+      return readBack.holding(sight, grant, signal)
     },
     async run(...args: Parameters<typeof perform>): Promise<StepResult> {
       const [step, grant, turnId, signal, place] = args

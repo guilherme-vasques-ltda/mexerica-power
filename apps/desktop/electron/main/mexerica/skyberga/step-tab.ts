@@ -1,11 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Which tab of a browser the steps are in. The helper numbers the page's element and its address
-// apart, and only the numbers leave it: `started/helper:element:address`.
+// Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
+// element and its address apart, and only the numbers leave it: `started/helper:element:address`.
+import { isBody, isField, recipientOf } from './recipient.ts'
+import { sameSurface } from './surface-policy.ts'
+import { sameWindow } from './window-view.ts'
+
+import type { Drafts } from './recipient.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { WorkReport } from './step-left.ts'
+import type { Shown } from './step-place.ts'
 import type { SkybergaStepWork } from './step-work.ts'
-import type { Sight } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 /**
@@ -77,18 +83,132 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 }
 
 /**
+ * What the app itself typed in one tab, with nothing but scrolling and looking since. `window` is
+ * that tab's, as read after it, and `generation` ends with a pause.
+ */
+export type Wrote = { tab: string; generation: number; fields: WorkStep[]; window?: StepWindow }
+
+/**
  * The tabs that go from one call to the next. `typed` was typed in and not acted on since. `seen`
  * is the one last shown, unless a step since may have loaded another page (`moved`). `hold` is the
  * one to keep when another is in front.
  */
-export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean }
+export type Tabs = { typed?: string; seen?: string; hold?: string; moved?: boolean; wrote?: Wrote }
+
+/** The same tab element, whatever its address says now. Without both numbers nobody knows. */
+const sameTab = (a?: string, b?: string) =>
+  !!a && !!b && a.slice(0, a.lastIndexOf(':')) === b.slice(0, b.lastIndexOf(':'))
+
+const sameField = (a: WorkStep, b: WorkStep) =>
+  a.selector?.role === b.selector?.role && a.selector?.redactedLabel === b.selector?.redactedLabel
+
+/**
+ * A send refused for who it goes to, when it names someone or is called a message, leaves nothing
+ * of what was typed to send it again as a form.
+ */
+export function refusedSend(
+  { tabs, steps }: { tabs?: Tabs; steps: readonly WorkStep[] },
+  index: number,
+) {
+  const send = steps.slice(index).find(({ ends }) => ends === 'send')
+
+  if (send?.recipient || send?.mark?.what === 'message') delete tabs?.wrote
+
+  return 'recipient_unknown' as const
+}
+
+/** The page as read after a call: its title may change, but not its site or the window it is in. */
+const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | undefined) =>
+  wrote &&
+  sameTab(wrote.tab, tab) &&
+  (!wrote.window || (sameWindow(wrote.window, window) && wrote.window.site === window.site))
+    ? { ...wrote, window }
+    : wrote
+
+const scrolls = ({ step, direct }: WorkStep) =>
+  step?.action === 'scroll' || direct?.action === 'window_scroll'
+
+function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
+  const same = wrote?.generation === generation && sameTab(wrote.tab, tab) ? wrote : undefined
+  const others = same?.fields.filter((one) => !sameField(one, field)) ?? []
+
+  return { ...same, tab, generation, fields: [...others, field] }
+}
 
 /** After a step went out. A scroll changes no tab, so it also holds the one seen before it. */
-export function heldTabs({ step, direct }: WorkStep, at?: string, tabs: Tabs = {}): Tabs {
-  if (step?.action === 'type_text') return { typed: at, hold: at }
-  if (direct?.action !== 'window_scroll') return { moved: true }
+export function heldTabs(
+  step: WorkStep,
+  at: string | undefined,
+  tabs: Tabs = {},
+  { ok }: { ok: boolean },
+  generation: number,
+): Tabs {
+  // Text in doubt, or in a tab with no number, leaves nothing to count on.
+  if (step.step?.action === 'type_text')
+    return {
+      typed: at,
+      hold: at,
+      wrote: ok && at ? adding(tabs.wrote, step, at, generation) : undefined,
+    }
+  const wrote = scrolls(step) ? tabs.wrote : undefined
 
-  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen }
+  if (step.direct?.action !== 'window_scroll') return { moved: true, wrote }
+
+  return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen, wrote }
+}
+
+/** What was shown, as where the next steps start: the text typed stays out of it. */
+export function placeFrom(shown: Shown & { wrote?: Wrote }): Shown {
+  const place = { ...shown, exact: !!shown.tab && shown.exact !== false }
+
+  delete place.wrote
+
+  return place
+}
+
+/**
+ * Whether the button of a form has its fields from earlier calls: the page they were typed in, only
+ * scrolled since, told apart from a message as in one call, and each still showing that text. A yes
+ * marks what was shown, so that the fields are read again after the count.
+ */
+export async function filled(
+  shown: { tab?: string; wrote?: Wrote; reread?: boolean } | null,
+  sight: Sight,
+  steps: readonly WorkStep[],
+  index: number,
+  drafts: Drafts,
+) {
+  const wrote = shown?.wrote
+  const before = steps.slice(0, index)
+  const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
+
+  if (
+    !wrote?.window ||
+    !sight.page ||
+    !sight.window.site ||
+    wrote.window.site !== sight.window.site ||
+    !sameSurface(wrote.window, sight.window) ||
+    !sameTab(wrote.tab, sight.tab) ||
+    !before.every((step) => step.step?.action === 'type_text' || scrolls(step)) ||
+    (steps[end]?.step?.action !== 'click' && steps[end - 1]?.step?.action !== 'type_text')
+  )
+    return false
+  const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
+  const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts, sight.own)
+  const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
+  const others = typed.filter((step) => !isBody(step))
+
+  const holds =
+    !!form?.form &&
+    // A text and one more field may be a conversation and its list, or a reply and its subject.
+    (others.length === typed.length || others.some((step) => !sameField(step, others[0]!))) &&
+    form.name === null &&
+    (!form.pair || form.pair === sight.pair) &&
+    !!(await sight.holds?.(earlier, wrote.generation))
+
+  if (holds) shown!.reread = true
+
+  return holds
 }
 
 /**
@@ -103,10 +223,12 @@ export function shownAfter(
 ) {
   const told = report.steps.at(-1)?.reason === 'target_changed'
   const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
-  const place = { window, content, form, tab: kept, exact: !told }
   const typed = tabs.typed && kept
+  const seen = tabs.moved ? undefined : kept
+  const wrote = placed(tabs.wrote, window, tab)
+  const place = { window, content, form, tab: kept, exact: !told, wrote, reread: false }
 
-  return { turnId, place, tabs: { typed, hold: typed, seen: tabs.moved ? undefined : kept } }
+  return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */
