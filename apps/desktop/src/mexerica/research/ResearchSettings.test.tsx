@@ -196,5 +196,5 @@ test('an answer that could not search says so and offers where to add the key', 
   const html = renderToStaticMarkup(createElement(ResearchSetupCard))
 
   assert.match(html, /did not search the internet/)
-  assert.match(html, /<button[^>]*>Open Web research<\/button>/)
+  assert.match(html, /<button[^>]*>(?:<span[^>]*>)?Open Web research</)
 })

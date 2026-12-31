@@ -120,7 +120,7 @@ test('without a key, or with the Agent not let in, nothing is sent and the perso
     const said = JSON.stringify(await run.search(general))
 
     expect(run.names).toEqual(['research_search', 'research_read_page'])
-    expect(said).toContain(`${code}: `)
+    expect(said).toContain(`research_not_set_up: ${code}: `)
     expect(said).toContain('did not search the internet')
     expect(run.calls).toEqual([])
   }

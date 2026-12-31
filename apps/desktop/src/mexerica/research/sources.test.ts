@@ -148,7 +148,7 @@ test('a monitored date belongs to the reply that read that source', () => {
 })
 
 test('a search that lacks a key, a service or this Agent’s permission has a card of its own', () => {
-  const said = 'research_key_missing: The service in use has no working key.'
+  const said = 'research_not_set_up: research_key_missing: The service in use has no working key.'
 
   for (const output of [
     said,
@@ -159,7 +159,7 @@ test('a search that lacks a key, a service or this Agent’s permission has a ca
     assert.ok(isResearchCardPart(part(output)))
   }
   assert.ok(researchNotSetUp({ ...part(undefined), state: 'output-error', errorText: said }))
-  for (const other of [text, 'private_data_refused: Nothing was sent.', 'research_no_credit: No.'])
+  for (const other of [answer, 'private_data_refused: Nothing was sent.', 'research_off: No.'])
     assert.ok(!researchNotSetUp(part(other)))
   assert.ok(!researchNotSetUp(part(said, 'mcp__other__research_search')))
 })

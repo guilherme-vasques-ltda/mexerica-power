@@ -99,9 +99,9 @@ export function readResearchSources(part: ResearchPart): ResearchSources | null 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }
 
-const NOT_SET_UP = /^research_(?:off|not_allowed|key_missing):/u
+const NOT_SET_UP = 'research_not_set_up:'
 
-/** A search that did not run for lack of a service, a key or this Agent's permission to use it. */
+/** A routine's search that did not run for lack of a service, a key or this Agent's permission. */
 export function researchNotSetUp(part: ResearchPart): boolean {
   if (!TOOL.test(part.toolName)) return false
   const output = unpack(part.output) as { content?: unknown } | unknown[] | null
@@ -111,7 +111,7 @@ export function researchNotSetUp(part: ResearchPart): boolean {
   return said.some((one) => {
     const text = (one as { text?: unknown } | null | undefined)?.text ?? one
 
-    return typeof text === 'string' && NOT_SET_UP.test(text)
+    return typeof text === 'string' && text.startsWith(NOT_SET_UP)
   })
 }
 

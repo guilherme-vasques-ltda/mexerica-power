@@ -61,7 +61,7 @@ export function routineResearch(own: PreviewToolModule, read: PublicWords): Prev
 
         if (ctx.turnKey && !result.isError) remember(ctx.turnKey, sourceUrls(result))
 
-        return NOT_SET_UP.test(said) ? toolError(`${said} ${TELL}`) : result
+        return NOT_SET_UP.test(said) ? toolError(`research_not_set_up: ${said} ${TELL}`) : result
       }
 
       return {
