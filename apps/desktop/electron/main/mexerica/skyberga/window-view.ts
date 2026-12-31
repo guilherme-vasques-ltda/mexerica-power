@@ -32,6 +32,8 @@ export type Sight = {
   window: StepWindow
   content: string
   saveSheet?: true
+  /** A long page of which this reading has only the start. */
+  longer?: true
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string

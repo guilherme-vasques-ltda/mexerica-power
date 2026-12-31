@@ -243,7 +243,7 @@ export function createStepHands(deps: Deps) {
 
       return !either.aborted && outcome.ok
     },
-    readWhole: deps.snapshot.readWhole,
+    readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),
     /** The window in front, when it may be worked on. */
     here(grant: SkybergaGrant): SurfaceIdentity | null {

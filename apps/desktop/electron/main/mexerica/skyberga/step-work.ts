@@ -22,7 +22,6 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { Tabs } from './step-tab.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
@@ -77,6 +76,7 @@ export function createStepWork(deps: Deps) {
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
     const previous = shown?.turnId === current.turnId ? shown.place : null
+
     if (!previous) deps.readWhole(null)
     const place = createStepPlace({
       steps: current.steps,

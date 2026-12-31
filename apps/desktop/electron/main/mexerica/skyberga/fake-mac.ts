@@ -17,7 +17,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { CaptureAdmission, Surface } from './safety-gate.ts'
+import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -201,6 +201,7 @@ export async function fakeSession(
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
   type Probe = Parameters<typeof readDisplayMessage>[2] | undefined
+
   const snapshot = longReads(async (_: { target: WindowAddress }, __, probe: Probe, whole) => {
     const start = performance.now()
 

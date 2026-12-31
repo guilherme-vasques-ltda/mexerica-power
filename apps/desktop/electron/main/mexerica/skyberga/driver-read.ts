@@ -25,7 +25,9 @@ export function longReads<
   }
 
   return Object.assign(observe, {
-    readWhole: (window: WindowAddress | null) => void (long = window),
+    readWhole(window: WindowAddress | null) {
+      long = window
+    },
   })
 }
 
