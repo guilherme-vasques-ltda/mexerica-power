@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isDraft } from './recipient.ts'
 import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
+import { sameWindow } from './window-view.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place, Shown } from './step-place.ts'
 import { otherTab } from './step-tab.ts'
@@ -82,6 +84,56 @@ export function goesOnIn(
   )
 
   return same && targets.length === 1
+}
+
+/**
+ * Whether this window is what a step that moves brought up: a page that went on to the next one, or
+ * another window of the same app. What goes out only follows inside the same page's site.
+ */
+export function followed(
+  front: StepWindow,
+  from: StepWindow,
+  { feeds, form }: { feeds: boolean; form: boolean },
+) {
+  if (front.appPid !== from.appPid) return false
+  if (!feeds) return true
+
+  return form && sameWindow(front, from) && Boolean(from.site) && front.site === from.site
+}
+
+/**
+ * The reading after a step, for what comes next: it holds only for the same window and tab and,
+ * with \`around\`, the same content around the fields. False when nothing could be read.
+ */
+export function readingAfter(
+  place: Shown,
+  step: WorkStep,
+  {
+    read,
+    around,
+    drafted,
+  }: { read: () => Promise<Sight | null>; around?: string | null; drafted: () => void },
+) {
+  return async () => {
+    const sight = await read()
+
+    // Moved while it was being written: nothing after it belongs to what is open now.
+    if (
+      sight &&
+      sameSurface(sight.window, place.window) &&
+      !otherTab(place.tab, sight.tab) &&
+      (around === undefined || sight.around === around)
+    ) {
+      place.content = sight.content
+      if (isDraft(step) && !sight.page) {
+        place.window = sight.window
+        place.draft = sight.draft?.(step) ?? null
+        drafted()
+      }
+    }
+
+    return Boolean(sight)
+  }
 }
 
 /** A conversation just asked for, or a window still being drawn, may take this long to be read. */

@@ -150,6 +150,24 @@ describe('preview decision waiter', () => {
     })
   })
 
+  test('a waiter whose connection is lost lets go at once, not at its next read', async () => {
+    const wait = await registerPreviewWait({
+      userId: 'u1',
+      sessionId: 's1',
+      kind: 'agent-permission',
+      ref: 'tool-call-lost',
+    })
+    const lost = new AbortController()
+    const started = Date.now()
+    const waiting = awaitPreviewDecision({ ...wait, pollMs: 5_000, signal: lost.signal })
+
+    setTimeout(() => lost.abort(new RunHandoff('connection lost')), 20)
+
+    expect(await waiting).toEqual({ timedOut: true, reason: 'aborted' })
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(await listPendingPreviewWaits('u1', 's1')).toHaveLength(1)
+  })
+
   test('a stop wins over an approval that raced it', async () => {
     const wait = await registerPreviewWait({
       userId: 'u1',

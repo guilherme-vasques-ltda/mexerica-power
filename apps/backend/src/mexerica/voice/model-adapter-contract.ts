@@ -2,7 +2,7 @@ import type { DictationHints } from './dictation-hints'
 import type { Upstream, VoiceKeyStatus } from './keys'
 import type { Recording } from './transcription-upload'
 
-export const GATEWAY_VOICE_PROVIDERS = ['openrouter', 'vercel'] as const
+export const GATEWAY_VOICE_PROVIDERS = ['openrouter', 'vercel', 'qwen'] as const
 export type GatewayVoiceProvider = (typeof GATEWAY_VOICE_PROVIDERS)[number]
 export const gatewayVoiceProvider = (value: string): value is GatewayVoiceProvider =>
   GATEWAY_VOICE_PROVIDERS.some((provider) => provider === value)
@@ -10,7 +10,12 @@ export type AdapterVoiceProvider =
   GatewayVoiceProvider | 'openai' | 'deepgram' | 'elevenlabs' | 'meta'
 
 type Request = { key: string; model: string; upstream: Upstream; signal: AbortSignal }
-type SttModel = { model: string; audioFormats?: readonly string[]; languages?: readonly string[] }
+type SttModel = {
+  model: string
+  audioFormats?: readonly string[]
+  languages?: readonly string[]
+  maxSeconds?: number
+}
 type TtsModel = {
   model: string
   voices: readonly string[]
@@ -32,6 +37,11 @@ export type VoiceModelAdapter = {
     models: readonly SttModel[]
     transcribe: (
       input: Request & { audio: Recording; prompt?: string; hints?: DictationHints },
-    ) => Promise<{ text: string; language?: string | null }>
+    ) => Promise<{
+      text: string
+      language?: string | null
+      /** The seconds the provider says it billed, kept instead of the length the app sent. */
+      seconds?: number
+    }>
   }
 }

@@ -1,7 +1,7 @@
 // Whether something still needs a computer from Mexerica, so it must not pause now: a queued
 // message, a reply being prepared, a schedule about to fire, and what each of its agents says of
 // itself (a turn, an approval someone has to give, a task left running). What cannot be read
-// counts as work, unlike boxBusy, which only delays an update.
+// counts as work, as boxBusy does before a pause.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { onDevice } from '@/lib/agent/deliver-waiting-answers'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'

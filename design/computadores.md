@@ -39,7 +39,7 @@ Em **Nova aba**, os favoritos reais vêm primeiro, em grade adaptável. Abaixo f
 
 A busca inclui grupos recolhidos, histórico do painel e endereços. Setas percorrem resultados, Esc limpa a busca e Ctrl ou ⌘ com clique ou Enter pede outra aba. Cada painel controla seu próprio foco.
 
-A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha.
+A faixa mantém **+** e a contagem fora da rolagem. As abas inativas cedem espaço primeiro, com nome completo no menu e controles de som, iPhone e fechamento acessíveis. O contador lista as abas e permite duplicar a ativa, fechar as outras e reabrir a última disponível. Com foco no título, setas seguem a direção visual, Shift com seta reordena, Home e End vão às pontas e Delete fecha. Arrastar mostra o lugar antes de soltar. A ordem só muda ao soltar o ponteiro sobre outra aba. Escape, perder a janela, o documento oculto ou o cancelamento do ponteiro devolve as abas ao lugar, sem gravar.
 
 ## 5.20 Som por aba no navegador
 

@@ -17,13 +17,13 @@ import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { markResumedTurn } from '@/mexerica/act-alone/outside'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
+import { sessionsToHandOff } from '@/mexerica/calm-shutdown/still-carried'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { previewSessionAccess } from './credentials-mcp'
 import { nuphosToolsVersion } from './nuphos-tools-mcp'
 import { openConversationSession } from './open-conversation-session'
-import { parseSessionExecutionState } from './runtime-execution-snapshot'
 import {
   HANDOFF_MAX_AGE_MS,
   ackRuntimeHandoff,
@@ -35,44 +35,16 @@ import {
   runtimeHandoffField as field,
   sessionHandoff,
 } from './runtime-handoff-store'
+import { endAutonomousTranscriptAfterLoss } from './session-reattach'
 
 import type { RuntimeHandoff } from './runtime-handoff-store'
-import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
+import type { TeamPreviewClient } from './team-openab-runtime'
 
 export type { RuntimeHandoff } from './runtime-handoff-store'
 
 const ADOPT_INTERVAL_MS = 2_000
 const MAX_ADOPT_ATTEMPTS = 5
 const OFFLINE_RETRY_DELAY_MS = 10_000
-/** Shutdown has seconds to spare; a runtime that cannot answer by then is not waited for. */
-const RUNTIME_STATE_PROBE_MS = 1_000
-const RUNTIME_OWNED_PHASES = new Set([
-  'resume_disconnected',
-  'resume_pending',
-  'resuming',
-  'background_tools',
-])
-
-// Sessions whose output this replica still carries; idle sessions need nobody.
-async function sessionsToHandOff(): Promise<TeamSession[]> {
-  const sessions = await Promise.all(
-    [...sessionsByConversation.values()].map(async (session) => {
-      if (session.activeTurn && !session.activeTurn.cancelled) return session
-      if (session.autonomousTranscriptOpen) return session
-      const state = await Promise.race([
-        session.client
-          .getSessionExecutionState(session.openabSessionId)
-          .then(parseSessionExecutionState)
-          .catch(() => null),
-        Bun.sleep(RUNTIME_STATE_PROBE_MS).then(() => null),
-      ])
-
-      return RUNTIME_OWNED_PHASES.has(state?.phase ?? '') ? session : undefined
-    }),
-  )
-
-  return sessions.filter((session) => session !== undefined)
-}
 
 /**
  * Let go of every session and close this replica's transports, then advertise
@@ -93,6 +65,8 @@ export async function publishRuntimeHandoffs(): Promise<number> {
     clients.add(session.client)
   }
   for (const client of clients) client.close()
+  // What a turn without a prompt here has said so far is only in memory: saved before it moves.
+  await Promise.all(sessions.map(endAutonomousTranscriptAfterLoss))
 
   if (handoffs.length === 0) return 0
   await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)

@@ -53,6 +53,8 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** As a computer whose helper has no way to read a field back: it answers that none matches. */
+  readsNoFields?: boolean
   focusRole?: () => string
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
@@ -85,6 +87,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   prepared?: (action: string) => void
   /** Called after the control of an action was read, before the action is prepared. */
   marking?: () => void
+  /** Called as the window is asked about right before a write. */
+  looking?: () => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -223,6 +227,14 @@ export async function fakeSession(
     admit: () => ({ kind: 'allowed' }),
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
+    look: async () => {
+      mac.looking?.()
+      const seen = surface()
+      const tab = mac.front === null ? undefined : mac.windows[mac.front]?.tab
+      const [startTime, stepTab] = tab?.split('/') ?? []
+
+      return seen && { ...seen, startTime, stepTab }
+    },
     snapshot,
     highlight: async () => {
       mac.marking?.()
@@ -378,7 +390,8 @@ export async function fakeSession(
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
     focus,
-    checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
+    readsBack: !mac.readsNoFields,
+    checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,

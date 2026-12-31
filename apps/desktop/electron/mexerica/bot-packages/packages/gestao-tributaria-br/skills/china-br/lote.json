@@ -1,0 +1,11 @@
+{
+  "modelo": "icms_simples_por_dentro_sem_fcp",
+  "valor_aduaneiro": "10000",
+  "base_antes_icms": "12300",
+  "percentual_icms": "18",
+  "compra_frete_seguro": "10100",
+  "tributos_sem_icms": "2300",
+  "outros_custos": "900",
+  "creditos_validados": "0",
+  "unidades": 100
+}

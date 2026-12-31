@@ -168,6 +168,16 @@ export async function markLateApprovalDelivery(
   return result.matchedCount > 0
 }
 
+/** Its person was told it did not arrive: a copy a sweep queued meanwhile must not run after all. */
+export async function lateAnswerGaveUp(scope: CardScope, messageId: string): Promise<boolean> {
+  return Boolean(
+    await agentConversations().findOne(
+      { ...scope, approvalCards: { $elemMatch: { messageId, delivery: 'failed' } } },
+      { projection: { _id: 1 } },
+    ),
+  )
+}
+
 export async function wasApprovalTimedOut(wait: WaitAddress) {
   return Boolean(
     await agentConversations().findOne(

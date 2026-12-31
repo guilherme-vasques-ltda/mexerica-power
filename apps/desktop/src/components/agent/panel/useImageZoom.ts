@@ -34,7 +34,7 @@ export type ImageZoom = ReturnType<typeof useImageZoom>
 export function useImageZoom(source: string | undefined) {
   // The node, for effects to scroll; the state, to re-run them when it is replaced.
   const node = useRef<HTMLDivElement | null>(null)
-  const image = useRef<HTMLImageElement>(null)
+  const image = useRef<HTMLElement>(null)
   const wheelDisabledRef = useRef(false)
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
   const anchor = useRef<{ point: Point; scale: number; left: number; top: number } | null>(null)

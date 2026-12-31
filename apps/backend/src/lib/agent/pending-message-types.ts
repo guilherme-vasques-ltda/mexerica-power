@@ -39,6 +39,8 @@ export type QueuedChatTurn = {
   signedIn?: true
   /** A verified composer send with text, eligible to close decision cards. */
   composer?: true
+  /** Mexerica: the same send with only a file or a crop: it too drops what Skyberga had left. */
+  filesOnly?: true
 }
 
 import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
@@ -162,7 +164,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 
 /**
  * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
- * question. It runs as a turn of its own, as that person, never as the owner.
+ * question or the browser they handed back. It runs as a turn of its own, as that person, never as the owner.
  */
 export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
   message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId

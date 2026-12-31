@@ -7,14 +7,16 @@ import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
+  followed,
   goesOnIn,
   openedOrigin,
   reader,
+  readingAfter,
   refreshedForm,
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { otherTab, stillInTab } from './step-tab.ts'
+import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
 
@@ -58,7 +60,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
+  let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
@@ -71,24 +73,14 @@ export function createStepPlace({
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => needsPlace(afterTyping(index))
 
-  /**
-   * Whether this window is what the step before brought up: a page that went on to the next one, or
-   * another window of the same app. What goes out only follows inside the same page's site.
-   */
-  function followed(index: number, front: StepWindow, from: StepWindow, form: boolean) {
-    const before = steps[index - 1]
-
-    if (!before || !moves(before) || front.appPid !== from.appPid) return false
-    if (!feeds(index)) return true
-
-    return form && sameWindow(front, from) && !!from.site && front.site === from.site
-  }
-
+  /** The reading after the last step, when it is still to be made. */
+  let unread: (() => Promise<boolean>) | null = null
   const read = reader(look, wait)
+  /** Typing left this step with no known place: what is open now may be somewhere else. */
+  const lost = (index: number) =>
+    !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content
 
   return {
-    /** Typing left this step with no known place: what is open now may be somewhere else. */
-    lost: (index: number) => !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
      * says so. `unreadable`: there is no window to tell. `recipient`: the window does not say it is
@@ -107,6 +99,12 @@ export function createStepPlace({
 
         return 'here'
       }
+      // A reading that a pause cut is made now, before anything is judged by it.
+      if (paused && unread) {
+        if (!(await unread())) return 'unreadable'
+        unread = null
+      }
+      if (lost(index)) return 'changed'
       if (paused && !place?.content) {
         if (!dropped || feeds(index)) return 'changed'
         const sight = await read((seen) => goesOnIn(seen, step, steps[index - 1], place))
@@ -148,7 +146,13 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
-        const own = !paused && unsettled && followed(index, front, place.window, !!recipient?.form)
+        const before = steps[index - 1]
+        const own =
+          !paused &&
+          unsettled &&
+          !!before &&
+          moves(before) &&
+          followed(front, place.window, { feeds: feeds(index), form: !!recipient?.form })
 
         if (
           !own &&
@@ -164,10 +168,10 @@ export function createStepPlace({
       if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const isOpen = (sight: Sight) =>
-        !recipient ||
-        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
-        (recipient.name !== null && sight.names.includes(recipient.name))
+      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
+        !asked ||
+        (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
+        (asked.name !== null && sight.names.includes(asked.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
       if (
@@ -203,12 +207,14 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
-      if (otherTab(place.tab, sight.tab, place.exact)) return 'changed'
+      if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
+      // While it was paused the person may have opened another record in the same tab.
+      if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight)) return 'recipient'
+      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
 
       if (
@@ -291,6 +297,7 @@ export function createStepPlace({
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
       firstForm = null
+      unread = null
       const step = steps[index]!
 
       unsettled = moves(step) && !editsDraft(step)
@@ -300,25 +307,18 @@ export function createStepPlace({
         place.form = null
         place.exact = false
         const linked = feeds(index)
+        const at = place
+        const keep = readingAfter(at, step, {
+          read: linked ? () => read() : look,
+          around: linked ? around : undefined,
+          drafted: () => {
+            pending.set(app(at.window), { ...at, turnId })
+          },
+        })
 
-        if (!unsettled && confirmed && (linked || isDraft(step))) {
-          const sight = linked ? await read() : await look()
-
-          // Moved while it was being written: nothing after it belongs to what is open now.
-          if (
-            sight &&
-            sameSurface(sight.window, place.window) &&
-            !otherTab(place.tab, sight.tab) &&
-            (!linked || sight.around === around)
-          ) {
-            place.content = sight.content
-            if (isDraft(step) && !sight.page) {
-              place.window = sight.window
-              place.draft = sight.draft?.(step) ?? null
-              pending.set(app(place.window), { ...place, turnId })
-            }
-          }
-        }
+        // Only what is held to the fields' surroundings can safely be read later.
+        if (!unsettled && confirmed && (linked || isDraft(step)) && !(await keep()) && linked)
+          unread = keep
       }
       if (unsettled) {
         around = null

@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   anchorDownloadGroups,
   filesBesidePreviews,
+  mediaKind,
   previewKind,
   shouldLoadTransferDownloads,
   viewerKind,
@@ -244,6 +245,13 @@ test('previews ready images, videos and audio by content type, or by name when i
   assert.equal(previewKind(file({ fileName: 'shot.png', status: 'pending' })), null)
 })
 
+test('an SVG is never shown as an image of the page', () => {
+  assert.equal(previewKind(file({ fileName: 'logo.svg' })), 'svg')
+  assert.equal(previewKind(file({ contentType: 'image/svg+xml', fileName: 'logo.png' })), 'svg')
+  assert.equal(previewKind(file({ contentType: 'image/png', fileName: 'logo.svg' })), 'image')
+  assert.equal(mediaKind('logo.svg'), null)
+})
+
 test('an inline preview adds PDFs, which the chat squares hold back as rows', () => {
   assert.equal(viewerKind('shot.png'), 'image')
   assert.equal(viewerKind('Clip.MP4'), 'video')
@@ -256,6 +264,7 @@ test('an inline preview adds PDFs, which the chat squares hold back as rows', ()
   assert.equal(viewerKind('x.png', 'text/plain'), null)
   assert.equal(viewerKind('x.pdf', 'text/plain'), null)
   assert.equal(viewerKind('x.log', 'image/png'), 'image')
+  assert.equal(viewerKind('x.png', 'image/png;x, image/svg+xml'), 'svg')
   assert.equal(previewKind(file({ fileName: 'report.pdf' })), null)
 })
 

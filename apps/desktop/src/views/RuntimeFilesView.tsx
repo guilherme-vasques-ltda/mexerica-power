@@ -220,6 +220,7 @@ export function RuntimeFilesView({
               conversationId={conversationId}
               teamId={teamId}
               view={docView}
+              onStuck={() => setDocView('source')}
             />
           ) : media ? (
             <RuntimeMediaPreview media={media} fileName={fileName} />

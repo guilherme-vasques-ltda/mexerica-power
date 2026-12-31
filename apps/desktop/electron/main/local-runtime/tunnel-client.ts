@@ -5,7 +5,7 @@ import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
 import { agentsInTurn, agentsKnownIdle } from './runtime-turn.ts'
 import { binaryFrame, parseFrame } from './tunnel-protocol.ts'
-import { connectLocalStream } from './tunnel-streams.ts'
+import { connectLocalStream, onSocketEnd } from './tunnel-streams.ts'
 
 import type { BackendFrame, OpenFrame, TunnelDrop } from './tunnel-protocol.ts'
 import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
@@ -241,13 +241,12 @@ export class RuntimeTunnelClient {
       this.armIdle(live, Date.now())
       if (frame) this.handle(frame)
     })
-    // A failed connection fires `error` and then `close`; only `close` says why, in its code.
-    socket.addEventListener('close', (event) => {
+    onSocketEnd(socket, (code) => {
       if (this.live !== live) return
-      this.drop('closed', event.code)
+      this.drop('closed', code)
       // Taken over: redial with reclaim, which the backend refuses while the other app holds it.
-      if (event.code === CLOSE_SUPERSEDED) this.superseded = true
-      const revoked = event.code === CLOSE_REVOKED
+      if (code === CLOSE_SUPERSEDED) this.superseded = true
+      const revoked = code === CLOSE_REVOKED
 
       if (revoked) this.running = false
       this.lost(revoked)
@@ -356,7 +355,7 @@ export class RuntimeTunnelClient {
         this.send(negotiated ? binaryFrame(s, data) : { t: 'data', s, d: data.toString('base64') })
       }
     })
-    runtime.addEventListener('close', () => {
+    onSocketEnd(runtime, () => {
       if (this.streams.get(s) !== stream) return
       this.streams.delete(s)
       this.deps.activity?.close(s)

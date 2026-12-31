@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { keepTabs, otherTab, TAB_KEPT_MS } from './step-tab.ts'
+import { keepTabs, TAB_KEPT_MS } from './step-tab-kept.ts'
+import { otherTab } from './step-tab.ts'
 
 test('only two numbers of the same helper tell two tabs apart', () => {
   const one = '100:0/helper:1:1'

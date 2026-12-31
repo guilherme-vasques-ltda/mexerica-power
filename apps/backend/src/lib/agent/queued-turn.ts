@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { missingToolMessage } from '@/mexerica/computer-wait/agent-reachability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
-import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { isLateApprovalNotice, lateAnswerGaveUp } from '@/mexerica/decision-cards/store'
 import { mayWaitForSlot, noteRefusedFires } from '@/mexerica/box-slot-wait/wait'
 import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
@@ -318,7 +318,17 @@ async function launchChat(
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
   const scope = { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId }
+  const { userId, sessionId, teamId } = target
 
+  if (
+    isLateApprovalNotice(item) &&
+    (await lateAnswerGaveUp({ userId, sessionId, teamId }, item.id))
+  ) {
+    logEvent('info', 'agent.pending_messages.queued_dropped', { ...fields, reason: 'gave_up' })
+    await takePendingUserMessages(userId, sessionId, [item])
+
+    return false
+  }
   const member =
     (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
     (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)

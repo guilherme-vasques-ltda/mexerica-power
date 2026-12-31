@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { id } from '../../../../../../packages/skyberga/src/schema.ts'
 import { pauseFor } from './step-evidence.ts'
+import { heldReport, isOver } from './step-held.ts'
 
 import type { WorkReport } from './step-left.ts'
 import type { RecordOfWork } from './step-result.ts'
@@ -8,6 +9,21 @@ import type { RecordOfWork } from './step-result.ts'
 type Work = Pick<RecordOfWork, 'id' | 'turnId' | 'grant'> & {
   finished: Promise<void>
   lookupClosed: boolean
+}
+
+type Cut = Pick<Work, 'turnId' | 'lookupClosed'> & {
+  asked: number
+  abort: AbortController
+  report: Pick<WorkReport, 'status'>
+}
+
+/** Cuts the work a stop reaches: its turn, or what was asked before. True when it was running. */
+export function cutWork(job: Cut | null, { at, turnId }: { at?: number; turnId?: string }) {
+  if (!job || !(turnId ? turnId === job.turnId : at === undefined || job.asked <= at)) return false
+  if (turnId !== undefined || at === undefined) job.lookupClosed = true
+  job.abort.abort()
+
+  return job.report.status === 'running'
 }
 
 async function settle(work: Work, ms: number) {
@@ -45,7 +61,7 @@ export function workLookup<T extends Work>(
       body: Record<string, unknown>,
       sessionId: string,
       until: number,
-      recheck: (ms: number) => Promise<boolean>,
+      recheck: (ms: number) => Promise<boolean | 'paused'>,
     ) {
       const { work, turnId } = body
       const scoped = Object.hasOwn(body, 'turnId')
@@ -56,11 +72,12 @@ export function workLookup<T extends Work>(
       if (!current || current.lookupClosed || (scoped && current.turnId !== turnId)) return null
       await settle(current, until - performance.now())
 
-      return (await recheck(until - performance.now())) &&
-        current === getWork() &&
-        !current.lookupClosed
-        ? report(current)
-        : null
+      // Work that is done, cancelled or dropped by a correction has nothing to wait for Continue for.
+      const seen = await recheck(isOver(report(current)) ? 0 : until - performance.now())
+
+      if (!seen || current !== getWork() || current.lookupClosed) return null
+
+      return seen === 'paused' ? heldReport(report(current)) : report(current)
     },
   }
 }

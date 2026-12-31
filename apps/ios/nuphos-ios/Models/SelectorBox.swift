@@ -95,8 +95,11 @@ struct SelectorBox: Identifiable {
     let device: AgentDevice?
     var agents: [RuntimeInstance]
     var isComputer: Bool { device.map { $0.box == nil } ?? (agents.first?.local != nil) }
+    /// A paused Box: its agents can be picked, as the next message wakes it.
+    var paused: Bool { device?.box?.state == "paused" && device?.isStockBox == false && agents.contains { $0.local?.online == false } }
     /// Desktop's `unavailable`: every agent on it is offline, so the picker shows it as one row.
-    var offline: Bool { device?.stockSuspended == true || (!agents.isEmpty && agents.allSatisfy { $0.local?.online == false }) }
+    var offline: Bool { !paused && offlineComputer }
+    private var offlineComputer: Bool { device?.stockSuspended == true || (!agents.isEmpty && agents.allSatisfy { $0.local?.online == false }) }
 
     /// Desktop's `selectorBoxes`: the picker's boxes, with offline computers last.
     static func picker(_ agents: [RuntimeInstance], devices: [AgentDevice]) -> [SelectorBox] {

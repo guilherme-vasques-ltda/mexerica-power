@@ -4,6 +4,8 @@ import type { HtmlParser } from '../../components/agent/artifacts/resourceHints.
 const HEAVY = 50_000
 // With fewer, a drawing cannot repeat its parts enough to matter.
 const FEW = 20
+// Longer than this, reading a drawing could hold the app; the frame it is drawn in has its own end.
+const LONG = 100_000
 const REFERENCES = /href|url\(/gi
 const INNER = /^\s*data:image\/svg/i
 const SVG = 'http://www.w3.org/2000/svg'
@@ -27,7 +29,7 @@ function referencesOf(element: Element): string[] {
 
 /** Whether the parts a drawing repeats would add up to more than a page can draw in good time. */
 export function isHeavyDrawing(source: string, parse: HtmlParser = parseInert): boolean {
-  if ((source.match(REFERENCES)?.length ?? 0) < FEW) return false
+  if (source.length > LONG || (source.match(REFERENCES)?.length ?? 0) < FEW) return false
   const doc = parse(source)
   const drawn = [...doc.querySelectorAll('svg *')]
   const isInner = (element: Element) =>
