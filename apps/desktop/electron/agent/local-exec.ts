@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 
 import { localDiagnostics } from '../local-diagnostics/service.ts'
-import { localExecShell } from '../localExecShell.ts'
+import { localExecArgs, localExecShell } from '../localExecShell.ts'
 import { taskkillTree } from '../main/local-runtime/process-tree.ts'
 import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { resolveShellEnv } from '../shell-env.ts'
@@ -180,7 +180,10 @@ export function runLocalCommand(
     if (settled) return
 
     try {
-      child = spawn(shell, [flag, command], {
+      const { args, ...options } = localExecArgs(process.platform, flag, command)
+
+      child = spawn(shell, args, {
+        ...options,
         env,
         stdio: ['ignore', 'pipe', 'pipe'],
         // Own process group on POSIX so kills reach the whole tree, not just the
