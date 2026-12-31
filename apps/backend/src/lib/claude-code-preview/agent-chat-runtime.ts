@@ -377,6 +377,7 @@ async function promptTurn(
       readChrome &&
       (await confirmChromeModel(client, session.openabSessionId, {
         provider: args.endpoint.provider,
+        runtimeId: args.endpoint.runtimeId,
         picked: nextContext.runtime.defaults?.model,
         locale: args.locale,
         restore: () => ({

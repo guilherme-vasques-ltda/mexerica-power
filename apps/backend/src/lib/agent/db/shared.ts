@@ -213,6 +213,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
   mexericaChromeReadAt?: Date
+  /** Its person lets OpenCode open pages without asking (chrome-extension/web-lock.ts). */
+  mexericaOpensPages?: true
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date

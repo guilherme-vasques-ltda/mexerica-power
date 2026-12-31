@@ -1,0 +1,160 @@
+// A search or a page reader that is not of the AI the person chose sends the text of the search, or the
+// address, to another company. A conversation with content from the person's Chrome does not use them.
+import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { allowOnce } from '@/lib/claude-code-preview/unattended-permission'
+import { toolError } from '@/lib/mcp/protocol'
+
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type {
+  OpenAbPermissionOption,
+  OpenAbPermissionRequest,
+} from '@/lib/claude-code-preview/openab-acp-session'
+import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
+import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
+
+/** What the Agent reads. The person reads `chrome_web_refused`, in their language. */
+export const REFUSED_WEB =
+  'Refused: this conversation has content from the person’s Chrome, so searches and page readers of other companies are off in it. Nothing was sent. Tell the person this in plain words, in their language, and that they can ask for the search in a new conversation. To open a page here, use chrome_extension. Do not look for another way to search.'
+
+const OPENCODE_SEARCHES = new Set(['exa', 'parallel'])
+const OPENCODE_OWN = /^opencode(?:-go)?\//u
+
+/** Whether the AI brings a search of another company. OpenCode offers its own only with its own models. */
+export function bringsSearch(provider: OpenAbProvider | undefined, model?: string): boolean {
+  if (provider === 'hermes') return true
+
+  return provider === 'opencode' && (!model?.includes('/') || OPENCODE_OWN.test(model))
+}
+
+/** Whether the app that runs the AI asks the server before that search goes out. */
+export async function asksFirst(
+  provider: OpenAbProvider | undefined,
+  runtimeId: string | undefined,
+): Promise<boolean> {
+  const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
+  const presence = ref && (await runtimePresenceStore().get(ref.userId, ref.deviceId))
+
+  return Boolean(provider && presence?.status?.webSearchAsks?.includes(provider))
+}
+
+type Running = Pick<
+  AgentConversation,
+  'agentRuntime' | 'runtimeId' | 'claudeCodePreview' | 'initialSessionConfig'
+>
+
+/** The model a running reply is on, as the session last said it. */
+export function runningModel(conversation: Running): string | undefined {
+  const attachment = liveAttachment(conversation)
+  const option = attachment?.sessionConfig?.find(({ kind }) => kind === 'model')
+
+  return (
+    option?.currentValue ||
+    attachment?.runtimeDefaults?.model ||
+    conversation.initialSessionConfig?.model
+  )
+}
+
+export const searchLoose = async (conversation: Running): Promise<boolean> =>
+  bringsSearch(conversation.agentRuntime, runningModel(conversation)) &&
+  !(await asksFirst(conversation.agentRuntime, conversation.runtimeId))
+
+type ToolCall = OpenAbPermissionRequest['toolCall']
+
+/** The AI's own call, by how each one asks. A tool of an MCP server is not one. */
+export function webCallOf(runtime: OpenAbProvider | undefined, call: ToolCall) {
+  const { title, kind } = call as { title?: string; kind?: string }
+  const input = (call.rawInput ?? {}) as Record<string, unknown>
+
+  if (kind === 'fetch' && typeof input.url === 'string') return 'page'
+  if (runtime !== 'opencode') return null
+  if (OPENCODE_SEARCHES.has(String(input.provider)) && title === input.query) return 'search'
+
+  // A helper's own questions never reach the person, so the question is whether one may start.
+  return title === 'task' && kind === 'think' && typeof input.subagent_type === 'string'
+    ? 'helper'
+    : null
+}
+
+const opensPages = ({ agentRuntime }: Running) => agentRuntime === 'opencode'
+
+/**
+ * The answer to a call that may send text to another company: `refuse` in a conversation with the mark;
+ * `allow` where it ran without a question before the app asked; null for every other rule to decide.
+ */
+export async function answerWebCall(
+  sessionId: string,
+  call: ToolCall,
+): Promise<'allow' | 'refuse' | null> {
+  const input = call.rawInput as { url?: unknown; provider?: unknown; subagent_type?: unknown }
+
+  if (!input?.url && !input?.provider && !input?.subagent_type) return null
+  const conversation = await agentConversations().findOne({ sessionId })
+  const web = conversation && webCallOf(conversation.agentRuntime, call)
+
+  if (!web) return null
+  const refused =
+    web !== 'helper' || bringsSearch(conversation.agentRuntime, runningModel(conversation))
+
+  if (conversation.mexericaChromeReadAt && refused) return 'refuse'
+
+  return web !== 'page' || (opensPages(conversation) && conversation.mexericaOpensPages)
+    ? 'allow'
+    : null
+}
+
+/**
+ * "Always" for the pages of OpenCode is kept here and told to it as "once": it would open them without
+ * asking after the conversation got the mark. Claude Code keeps its own, and asks by its hook.
+ */
+export async function keepPagesAnswer(
+  sessionId: string,
+  call: ToolCall,
+  options: OpenAbPermissionOption[],
+  selected: OpenAbPermissionOption,
+): Promise<OpenAbPermissionOption> {
+  const once = allowOnce(options)
+
+  if (selected.kind !== 'allow_always' || call.kind !== 'fetch' || !once) return selected
+  const conversation = await agentConversations().findOne({ sessionId })
+
+  if (!conversation || !opensPages(conversation)) return selected
+  await agentConversations().updateOne({ sessionId }, { $set: { mexericaOpensPages: true } })
+
+  return once
+}
+
+export async function webRefusal(sessionId: string): Promise<string | null> {
+  const marked = await agentConversations().findOne(
+    { sessionId, mexericaChromeReadAt: { $exists: true } },
+    { projection: { _id: 1 } },
+  )
+
+  return marked ? REFUSED_WEB : null
+}
+
+const SEARCHES = new Set(['web_search', 'web_fetch', 'social_search', 'research_search'])
+
+/** Without an address it reads the page its owner chose to follow, and nothing of the conversation goes. */
+const goesOut = (name: string, args: unknown) =>
+  SEARCHES.has(name) ||
+  (name === 'research_read_page' && Boolean((args as { url?: unknown } | null)?.url))
+
+/** Mexerica's own searches and page readers, asked again at every call. */
+export function lockWebTools(modules: PreviewToolModule[], sessionId: string): PreviewToolModule[] {
+  return modules.map((module) => ({
+    ...module,
+    handlers: (ctx) =>
+      Object.fromEntries(
+        Object.entries(module.handlers(ctx)).map(([name, handler]) => [
+          name,
+          async (args, ...rest) => {
+            const refusal = goesOut(name, args) ? await webRefusal(sessionId) : null
+
+            return refusal ? toolError(refusal) : handler(args, ...rest)
+          },
+        ]),
+      ),
+  }))
+}

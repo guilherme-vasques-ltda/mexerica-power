@@ -12,10 +12,10 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 
 import {
+  chromeStepRefusal,
   markChromeRead,
   mayAnswerOn,
   mayReadChrome,
-  mayUseChrome,
   openedWithChrome,
   passOpening,
 } from './model-lock'
@@ -184,9 +184,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('models that may train and Chrome
 
   test('steps in Chrome and short answers follow the same list', async () => {
     await runningOn(reader, FREE)
-    expect(await mayUseChrome(reader)).toBe(false)
+    expect(await chromeStepRefusal(reader)).toBe('model')
     await runningOn(reader, PAID)
-    expect(await mayUseChrome(reader)).toBe(true)
+    expect(await chromeStepRefusal(reader)).toBeNull()
     expect(await mayAnswerOn('mexerica-engine', 'big-pickle', [reader])).toBe(true)
     await markChromeRead(reader)
     expect(await mayAnswerOn('mexerica-engine', 'big-pickle', [reader])).toBe(false)

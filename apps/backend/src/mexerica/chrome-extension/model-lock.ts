@@ -14,7 +14,8 @@ import { AppError } from '@/lib/errors'
 import { SESSION_BUSY, SESSION_NOT_RUNNING } from '@/mexerica/bot-topics/model'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 
-import { chromeModelRefused } from './model-refusal'
+import { chromeModelRefused, chromeSearchRefused } from './model-refusal'
+import { asksFirst, bringsSearch, runningModel, searchLoose } from './web-lock'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
@@ -170,14 +171,16 @@ export async function passOpening(
 
 /** The model a running reply is on: what the session last said, not a change that waits for the next. */
 function runningVerdict(conversation: AgentConversation): Verdict {
-  const attachment = liveAttachment(conversation)
-
   return judgeModel(
     conversation.agentRuntime,
-    attachment?.sessionConfig,
-    attachment?.runtimeDefaults?.model ?? conversation.initialSessionConfig?.model,
+    liveAttachment(conversation)?.sessionConfig,
+    runningModel(conversation),
   )
 }
+
+/** Whether that reply may get Chrome content: neither its model nor its search may give it away. */
+const mayGetChrome = async (conversation: AgentConversation) =>
+  runningVerdict(conversation) === 'allowed' && !(await searchLoose(conversation))
 
 /**
  * Before a reply already going on reads what other conversations hold. False when its model may not
@@ -188,7 +191,7 @@ export async function mayReadChrome(reader: string, from: readonly Source[]): Pr
   const conversation = await agentConversations().findOne({ sessionId: reader })
 
   if (!conversation) return true
-  if (runningVerdict(conversation) !== 'allowed') return false
+  if (!(await mayGetChrome(conversation))) return false
   await markChromeRead(reader)
 
   return true
@@ -203,17 +206,20 @@ export async function mayJoinReply(
   const { sessionId } = conversation
 
   if (!messages.some(bringsPage)) return mayReadChrome(sessionId, [...sourcesOf(messages), ...from])
-  if (runningVerdict(conversation) !== 'allowed') return false
+  if (!(await mayGetChrome(conversation))) return false
   await markChromeRead(sessionId)
 
   return true
 }
 
 /** Before a step in the person's Chrome. The extension checks too, since 1.0.5. */
-export async function mayUseChrome(sessionId: string): Promise<boolean> {
+export async function chromeStepRefusal(sessionId: string): Promise<'model' | 'search' | null> {
   const conversation = await agentConversations().findOne({ sessionId })
 
-  return !conversation || runningVerdict(conversation) !== 'refused'
+  if (!conversation) return null
+  if (runningVerdict(conversation) === 'refused') return 'model'
+
+  return (await searchLoose(conversation)) ? 'search' : null
 }
 
 type ConfigClient = Pick<OpenAbAcpClient, 'getSessionConfigOptions'>
@@ -249,16 +255,22 @@ export async function confirmChromeModel(
   sessionId: string,
   turn: {
     provider: OpenAbProvider | undefined
+    runtimeId?: string
     picked?: string
     locale?: string
     restore: () => Record<string, unknown>
   },
 ): Promise<void> {
-  const { provider, picked, locale, restore } = turn
+  const { provider, runtimeId, picked, locale, restore } = turn
 
   if (runsOwnModels(provider)) return
-  if (judgeModel(provider, await sessionOptions(client, sessionId, restore), picked) !== 'allowed')
-    throw chromeModelRefused(locale)
+  const options = await sessionOptions(client, sessionId, restore)
+
+  if (judgeModel(provider, options, picked) !== 'allowed') throw chromeModelRefused(locale)
+  const model = options?.find(({ kind }) => kind === 'model')?.currentValue || picked
+
+  if (bringsSearch(provider, model) && !(await asksFirst(provider, runtimeId)))
+    throw chromeSearchRefused(locale)
 }
 
 /** For one short answer outside the reply, about what these conversations hold. */
