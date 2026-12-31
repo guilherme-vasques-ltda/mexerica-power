@@ -44,6 +44,7 @@ import { retune } from './fixture-retune.mjs'
 import { refuse } from './fixture-turn-refusals.mjs'
 import { CLAUDE_TURN_QUOTA, CLAUDE_TURN_USAGE } from './fixture-usage.mjs'
 import { visualize } from './fixture-visualize.mjs'
+import { requestTurn } from './skyberga-requests/agent.mjs'
 
 const send = (message) =>
   process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
@@ -101,6 +102,9 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
     .filter((part) => part.type === 'text')
     .map((part) => part.text)
     .join('\n')
+  const answered = await requestTurn(sessionId, text, send)
+
+  if (answered) return answered
   const markers = text.match(/E2E_DELIVERY:[a-z0-9-]+/g) ?? []
   const marker = markers.at(-1) ?? 'E2E_DELIVERY:missing'
 

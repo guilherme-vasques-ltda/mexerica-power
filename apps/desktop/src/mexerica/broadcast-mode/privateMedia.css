@@ -1,0 +1,14 @@
+/* While broadcast mode is on, media inside a private area stays hidden until its item is shown.
+ * Hiding by default covers components added later; app artwork opts out with data-public-media.
+ * `visibility` with `!important` also wins over the viewer's Web Animations. */
+html[data-private-media]
+  [data-private-area]
+  :is(img, video, canvas, iframe, object, embed, svg image):not(
+    [data-public-media],
+    [data-public-media] *,
+    [data-media-revealed] *
+  ) {
+  visibility: hidden !important;
+  transition: none !important;
+  -webkit-user-drag: none;
+}

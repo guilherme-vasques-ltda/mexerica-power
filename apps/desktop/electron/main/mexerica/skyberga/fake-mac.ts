@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 440] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 450] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -60,6 +60,10 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   checkDraft?: (draft: DraftCheck) => boolean
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
+  /** Whether the browser is closed when an address is about to open. */
+  browserClosed?: boolean
+  /** Called when an address was handed to the browser. */
+  opened?: () => void
   focusRole?: () => string
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
@@ -390,7 +394,10 @@ export async function fakeSession(
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
-    openExternal: () => open('com.apple.Safari'),
+    openExternal: async () => {
+      await open('com.apple.Safari')
+      mac.opened?.()
+    },
   })
 
   const work = createWork(controller)
@@ -403,6 +410,7 @@ export async function fakeSession(
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
     focus,
+    browserClosed: async () => mac.browserClosed === true,
     readsBack: !mac.readsNoFields,
     checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,

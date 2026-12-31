@@ -2,7 +2,7 @@
 // one is confirmed stopped.
 
 import { agentMachines } from '../cloud-agent/store'
-import { eligibleMachines } from '../cloud-stock/machines'
+import { healthyMachine } from '../cloud-stock/machines'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import type { ClientSession } from 'mongodb'
@@ -38,7 +38,7 @@ export async function provenDestination(teamId: string, target: Install, now = n
 
   return Boolean(
     order &&
-    (await stockMachines().findOne({ ...eligibleMachines(now), ...install, orderId: order._id })) &&
+    (await stockMachines().findOne({ ...healthyMachine(now), ...install, orderId: order._id })) &&
     (await enrolledInstall(target)),
   )
 }

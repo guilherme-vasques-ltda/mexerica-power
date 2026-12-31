@@ -459,7 +459,13 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
 
     config.mexericaSupportTickets.chatEnabled = false
     expect(await (await me(OPERATOR)).json()).toMatchObject({
-      capabilities: ['self.read', 'moderation.read', 'moderation.decide'],
+      capabilities: [
+        'self.read',
+        'moderation.read',
+        'moderation.decide',
+        'stock.read',
+        'stock.write',
+      ],
     })
     expect((await post('list', {})).status).toBe(404)
   })

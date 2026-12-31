@@ -9,7 +9,7 @@ import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { eligibleMachines } from './machines'
+import { eligibleMachines, healthyMachine } from './machines'
 import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
 
@@ -164,7 +164,7 @@ export async function linkPaidOrder(
 
     if (!claimed.matchedCount) return
     const healthy = await stockMachines().findOne(
-      { ...eligibleMachines(now), orderId, generation: order.generation },
+      { ...healthyMachine(now), orderId, generation: order.generation },
       { session },
     )
 

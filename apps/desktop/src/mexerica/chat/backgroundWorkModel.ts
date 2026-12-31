@@ -4,12 +4,13 @@ import { shellsFromRuntimeState } from '../../components/agent/panel/shells.ts'
 import { formatWorkDuration } from '../../components/agent/panel/streamText.ts'
 import { subAgentsOf, subThreadsOf } from '../../components/agent/summary/chatSummaryModel.ts'
 import { t } from '../../i18n/index.ts'
+import { workStatusOf } from '../work-tree/workStatus.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { SubAgent } from '../../components/agent/summary/chatSummaryModel.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
-import type { SubAgentState } from '../../lib/subAgentState.ts'
 import type { AgentProvider } from '../../types/runtime.ts'
+import type { WorkStatus } from '../work-tree/workStatus.ts'
 
 /** How long a finished sub-task stays visible inline after its last activity. */
 export const RECENT_DONE_WINDOW_MS = 6 * 60 * 60 * 1000
@@ -29,7 +30,7 @@ export type BackgroundSubTaskItem = {
   sessionId: string
   agentId: string
   title: string
-  state: SubAgentState
+  state: WorkStatus
   elapsedSeconds: number | null
   avatar?: string
   avatarBackground?: string
@@ -51,6 +52,8 @@ export type BackgroundWorkItem = BackgroundSubTaskItem | BackgroundCommandItem
 export type BackgroundWorkModel = {
   items: BackgroundWorkItem[]
   activeCount: number
+  /** Of the active ones, those waiting for the viewer: active, but not running. */
+  waitingCount: number
   doneCount: number
   hasActive: boolean
   hasItems: boolean
@@ -74,13 +77,13 @@ function isRecentDone(conversation: AgentConversation, now: number): boolean {
 
 function computeElapsedSeconds(
   conversation: AgentConversation,
-  state: SubAgentState,
+  state: WorkStatus,
   now: number,
 ): number | null {
   const createdMs = parseTimestampMs(conversation.createdAt)
   const lastActiveMs = parseTimestampMs(conversation.lastActiveAt)
 
-  if (state === 'done') {
+  if (state !== 'running' && state !== 'waiting') {
     if (createdMs === null || lastActiveMs === null) return null
     const seconds = Math.floor((lastActiveMs - createdMs) / 1000)
 
@@ -175,7 +178,7 @@ export function buildBackgroundWorkModel({
   now: number
 }): BackgroundWorkModel {
   const threads = subThreadsOf(sessionId, conversations)
-  const subAgents = subAgentsOf(threads, runtimeStates)
+  const subAgents = subAgentsOf(threads, runtimeStates, workStatusOf)
 
   const activeSubTasks: BackgroundSubTaskItem[] = []
   const recentDoneSubTasks: BackgroundSubTaskItem[] = []
@@ -189,12 +192,14 @@ export function buildBackgroundWorkModel({
   }
 
   const activeCount = activeSubTasks.length + commands.length
-  const doneCount = recentDoneSubTasks.length
+  const waitingCount = activeSubTasks.filter((item) => item.state === 'waiting').length
+  const doneCount = recentDoneSubTasks.filter((item) => item.state === 'done').length
   const items: BackgroundWorkItem[] = [...activeSubTasks, ...commands, ...recentDoneSubTasks]
 
   return {
     items,
     activeCount,
+    waitingCount,
     doneCount,
     hasActive: activeCount > 0,
     hasItems: items.length > 0,
@@ -202,18 +207,25 @@ export function buildBackgroundWorkModel({
 }
 
 /** Short translated summary of active and recently finished background work. */
-export function formatBackgroundSummary(activeCount: number, doneCount: number): string {
-  if (activeCount > 0 && doneCount > 0) {
-    return t('{running} running · {done} done', { running: activeCount, done: doneCount })
-  }
-  if (activeCount > 0) {
-    return t('{count} running', { count: activeCount })
-  }
-  if (doneCount > 0) {
-    return t('{count} done', { count: doneCount })
-  }
+export function formatBackgroundSummary(
+  activeCount: number,
+  doneCount: number,
+  waitingCount = 0,
+): string {
+  const running = activeCount - waitingCount
 
-  return ''
+  if (waitingCount === 0 && running > 0 && doneCount > 0) {
+    return t('{running} running · {done} done', { running, done: doneCount })
+  }
+  const waiting = t('Waiting for you')
+
+  return [
+    running > 0 && t('{count} running', { count: running }),
+    waitingCount > 0 && (waitingCount > 1 ? `${waiting} (${String(waitingCount)})` : waiting),
+    doneCount > 0 && t('{count} done', { count: doneCount }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Formats an elapsed duration in seconds, returning null when unavailable. */

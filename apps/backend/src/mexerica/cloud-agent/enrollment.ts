@@ -39,6 +39,7 @@ export async function renewMachine(machineId: string, now = new Date()): Promise
         lastSentAt: '',
         lastClaimAt: '',
         egressHash: '',
+        encryptedAddress: '',
         quarantine: '',
       },
     },

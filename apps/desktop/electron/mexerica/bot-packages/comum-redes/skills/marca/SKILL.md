@@ -23,6 +23,7 @@ Primeira conversa sem ficha, "isso não parece a gente", mudança de preço ou d
 1. Aproveite antes o que a pessoa já mandou: site, textos antigos, prints, o próprio pedido.
 2. Pergunte o que falta, uma coisa por vez, nesta ordem: o que vende e para quem; o que a pessoa deve fazer depois de ver o post; um texto que ela escreveu e gosta. Com as duas primeiras respostas já dá para trabalhar.
 3. Descreva a voz a partir de textos escritos pela pessoa. Cada traço leva um trecho curto como prova. Sem trecho, escreva "suposição". Com menos de 100 palavras, chame de voz provisória.
+   Em "Não dizemos" entram só as palavras que a pessoa disse que não usa. "Sem frescura" descreve o jeito dela; não é palavra proibida.
 4. Escreva o público como gente em uma situação ("quem tem uma calça rasgada na cadeira há dois meses"). Não invente idade nem renda.
 5. Em "Só com prova", ponha cada afirmação ao lado da prova e da data. Sem prova, ela não sai em post.
 6. Mostre a ficha inteira.

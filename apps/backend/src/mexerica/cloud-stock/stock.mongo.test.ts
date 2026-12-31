@@ -11,7 +11,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { gestaoAudit } from '../gestao/audit'
 import { killDepartedBox } from '../team-data/origin/box-departures'
 
-import { offerAvailable, receiveSignal, renewGeneration } from './machines'
+import { eligibleMachines, offerAvailable, receiveSignal, renewGeneration } from './machines'
 import { addStockMachine, listStock, setStockMachine } from './operator'
 import { linkPaidOrder, reserveMachine, teamOrder } from './orders'
 import { stockMachines, stockOrders } from './store'
@@ -148,6 +148,43 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     expect(await stockOrders().countDocuments()).toBe(0)
   })
 
+  test('a machine six days from its paid-through date is withheld; one eight days away is eligible', async () => {
+    const expiring = await readyMachine('provider-a', 'contract-six-days')
+    const safe = await readyMachine('provider-a', 'contract-eight-days')
+
+    await stockMachines().updateOne(
+      { _id: expiring },
+      {
+        $set: {
+          terms: {
+            costMinor: 5,
+            currency: 'brl',
+            paidUntil: new Date('2099-03-26T00:00:00.000Z'),
+          },
+        },
+      },
+    )
+    await stockMachines().updateOne(
+      { _id: safe },
+      {
+        $set: {
+          terms: {
+            costMinor: 5,
+            currency: 'eur',
+            paidUntil: new Date('2099-03-28T00:00:00.000Z'),
+          },
+        },
+      },
+    )
+
+    expect(await stockMachines().countDocuments(eligibleMachines(NOW))).toBe(1)
+    expect(await offerAvailable(NOW)).toBe(true)
+    const team = await fictitiousTeam()
+    const reserved = await order(team)
+
+    expect(reserved.machineId).toBe(safe)
+  })
+
   test('the same contract registered again is the same machine', async () => {
     const first = await readyMachine('provider-a', 'contract-1')
 
@@ -216,6 +253,28 @@ describe.skipIf(!mongoEnabled)('cloud machine stock', () => {
     expect((await listTeamBoxes(team.teamId)).map((box) => box.deviceId)).toEqual([
       linked[0]!.deviceId!,
     ])
+  })
+
+  test('a held reservation links after its contract enters the final seven days', async () => {
+    const machineId = await readyMachine()
+    const paidUntil = new Date(NOW.getTime() + 7 * 86_400_000)
+
+    await stockMachines().updateOne(
+      { _id: machineId },
+      { $set: { terms: { costMinor: 1, currency: 'usd', paidUntil } } },
+    )
+    const team = await fictitiousTeam()
+    const made = await order(team)
+    const paidAt = after(86_400)
+
+    await report(machineId, paidAt)
+    expect(
+      await stockMachines().findOne({ ...eligibleMachines(paidAt), _id: machineId }),
+    ).toBeNull()
+    const linked = await linkPaidOrder(made._id, yes, paidAt)
+
+    expect(linked).toMatchObject({ status: 'linked', machineId, generation: 1 })
+    expect(await listTeamBoxes(team.teamId)).toHaveLength(1)
   })
 
   test('a reading that does not cover the frozen quote keeps the machine held', async () => {
