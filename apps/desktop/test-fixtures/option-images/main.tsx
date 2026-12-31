@@ -1,13 +1,16 @@
 // A picture for each option on the real question cards, with fictitious data and pictures drawn
 // here: ?theme=light|dark, ?locale=pt-BR|ur, ?surface=chat|inbox and
-// ?scene=covers|board|broken|several|closed. `window.decided` keeps what was sent and
+// ?scene=covers|board|broken|several|closed|answered. `window.decided` keeps what was sent and
 // `window.reads` what was read.
 import '@fontsource-variable/nunito'
 
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { id, picture } from './pictures'
+
 import type { AgentConversation, AgentInputRequest } from '../../src/api/agent-types'
+import type { RecordedDetails } from '../../src/mexerica/option-images/model'
 
 const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
@@ -18,46 +21,6 @@ localStorage.setItem('nuphos.locale', locale)
 localStorage.setItem('atlas.theme', theme)
 document.documentElement.classList.toggle('light', theme === 'light')
 if (locale === 'ur') document.documentElement.dir = 'rtl'
-
-const id = (letter: string) => letter.repeat(24)
-
-function cover(draw: CanvasRenderingContext2D, x: number, [top, bottom]: string[], title: string) {
-  const sky = draw.createLinearGradient(0, 0, 0, 800)
-
-  sky.addColorStop(0, top)
-  sky.addColorStop(1, bottom)
-  draw.fillStyle = sky
-  draw.fillRect(x, 0, 600, 800)
-  draw.fillStyle = '#fff6'
-  draw.beginPath()
-  draw.arc(x + 300, 430, 150, 0, Math.PI * 2)
-  draw.fill()
-  draw.fillStyle = '#fff'
-  draw.font = 'bold 84px sans-serif'
-  draw.textAlign = 'center'
-  draw.fillText(title, x + 300, 180)
-  draw.font = '40px sans-serif'
-  draw.fillText('Guia de verão', x + 300, 740)
-}
-
-function picture(fileId: string) {
-  const canvas = document.createElement('canvas')
-  const board = fileId === id('c')
-
-  canvas.width = board ? 1200 : 600
-  canvas.height = 800
-  const draw = canvas.getContext('2d')!
-
-  if (board) {
-    cover(draw, 0, ['#1d6b4f', '#8fd0a8'], 'Versão A')
-    cover(draw, 600, ['#3b2a6b', '#c49bd9'], 'Versão B')
-  } else if (fileId === id('b')) cover(draw, 0, ['#0b4a78', '#4fb3c4'], 'Mar aberto')
-  else cover(draw, 0, ['#b4331d', '#f6a12b'], 'Pôr do sol')
-
-  return new Promise<Uint8Array>((resolve) => {
-    canvas.toBlob((blob) => void blob!.arrayBuffer().then((b) => resolve(new Uint8Array(b))))
-  })
-}
 
 const decided: unknown[] = []
 const reads: unknown[] = []
@@ -99,6 +62,7 @@ const { CardConversationContext } =
   await import('../../src/components/agent/panel/connectCardContext')
 const { ClosedOptionDetailsContext, DecisionAnswersContext } =
   await import('../../src/components/agent/panel/decisionAnswers')
+const { AnsweredNotice } = await import('../../src/components/agent/panel/AnsweredNotice')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -175,7 +139,7 @@ const scene = params.get('scene') ?? 'covers'
 const asked =
   scene === 'several'
     ? { question: 'Fechar o guia de verão', options: [], questions: several }
-    : { covers, board, broken, closed: covers }[scene as 'covers']
+    : { covers, board, broken, closed: covers, answered: covers }[scene as 'covers']
 const request: AgentInputRequest = {
   id: 'q1',
   category: 'preference',
@@ -193,10 +157,59 @@ const decide = (...args: unknown[]) => {
   decided.push(args)
 }
 
+/** The line a question answered from the Inbox leaves in the conversation. */
+export function Answered({
+  requestId,
+  answers,
+}: {
+  requestId: string
+  answers: [{ question: string; options: string[] }, string][]
+}) {
+  return (
+    <AnsweredNotice
+      notice={{
+        requestId,
+        answeredBy: 'Guilherme',
+        question: answers[0][0].question,
+        options: [],
+        answers: answers.map(([{ question }, answer]) => ({ question, answer })),
+      }}
+      sentAt={new Date().toISOString()}
+      snapshot={{ options: answers.map(([{ options }]) => options) }}
+    />
+  )
+}
+
 export function Card() {
   const [left, setLeft] = useState(false)
 
   if (left) return null
+  if (scene === 'answered')
+    return (
+      <CardConversationContext.Provider value={{ teamId: 'team', sessionId: 'bot-1' }}>
+        <ClosedOptionDetailsContext.Provider
+          value={
+            new Map<string, RecordedDetails>([
+              ['q1', covers],
+              ['q2', { questions: several }],
+              ['q3', covers],
+            ])
+          }
+        >
+          <div className="flex flex-col gap-4">
+            <Answered requestId="q1" answers={[[covers, 'Mar aberto']]} />
+            <Answered
+              requestId="q2"
+              answers={[
+                [covers, 'Pôr do sol'],
+                [board, 'Versão B'],
+              ]}
+            />
+            <Answered requestId="q3" answers={[[covers, 'Uma foto da fachada']]} />
+          </div>
+        </ClosedOptionDetailsContext.Provider>
+      </CardConversationContext.Provider>
+    )
   if (scene === 'closed')
     return (
       <CardConversationContext.Provider value={{ teamId: 'team', sessionId: 'bot-1' }}>
