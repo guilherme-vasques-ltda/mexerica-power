@@ -48,12 +48,15 @@ export function ReviewNotes({
   notes,
   change,
   disabled,
+  keep = disabled,
   pick,
   ready,
 }: {
   notes: PageMark[] | null
   change: (next: PageMark[] | null) => void
   disabled: boolean
+  /** Removal stays open during a drawing, to make room for it under the 5 MB. */
+  keep?: boolean
   pick: () => void
   ready: () => void
 }) {
@@ -117,7 +120,7 @@ export function ReviewNotes({
               <Button
                 size="xs"
                 variant="ghost"
-                disabled={disabled}
+                disabled={keep}
                 aria-label={`${t('Remove')} · ${label}`}
                 onClick={() => change(notes.filter((_, i) => i !== index))}
               >

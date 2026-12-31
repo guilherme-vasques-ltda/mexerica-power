@@ -1015,6 +1015,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Draw on the page** in the built-in browser: mark what is visible with pencil, arrows and text, then add it with your note to the chat draft.",
+        "pt-BR": "**Desenhar na página** no navegador do app: marque o que está visível com lápis, setas e texto e leve ao rascunho da conversa com a sua nota.",
+        "pt-PT": "**Desenhar na página** no navegador da aplicação: marque o que está visível com lápis, setas e texto e leve para o rascunho da conversa com a sua nota.",
+        "es": "**Dibujar en la página** en el navegador de la app: marca lo visible con lápiz, flechas y texto y llévalo con tu nota al borrador del chat.",
+        "es-AR": "**Dibujar en la página** en el navegador de la app: marcá lo visible con lápiz, flechas y texto y llevalo con tu nota al borrador del chat.",
+        "fr": "**Dessiner sur la page** dans le navigateur intégré : marquez la partie visible au crayon, avec des flèches et du texte, puis ajoutez-la avec votre note au brouillon.",
+        "it": "**Disegna sulla pagina** nel browser dell’app: segna ciò che è visibile con matita, frecce e testo e aggiungilo con la tua nota alla bozza della chat.",
+        "de": "**Auf der Seite zeichnen** im integrierten Browser: Sichtbares mit Stift, Pfeilen und Text markieren und mit deiner Notiz in den Chat-Entwurf übernehmen.",
+        "pl": "**Rysuj na stronie** w przeglądarce aplikacji: zaznacz to, co widać, ołówkiem, strzałkami i tekstem, i dodaj z notatką do szkicu czatu.",
+        "ru": "**Рисовать на странице** во встроенном браузере: отметьте видимую часть карандашом, стрелками и текстом и добавьте с заметкой в черновик чата.",
+        "uk": "**Малювати на сторінці** у вбудованому браузері: позначте видиму частину олівцем, стрілками й текстом і додайте з нотаткою до чернетки чату.",
+        "id": "**Gambar di halaman** di peramban aplikasi: tandai bagian yang terlihat dengan pensil, panah, dan teks, lalu tambahkan beserta catatan Anda ke draf chat.",
+        "ja": "アプリ内ブラウザで**ページに描き込む**：表示中の範囲に鉛筆、矢印、テキストで印を付け、メモと一緒にチャットの下書きに追加できます。",
+        "ko": "앱 브라우저에서 **페이지에 그리기**: 보이는 영역에 연필, 화살표, 글자로 표시하고 메모와 함께 채팅 초안에 추가하세요.",
+        "zh-CN": "应用内浏览器支持**在页面上绘图**：用铅笔、箭头和文字标记可见区域，连同备注一起加入聊天草稿。",
+        "zh-TW": "應用程式內瀏覽器支援**在頁面上繪圖**：用鉛筆、箭頭和文字標記可見區域，連同備註一起加入聊天草稿。",
+        "th": "**วาดบนหน้าเว็บ**ในเบราว์เซอร์ของแอป: ทำเครื่องหมายส่วนที่มองเห็นด้วยดินสอ ลูกศร และข้อความ แล้วเพิ่มลงในร่างแชตพร้อมบันทึกของคุณ",
+        "hi": "ऐप के ब्राउज़र में **पेज पर ड्रॉ करें**: दिखाई दे रहे हिस्से पर पेंसिल, तीर और टेक्स्ट से निशान लगाएँ और अपने नोट के साथ चैट ड्राफ़्ट में जोड़ें।",
+        "bn": "অ্যাপের ব্রাউজারে **পেজে আঁকুন**: দৃশ্যমান অংশে পেনসিল, তীর ও লেখা দিয়ে চিহ্ন দিন এবং আপনার নোটসহ চ্যাটের খসড়ায় যোগ করুন।",
+        "ur": "ایپ کے براؤزر میں **صفحے پر ڈرائنگ کریں**: نظر آنے والے حصے پر پنسل، تیر اور متن سے نشان لگائیں اور اپنے نوٹ کے ساتھ چیٹ کے مسودے میں شامل کریں۔",
+        "gn": "**Embosa’y kuatiaroguépe** app navegador-pe: emongurusu pe ojehecháva lápiz, hu’y ha moñe’ẽrã reheve, ha embojuaju ne nota ndive chat borrador-pe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
@@ -1038,6 +1064,84 @@
         "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
         "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
         "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In your one-to-one chat with an Agent, it can use your Notes, People and My tasks again when you ask.",
+        "pt-BR": "Na sua conversa só com um Agente, ele volta a usar suas Notas, Pessoas e Minhas tarefas quando você pede.",
+        "pt-PT": "Na sua conversa a sós com um Agente, ele volta a usar as suas Notas, Pessoas e Minhas tarefas quando lhe pede.",
+        "es": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pides.",
+        "es-AR": "En tu conversación a solas con un Agente, vuelve a usar tus Notas, Personas y Mis tareas cuando se lo pedís.",
+        "fr": "Dans votre conversation en tête-à-tête avec un Agent, il utilise de nouveau vos Notes, Personnes et Mes tâches quand vous le demandez.",
+        "it": "Nella tua conversazione a tu per tu con un Agente, può di nuovo usare Note, Persone e I miei compiti quando lo chiedi.",
+        "de": "In deiner Einzelunterhaltung mit einem Agenten kann er auf deine Bitte wieder Notizen, Menschen und Meine Aufgaben nutzen.",
+        "pl": "W Twojej rozmowie sam na sam z Agentem może on znów na Twoją prośbę korzystać z sekcji Notatki, Ludzie i Moje zadania.",
+        "ru": "В вашей личной беседе с Агентом он снова может по вашей просьбе использовать разделы «Примечания», «Люди» и «Мои задачи».",
+        "uk": "У вашій особистій розмові з Агентом він знову може на ваше прохання використовувати розділи «Примітки», «Люди» та «Мої завдання».",
+        "id": "Dalam percakapan empat mata Anda dengan Agen, ia dapat kembali memakai Catatan, Orang, dan Tugas saya saat Anda minta.",
+        "ja": "エージェントとの1対1の会話で、頼んだときにメモ、ユーザー、マイタスクを再び使えるようになりました。",
+        "ko": "에이전트와의 일대일 대화에서 요청하면 에이전트가 메모, 사용자, 내 할 일을 다시 사용할 수 있습니다.",
+        "zh-CN": "在你与智能体的一对一对话中，它又可以按你的要求使用笔记、成员和我的任务了。",
+        "zh-TW": "在你與智慧體的一對一對話中，它又可以依你的要求使用筆記、成員和我的任務了。",
+        "th": "ในการสนทนาแบบตัวต่อตัวกับเอเจนต์ เอเจนต์ใช้บันทึก บุคคล และงานของฉันได้อีกครั้งเมื่อคุณขอ",
+        "hi": "किसी एजेंट के साथ आपकी आमने-सामने की बातचीत में, आपके कहने पर वह फिर से टिप्पणियाँ, लोग और मेरे कार्य का उपयोग कर सकता है।",
+        "bn": "কোনো এজেন্টের সঙ্গে আপনার একান্ত কথোপকথনে, আপনি বললে সে আবার নোট, মানুষ ও আমার কাজ ব্যবহার করতে পারে।",
+        "ur": "کسی ایجنٹ کے ساتھ آپ کی دو بدو گفتگو میں، آپ کے کہنے پر وہ پھر سے نوٹس، لوگ اور میرے کام استعمال کر سکتا ہے۔",
+        "gn": "Ne ñemongeta peteĩ Agente ndive añónte, ikatu jey oiporu ne Notas rehegua, Tapichakuéra ha Che rembiaporã rejerure jave."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Each step of the **Helper jobs** tree now shows the model and computer, telling apart what was asked, what the connection set or confirmed and what it did not report.",
+        "pt-BR": "Cada etapa da árvore de **Trabalhos auxiliares** agora mostra o modelo e o computador, separando o que foi pedido, o que a conexão configurou ou confirmou e o que ela não informou.",
+        "pt-PT": "Cada etapa da árvore de **Trabalhos auxiliares** mostra agora o modelo e o computador, separando o que foi pedido, o que a ligação configurou ou confirmou e o que não comunicou.",
+        "es": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y el equipo, separando lo que se pidió, lo que la conexión configuró o confirmó y lo que no informó.",
+        "es-AR": "Cada etapa del árbol de **Trabajos auxiliares** ahora muestra el modelo y la computadora, separando lo que se pidió, lo que la conexión configuró o confirmó y lo que no informó.",
+        "fr": "Chaque étape de l’arborescence des **Travaux auxiliaires** indique désormais le modèle et l’ordinateur, en distinguant ce qui a été demandé, ce que la connexion a configuré ou confirmé et ce qu’elle n’a pas communiqué.",
+        "it": "Ogni passaggio dell’albero dei **Lavori ausiliari** ora mostra il modello e il computer, distinguendo ciò che è stato richiesto, ciò che la connessione ha configurato o confermato e ciò che non ha comunicato.",
+        "de": "Jeder Schritt im Baum der **Hilfsaufträge** zeigt jetzt Modell und Computer und trennt, was angefragt wurde, was die Verbindung eingestellt oder bestätigt hat und was sie nicht gemeldet hat.",
+        "pl": "Każdy etap w drzewie **zleceń pomocniczych** pokazuje teraz model i komputer, rozróżniając to, o co proszono, to, co połączenie ustawiło lub potwierdziło, i to, czego nie zgłosiło.",
+        "ru": "Каждый этап в дереве **вспомогательных работ** теперь показывает модель и компьютер, различая, что было запрошено, что подключение настроило или подтвердило и чего оно не сообщило.",
+        "uk": "Кожен етап у дереві **допоміжних доручень** тепер показує модель і комп’ютер, розрізняючи, що було запитано, що з’єднання налаштувало або підтвердило і чого воно не повідомило.",
+        "id": "Setiap langkah di pohon **Pekerjaan pendukung** kini menampilkan model dan komputer, membedakan apa yang diminta, apa yang dikonfigurasi atau dikonfirmasi koneksi, dan apa yang tidak dilaporkannya.",
+        "ja": "**補助ジョブ**のツリーの各ステップにモデルとコンピューターが表示され、依頼した内容、接続が設定または確認した内容、報告されなかった内容を区別できるようになりました。",
+        "ko": "**보조 작업** 트리의 각 단계에 이제 모델과 컴퓨터가 표시되며, 요청한 것, 연결이 설정하거나 확인한 것, 보고하지 않은 것을 구분합니다.",
+        "zh-CN": "**辅助工作**树的每个步骤现在显示模型和电脑，并区分请求的内容、连接配置或确认的内容和未报告的内容。",
+        "zh-TW": "**輔助工作**樹狀結構的每個步驟現在顯示模型與電腦，並區分要求的內容、連線設定或確認的內容和未回報的內容。",
+        "th": "ทุกขั้นตอนในแผนผัง**ภารกิจเสริม**แสดงโมเดลและคอมพิวเตอร์แล้ว โดยแยกสิ่งที่ขอ สิ่งที่การเชื่อมต่อตั้งค่าหรือยืนยัน และสิ่งที่ไม่ได้รายงาน",
+        "hi": "**सहायक काम** के ट्री का हर चरण अब मॉडल और कंप्यूटर दिखाता है, और अलग बताता है कि क्या माँगा गया, कनेक्शन ने क्या सेट या पुष्टि की और क्या नहीं बताया।",
+        "bn": "**সহায়ক জব** ট্রির প্রতিটি ধাপ এখন মডেল ও কম্পিউটার দেখায়, আর কী চাওয়া হয়েছিল, সংযোগ কী কনফিগার বা নিশ্চিত করেছে আর কী জানায়নি তা আলাদা করে।",
+        "ur": "**معاون ٹاسک** کے ٹری کا ہر مرحلہ اب ماڈل اور کمپیوٹر دکھاتا ہے، اور الگ بتاتا ہے کہ کیا مانگا گیا، کنکشن نے کیا ترتیب دیا یا تصدیق کی اور کیا نہیں بتایا۔",
+        "gn": "**Tembiapo pytyvõrã** yvyra peteĩteĩ etapa ohechauka koʼág̃a modelo ha mohendaha, oipeʼávo ojejeruréva, conexión omohenda térã omoañetéva ha nomombeʼúiva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The line under the conversation no longer counts a helper job that is waiting for you as running: it says **Waiting for you**.",
+        "pt-BR": "A linha abaixo da conversa não conta mais como em execução um trabalho auxiliar que aguarda você: ela diz **Aguardando você**.",
+        "pt-PT": "A linha abaixo da conversa já não conta como em execução um trabalho auxiliar que aguarda por si: diz **A aguardar si**.",
+        "es": "La línea bajo la conversación ya no cuenta como en ejecución un trabajo auxiliar que te está esperando: dice que te está esperando.",
+        "es-AR": "La línea debajo de la conversación ya no cuenta como en ejecución un trabajo auxiliar que te está esperando: dice que te está esperando.",
+        "fr": "La ligne sous la conversation ne compte plus comme en cours un travail auxiliaire qui vous attend : elle indique qu’il vous attend.",
+        "it": "La riga sotto la conversazione non conta più come in esecuzione un lavoro ausiliario che aspetta te: dice che ti sta aspettando.",
+        "de": "Die Zeile unter der Unterhaltung zählt einen Hilfsauftrag, der auf dich wartet, nicht mehr als laufend: Sie sagt, dass er auf dich wartet.",
+        "pl": "Wiersz pod rozmową nie liczy już jako uruchomionego zlecenia pomocniczego, które czeka na Ciebie: informuje, że na Ciebie czeka.",
+        "ru": "Строка под беседой больше не считает выполняющейся вспомогательную работу, которая ждёт вас: в ней сказано, что она ждёт вас.",
+        "uk": "Рядок під розмовою більше не вважає виконуваним допоміжне доручення, яке чекає на вас: у ньому сказано, що воно чекає на вас.",
+        "id": "Baris di bawah percakapan tidak lagi menghitung pekerjaan pendukung yang menunggu Anda sebagai sedang berjalan: baris itu menyebut bahwa ia menunggu Anda.",
+        "ja": "会話の下の行で、あなたを待っている補助ジョブが実行中として数えられなくなりました。あなたを待っていると表示されます。",
+        "ko": "대화 아래 줄에서 당신을 기다리는 보조 작업을 더 이상 실행 중으로 세지 않고, 당신을 기다린다고 표시합니다.",
+        "zh-CN": "对话下方的状态行不再把正在等你的辅助工作算作运行中，而是说明它在等你。",
+        "zh-TW": "對話下方的狀態列不再把正在等你的輔助工作算作執行中，而是說明它在等你。",
+        "th": "บรรทัดใต้การสนทนาไม่นับภารกิจเสริมที่รอคุณอยู่ว่ากำลังทำงานอีกต่อไป แต่จะบอกว่ากำลังรอคุณ",
+        "hi": "बातचीत के नीचे की पंक्ति अब आपका इंतज़ार कर रहे सहायक काम को चालू में नहीं गिनती: वह बताती है कि काम आपका इंतज़ार कर रहा है।",
+        "bn": "কথোপকথনের নিচের লাইন এখন আপনার অপেক্ষায় থাকা সহায়ক জবকে চলমান হিসেবে গোনে না: বলে যে সেটি আপনার অপেক্ষায় আছে।",
+        "ur": "گفتگو کے نیچے والی سطر اب آپ کے منتظر معاون ٹاسک کو چل رہا شمار نہیں کرتی: وہ بتاتی ہے کہ کام آپ کا منتظر ہے۔",
+        "gn": "Ñemongeta guýpe oĩva línea noipapavéima omba’apóramo peteĩ tembiapo pytyvõrã nde raʼarõva: heʼi nde raʼarõha."
       }
     },
     {
@@ -1532,6 +1636,32 @@
         "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
         "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
         "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **New → Quick question**, ask your AI without choosing an Agent. If you want, search the web and check the sources.",
+        "pt-BR": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "pt-PT": "Em **Novo → Pergunta rápida**, pergunte à sua IA sem escolher um Agente. Se quiser, pesquise na web e confira as fontes.",
+        "es": "En **Nuevo → Pregunta rápida**, pregúntale a tu IA sin elegir un Agente. Si quieres, busca en la web y revisa las fuentes.",
+        "es-AR": "En **Nuevo → Pregunta rápida**, preguntale a tu IA sin elegir un Agente. Si querés, buscá en la web y revisá las fuentes.",
+        "fr": "Dans **Nouveau → Question rapide**, posez votre question à votre IA sans choisir d’Agent. Si vous le voulez, recherchez sur le web et vérifiez les sources.",
+        "de": "Unter **Neu → Schnelle Frage** fragst du deine KI, ohne einen Agenten auszuwählen. Wenn du willst, suche im Web und prüfe die Quellen.",
+        "it": "In **Nuovo → Domanda rapida**, chiedi alla tua IA senza scegliere un Agente. Se vuoi, cerca sul web e controlla le fonti.",
+        "pl": "W **Nowy → Szybkie pytanie** zapytaj swoją AI bez wybierania Agenta. Jeśli chcesz, wyszukaj w sieci i sprawdź źródła.",
+        "ru": "В **Новый → Быстрый вопрос** спросите свой ИИ без выбора Агента. Если хотите, поищите в интернете и проверьте источники.",
+        "uk": "У **новий → Швидке запитання** спитайте свій ШІ без вибору Агента. За бажання пошукайте в мережі й перевірте джерела.",
+        "id": "Di **Baru → Pertanyaan cepat**, tanyakan kepada AI Anda tanpa memilih Agen. Jika mau, cari di web dan periksa sumbernya.",
+        "ja": "**新規 → クイック質問**で、Agentを選ばずにAIに質問できます。必要なら、ウェブを検索して情報源を確認できます。",
+        "ko": "**신규 → 빠른 질문**에서 Agent를 고르지 않고 AI에 질문할 수 있습니다. 원하면 웹을 검색하고 출처를 확인하세요.",
+        "zh-CN": "在**新 → 快速提问**中，无需选择 Agent 即可向你的 AI 提问。如果需要，可以搜索网页并查看来源。",
+        "zh-TW": "在**新 → 快速提問**中，無需選擇 Agent 即可向你的 AI 提問。如果需要，可以搜尋網頁並查看來源。",
+        "th": "ใน **ใหม่ → คำถามด่วน** ถาม AI ของคุณได้โดยไม่ต้องเลือก Agent หากต้องการ ค้นหาบนเว็บและตรวจสอบแหล่งที่มาได้",
+        "hi": "**नया → झटपट सवाल** में बिना कोई Agent चुने अपनी AI से पूछें। चाहें तो वेब पर खोजें और स्रोत देखें।",
+        "bn": "**নতুন → দ্রুত প্রশ্ন**-এ কোনো Agent না বেছেই আপনার AI-কে প্রশ্ন করুন। চাইলে ওয়েবে খুঁজে সূত্রগুলো দেখুন।",
+        "ur": "**نیا → فوری سوال** میں کوئی Agent چنے بغیر اپنے AI سے سوال کریں۔ اگر چاہیں تو ویب پر تلاش کریں اور ذرائع دیکھیں۔",
+        "gn": "**Ipyahúva → Porandu pya’e**-pe, peẽ nde AI-pe porandu Agente ndapoiporiha. Upéicha pejerure ramo, ehecha web-pe ha ehecha mba’épa oúva."
       }
     },
     {
@@ -3019,6 +3149,84 @@
     {
       "kind": "improved",
       "text": {
+        "en": "After Skyberga sends a web form, the bar now says **The page responded** when the site shows a confirmation. Before, it always said **Not confirmed**.",
+        "pt-BR": "Depois que a Skyberga envia um formulário de site, a barra agora diz **A página respondeu** quando o site mostra uma confirmação. Antes, dizia sempre **Sem confirmação**.",
+        "pt-PT": "Depois de a Skyberga enviar um formulário de um site, a barra diz agora **A página respondeu** quando o site mostra uma confirmação. Antes, dizia sempre que não havia confirmação.",
+        "es": "Cuando Skyberga envía un formulario web, la barra ahora dice **La página respondió** si el sitio muestra una confirmación. Antes siempre decía que no estaba confirmado.",
+        "es-AR": "Cuando Skyberga envía un formulario web, la barra ahora dice **La página respondió** si el sitio muestra una confirmación. Antes siempre decía que no estaba confirmado.",
+        "fr": "Quand Skyberga envoie un formulaire web, la barre indique désormais **La page a répondu** si le site affiche une confirmation. Avant, elle disait toujours que l’envoi n’était pas confirmé.",
+        "it": "Quando Skyberga invia un modulo web, la barra ora dice **La pagina ha risposto** se il sito mostra una conferma. Prima diceva sempre che non era confermato.",
+        "de": "Wenn Skyberga ein Webformular sendet, zeigt die Leiste jetzt **Die Seite hat geantwortet**, sobald die Website eine Bestätigung zeigt. Vorher galt es immer als nicht bestätigt.",
+        "pl": "Gdy Skyberga wyśle formularz na stronie, pasek pokazuje teraz **Strona odpowiedziała**, jeśli strona wyświetli potwierdzenie. Wcześniej zawsze informował o braku potwierdzenia.",
+        "ru": "Когда Skyberga отправляет форму на сайте, панель теперь пишет **Страница ответила**, если сайт показал подтверждение. Раньше она всегда сообщала, что подтверждения нет.",
+        "uk": "Коли Skyberga надсилає форму на сайті, панель тепер пише **Сторінка відповіла**, якщо сайт показав підтвердження. Раніше вона завжди повідомляла, що підтвердження немає.",
+        "id": "Setelah Skyberga mengirim formulir web, bilah kini menampilkan **Halaman merespons** jika situs menunjukkan konfirmasi. Sebelumnya selalu disebut belum terkonfirmasi.",
+        "ja": "Skyberga が Web フォームを送信したあと、サイトに確認が表示されると、バーに **ページから応答がありました** と出るようになりました。以前は必ず未確認と表示されていました。",
+        "ko": "Skyberga가 웹 양식을 보낸 뒤 사이트에 확인 문구가 나오면 이제 막대에 **페이지가 응답했어요**라고 표시됩니다. 전에는 항상 확인되지 않았다고 표시됐습니다.",
+        "zh-CN": "Skyberga 提交网页表单后，如果网站显示确认信息，横条现在会显示**页面已响应**。以前总是显示未确认。",
+        "zh-TW": "Skyberga 送出網頁表單後，如果網站顯示確認訊息，橫條現在會顯示**頁面已回應**。以前總是顯示未確認。",
+        "th": "หลังจาก Skyberga ส่งแบบฟอร์มบนเว็บ แถบจะแสดง **หน้าเว็บตอบกลับแล้ว** เมื่อเว็บไซต์แสดงการยืนยัน ก่อนหน้านี้จะบอกว่ายังไม่ยืนยันเสมอ",
+        "hi": "Skyberga के वेब फ़ॉर्म भेजने के बाद, साइट पुष्टि दिखाए तो बार अब **पेज ने जवाब दिया** दिखाता है। पहले वह हमेशा कहता था कि पुष्टि नहीं हुई।",
+        "bn": "Skyberga ওয়েব ফর্ম পাঠানোর পর সাইট নিশ্চিতকরণ দেখালে বারে এখন **পৃষ্ঠাটি সাড়া দিয়েছে** লেখা থাকে। আগে সব সময় নিশ্চিত হয়নি বলা হতো।",
+        "ur": "Skyberga کے ویب فارم بھیجنے کے بعد اگر سائٹ تصدیق دکھائے تو بار اب **صفحے نے جواب دیا** بتاتا ہے۔ پہلے یہ ہمیشہ کہتا تھا کہ تصدیق نہیں ہوئی۔",
+        "gn": "Skyberga omondo rire peteĩ formulario web-pe, pe barra he’i ko’ág̃a **Pe togue ombohovái** pe sitio ohechaukáramo oñemoneĩha. Yma he’i akóinte noñemoneĩriha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga now waits for Safari to start when it was closed, instead of giving up on the page.",
+        "pt-BR": "No Mac, a Skyberga agora espera o Safari abrir quando ele estava fechado, em vez de desistir da página.",
+        "pt-PT": "No Mac, a Skyberga espera agora que o Safari abra quando estava fechado, em vez de desistir da página.",
+        "es": "En el Mac, Skyberga ahora espera a que Safari se abra si estaba cerrado, en vez de abandonar la página.",
+        "es-AR": "En la Mac, Skyberga ahora espera a que Safari se abra si estaba cerrado, en vez de abandonar la página.",
+        "fr": "Sur Mac, Skyberga attend désormais que Safari démarre s’il était fermé, au lieu d’abandonner la page.",
+        "it": "Sul Mac, Skyberga ora aspetta che Safari si apra se era chiuso, invece di rinunciare alla pagina.",
+        "de": "Auf dem Mac wartet Skyberga jetzt, bis Safari gestartet ist, wenn es geschlossen war, statt die Seite aufzugeben.",
+        "pl": "Na Macu Skyberga czeka teraz, aż Safari się uruchomi, jeśli było zamknięte, zamiast rezygnować ze strony.",
+        "ru": "На Mac Skyberga теперь ждёт запуска Safari, если он был закрыт, а не отказывается от страницы.",
+        "uk": "На Mac Skyberga тепер чекає запуску Safari, якщо його було закрито, а не відмовляється від сторінки.",
+        "id": "Di Mac, Skyberga kini menunggu Safari terbuka jika sebelumnya tertutup, alih-alih menyerah membuka halaman.",
+        "ja": "Mac で Safari が閉じていた場合、Skyberga はページをあきらめず、Safari の起動を待つようになりました。",
+        "ko": "Mac에서 Safari가 닫혀 있었다면 이제 Skyberga가 페이지를 포기하지 않고 Safari가 열릴 때까지 기다립니다.",
+        "zh-CN": "在 Mac 上，如果 Safari 之前是关闭的，Skyberga 现在会等它启动，而不是放弃打开网页。",
+        "zh-TW": "在 Mac 上，如果 Safari 原本是關閉的，Skyberga 現在會等它啟動，而不是放棄開啟網頁。",
+        "th": "บน Mac หาก Safari ปิดอยู่ ตอนนี้ Skyberga จะรอให้ Safari เปิดขึ้นมา แทนที่จะเลิกเปิดหน้าเว็บ",
+        "hi": "Mac पर, Safari बंद हो तो Skyberga अब पेज छोड़ने के बजाय उसके खुलने का इंतज़ार करता है।",
+        "bn": "Mac-এ Safari বন্ধ থাকলে Skyberga এখন পৃষ্ঠা ছেড়ে না দিয়ে সেটি চালু হওয়ার জন্য অপেক্ষা করে।",
+        "ur": "Mac پر اگر Safari بند ہو تو Skyberga اب صفحہ چھوڑنے کے بجائے اس کے کھلنے کا انتظار کرتا ہے۔",
+        "gn": "Mac-pe, Safari oñemboty ramo, Skyberga oha’arõ ko’ág̃a ojepe’a peve, ohejarei rangue pe togue."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can now choose a file in Finder while in **Background**, and it no longer loses sight of Finder when there are files on the desktop.",
+        "pt-BR": "No Mac, a Skyberga agora consegue escolher um arquivo no Finder em **Segundo plano**, e não deixa mais de ver o Finder quando há arquivos na Mesa.",
+        "pt-PT": "No Mac, a Skyberga já consegue escolher um ficheiro no Finder em segundo plano, e já não deixa de ver o Finder quando há ficheiros na Secretária.",
+        "es": "En el Mac, Skyberga ahora puede elegir un archivo en el Finder en segundo plano, y ya no pierde de vista el Finder cuando hay archivos en el escritorio.",
+        "es-AR": "En la Mac, Skyberga ahora puede elegir un archivo en el Finder en segundo plano, y ya no pierde de vista el Finder cuando hay archivos en el escritorio.",
+        "fr": "Sur Mac, Skyberga peut désormais choisir un fichier dans le Finder en arrière-plan, et ne perd plus le Finder de vue quand il y a des fichiers sur le bureau.",
+        "it": "Sul Mac, Skyberga ora può scegliere un file nel Finder in background e non perde più di vista il Finder quando ci sono file sulla scrivania.",
+        "de": "Auf dem Mac kann Skyberga jetzt im Hintergrund eine Datei im Finder auswählen und verliert den Finder nicht mehr aus dem Blick, wenn Dateien auf dem Schreibtisch liegen.",
+        "pl": "Na Macu Skyberga może teraz wybrać plik w Finderze w tle i nie traci już Findera z oczu, gdy na biurku są pliki.",
+        "ru": "На Mac Skyberga теперь может выбрать файл в Finder в фоновом режиме и больше не теряет Finder из виду, когда на рабочем столе есть файлы.",
+        "uk": "На Mac Skyberga тепер може вибрати файл у Finder у фоновому режимі й більше не втрачає Finder з поля зору, коли на робочому столі є файли.",
+        "id": "Di Mac, Skyberga kini dapat memilih file di Finder di latar belakang, dan tidak lagi gagal melihat Finder saat ada file di desktop.",
+        "ja": "Mac で、Skyberga がバックグラウンドのまま Finder のファイルを選べるようになりました。デスクトップにファイルがあっても Finder を見失わなくなりました。",
+        "ko": "Mac에서 이제 Skyberga가 백그라운드에서 Finder의 파일을 선택할 수 있고, 데스크탑에 파일이 있어도 Finder를 놓치지 않습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在可以在后台选择访达中的文件，桌面上有文件时也不会再看不到访达。",
+        "zh-TW": "在 Mac 上，Skyberga 現在可以在背景選擇 Finder 中的檔案，桌面上有檔案時也不會再看不到 Finder。",
+        "th": "บน Mac ตอนนี้ Skyberga เลือกไฟล์ใน Finder ในเบื้องหลังได้แล้ว และยังมองเห็น Finder แม้มีไฟล์อยู่บนเดสก์ท็อป",
+        "hi": "Mac पर Skyberga अब बैकग्राउंड में Finder की फ़ाइल चुन सकता है, और डेस्कटॉप पर फ़ाइलें होने पर भी Finder उसकी नज़र से नहीं हटता।",
+        "bn": "Mac-এ Skyberga এখন ব্যাকগ্রাউন্ডে Finder-এর ফাইল বেছে নিতে পারে, আর ডেস্কটপে ফাইল থাকলেও Finder দেখতে পায়।",
+        "ur": "Mac پر Skyberga اب پس منظر میں Finder کی فائل چن سکتا ہے، اور ڈیسک ٹاپ پر فائلیں ہونے پر بھی Finder کو دیکھ پاتا ہے۔",
+        "gn": "Mac-pe, Skyberga ikatu ko’ág̃a oiporavo peteĩ archivo Finder-pe tapykuépe, ha ndohejavéima ohecha Finder oĩramo archivo mesa ári."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "**Sign out all other devices** now also disconnects connected apps, including on the device you are using. The confirmation says so.",
         "pt-BR": "**Sair de todos os outros dispositivos** agora também desconecta os apps conectados, inclusive no dispositivo em uso. A confirmação avisa disso.",
         "pt-PT": "**Sair de todos os outros dispositivos** agora também desliga as apps ligadas, incluindo no dispositivo em uso. A confirmação avisa disso.",
@@ -3144,6 +3352,58 @@
         "bn": "যে এজেন্টের AI-এর ক্রেডিট শেষ, সে এখন **ব্যবহারের সীমা শেষ** দেখায়, আর অপেক্ষায় লাভ না হলে বার্তা আর বারবার পাঠানো হয় না।",
         "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
         "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation with content from your Chrome, OpenCode’s own models, Hermes, Grok Build and DeepSeek Harness now answer without sending searches or page addresses to other companies.",
+        "pt-BR": "Em uma conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode, o Hermes, o Grok Build e o DeepSeek Harness agora respondem sem enviar buscas nem endereços de páginas a outras empresas.",
+        "pt-PT": "Numa conversa com conteúdo do seu Chrome, os modelos do próprio OpenCode, o Hermes, o Grok Build e o DeepSeek Harness respondem agora sem enviar pesquisas nem endereços de páginas a outras empresas.",
+        "es": "En una conversación con contenido de tu Chrome, los modelos del propio OpenCode, Hermes, Grok Build y DeepSeek Harness ahora responden sin enviar búsquedas ni direcciones de páginas a otras empresas.",
+        "es-AR": "En una conversación con contenido de tu Chrome, los modelos del propio OpenCode, Hermes, Grok Build y DeepSeek Harness ahora responden sin enviar búsquedas ni direcciones de páginas a otras empresas.",
+        "fr": "Dans une conversation contenant des éléments de votre Chrome, les modèles propres à OpenCode, Hermes, Grok Build et DeepSeek Harness répondent désormais sans envoyer de recherches ni d’adresses de pages à d’autres entreprises.",
+        "it": "In una conversazione con contenuti del tuo Chrome, i modelli propri di OpenCode, Hermes, Grok Build e DeepSeek Harness ora rispondono senza inviare ricerche né indirizzi di pagine ad altre aziende.",
+        "de": "In einer Unterhaltung mit Inhalten aus deinem Chrome antworten die eigenen Modelle von OpenCode, Hermes, Grok Build und DeepSeek Harness jetzt, ohne Suchanfragen oder Seitenadressen an andere Unternehmen zu senden.",
+        "pl": "W rozmowie z treściami z Twojego Chrome własne modele OpenCode, Hermes, Grok Build i DeepSeek Harness odpowiadają teraz bez wysyłania wyszukiwań ani adresów stron do innych firm.",
+        "ru": "В разговоре с содержимым из вашего Chrome собственные модели OpenCode, Hermes, Grok Build и DeepSeek Harness теперь отвечают, не отправляя поисковые запросы и адреса страниц другим компаниям.",
+        "uk": "У розмові з вмістом із вашого Chrome власні моделі OpenCode, Hermes, Grok Build і DeepSeek Harness тепер відповідають, не надсилаючи пошукові запити й адреси сторінок іншим компаніям.",
+        "id": "Dalam percakapan yang berisi konten dari Chrome Anda, model milik OpenCode sendiri, Hermes, Grok Build, dan DeepSeek Harness kini menjawab tanpa mengirim pencarian atau alamat halaman ke perusahaan lain.",
+        "ja": "あなたの Chrome の内容が含まれる会話で、OpenCode 独自のモデル、Hermes、Grok Build、DeepSeek Harness が、検索内容やページのアドレスを他社に送らずに答えるようになりました。",
+        "ko": "내 Chrome의 내용이 있는 대화에서 OpenCode 자체 모델, Hermes, Grok Build, DeepSeek Harness가 이제 검색 내용이나 페이지 주소를 다른 회사로 보내지 않고 답합니다.",
+        "zh-CN": "在包含你的 Chrome 内容的对话中，OpenCode 自有模型、Hermes、Grok Build 和 DeepSeek Harness 现在回答时不会将搜索内容或网页地址发送给其他公司。",
+        "zh-TW": "在包含你的 Chrome 內容的對話中，OpenCode 自有模型、Hermes、Grok Build 和 DeepSeek Harness 現在回答時不會將搜尋內容或網頁地址傳送給其他公司。",
+        "th": "ในการสนทนาที่มีเนื้อหาจาก Chrome ของคุณ โมเดลของ OpenCode เอง, Hermes, Grok Build และ DeepSeek Harness ตอบได้แล้วโดยไม่ส่งการค้นหาหรือที่อยู่ของหน้าเว็บไปยังบริษัทอื่น",
+        "hi": "आपके Chrome की सामग्री वाली बातचीत में OpenCode के अपने मॉडल, Hermes, Grok Build और DeepSeek Harness अब खोजें या पेजों के पते दूसरी कंपनियों को भेजे बिना जवाब देते हैं।",
+        "bn": "আপনার Chrome-এর বিষয়বস্তু থাকা কথোপকথনে OpenCode-এর নিজস্ব মডেল, Hermes, Grok Build ও DeepSeek Harness এখন অন্য কোম্পানির কাছে অনুসন্ধান বা পৃষ্ঠার ঠিকানা না পাঠিয়েই উত্তর দেয়।",
+        "ur": "آپ کے Chrome کے مواد والی گفتگو میں OpenCode کے اپنے ماڈل، Hermes، Grok Build اور DeepSeek Harness اب تلاشیں یا صفحات کے پتے دوسری کمپنیوں کو بھیجے بغیر جواب دیتے ہیں۔",
+        "gn": "Peteĩ ñomongeta oguerekóva mba'e nde Chrome-gui, OpenCode modelo imba'eteéva, Hermes, Grok Build ha DeepSeek Harness ombohovái ko'ág̃a omondo'ỹre jeheka ni kuatiarogue renda ambue empresa-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation where an Agent read your Gmail, Google Drive or Google Calendar, the free web searches that come with OpenCode and Hermes are now off.",
+        "pt-BR": "Em uma conversa em que um Agente leu seu Gmail, Google Drive ou Google Agenda, as buscas gratuitas na internet que vêm com o OpenCode e o Hermes agora ficam desligadas.",
+        "pt-PT": "Numa conversa em que um Agente leu o seu Gmail, Google Drive ou Google Calendar, as pesquisas gratuitas na internet que vêm com o OpenCode e o Hermes ficam agora desligadas.",
+        "es": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que incluyen OpenCode y Hermes ahora quedan desactivadas.",
+        "es-AR": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que traen OpenCode y Hermes ahora quedan desactivadas.",
+        "fr": "Dans une conversation où un Agent a lu votre Gmail, Google Drive ou Google Agenda, les recherches web gratuites fournies avec OpenCode et Hermes sont désormais désactivées.",
+        "it": "In una conversazione in cui un Agente ha letto Gmail, Google Drive o Google Calendar, le ricerche web gratuite incluse in OpenCode e Hermes ora sono disattivate.",
+        "de": "In einer Unterhaltung, in der ein Agent dein Gmail, Google Drive oder deinen Google Kalender gelesen hat, sind die kostenlosen Websuchen von OpenCode und Hermes jetzt ausgeschaltet.",
+        "pl": "W rozmowie, w której Agent odczytał Twój Gmail, Dysk Google lub Kalendarz Google, darmowe wyszukiwania w internecie dostępne w OpenCode i Hermes są teraz wyłączone.",
+        "ru": "В разговоре, где Агент прочитал ваши Gmail, Google Диск или Google Календарь, бесплатный поиск в интернете, встроенный в OpenCode и Hermes, теперь отключён.",
+        "uk": "У розмові, де Агент прочитав ваші Gmail, Google Диск або Google Календар, безкоштовний пошук в інтернеті, вбудований в OpenCode і Hermes, тепер вимкнено.",
+        "id": "Dalam percakapan ketika Agen membaca Gmail, Google Drive, atau Google Kalender Anda, pencarian web gratis bawaan OpenCode dan Hermes kini dimatikan.",
+        "ja": "エージェントがあなたの Gmail、Google ドライブ、Google カレンダーを読んだ会話では、OpenCode と Hermes に付属する無料のウェブ検索がオフになりました。",
+        "ko": "에이전트가 내 Gmail, Google Drive 또는 Google Calendar를 읽은 대화에서는 이제 OpenCode와 Hermes에 포함된 무료 웹 검색이 꺼집니다.",
+        "zh-CN": "在智能体读取过你的 Gmail、Google 云端硬盘或 Google 日历的对话中，OpenCode 和 Hermes 自带的免费网页搜索现在会关闭。",
+        "zh-TW": "在智慧體讀取過你的 Gmail、Google 雲端硬碟或 Google 日曆的對話中，OpenCode 和 Hermes 內建的免費網頁搜尋現在會關閉。",
+        "th": "ในการสนทนาที่เอเจนต์อ่าน Gmail, Google ไดรฟ์ หรือ Google ปฏิทินของคุณ การค้นหาเว็บฟรีที่มากับ OpenCode และ Hermes จะถูกปิดแล้ว",
+        "hi": "जिस बातचीत में किसी एजेंट ने आपका Gmail, Google Drive या Google Calendar पढ़ा है, उसमें OpenCode और Hermes के साथ आने वाली मुफ़्त वेब खोजें अब बंद रहती हैं।",
+        "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে OpenCode ও Hermes-এর সঙ্গে আসা বিনামূল্যের ওয়েব অনুসন্ধান এখন বন্ধ থাকে।",
+        "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں OpenCode اور Hermes کے ساتھ آنے والی مفت ویب تلاشیں اب بند رہتی ہیں۔",
+        "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka reigua internet-pe oúva OpenCode ha Hermes ndive oñembogue ko'ág̃a."
       }
     }
   ]

@@ -37,6 +37,7 @@ import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
 import { callerMayReach, reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { webRefusal } from '@/mexerica/chrome-extension/web-lock'
 import { withPlanStatus } from '@/mexerica/plan-status-approval/execution'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
@@ -185,6 +186,12 @@ teamScoped.get('/selected-credentials', async (c) => {
 
   return c.json({ credentials: entries })
 })
+
+// Mexerica: Claude Code's hook asks before it opens a page (`_runtime/scripts/chrome-web.sh`), and that
+// of Hermes before it searches, with whether the search is a free one (search-asks.mjs).
+teamScoped.get('/chrome-web', async (c) =>
+  c.text((await webRefusal(c.get('agent').sessionId, c.req.query('search') === 'free')) ?? ''),
+)
 
 // The same view as an MCP server (Streamable HTTP, JSON mode) — attached to
 // Claude Code preview sessions via ACP `mcpServers`. get_credential dispatches

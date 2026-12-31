@@ -265,3 +265,6 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
     return step
   })
 }
+
+export const typedIn = (steps: readonly WorkStep[]) =>
+  steps.flatMap(({ step }) => (step?.action === 'type_text' ? [step.args.text] : []))

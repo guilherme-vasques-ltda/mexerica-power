@@ -29,6 +29,7 @@ import {
   LazyUnknownTeamGate,
   LazyWorkspaceSettings,
 } from './WorkspaceLazyOverlays'
+import { QuickQuestionHost } from '../../mexerica/quick-question/QuickQuestionHost'
 import { useWorkspacePane } from './WorkspacePaneContext'
 import { WorkspaceSearch } from './WorkspaceSearch'
 import { WorkspaceSplits } from './WorkspaceSplits'
@@ -276,6 +277,11 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
       <LazyWorkspaceSettings ws={ws} user={user} onUserUpdated={onUserUpdated} />
       <NotificationTargetHost />
       <WorkspaceSearch ws={ws} userId={user.id} shown={searchShown} onCommand={runPaletteCommand} />
+      <QuickQuestionHost
+        teamId={ws.scope?.teamId ?? ''}
+        userId={user.id}
+        active={pane?.active ?? true}
+      />
       <LazyShortcutsHelpModal
         open={shortcutsHelpOpen}
         onClose={() => setShortcutsHelpOpen(false)}

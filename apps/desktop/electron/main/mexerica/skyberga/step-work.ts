@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 450] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 480] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
+import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
 import { openedLate } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
@@ -18,7 +19,15 @@ import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
-import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
+import {
+  editsDraft,
+  opens,
+  readWorkSteps,
+  saves,
+  sendsOnReturn,
+  shortcutAt,
+  typedIn,
+} from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -244,9 +253,24 @@ export function createStepWork(deps: Deps) {
           (outcome.ok || outcome.reason === 'unconfirmed') &&
           (await place.sentItem(attempted.textAt(target)))
 
-        if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
+        const isForm = sent && step.ends === 'send' && step.mark?.what === 'form'
+        const responds = () => answeredBy(look, place.checked(), typedIn(current.steps), signal)
+        const answered =
+          isForm && !outcome.ok && outcome.reason === 'unconfirmed' && (await responds())
+
+        if (
+          outcome.ok ||
+          sentItem ||
+          answered ||
+          (step.keepsGoing && outcome.reason === 'unconfirmed')
+        ) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
-          report('done', undefined, { sentItem, savedOnDesktop, askedName })
+          report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
+          // Told as done already: only what the page says is still to come.
+          if (isForm && !answered && (await responds())) {
+            current.report.steps.at(-1)!.answered = true
+            tell(current)
+          }
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
