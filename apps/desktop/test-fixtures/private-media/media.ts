@@ -44,7 +44,7 @@ export async function clip() {
   const context = canvas.getContext('2d')!
   const recorder = new MediaRecorder(canvas.captureStream(20), { mimeType: 'video/webm' })
   const chunks: Blob[] = []
-  const stopped = new Promise((resolve) => (recorder.onstop = resolve))
+  const stopped = new Promise((resolve) => recorder.addEventListener('stop', resolve))
 
   recorder.ondataavailable = (event) => chunks.push(event.data)
   const paint = window.setInterval(() => {
