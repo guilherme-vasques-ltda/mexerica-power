@@ -32,25 +32,30 @@ enum TableShape {
         return isQuoted ? nil : out + [units.text(from, units.count)]
     }
 
+    private static func row(_ written: String, _ separator: UInt16) -> [String]? {
+        var units = CodeUnits(of: written)
+        if units.last == 13 { units.removeLast() }
+        let line = units.text(0, units.count)
+        // A sentence puts a space after its commas; a table does not.
+        if isBlankLine(line) || units.count > maxLine { return nil }
+        if separator != 9, sentenceComma.isIn(quoted.replacing(line, with: "\"\"")) { return nil }
+        return cells(line, separator)
+    }
+
+    private static func header(_ line: String, _ separator: UInt16) -> [String]? {
+        guard let header = row(line, separator), header.count >= (separator == 9 ? 2 : 3),
+              header.allSatisfy(isName), Set(header).count == header.count else { return nil }
+        return header
+    }
+
     private static func rows(_ lines: [String], _ from: Int, _ separator: UInt16) -> Int {
-        let isTab = separator == 9
-        func read(_ i: Int) -> [String]? {
-            guard i < lines.count else { return nil }
-            var units = CodeUnits(of: lines[i])
-            if units.last == 13 { units.removeLast() }
-            let line = units.text(0, units.count)
-            // A sentence puts a space after its commas; a table does not.
-            if isBlankLine(line) || units.count > maxLine { return nil }
-            if !isTab, sentenceComma.isIn(quoted.replacing(line, with: "\"\"")) { return nil }
-            return cells(line, separator)
-        }
-        guard let header = read(from), header.count >= (isTab ? 2 : 3),
-              header.allSatisfy(isName), Set(header).count == header.count,
+        func read(_ i: Int) -> [String]? { i < lines.count ? row(lines[i], separator) : nil }
+        guard let header = header(lines[from], separator),
               let first = read(from + 1), let second = read(from + 2),
               first.count == header.count, second.count == header.count else { return 0 }
         // Decided by the first rows alone, so a table being written never goes back to text.
         let isTyped = header.indices.contains { typed.isIn(first[$0]) && typed.isIn(second[$0]) }
-        if !isTyped, !(isTab && header.count >= 3) { return 0 }
+        if !isTyped, !(separator == 9 && header.count >= 3) { return 0 }
         var end = from + 3
         while end < lines.count, read(end)?.count == header.count { end += 1 }
         return end - from
@@ -62,7 +67,7 @@ enum TableShape {
             if count > 0 { return CodeLineScan(count: count, next: from + count) }
         }
         // While its first rows are still being written, a header alone is not yet decided.
-        let undecided = lines.count - from < 4 && separators.contains { lines[from].contains($0) }
+        let undecided = lines.count - from < 4 && separators.utf16.contains { header(lines[from], $0) != nil }
         return CodeLineScan(count: 0, next: undecided ? lines.count : from + 1)
     }
 
