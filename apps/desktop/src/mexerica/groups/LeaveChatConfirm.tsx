@@ -40,7 +40,7 @@ export function LeaveChatConfirm({
       await leaveSession(chat, teamId, viewerId)
       close()
     } catch (err) {
-      toast.apiError(t('Could not leave chat'), err, {
+      toast.apiError(t('Could not leave the channel'), err, {
         fallback: t('Check your connection and try again.'),
       })
     } finally {

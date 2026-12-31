@@ -1,6 +1,8 @@
-// What leaves with a project or with someone's sight of it: its notes, its place in the area the
+// What leaves with a project or with someone's sight of it: its notes, its place in the area, the
 // folder states of each computer (MEP-1314) and its Linear link.
 import { removeProjectIssueLink } from '../project-issues/store'
+import { removeProjectSync } from '../project-issues/sync-store'
+import { removeProjectAnswers } from '../saved-answers/store'
 
 import { keepAreaOfViewers, removeProjectArea } from './area'
 import { releaseProjectBot, renameProjectBot } from './bot'
@@ -20,10 +22,12 @@ async function keepProjectDataOfViewers(project: ProjectDoc) {
 
 async function removeProjectData(teamId: string, projectId: string) {
   await removeProjectNotes(teamId, projectId)
+  await removeProjectAnswers(teamId, projectId)
   await removeProjectWiki(teamId, projectId)
   await removeProjectArea(teamId, projectId)
   await removeProjectFolders(teamId, projectId)
   await removeProjectIssueLink(teamId, projectId)
+  await removeProjectSync(teamId, projectId)
 }
 
 /** What follows a project when it changes or goes: its data and its own Bot (MEP-1974). */

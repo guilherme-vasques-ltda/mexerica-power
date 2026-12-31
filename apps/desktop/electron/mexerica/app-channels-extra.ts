@@ -8,6 +8,7 @@ import { checkpointChannels } from './checkpoints/channels'
 import { deliverablesExportChannels } from './deliverables-export'
 import { equivalentModelChannels } from './equivalent-models'
 import { autoCompactionChannels } from './auto-compaction'
+import { teamChannels } from './channels'
 import { chatSummaryChannels } from './chat-summary'
 import { quickQuestionChannels } from './quick-question'
 import { replySuggestionChannels } from './reply-suggestions'
@@ -49,6 +50,7 @@ export const mexericaExtraAppChannels = {
   ...agentCredentialChannels,
   ...equivalentModelChannels,
   ...autoCompactionChannels,
+  ...teamChannels,
   ...chatSummaryChannels,
   ...quickQuestionChannels,
   ...replySuggestionChannels,

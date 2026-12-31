@@ -1939,8 +1939,39 @@ type WorkflowState {
   team: Team!
 }
 
+enum GitAutomationStates {
+  draft
+  merge
+  mergeable
+  review
+  start
+}
+
+type GitAutomationTargetBranch {
+  id: ID!
+}
+
+type GitAutomationState {
+  event: GitAutomationStates!
+  state: WorkflowState
+  targetBranch: GitAutomationTargetBranch
+}
+
+type GitAutomationStateConnection {
+  nodes: [GitAutomationState!]!
+  pageInfo: PageInfo!
+}
+
 type Team {
   activeCycle: Cycle
+  gitAutomationStates(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): GitAutomationStateConnection!
   cycles(
     after: String
     before: String

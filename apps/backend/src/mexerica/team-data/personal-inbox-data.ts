@@ -1,6 +1,7 @@
 // The personal Inbox, for the registry: the tokens are credentials and the marks only name items
 // that stay at their source, so nothing is exported. Deleting a team or an account removes them.
 import { eraseWhere } from '../personal-inbox/accounts'
+import { inboxReplies } from '../personal-inbox/reply-store'
 import { slackRecovery } from '../personal-inbox/slack/recovery-store'
 import { unwant } from '../personal-inbox/slack/sweep-store'
 import { slackThreads } from '../personal-inbox/slack/store'
@@ -64,6 +65,22 @@ export const PERSONAL_INBOX_TEAM_DATA: TeamDataEntry[] = [
       await eraseWhere({ userId })
       await unwant(await slackRecovery().distinct('accountId', { userId }))
       await slackRecovery().deleteMany({ userId })
+    },
+  },
+  {
+    collection: 'mexerica_inbox_replies',
+    holds:
+      'Replies sent from the personal Inbox: ids, a hash of the text and whether each arrived, never the text',
+    why: 'It only stops a reply being sent twice. One not confirmed stays until the person settles it or disconnects',
+    expiresWithin: '7 days once settled',
+    exported: false,
+    eraseTeam: async (teamId: string) => {
+      await eraseWhere({ teamId })
+      await inboxReplies().deleteMany({ teamId })
+    },
+    eraseAccount: async (userId: string) => {
+      await eraseWhere({ userId })
+      await inboxReplies().deleteMany({ userId })
     },
   },
   {

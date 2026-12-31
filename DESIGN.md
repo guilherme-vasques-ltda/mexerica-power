@@ -160,6 +160,7 @@ O app fala com quem não programa: frase curta, voz ativa, uma frase de explica�
 
 - O produto é **Mexerica** e o catálogo é **Mexerica Plugins**. O nome da origem e o do fornecedor por trás nunca aparecem.
 - Peça interna é invisível: nada de "Mexerica Engine", "runtime", "harness", id, `mcp__` ou nome de modelo interno. Diga "a IA", o provedor ou o modelo.
+- **Canal** (Channel) é a conversa em grupo no Desktop; iPhone e Android ainda dizem "grupo", pastas e grupos de trabalhos continuam "grupo", e o canal de outro serviço leva o nome dele ("canal do Slack").
 - **Conversas** é o destino que reúne as conversas individuais e em grupo. **Agente** é o assistente que a pessoa configura e **Agentes** é o filtro da lista. Traduza nos 21 idiomas. Berga mantém o nome próprio. Trabalho é o que o Agente faz. Tarefa é o que a pessoa faz. A lista inteira está em [textos.md](design/textos.md), 7.2.
 
 - Toda tela tem um detalhe da Mexerica em um controle útil. Use gomo, folha ou a cor da fruta. Ícones planos, fundo liso e animação opcional com alternativa estática.

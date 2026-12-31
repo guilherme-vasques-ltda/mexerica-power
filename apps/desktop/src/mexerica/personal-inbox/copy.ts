@@ -3,6 +3,7 @@ import { locale, t } from '../../i18n'
 
 import type {
   InboxAccount,
+  InboxContext,
   InboxItem,
   InboxItemReason,
   PersonalInbox,
@@ -94,6 +95,70 @@ export function linkProblem(error: string): string {
     return t('Slack asked to wait. Try again in a minute.')
 
   return t('Could not follow the thread. Try again.')
+}
+
+type Target = NonNullable<InboxContext['reply']>
+
+/** Who a reply goes as and where, in the words of its source. */
+export function replyAbout(item: InboxItem, target: Target): string {
+  const account = target.as
+
+  if (item.source === 'asana') {
+    return t('Comment as {account} on {task}, {project}', {
+      account,
+      task: item.title,
+      project: item.place,
+    })
+  }
+  const about = { account, channel: target.place, person: target.person ?? '' }
+
+  return target.person
+    ? t('Reply as {account} in {channel}, in the thread started by {person}', about)
+    : t('Reply as {account} in {channel}', about)
+}
+
+export const replySentText = (source: InboxItem['source']) =>
+  source === 'asana' ? t('Comment sent') : t('Reply sent')
+
+function commentProblem(problem: string): string {
+  if (problem === 'unconfirmed')
+    return t('Could not confirm that your comment arrived. Check before sending again.')
+  if (problem === 'not_found') return t('Your comment was not sent. You can send it again.')
+  if (problem === 'unrecorded' || problem === 'personal_inbox_reply_missing')
+    return t('Mexerica has no record of this comment. Look for it before sending again.')
+  if (problem === 'unreachable') return t('Could not reach the service. Nothing was sent.')
+  if (problem === 'access') return t('This account can no longer comment on that task.')
+  if (problem === 'rate_limited') return t('Asana asked to wait. Try again in a minute.')
+  if (problem === 'changed') return t('The task or the account changed. Nothing was sent.')
+  if (problem === 'personal_inbox_reply_busy')
+    return t(
+      'Another comment on this task is not confirmed yet. Look in Asana before trying again.',
+    )
+
+  return t('The comment was not sent. Your text is still here.')
+}
+
+export function replyProblem(source: InboxItem['source'], problem: string): string {
+  if (source === 'asana') return commentProblem(problem)
+  if (problem === 'unconfirmed')
+    return t('Could not confirm that your reply arrived. Check before sending again.')
+  if (problem === 'not_found') return t('Your reply was not sent. You can send it again.')
+  if (problem === 'unrecorded' || problem === 'personal_inbox_reply_missing')
+    return t('Mexerica has no record of this reply. Look for it before sending again.')
+  if (problem === 'unreachable') return t('Could not reach the service. Nothing was sent.')
+  if (problem === 'shared')
+    return t(
+      'This channel is now shared with another company. Nothing was sent. Press Send again to send it.',
+    )
+  if (problem === 'access') return t('This account can no longer post in that thread.')
+  if (problem === 'rate_limited') return t('Slack asked to wait. Try again in a minute.')
+  if (problem === 'changed') return t('The account changed while sending. Nothing was sent.')
+  if (problem === 'personal_inbox_reply_busy')
+    return t(
+      'Another reply to this thread is not confirmed yet. Look in Slack before trying again.',
+    )
+
+  return t('The reply was not sent. Your text is still here.')
 }
 
 export function signInProblem(error: string): string {
