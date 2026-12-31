@@ -3125,6 +3125,25 @@ for (const [why, change, reason] of changes)
     assert.equal(counts.size, 0)
   })
 
+for (const [way, calls] of [
+  ['its button comes alone', [[form[1]!], [form[2]!], [sendForm]]],
+  ['its button comes with the last field', [[form[1]!], [form[2]!, sendForm]]],
+] as const)
+  test('a field changed during the count stops a split form when ' + way, async () => {
+    const { all, mac, window, hold, counts } = await splitForm()
+
+    hold.subscribe((value) => {
+      if (value) window.controls[0]!.value = 'other'
+    })
+    let report = null
+
+    for (const steps of calls) report = await all([...steps])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'recipient_unknown')
+    assert.deepEqual(mac.sent, [])
+    assert.equal(counts.size, 1)
+  })
+
 test('a new request of the person does not send a form filled before it', async () => {
   const { all, mac } = await splitForm()
 

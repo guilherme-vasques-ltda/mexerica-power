@@ -9,6 +9,7 @@ import type { Drafts } from './recipient.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { WorkReport } from './step-left.ts'
+import type { Shown } from './step-place.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
@@ -141,12 +142,22 @@ export function heldTabs(
   return { typed: tabs.typed, seen: tabs.seen, hold: tabs.typed ?? tabs.seen, wrote }
 }
 
+/** What was shown, as where the next steps start: the text typed stays out of it. */
+export function placeFrom(shown: Shown & { wrote?: Wrote }): Shown {
+  const place = { ...shown, exact: !!shown.tab && shown.exact !== false }
+
+  delete place.wrote
+
+  return place
+}
+
 /**
  * Whether the button of a form has its fields from earlier calls: the page they were typed in, only
- * scrolled since, told apart from a message as in one call, and each still showing that text.
+ * scrolled since, told apart from a message as in one call, and each still showing that text. A yes
+ * marks what was shown, so that the fields are read again after the count.
  */
 export async function filled(
-  shown: { tab?: string; wrote?: Wrote } | null,
+  shown: { tab?: string; wrote?: Wrote; reread?: boolean } | null,
   sight: Sight,
   steps: readonly WorkStep[],
   index: number,
@@ -168,12 +179,15 @@ export async function filled(
   const earlier = wrote.fields.filter((one) => !before.some((step) => sameField(one, step)))
   const form = recipientOf([...earlier, ...steps], earlier.length + index, drafts)
 
-  return (
+  const holds =
     !!form?.form &&
     form.name === null &&
     (!form.pair || form.pair === sight.pair) &&
     !!(await sight.holds?.(earlier, wrote.generation))
-  )
+
+  if (holds) shown!.reread = true
+
+  return holds
 }
 
 /**
@@ -191,7 +205,7 @@ export function shownAfter(
   const typed = tabs.typed && kept
   const seen = tabs.moved ? undefined : kept
   const wrote = placed(tabs.wrote, window, tab)
-  const place = { window, content, form, tab: kept, exact: !told, wrote }
+  const place = { window, content, form, tab: kept, exact: !told, wrote, reread: false }
 
   return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
 }

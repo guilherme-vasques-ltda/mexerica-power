@@ -12,7 +12,7 @@ import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { heldTabs, shownAfter } from './step-tab.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
-import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import { editsDraft, opens, readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
@@ -218,6 +218,7 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           countedUntil.set(kind, end)
+          if (previous?.reread) continue
         }
         const { generation } = current.grant
         const { outcome, sent, savedOnDesktop, tab, another } = await run(step)
@@ -334,10 +335,7 @@ export function createStepWork(deps: Deps) {
     tell(current)
   }
 
-  const reported = ({ report }: Job): WorkReport =>
-    structuredClone(
-      report.status === 'running' && deps.work.paused() ? { ...report, status: 'paused' } : report,
-    )
+  const reported = ({ report }: Job) => reportedAs(report, deps.work.paused())
 
   function tell(current: Job) {
     if (current !== job) return

@@ -14,7 +14,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { filled, otherTab, stillInTab } from './step-tab.ts'
+import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
 
@@ -58,7 +58,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
+  let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
