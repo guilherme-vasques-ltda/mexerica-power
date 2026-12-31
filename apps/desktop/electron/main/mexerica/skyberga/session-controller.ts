@@ -1767,12 +1767,13 @@ export class SkybergaSessionController {
           { action, overlay: target },
           observed.geometryExpiresAt,
         )
-      if (stopped() || !allowed(await review())) return false
-      if (
-        (job.place !== undefined && observed.still?.() === false) ||
-        job.moved?.(observed.tab?.())
-      ) {
-        rejection = 'target_changed'
+      const checked = stopped() ? undefined : await review()
+
+      if (stopped() || !allowed(checked)) return false
+      const still = job.place === undefined || (await observed.still?.(signal, job.moved)) !== false
+
+      if (!allowed(checked) || !still || job.moved?.(observed.tab?.())) {
+        rejection ??= 'target_changed'
 
         return false
       }

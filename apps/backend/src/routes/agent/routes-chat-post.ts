@@ -26,6 +26,7 @@ import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost, askRuntime } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -179,16 +180,20 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
     const credentialAccess = requestedCredentialAccess?.access ?? opened?.credentialAccess
     const existingRun = agentRuns.get(runKey)
     const latest = clientView.at(-1)
-    const composer =
+    const sent =
       fromSignedInApp(c) &&
       !body.resume &&
       !body.resumeReason &&
       !body.continueAfterInterruption &&
       body.decisionReplyTo === undefined &&
-      hasComposerText(latest) &&
+      latest?.role === 'user' &&
       (latest.metadata as { turnKind?: unknown } | undefined)?.turnKind !== 'plan-approval'
+    const composer =
+      sent && hasComposerText(latest)
         ? { actorUserId: userId, messageId: latest.id, acceptedAt: new Date() }
         : undefined
+    // Mexerica: a file or a crop sent alone is a new message too, for what Skyberga had left.
+    const filesOnly = sent && !composer && hasLegacyResponsesMedia([latest])
     const media = responsesAttachmentIntent(
       c.req.header('x-mexerica-responses-attachments'),
       Boolean(composer && teamId && runOwnerUserId === userId && !slackThread) &&
@@ -210,6 +215,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       context: withSessionProof(c, {
         ...queuedChatContext(c, locale, body, kubeContext),
         ...(composer && { composer: true as const }),
+        ...(filesOnly && { filesOnly: true as const }),
       }),
     }
 
@@ -379,6 +385,9 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       const run = createAgentRun(runOwnerUserId, id, streamId, runTrace, { humanTurn: true })
 
       acceptAgentRun(run, messages, Boolean(storedTurn))
+      // What Skyberga had left for an earlier message must not run after a new one; never waited on.
+      if ((composer || filesOnly) && conversationForResume)
+        void stopSkybergaSteps(conversationForResume)
       keepAdopting()
       launchChatWithAttachments(media, {
         ...turn,

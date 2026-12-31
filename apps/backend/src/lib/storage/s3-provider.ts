@@ -17,6 +17,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
+import { contentDisposition } from './content-headers'
 import { makeS3Client } from './s3-client'
 
 import type {
@@ -31,15 +32,6 @@ import type { S3Client } from '@aws-sdk/client-s3'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { listOpenUploads } from '@/mexerica/resumable-upload/open-uploads'
-
-// RFC 5987 / content-disposition filename encoding so non-ASCII names round
-// trip to the browser/Finder without corrupting the header.
-function contentDisposition(fileName: string): string {
-  const asciiFallback = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
-  const encoded = encodeURIComponent(fileName)
-
-  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`
-}
 
 export class S3StorageProvider implements StorageProvider {
   readonly id = 's3'
@@ -122,6 +114,7 @@ export class S3StorageProvider implements StorageProvider {
     ref: StorageObjectRef,
     downloadFileName: string,
     expiresInSeconds: number,
+    contentType?: string,
   ): Promise<PresignedUrl> {
     const url = await getSignedUrl(
       this.presigner,
@@ -129,6 +122,7 @@ export class S3StorageProvider implements StorageProvider {
         Bucket: ref.bucket,
         Key: ref.key,
         ResponseContentDisposition: contentDisposition(downloadFileName),
+        ...(contentType ? { ResponseContentType: contentType } : {}),
       }),
       { expiresIn: expiresInSeconds },
     )
