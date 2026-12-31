@@ -472,6 +472,45 @@ describe('what each token kind may call', () => {
     }
   })
 
+  const personOnly: [string, string][] = [
+    ['GET', `/teams/${TEAM}/agent-runtimes/r1/login`],
+    ['POST', `/teams/${TEAM}/agent-runtimes/r1/login`],
+    ['POST', `/teams/${TEAM}/agent-runtimes/r1/login/code`],
+    ['DELETE', `/teams/${TEAM}/agent-runtimes/r1/login`],
+    ['GET', `/teams/${TEAM}/runtime-terminal/s1`],
+    ['POST', `/teams/${TEAM}/runtime-desktop/s1`],
+    ['GET', `/teams/${TEAM}/runtime-desktop/s1/0`],
+    ['POST', `/teams/${TEAM}/runtime-desktop/runtime/r1`],
+    ['GET', `/teams/${TEAM}/runtime-desktop/runtime/r1/0`],
+    ['GET', `/teams/${TEAM}/browser-tabs/s1`],
+    ['POST', `/teams/${TEAM}/browser-tabs/s1`],
+    ['POST', `/teams/${TEAM}/browser-tabs/s1/fetch`],
+    ['DELETE', `/teams/${TEAM}/browser-tabs/s1/t1`],
+    ['POST', `/teams/${TEAM}/browser-tabs/s1/t1/focus`],
+    ['GET', `/teams/${TEAM}/browser-tabs/s1/t1/view`],
+    ['POST', '/agent/conversations/s1/browser/hand-back'],
+  ]
+
+  test('an agent’s sign-in and screens, browser tabs and hand-back take a person or a personal token', async () => {
+    const { requireAuth } = await import('@/middleware/auth')
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.all('*', requireAuth, (c) => c.json({ ok: true }))
+    const mint = async (kind: 'agent' | 'personal') =>
+      (await mintCliToken({ kind, userId: USER.id, teamId: TEAM, name: kind })).token
+    const [bot, own] = [await mint('agent'), await mint('personal')]
+    const status = async (token: string, method: string, path: string) =>
+      (await app.request(path, { method, headers: { authorization: `Bearer ${token}` } })).status
+
+    for (const [method, path] of personOnly) {
+      expect([method, path, await status(bot, method, path)]).toEqual([method, path, 403])
+      expect([method, path, await status(own, method, path)]).toEqual([method, path, 200])
+      expect([method, path, cliTokenDenied(run, method, path)]).not.toEqual([method, path, null])
+      expect(cliTokenDenied({ ...agent, botSessionId: 'b1' }, method, path)).not.toBeNull()
+    }
+  })
+
   test('a bot or task does the work its user can', () => {
     for (const [method, path] of [
       ['GET', '/auth/me'],
@@ -483,9 +522,6 @@ describe('what each token kind may call', () => {
       ['GET', `/teams/${TEAM}/agent-runtimes/r1/status`],
       ['GET', `/teams/${TEAM}/agent-runtimes/r1/files`],
       ['POST', `/teams/${TEAM}/agent-runtimes/r1/files/transfer`],
-      ['POST', `/teams/${TEAM}/agent-runtimes/r1/login`],
-      ['POST', `/teams/${TEAM}/agent-runtimes/r1/login/code`],
-      ['DELETE', `/teams/${TEAM}/agent-runtimes/r1/login`],
       ['DELETE', `/teams/${TEAM}/agent-runtimes/r1/sign-in-requests`],
       ['GET', `/teams/${TEAM}/runtime-fallback`],
       ['POST', `/teams/${TEAM}/agent-runtimes/r1/sign-in-requests`],
