@@ -207,7 +207,12 @@ export async function startDropRelay(target: string) {
       upstream.once('close', () => client.destroy())
       client.once('close', () => upstream.destroy())
       if (!/^upgrade: *websocket/im.test(lines)) {
-        upstream.write(head)
+        // One request per connection: a tunnel would otherwise open on one already passed over.
+        upstream.write(
+          `${lines.replace(/\r\nconnection:[^\r]*/i, '')}\r\nConnection: close\r\n\r\n`,
+          'latin1',
+        )
+        upstream.write(head.subarray(end + 4))
         client.pipe(upstream)
         upstream.pipe(client)
 

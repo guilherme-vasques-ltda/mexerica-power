@@ -22,6 +22,8 @@ const SENDS = Number(process.env.DROP_SENDS ?? 200)
 const CHATS = Number(process.env.DROP_CHATS ?? 10)
 const TURNS = Number(process.env.DROP_TURNS ?? 5)
 const KINDS = (process.env.DROP_KINDS?.split(',') ?? [...DROPS]) as Drop[]
+/** How long one person waits for an answer before writing again. */
+const WAIT_MS = Number(process.env.DROP_WAIT_MS ?? 90_000)
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 type Sent = {
@@ -114,7 +116,7 @@ try {
         if (status.startsWith('20')) break
         await sleep(1_500)
       }
-      await until('the answer', async () => (await answers(message)) > 0, 240_000).catch(() => {})
+      await until('the answer', async () => (await answers(message)) > 0, WAIT_MS).catch(() => {})
       message.waitedMs = Date.now() - at
       await sleep(200 + Math.random() * 1_000)
     }
@@ -127,8 +129,19 @@ try {
   const log = agentLog(stack)
   const events = (marker: string, event: string) =>
     log.filter((entry) => entry.marker === marker && entry.event === event).length
-  const byDrop: Record<string, { sent: number; cut: number; wrong: number; worstWaitMs: number }> =
-    {}
+  const byDrop: Record<
+    string,
+    {
+      sent: number
+      cut: number
+      once: number
+      told: number
+      untold: number
+      repeated: number
+      worstWaitMs: number
+    }
+  > = {}
+  const total = { once: 0, told: 0, untold: 0, repeated: 0 }
   const details: string[] = []
 
   for (const message of sent) {
@@ -140,18 +153,40 @@ try {
       answered: await answers(message),
     }
     const wrong = Object.values(facts).some((n) => n !== 1)
-    const row = (byDrop[drop] ??= { sent: 0, cut: 0, wrong: 0, worstWaitMs: 0 })
+    const row = (byDrop[drop] ??= {
+      sent: 0,
+      cut: 0,
+      once: 0,
+      told: 0,
+      untold: 0,
+      repeated: 0,
+      worstWaitMs: 0,
+    })
 
     row.sent++
     if (cuts.some((one) => one.marker === marker)) row.cut++
     row.worstWaitMs = Math.max(row.worstWaitMs, waitedMs)
-    if (!wrong) continue
-    row.wrong++
-    details.push(
-      `${marker} ${drop} ${chat} ${JSON.stringify({ ...facts, waitedMs, posts: message.accepted })}`,
-    )
     const rows = await messages.find({ sessionId: chat }).sort({ createdAt: 1 }).toArray()
+    // What the conversation shows between this message and the person's next one.
+    const from = rows.findIndex((one) => one.messageId === id)
+    const next = rows.findIndex((one, at) => at > from && one.metadata?.sender?.type === 'user')
+    const told = /turn-interrupted|connection to the computer dropped/.test(
+      JSON.stringify(rows.slice(from, next < 0 ? undefined : next)),
+    )
+    const end = !wrong
+      ? 'once'
+      : Object.values(facts).some((n) => n > 1)
+        ? 'repeated'
+        : told
+          ? 'told'
+          : 'untold'
 
+    row[end]++
+    total[end]++
+    if (!wrong) continue
+    details.push(
+      `${end} ${marker} ${drop} ${chat} ${JSON.stringify({ ...facts, waitedMs, posts: message.accepted })}`,
+    )
     writeFileSync(
       join(artifacts, `wrong-${marker.split(':')[1]}.json`),
       JSON.stringify(
@@ -168,9 +203,7 @@ try {
   }
   for (const line of details) console.log(`WRONG ${line}`)
   console.table(byDrop)
-  console.log(
-    `RESULT ${JSON.stringify({ sent: sent.length, cuts: cuts.length, wrong: details.length })}`,
-  )
+  console.log(`RESULT ${JSON.stringify({ sent: sent.length, cuts: cuts.length, ...total })}`)
   failed = details.length > 0 || cuts.length < sent.length
   await mongo.close()
 } catch (error) {
