@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { useTeamMembers } from '../../lib/bindingAccess'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { queryClient } from '../../lib/query/client'
 import { useServerProject } from '../projects/queries'
@@ -44,6 +45,19 @@ export function SavedAnswerLine({ used }: { used: UsedSavedAnswer }) {
     projectId: opened && conversationProjectId(opened),
   }
   const place = placeLabel(used.scope, { agent: used.agentName, project: project?.name })
+
+  const members = useTeamMembers(teamId)
+  // The stored copy keeps ids alone: a name is the team's, and goes when its account does.
+  const named = ({ userId: id }: { userId: string }) => {
+    const name = members.find((member) => member.id === id)?.name
+
+    return { userId: id, ...(name ? { name } : {}) }
+  }
+  const people = {
+    createdAt: used.createdAt,
+    keptBy: named(used.keptBy),
+    ...(used.editedBy ? { editedBy: named(used.editedBy) } : {}),
+  }
 
   const askAgain = () => {
     setAsked(true)
@@ -102,7 +116,7 @@ export function SavedAnswerLine({ used }: { used: UsedSavedAnswer }) {
             </p>
           )}
           <p className="break-words">
-            {t('{kept}. Where it applies: {place}.', { kept: keptBy(used, userId), place })}
+            {t('{kept}. Where it applies: {place}.', { kept: keptBy(people, userId), place })}
           </p>
           {offered && (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">

@@ -10,7 +10,6 @@ import {
 } from '../../components/agent/panel/connectCardContext'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { useTeamMembers } from '../../lib/bindingAccess'
 
 import { KeepAnswer } from './KeepAnswer'
 import { SavedAnswerLine } from './SavedAnswerLine'
@@ -85,7 +84,6 @@ function Used({
   botId: string
   used: UsedSavedAnswer[]
 }) {
-  const members = useTeamMembers(teamId)
   const conversation = useMemo(() => ({ teamId, sessionId: botId }), [teamId, botId])
   const card = useMemo(
     () => ({
@@ -105,26 +103,13 @@ function Used({
     }),
     [channelId, teamId],
   )
-  // The post keeps ids alone: a name is the team's, and goes when its account does.
-  const named = ({ userId }: { userId: string }) => {
-    const name = members.find((member) => member.id === userId)?.name
-
-    return { userId, ...(name ? { name } : {}) }
-  }
 
   return (
     <CardConversationContext value={conversation}>
       <ConnectCardContext value={card}>
         <div className="flex w-full max-w-[455px] flex-col gap-1">
           {used.map((answer) => (
-            <SavedAnswerLine
-              key={answer.id}
-              used={{
-                ...answer,
-                keptBy: named(answer.keptBy),
-                ...(answer.editedBy ? { editedBy: named(answer.editedBy) } : {}),
-              }}
-            />
+            <SavedAnswerLine key={answer.id} used={answer} />
           ))}
         </div>
       </ConnectCardContext>

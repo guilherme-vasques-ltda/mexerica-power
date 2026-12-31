@@ -18,6 +18,8 @@ import {
 const { ToolPartView } = await import('../../components/agent/panel/ToolPartView')
 const { ConnectCardContext } = await import('../../components/agent/panel/connectCardContext')
 const { rememberOpenedConversation } = await import('../../lib/openedConversation')
+const { queryClient } = await import('../../lib/query/client')
+const { teamMembersQuery } = await import('../../lib/query/team')
 
 const { canManage: _manage, ...savedAnswer } = answer()
 const payload = { status: 'used_saved_answer', savedAnswer, instruction: 'Tell the person.' }
@@ -60,6 +62,16 @@ test.each([
   expect(text()).toContain('Where it applies: Nina')
   find('Ask me this time')
   find('Change answer')
+})
+
+test("a colleague's name comes from the team, as the stored copy has none", async () => {
+  const stored = { ...payload, savedAnswer: { ...savedAnswer, keptBy: { userId: 'bia' } } }
+  const members = [{ id: 'bia', name: 'Bia' }] as never
+
+  queryClient.setQueryData(teamMembersQuery('t'.repeat(24)).queryKey, members)
+  await step(stored)
+  await open()
+  expect(text()).toContain('Kept by Bia on')
 })
 
 test('an unexpected shape stays a plain tool row', async () => {

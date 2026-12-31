@@ -30,7 +30,7 @@ In **Personal → Memories** and **Team → Memories**, switch from **Active** t
 
 The saved-answer screens are on Desktop only for now, and appear when the server offers the feature. After answering an Agent's preference question, tick **Use this answer next time** and choose where it applies: this Agent, this project or the team. For a project or the team, the app first shows the exact text to be kept and who will see it. It is not used for approvals, payments, sending, access or passwords.
 
-When an Agent uses one, the chat says **I used a saved answer**, with **Ask me this time** (sends a normal message) and **Change answer**. **Memories and instructions → Saved answers** lists them, with the details the question gave, who kept each one and who changed it since, to search, change or delete. The same question with different details is asked again or checked against the list, never answered on its own. With more than one answer, the Agent's wins, then the project's, then the team's. While memory is paused they are not used, and you can still delete them.
+When an Agent uses one, the chat says **I used a saved answer**, with **Ask me this time** (sends a normal message) and **Change answer**. **Memories and instructions → Saved answers** lists them, with the details the question gave, who kept each one and who changed it since, to search, change or delete. The same question with different details is asked again or checked against the list, never answered on its own. With more than one answer, the Agent's wins, then the project's, then the team's. While memory is paused they are not used, and you can still delete them. Deleting one stops its use, but the notices already shown in a chat stay.
 
 ### When an answer depends on context
 
