@@ -36,42 +36,45 @@ function ImagePreview({ url, itemKey }: { url?: string; itemKey: string }) {
   const layers = shown && shown !== url ? [shown, url] : [url]
 
   return (
-    <PrivateMedia itemKey={itemKey} className="block">
-      <div className="relative h-64 overflow-hidden rounded-lg bg-surface-sunken">
-        {!shown && <ImagePlaceholder />}
-        {layers.map(
-          (src) =>
-            src && (
-              <img
-                key={src}
-                className="absolute inset-0 h-full w-full object-contain opacity-0"
-                src={src}
-                alt={t('Partial image preview')}
-                aria-hidden={src !== shown}
-                onLoad={(event) => {
-                  const image = event.currentTarget
+    // The stack's margin needs a box, and the cover has none while the mode is off.
+    <div>
+      <PrivateMedia itemKey={itemKey} className="block">
+        <div className="relative h-64 overflow-hidden rounded-lg bg-surface-sunken">
+          {!shown && <ImagePlaceholder />}
+          {layers.map(
+            (src) =>
+              src && (
+                <img
+                  key={src}
+                  className="absolute inset-0 h-full w-full object-contain opacity-0"
+                  src={src}
+                  alt={t('Partial image preview')}
+                  aria-hidden={src !== shown}
+                  onLoad={(event) => {
+                    const image = event.currentTarget
 
-                  image.style.opacity = '1'
-                  if (!image.animate || prefersReducedMotion()) {
-                    setShown(src)
+                    image.style.opacity = '1'
+                    if (!image.animate || prefersReducedMotion()) {
+                      setShown(src)
 
-                    return
-                  }
-                  // Cached frames can load before their first paint, skipping a CSS transition.
-                  const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
-                    duration: 300,
-                    easing: 'ease-out',
-                  })
+                      return
+                    }
+                    // Cached frames can load before their first paint, skipping a CSS transition.
+                    const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
+                      duration: 300,
+                      easing: 'ease-out',
+                    })
 
-                  fade.onfinish = () => {
-                    if (image.isConnected) setShown(src)
-                  }
-                }}
-              />
-            ),
-        )}
-      </div>
-    </PrivateMedia>
+                    fade.onfinish = () => {
+                      if (image.isConnected) setShown(src)
+                    }
+                  }}
+                />
+              ),
+          )}
+        </div>
+      </PrivateMedia>
+    </div>
   )
 }
 

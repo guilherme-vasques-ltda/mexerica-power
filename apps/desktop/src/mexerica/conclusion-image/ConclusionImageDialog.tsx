@@ -120,13 +120,15 @@ export function ConclusionImageDialog({
           {privateDetail && <span>{t('Remove links, email addresses or keys to continue.')}</span>}
         </div>
         {current && (
-          <PrivateMedia itemKey={current.url} className="block">
-            <img
-              alt={t('Preview')}
-              src={current.url}
-              className="w-full rounded-lg border border-line-control"
-            />
-          </PrivateMedia>
+          <div>
+            <PrivateMedia itemKey={current.url} className="block">
+              <img
+                alt={t('Preview')}
+                src={current.url}
+                className="w-full rounded-lg border border-line-control"
+              />
+            </PrivateMedia>
+          </div>
         )}
         {canRender && !current && !failed && <p role="status">{t('Loading…')}</p>}
         {canRender && !current && failed && (

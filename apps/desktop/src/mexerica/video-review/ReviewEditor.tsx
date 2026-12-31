@@ -52,12 +52,14 @@ export function ReviewEditor({
         />
       </label>
       {edit.image && (
-        <ReviewImage
-          image={edit.image}
-          crop={edit.crop}
-          change={(crop) => change({ ...edit, crop })}
-          disabled={busy}
-        />
+        <div>
+          <ReviewImage
+            image={edit.image}
+            crop={edit.crop}
+            change={(crop) => change({ ...edit, crop })}
+            disabled={busy}
+          />
+        </div>
       )}
       <div className="sticky -bottom-2 flex flex-wrap gap-2 bg-surface-raised py-2">
         <Button
