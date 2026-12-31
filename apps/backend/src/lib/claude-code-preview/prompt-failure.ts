@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { forgetConversationPreviewSession } from '@/lib/agent/db'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 
 import { OpenAbConnectError } from './openab-acp-connect'
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
-import { chatModelRefusal } from './plain-failure'
+import { chatModelRefusal, codexAccountLookupFailed } from './plain-failure'
 import { refusal } from './runtime-refusal'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -24,6 +24,29 @@ export function agentLostSession(error: unknown): boolean {
   if (acpErrorCode(error) === -32002) return error.message.includes('Resource not found')
 
   return SESSION_NOT_FOUND.test(error.message)
+}
+
+/**
+ * Codex looks up the ChatGPT account's workspace as its session opens and before model requests,
+ * and that lookup fails now and then (openai/codex#67205). Sends the prompt once more, unless
+ * `mayResend` says the turn already said or ran something, so no tool can run twice.
+ */
+export async function resendIfAccountUnchecked<T>(
+  send: () => Promise<T>,
+  mayResend: () => Promise<boolean>,
+  session: Pick<TeamSession, 'conversationId' | 'teamId'>,
+): Promise<T> {
+  try {
+    return await send()
+  } catch (error) {
+    if (!codexAccountLookupFailed(error) || !(await mayResend())) throw error
+    logEvent('warn', 'agent.chat.codex_account_resend', {
+      team_id: session.teamId,
+      session_id: session.conversationId,
+    })
+
+    return send()
+  }
 }
 
 /**
