@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { noticeText } from './copy'
+import { noticeText, sourcesText } from './copy'
 import { InboxRow } from './InboxRow'
 import {
   useAckGap,
@@ -38,13 +38,37 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
   const ack = useAckGap(teamId)
   const start = useStartInbox(teamId)
   const [open, setOpen] = useState<string>()
+  // The row leaving the list, and where the focus goes once it has: a row, or the title.
+  const [leaving, setLeaving] = useState<{ gone: string; to?: string }>()
+  // The title holds the focus after the last row left, so the section stays while it does.
+  const [atTitle, setAtTitle] = useState(false)
+  const section = useRef<HTMLElement>(null)
+  const title = useRef<HTMLDivElement>(null)
 
   useInboxReturn(teamId)
   const accounts = read.data?.accounts ?? []
   const items = shownItems(read.data)
   const notices = accounts.filter(needsNotice)
+  const sources = sourcesText(read.data)
+  const gone = leaving && !items.some((item) => item.key === leaving.gone)
 
-  if (!read.isError && notices.length === 0 && items.length === 0) return null
+  useEffect(() => {
+    if (!gone) return
+    // A frame later, after a menu that is closing has put the focus where it wants.
+    const frame = requestAnimationFrame(() => {
+      const rows = section.current?.querySelectorAll<HTMLElement>('[data-inbox-row]')
+      const at = items.findIndex((item) => item.key === leaving.to)
+
+      ;(rows?.[at] ?? title.current)?.focus()
+      setLeaving(undefined)
+    })
+
+    return () => cancelAnimationFrame(frame)
+  })
+
+  const empty = !read.isError && notices.length === 0 && items.length === 0
+
+  if (empty && !leaving && !atTitle) return null
 
   const send = (item: InboxItem, action: InboxMark['action'], until?: Date) =>
     mark.mutate({
@@ -54,8 +78,17 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
       action,
       ...(until && { until: until.toISOString() }),
     })
+  /** Takes the row off the list and keeps the keyboard beside where it was. */
+  const leave = (item: InboxItem, action: 'dismiss' | 'snooze', until?: Date) => {
+    const at = items.findIndex(({ key }) => key === item.key)
+    const to = (items[at + 1] ?? items[at - 1])?.key
+
+    setLeaving({ gone: item.key, to })
+    setAtTitle(!to)
+    send(item, action, until)
+  }
   const dismiss = (item: InboxItem) => {
-    send(item, 'dismiss')
+    leave(item, 'dismiss')
     toast.info(t('Item dismissed'), undefined, {
       dedupe: false,
       timeoutMs: 5_000,
@@ -65,16 +98,22 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
 
   return (
     <section
-      aria-label={t('Slack and Asana')}
+      ref={section}
+      aria-label={sources}
       className="flex-shrink-0 border-b border-line-control/70"
       onKeyDown={walk}
     >
-      <div className="px-4 pt-3 pb-1 text-[12px] font-medium text-tertiary">
-        {t('Slack and Asana')}
+      <div
+        ref={title}
+        tabIndex={-1}
+        onBlur={() => setAtTitle(false)}
+        className="px-4 pt-3 pb-1 text-[12px] font-medium text-tertiary outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus"
+      >
+        {sources}
       </div>
       {read.isError && (
         <div role="status" className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px]">
-          <span className="text-secondary">{t('Could not load Slack and Asana.')}</span>
+          <span className="text-secondary">{t('Could not load {name}.', { name: sources })}</span>
           <Button size="xs" variant="secondary" onClick={() => void read.refetch()}>
             {t('Retry')}
           </Button>
@@ -126,7 +165,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
               setOpen(open === item.key ? undefined : item.key)
             }}
             onRead={(seen) => send(item, seen ? 'read' : 'unread')}
-            onSnooze={(until) => send(item, 'snooze', until)}
+            onSnooze={(until) => leave(item, 'snooze', until)}
             onDismiss={() => dismiss(item)}
             onFollow={() => follow.mutate(item)}
           />

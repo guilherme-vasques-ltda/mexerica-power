@@ -176,14 +176,16 @@ export function readableConversationScope(
 ): Record<string, unknown> {
   // An agent token reads its own team's conversations, whatever the caller asked for.
   teamId = tokenTeamScope() ?? teamId
+  // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
+  const chats = { ...base, external: { $exists: false } }
+
   if (!teamId)
     return {
-      ...base,
+      ...chats,
       userId: viewerUserId,
       botTopicOf: { $exists: false },
       ...withoutHiddenSessions(),
     }
 
-  // A Slack channel's record is its Bots' alone, not a Nuphos chat (#4936).
-  return { ...base, teamId, external: { $exists: false }, ...readableByFilter(viewerUserId) }
+  return { ...chats, teamId, ...readableByFilter(viewerUserId) }
 }

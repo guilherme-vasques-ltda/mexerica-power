@@ -1,7 +1,8 @@
 // The search, filters and order of the deliverables list (MEP-1296, MEP-2639).
-import { Search, X } from 'lucide-react'
+import { ListTodo, Search, X } from 'lucide-react'
 import { useRef } from 'react'
 
+import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
@@ -20,6 +21,9 @@ export function ListControls({
   onStatus,
   order,
   onOrder,
+  toFix,
+  onlyToFix,
+  onOnlyToFix,
 }: {
   search: string
   onSearch: (value: string) => void
@@ -29,6 +33,10 @@ export function ListControls({
   onStatus: (value: string) => void
   order: DeliverableOrder
   onOrder: (value: DeliverableOrder) => void
+  /** How many deliverables still have something to fix. */
+  toFix: number
+  onlyToFix: boolean
+  onOnlyToFix: (on: boolean) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
 
@@ -87,6 +95,17 @@ export function ListControls({
         ]}
         onValueChange={(value) => onOrder(value as DeliverableOrder)}
       />
+      {(toFix > 0 || onlyToFix) && (
+        <Button
+          size="sm"
+          variant={onlyToFix ? 'secondary' : 'ghost'}
+          aria-pressed={onlyToFix}
+          onClick={() => onOnlyToFix(!onlyToFix)}
+        >
+          <ListTodo className="size-3.5" aria-hidden />
+          {t('To fix: {count}', { count: String(toFix) })}
+        </Button>
+      )}
     </>
   )
 }

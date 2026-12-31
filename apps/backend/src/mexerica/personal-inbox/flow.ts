@@ -10,7 +10,7 @@ import { openCalendar, sealCalendar } from '../google-calendar/seal'
 import { randomToken, sha256 } from '../google-calendar/store'
 import { currentEntry, notMember, stillMember } from '../official-mcp/membership'
 
-import { eraseWhere, revokeUnlessHeld } from './accounts'
+import { erasePending, eraseWhere, revokeUnlessHeld } from './accounts'
 import { availableProvider, inboxCallbackUri, requireProvider } from './availability'
 import {
   accountContext,
@@ -49,7 +49,7 @@ export async function startSignIn(
   const now = deps.now?.() ?? Date.now()
   const expiresAt = new Date(now + PENDING_TTL_MS)
 
-  await inboxPending().deleteMany({ teamId, userId, source })
+  await erasePending({ teamId, userId, source }, deps)
   await inboxPending().insertOne({
     _id,
     teamId,

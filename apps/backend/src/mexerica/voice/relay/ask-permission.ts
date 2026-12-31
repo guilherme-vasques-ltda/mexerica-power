@@ -54,9 +54,11 @@ export function permission(call: VoiceCall, wait: PreviewWait): Known {
   }
 }
 
-/** An action in an app of a device, as its card shows it, when this server made the card. */
-export function appAction(id: string): Pick<Known, 'kind' | 'title' | 'fields' | 'unread'> {
-  const { operation, dateWarnings = [], ...rest } = cardWords(id) ?? {}
+/** An action in an app of a device, as its card shows it, while its words are kept. */
+export async function appAction(
+  id: string,
+): Promise<Pick<Known, 'kind' | 'title' | 'fields' | 'unread'>> {
+  const { operation, dateWarnings = [], ...rest } = (await cardWords(id)) ?? {}
   const warnings = dateWarnings.map((code): Field => [
     'date',
     inWords(code.replaceAll('_', ' ')),

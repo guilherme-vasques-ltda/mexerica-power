@@ -14,6 +14,7 @@ import { registerSelection, wikiCapabilities } from './selection'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
+import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
 import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
@@ -23,6 +24,7 @@ import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
 import { projectCrudRoutes } from './crud-routes'
 import { createDecisionRoutes } from './decision-routes'
+import { deliverableCorrectionsOn, deliverableShortcutsOn } from './deliverables/availability'
 import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
@@ -153,6 +155,12 @@ export function createProjectRoutes(
         config.mexericaDeliverableApprovals,
         config.projectDecisionWrites,
       ),
+      ...(deliverablesOn() && deliverableShortcutsOn(actor(c).teamId)
+        ? { deliverableShortcuts: 1 }
+        : {}),
+      ...(deliverablesOn() && deliverableCorrectionsOn(actor(c).teamId)
+        ? { deliverableCorrections: 1 }
+        : {}),
     }),
   )
   app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
@@ -269,6 +277,7 @@ export function createProjectRoutes(
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
+  app.route('/', createConfirmationFollowRoutes(live.now, workflowsOn))
   app.route('/', projectCrudRoutes(live, actor))
 
   return app

@@ -113,6 +113,7 @@ const accessFor = (row: InboxAccountRow, accessToken: string): InboxAccess => ({
   workspaceId: row.workspaceId,
   scopes: row.scopes,
   accessToken,
+  generation: row.generation,
 })
 
 const isAuth = (error: unknown) => error instanceof InboxError && error.kind === 'auth'

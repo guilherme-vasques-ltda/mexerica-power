@@ -20,6 +20,7 @@ import { usePersonalTasks } from './usePersonalTasks'
 import { useQuickTasks } from './useQuickTasks'
 import { useTaskTarget } from './useTaskTarget'
 import { useTaskView } from './useTaskView'
+import { WeekChanges } from './WeekChanges'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -41,8 +42,8 @@ export function PersonalTasksPage(props: PageProps) {
   return <ScopedPersonalTasks key={JSON.stringify([server, teamId, userId])} {...props} />
 }
 
-function ScopedPersonalTasks({ scope, ...props }: PageProps) {
-  const tasks = usePersonalTasks(scope)
+function ScopedPersonalTasks(props: PageProps) {
+  const tasks = usePersonalTasks(props.scope)
 
   if (tasks.load.kind !== 'ready') return <TasksPlaceholder tasks={tasks} />
 
@@ -57,7 +58,8 @@ function PersonalTasksContent({
   teamName,
   beforeLeave,
   taskId,
-}: Omit<PageProps, 'scope'> & {
+  scope,
+}: PageProps & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
 }) {
@@ -198,6 +200,7 @@ function PersonalTasksContent({
           blocked={blocked}
           onNew={() => open({ kind: 'editor' })}
         />
+        <WeekChanges {...{ scope, load, show, zone, today }} open={openItem} />
         {show !== 'completed' && show !== 'archived' && (
           <QuickTask
             listId={

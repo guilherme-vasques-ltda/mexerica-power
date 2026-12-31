@@ -52,6 +52,15 @@ test('Claude Code runs from a config dir of Nuphos’s own, with the platform cr
   assert.match(openabConfigToml(launch), /^CLAUDE_CONFIG_DIR = "\/data\/users\/u1\/claude-home"$/mu)
 })
 
+test('only OpenCode on a cloud computer relays Mexerica AI by itself', () => {
+  const relays = (over: Partial<LocalRuntimeLaunch>) =>
+    'MEXERICA_AI_RELAY' in agentEnv({ ...launch, ...over })
+
+  assert.equal(relays({ provider: 'opencode', ownsMachine: true }), true)
+  assert.equal(relays({ provider: 'opencode' }), false)
+  assert.equal(relays({ ownsMachine: true }), false)
+})
+
 test('the agent is told where the backend proxy is kept, never given it as its own', () => {
   const file = '/data/backend-proxy'
   const env = agentEnv({ ...launch, env: { ...launch.env, NUPHOS_BACKEND_PROXY_FILE: file } })

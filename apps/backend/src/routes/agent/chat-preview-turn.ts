@@ -33,7 +33,7 @@ import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
-import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
+import { chromeConnected } from '@/mexerica/chrome-extension/links'
 import {
   authorizeComputerWaitPrompt,
   COMPUTER_WAIT_EXPIRED_RPC,
@@ -78,6 +78,8 @@ import {
   HANDED_OFF,
   handedOff,
   lostToReattach,
+  lostToRevocation,
+  stopWhenRevoked,
 } from './chat-preview-handoff'
 import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
@@ -287,7 +289,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         { teamId, userId, turnKey: executionId },
         Boolean(args.resume) ||
           prepared.carried.length > 0 ||
-          hasActiveExtensionLink(userId, teamId) ||
+          (await chromeConnected(userId, teamId)) ||
           turnInputMessages(args.messages).some(({ parts }) =>
             parts.some(({ type }) => type !== 'text' && type !== 'data-sticker'),
           ),
@@ -523,13 +525,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ],
       steered,
     })
-  const prompt = promptOnce().catch(async (error): ReturnType<typeof promptOnce> => {
+  const sent = promptOnce().then((result) =>
+    stopWhenRevoked(result, state.current().abortController, sessionId, executionId),
+  )
+  const prompt = sent.catch(async (error): ReturnType<typeof promptOnce> => {
     const current = state.current()
 
     if (
       state.handedOff() ||
       !args.endpoint.local ||
-      !(await stoppedRuntimeConnection(error, current))
+      !(
+        (await stoppedRuntimeConnection(error, current)) ||
+        (await lostToRevocation(error, sessionId, executionId))
+      )
     )
       throw error
     current.abortController.abort()

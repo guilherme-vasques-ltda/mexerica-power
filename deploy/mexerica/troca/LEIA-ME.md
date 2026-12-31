@@ -1,0 +1,70 @@
+# Trocar a versão com o servidor no ar
+
+Opcional e **desligado por padrão**: nada aqui roda sozinho nem muda a receita de `deploy/compose`.
+Serve a quem usa Podman e não quer pausa ao atualizar o backend.
+
+Um proxy local (Caddy, licença Apache 2.0) fica nas portas de sempre e entrega cada pedido a uma API
+que responda `200` em `/health/ready`. A versão nova sobe ao lado da atual; só depois de pronta a
+atual recebe o aviso de saída e termina o que está fazendo.
+
+```mermaid
+flowchart LR
+  tunel[Túnel] --> proxy[Proxy local :3000]
+  proxy --> a[API atual :3001]
+  proxy --> b[API nova :3002]
+```
+
+## O que precisa
+
+- Redis ligado (`ATLAS_REDIS_ENABLED=true`). Sem ele, duas APIs não se enxergam.
+- As APIs e o proxy na mesma rede de contêiner, cada API com a própria porta e sem porta publicada.
+- Memória para duas APIs durante a troca.
+- `CLIENT_IP_SOURCE` diferente de `socket`: atrás do proxy, a conexão vem sempre dele.
+
+## Configuração
+
+Copie só o que muda para `troca.json`, ao lado do comando (ou aponte `TROCA_CONFIG`):
+
+| Campo                                | Padrão                    | Para quê                                                               |
+| :----------------------------------- | :------------------------ | :--------------------------------------------------------------------- |
+| `api`                                | `mexerica-api`            | começo do nome das APIs e valor da etiqueta `org.mexerica.troca`       |
+| `proxy`                              | `mexerica-proxy`          | nome do contêiner do proxy                                             |
+| `portas`                             | `[3001, 3002]`            | uma por API, com uma livre para a troca; ponha mais para ter mais APIs |
+| `portaPublica`                       | `3000`                    | onde o proxy atende                                                    |
+| `portasGestao`, `portaPublicaGestao` | `[]`, `3010`              | o mesmo para a entrada privada da Gestão                               |
+| `saidaSegundos`                      | `90`                      | quanto a API que sai espera os turnos; o resto passa para a outra      |
+| `prontaSegundos`                     | `180`                     | quanto a nova tem para ficar pronta                                    |
+| `observaSegundos`                    | `10`                      | quanto a nova é observada depois da troca                              |
+| `memoriaLivreMb`                     | `3584`                    | mínimo livre para começar                                              |
+| `estado`                             | `/var/lib/mexerica-troca` | trava e versão anterior                                                |
+
+## Ligar (há uma última pausa)
+
+1. `trocar.py proxy > Caddyfile`.
+2. Pare a API atual. Suba-a de novo com `PORT=3001`, um `HOSTNAME` só dela e as etiquetas
+   `org.mexerica.troca=<api>` e `org.mexerica.troca.porta=3001`.
+3. Suba o Caddy na mesma rede, com esse arquivo em `/etc/caddy/Caddyfile`.
+4. `trocar.py estado` mostra a API como `pronta`.
+
+O túnel não muda: ele continua falando com a porta 3000.
+
+## Usar
+
+```sh
+trocar.py estado
+trocar.py trocar <imagem já baixada>
+trocar.py voltar
+```
+
+- A nova não ficou pronta: ela é retirada, e a atual nem recebe o aviso.
+- A nova caiu depois da troca: a anterior volta sozinha.
+- A API que saiu fica parada até a troca seguinte, para conferência.
+
+## Desligar
+
+Pare o proxy e suba a API com `PORT=3000`, sem as etiquetas. Há uma pausa, como ao ligar.
+
+## Ensaiar
+
+`sh ensaio.sh` usa Podman e APIs de mentira. Troca, volta, tenta uma versão que não sobe e uma que
+cai depois de pronta, com pedidos correndo, e falha se algum pedido for recusado.

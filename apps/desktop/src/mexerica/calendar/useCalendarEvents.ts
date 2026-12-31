@@ -34,7 +34,7 @@ import {
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
 import { personalItemsKey, personalTasksQuery, readReminders } from './personalClient'
 import { isUpcomingEvent } from './upcoming'
-import { useGoogleCalendarLayer } from './useGoogleCalendar'
+import { calendarReadings, useGoogleCalendarLayer } from './useGoogleCalendar'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { AgentConversation } from '../../api/agent-types'
@@ -131,7 +131,7 @@ export function useCalendarEvents({
     () => (personal.tasks?.blocks ?? []).filter(({ status }) => status !== 'skipped'),
     [personal.tasks],
   )
-  const google = useGoogleCalendarLayer(teamId, days)
+  const google = useGoogleCalendarLayer(teamId, userId, days)
   const otto = useOttoPosts(teamId)
   const { sources, sourceOf, colorOf } = useMemo(() => {
     const own = calendarSources(
@@ -282,6 +282,7 @@ export function useCalendarEvents({
     hiddenLayers,
     changeLayers,
     google: google.state,
+    ...calendarReadings(google, now, mode === 'upcoming' || hiddenLayers.has('google'), hidden),
     personalTasks: personal.tasks ?? undefined,
   }
 }

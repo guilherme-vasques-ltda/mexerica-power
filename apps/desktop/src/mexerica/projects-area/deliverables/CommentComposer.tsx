@@ -11,12 +11,14 @@ export function CommentComposer({
   label,
   action,
   busy,
+  maxLength = COMMENT_LIMITS.body,
   onSubmit,
   onCancel,
 }: {
   label: string
   action: string
   busy: boolean
+  maxLength?: number
   onSubmit: (body: string) => Promise<unknown>
   onCancel?: () => void
 }) {
@@ -38,7 +40,7 @@ export function CommentComposer({
         className={`${fieldClass} w-full resize-y px-3 py-2 text-[12.5px]`}
         rows={2}
         value={body}
-        maxLength={COMMENT_LIMITS.body}
+        maxLength={maxLength}
         disabled={busy}
         onChange={(event) => setBody(event.target.value)}
         onKeyDown={(event) => {
