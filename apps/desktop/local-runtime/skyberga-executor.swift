@@ -894,6 +894,34 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
     return onlyElement(in: window, request, field: field)
 }
 
+/// Chooses a file of Finder in the list that holds it. Finder ignores a click sent to it in the
+/// background, but its lists take the choice itself. The list may answer with an error and do it
+/// anyway, so only what it shows as chosen afterwards counts. Nil when no list takes a choice.
+private func chooseInFinder(_ control: AXUIElement, permitted: () -> Bool) -> Bool? {
+    var item = control
+    for _ in 0..<6 {
+        guard let list = element(attr(item, kAXParentAttribute)) else { return nil }
+        for name in [kAXSelectedChildrenAttribute, kAXSelectedRowsAttribute] {
+            var writable = DarwinBoolean(false)
+            guard AXUIElementIsAttributeSettable(list, name as CFString, &writable) == .success,
+                  writable.boolValue else { continue }
+            func chosen() -> Bool {
+                guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
+                return CFEqual(now[0], item)
+            }
+            guard permitted() else { return nil }
+            _ = AXUIElementSetAttributeValue(list, name as CFString, [item] as CFArray)
+            for _ in 0..<8 {
+                if chosen() { return true }
+                Thread.sleep(forTimeInterval: 0.025)
+            }
+            return false
+        }
+        item = list
+    }
+    return nil
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
@@ -987,6 +1015,12 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
+        if request.mode == "background", ["AXImage", "AXTextField"].contains(role),
+           NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder",
+           let chosen = chooseInFinder(hit, permitted: permitsWrite) {
+            return Evidence(verified: chosen, via: "ax-press",
+                            observedSummary: chosen ? "selection_changed" : "unconfirmed")
+        }
         if textRoles.contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"
