@@ -153,7 +153,7 @@ async function mount() {
     click: (selector: string) => act(async () => el(selector).click()),
     type: (value: string) =>
       act(async () => {
-        const input = el('input[aria-label="Group chat name"]') as HTMLInputElement
+        const input = el('input[aria-label="Channel name"]') as HTMLInputElement
         const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')
           ?.set as (v: string) => void
 
