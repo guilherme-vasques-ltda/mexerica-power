@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
+import { namelessResult } from '@/mexerica/saved-answers/mark'
 
 /**
  * Tools whose result a client reads back out of a stored transcript, to draw
@@ -22,7 +23,7 @@ const STORED_OUTPUT_TOOLS = new Set([
   'send_message_to_thread',
   // Mexerica: opens the analysis of the Mac it names.
   'berga_disk_space',
-  // Mexerica: says which kept answer was used, with who kept it and where it applies.
+  // Mexerica: says which kept answer was used, never by name who kept it.
   'use_saved_answer',
 ])
 
@@ -61,6 +62,8 @@ export function withoutToolOutputs(parts: unknown[]): unknown[] {
     const { output, ...rest } = shown
     const toolName = toolNameOf(rest)
 
+    if (toolName === 'use_saved_answer' && output !== undefined)
+      return { ...rest, output: namelessResult(output) }
     if (output === undefined || toolName === null || STORED_OUTPUT_TOOLS.has(toolName)) return shown
 
     return rest

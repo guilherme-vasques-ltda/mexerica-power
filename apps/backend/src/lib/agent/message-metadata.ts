@@ -295,6 +295,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,
+    usedAnswers: _usedAnswers,
     ...trusted
   } = attribution
   const { avatarURL: _avatarURL, ...sender } = attribution.sender
