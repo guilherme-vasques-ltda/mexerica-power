@@ -26,7 +26,12 @@ function parseSource(value: unknown): InboxSourceState | null {
 
   if (!row || !oneOf(row.source, INBOX_SOURCES)) return null
 
-  return { source: row.source, available: row.available === true, canReply: row.canReply === true }
+  return {
+    source: row.source,
+    available: row.available === true,
+    canReply: row.canReply === true,
+    ...(row.followsLinks === true && { followsLinks: true }),
+  }
 }
 
 function parseAccount(value: unknown): InboxAccount | null {
@@ -89,6 +94,7 @@ function parseItem(value: unknown): InboxItem | null {
     url: row.url,
     read: row.read === true,
     ...(time(row.snoozedUntil) && { snoozedUntil: row.snoozedUntil }),
+    ...(typeof row.following === 'boolean' && { following: row.following }),
   }
 }
 

@@ -35,9 +35,36 @@ export const packageIds = () =>
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b, 'en'))
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
-  for (const id of packageIds())
+/** The one-line description of every skill, by its manifest directory. */
+export function packageDescriptions(id: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(packageFiles(id)).flatMap(([path, text]) => {
+      if (!/^skills\/[^/]+\/SKILL\.md$/u.test(path)) return []
+
+      const description =
+        text
+          .split('\n')
+          .find((line) => line.startsWith('description:'))
+          ?.slice('description:'.length)
+          .trim() ?? ''
+
+      return [[path.slice(0, -'/SKILL.md'.length), description]]
+    }),
+  )
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const descriptions: Record<string, Record<string, string>> = {}
+
+  for (const id of packageIds()) {
     writeFileSync(
       new URL(`${id}/files.json`, packages),
       `${JSON.stringify(packageFiles(id), null, 2)}\n`,
     )
+    descriptions[id] = packageDescriptions(id)
+  }
+  writeFileSync(
+    new URL('./descriptions.json', import.meta.url),
+    `${JSON.stringify(descriptions, null, 2)}\n`,
+  )
+}

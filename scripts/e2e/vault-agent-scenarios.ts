@@ -7,6 +7,7 @@ import { agentLog } from './agent-log.ts'
 import { appDeviceId, backendLog } from './backend-log.ts'
 import { calledTool } from './computer-scenarios.ts'
 import { newTask, openFromSearch, send } from './ui.ts'
+import { addNamedKey } from './vault-entries-ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -28,6 +29,7 @@ export const vaultAgentScenarios: Scenario[] = [
       await page.getByRole('button', { name: 'Keys and passwords', exact: true }).click()
       await page.getByRole('button', { name: /^Vault/ }).click()
       await page.getByRole('button', { name: 'Add this computer' }).click()
+      await addNamedKey(page)
       await page.getByRole('textbox', { name: 'Name' }).fill('agent-token')
       await page.getByRole('textbox', { name: 'Value' }).fill(value)
       await page.getByRole('button', { name: 'Save', exact: true }).click()
