@@ -459,7 +459,11 @@ test('another team, another person and a removed account never see the change', 
 function window() {
   let kept: ReturnType<typeof mergeReading> | undefined
 
-  return (fresh: GoogleCalendarEvents) => (kept = mergeReading(kept, fresh, nextMoment()))
+  return (fresh: GoogleCalendarEvents) => {
+    kept = mergeReading(kept, fresh, nextMoment())
+
+    return kept
+  }
 }
 const failed = answer([], 'unavailable')
 const theirs = moved({ start: '2030-05-02T12:00:00Z', version: 'v3' })
