@@ -22,6 +22,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 import type { DraftCheck } from './step-draft.ts'
 
 export type FakeControl = AxFacts & {
+  automation_id?: string
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
@@ -47,6 +48,7 @@ export type FakeWindow = {
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  focusRole?: () => string
   windows: Record<string, FakeWindow>
   /** The app in front, or null for the empty desk. */
   front: string | null
@@ -210,15 +212,14 @@ export async function fakeSession(
       windowTitle: window.title,
       site: window.site,
       nodes: window.controls.map(
-        ({ role, label, title, description, value, inside, row, frame }, index) => ({
+        ({ label, title, value, inside, row, frame, ...facts }, index) => ({
+          ...facts,
           index,
           parent_index: inside ?? null,
           depth: inside === undefined ? 0 : 1,
-          role,
           // As the driver does: a field with no name of its own gets what was typed in it.
           label: label ?? value,
-          title: title ?? (role.startsWith('AXText') ? label : undefined),
-          description,
+          title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
           frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
           element_token: id + ':' + String(index),
         }),
@@ -340,7 +341,7 @@ export async function fakeSession(
     checkKey: () => ({ kind: 'allowed' }),
     waited: (signal) => controller.sharedInput.waited(signal),
     surface,
-    focus: () => ({ role: 'AXTextArea' }),
+    focus: () => ({ role: mac.focusRole?.() ?? 'AXTextArea' }),
     page: () => null,
     trace: async () => JSON.stringify(mac.front && mac.windows[mac.front]),
     written: async ({ windowId }) => {

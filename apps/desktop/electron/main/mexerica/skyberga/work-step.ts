@@ -37,6 +37,7 @@ export type WorkStep = (
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
   saveAs?: string
+  chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
@@ -68,6 +69,10 @@ export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' &&
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
 
+/** It only lands in the very window it was planned for. */
+export const needsPlace = (step?: WorkStep) =>
+  !!step && (!!step.chooseDesktop || goesOut(step) || editsDraft(step))
+
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
 const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
 const EDIT_TEXT = [
@@ -79,6 +84,21 @@ const EDIT_TEXT = [
 ]
 
 export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+export const unmarkedMailShortcut = ({ direct, said }: WorkStep) =>
+  direct?.action === 'keys' && said.ends === undefined && MAIL_SEND.includes(direct.keys)
+
+export function ordinaryShortcut(step: WorkStep, direct: LiveDirectStep): WorkStep {
+  return {
+    ...step,
+    direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: step.mark && step.said.what ? { ...step.mark, ends: null } : null,
+  }
+}
 
 /** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
@@ -138,15 +158,7 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
 
   if (!ordinary && !draft) return step
 
-  return {
-    ...step,
-    direct: draft ? { ...direct, draft } : direct,
-    selector: null,
-    step: null,
-    ends: null,
-    marked: false,
-    mark: mark && said.what ? { ...mark, ends: null } : null,
-  }
+  return ordinaryShortcut(step, draft ? { ...direct, draft } : direct)
 }
 
 function readStep(value: unknown, place: string | null): WorkStep | null {

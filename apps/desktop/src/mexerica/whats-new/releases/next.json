@@ -131,6 +131,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can choose the Desktop in TextEdit’s Save dialog.",
+        "pt-BR": "No Mac, a Skyberga pode escolher a Mesa na janela de salvar do Editor de Texto.",
+        "pt-PT": "No Mac, a Skyberga pode escolher a Secretária na janela de guardar do Editor de Texto.",
+        "es": "En el Mac, Skyberga puede elegir el escritorio en la ventana para guardar de TextEdit.",
+        "es-AR": "En la Mac, Skyberga puede elegir el escritorio en la ventana de guardado de TextEdit.",
+        "fr": "Sur Mac, Skyberga peut choisir le Bureau dans la fenêtre d’enregistrement de TextEdit.",
+        "it": "Sul Mac, Skyberga può scegliere la Scrivania nella finestra di salvataggio di TextEdit.",
+        "de": "Auf dem Mac kann Skyberga im Speichern-Dialog von TextEdit den Schreibtisch auswählen.",
+        "pl": "Na Macu Skyberga może wybrać Biurko w oknie zapisu TextEdit.",
+        "ru": "На Mac Skyberga может выбрать рабочий стол в окне сохранения TextEdit.",
+        "uk": "На Mac Skyberga може вибрати Стільницю у вікні збереження TextEdit.",
+        "id": "Di Mac, Skyberga dapat memilih Desktop di dialog penyimpanan TextEdit.",
+        "ja": "Mac では、Skyberga がテキストエディットの保存ダイアログでデスクトップを選べます。",
+        "ko": "Mac에서 Skyberga가 텍스트 편집기의 저장 대화상자에서 데스크탑을 선택할 수 있습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 可以在“文本编辑”的保存对话框中选择桌面。",
+        "zh-TW": "在 Mac 上，Skyberga 可以在「文字編輯」的儲存視窗中選擇桌面。",
+        "th": "บน Mac นั้น Skyberga สามารถเลือกเดสก์ท็อปในหน้าต่างบันทึกของ TextEdit ได้",
+        "hi": "Mac पर Skyberga, TextEdit में फ़ाइल सहेजने वाली विंडो से डेस्कटॉप चुन सकता है।",
+        "bn": "Mac-এ Skyberga TextEdit-এর ফাইল সংরক্ষণের উইন্ডোতে ডেস্কটপ বেছে নিতে পারে।",
+        "ur": "Mac پر Skyberga، TextEdit کی محفوظ کرنے والی ونڈو میں ڈیسک ٹاپ منتخب کر سکتا ہے۔",
+        "gn": "Mac-pe Skyberga ikatu oiporavo Escritorio TextEdit rokẽ oñeñongatu hag̃ua archivo ryepýpe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Skyberga is better at finding the buttons you ask it to use.",

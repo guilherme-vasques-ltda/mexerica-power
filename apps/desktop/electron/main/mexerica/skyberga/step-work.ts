@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
+import { bindDesktopShortcut } from './save-desktop.ts'
 import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
@@ -96,7 +97,9 @@ export function createStepWork(deps: Deps) {
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
-      const step = shortcutAt(planned, () => place.of(index, true))
+      const bind = () => place.of(index, true)
+      const desktop = await bindDesktopShortcut(current.steps, index, bind, look)
+      const step = shortcutAt(current.steps[index]!, bind)
       const began = performance.now()
       const report = (
         status: StepReport['status'],
@@ -108,7 +111,7 @@ export function createStepWork(deps: Deps) {
         tell(current)
       }
 
-      if (step !== planned) {
+      if (desktop || step !== planned) {
         current.steps[index] = step
         current.report.marks = startingReport(current.id, current.steps).marks
       }
