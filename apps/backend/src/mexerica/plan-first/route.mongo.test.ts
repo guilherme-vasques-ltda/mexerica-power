@@ -41,7 +41,9 @@ const gateway = Bun.serve({
       const { id, method = '', params } = JSON.parse(String(raw)) as Call
 
       if (typeof id !== 'number') return
-      const send = (body: object) => ws.send(JSON.stringify({ jsonrpc: '2.0', ...body }))
+      const send = (body: object) => {
+        ws.send(JSON.stringify({ jsonrpc: '2.0', ...body }))
+      }
       const results: Record<string, object> = {
         initialize: {
           protocolVersion: 1,
@@ -60,12 +62,15 @@ const gateway = Bun.serve({
       }
       const name = method.replace('_openab/', '')
 
-      if (name !== 'session/prompt')
-        return send(
+      if (name !== 'session/prompt') {
+        send(
           results[name]
             ? { id, result: results[name] }
             : { id, error: { code: -32601, message: 'Method not found' } },
         )
+
+        return
+      }
       const { sessionId } = params ?? {}
       const text = computer.answer
 
