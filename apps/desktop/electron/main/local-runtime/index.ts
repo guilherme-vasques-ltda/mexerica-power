@@ -23,6 +23,7 @@ import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
+import { screenRenderStreams } from '../../mexerica/screen-render/host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
@@ -323,7 +324,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       connectBotData,
-      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
+      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams(), ...screenRenderStreams() },
       connectRuntime: turnCheckpoints.wrap(
         terminalKey.wrapConnect((purpose, provider, instanceId) => {
           if ((provider as string) === 'mexerica-engine')

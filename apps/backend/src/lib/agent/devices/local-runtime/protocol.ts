@@ -168,6 +168,8 @@ export const localRuntimeStatusSchema = z.object({
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
   localBrowserView: z.boolean().optional(),
+  /** This computer's Desktop draws HTML screens as PNGs. */
+  screenRender: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),

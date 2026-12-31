@@ -8,6 +8,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { isBergaStep } from '../berga/step-key'
+import { SCREEN_DEFINITIONS, screenHandlers } from '../screen-render/tool'
 
 import { CONFERIR_CONTA, conferirConta } from './conta'
 import { CONTAR_POST, contarPost, SOCIAL_PACKAGES } from './contar-post'
@@ -107,9 +108,15 @@ export async function botPackageToolModule(
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
   const conta = installed.packageId === 'contabilidade-brasil'
   const social = SOCIAL_PACKAGES.has(installed.packageId)
+  const screens = installed.packageId === 'instapera'
 
   return {
-    definitions: [READ, ...(conta ? [CONFERIR_CONTA] : []), ...(social ? [CONTAR_POST] : [])],
+    definitions: [
+      READ,
+      ...(conta ? [CONFERIR_CONTA] : []),
+      ...(social ? [CONTAR_POST] : []),
+      ...(screens ? SCREEN_DEFINITIONS : []),
+    ],
     handlers: (current) => {
       const handlers: Record<string, ToolHandler> = {
         read_bot_package: (args) => read(current, args, deps),
@@ -117,6 +124,7 @@ export async function botPackageToolModule(
 
       if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
       if (social) handlers.contar_post = (args) => Promise.resolve(contarPost(args))
+      if (screens) Object.assign(handlers, screenHandlers(current))
 
       return handlers
     },
