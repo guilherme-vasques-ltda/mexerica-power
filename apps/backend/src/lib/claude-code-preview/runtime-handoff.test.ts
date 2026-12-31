@@ -832,6 +832,30 @@ test('shutdown hands on a turn that ended after its computer began keeping the a
   expect(published()).toEqual(['team:ended'])
 })
 
+test('shutdown lets go of a starting turn only once its Agent has the message', async () => {
+  const order: string[] = []
+
+  detach = () => Promise.resolve(order.push('detached') && {})
+  hold('starting', Promise.resolve({ ...snapshot, state: 'active' }))
+  const run = { currentPhase: 'connecting-model', sessionId: 'starting' }
+  const leaving = detachRunningTurns(() => [run])
+
+  await Bun.sleep(80)
+  order.push('message received')
+  sessionsByConversation.get('team:starting')!.activeTurn = { cancelled: false }
+  await leaving
+
+  expect(order).toEqual(['message received', 'detached'])
+})
+
+test('shutdown does not wait forever for a turn that never reaches its Agent', async () => {
+  const run = { currentPhase: 'connecting-model', sessionId: 'stuck' }
+  const at = Date.now()
+
+  await detachRunningTurns(() => [run], 100)
+  expect(Date.now() - at).toBeLessThan(1_000)
+})
+
 test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {
   const order: string[] = []
   const closed = hold('working', Promise.resolve({ ...snapshot, state: 'active' }))

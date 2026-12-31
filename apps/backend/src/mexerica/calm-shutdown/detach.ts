@@ -5,6 +5,9 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 /** A computer that does not answer is left as before: it learns of the exit when the line closes. */
 const DETACH_TIMEOUT_MS = 1_500
+/** Fits in the drain deadline, which leaves at least this much after the pause point. */
+const START_WAIT_MS = 4_000
+const START_POLL_MS = 50
 const detached = new WeakSet<TeamSession>()
 
 export const letGo = (session: TeamSession): boolean => detached.has(session)
@@ -24,9 +27,25 @@ export async function detachSessions(sessions: TeamSession[]): Promise<void> {
   )
 }
 
-export const detachRunningTurns = (): Promise<void> =>
-  detachSessions(
+type StartingRun = { currentPhase?: string; sessionId: string }
+
+/** A turn still on its way to its Agent; one let go of now would ask its approval of nobody. */
+const starting = ({ currentPhase, sessionId }: StartingRun) =>
+  currentPhase !== undefined &&
+  ![...sessionsByConversation.values()].some(
+    (session) => session.conversationId === sessionId && session.activeTurn,
+  )
+
+export async function detachRunningTurns(
+  inFlight: () => StartingRun[] = () => [],
+  waitMs = START_WAIT_MS,
+): Promise<void> {
+  const until = Date.now() + waitMs
+
+  while (Date.now() < until && inFlight().some(starting)) await Bun.sleep(START_POLL_MS)
+  await detachSessions(
     [...sessionsByConversation.values()].filter(
       ({ activeTurn }) => activeTurn?.cancelled === false,
     ),
   )
+}
