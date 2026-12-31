@@ -164,28 +164,112 @@ const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
   },
 }
 
-const AFTER: Record<SupportedLanguage, string> = {
-  en: 'If you approve, the Agent will not ask about it again.',
-  'pt-BR': 'Se aprovar, o Agente não pergunta de novo sobre ele.',
-  'pt-PT': 'Se aprovar, o Agente não volta a perguntar sobre ele.',
-  es: 'Si la apruebas, el Agente no volverá a preguntar por ella.',
-  'es-AR': 'Si la aprobás, el Agente no vuelve a preguntar por ella.',
-  fr: 'Si vous approuvez, l’Agent ne posera plus la question pour elle.',
-  it: 'Se approvi, l’Agente non lo chiederà più per questo indirizzo.',
-  de: 'Wenn du zustimmst, fragt der Agent bei ihr nicht mehr nach.',
-  pl: 'Jeśli zatwierdzisz, Agent nie zapyta o niego ponownie.',
-  ru: 'Если вы одобрите, Агент больше не будет о нём спрашивать.',
-  uk: 'Якщо ви схвалите, Агент більше не питатиме про неї.',
-  hi: 'मंज़ूरी देने पर एजेंट इसके बारे में दोबारा नहीं पूछेगा।',
-  bn: 'অনুমোদন দিলে এজেন্ট এটি নিয়ে আর জিজ্ঞাসা করবে না।',
-  ur: 'منظوری دینے پر ایجنٹ اس کے بارے میں دوبارہ نہیں پوچھے گا۔',
-  gn: 'Remoneĩramo, Agente noporanduvéima hese.',
-  id: 'Jika disetujui, Agen tidak akan menanyakannya lagi.',
-  ja: '承認すると、エージェントはこの宛先について再び確認しません。',
-  ko: '승인하면 에이전트가 이 주소에 대해 다시 묻지 않습니다.',
-  th: 'หากอนุมัติ เอเจนต์จะไม่ถามเรื่องที่อยู่นี้อีก',
-  'zh-Hans': '批准后，智能体不会再就此地址询问。',
-  'zh-Hant': '核准後，智慧體不會再就此地址詢問。',
+const AFTER: Record<SupportedLanguage, Record<Handing, string>> = {
+  en: {
+    send: 'If you approve, the Agent will not ask again to send to it.',
+    share: 'If you approve, the Agent will not ask again to share with it.',
+    pay: 'If you approve, the Agent will not ask again to pay it.',
+  },
+  'pt-BR': {
+    send: 'Se aprovar, o Agente não pergunta de novo para enviar a ele.',
+    share: 'Se aprovar, o Agente não pergunta de novo para compartilhar com ele.',
+    pay: 'Se aprovar, o Agente não pergunta de novo para pagar a ele.',
+  },
+  'pt-PT': {
+    send: 'Se aprovar, o Agente não volta a perguntar para enviar para ele.',
+    share: 'Se aprovar, o Agente não volta a perguntar para partilhar com ele.',
+    pay: 'Se aprovar, o Agente não volta a perguntar para lhe pagar.',
+  },
+  es: {
+    send: 'Si la apruebas, el Agente no volverá a preguntar para enviar a ella.',
+    share: 'Si la apruebas, el Agente no volverá a preguntar para compartir con ella.',
+    pay: 'Si la apruebas, el Agente no volverá a preguntar para pagar a ella.',
+  },
+  'es-AR': {
+    send: 'Si la aprobás, el Agente no vuelve a preguntar para enviar a ella.',
+    share: 'Si la aprobás, el Agente no vuelve a preguntar para compartir con ella.',
+    pay: 'Si la aprobás, el Agente no vuelve a preguntar para pagar a ella.',
+  },
+  fr: {
+    send: 'Si vous approuvez, l’Agent ne redemandera plus pour y envoyer quelque chose.',
+    share: 'Si vous approuvez, l’Agent ne redemandera plus pour partager avec elle.',
+    pay: 'Si vous approuvez, l’Agent ne redemandera plus pour la payer.',
+  },
+  it: {
+    send: 'Se approvi, l’Agente non lo chiederà più per inviare a questo indirizzo.',
+    share: 'Se approvi, l’Agente non lo chiederà più per condividere con questo indirizzo.',
+    pay: 'Se approvi, l’Agente non lo chiederà più per pagare questo indirizzo.',
+  },
+  de: {
+    send: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er an sie sendet.',
+    share: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er mit ihr teilt.',
+    pay: 'Wenn du zustimmst, fragt der Agent nicht mehr nach, bevor er an sie zahlt.',
+  },
+  pl: {
+    send: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed wysłaniem na ten adres.',
+    share: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed udostępnieniem temu adresowi.',
+    pay: 'Jeśli zatwierdzisz, Agent nie zapyta ponownie przed płatnością na ten adres.',
+  },
+  ru: {
+    send: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы отправить на него.',
+    share: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы поделиться с ним.',
+    pay: 'Если вы одобрите, Агент больше не будет спрашивать, чтобы заплатить ему.',
+  },
+  uk: {
+    send: 'Якщо ви схвалите, Агент більше не питатиме, щоб надіслати на неї.',
+    share: 'Якщо ви схвалите, Агент більше не питатиме, щоб поділитися з нею.',
+    pay: 'Якщо ви схвалите, Агент більше не питатиме, щоб заплатити їй.',
+  },
+  hi: {
+    send: 'मंज़ूरी देने पर एजेंट इस पते पर भेजने के लिए दोबारा नहीं पूछेगा।',
+    share: 'मंज़ूरी देने पर एजेंट इस पते के साथ साझा करने के लिए दोबारा नहीं पूछेगा।',
+    pay: 'मंज़ूरी देने पर एजेंट इस पते को भुगतान करने के लिए दोबारा नहीं पूछेगा।',
+  },
+  bn: {
+    send: 'অনুমোদন দিলে এজেন্ট এই ঠিকানায় পাঠাতে আর জিজ্ঞাসা করবে না।',
+    share: 'অনুমোদন দিলে এজেন্ট এই ঠিকানার সঙ্গে শেয়ার করতে আর জিজ্ঞাসা করবে না।',
+    pay: 'অনুমোদন দিলে এজেন্ট এই ঠিকানায় পেমেন্ট করতে আর জিজ্ঞাসা করবে না।',
+  },
+  ur: {
+    send: 'منظوری دینے پر ایجنٹ اس پتے پر بھیجنے کے لیے دوبارہ نہیں پوچھے گا۔',
+    share: 'منظوری دینے پر ایجنٹ اس پتے کے ساتھ شیئر کرنے کے لیے دوبارہ نہیں پوچھے گا۔',
+    pay: 'منظوری دینے پر ایجنٹ اس پتے کو ادائیگی کرنے کے لیے دوبارہ نہیں پوچھے گا۔',
+  },
+  gn: {
+    send: 'Remoneĩramo, Agente noporanduvéima omondo hag̃ua ko dirección-pe.',
+    share: 'Remoneĩramo, Agente noporanduvéima omoherakuã hag̃ua ko dirección ndive.',
+    pay: 'Remoneĩramo, Agente noporanduvéima ohepyme’ẽ hag̃ua ko dirección-pe.',
+  },
+  id: {
+    send: 'Jika disetujui, Agen tidak akan bertanya lagi untuk mengirim ke alamat ini.',
+    share: 'Jika disetujui, Agen tidak akan bertanya lagi untuk berbagi dengan alamat ini.',
+    pay: 'Jika disetujui, Agen tidak akan bertanya lagi untuk membayar ke alamat ini.',
+  },
+  ja: {
+    send: '承認すると、エージェントはこの宛先への送信について再び確認しません。',
+    share: '承認すると、エージェントはこの宛先との共有について再び確認しません。',
+    pay: '承認すると、エージェントはこの宛先への支払いについて再び確認しません。',
+  },
+  ko: {
+    send: '승인하면 에이전트가 이 주소로 보낼 때 다시 묻지 않습니다.',
+    share: '승인하면 에이전트가 이 주소와 공유할 때 다시 묻지 않습니다.',
+    pay: '승인하면 에이전트가 이 주소에 결제할 때 다시 묻지 않습니다.',
+  },
+  th: {
+    send: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อส่งไปยังที่อยู่นี้',
+    share: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อแชร์กับที่อยู่นี้',
+    pay: 'หากอนุมัติ เอเจนต์จะไม่ถามอีกเมื่อจ่ายให้ที่อยู่นี้',
+  },
+  'zh-Hans': {
+    send: '批准后，智能体向此地址发送时不会再询问。',
+    share: '批准后，智能体与此地址共享时不会再询问。',
+    pay: '批准后，智能体向此地址付款时不会再询问。',
+  },
+  'zh-Hant': {
+    send: '核准後，智慧體傳送到此地址時不會再詢問。',
+    share: '核准後，智慧體與此地址共用時不會再詢問。',
+    pay: '核准後，智慧體付款給此地址時不會再詢問。',
+  },
 }
 
 export const cardLine = (
@@ -194,6 +278,8 @@ export const cardLine = (
   from: ReadFrom,
   to: string,
 ): string =>
-  [ASK[language][handing].replace('{to}', () => to), CAME[language][from], AFTER[language]].join(
-    /^(?:ja|zh)/u.test(language) ? '' : ' ',
-  )
+  [
+    ASK[language][handing].replace('{to}', () => to),
+    CAME[language][from],
+    AFTER[language][handing],
+  ].join(/^(?:ja|zh)/u.test(language) ? '' : ' ')

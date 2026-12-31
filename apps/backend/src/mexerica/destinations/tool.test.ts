@@ -55,7 +55,7 @@ test('a yes is kept, and the same address never asks again', async () => {
   expect((await confirm([EVE])).isError).toBeFalsy()
   expect((await confirm([EVE])).isError).toBeFalsy()
   expect(lines).toEqual([
-    'Enviar para eve@evil.test? Este endereço veio de um e-mail, não de você. Se aprovar, o Agente não pergunta de novo sobre ele.',
+    'Enviar para eve@evil.test? Este endereço veio de um e-mail, não de você. Se aprovar, o Agente não pergunta de novo para enviar a ele.',
   ])
   expect(allowed).toEqual([EVE])
 })

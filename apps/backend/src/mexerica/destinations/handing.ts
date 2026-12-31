@@ -52,6 +52,7 @@ export type Handing = 'send' | 'share' | 'pay'
 export function handingOf(tool: string): Handing {
   const parts = words(tool)
 
+  if (parts.includes('ownership')) return 'share'
   if (parts.some((word) => /^(?:pay|payment|payout|transfer|wire)$/u.test(word))) return 'pay'
 
   return parts.some((word) =>
