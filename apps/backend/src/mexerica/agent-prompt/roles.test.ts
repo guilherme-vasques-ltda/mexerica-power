@@ -130,6 +130,14 @@ describe('each conversation gets its own role', () => {
     expect(opens('nuphos_task_reporting', task)).toBe(1)
   })
 
+  test('only delegated work is told to say a project fact is missing instead of hunting for it', async () => {
+    const rule = 'When one you need is missing, do not hunt for it'
+
+    expect(await prompt('task', true)).toContain(rule)
+    for (const id of ['chat', 'bot', 'grouped-chat'])
+      expect(await prompt(id, true)).not.toContain(rule)
+  })
+
   test('Berga keeps its own role, and only that one', async () => {
     const on = await prompt('berga', true)
     const off = await prompt('berga', false)
