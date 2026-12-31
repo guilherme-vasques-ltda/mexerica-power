@@ -12,7 +12,7 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { teams } from '@/lib/identity/shared'
 import { logError } from '@/lib/observability'
 
-import { deletionRequests } from './account-teams'
+import { deletionRequests, othersActive } from './account-teams'
 
 import type { AgentDevice, AgentDeviceBox } from '@/lib/agent/devices/store'
 
@@ -58,13 +58,17 @@ async function pauseTeamBoxes(
   return left
 }
 
-/** Pauses the Boxes in the person's own teams, once for each request to delete the account. */
+/**
+ * Pauses the Boxes in the teams the person owns alone, once for each request to delete the account.
+ * A team someone joined since then goes on, and so do its Boxes.
+ */
 export async function pauseLeaverBoxes(userId: string, deps = provider): Promise<void> {
   const pending = (await deletionRequests().findOne({ _id: userId }))?.boxesPending
 
   if (!pending) return
+  const oid = new ObjectId(userId)
   const owned = await teams()
-    .find({ ownerID: new ObjectId(userId) }, { projection: { _id: 1 } })
+    .find({ ownerID: oid, $nor: [othersActive(oid)] }, { projection: { _id: 1 } })
     .toArray()
   const left = await pauseTeamBoxes(
     owned.map((team) => team._id.toHexString()),
