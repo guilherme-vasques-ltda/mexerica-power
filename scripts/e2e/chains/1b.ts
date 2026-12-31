@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Chain 1b (#5893): one CI runner, on one stack and one Desktop app, in this order.
 import { accessScenarios } from '../access-scenarios.ts'
 import { agentProviderScenarios } from '../agent-provider-scenarios.ts'
@@ -12,6 +13,7 @@ import { dashboardUiScenarios } from '../dashboard-ui-scenarios.ts'
 import { deleteTeamStepUpScenario } from '../delete-team-step-up-scenario.ts'
 import { emailDomainScenarios } from '../email-domain-scenarios.ts'
 import { filePreviewScenarios } from '../file-preview-scenarios.ts'
+import { moveMenuScenarios } from '../move-menu-scenarios.ts'
 import { moveMidTurnScenarios } from '../move-mid-turn-scenarios.ts'
 import { opencodeProviderScenarios } from '../opencode-provider-scenarios.ts'
 import { providerUnreachableScenarios } from '../provider-unreachable-scenarios.ts'
@@ -44,6 +46,7 @@ chain('1b', [
   // After runtimeScenarios: it runs a Task on the second agent, which one of those needs unused.
   ...usageQueueScenarios,
   ...moveMidTurnScenarios,
+  ...moveMenuScenarios,
   ...customProviderScenarios,
   ...customRuntimeScenarios,
   ...opencodeProviderScenarios,

@@ -218,14 +218,11 @@ export async function handleOpenAbPermissionRequest(
     return deniedOutcome(request.options, answer)
   }
 
-  // Mexerica: a search or page of another company, in a conversation with the person's Chrome content.
+  // Mexerica: a search or page of another company, in a conversation with content that may not go there.
   const web = await deps.answerWebCall?.(args.conversationId, request.toolCall)
 
-  if (web === 'refuse')
-    return settleDenied(
-      chromeCopy('chrome_web_refused', await accountLanguage(args.userId)),
-      'reject',
-    )
+  if (web && web !== 'allow')
+    return settleDenied(chromeCopy(web, await accountLanguage(args.userId)), 'reject')
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
     return settleDenied('Permission denied', 'reject')
