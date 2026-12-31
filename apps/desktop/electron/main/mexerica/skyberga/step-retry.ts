@@ -3,7 +3,9 @@ import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { StepReport } from './step-left.ts'
 import type { Place, Shown } from './step-place.ts'
-import { otherTab } from './step-tab.ts'
+import { otherTab, sameElement } from './step-tab.ts'
+import { sameWindow } from './window-view.ts'
+import { moves } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
@@ -99,6 +101,51 @@ export const reader =
 
     return sight
   }
+
+/**
+ * From the first text on a long page, its window is read whole: what is around a field can only be
+ * compared between readings that reach the end. `short` has passed every check against what was
+ * shown. The whole reading takes over from it only in the same window and numbered tab, with a
+ * short read after it that still says what `short` said.
+ */
+export async function readOn(
+  short: Sight,
+  look: () => Promise<Sight | null>,
+  readWhole: (window: StepWindow | null) => void,
+) {
+  readWhole(short.window)
+  const whole = await look()
+
+  readWhole(null)
+  const again = await look()
+
+  if (
+    !whole ||
+    again?.content !== short.content ||
+    !sameSurface(whole.window, short.window) ||
+    !sameElement(short.tab, whole.tab)
+  )
+    return null
+  readWhole(short.window)
+
+  return whole
+}
+
+/**
+ * Whether this window is what the step before brought up: a page that went on to the next one, or
+ * another window of the same app. What goes out only follows inside the same page's site.
+ */
+export function followed(
+  before: WorkStep | undefined,
+  front: StepWindow,
+  from: StepWindow,
+  { form, feeds }: { form: boolean; feeds: boolean },
+) {
+  if (!before || !moves(before) || front.appPid !== from.appPid) return false
+  if (!feeds) return true
+
+  return form && sameWindow(front, from) && !!from.site && front.site === from.site
+}
 
 export async function settledPage(
   first: Sight,

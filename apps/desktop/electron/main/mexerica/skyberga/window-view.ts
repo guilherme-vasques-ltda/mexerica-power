@@ -223,7 +223,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
     // Cut short, its end was never seen: it matches no other reading.
-    around: snapshot.cut ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
+    around: snapshot.cut === true ? snapshot.snapshot_id : contentOf({ ...snapshot, nodes }),
+    ...(snapshot.cut === 'start' && { longer: true as const }),
     ...(safari && {
       tabs: contentOf({ ...snapshot, nodes: snapshot.nodes.filter(({ role }) => TAB.test(role)) }),
     }),
@@ -259,6 +260,6 @@ export function windowView(snapshot: AxSnapshot): WindowView {
     title: redactAxLabel(snapshot.windowTitle),
     controls: controls.slice(0, MAX_CONTROLS),
     more: snapshot.cut === true || controls.length > MAX_CONTROLS,
-    ...(snapshot.cut && { cut: snapshot.cut }),
+    ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
 }

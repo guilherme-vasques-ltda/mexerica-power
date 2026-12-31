@@ -5,6 +5,7 @@ import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { longReads } from './driver-read.ts'
 import { display, fakeReading } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
 import { SkybergaSessionController } from './session-controller.ts'
@@ -47,8 +48,10 @@ export type FakeWindow = {
   file?: number
   /** Nothing of it can be read, as the window where Finder edits a name. */
   unreadable?: true
-  /** The driver stopped before the end of it. */
+  /** Too long even for a whole read. */
   cut?: true
+  /** How many of its controls a short read gets to. */
+  short?: number
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
@@ -73,6 +76,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   silent: number
   /** The next readings that come back empty, as while a window is still being drawn. */
   blind: number
+  /** How many whole reads were asked of it. */
+  whole: number
   /** The next times there is no window in front, as while an app is coming up. */
   empty: number
   /** The next actions the executor refuses, once allowed to write and before writing anything. */
@@ -143,6 +148,7 @@ export function fakeMac(): FakeMac {
     spent: { read: 0, act: 0 },
     silent: 0,
     blind: 0,
+    whole: 0,
     empty: 0,
     unready: 0,
     unknown: 0,
@@ -192,7 +198,7 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = async (): Promise<AxSnapshot | null> => {
+  const snapshot = longReads(async (_: { target: WindowAddress }, __, ___, whole) => {
     const start = performance.now()
 
     if (mac.readMs) await pause(mac.readMs)
@@ -208,9 +214,10 @@ export async function fakeSession(
     const id = 'read-' + String(++reads)
 
     readings.set(id, window)
+    if (whole) mac.whole++
 
-    return fakeReading(window, id)
-  }
+    return fakeReading(window, id, whole)
+  })
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
 
@@ -389,14 +396,19 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot: async (_, __, probe) => {
-      const state = await snapshot()
+    snapshot: Object.assign(
+      async (
+        ...[intent, signal, probe]: Parameters<Parameters<typeof createStepHands>[0]['snapshot']>
+      ) => {
+        const state = await snapshot(intent, signal)
 
-      if (state && probe && mac.displayed)
-        readDisplayMessage(state, { observations: mac.displayed() }, probe)
+        if (state && probe && mac.displayed)
+          readDisplayMessage(state, { observations: mac.displayed() }, probe)
 
-      return state
-    },
+        return state
+      },
+      { readWhole: snapshot.readWhole },
+    ),
     direct: async (step, grant, signal, there) => {
       const result = await direct(step, grant, signal, there)
 

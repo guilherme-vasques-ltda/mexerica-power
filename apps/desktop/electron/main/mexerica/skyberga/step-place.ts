@@ -7,16 +7,18 @@ import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import {
+  followed,
   goesOnIn,
   openedOrigin,
   reader,
+  readOn,
   refreshedForm,
   safariForm,
   settledPage,
 } from './step-retry.ts'
 import { otherTab, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
+import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -38,13 +40,12 @@ type Deps = {
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
+  /** Makes the reads of a window whole from here on, or with null short again. */
+  readWhole?: (window: StepWindow | null) => void
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
   wait: () => Promise<boolean>
 }
-
-/** Anything but typing may bring up another window of the same app, or change what this one shows. */
-const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export function createStepPlace({
   steps,
@@ -55,6 +56,7 @@ export function createStepPlace({
   here,
   returnTo,
   look,
+  readWhole,
   appears,
   wait,
 }: Deps) {
@@ -70,19 +72,6 @@ export function createStepPlace({
 
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => needsPlace(afterTyping(index))
-
-  /**
-   * Whether this window is what the step before brought up: a page that went on to the next one, or
-   * another window of the same app. What goes out only follows inside the same page's site.
-   */
-  function followed(index: number, front: StepWindow, from: StepWindow, form: boolean) {
-    const before = steps[index - 1]
-
-    if (!before || !moves(before) || front.appPid !== from.appPid) return false
-    if (!feeds(index)) return true
-
-    return form && sameWindow(front, from) && !!from.site && front.site === from.site
-  }
 
   const read = reader(look, wait)
 
@@ -148,7 +137,8 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
-        const own = !paused && unsettled && followed(index, front, place.window, !!recipient?.form)
+        const how = { form: !!recipient?.form, feeds: feeds(index) }
+        const own = !paused && unsettled && followed(steps[index - 1], front, place.window, how)
 
         if (
           !own &&
@@ -224,6 +214,11 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
+      if (readWhole && sight.longer && sight.page && step.step?.action === 'type_text') {
+        sight = await readOn(sight, look, readWhole)
+        if (!sight) return 'changed'
+        firstForm &&= safariForm(sight)
+      }
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }

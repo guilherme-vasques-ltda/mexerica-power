@@ -939,7 +939,7 @@ test('an identical title at a different origin is not the same reading or dispat
 })
 
 // The driver stops at 250 elements and one second when the read does not say how far to go.
-test('a window longer than the driver reads by itself is read whole before acting', async () => {
+test('a window is read short until told to read it whole, with a ceiling, and no other', async () => {
   const target = { appPid: 31, windowId: 12 } as OverlayTarget
   const long = Array.from({ length: 700 }, (_, index) => ({
     element_index: index,
@@ -959,14 +959,26 @@ test('a window longer than the driver reads by itself is read whole before actin
         snapshot_id: 'long',
         elements,
         total_element_count: elements.length,
+        truncated: elements.length < long.length,
       }
     },
     () => ({ ...snapshot }),
   )
+  const read = async () => {
+    const state = await observer({ target, grant }, signal())
 
-  assert.equal((await observer({ target, grant }, signal()))?.nodes.length, long.length)
+    return [state?.nodes.length, state?.cut, asked.at(-1)!.max_elements, asked.at(-1)!.timeout_ms]
+  }
+  const short = [250, 'start', undefined, undefined]
+
+  assert.deepEqual(await read(), short)
+  observer.readWhole({ ...target, windowId: 99 })
+  assert.deepEqual(await read(), short)
+  observer.readWhole(target)
   // With a ceiling on both: never an open-ended read.
-  assert.deepEqual([asked[0]!.max_elements, asked[0]!.timeout_ms], [2500, 3000])
+  assert.deepEqual(await read(), [700, undefined, 2500, 3000])
+  observer.readWhole(null)
+  assert.deepEqual(await read(), short)
 })
 
 // Past the ceiling the end of the page was never seen: nothing says it is as it was.
@@ -979,8 +991,8 @@ test('a reading the driver cut is told as cut, and what is around in it matches 
     label: 'Item ' + index,
   }))
   let reads = 0
-  const read = (truncated: boolean) =>
-    createDriverWindowObserver(
+  const read = (truncated: boolean) => {
+    const observer = createDriverWindowObserver(
       async () => ({
         pid: 31,
         window_id: 12,
@@ -990,7 +1002,12 @@ test('a reading the driver cut is told as cut, and what is around in it matches 
         truncated,
       }),
       () => ({ ...snapshot }),
-    )({ target, grant }, signal())
+    )
+
+    observer.readWhole(target)
+
+    return observer({ target, grant }, signal())
+  }
   const whole = [sightOf((await read(false))!), sightOf((await read(false))!)]
   const cut = [sightOf((await read(true))!), sightOf((await read(true))!)]
 

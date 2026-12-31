@@ -8,6 +8,8 @@ import type { BarJob } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ResultLine, StepResult } from '../../../../shared/mexerica/skyberga-result.ts'
 import type { WorkReport, StepReport } from './step-left.ts'
+import type { gaveUpWith } from './step-retry.ts'
+import type { Tabs } from './step-tab.ts'
 import type { WorkStep } from './work-step.ts'
 
 export type ResultRequest = {
@@ -25,6 +27,16 @@ export type RecordOfWork = {
   steps: readonly WorkStep[]
   report: WorkReport
   abort: AbortController
+}
+
+/** One call of the Bot while its steps run. */
+export type Job = RecordOfWork & {
+  asked: number
+  steps: WorkStep[]
+  finished: Promise<void>
+  lookupClosed: boolean
+  refused?: Parameters<typeof gaveUpWith>[1]
+  tabs?: Tabs
 }
 
 function actionOf(step: WorkStep): ResultLine['action'] {

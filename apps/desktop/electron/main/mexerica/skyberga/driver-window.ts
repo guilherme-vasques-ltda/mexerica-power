@@ -7,7 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
-import { readArgs } from './driver-read.ts'
+import { longReads, readArgs } from './driver-read.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
@@ -153,7 +153,7 @@ async function readDriverWindow(
   monotonicNow: () => number,
   only:
     | { expectedIdentity: string; settled?: boolean }
-    | { probe?: MessageProbe; readFields?: boolean },
+    | { probe?: MessageProbe; readFields?: boolean; whole?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -168,7 +168,7 @@ async function readDriverWindow(
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
   const startedAt = monotonicNow()
   // Pointing keeps the short read, whose age counts from its start.
-  const args = readArgs(target, session, !('expectedIdentity' in only))
+  const args = readArgs(target, session, 'whole' in only && !!only.whole)
   const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
@@ -205,15 +205,16 @@ export function createDriverWindowObserver(
   frontmost: (window: WindowRead, signal: AbortSignal) => WindowLook,
   monotonicNow = () => performance.now(),
 ) {
-  return (intent: WindowRead, signal: AbortSignal, probe?: MessageProbe) => {
+  return longReads((intent: WindowRead, signal, probe: MessageProbe | undefined, whole) => {
     const look = () => frontmost(intent, signal)
     const { target, grant } = intent
 
     return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
       probe,
       readFields: intent.readFields && grant.mode !== 'show',
+      whole,
     })
-  }
+  })
 }
 
 /** The controller admits the surface before this AX-only locator runs and again before pixels. */

@@ -2365,27 +2365,125 @@ test('a page opened by the request itself is filled with nothing sent', async ()
   assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
 })
 
-// What typing leaves around it cannot be told on a page whose end was never read.
-for (const [kind, steps, sent] of [
-  ['a form is not sent', form, []],
-  ['filling alone goes on', form.slice(0, 3), []],
-] as const)
-  test('on a page too long to read whole, ' + kind, async () => {
-    const { all, mac } = await rig()
-    const window = mac.windows.Safari!
+/**
+ * A page longer than one read goes: its links come after the form, up to the person on file. What
+ * a browser draws in a field once something is typed pushes the last one out of a short read.
+ */
+async function longPage(person: (typed: boolean) => string = () => 'Client: Joan') {
+  const session = await rig()
+  const window = session.mac.windows.Safari!
+  let name: string | undefined
+  const add = (label: string) => ({ role: 'AXStaticText', label, row: 0 })
 
-    window.cut = true
-    const report = await all([...steps])
-
-    assert.equal(report?.status, steps.length === form.length ? 'failed' : 'done')
-    // Told apart from a list of controls that is only longer than what is shown.
-    assert.equal(report?.screen?.cut, true)
-    assert.deepEqual(filled(window), [
-      'Ana',
-      steps.length === form.length ? undefined : 'ana at lab',
-    ])
-    assert.deepEqual(mac.sent, sent)
+  window.tab = TAB
+  // The page that answers is told by its title: its text comes after all the links.
+  window.controls[2]!.press = (mac) => {
+    mac.sent.push('form')
+    window.title = 'Received'
+  }
+  window.controls.push(add('Item 1'), add('Item 2'), add(person(false)), add('Footer'))
+  window.short = window.controls.length - 1
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      window.controls.splice(1, 0, { role: 'AXButton', label: 'AutoFill', inside: 0, row: 0 })
+      window.controls.at(-2)!.label = person(true)
+    },
   })
+
+  return { ...session, window }
+}
+
+// The added node drops the last one off a short read. That is no change, and only a whole read,
+// which has all of it still, says so.
+test('a long page whose end falls off as it is typed is filled and sent', async () => {
+  const { all, mac, window } = await longPage()
+  const report = await all(form)
+
+  assert.equal(report?.status, 'done')
+  assert.equal(mac.sent.length, 1)
+  assert.deepEqual(textIn(window), ['Ana', 'ana at lab'])
+  assert.equal(report?.screen?.cut, undefined)
+  assert.ok(mac.whole > 0)
+})
+
+test('a long page about someone else at its very end, which fell off, is not sent', async () => {
+  const { all, mac } = await longPage((typed) => (typed ? 'Client: Mary' : 'Client: Joan'))
+  const report = await all(form)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const [kind, tab] of [
+  ['without a tab number', () => undefined],
+  ['in another tab by the time it is read whole', (whole: number) => (whole ? OTHER_TAB : TAB)],
+] as const)
+  test('a long page ' + kind + ' gets nothing typed', async () => {
+    const { all, mac, window } = await longPage()
+
+    Object.defineProperty(window, 'tab', { get: () => tab(mac.whole) })
+    const report = await all(form)
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual(filled(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
+
+const textIn = ({ controls }: { controls: { role: string; value?: string }[] }) =>
+  controls.filter(({ role }) => role === 'AXTextField').map(({ value }) => value)
+
+// The whole read is not compared to the short one: another short read after it has to be.
+test('a long page that changed while it was first read whole gets nothing typed', async () => {
+  const { all, mac, window } = await longPage()
+  const person = window.controls.at(-2)!
+
+  Object.defineProperty(person, 'label', {
+    get: () => (mac.whole ? 'Client: Mary' : 'Client: Joan'),
+    set: () => {},
+  })
+  const report = await all(form)
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(textIn(window), [undefined, undefined])
+  assert.deepEqual(mac.sent, [])
+})
+
+// Reading whole is slower: only typing on the way to a send asks for it.
+test('clicking or filling alone on a long page never reads it whole', async () => {
+  const { all, mac, window } = await longPage()
+
+  assert.equal((await all(form.slice(0, 3)))?.status, 'done')
+  assert.equal(
+    (await all([{ action: 'window_scroll', direction: 'down' }], 'other'))?.status,
+    'done',
+  )
+  assert.equal(mac.whole, 0)
+  assert.deepEqual(textIn(window), ['Ana', 'ana at lab'])
+})
+
+test('a long page is read whole until the request ends', async () => {
+  const { all, mac } = await longPage()
+
+  await all(form)
+  const whole = mac.whole
+
+  await all([site], 'other')
+  assert.equal(mac.whole, whole)
+})
+
+test('a page too long even to be read whole gets one field and no send', async () => {
+  const { all, mac, window } = await longPage()
+
+  window.cut = true
+  const report = await all(form)
+
+  assert.equal(report?.status, 'failed')
+  assert.equal(report?.screen?.cut, true)
+  assert.deepEqual(textIn(window), ['Ana', undefined])
+  assert.deepEqual(mac.sent, [])
+})
 
 test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
   const { begin, work, window } = await shownTab()

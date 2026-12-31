@@ -25,7 +25,7 @@ import type { PendingDraft } from './step-draft.ts'
 import type { Tabs } from './step-tab.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
-import type { RecordOfWork, ResultRequest } from './step-result.ts'
+import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -39,14 +39,6 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
 }
 
-type Job = RecordOfWork & {
-  asked: number
-  steps: WorkStep[]
-  finished: Promise<void>
-  lookupClosed: boolean
-  refused?: Parameters<typeof gaveUpWith>[1]
-  tabs?: Tabs
-}
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
 const RECIPIENT_POLL_MS = 100
@@ -85,6 +77,7 @@ export function createStepWork(deps: Deps) {
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
     const previous = shown?.turnId === current.turnId ? shown.place : null
+    if (!previous) deps.readWhole(null)
     const place = createStepPlace({
       steps: current.steps,
       turnId: current.turnId,
@@ -94,6 +87,7 @@ export function createStepWork(deps: Deps) {
       here: () => deps.here(current.grant),
       returnTo: (window) => deps.returnTo(window, current.grant, signal),
       look,
+      readWhole: deps.readWhole,
       appears,
       async wait() {
         await pauseFor(RECIPIENT_POLL_MS, signal)
