@@ -16,6 +16,7 @@ import { scrubCompletion, streamGatewayResponse } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { stabilizeGatewayPayload } from './cache-prefix'
 import { prepareChatPayload } from './context-budget'
+import { allowedReads } from './lookup-menu'
 
 import type { GatewayRetryOptions } from './ai-gateway-request'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
@@ -132,6 +133,7 @@ export type ForwardInput = {
   caller: AiCaller
   body: unknown
   signal?: AbortSignal
+  effort?: string
   fetch?: typeof fetch
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
@@ -168,17 +170,20 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
   const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
-    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools),
+    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools, input.effort),
     { enabled: settings.stablePrefix, hosted },
   )
   const {
     payload,
     body: sentBody,
     stats,
-  } = prepareChatPayload(stabilizedPayload, {
-    enabled: settings.l2Prune,
-    hosted,
-  })
+  } = prepareChatPayload(
+    settings.l2Prune && !hosted ? allowedReads(stabilizedPayload) : stabilizedPayload,
+    {
+      enabled: settings.l2Prune,
+      hosted,
+    },
+  )
   const held = await holdChatReservation({
     settings,
     store,

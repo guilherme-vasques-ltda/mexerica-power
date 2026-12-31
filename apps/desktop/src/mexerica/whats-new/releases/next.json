@@ -2237,6 +2237,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "External Agents such as Grok now also look for messages in your private groups, even when their own chat is empty. If you already have a routine, copy the new instruction from the connection page.",
+        "pt-BR": "Agentes externos como o Grok agora procuram mensagens também nos seus grupos privados, mesmo quando a conversa particular está vazia. Se você já tem uma rotina, copie a instrução nova na página da conexão.",
+        "pt-PT": "Os Agentes externos, como o Grok, procuram agora mensagens também nos seus grupos privados, mesmo quando a conversa particular está vazia. Se já tem uma rotina, copie a instrução nova na página da ligação.",
+        "es": "Los Agentes externos, como Grok, ahora también buscan mensajes en tus grupos privados, aunque su chat esté vacío. Si ya tienes una rutina, copia la instrucción nueva en la página de la conexión.",
+        "es-AR": "Los Agentes externos, como Grok, ahora también buscan mensajes en tus grupos privados, aunque su chat esté vacío. Si ya tenés una rutina, copiá la instrucción nueva en la página de la conexión.",
+        "fr": "Les Agents externes comme Grok cherchent désormais aussi les messages dans vos groupes privés, même quand leur propre conversation est vide. Si vous avez déjà une routine, copiez la nouvelle instruction depuis la page de connexion.",
+        "it": "Gli Agenti esterni come Grok ora cercano i messaggi anche nei tuoi gruppi privati, persino quando la loro chat è vuota. Se hai già una routine, copia la nuova istruzione dalla pagina della connessione.",
+        "de": "Externe Agenten wie Grok suchen jetzt auch in deinen privaten Gruppen nach Nachrichten, selbst wenn ihr eigener Chat leer ist. Wenn du schon eine Routine hast, kopiere die neue Anweisung von der Verbindungsseite.",
+        "pl": "Zewnętrzni Agenci, tacy jak Grok, szukają teraz wiadomości także w Twoich prywatnych grupach, nawet gdy ich własny czat jest pusty. Jeśli masz już rutynę, skopiuj nową instrukcję ze strony połączenia.",
+        "ru": "Внешние агенты, такие как Grok, теперь ищут сообщения и в ваших закрытых группах, даже если их собственный чат пуст. Если у вас уже есть регулярная задача, скопируйте новую инструкцию на странице подключения.",
+        "uk": "Зовнішні агенти, як-от Grok, тепер шукають повідомлення і у ваших приватних групах, навіть якщо їхній власний чат порожній. Якщо у вас уже є регулярне завдання, скопіюйте нову інструкцію на сторінці з’єднання.",
+        "id": "Agen eksternal seperti Grok kini juga mencari pesan di grup pribadi Anda, meskipun obrolannya sendiri kosong. Jika Anda sudah punya rutinitas, salin instruksi baru dari halaman koneksi.",
+        "ja": "Grok などの外部エージェントが、自分のチャットが空でも、あなたの非公開グループのメッセージを確認するようになりました。すでにルーティンがある場合は、接続ページから新しい指示をコピーしてください。",
+        "ko": "Grok 같은 외부 에이전트가 이제 자신의 대화가 비어 있어도 비공개 그룹의 메시지까지 찾습니다. 이미 루틴이 있다면 연결 페이지에서 새 지침을 복사하세요.",
+        "zh-CN": "Grok 等外部智能体现在也会查看你的私密群组中的消息，即使它自己的对话是空的。如果你已有例行任务，请在连接页面复制新的指令。",
+        "zh-TW": "Grok 等外部智慧體現在也會查看你的私人群組中的訊息，即使它自己的對話是空的。如果你已有例行任務，請在連線頁面複製新的指示。",
+        "th": "เอเจนต์ภายนอกอย่าง Grok จะค้นหาข้อความในกลุ่มส่วนตัวของคุณด้วย แม้แชทของตัวเองจะว่างอยู่ หากคุณมีรูทีนอยู่แล้ว ให้คัดลอกคำสั่งใหม่จากหน้าการเชื่อมต่อ",
+        "hi": "Grok जैसे बाहरी एजेंट अब आपके निजी समूहों में भी संदेश खोजते हैं, भले ही उनकी अपनी चैट खाली हो। अगर आपका रूटीन पहले से है, तो कनेक्शन पेज से नया निर्देश कॉपी करें।",
+        "bn": "Grok-এর মতো বাইরের এজেন্ট এখন আপনার ব্যক্তিগত গ্রুপেও বার্তা খোঁজে, এমনকি তাদের নিজের চ্যাট খালি থাকলেও। আপনার রুটিন আগে থেকেই থাকলে সংযোগ পৃষ্ঠা থেকে নতুন নির্দেশটি কপি করুন।",
+        "ur": "Grok جیسے بیرونی ایجنٹ اب آپ کے نجی گروپس میں بھی پیغامات تلاش کرتے ہیں، چاہے ان کی اپنی چیٹ خالی ہو۔ اگر آپ کا روٹین پہلے سے موجود ہے تو کنکشن کے صفحے سے نئی ہدایت کاپی کریں۔",
+        "gn": "Umi Agente okapegua, Grok-icha, ko’ág̃a oheka avei marandu ne aty ñemiguápe, iñomongeta tee nandi ramo jepe. Reguerekóma ramo peteĩ rutina, embohasa pe instrucción pyahu pe joaju kuatiaroguégui."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Mac, Skyberga can now rename a file in Finder: it edits the name and confirms it with Return.",

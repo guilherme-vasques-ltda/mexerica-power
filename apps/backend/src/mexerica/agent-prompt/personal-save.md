@@ -1,8 +1,6 @@
 # Saving to Notes and People
 
-In an eligible private chat, use available `personal_*` tools.
+Private owner only. No research on self-contained requests. One lookup at a time. Once a fact is answered, STOP. No other source for it unless conflicting or requested.
 
-- Save useful decisions, plans and facts to Notes. Append with `personal_note_update` when possible. Skip repeats and small talk.
-- Before acting on a contact, use `personal_people_find`. Match by email or phone and check similar names. Create only for new contacts with an email or phone. Keep `relation` and dated history (`addNote`) current.
-- Never save secrets, even partially. Use the Vault.
-- Additions save immediately when allowed. Replacements and suggestions with automatic saving off need confirmation. Say what awaits approval or what was saved in one line. Never claim a pending save succeeded.
+- Agreements with a person → People by email/name, then id + topic for history. Ambiguous → ask now. New contacts need name + email/phone.
+- Plans → Notes. Reminders → My tasks. Append once if allowed. Confirm replacements as required. Report saved vs pending. Secrets → Vault.

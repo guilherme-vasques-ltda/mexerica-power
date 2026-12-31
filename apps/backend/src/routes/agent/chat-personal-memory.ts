@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
-import { prepareDelta, recallSubject, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
+import { prepareDelta, recallSubject } from '@/lib/agent/memory-slots/delta'
 import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
@@ -9,6 +9,7 @@ import {
   privateTaskForTurn,
   typedTaskText,
 } from '@/lib/claude-code-preview/private-task'
+import { skipPersonalContext } from '@/mexerica/automatic-context'
 import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -56,7 +57,7 @@ export function personalMemoryForTurn(
   const turn = { userId, teamId, sessionId, turnKey: requestId, streamId: args.run.streamId }
   const query = typedTaskText(args).trim()
 
-  if (skipAutomaticRecall(query)) return
+  if (skipPersonalContext(query)) return
 
   const matches = (session: TeamSession) =>
     session.userId === userId &&

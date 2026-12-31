@@ -31,7 +31,7 @@ export function internal(
   mode: 'app' | 'cron' = 'app',
 ) {
   return (
-    !!room.sessionId &&
+    Boolean(room.sessionId) &&
     room.teamId === teamId &&
     !room.archivedAt &&
     !room.external &&
@@ -50,12 +50,13 @@ export function privateAppTask(
   task: AgentConversation,
   owner: { userId: string; teamId: string; sessionId: string },
   links: Set<string>,
+  includeBerga = false,
 ) {
   return (
     task.sessionId === owner.sessionId &&
     task.userId === owner.userId &&
     internal(task, owner.teamId, links) &&
-    task.metadata?.source === 'app' &&
+    (task.metadata?.source === 'app' || (includeBerga && isBerga(task))) &&
     generalAccessOf(task) === 'none' &&
     !task.participantIds?.length &&
     !task.kind &&

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">Codice nei messaggi</string>
+    <string name="mexerica_detect_code_help">Riconosce codice e dati nei messaggi e li mostra rientrati in un blocco di codice.</string>
+    <string name="mexerica_code_show_all">Mostra tutto</string>
+    <string name="mexerica_code_show_less">Mostra meno</string>
+</resources>
