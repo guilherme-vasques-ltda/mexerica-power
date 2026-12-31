@@ -2,6 +2,7 @@ import { useContext, useImperativeHandle, useRef, useState } from 'react'
 
 import { VisualizePromptContext } from '../../components/agent/visualize/visualizePromptContext'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { reviewKey } from '../video-review/reviewStore'
 import { shownFrame } from '../video-review/shownFrame'
 import { VideoReview } from '../video-review/VideoReview'
@@ -63,18 +64,20 @@ export function PreviewVideo({
 
   return (
     <div className="relative flex max-h-full max-w-full flex-col">
-      <video
-        ref={video}
-        src={src}
-        controls
-        autoPlay
-        className="min-h-0 max-w-full rounded-lg bg-black object-contain shadow-2xl"
-        onLoadedMetadata={(e) => measure(e.currentTarget)}
-        onLoadedData={(e) => measure(e.currentTarget)}
-        onPlaying={(e) => measure(e.currentTarget)}
-        onResize={(e) => measure(e.currentTarget)}
-        onError={() => setReady(false)}
-      />
+      <PrivateMedia itemKey={id} className="flex min-h-0 max-w-full flex-col">
+        <video
+          ref={video}
+          src={src}
+          controls
+          autoPlay
+          className="min-h-0 max-w-full rounded-lg bg-black object-contain shadow-2xl"
+          onLoadedMetadata={(e) => measure(e.currentTarget)}
+          onLoadedData={(e) => measure(e.currentTarget)}
+          onPlaying={(e) => measure(e.currentTarget)}
+          onResize={(e) => measure(e.currentTarget)}
+          onError={() => setReady(false)}
+        />
+      </PrivateMedia>
       {missing && (
         <p role="status" className="rounded-md bg-surface-raised px-3 py-2 text-[13px] text-main">
           {t('No picture here. You can still listen to the video.')}

@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { useMemo } from 'react'
 
 import { t } from '../../../i18n'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { usePreviewWatch } from '../../../mexerica/svg-frame/usePreviewWatch'
 
 import { FILE_PREVIEW_SANDBOX, filePreviewSrcDoc } from './filePreviewSandbox'
@@ -31,14 +32,16 @@ export function FilePreviewFrame({
     )
 
   return (
-    <iframe
-      key={name}
-      name={name}
-      title={title}
-      srcDoc={srcDoc}
-      sandbox={FILE_PREVIEW_SANDBOX}
-      referrerPolicy="no-referrer"
-      className={clsx('block border-0 bg-white [color-scheme:light]', className)}
-    />
+    <PrivateMedia itemKey={html} className={clsx('block', className)}>
+      <iframe
+        key={name}
+        name={name}
+        title={title}
+        srcDoc={srcDoc}
+        sandbox={FILE_PREVIEW_SANDBOX}
+        referrerPolicy="no-referrer"
+        className={clsx('block border-0 bg-white [color-scheme:light]', className)}
+      />
+    </PrivateMedia>
   )
 }

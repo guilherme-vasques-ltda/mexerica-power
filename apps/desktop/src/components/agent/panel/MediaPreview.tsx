@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 
 import { MEDIA_BOX, MEDIA_FRAME, PDF_PREVIEW_BYTES_MAX } from './transferDownloads'
 
@@ -39,7 +40,7 @@ export function MediaPreview({
   if (!url) return null
 
   if (kind === 'video')
-    return <VideoThumb url={url} name={name} onOpen={onOpen} onError={onError} />
+    return <VideoThumb itemKey={file.id} url={url} name={name} onOpen={onOpen} onError={onError} />
   if (kind === 'audio')
     return (
       <audio
@@ -68,9 +69,11 @@ export function MediaPreview({
     )
 
   return (
-    <button type="button" onClick={onOpen} aria-label={t('Preview {name}', { name })}>
-      <img src={url} alt={name} onError={onError} className={`object-cover ${MEDIA_FRAME}`} />
-    </button>
+    <PrivateMedia itemKey={file.id} className="block w-fit max-w-full">
+      <button type="button" onClick={onOpen} aria-label={t('Preview {name}', { name })}>
+        <img src={url} alt={name} onError={onError} className={`object-cover ${MEDIA_FRAME}`} />
+      </button>
+    </PrivateMedia>
   )
 }
 
@@ -80,18 +83,21 @@ export function MediaPreview({
  */
 export function VideoThumb({
   url,
+  itemKey = url,
   name,
   audio,
   onOpen,
   onError,
 }: {
   url: string
+  /** The stored file, shared with the viewer. */
+  itemKey?: string
   name: string
   audio?: boolean
   onOpen: () => void
   onError?: () => void
 }) {
-  return (
+  const thumb = (
     <button
       type="button"
       onClick={onOpen}
@@ -122,6 +128,14 @@ export function VideoThumb({
         </span>
       </span>
     </button>
+  )
+
+  if (audio) return thumb
+
+  return (
+    <PrivateMedia itemKey={itemKey} className={clsx('block shrink-0', MEDIA_BOX)}>
+      {thumb}
+    </PrivateMedia>
   )
 }
 
@@ -209,17 +223,19 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
 
   if (blob)
     return (
-      <iframe
-        src={
-          source.fitWidth
-            ? `${blob}#navpanes=0&view=FitH`
-            : page
-              ? `${blob}#page=${String(page)}`
-              : blob
-        }
-        title={name}
-        className="h-full w-full rounded-lg bg-white shadow-2xl"
-      />
+      <PrivateMedia itemKey={fileId} className="block h-full w-full">
+        <iframe
+          src={
+            source.fitWidth
+              ? `${blob}#navpanes=0&view=FitH`
+              : page
+                ? `${blob}#page=${String(page)}`
+                : blob
+          }
+          title={name}
+          className="h-full w-full rounded-lg bg-white shadow-2xl"
+        />
+      </PrivateMedia>
     )
 
   return (

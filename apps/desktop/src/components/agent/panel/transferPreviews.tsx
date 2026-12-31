@@ -135,6 +135,7 @@ export function TransferPreviews({
             ) : f.video || f.audio ? (
               <VideoThumb
                 key={f.id}
+                itemKey={f.id}
                 url={f.url}
                 name={f.fileName}
                 audio={f.audio}

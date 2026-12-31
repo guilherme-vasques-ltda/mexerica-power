@@ -6,6 +6,8 @@ import { api } from '../../api'
 import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 
 import { photoIds } from './photoText'
 
@@ -39,10 +41,11 @@ export function AnswerFilesRow({
               className="surface-muted flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg p-1.5 text-[12px]"
             >
               <AnswerFilePreview key={file.transferId} path={file.path} />
-              <span className="min-w-0 flex-1 break-all" title={file.name}>
-                {number > 0 && `${t('Image')} #${String(number)} · `}
-                {file.name}
-              </span>
+              <AnswerFileName
+                path={file.path}
+                name={file.name}
+                prefix={number > 0 ? `${t('Image')} #${String(number)}` : ''}
+              />
               {uploading && (
                 <progress
                   value={file.progress}
@@ -91,6 +94,17 @@ export function AnswerFilesRow({
   )
 }
 
+/** A covered picture is not named: the number, or the word for it, tells the rows apart. */
+function AnswerFileName({ path, name, prefix }: { path: string; name: string; prefix: string }) {
+  const covered = usePrivateMediaCovered(path) && isImageAttachmentPath(path)
+
+  return (
+    <span className="min-w-0 flex-1 break-all" title={covered ? undefined : name}>
+      {covered ? prefix || t('Image') : prefix ? `${prefix} · ${name}` : name}
+    </span>
+  )
+}
+
 function AnswerFilePreview({ path }: { path: string }) {
   const [url, setUrl] = useState<string>()
 
@@ -112,12 +126,14 @@ function AnswerFilePreview({ path }: { path: string }) {
   }, [path])
 
   return url ? (
-    <img
-      src={url}
-      alt=""
-      className="size-9 shrink-0 rounded-md border border-line-control object-cover"
-      onError={() => setUrl(undefined)}
-    />
+    <PrivateMedia itemKey={path} compact className="block size-9 shrink-0">
+      <img
+        src={url}
+        alt=""
+        className="size-9 shrink-0 rounded-md border border-line-control object-cover"
+        onError={() => setUrl(undefined)}
+      />
+    </PrivateMedia>
   ) : (
     <File aria-hidden className="size-3.5 shrink-0 text-tertiary" />
   )

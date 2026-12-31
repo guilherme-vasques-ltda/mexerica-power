@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArtifactThumbnail } from '../../components/agent/artifacts/ArtifactFrame'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import type { ListedPage } from '../../../shared/mexerica/pages'
 
@@ -45,12 +46,19 @@ export function PageThumbnail({ page }: { page: ListedPage }) {
   ).data
 
   return (
-    <span
-      ref={box}
-      aria-hidden
-      className="relative block h-16 w-[104px] shrink-0 overflow-hidden rounded-lg border border-line-control bg-surface-sunken"
+    <PrivateMedia
+      itemKey={html ?? page.id}
+      className="block shrink-0"
+      toggle={Boolean(html)}
+      compact
     >
-      {html && <ArtifactThumbnail html={html} title={page.title} />}
-    </span>
+      <span
+        ref={box}
+        aria-hidden
+        className="relative block h-16 w-[104px] shrink-0 overflow-hidden rounded-lg border border-line-control bg-surface-sunken"
+      >
+        {html && <ArtifactThumbnail html={html} title={page.title} />}
+      </span>
+    </PrivateMedia>
   )
 }

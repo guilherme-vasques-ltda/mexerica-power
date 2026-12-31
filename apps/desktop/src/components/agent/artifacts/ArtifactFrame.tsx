@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { useFrameRestarts } from '../../../mexerica/svg-frame/frameRestarts'
 import { userIsActingOn } from '../visualize/userIsActingOn'
 
@@ -117,18 +118,22 @@ export function ArtifactFrame({
     return () => window.removeEventListener('message', receive)
   }, [channel, report, escape, arrow, clicked, blocked, open])
 
+  const restarts = useFrameRestarts()
+
   return (
-    <iframe
-      key={useFrameRestarts()}
-      ref={frame}
-      onLoad={(event) => onReady?.(event.currentTarget)}
-      name={ARTIFACT_FRAME_NAME}
-      title={title}
-      srcDoc={srcDoc}
-      sandbox={simulation ? ARTIFACT_THUMBNAIL_SANDBOX : sandbox}
-      referrerPolicy="no-referrer"
-      className={clsx('block border-0 bg-white [color-scheme:light]', className)}
-    />
+    <PrivateMedia itemKey={html} className={clsx('block', className)}>
+      <iframe
+        key={restarts}
+        ref={frame}
+        onLoad={(event) => onReady?.(event.currentTarget)}
+        name={ARTIFACT_FRAME_NAME}
+        title={title}
+        srcDoc={srcDoc}
+        sandbox={simulation ? ARTIFACT_THUMBNAIL_SANDBOX : sandbox}
+        referrerPolicy="no-referrer"
+        className={clsx('block border-0 bg-white [color-scheme:light]', className)}
+      />
+    </PrivateMedia>
   )
 }
 

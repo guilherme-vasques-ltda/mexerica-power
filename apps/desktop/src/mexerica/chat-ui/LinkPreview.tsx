@@ -4,6 +4,7 @@ import { useContext } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { queryClient } from '../../lib/query/client'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import { ChatUiTeamContext } from './chatUiTeam'
 
@@ -71,7 +72,7 @@ export function LinkPreviewCard({
   }
   const description = fetched?.description ?? block.props.description
 
-  return (
+  const card = (
     <a
       href={url}
       target="_blank"
@@ -99,5 +100,17 @@ export function LinkPreviewCard({
         />
       )}
     </a>
+  )
+
+  return (
+    <PrivateMedia
+      itemKey={fetched?.image ?? url}
+      className="flex max-w-[520px]"
+      toggle={Boolean(fetched?.image)}
+      inert={false}
+      coverClassName="bottom-2 start-auto top-2 h-auto w-28"
+    >
+      {card}
+    </PrivateMedia>
   )
 }

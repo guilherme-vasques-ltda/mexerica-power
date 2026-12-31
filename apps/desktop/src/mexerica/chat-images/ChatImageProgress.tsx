@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { prefersReducedMotion } from '../../lib/motion'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { BotMotion, ImagePlaceholder } from '../chat/BotMotion'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
@@ -30,45 +31,47 @@ function stageLabel(stage: ChatImageVisualProgress['stage'], editing: boolean) {
 }
 
 /** Keep the last loaded layer behind each incoming preview, even if a frame fails to load. */
-function ImagePreview({ url }: { url?: string }) {
+function ImagePreview({ url, itemKey }: { url?: string; itemKey: string }) {
   const [shown, setShown] = useState<string>()
   const layers = shown && shown !== url ? [shown, url] : [url]
 
   return (
-    <div className="relative h-64 overflow-hidden rounded-lg bg-surface-sunken">
-      {!shown && <ImagePlaceholder />}
-      {layers.map(
-        (src) =>
-          src && (
-            <img
-              key={src}
-              className="absolute inset-0 h-full w-full object-contain opacity-0"
-              src={src}
-              alt={t('Partial image preview')}
-              aria-hidden={src !== shown}
-              onLoad={(event) => {
-                const image = event.currentTarget
+    <PrivateMedia itemKey={itemKey} className="block">
+      <div className="relative h-64 overflow-hidden rounded-lg bg-surface-sunken">
+        {!shown && <ImagePlaceholder />}
+        {layers.map(
+          (src) =>
+            src && (
+              <img
+                key={src}
+                className="absolute inset-0 h-full w-full object-contain opacity-0"
+                src={src}
+                alt={t('Partial image preview')}
+                aria-hidden={src !== shown}
+                onLoad={(event) => {
+                  const image = event.currentTarget
 
-                image.style.opacity = '1'
-                if (!image.animate || prefersReducedMotion()) {
-                  setShown(src)
+                  image.style.opacity = '1'
+                  if (!image.animate || prefersReducedMotion()) {
+                    setShown(src)
 
-                  return
-                }
-                // Cached frames can load before their first paint, skipping a CSS transition.
-                const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
-                  duration: 300,
-                  easing: 'ease-out',
-                })
+                    return
+                  }
+                  // Cached frames can load before their first paint, skipping a CSS transition.
+                  const fade = image.animate([{ opacity: 0 }, { opacity: 1 }], {
+                    duration: 300,
+                    easing: 'ease-out',
+                  })
 
-                fade.onfinish = () => {
-                  if (image.isConnected) setShown(src)
-                }
-              }}
-            />
-          ),
-      )}
-    </div>
+                  fade.onfinish = () => {
+                    if (image.isConnected) setShown(src)
+                  }
+                }}
+              />
+            ),
+        )}
+      </div>
+    </PrivateMedia>
   )
 }
 
@@ -117,7 +120,11 @@ export function ChatImageProgress({
           />
         )}
         {(preview || progress?.previewUrl) && (
-          <ImagePreview key={progress?.approvalId} url={progress?.previewUrl} />
+          <ImagePreview
+            key={progress?.approvalId}
+            itemKey={`progress:${progress?.approvalId ?? ''}`}
+            url={progress?.previewUrl}
+          />
         )}
         <p className="text-[12px] text-secondary">
           {t('If you stop after sending, you may still be charged.')}

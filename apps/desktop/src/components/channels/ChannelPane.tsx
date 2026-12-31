@@ -21,6 +21,7 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
+import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
 import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
@@ -138,6 +139,8 @@ export function ChannelPane({
   onOpenAgentSettings?: () => void
 }) {
   const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+
+  useHideAgainOnChange(user.id, teamId, channelId)
   const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>

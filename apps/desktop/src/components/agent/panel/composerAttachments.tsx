@@ -93,6 +93,7 @@ export function AttachmentChips({
     // (the thumbnail's image is draggable on its own) hands its path to
     // whichever chat it is dropped on.
     <div
+      data-private-area=""
       className="mb-2 flex flex-wrap items-center gap-2"
       onDragStart={(e) => {
         const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-attachment-path]')

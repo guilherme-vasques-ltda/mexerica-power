@@ -9,6 +9,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 import { ModalBody } from '../dialog/ModalLayout'
 
 import { albumBySource, imageIsNew, parseAlbumVisit, recordAlbumPage } from './album'
@@ -46,6 +47,12 @@ export function WorkImageAlbum(props: Props) {
       </Modal>
     </>
   )
+}
+
+function AlbumName({ image }: { image: WorkImage }) {
+  const covered = usePrivateMediaCovered(image.id)
+
+  return <span className="min-w-0 flex-1 break-words">{covered ? t('Image') : image.fileName}</span>
 }
 
 function AlbumContent({ teamId, userId, sessionId, onOpenSession }: Props) {
@@ -138,7 +145,7 @@ function AlbumContent({ teamId, userId, sessionId, onOpenSession }: Props) {
                     <li key={image.id} className="min-w-0 space-y-1">
                       <AlbumThumbnail image={image} teamId={teamId} />
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="min-w-0 flex-1 break-words">{image.fileName}</span>
+                        <AlbumName image={image} />
                         {imageIsNew(image, visit) && (
                           <span className="text-secondary">{t('New')}</span>
                         )}

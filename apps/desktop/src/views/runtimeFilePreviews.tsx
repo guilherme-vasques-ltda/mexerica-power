@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef } from 'react'
 
 import { ARTIFACT_DOCUMENT_TYPE } from '../components/agent/artifacts/artifactTypography'
@@ -5,11 +6,15 @@ import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame
 import { MessageResponse } from '../components/agent/MessageResponse'
 import { composerDraftKey } from '../components/agent/panel/composerDrafts'
 import { filePreviewKind, filePreviewTitle } from '../lib/filePreviews'
+import { PrivateMedia } from '../mexerica/broadcast-mode/PrivateMedia'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 
 import type { ArtifactViewMode } from '../components/agent/artifacts/ArtifactToolbar'
 import type { useRuntimeFiles } from '../hooks/useRuntimeFiles'
 import type { runtimeFilePreview } from '../lib/runtimeFileLink'
+
+// Percent sizes of the media need a box as large as the pane.
+const FILL_PANE = 'flex h-full min-h-0 w-full items-center justify-center'
 
 type Preview = NonNullable<ReturnType<typeof runtimeFilePreview>>
 type Media = NonNullable<ReturnType<typeof useRuntimeFiles>['media']>
@@ -43,11 +48,13 @@ export function RuntimeContentPreview({
   if ('image' in preview) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-state-selected p-6">
-        <img
-          src={preview.image}
-          alt={fileName}
-          className="max-h-full max-w-full rounded object-contain"
-        />
+        <PrivateMedia itemKey={preview.image} className={FILL_PANE}>
+          <img
+            src={preview.image}
+            alt={fileName}
+            className="max-h-full max-w-full rounded object-contain"
+          />
+        </PrivateMedia>
       </div>
     )
   }
@@ -116,9 +123,18 @@ export function RuntimeMediaPreview({ media, fileName }: { media: Media; fileNam
 }
 
 function MediaElement({ media, fileName }: { media: Media; fileName: string }) {
+  if (media.kind === 'audio') return <audio src={media.url} controls className="w-full max-w-md" />
+
+  return (
+    <PrivateMedia itemKey={media.url} className={FILL_PANE}>
+      <VisualElement media={media} fileName={fileName} />
+    </PrivateMedia>
+  )
+}
+
+function VisualElement({ media, fileName }: { media: Media; fileName: string }) {
   if (media.kind === 'video')
     return <video src={media.url} controls className="max-h-full max-w-full rounded" />
-  if (media.kind === 'audio') return <audio src={media.url} controls className="w-full max-w-md" />
   if (media.kind === 'pdf')
     return <iframe src={media.url} title={fileName} className="h-full w-full rounded bg-white" />
 

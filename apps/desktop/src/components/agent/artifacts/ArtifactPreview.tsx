@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { SvgFrame } from '../../../mexerica/svg-frame/SvgFrame'
 import { useUndrawable } from '../../../mexerica/svg-frame/useUndrawable'
 import { MessageResponse } from '../MessageResponse'
@@ -23,7 +24,7 @@ export function ArtifactPreview({
 }) {
   const { undrawable, onStuck } = useUndrawable(payload.kind, payload.content)
 
-  return (
+  const preview = (
     <span className="relative block aspect-[16/7] w-full overflow-hidden border-b border-line-control">
       {payload.kind === 'html' && (
         <ArtifactThumbnail html={payload.content} title={payload.title} />
@@ -69,5 +70,17 @@ export function ArtifactPreview({
         </span>
       )}
     </span>
+  )
+
+  // An excerpt keeps its text readable; its images are shown from the artifact once opened.
+  return (
+    <PrivateMedia
+      itemKey={payload.content}
+      className="block w-full"
+      toggle={payload.kind === 'html' || payload.kind === 'svg'}
+      inert={false}
+    >
+      {preview}
+    </PrivateMedia>
   )
 }

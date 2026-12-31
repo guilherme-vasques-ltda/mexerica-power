@@ -1,26 +1,33 @@
+import { useId } from 'react'
+
 import { MAX_PAGE_MARKS } from '../../../shared/mexerica/review-images'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import type { PickedElement } from '../../lib/browserAnnotate'
 
 export type PageMark = { picked: PickedElement; note: string; image: ArrayBuffer }
 
 function Capture({ image }: { image: ArrayBuffer }) {
+  const itemKey = useId()
+
   return (
-    <img
-      alt=""
-      className="h-12 w-16 rounded object-contain"
-      ref={(node) => {
-        if (!node) return
-        const src = URL.createObjectURL(new Blob([image], { type: 'image/png' }))
+    <PrivateMedia itemKey={itemKey} compact className="block shrink-0">
+      <img
+        alt=""
+        className="block h-12 w-16 rounded object-contain"
+        ref={(node) => {
+          if (!node) return
+          const src = URL.createObjectURL(new Blob([image], { type: 'image/png' }))
 
-        node.src = src
+          node.src = src
 
-        return () => URL.revokeObjectURL(src)
-      }}
-    />
+          return () => URL.revokeObjectURL(src)
+        }}
+      />
+    </PrivateMedia>
   )
 }
 
@@ -45,7 +52,7 @@ export function ReviewNotes({
     )
 
   return (
-    <section className="w-full space-y-1" aria-label={t('Comments')}>
+    <section data-private-area="" className="w-full space-y-1" aria-label={t('Comments')}>
       <div className="flex flex-wrap items-center gap-2">
         <span aria-live="polite">
           {t('Comments')} · {notes.length}/{MAX_PAGE_MARKS}

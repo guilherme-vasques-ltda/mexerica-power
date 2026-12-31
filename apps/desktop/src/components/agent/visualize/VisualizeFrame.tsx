@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { useTheme } from '../../../hooks/useTheme'
 import { t } from '../../../i18n'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { useFrameRestarts } from '../../../mexerica/svg-frame/frameRestarts'
 import { readArtifactFrameMessage } from '../artifacts/artifactSandbox'
 
@@ -106,27 +107,29 @@ export function VisualizeFrame({
   }
 
   return (
-    <iframe
-      key={restarts}
-      ref={frame}
-      name={VISUALIZE_FRAME_NAME}
-      title={title}
-      aria-label={title}
-      srcDoc={srcDoc}
-      sandbox={VISUALIZE_FRAME_SANDBOX}
-      referrerPolicy="no-referrer"
-      data-testid="visualize-frame"
-      onLoad={() => {
-        // The main process refuses the page's navigations, and the frame then
-        // fires load again without leaving its document: the page tried to leave.
-        if (loaded.current === drawing) setStopped(srcDoc)
-        else {
-          loaded.current = drawing
-          if (resolved !== initialTheme) pushTheme()
-        }
-      }}
-      style={{ height, colorScheme: resolved }}
-      className="block w-full border-0 bg-transparent"
-    />
+    <PrivateMedia itemKey={html} className="block w-full">
+      <iframe
+        key={restarts}
+        ref={frame}
+        name={VISUALIZE_FRAME_NAME}
+        title={title}
+        aria-label={title}
+        srcDoc={srcDoc}
+        sandbox={VISUALIZE_FRAME_SANDBOX}
+        referrerPolicy="no-referrer"
+        data-testid="visualize-frame"
+        onLoad={() => {
+          // The main process refuses the page's navigations, and the frame then
+          // fires load again without leaving its document: the page tried to leave.
+          if (loaded.current === drawing) setStopped(srcDoc)
+          else {
+            loaded.current = drawing
+            if (resolved !== initialTheme) pushTheme()
+          }
+        }}
+        style={{ height, colorScheme: resolved }}
+        className="block w-full border-0 bg-transparent"
+      />
+    </PrivateMedia>
   )
 }

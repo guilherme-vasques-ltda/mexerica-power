@@ -189,6 +189,7 @@ function SummaryBody({
       onKeyDown={(event) => closeOnEscape(event, frameRef.current, close)}
       style={style}
       data-origin="top-right"
+      data-private-area=""
       className={panelClass(floating, motion, selected !== null)}
     >
       {selected ? (

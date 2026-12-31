@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { isMac } from '../../../lib/platform'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { ChatLink } from '../MessageResponse'
 
 import { localPreviewSnapshots } from './localPreviewSnapshots'
@@ -34,7 +35,7 @@ export function LocalPreviewCard({
   )
   const title = label ?? (snapshot?.title ? snapshot.title : t('Local preview'))
 
-  return (
+  const card = (
     <ChatLink
       link={url.href}
       onLinkClick={onOpen}
@@ -64,5 +65,17 @@ export function LocalPreviewCard({
         </span>
       </span>
     </ChatLink>
+  )
+
+  return (
+    <PrivateMedia
+      itemKey={`page:${url.href}`}
+      className="block w-full max-w-[520px]"
+      toggle={Boolean(snapshot)}
+      inert={false}
+      coverClassName="bottom-auto aspect-[16/7] h-auto"
+    >
+      {card}
+    </PrivateMedia>
   )
 }

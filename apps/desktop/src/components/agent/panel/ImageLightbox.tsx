@@ -5,9 +5,9 @@ import { useContext, useState } from 'react'
 
 import { historyShortcut } from '../../../lib/historyShortcut'
 import { isMac } from '../../../lib/platform'
-import { PreviewVideo } from '../../../mexerica/chat-ui/PreviewVideo'
 import { useLightboxAnnotation } from '../../../mexerica/image-annotation/useLightboxAnnotation'
-import { FramedMedia } from '../../../mexerica/svg-frame/FramedMedia'
+import { ViewerMedia } from '../../../mexerica/viewer/ViewerMedia'
+import { useViewerItems } from '../../../mexerica/broadcast-mode/useViewerItems'
 import { ToastPortalTarget } from '../../ui/toastPortalTarget'
 
 import { useImageMenu } from './useImageMenu'
@@ -15,12 +15,8 @@ import { useImageZoom } from './useImageZoom'
 import { useClaimPageZoomKeys, useGrowing, useViewerVisit } from './useViewerVisit'
 import { ViewerBar } from './ViewerBar'
 import { ViewerDetails } from './ViewerDetails'
-import { viewerItem } from './viewerItems'
 import { SideArrows } from './ViewerSideControls'
-import { ZoomableImage } from './ZoomableImage'
 
-import type { ImageZoom } from './useImageZoom'
-import type { Visit } from './useViewerVisit'
 import type { LightboxImage } from './viewerItems'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 
@@ -77,53 +73,6 @@ function stepOf(event: KeyboardEvent, count: number) {
   return STEP_KEYS[event.key] ?? 0
 }
 
-function ViewerMedia({
-  image,
-  zoom,
-  visit,
-  enter,
-  onLanded,
-  onClose,
-  overlay,
-  annotating,
-}: {
-  image: LightboxImage
-  zoom: ImageZoom
-  visit: Visit
-  enter: boolean
-  onLanded: () => void
-  onClose: () => void
-  overlay?: ReactNode
-  annotating: boolean
-}) {
-  const viewer = { zoom, open: visit.open, enter, opener: visit.from, onLanded, onDismiss: onClose }
-
-  if (!('url' in image)) return <FramedMedia image={image} {...viewer} />
-  if (image.video)
-    return (
-      <PreviewVideo
-        key={image.id ?? image.url}
-        id={image.id ?? image.url}
-        src={image.url}
-        name={image.fileName}
-        onReviewed={visit.open ? onClose : undefined}
-      />
-    )
-  if (image.audio)
-    return <audio key={image.url} src={image.url} controls autoPlay className="w-full max-w-md" />
-
-  return (
-    <ZoomableImage
-      key={`${String(visit.id)}:${image.url}`}
-      url={image.url}
-      fileName={image.fileName}
-      {...viewer}
-      overlay={overlay}
-      disableInteractions={annotating}
-    />
-  )
-}
-
 // Full-size preview of one group of images, every control in one bar under it
 // (Base UI Dialog: Esc, focus trap). The image grows out of its thumbnail over a
 // blurred scrim and shrinks back on close; the bar stays faded and inert while it
@@ -156,7 +105,7 @@ export function ImageLightbox({
   const zoomed = still?.url ?? (image && 'svg' in image ? image.svg.fileId : undefined)
   const zoom = useImageZoom(zoomed && `${String(visit.id)}:${zoomed}`)
   const { growing, land } = useGrowing(visit, still !== undefined)
-  const items = images.map(viewerItem)
+  const items = useViewerItems(images)
   const annotation = useLightboxAnnotation({
     index,
     i,
@@ -210,7 +159,8 @@ export function ImageLightbox({
       <Dialog.Portal>
         <ViewerBackdrop growing={growing} />
         <Dialog.Popup
-          aria-label={image?.fileName}
+          aria-label={items.at(i)?.shownName ?? image?.fileName}
+          data-private-area=""
           ref={index === null ? undefined : setToastTarget}
           onKeyDown={(event) => {
             // Menus portal out of the popup, but React still bubbles their keys here.

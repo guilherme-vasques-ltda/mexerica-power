@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import type { Crop } from './frames'
 import type { PointerEvent } from 'react'
 
 export function FramePreview({ image, className }: { image: Blob; className: string }) {
   const ref = useRef<HTMLImageElement>(null)
+  const itemKey = useId()
 
   useEffect(() => {
     const element = ref.current
@@ -20,7 +22,11 @@ export function FramePreview({ image, className }: { image: Blob; className: str
     return () => URL.revokeObjectURL(url)
   }, [image])
 
-  return <img ref={ref} alt={t('Screenshot')} draggable={false} className={className} />
+  return (
+    <PrivateMedia itemKey={itemKey} className="block w-fit max-w-full shrink-0">
+      <img ref={ref} alt={t('Screenshot')} draggable={false} className={className} />
+    </PrivateMedia>
+  )
 }
 
 type Point = { x: number; y: number }
