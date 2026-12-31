@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { servedContentType } from './content-headers'
 import { S3StorageProvider } from './s3-provider'
 
 import { config } from '@/config'
@@ -57,6 +58,34 @@ test('presigned URLs use the public endpoint when one is set', async () => {
       expect(url.origin).toBe('http://storage.example.test:9000')
       expect(url.pathname).toBe('/test-transfers/object')
     }
+  } finally {
+    config.fileTransfer.s3 = original
+  }
+})
+
+test('a download is served with the type on the record, not the one it was stored with', async () => {
+  const original = config.fileTransfer.s3
+
+  config.fileTransfer.s3 = {
+    bucket: 'test-transfers',
+    region: 'us-east-1',
+    accessKeyId: 'test',
+    secretAccessKey: 'test-secret',
+    endpoint: undefined,
+    publicEndpoint: undefined,
+  }
+  try {
+    const provider = S3StorageProvider.fromConfig()
+    const ref = { bucket: 'test-transfers', region: 'us-east-1', key: 'object' }
+    const served = async (contentType?: string) =>
+      new URL((await provider.presignDownload(ref, 'a.png', 60, contentType)).url).searchParams.get(
+        'response-content-type',
+      )
+
+    expect(await served(servedContentType('image/png'))).toBe('image/png')
+    expect(await served(servedContentType(null))).toBe('application/octet-stream')
+    expect(await served(servedContentType('image/png\r\nx: y'))).toBe('application/octet-stream')
+    expect(await served()).toBeNull()
   } finally {
     config.fileTransfer.s3 = original
   }
