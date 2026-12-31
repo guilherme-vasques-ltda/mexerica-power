@@ -2561,6 +2561,7 @@ test('a button of the browser that never stops changing keeps a long page unfill
   const report = await all(form.slice(1))
 
   assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(textIn(window), [undefined, undefined])
   assert.deepEqual(mac.sent, [])
 })
 
@@ -2583,10 +2584,16 @@ test('a long page is not filled when a button of the browser changes twice in th
 for (const when of ['before the first step', 'while it is read whole'])
   test('a button inside a long page renamed ' + when + ' gets nothing typed', async () => {
     const { all, mac, window } = await longBrowsed()
-    const rename = () => (window.controls.find(({ label }) => label === 'Send form')!.label = 'Pay')
+    const send = window.controls.find(({ label }) => label === 'Send form')!
+    const rename = () => {
+      send.label = 'Pay'
+    }
 
     if (when === 'before the first step') rename()
-    else mac.reading = (whole) => void (whole && rename())
+    else
+      mac.reading = (whole) => {
+        if (whole) rename()
+      }
 
     const report = await all(form.slice(1))
 
@@ -2608,7 +2615,10 @@ for (const [other, tab] of [
       }
 
       if (when === 'before the first step') change()
-      else mac.reading = (whole) => void (whole && change())
+      else
+        mac.reading = (whole) => {
+          if (whole) change()
+        }
 
       const report = await all(form.slice(1))
 

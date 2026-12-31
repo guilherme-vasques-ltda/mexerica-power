@@ -34,7 +34,7 @@ type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: (Shown & { wrote?: unknown }) | null
+  shown: Parameters<typeof placeFrom>[0] | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
