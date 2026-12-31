@@ -20,7 +20,6 @@ import {
   legalConsentSupported,
   readLegalConsent,
 } from '@/mexerica/legal-consent/store'
-import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
 import { bindingAccessPrincipals, SHARED_CONNECTION_REASON } from '@/middleware/auth/binding-access'
 
@@ -152,11 +151,8 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     )
   }
 
-  // A read asks who is in the team, and which computers it has, several times along its way.
-  const run = c.req.method === 'GET' ? () => withRequestReads(scoped) : scoped
-
-  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, run)
-  await run()
+  if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, scoped)
+  await scoped()
 }
 
 export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVariables }> {
