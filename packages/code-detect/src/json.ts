@@ -11,7 +11,7 @@ const SCALAR_VALUE = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?
 const MAX_DEPTH = 500
 
 function skipSpace(text: string, at: number): number {
-  while (at < text.length && SPACE.test(text[at])) at++
+  while (at < text.length && SPACE.test(text.charAt(at))) at++
 
   return at
 }
@@ -19,13 +19,13 @@ function skipSpace(text: string, at: number): number {
 /** The index after the closing quote, -1 when the text ends first, -2 when it is not a JSON string. */
 function stringEnd(text: string, start: number): number {
   for (let i = start + 1; i < text.length; i++) {
-    const char = text[i]
+    const char = text.charAt(i)
 
     if (char === '"') return i + 1
     if (char < ' ') return -2
     if (char === '\\') {
       i++
-      if (i < text.length && !'"\\/bfnrtu'.includes(text[i])) return -2
+      if (i < text.length && !'"\\/bfnrtu'.includes(text.charAt(i))) return -2
     }
   }
 
@@ -45,7 +45,7 @@ export function scanJson(text: string, start: number): JsonScan {
   for (;;) {
     at = skipSpace(text, at)
     if (at >= text.length) return stop('unfinished')
-    const char = text[at]
+    const char = text.charAt(at)
 
     if ((char === '}' || char === ']') && (expect === 'next' || fresh)) {
       if (open.pop() !== char) return stop('invalid')
@@ -63,7 +63,7 @@ export function scanJson(text: string, start: number): JsonScan {
       if (end < 0) return stop(end === -1 ? 'unfinished' : 'invalid')
       at = skipSpace(text, end)
       if (at >= text.length) return stop('unfinished')
-      if (text[at] !== ':') return stop('invalid')
+      if (text.charAt(at) !== ':') return stop('invalid')
       at++
       keys++
       expect = 'value'
@@ -84,7 +84,7 @@ export function scanJson(text: string, start: number): JsonScan {
     } else {
       let end = at
 
-      while (end < text.length && SCALAR.test(text[end])) end++
+      while (end < text.length && SCALAR.test(text.charAt(end))) end++
       if (end === text.length) return stop('unfinished')
       if (!SCALAR_VALUE.test(text.slice(at, end))) return stop('invalid')
       at = end
@@ -101,7 +101,7 @@ function shortList(text: string, start: number): { shown: string; end: number } 
   let shown = '['
 
   for (let i = start + 1; i < text.length && shown.length < SHORT_LIST; i++) {
-    const char = text[i]
+    const char = text.charAt(i)
 
     if (char === '{' || char === '[') return
     if (char === ']') return { shown: shown + ']', end: i + 1 }
@@ -125,7 +125,7 @@ export function indentJson(text: string): string {
   const line = () => out.push('\n' + '  '.repeat(depth))
 
   for (let i = 0; i < text.length; i++) {
-    const char = text[i]
+    const char = text.charAt(i)
 
     if (char === '"') {
       const end = stringEnd(text, i)
@@ -137,8 +137,8 @@ export function indentJson(text: string): string {
       const after = skipSpace(text, i + 1)
       const list = char === '[' ? shortList(text, i) : undefined
 
-      if (text[after] === (char === '{' ? '}' : ']')) {
-        out.push(char, text[after])
+      if (text.charAt(after) === (char === '{' ? '}' : ']')) {
+        out.push(char, text.charAt(after))
         i = after
       } else if (list) {
         out.push(list.shown)

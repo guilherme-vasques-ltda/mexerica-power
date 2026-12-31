@@ -150,6 +150,13 @@ export const ID: Record<MessageKey, string> = {
   optionsTitle: 'Pengaturan',
   optionsSubtitle: 'Atur cara kerja Mexerica di Chrome Anda.',
   diagnosticsTitle: 'Diagnostik teknis',
+  showAll: 'Tampilkan semua',
+  showLess: 'Tampilkan lebih sedikit',
+  copyCode: 'Salin',
+  codeCopied: 'Disalin',
+  detectCodeLabel: 'Kode dalam pesan',
+  detectCodeDesc:
+    'Mengenali kode dan data dalam pesan lalu menampilkannya dengan indentasi di blok kode.',
   copyDiagnostics: 'Salin diagnostik',
   copied: 'Disalin!',
   save: 'Simpan perubahan',

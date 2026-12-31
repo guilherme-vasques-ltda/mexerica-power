@@ -30,7 +30,7 @@ export type Markup =
 type Tag = { name: string; end: number; close: boolean; alone: boolean; attributes: string }
 
 function readTag(text: string, start: number): Tag | undefined {
-  const close = text[start + 1] === '/'
+  const close = text.charAt(start + 1) === '/'
 
   NAME.lastIndex = start + (close ? 2 : 1)
   const name = NAME.exec(text)?.[0]
@@ -40,14 +40,14 @@ function readTag(text: string, start: number): Tag | undefined {
   let quote = ''
 
   for (let i = from; i < text.length; i++) {
-    const char = text[i]
+    const char = text.charAt(i)
 
     if (quote) {
       if (char === quote) quote = ''
     } else if (char === '"' || char === "'") quote = char
     else if (char === '<') return
     else if (char === '>') {
-      const alone = text[i - 1] === '/'
+      const alone = text.charAt(i - 1) === '/'
 
       return { name, end: i + 1, close, alone, attributes: text.slice(from, i) }
     }
@@ -63,7 +63,7 @@ function afterDeclaration(text: string, start: number): number {
     ['<![CDATA[', ']]>'],
     ['<?xml', '?>'],
     ['<!', '>'],
-  ]) {
+  ] as const) {
     if (!text.startsWith(open, start)) continue
     const at = text.indexOf(close, start)
 
