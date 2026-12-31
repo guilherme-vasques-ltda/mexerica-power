@@ -151,8 +151,14 @@ export function MemoryModelSettings({
         )}
       </div>
       <div role="status" className="space-y-1 text-secondary">
-        <p>{missing ? t('Unavailable') : inUse(connection, route)}</p>
-        {own?.insteadOf && connection?.helper === own.model && (
+        <p>
+          {missing
+            ? t('Unavailable')
+            : own?.online === false
+              ? `${companyName(own.company)} · ${own.label}`
+              : inUse(connection, route)}
+        </p>
+        {own?.online && own.insteadOf && connection?.helper === own.model && (
           <p>
             {t('{model} helps in place of {other}: same company, lower price.', {
               model: own.model,

@@ -448,6 +448,8 @@ test('an offline key is said, and never replaced by another company in silence',
   await render()
   await click('Preferences')
   assert.match(statusText(), /This connection is offline/)
+  assert.match(statusText(), /OpenAI · Work key · Laptop/)
+  assert.doesNotMatch(statusText(), /In use|helps in place/)
   assert.doesNotMatch(statusText(), /Muse/)
 })
 
