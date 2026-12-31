@@ -101,7 +101,7 @@ func offerFirst() bool {
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	go func() {
-		_ = run(inR, outW, func() {}, "")
+		_ = run(inR, outW, func() {})
 		_ = outW.Close()
 	}()
 	frames := make(chan frame, 64)
