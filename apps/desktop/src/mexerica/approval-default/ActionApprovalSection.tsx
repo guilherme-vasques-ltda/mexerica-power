@@ -3,6 +3,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
+import { inviteToOutsideCheck } from '../outside-check/invite'
 
 import {
   onDefaultPermissionModeSaved,
@@ -49,7 +50,9 @@ export function ActionApprovalSection() {
         <AppSelect
           value={mode}
           onValueChange={(next) => {
-            if (isMode(next)) saveDefaultPermissionMode(localStorage, next)
+            if (!isMode(next)) return
+            saveDefaultPermissionMode(localStorage, next)
+            if (next === 'bypass') void inviteToOutsideCheck()
           }}
           options={options}
           ariaLabel={t('Action approval')}
