@@ -314,4 +314,26 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     expect(chats).toHaveLength(1)
     expect(await mentions()).toEqual(['m2'])
   }, 20_000)
+
+  /** Whether the extension still has its debugger on the tab. */
+  const debugging = () =>
+    inExtension<boolean>(`
+      return (await chrome.debugger.sendCommand({ tabId: ${panelTab} }, 'Runtime.evaluate', { expression: '1' })
+        .catch(() => null)) !== null;`)
+  const letsGo = async () => {
+    const until = Date.now() + 3000
+
+    while ((await debugging()) && Date.now() < until) await Bun.sleep(20)
+
+    return !(await debugging())
+  }
+
+  test('Stop on the Desktop lets go of the tab after the background restarts', async () => {
+    expect(await call('devtools')).toMatchObject({ ok: true })
+    expect(await debugging()).toBe(true)
+    await restartBackground()
+    // All the server sends is the call it cuts, which the new background never received.
+    events!.enqueue(`data: ${JSON.stringify({ type: 'cancel', callId: crypto.randomUUID() })}\n\n`)
+    expect(await letsGo()).toBe(true)
+  }, 20_000)
 })

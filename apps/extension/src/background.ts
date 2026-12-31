@@ -127,6 +127,8 @@ type RunningBatch = {
   confirmCapture?: () => Promise<boolean>
 }
 const runningBatches = new Map<string, RunningBatch>()
+/** Every call this worker received: a cancel for any other one comes from before it restarted. */
+const heardCalls = new Set<string>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -1547,6 +1549,7 @@ chrome.runtime.onConnect.addListener((port) => {
         receivedAt: Date.now(),
       }
 
+      heardCalls.add(callId)
       runningBatches.set(callId, run)
       void executeExtensionCall(entry, msg.call)
         .catch((): ExtensionCallResult => ({
@@ -1581,6 +1584,13 @@ chrome.runtime.onConnect.addListener((port) => {
 
       if (batch) stopBatch(batch)
       resolveWait(batch?.asking ?? msg.callId, false)
+      // The restart forgot the tabs of that call. A conversation still at work keeps them.
+      if (
+        !heardCalls.has(msg.callId) &&
+        ![...runningBatches.values()].some((run) => run.sessionKey === entry.sessionKey)
+      ) {
+        void releaseDebuggerLinks(entry.sessionKey).catch(reportTabLoadFailure)
+      }
 
       return
     }

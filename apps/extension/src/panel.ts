@@ -289,15 +289,20 @@ function sendPanelInitToBg(): void {
   })
 }
 
+/** The background restarts on its own: what cannot wait for the next try connects again now. */
+function ensureBgPort(): void {
+  if (bgPortConnected) return
+  connectBgPort()
+  sendPanelInitToBg()
+}
+
 const bridge = new ExtensionServerBridge(linkId, {
   onCall: (call) => {
-    if (!bgPortConnected) {
-      connectBgPort()
-      sendPanelInitToBg()
-    }
+    ensureBgPort()
     postBg({ type: 'execute-call', call })
   },
   onCancel: (callId) => {
+    ensureBgPort()
     postBg({ type: 'cancel-call', callId })
   },
   onStatus: (status) => {
