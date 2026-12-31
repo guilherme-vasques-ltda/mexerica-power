@@ -63,6 +63,11 @@ export type InboxContext = {
   partial: boolean
 }
 
+/** Why a pasted link was refused, or the item it now follows. */
+export type InboxLinkResult =
+  | { refused: 'invalid' | 'workspace' | 'private' | 'missing' }
+  | { ref: string; version: number; created: boolean }
+
 /** `auth`: the source no longer takes the token. `access`: the person cannot see this any more. */
 export class InboxError extends Error {
   constructor(
@@ -91,6 +96,8 @@ export type InboxProvider = {
   context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
   /** Follows the thread of one item, or stops. */
   follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>
+  /** Follows the thread of a message from its link at the source. */
+  followLink?(account: InboxAccess, link: string, deps: InboxDeps): Promise<InboxLinkResult>
   /** Drops what the source keeps about an account that is being removed. */
   forget?(accountId: string): Promise<void>
 }

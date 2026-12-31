@@ -34,7 +34,12 @@ const sources = () =>
   INBOX_SOURCES.map((source) => {
     const provider = availableProvider(source)
 
-    return { source, available: provider !== null, canReply: provider?.canReply() === true }
+    return {
+      source,
+      available: provider !== null,
+      canReply: provider?.canReply() === true,
+      ...(provider?.followLink && { followsLinks: true as const }),
+    }
   })
 
 const nothing = (reason?: InboxReason, retryAt?: number): Read => ({
@@ -148,6 +153,14 @@ const itemOf = (row: InboxAccountRow, key: string, { ref: _ref, ...item }: Inbox
   ...item,
 })
 
+/** What the app hears when one call for a person did not go through. */
+export const sourceFailure = (error: unknown) => {
+  const [status, code, message] =
+    CONTEXT_FAILURES[error instanceof InboxError ? error.kind : 'failed']
+
+  return new AppError(status, code, message)
+}
+
 const CONTEXT_FAILURES = {
   auth: [409, 'personal_inbox_reconnect', 'Connect this account again'],
   access: [404, 'personal_inbox_not_found', 'Not found in your Inbox'],
@@ -168,10 +181,7 @@ export async function contextOf(
   const { value, generation } = await within(
     withAccess(row._id, deps, (access) => provider.context(access, ref, deps)),
   ).catch((error: unknown) => {
-    const [status, code, message] =
-      CONTEXT_FAILURES[error instanceof InboxError ? error.kind : 'failed']
-
-    throw new AppError(status, code, message)
+    throw sourceFailure(error)
   })
   const current = await inboxAccounts().findOne({ ...owner, _id: row._id })
 

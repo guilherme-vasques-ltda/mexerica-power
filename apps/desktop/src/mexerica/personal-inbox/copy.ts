@@ -43,6 +43,21 @@ export function dueText(due: NonNullable<InboxItem['due']>, locale: string): str
   return t('Due {date}', { date: shown })
 }
 
+export function linkProblem(error: string): string {
+  if (error === 'personal_inbox_link_invalid') return t('That is not a link to a Slack message.')
+  if (error === 'personal_inbox_link_workspace')
+    return t('This link is from another workspace. Choose an account of that workspace.')
+  if (error === 'personal_inbox_link_private')
+    return t(
+      'This account sees no public channel at that link. Private channels and direct messages cannot be followed.',
+    )
+  if (error === 'personal_inbox_link_missing') return t('That message was not found.')
+  if (error === 'personal_inbox_rate_limited')
+    return t('Slack asked to wait. Try again in a minute.')
+
+  return t('Could not follow the thread. Try again.')
+}
+
 export function signInProblem(error: string): string {
   if (error === 'access_denied') return t('The sign-in was canceled.')
   if (error === 'personal_inbox_not_found' || error === 'personal_inbox_not_ready')

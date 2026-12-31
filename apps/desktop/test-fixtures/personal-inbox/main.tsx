@@ -116,7 +116,7 @@ const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
 }
 let inbox: PersonalInbox = {
   sources: [
-    { source: 'slack', available: true, canReply: false },
+    { source: 'slack', available: true, canReply: false, followsLinks: true },
     { source: 'asana', available: true, canReply: false },
   ],
   ...(scenes[scene] ?? scenes.full!),
@@ -142,6 +142,7 @@ const known: Record<string, unknown> = {
       items: inbox.items.map((item) => (item.key === key ? { ...item, following } : item)),
     }
   },
+  mexericaPersonalInboxFollowLink: async () => ({ error: 'personal_inbox_link_private' }),
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
     partial: false,

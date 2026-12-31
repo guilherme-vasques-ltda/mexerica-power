@@ -11,7 +11,7 @@ import { PERSONAL_INBOX_TEAM_DATA } from '../../team-data/personal-inbox-data'
 import { disconnect } from '../accounts'
 import { removePersonalInboxOnDeparture } from '../departures'
 import { completeSignIn, finishCallback, startSignIn } from '../flow'
-import { setFollow } from '../follow'
+import { followLink, setFollow } from '../follow'
 import { contextOf, inboxOf } from '../list'
 import { setMark } from '../marks'
 import { registerInboxProvider } from '../providers'
@@ -192,6 +192,7 @@ describe.skipIf(!testUri)('personal Inbox: Slack', () => {
       source: 'slack',
       available: true,
       canReply: false,
+      followsLinks: true,
     })
   })
 
@@ -515,6 +516,112 @@ describe.skipIf(!testUri)('personal Inbox: Slack', () => {
     })
     await contextOf(who(ana), accountId, key, later)
     expect(slack.count('conversations.replies')).toBe(2)
+  })
+
+  const longThread = async (accountId: string) => {
+    const root = nextTs()
+
+    for (let n = 1; n < 30; n++) nextTs()
+    const sent = await say('<@UANA> here, at the end', { thread_ts: root })
+    const replies = Array.from({ length: 39 }, (_, n) => {
+      const ts = `${root.split('.')[0]!}.${String(1000 + n * 10).padStart(6, '0')}`
+
+      return { ts, thread_ts: root, user: 'UOTHER', text: `reply ${n}` }
+    })
+
+    replies[38] = { ...replies[38]!, ts: sent.ts, text: '<@UANA> here, at the end' }
+    slack.threads.set(`C1:${root}`, [{ ts: root, user: 'UOTHER', text: 'root' }, ...replies])
+
+    return { key: `${accountId}:C1:${root}`, sent }
+  }
+
+  test('long thread: the message that brought the row shows, from memory', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key, sent } = await longThread(accountId)
+    const context = await contextOf(who(ana), accountId, key, deps())
+
+    expect(context.partial).toBe(true)
+    expect(context.entries).toHaveLength(16)
+    expect(context.entries.at(-1)).toMatchObject({ id: sent.ts, text: '@uana here, at the end' })
+    expect(slack.count('conversations.replies')).toBe(1)
+  })
+
+  test('long thread after a restart: a second page starts at that message', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key, sent } = await longThread(accountId)
+
+    dropExcerpts()
+    const context = await contextOf(who(ana), accountId, key, deps())
+
+    expect(context.entries.at(-1)).toMatchObject({ id: sent.ts })
+    expect(context.entries).toHaveLength(16)
+    expect(slack.count('conversations.replies')).toBe(2)
+  })
+
+  test('long thread: a 429 on the second page shows the first, as partial', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const { key } = await longThread(accountId)
+    let replies = 0
+    const limited = {
+      fetch: async (url: string, init: RequestInit) =>
+        url.endsWith('conversations.replies') && ++replies === 2
+          ? new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+          : slack.fetch(url, init),
+    }
+
+    dropExcerpts()
+    const context = await contextOf(who(ana), accountId, key, limited)
+
+    expect(context).toMatchObject({ partial: true })
+    expect(context.entries).toHaveLength(15)
+  })
+
+  const linkTo = (ts: string, { host = 't1', channel = 'C1', thread = '' } = {}) =>
+    `https://${host}.slack.com/archives/${channel}/p${ts.replace('.', '')}` +
+    (thread ? `?thread_ts=${thread}&cid=${channel}` : '')
+  const paste = (owner: Owner, accountId: string, link: string) =>
+    followLink(owner, { accountId, link }, deps())
+
+  test('a pasted link follows a thread that never mentioned the person', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const root = nextTs()
+    const reply = nextTs()
+
+    slack.threads.set(`C1:${root}`, [
+      { ts: root, user: 'UOTHER', text: 'who opens on Sunday?' },
+      { ts: reply, thread_ts: root, user: 'UOTHER', text: 'me' },
+    ])
+    await paste(who(ana), accountId, linkTo(reply, { thread: root }))
+    expect(await items(who(ana))).toMatchObject([
+      { key: `${accountId}:C1:${root}`, reasons: ['following'], following: true, read: true },
+    ])
+    const next = await say('and Monday?', { thread_ts: root })
+
+    expect(await items(who(ana))).toMatchObject([{ version: versionOf(next.ts), read: false }])
+    await setFollow(who(ana), { accountId, key: `${accountId}:C1:${root}`, following: false })
+    expect(await items(who(ana))).toEqual([])
+  })
+
+  test('a pasted link is refused in plain words and makes no row', async () => {
+    const accountId = await connect(who(ana), 'T1:UANA')
+    const ts = nextTs()
+
+    slack.channels.set('C2', { name: 'fechado', private: true })
+    slack.threads.set(`C1:${ts}`, [{ ts, user: 'UOTHER', text: 'here' }])
+    const refused = (link: string, code: string) =>
+      expect(paste(who(ana), accountId, link)).rejects.toMatchObject({ code })
+
+    await refused(
+      'https://example.com/archives/C1/p1798732800000100',
+      'personal_inbox_link_invalid',
+    )
+    await refused('https://t1.slack.com.example.com/archives/C1/p1', 'personal_inbox_link_invalid')
+    await refused(linkTo(ts, { channel: 'C2' }), 'personal_inbox_link_private')
+    await refused(linkTo(ts, { host: 't2', channel: 'C9' }), 'personal_inbox_link_workspace')
+    await refused(linkTo('1798732800.000999'), 'personal_inbox_link_missing')
+    await expect(paste(who(bia), accountId, linkTo(ts))).rejects.toMatchObject({ status: 404 })
+    expect(await slackThreads().countDocuments()).toBe(0)
+    expect((await inbox(who(ana))).sources[0]).toMatchObject({ followsLinks: true })
   })
 
   test('leaving the team, or deleting the account or the team, removes the threads', async () => {

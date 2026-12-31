@@ -1993,6 +1993,7 @@
   "DELETE /teams/:teamId/personal-inbox/accounts/:accountId": "member",
   "GET /teams/:teamId/personal-inbox": "member",
   "GET /teams/:teamId/personal-inbox/accounts/:accountId/context": "member",
+  "POST /teams/:teamId/personal-inbox/accounts/:accountId/follow-link": "member",
   "POST /teams/:teamId/personal-inbox/complete": "member",
   "POST /teams/:teamId/personal-inbox/start": "member",
   "PUT /teams/:teamId/personal-inbox/accounts/:accountId/follow": "member",

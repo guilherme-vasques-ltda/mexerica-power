@@ -189,6 +189,8 @@ export const catalogPreloadApi = {
     key: string,
     following: boolean,
   ) => ipcRenderer.invoke('mexerica:personalInboxFollow', teamId, accountId, key, following),
+  mexericaPersonalInboxFollowLink: (teamId: string, accountId: string, link: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxFollowLink', teamId, accountId, link),
   mexericaPersonalInboxContext: (teamId: string, accountId: string, key: string) =>
     ipcRenderer.invoke('mexerica:personalInboxContext', teamId, accountId, key),
   mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),

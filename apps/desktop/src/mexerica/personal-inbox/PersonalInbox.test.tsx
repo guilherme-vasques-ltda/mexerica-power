@@ -54,12 +54,18 @@ Object.assign(dom, {
     mexericaPersonalInboxList: async () => answer,
     mexericaPersonalInboxMark: async (_team: string, mark: unknown) => void marks.push(mark),
     mexericaPersonalInboxFollow: async (...args: unknown[]) => void follows.push(args),
+    mexericaPersonalInboxFollowLink: async (...args: unknown[]) => {
+      follows.push(args)
+
+      return { error: 'personal_inbox_link_private' }
+    },
     mexericaPersonalInboxContext: async () => ({ entries: [], partial: false }),
     onPersonalInboxDeepLink: () => () => undefined,
   },
 })
 
 const { PersonalInbox } = await import('./PersonalInbox')
+const { FollowLink } = await import('./FollowLink')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -166,6 +172,37 @@ test('keyboard: a Slack row follows and stops following with labelled buttons', 
     ['team', 'a1', 'a1:2', false],
   ])
   await view.close()
+})
+
+test('pasting a link: the chosen account is sent and a refusal is said in words', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const accounts = [account, { ...account, id: 'a2', name: 'ana · Outra' }]
+
+  await act(() => root.render(createElement(FollowLink, { teamId: 'team', accounts })))
+  const input = container.querySelector('input') as unknown as HTMLInputElement
+  const select = container.querySelector('select') as unknown as HTMLSelectElement
+  const type = (element: HTMLElement, value: string, event: string) =>
+    act(() => {
+      const proto = Object.getPrototypeOf(element) as object
+
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(element, value)
+      element.dispatchEvent(new dom.Event(event, { bubbles: true }) as unknown as Event)
+    })
+
+  assert.equal(select.getAttribute('aria-label'), 'Account')
+  await type(select, 'a2', 'change')
+  await type(input, 'https://t1.slack.com/archives/C1/p1798732800000100', 'input')
+  await act(() => (container.querySelector('button') as unknown as HTMLButtonElement).click())
+  await settle()
+  assert.deepEqual(follows, [['team', 'a2', 'https://t1.slack.com/archives/C1/p1798732800000100']])
+  assert.match(
+    container.querySelector('[role="status"]')!.textContent!,
+    /Private channels and direct messages cannot be followed/,
+  )
+  await act(() => root.unmount())
 })
 
 test('a server without follow offers no such button', async () => {

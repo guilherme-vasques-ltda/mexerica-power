@@ -4,9 +4,11 @@ import { config } from '@/config'
 import { InboxError } from '../types'
 
 import { slackRequest } from './client'
+import { forgetContexts, threadContext } from './context'
 import { forgetExcerpts } from './excerpts'
 import { forgetLookups, personOf } from './lookups'
-import { forgetContexts, listThreads, threadContext, threadOf } from './read'
+import { followFromLink } from './follow-link'
+import { listThreads, threadOf } from './read'
 import { followThread, slackReady, slackThreads } from './store'
 
 import type { InboxDeps, InboxGrant, InboxProvider } from '../types'
@@ -112,6 +114,7 @@ export const slackInboxProvider: InboxProvider = {
 
   list: listThreads,
   context: threadContext,
+  followLink: followFromLink,
 
   async follow(accountId, ref, following, deps) {
     await slackReady()

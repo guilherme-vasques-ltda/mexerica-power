@@ -148,6 +148,21 @@ export const personalInboxChannels = {
   ) => {
     await call('PUT', path(teamId, 'accounts', accountId, 'follow'), { key, following }, WRITE)
   },
+  'mexerica:personalInboxFollowLink': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    link: string,
+  ) => {
+    try {
+      await call('POST', path(teamId, 'accounts', accountId, 'follow-link'), { link }, WRITE)
+
+      return {}
+    } catch (err) {
+      // The code is what tells the person why; an error loses it on the way to the window.
+      return { error: atlasErrorInfo(err).code ?? 'failed' }
+    }
+  },
   'mexerica:personalInboxContext': async (
     _e: unknown,
     teamId: string,

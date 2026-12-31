@@ -14,7 +14,24 @@ export type FakeChannel = {
   only?: string[]
 }
 
-export type FakeMessage = { ts: string; user: string; text: string }
+export type FakeMessage = { ts: string; thread_ts?: string; user: string; text: string }
+
+/** As Slack does it: the parent always first, then oldest to newest inside the bounds. */
+function page([parent, ...replies]: FakeMessage[], params: URLSearchParams) {
+  const bound = (name: string) => (params.has(name) ? Number(params.get(name)) : undefined)
+  const [oldest, latest, limit] = [bound('oldest'), bound('latest'), bound('limit') ?? 1000]
+  const inclusive = params.get('inclusive') === 'true'
+  const inside = replies.filter(({ ts }) => {
+    const at = Number(ts)
+
+    if (oldest !== undefined && (at < oldest || (at === oldest && !inclusive))) return false
+
+    return latest === undefined || at < latest || (at === latest && inclusive)
+  })
+  const all = parent ? [parent, ...inside] : []
+
+  return { messages: all.slice(0, limit), has_more: all.length > limit }
+}
 
 export function fakeSlack() {
   const tokens = new Map<string, { team: string; user: string }>()
@@ -69,6 +86,9 @@ export function fakeSlack() {
 
       return ok({ user: { id, name: id.toLowerCase(), profile: { real_name: `Person ${id}` } } })
     }
+    if (method === 'auth.test') {
+      return ok({ url: `https://${holder.team.toLowerCase()}.slack.com/` })
+    }
     const channelId = params.get('channel')!
     const channel = channels.get(channelId)
 
@@ -92,9 +112,7 @@ export function fakeSlack() {
       return ok({ permalink: `https://example.slack.com/archives/${channelId}/p${ts}` })
     }
     if (method === 'conversations.replies') {
-      const messages = threads.get(`${channelId}:${params.get('ts')!}`) ?? []
-
-      return ok({ messages, has_more: false })
+      return ok(page(threads.get(`${channelId}:${params.get('ts')!}`) ?? [], params))
     }
 
     return no('unknown_method')

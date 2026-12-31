@@ -26,7 +26,12 @@ function parseSource(value: unknown): InboxSourceState | null {
 
   if (!row || !oneOf(row.source, INBOX_SOURCES)) return null
 
-  return { source: row.source, available: row.available === true, canReply: row.canReply === true }
+  return {
+    source: row.source,
+    available: row.available === true,
+    canReply: row.canReply === true,
+    ...(row.followsLinks === true && { followsLinks: true }),
+  }
 }
 
 function parseAccount(value: unknown): InboxAccount | null {

@@ -18,6 +18,11 @@ export type PersonalInboxWindowApi = {
     key: string,
     following: boolean,
   ): Promise<void>
+  mexericaPersonalInboxFollowLink(
+    teamId: string,
+    accountId: string,
+    link: string,
+  ): Promise<{ error?: string }>
   mexericaPersonalInboxContext(
     teamId: string,
     accountId: string,

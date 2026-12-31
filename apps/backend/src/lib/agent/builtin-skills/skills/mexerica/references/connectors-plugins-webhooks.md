@@ -228,6 +228,7 @@ Each person can connect their own Slack and see in the **Inbox** what waits on t
 - **Connect:** **Connectors → Personal Inbox**, then add a Slack account. More than one workspace can be connected. Slack asks to read public channels and the list of people; the Inbox cannot post.
 - **What shows:** messages in public channels that mention you directly, and new messages in threads you chose to follow. `@channel`, `@here`, direct messages, group messages, private channels, edits and reactions do not show. Your own messages do not create an item.
 - **Follow:** the bell on a row is **Follow thread**; pressing it again is **Unfollow thread**. A mention does not follow the thread by itself.
+- **Follow a thread you choose:** on **Connectors → Personal Inbox**, paste the link of a message (**Copy link** in Slack) and press **Follow thread**; with more than one account, choose which. The channel must be public and visible to that account. The thread shows as already read until something new arrives.
 - **Read, snooze and dismiss** stay in Mexerica and change nothing in Slack. New activity brings a dismissed row back.
 - **What is kept:** ids, times and the reason. The excerpt and the names are held only for a short while; without the excerpt the row shows the channel and the person.
 - Only what arrives while the account is connected shows. Older messages, and messages sent while the server could not receive them, are not brought back.
