@@ -8,6 +8,7 @@ import { usePrefetchRecentChannels } from '../../components/channels/useChannel'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { useSidebarMode } from '../../components/sidebar/useSidebarMode'
 import { recordSessionVisit } from '../../lib/sessionHistory'
+import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
 import { ConversationOnScreen } from '../../mexerica/favorite-panel/onScreen'
 import { SpecialistDraft } from '../../mexerica/specialist-choice/draft-context'
 
@@ -51,6 +52,8 @@ function TeamSessionPane({
 
   usePrefetchRecentChannels(teamId, bots.data)
   const sessionId = ws.selectedSessionId
+
+  useHideAgainOnChange(user.id, teamId, sessionId)
   const channel = useIsChannel(teamId, sessionId)
   const pane = useWorkspacePane()
   const cornerPane = pane?.cornerPane ?? false

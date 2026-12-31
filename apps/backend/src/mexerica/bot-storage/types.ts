@@ -74,6 +74,19 @@ export type StorageFileOrigin =
   | { kind: 'whatsapp'; messageId?: string; contactId?: string; at?: string }
   | { kind: 'export' }
   | { kind: 'backup' }
+  /**
+   * A file a Capy Captain delivered, saved by its person. `delivery` names that exact file of that
+   * message, so it is kept once; a copy of this file never carries it.
+   */
+  | {
+      kind: 'capy'
+      captainId: string
+      captainName: string
+      messageId: string
+      fileId: string
+      version?: string
+      delivery?: string
+    }
 
 /** What the app reads of a WhatsApp origin; an older one carries only the message. */
 export function whatsappOriginView(origin: Extract<StorageFileOrigin, { kind: 'whatsapp' }>) {
@@ -84,6 +97,13 @@ export function whatsappOriginView(origin: Extract<StorageFileOrigin, { kind: 'w
     ...(contactId ? { contactId } : {}),
     ...(at ? { at } : {}),
   }
+}
+
+/** What the app reads of a Capy origin. */
+export function capyOriginView(origin: Extract<StorageFileOrigin, { kind: 'capy' }>) {
+  const { captainId, captainName, messageId, fileId, version } = origin
+
+  return { captainId, captainName, messageId, fileId, ...(version ? { version } : {}) }
 }
 
 /** 'discarding' is an upload that never arrived, claimed by the clean-up before its bytes go. */

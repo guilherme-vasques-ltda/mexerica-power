@@ -95,7 +95,7 @@ class NewLookTest {
     }
 
     @Test fun everySettingsPageHasItsPlaceInTheList() {
-        assertEquals(SettingsPage.entries.toSet(), SettingsPage.groups.flatten().toSet())
-        assertEquals(SettingsPage.entries.size, SettingsPage.groups.flatten().size)
+        assertEquals(SettingsPage.entries.toSet(), SettingsPage.groups.flatMap { it.rows }.toSet())
+        assertEquals(SettingsPage.entries.size, SettingsPage.groups.flatMap { it.rows }.size)
     }
 }

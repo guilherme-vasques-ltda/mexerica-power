@@ -65,6 +65,10 @@ O nome do PDF abre a prévia no painel da conversa. O botão de baixar continua 
 
 Na prévia completa, o clique marca uma célula. Arrastar, usar Shift ao clicar ou combinar Shift com as setas amplia o retângulo. O fundo de seleção e o contorno da célula de foco usam os tokens de seleção e foco. **Copiar células** e Ctrl+C (Cmd+C no Mac) copiam os valores com as linhas, as colunas e as células vazias. Esc limpa a seleção, e trocar de aba também. Quando o intervalo excede o limite, um aviso pede que a pessoa selecione menos células.
 
+### Arquivo entregue por um Capitão do Capy
+
+Embaixo da mensagem do Capitão, cada arquivo é uma linha com borda: ícone do tipo, nome (uma linha, com o nome inteiro na dica), tamanho e **Salvar no Drive** (`secondary`). **Salvar no Drive** abre um `Modal` com o arquivo, **De** (nome do Capitão e data), **Versão** só quando existe e **Pasta**, com **Alterar** abrindo o `DriveFolderPicker` do Drive pessoal. **Salvar** é a única confirmação. Enquanto salva, o botão diz **Salvando…**, não envia de novo e a janela não fecha. Depois, o mesmo botão vira **Abrir no Drive** e o foco fica nele; a linha também. Se o arquivo mudou, a janela mostra os dados novos e uma frase pedindo para salvar de novo. As outras falhas vão em toast e mantêm a janela e a escolha. Ao fechar, o foco volta ao botão da linha. Nos detalhes do Drive, o arquivo mostra **De**, **Versão** e **Salvo**, e **Abrir conversa** só quando a conexão da pessoa ainda alcança o Capitão.
+
 ## Pedidos de ajuste do Drive
 
 Em Compartilhar, o link de revisão de um documento aparece separado do link público comum. Quem gerencia o documento confere o título, a versão e o texto antes de criar o convite. O documento de um Agente não oferece esse convite. A pessoa copia o link de revisão ou desliga o acesso. Há um convite aberto por documento, com prazo de sete dias e uma resposta de até 2.000 caracteres. Qualquer pessoa com o endereço pode responder. O convite registra a versão apresentada, sem atestar a identidade do visitante nem comprovar leitura.

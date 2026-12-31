@@ -88,7 +88,8 @@ type PermissionBridgeDeps = {
   skybergaChat?: typeof skybergaChatSession
 }
 
-const defaultDeps: PermissionBridgeDeps = {
+/** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
+export const bridgeDeps: PermissionBridgeDeps = {
   getSessionBypass,
   refuseExecution,
   renameAsks,
@@ -165,7 +166,7 @@ export async function handleOpenAbPermissionRequest(
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
-  deps: PermissionBridgeDeps = defaultDeps,
+  deps: PermissionBridgeDeps = bridgeDeps,
 ): Promise<OpenAbPermissionOutcome> {
   const request = withFileChanges(args.request, args.knownTool)
   const unattended = unattendedTurn(args.run)
