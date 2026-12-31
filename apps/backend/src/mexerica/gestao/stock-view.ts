@@ -3,7 +3,9 @@ import { EXPIRING_WITHIN_MS, SIGNAL_MAX_AGE_MS, STOCK_OFFER } from '../cloud-sto
 import type { StockMachine, StockOrder } from '../cloud-stock/store'
 import type { saleSummaries } from '../cloud-checkout/summary'
 
+/** A reservation older than this and still not linked is shown as stuck. */
 export const STALLED_RESERVATION_MS = 30 * 60_000
+/** How many of each the stock and the sale hand over at once. */
 export const STOCK_PAGE = 500
 export const STOCK_LOW_STOCK_AT = 2
 
@@ -21,10 +23,11 @@ function expiring(machine: StockMachine, now: Date) {
   return machine.terms.paidUntil.getTime() < today + EXPIRING_WITHIN_MS
 }
 
+/** One word for the row, the most pressing reason first. */
 function stateOf(machine: StockMachine, order: StockOrder | undefined, free: boolean, now: Date) {
   if (machine.blocked) return 'blocked'
-  if (expiring(machine, now)) return 'expiring'
   if (order) return order.status
+  if (expiring(machine, now)) return 'expiring'
   if (free) return 'available'
   if (!machine.verified) return 'unverified'
   if (signalOf(machine, now) !== 'recent') return 'offline'
@@ -33,6 +36,7 @@ function stateOf(machine: StockMachine, order: StockOrder | undefined, free: boo
   return 'unfit'
 }
 
+/** The reasons the sale writes for waiting; any other text stays on the server. */
 const BLOCKS = [
   'session_unconfirmed',
   'provider_mismatch',
@@ -44,6 +48,7 @@ const BLOCKS = [
 
 type Sale = Awaited<ReturnType<typeof saleSummaries>>[number]
 
+/** Why a reservation will not become a delivery by itself. */
 function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: Date) {
   if (order.status !== 'reserved') return null
   const ready =
@@ -55,11 +60,16 @@ function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: 
     signalOf(machine, now) === 'recent'
 
   if (!ready) return 'machine'
+  // The sale side's own deadline, when it gave one. It never frees the machine by itself.
   if (order.expiresAt) return order.expiresAt <= now ? 'expired' : null
 
   return now.getTime() - order.createdAt.getTime() > STALLED_RESERVATION_MS ? 'stalled' : null
 }
 
+/**
+ * One order from what the stock holds and what the sale confirmed. A released order is no longer
+ * in the stock, so only the sale still has it.
+ */
 function orderView(
   order: StockOrder | undefined,
   sale: Sale | undefined,
@@ -72,9 +82,11 @@ function orderView(
   return {
     id: (order?._id ?? sale?.orderId)!,
     machineId: (order?.machineId ?? sale?.machineId)!,
+    // Only which offer: the price and billing country of the quote are the buyer's.
     offerId: order?.quote.offerId ?? null,
     status: order?.status ?? sold,
     checkout: sale?.state ?? null,
+    // No sale record means nobody knows whether it was paid.
     payment: sale?.payment ?? ('unknown' as const),
     blockedBy: blockedBy && (BLOCKS.includes(blockedBy) ? blockedBy : 'other'),
     attention: order ? attentionOf(order, machine, now) : null,

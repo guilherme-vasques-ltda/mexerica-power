@@ -1,5 +1,6 @@
-// The stock rules stay in cloud-stock; this file checks the management panel's inputs and picks
-// the fields it may see, without any information about the buying team or person.
+// The machine stock and its orders, for the owner's role only. The rules are the stock's own
+// (`../cloud-stock`, and `../cloud-checkout` for what the sale confirmed): here only what the panel may see is picked, field by field, so nothing about
+// the buying team or person leaves, and what the panel sends is checked before it goes in.
 import { AppError } from '@/lib/errors'
 
 import { machineAddress, machinesWithAddresses } from '../cloud-agent/address'
@@ -17,6 +18,7 @@ import type { EnrollDeps } from './stock-enroll'
 
 export { STALLED_RESERVATION_MS, stockView } from './stock-view'
 
+/** Slugs and contract references only: no dot, colon, space or at sign, so no address fits. */
 const PROVIDER = /^[a-z0-9][a-z0-9-]{1,39}$/
 const PROVIDER_REF = /^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/
 const REGION = /^[a-z]{2}(?:-[a-z0-9]{1,16})?$/
@@ -106,6 +108,7 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
       limit: 'read',
       run: async ({ decision, now }) => {
         const { id, role } = decision.operator
+        // The stock refuses any other role before the sale is read.
         const stock = await list({ id, role }, now)
         const ids = stock.machines.map((machine) => machine._id)
         const [saleRows, available, withAddress] = await Promise.all([
@@ -115,6 +118,7 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
         ])
         const view = stockView(stock, saleRows, available, now, withAddress)
 
+        // Whether the panel may offer an install code.
         return { body: { ...view, enrollment: Boolean(deps.confirmEnrollment) } }
       },
     },

@@ -22,7 +22,7 @@ function entry(
     recordFails?: boolean
     moderationOperator?: string
     userId?: string
-    address?: string
+    address?: string | null
     machines?: StockMachine[]
   } = {},
 ) {
@@ -43,7 +43,7 @@ function entry(
     address: () => {
       events.push('address')
 
-      return called('address', options.address ?? '203.0.113.22')
+      return called('address', options.address === undefined ? '203.0.113.22' : options.address)
     },
     add: (_operator, input) => {
       writes.push(input)
@@ -198,6 +198,15 @@ describe('machine stock entry', () => {
     expect(viewer.calls).toEqual([])
   })
 
+  test('an address that is unavailable returns the recorded unavailable response', async () => {
+    const owner = entry('owner', { address: null })
+    const response = await owner.send('/v1/stock/address', { id: ID })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: { code: 'address_unavailable' } })
+    expect(owner.events).toEqual(['record', 'address'])
+  })
+
   test('the stock list exposes only address presence', async () => {
     const address = '203.0.113.24'
     const machine: StockMachine = {
@@ -319,6 +328,91 @@ describe('machine stock entry', () => {
       state: 'expiring',
     })
     expect(JSON.stringify(view)).not.toContain('203.0.113.')
+  })
+
+  test('reserved and linked machines keep their state after contract expiry', () => {
+    const expired = new Date('2099-03-19T00:00:00.000Z')
+    const machines: StockMachine[] = [
+      {
+        _id: ID,
+        provider: 'provider-a',
+        providerRef: 'contract-reserved',
+        region: 'eu',
+        terms: { costMinor: 1, currency: 'usd', paidUntil: expired },
+        generation: 1,
+        verified: true,
+        blocked: false,
+        orderId: 'order-reserved',
+        createdAt: NOW,
+      },
+      {
+        _id: '22222222-2222-4222-8222-222222222222',
+        provider: 'provider-a',
+        providerRef: 'contract-linked',
+        region: 'eu',
+        terms: { costMinor: 1, currency: 'usd', paidUntil: expired },
+        generation: 1,
+        verified: true,
+        blocked: false,
+        orderId: 'order-linked',
+        createdAt: NOW,
+      },
+      {
+        _id: '33333333-3333-4333-8333-333333333333',
+        provider: 'provider-a',
+        providerRef: 'contract-free',
+        region: 'eu',
+        terms: { costMinor: 1, currency: 'usd', paidUntil: expired },
+        generation: 1,
+        verified: true,
+        blocked: false,
+        createdAt: NOW,
+      },
+    ]
+    const quote = {
+      offerId: 'box-4x8-v1',
+      version: 1,
+      billingCountry: 'ZZ',
+      currency: 'USD',
+      amountMinor: 1,
+      interval: 'month' as const,
+      planId: 'plan-test',
+      priceId: 'price-test',
+    }
+    const orders: StockOrder[] = [
+      {
+        _id: 'order-reserved',
+        teamId: 'team-reserved',
+        userId: 'user-reserved',
+        quote,
+        attemptKey: 'attempt-reserved',
+        machineId: ID,
+        generation: 1,
+        status: 'reserved',
+        createdAt: NOW,
+      },
+      {
+        _id: 'order-linked',
+        teamId: 'team-linked',
+        userId: 'user-linked',
+        quote,
+        attemptKey: 'attempt-linked',
+        machineId: machines[1]!._id,
+        generation: 1,
+        status: 'linked',
+        deviceId: 'device-linked',
+        createdAt: NOW,
+        linkedAt: NOW,
+      },
+    ]
+    const view = stockView({ machines, orders }, [], new Set(), NOW)
+
+    expect(view.machines.map((machine) => machine.state)).toEqual([
+      'reserved',
+      'linked',
+      'expiring',
+    ])
+    expect(view.orders[0]).toMatchObject({ status: 'reserved', attention: 'machine' })
   })
 
   test('a released order comes from the sale, without its billing references or unknown text', () => {
