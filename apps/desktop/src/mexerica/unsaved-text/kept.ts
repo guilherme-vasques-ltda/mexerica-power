@@ -9,7 +9,7 @@ const PREFIX = 'mexerica.unsavedText.v1:'
 const OWNER = 'mexerica.unsavedTextOwner.v1'
 const LIMIT = 24
 
-export type UnsavedTextWindowApi = { mexericaFlushStorage(): Promise<void> }
+export type UnsavedTextWindowApi = { mexericaFlushStorage: () => Promise<void> }
 
 type Entry = { at: number; value: unknown }
 
