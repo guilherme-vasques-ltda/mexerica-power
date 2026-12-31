@@ -245,4 +245,6 @@ Each person can connect their own Slack and see in the **Inbox** what waits on t
 - **Read, snooze and dismiss** stay in Mexerica and change nothing in Slack. New activity brings a dismissed row back.
 - **What is kept:** ids, times and the reason. The excerpt and the names are held only for a short while; without the excerpt the row shows the channel and the person.
 - Only what arrives while the account is connected shows. Older messages, and messages sent while the server could not receive them, are not brought back.
+- **Edits and deletions in Slack** update the excerpt. When the only message that brought a row is deleted, the row leaves.
+- **A shared channel with another company** that could not be checked when a mention arrived is checked again when the Inbox is read; until then the mention is not shown and the account reads as incomplete.
 - **Connect again** appears when the authorization was taken back in Slack or the app left the workspace.

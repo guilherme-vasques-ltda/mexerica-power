@@ -13,6 +13,7 @@ import type {
   InboxContext,
   InboxCoverage,
   InboxDeps,
+  InboxDismissed,
   InboxProvider,
   InboxReason,
   InboxSource,
@@ -75,6 +76,7 @@ async function read(
   row: InboxAccountRow,
   provider: InboxProvider,
   deps: InboxDeps,
+  dismissed: InboxDismissed,
 ): Promise<Read | null> {
   let generation = row.generation
   let result = nothing()
@@ -82,7 +84,7 @@ async function read(
   if (row.status === 'active') {
     try {
       const listed = await within(
-        withAccess(row._id, deps, (access) => provider.list(access, deps)),
+        withAccess(row._id, deps, (access) => provider.list(access, deps, dismissed)),
       )
 
       generation = listed.generation
@@ -105,19 +107,24 @@ export async function inboxOf(owner: Owner | null, deps: InboxDeps = {}) {
   if (!owner || !inboxAvailable()) return { ...response, accounts: [], items: [] }
   await ready()
   const rows = await inboxAccounts().find(owner).sort({ createdAt: 1, _id: 1 }).toArray()
+  const marks = await marksOf(
+    owner,
+    rows.map((row) => row._id.toHexString()),
+  )
   const reads = await Promise.all(
     rows.map(async (row) => {
       const provider = availableProvider(row.source)
-      const result = provider && (await read(row, provider, deps))
+      const dismissed: InboxDismissed = (ref, version) => {
+        const mark = marks.get(keyOf(row._id.toHexString(), ref))
+
+        return !!mark && markedItem({ version }, mark) === null
+      }
+      const result = provider && (await read(row, provider, deps, dismissed))
 
       return result ? { row, result } : null
     }),
   )
   const kept = reads.filter((each) => each !== null)
-  const marks = await marksOf(
-    owner,
-    kept.map(({ row }) => row._id.toHexString()),
-  )
   const checkedAt = new Date(deps.now?.() ?? Date.now()).toISOString()
   const items = new Map<string, ReturnType<typeof itemOf>>()
 

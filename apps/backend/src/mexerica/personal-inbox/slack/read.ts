@@ -3,11 +3,17 @@
 import { InboxError } from '../types'
 
 import { excerptFor } from './excerpts'
-import { channelOf, permalinkOf, personOf } from './lookups'
-import { slackReady, slackThreads } from './store'
+import { channelOf, permalinkOf, personOf, sharedWith } from './lookups'
+import { settleHeld, slackReady, slackThreads } from './store'
 import { excerptOf, mentionedIds, timeOf } from './text'
 
-import type { InboxAccess, InboxDeps, InboxListing, InboxSourceItem } from '../types'
+import type {
+  InboxAccess,
+  InboxDeps,
+  InboxDismissed,
+  InboxListing,
+  InboxSourceItem,
+} from '../types'
 import type { SlackThreadRow } from './store'
 import type { SlackChannel } from './lookups'
 
@@ -56,16 +62,55 @@ async function itemOf(
   }
 }
 
-export async function listThreads(account: InboxAccess, deps: InboxDeps): Promise<InboxListing> {
-  await slackReady()
-  const found = await slackThreads()
-    .find({ accountId: account.accountId, version: { $gt: 0 } })
-    .sort({ version: -1 })
-    .limit(ROWS + 1)
+/** Asks again about the channels that could not be confirmed when their messages arrived. */
+async function confirmHeld(account: InboxAccess, deps: InboxDeps, failures: InboxError[]) {
+  const held = await slackThreads()
+    .find({ accountId: account.accountId, 'unconfirmed.0': { $exists: true } })
+    .limit(ROWS)
     .toArray()
+
+  for (const row of held) {
+    try {
+      const channel = await channelOf(account, row.channelId, deps)
+      const seen = (from: string) => sharedWith(channel, account.workspaceId, from)
+
+      await settleHeld(account.accountId, row, seen, deps.now?.() ?? Date.now())
+    } catch (error) {
+      if (!(error instanceof InboxError) || error.kind === 'auth') throw error
+      failures.push(error)
+
+      return
+    }
+  }
+}
+
+/** The newest rows the person has not put away, and one more when there are others. */
+async function newestRows(accountId: string, dismissed: InboxDismissed) {
+  const rows: SlackThreadRow[] = []
+  const all = slackThreads()
+    .find({ accountId, version: { $gt: 0 } })
+    .sort({ version: -1 })
+
+  for await (const row of all) {
+    if (dismissed(refOf(row), row.version)) continue
+    if (rows.push(row) > ROWS) break
+  }
+
+  return rows
+}
+
+export async function listThreads(
+  account: InboxAccess,
+  deps: InboxDeps,
+  dismissed: InboxDismissed = () => false,
+): Promise<InboxListing> {
+  await slackReady()
+  const failures: InboxError[] = []
+
+  await confirmHeld(account, deps, failures)
+  const found = await newestRows(account.accountId, dismissed)
   const rows = found.slice(0, ROWS)
   const channels = new Map<string, SlackChannel>()
-  const failures: InboxError[] = []
 
   await Promise.all(
     [...new Set(rows.map((row) => row.channelId))].map(async (channelId) => {

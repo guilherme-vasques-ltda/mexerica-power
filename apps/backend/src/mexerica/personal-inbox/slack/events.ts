@@ -7,10 +7,18 @@ import { logError } from '@/lib/observability'
 import { inboxAccounts } from '../store'
 import { markReconnect, withAccess } from '../tokens'
 
-import { keepExcerpt } from './excerpts'
-import { channelOf } from './lookups'
+import { forgetContexts } from './context'
+import { changeExcerpt, keepExcerpt } from './excerpts'
+import { channelOf, sharedWith } from './lookups'
 import { memory } from './memory'
-import { recordActivity, slackReady, slackThreads } from './store'
+import {
+  holdActivity,
+  recordActivity,
+  removeMessage,
+  slackReady,
+  slackThreads,
+  threadsWith,
+} from './store'
 import { mentionedIds, versionOf } from './text'
 
 import type { InboxAccountRow } from '../store'
@@ -34,6 +42,8 @@ export type SlackEnvelope = {
     text?: unknown
     ts?: unknown
     thread_ts?: unknown
+    deleted_ts?: unknown
+    message?: { ts?: unknown; text?: unknown; subtype?: unknown }
     tokens?: { oauth?: unknown }
   }
 }
@@ -93,27 +103,47 @@ function messageOf(envelope: SlackEnvelope): Message | null {
   }
 }
 
+/** An edit or a deletion: only what was kept of the message changes, never what is news. */
+async function handleRevision(envelope: SlackEnvelope, now: number): Promise<boolean> {
+  const event = envelope.event
+  const subtype = string(event?.subtype)
+
+  if (subtype !== 'message_changed' && subtype !== 'message_deleted') return false
+  const channelId = string(event?.channel)
+  // A thread's first message deleted under its replies comes as a change into a tombstone.
+  const gone = subtype === 'message_deleted' || event?.message?.subtype === 'tombstone'
+  const ts = string(subtype === 'message_deleted' ? event?.deleted_ts : event?.message?.ts)
+
+  if (event?.channel_type !== 'channel' || !channelId || !ts) return true
+  const text = gone ? undefined : (string(event.message?.text) ?? '')
+
+  for (const row of await threadsWith(channelId, ts)) {
+    changeExcerpt(row.accountId, `${channelId}:${row.threadTs}`, ts, text, now)
+    forgetContexts(row.accountId)
+  }
+  if (gone) await removeMessage(channelId, ts)
+
+  return true
+}
+
 /**
  * In a Slack Connect channel the account can belong to another workspace than the delivery. It
- * counts only when its own token sees this channel as shared by both.
+ * counts only when its own token sees this channel as shared by both. `unknown` when that could
+ * not be asked now.
  */
 async function reaches(account: InboxAccountRow, message: Message, deps: InboxDeps) {
-  if (message.delivered.has(account.workspaceId)) return true
-  if (!message.shared) return false
+  if (message.delivered.has(account.workspaceId)) return 'yes'
+  if (!message.shared) return 'no'
   try {
     const { value } = await withAccess(account._id, deps, (access) =>
       channelOf(access, message.channelId, deps),
     )
 
-    return (
-      value.visible &&
-      value.sharedTeamIds.includes(account.workspaceId) &&
-      value.sharedTeamIds.includes(message.workspaceId)
-    )
+    return sharedWith(value, account.workspaceId, message.workspaceId) ? 'yes' : 'no'
   } catch (error) {
     logError('mexerica.personal_inbox.slack.connect_check', error)
 
-    return false
+    return 'unknown'
   }
 }
 
@@ -139,12 +169,18 @@ async function handleMessage(message: Message, deps: InboxDeps): Promise<void> {
   for (const account of accounts) {
     // What the person wrote is nothing waiting on them.
     if (account.externalUserId === authorId) continue
-    if (!(await reaches(account, message, deps))) continue
+    const reached = await reaches(account, message, deps)
+
+    if (reached === 'no') continue
     const mention = mentioned.includes(account.externalUserId)
     const accountId = account._id.toHexString()
-    const activity = { channelId, threadTs, ts, version, authorId, mention }
+    const activity = { channelId, threadTs, ts, version, authorId, mention, create: mention }
 
-    if (!(await recordActivity(account, activity, now))) continue
+    if (reached === 'unknown') {
+      await holdActivity(account, { ...activity, from: message.workspaceId }, now)
+    } else if (!(await recordActivity(account, activity, now))) {
+      continue
+    }
     keepExcerpt(accountId, `${channelId}:${threadTs}`, ts, message.text, now)
   }
 }
@@ -187,6 +223,7 @@ export async function handleSlackDelivery(
   try {
     await slackReady()
     if (type === 'tokens_revoked' || type === 'app_uninstalled') return await handleEnded(envelope)
+    if (type === 'message' && (await handleRevision(envelope, now))) return
     const message = messageOf(envelope)
 
     if (message) await handleMessage(message, deps)

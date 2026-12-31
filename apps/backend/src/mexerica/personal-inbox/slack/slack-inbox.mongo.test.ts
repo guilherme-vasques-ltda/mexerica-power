@@ -18,6 +18,7 @@ import { registerInboxProvider } from '../providers'
 import { createPersonalInboxRoutes } from '../routes'
 import { inboxAccounts, inboxMarks, inboxPending, ready } from '../store'
 
+import { handleSlackDelivery } from './events'
 import { dropExcerpts } from './excerpts'
 import { fakeSlack, signed } from './fake-slack.fixture'
 import { slackInboxProvider } from './provider'
@@ -25,6 +26,7 @@ import { slackReady, slackThreads } from './store'
 import { versionOf } from './text'
 
 import type { Owner } from '../store'
+import type { InboxFetch } from '../types'
 
 const testUri = process.env.TEST_MONGODB_URI
 const teamA = new ObjectId().toHexString()
@@ -640,5 +642,177 @@ describe.skipIf(!testUri)('personal Inbox: Slack', () => {
     expect(await slackThreads().distinct('teamId')).toEqual([teamB])
     await entry.eraseTeam!(teamB)
     expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  const owner = who(ana)
+  const MINUTE = 60_000
+  let now = 0
+
+  async function thread() {
+    now = Date.now()
+    const accountId = await connect(owner, 'T1:UANA')
+    const sent = await say('<@UANA> can you look?')
+
+    slack.threads.set(`C1:${sent.ts}`, [{ ts: sent.ts, user: 'UOTHER', text: 'can you look?' }])
+
+    return { accountId, ts: sent.ts, key: (await items(owner))[0]!.key }
+  }
+  const change = (subtype: string, over: object) =>
+    deliver(
+      envelope({
+        type: 'message',
+        subtype,
+        channel_type: 'channel',
+        channel: 'C1',
+        ts: nextTs(),
+        ...over,
+      }),
+    )
+  const shareC1 = () => slack.channels.set('C1', { name: 'entregas', sharedTeamIds: ['T1', 'T2'] })
+
+  test('a Slack Connect mention whose channel check fails is kept, and shows once confirmed', async () => {
+    await connect(owner, 'T2:UANA')
+    shareC1()
+    slack.failing.set('conversations.info', '429')
+    await say('<@UANA> across companies', {}, { is_ext_shared_channel: true })
+    const unsure = await inbox(owner)
+
+    expect(unsure.items).toEqual([])
+    expect(unsure.accounts[0]!.coverage).not.toBe('complete')
+    slack.failing.clear()
+    // Past the wait Slack asked for.
+    const read = await inboxOf(owner, { ...deps(), now: () => Date.now() + MINUTE })
+
+    expect(read.items).toHaveLength(1)
+    expect(read.accounts[0]!.coverage).toBe('complete')
+  })
+
+  test('a mention set aside is dropped when the channel turns out not to reach the account', async () => {
+    await connect(owner, 'T2:UANA')
+    shareC1()
+    slack.failing.set('conversations.info', 'network')
+    await say('<@UANA> across companies', {}, { is_ext_shared_channel: true })
+    slack.failing.clear()
+    slack.channels.set('C1', { name: 'entregas', sharedTeamIds: ['T1', 'T3'] })
+
+    expect(await items(owner)).toEqual([])
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  test('an older mention shows once the fifty newer ones were dismissed', async () => {
+    const accountId = await connect(owner, 'T1:UANA')
+
+    for (let n = 0; n < 60; n++) await say(`<@UANA> ${n}`)
+    for (const { key, version } of await items(owner))
+      await setMark(owner, { accountId, key, version, action: 'dismiss' })
+    expect(await items(owner)).toHaveLength(10)
+  })
+
+  test('one author is asked about once, however many rows are listed', async () => {
+    await connect(owner, 'T1:UANA')
+    for (let n = 0; n < 50; n++) await say(`<@UANA> ${n}`)
+    const before = slack.count('users.info')
+
+    await items(owner)
+    expect(slack.count('users.info') - before).toBeLessThanOrEqual(2)
+  })
+
+  test('a message deleted at Slack leaves the list', async () => {
+    await connect(owner, 'T1:UANA')
+    const { ts } = await say('<@UANA> the password is on the board')
+
+    await change('message_deleted', { deleted_ts: ts })
+    expect(await items(owner)).toEqual([])
+    expect(await slackThreads().countDocuments()).toBe(0)
+  })
+
+  test('deleting one of two mentions falls back to the other; an edit only swaps the excerpt', async () => {
+    await connect(owner, 'T1:UANA')
+    const first = await say('<@UANA> first')
+    const second = await say('<@UANA> second', { thread_ts: first.ts })
+    const [before] = await items(owner)
+
+    await change('message_deleted', { deleted_ts: second.ts })
+    const [after] = await items(owner)
+
+    expect(after!.version).toBe(versionOf(first.ts)!)
+    expect(after!.title).not.toContain('second')
+    await change('message_changed', { message: { ts: first.ts, text: '<@UANA> reworded' } })
+    const [edited] = await items(owner)
+
+    expect(edited!.version).toBeLessThan(before!.version)
+    expect(edited!.version).toBe(after!.version)
+  })
+
+  test('an edit swaps the excerpt and is not a new mention', async () => {
+    await connect(owner, 'T1:UANA')
+    const { ts } = await say('<@UANA> before')
+
+    await change('message_changed', { message: { ts, text: '<@UANA> after <@UBIA>' } })
+    const [row] = await items(owner)
+
+    expect(row!.title).toContain('after')
+    expect(row!.version).toBe(versionOf(ts)!)
+  })
+
+  test('following a thread keeps its open conversation readable at one request a minute', async () => {
+    const { accountId, key } = await thread()
+    let last = 0
+    const limited = {
+      now: () => now,
+      fetch: (async (url, init) => {
+        if (url.endsWith('conversations.replies')) {
+          if (now - last < MINUTE)
+            return new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+          last = now
+        }
+
+        return slack.fetch(url, init)
+      }) as InboxFetch,
+    }
+
+    await contextOf(owner, accountId, key, limited)
+    now += 10_000
+    await setFollow(owner, { accountId, key, following: true }, limited)
+    await contextOf(owner, accountId, key, limited)
+  })
+
+  test('an unfollow during a delivery leaves no row without a reason', async () => {
+    const accountId = await connect(owner, 'T2:UANA')
+
+    shareC1()
+    const ts = nextTs()
+    const row = (await inboxAccounts().findOne())!
+
+    await slackThreads().insertOne({
+      accountId,
+      teamId: row.teamId,
+      userId: row.userId,
+      membership: 0,
+      channelId: 'C1',
+      threadTs: ts,
+      lastTs: ts,
+      version: 1,
+      mentioned: false,
+      following: true,
+      updatedAt: new Date(),
+    })
+    let done = false
+
+    await handleSlackDelivery(message('news', { thread_ts: ts }, { is_ext_shared_channel: true }), {
+      fetch: async (url, init) => {
+        if (url.endsWith('conversations.info') && !done) {
+          done = true
+          await setFollow(
+            owner,
+            { accountId, key: `${accountId}:C1:${ts}`, following: false },
+            deps(),
+          )
+        }
+
+        return slack.fetch(url, init)
+      },
+    })
+    expect(await slackThreads().find({ mentioned: false, following: false }).toArray()).toEqual([])
   })
 })

@@ -187,7 +187,7 @@ test('pasting a link: the chosen account is sent and a refusal is said in words'
 
   await act(() => root.render(createElement(FollowLink, { teamId: 'team', accounts })))
   const input = container.querySelector('input') as unknown as HTMLInputElement
-  const select = container.querySelector('select') as unknown as HTMLSelectElement
+  const trigger = container.querySelector('[aria-label="Account"]') as unknown as HTMLElement
   const type = (element: HTMLElement, value: string, event: string) =>
     act(() => {
       const proto = Object.getPrototypeOf(element) as object
@@ -196,10 +196,18 @@ test('pasting a link: the chosen account is sent and a refusal is said in words'
       element.dispatchEvent(new dom.Event(event, { bubbles: true }) as unknown as Event)
     })
 
-  assert.equal(select.getAttribute('aria-label'), 'Account')
-  await type(select, 'a2', 'change')
+  await act(() => trigger.click())
+  await settle()
+  const option = [...dom.document.querySelectorAll('[role="option"]')].find((each) =>
+    each.textContent!.includes('ana · Outra'),
+  )
+
+  await act(() => (option as unknown as HTMLElement).click())
+  await settle()
   await type(input, 'https://t1.slack.com/archives/C1/p1798732800000100', 'input')
-  await act(() => (container.querySelector('button') as unknown as HTMLButtonElement).click())
+  await act(() =>
+    (container.querySelector('button[type="submit"]') as unknown as HTMLButtonElement).click(),
+  )
   await settle()
   assert.deepEqual(follows, [['team', 'a2', 'https://t1.slack.com/archives/C1/p1798732800000100']])
   assert.match(
@@ -315,3 +323,52 @@ test('opening an unread row reads its conversation once', async () => {
   await view.close()
   assert.equal(asked, 1)
 })
+
+test('unfollowing a row that leaves the list keeps the focus in the section', async () => {
+  const inbox: Inbox = {
+    sources,
+    accounts: [{ ...account, source: 'slack' }],
+    items: [
+      { ...row(1), source: 'slack', reasons: ['following'], following: true },
+      { ...row(2), source: 'slack', following: false },
+    ],
+  }
+  const view = await render(inbox)
+  const button = control(view, 'Stop following Task 1')
+
+  button.focus()
+  answer = { ...inbox, items: [inbox.items[1]!] }
+  await act(() => button.click())
+  await settle()
+  await settle()
+  assert.equal(view.rows().length, 1)
+  assert.equal(dom.document.activeElement, view.rows()[0] as unknown)
+  await view.close()
+})
+
+test('a second read that fails keeps the open conversation', async () => {
+  const api = (dom as unknown as { api: Record<string, unknown> }).api
+  const before = api.mexericaPersonalInboxContext
+  const at = new Date().toISOString()
+
+  api.mexericaPersonalInboxContext = async () => ({
+    entries: [{ id: '1', text: 'what was said', at }],
+    partial: false,
+  })
+  const view = await render({ sources, accounts: [account], items: [row(1)] })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  api.mexericaPersonalInboxContext = async () => {
+    throw new Error('429')
+  }
+  await act(() => control(view, 'Mark Task 1 as unread')?.click())
+  await act(() => control(view, 'Mark Task 1 as read')?.click())
+  await act(() => new Promise((resolve) => setTimeout(resolve, 8000)))
+  api.mexericaPersonalInboxContext = before
+  const shown = view.container.textContent!
+
+  await view.close()
+  assert.match(shown, /what was said/)
+  assert.match(shown, /Could not load the items/)
+}, 20_000)
