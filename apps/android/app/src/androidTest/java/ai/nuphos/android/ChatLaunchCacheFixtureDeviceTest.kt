@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Context
@@ -91,6 +92,7 @@ class ChatLaunchCacheFixtureDeviceTest {
         }.build())
         // What an earlier launch read of this chat.
         chats = LaunchChats.cache(target)
+        chats.keepTeams(token, listOf(team.id))
         chats.keep(token, "chat-a", Http.json.decodeFromString(AgentConversationDetail.serializer(), detail(kept)))
         chats.keep(token, "chat-a", listOf(ChannelAgent("agent-ops", "Release ops")))
         val app = target.applicationContext as NuphosApplication

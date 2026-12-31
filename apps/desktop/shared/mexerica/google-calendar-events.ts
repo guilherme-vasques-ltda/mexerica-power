@@ -45,7 +45,20 @@ export type GoogleCalendarSource = {
   id: string
   name: string
   status: 'complete' | 'partial' | 'unavailable'
+  /** When the read started; absent when unavailable and on a server from before it. */
+  readAt?: string
+  /** Why nothing of the source was read, whatever its status. */
+  reason?: GoogleCalendarReadFailure
 }
+
+const READ_FAILURES = ['reconnect', 'rate_limited', 'failed'] as const
+
+export type GoogleCalendarReadFailure = (typeof READ_FAILURES)[number]
+
+const readingOf = (row: Record<string, unknown>) => ({
+  ...(text(row.readAt) && Number.isFinite(Date.parse(row.readAt)) ? { readAt: row.readAt } : {}),
+  ...(oneOf(row.reason, READ_FAILURES) ? { reason: row.reason } : {}),
+})
 
 export type GoogleCalendarEvents = {
   events: GoogleCalendarEvent[]
@@ -188,7 +201,7 @@ export function parseGoogleCalendarEvents(value: unknown): GoogleCalendarEvents 
         text(row.id) &&
         text(row.name) &&
         oneOf(row.status, ['complete', 'partial', 'unavailable'] as const)
-        ? [{ kind: row.kind, id: row.id, name: row.name, status: row.status }]
+        ? [{ kind: row.kind, id: row.id, name: row.name, status: row.status, ...readingOf(row) }]
         : []
     }),
   }
