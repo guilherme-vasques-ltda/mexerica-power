@@ -5,7 +5,7 @@ import {
   runtimeUsageExhaustedMessage,
   turnFailureCause,
 } from '@/lib/claude-code-preview/openab-acp-errors'
-import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
+import { historyBeyondCompaction, userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
@@ -105,7 +105,9 @@ export const lastTurnTooLong = (
 
 /** What the record says of the failure, when something later depends on it. */
 function recordedCause(error: unknown) {
-  if (userSetupFailure(error) === 'context_too_long') return 'context_too_long' as const
+  // A history beyond compaction had its session replaced, so the next post must wake the agent.
+  if (userSetupFailure(error) === 'context_too_long' && !historyBeyondCompaction(error))
+    return 'context_too_long' as const
   // A limit that resets holds the queue instead, and the Bot's presence reads that.
   if (runtimeUsageExhaustedMessage(error) && !outOfUsageUntilReset(error))
     return 'usage_limit' as const

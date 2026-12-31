@@ -67,6 +67,12 @@ test('a failure the person can fix says how, never the server’s English', () =
   )
   assert.match(
     interruptionText(
+      'This conversation is too long for the model. Your next message continues from its recent history. If this happens again, send a shorter message or switch to a model with a larger context.',
+    ) ?? '',
+    /Sua próxima mensagem continua/u,
+  )
+  assert.match(
+    interruptionText(
       "This model isn't available through the agent's current API endpoint or key. Pick another model, or check the endpoint's model list.",
     ) ?? '',
     /Escolha outro modelo/u,

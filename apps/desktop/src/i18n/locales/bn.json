@@ -12465,6 +12465,7 @@
   "This conversation is private. Share it with the team to save excerpts to the Wiki.": "এই কথোপকথনটি ব্যক্তিগত। উইকিতে অংশ সংরক্ষণ করতে এটি দলের সাথে শেয়ার করুন।",
   "This conversation is resolved. Write here to open it again.|support chat": "এই কথোপকথনের সমাধান হয়েছে। আবার খুলতে এখানে লিখুন।",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "এই কথোপকথনটি মডেলের জন্য খুব দীর্ঘ। নতুন একটি শুরু করুন বা এমন মডেল বেছে নিন যা দীর্ঘ কথোপকথন নেয়।",
+  "This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.": "এই কথোপকথনটি মডেলের জন্য খুব দীর্ঘ। আপনার পরের বার্তা এর সাম্প্রতিক অংশ থেকে চলবে। আবার হলে ছোট বার্তা পাঠান বা দীর্ঘ কথোপকথন নেয় এমন মডেল বেছে নিন।",
   "This conversation keeps working as it does today.": "এই কথোপকথন আজকের মতোই চলতে থাকবে।",
   "This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.": "এই কথোপকথনের ফাইল সরানোর সীমার বেশি। শুধু কথোপকথন সরবে; এর ফাইলগুলো সঙ্গে যাবে না।",
   "This conversation’s model can no longer be used. Choose another.": "এই কথোপকথনের মডেলটি আর ব্যবহার করা যাবে না। অন্য একটি বেছে নিন।",
