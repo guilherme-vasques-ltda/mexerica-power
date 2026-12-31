@@ -12,7 +12,7 @@ import { redactSecrets } from '@/lib/secrets/scan'
 import { ownAiAnswerLater } from '@/mexerica/own-ai-answer'
 import { researchRunDeps } from '@/mexerica/research/wiring'
 import { withoutSecrets } from '@/mexerica/secret-values'
-import { reserveKeyCheck } from '@/mexerica/voice/key-store'
+import { claimOnce, reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { quickQuestionCatalog } from './catalog'
 import { QUICK_QUESTION_SYSTEM, quickQuestionPrompt } from './prompt'
@@ -22,6 +22,8 @@ import type { QuickQuestionAnswer, QuickQuestionOffer, QuickQuestionRequest } fr
 import type { ToollessQuestion } from '@/mexerica/own-ai-answer'
 
 const TRIES_PER_MINUTE = 6
+/** As long as research keeps a question's own counter. */
+const ID_KEPT_MS = 7 * 24 * 60 * 60 * 1000
 
 export const QUICK_ANSWER_CHARS = 8000
 /** Research and answer together, below the 100 s a proxy in front of the server waits. */
@@ -38,6 +40,9 @@ export const quickQuestionDeps = {
   runtimes: listOwnLocalRuntimes,
   endpoint: resolveLocalRuntimeEndpoint,
   mayTry: (userId: string) => reserveKeyCheck(`quick-question:${userId}`, TRIES_PER_MINUTE, 60_000),
+  /** Each question id is answered once, so a repeat never pays again. */
+  claim: (userId: string, id: string) =>
+    claimOnce(`quick-question-id:${userId}:${id.toLowerCase()}`, ID_KEPT_MS),
   research: researchRunDeps,
   answer: (question: Question) => ownAiAnswerLater(question, connect),
   timeoutMs: TIMEOUT_MS,
@@ -122,6 +127,8 @@ export async function answerQuickQuestion(
   await stillMember(person, deps)
   if (!(await deps.mayTry(userId)))
     throw new AppError(429, 'quick_question_busy', 'Too many questions. Try again in a minute')
+  if (!(await deps.claim(userId, request.id)))
+    throw new AppError(409, 'quick_question_repeated', 'This question was already asked')
   const { provider, endpoint, model } = await target(person, request, deps)
   const asked = (await withoutSecrets({
     question: request.question,

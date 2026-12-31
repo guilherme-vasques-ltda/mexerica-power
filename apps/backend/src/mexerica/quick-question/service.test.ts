@@ -73,6 +73,7 @@ let prompts: string[]
 let reply: (text: string) => string
 let deps: QuickQuestionDeps
 let tries: number
+let claimed: Set<string>
 
 beforeEach(async () => {
   research = researchDeps()
@@ -85,6 +86,7 @@ beforeEach(async () => {
   prompts = []
   reply = () => 'It changed [1].'
   tries = 6
+  claimed = new Set()
   const client = {
     initialize: () => Promise.resolve(initialized),
     createSession: () => Promise.resolve({ sessionId: 'apart' }),
@@ -106,6 +108,11 @@ beforeEach(async () => {
       Promise.resolve({ url: 'ws://runtime.invalid', authKey: 'transport', runtimeId: 'mine' }),
     ),
     mayTry: () => Promise.resolve(tries-- > 0),
+    claim: (userId, id) => {
+      const key = `${userId}:${id}`
+
+      return Promise.resolve(!claimed.has(key) && Boolean(claimed.add(key)))
+    },
     research: () => research.deps,
     answer: (question) => ownAiAnswerLater(question, () => Promise.resolve(client)),
     timeoutMs: 10_000,
@@ -113,14 +120,14 @@ beforeEach(async () => {
 })
 
 const ask = (over: Partial<QuickQuestionRequest> = {}, signal = new AbortController().signal) =>
-  answerQuickQuestion(MAKER, { ...request, ...over }, signal, deps)
+  answerQuickQuestion(MAKER, { ...request, id: crypto.randomUUID(), ...over }, signal, deps)
 
 const code = (expected: string) => expect.objectContaining({ code: expected }) as unknown as Error
 const sent = () => JSON.parse(prompts[0]!) as { sources?: { text: string; reading: string }[] }
 
 describe('answer', () => {
   test('search off asks the AI alone and spends nothing on research', async () => {
-    expect(await ask({ search: false })).toEqual({
+    expect(await ask({ search: false, id: request.id })).toEqual({
       version: 1,
       id: request.id,
       text: 'It changed [1].',
@@ -320,6 +327,28 @@ describe('answer', () => {
     await expect(ask()).rejects.toMatchObject({ status: 404 })
     expect(research.calls).toHaveLength(0)
   })
+
+  for (const [name, three] of [
+    [
+      'in sequence',
+      async (again: () => Promise<unknown>) => [
+        ...(await Promise.allSettled([again()])),
+        ...(await Promise.allSettled([again()])),
+        ...(await Promise.allSettled([again()])),
+      ],
+    ],
+    ['at once', (again: () => Promise<unknown>) => Promise.allSettled([again(), again(), again()])],
+  ] as const)
+    test(`the same question id sent three times ${name} is paid for once`, async () => {
+      const outcomes = await three(() => ask({ id: request.id }))
+
+      expect(outcomes.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+      for (const outcome of outcomes)
+        if (outcome.status === 'rejected')
+          expect(outcome.reason).toMatchObject({ code: 'quick_question_repeated', status: 409 })
+      expect(research.calls).toHaveLength(3)
+      expect(prompts).toHaveLength(1)
+    })
 
   test('the seventh question in a minute is refused before anything runs', async () => {
     for (let at = 0; at < 6; at++) await ask({ search: false })
