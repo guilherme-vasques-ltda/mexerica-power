@@ -21,7 +21,7 @@ final class OfflineComputerPickerUITests: XCTestCase {
         XCTAssertTrue(offline.waitForExistence(timeout: 5))
         XCTAssertLessThan(team.frame.minY, offline.frame.minY)
         XCTAssertLessThan(online.frame.minY, offline.frame.minY, "The offline computer goes after the online one")
-        XCTAssertTrue(app.staticTexts["Offline · open Nuphos on that computer"].exists)
+        XCTAssertTrue(app.staticTexts["Offline · open Mexerica on that computer"].exists)
         keep(app, "picker")
 
         offline.tap()
@@ -59,6 +59,51 @@ final class OfflineComputerPickerUITests: XCTestCase {
         let send = app.buttons["Send"].firstMatch
         XCTAssertTrue(send.wait(for: \.isEnabled, toEqual: true, timeout: 5), "The message can go to a paused Box")
         keep(app, "paused-box-ready-to-send")
+        send.tap()
+
+        // The server queues it while the Box wakes; the answer comes from the queued turn.
+        var sent: String?
+        for _ in 0..<40 where sent == nil {
+            sent = firstMessageSession()
+            if sent == nil { Thread.sleep(forTimeInterval: 0.25) }
+        }
+        let session = try XCTUnwrap(sent, "The message was not sent")
+        try answer(session, messages: [], waiting: true)
+        XCTAssertTrue(app.staticTexts["Wake up"].firstMatch.waitForExistence(timeout: 10))
+        keep(app, "paused-box-waking")
+        try answer(session, messages: [
+            ["id": "m0", "role": "user", "createdAt": "2026-12-31T09:00:00.000Z", "parts": [["type": "text", "text": "Wake up"]]],
+            ["id": "m1", "role": "assistant", "createdAt": "2026-12-31T09:00:05.000Z", "parts": [["type": "text", "text": "The Box is awake.", "state": "done"]]],
+        ], waiting: false)
+        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'The Box is awake.' OR value CONTAINS 'The Box is awake.'")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 20), "The answer to a queued first message does not show")
+        keep(app, "paused-box-answer")
+    }
+
+    private var responses: [String: Any] = [:]
+    private var live: URL!
+    private var requests: URL!
+
+    private func firstMessageSession() -> String? {
+        let lines = ((try? String(contentsOf: requests, encoding: .utf8)) ?? "").split(separator: "\n")
+        for line in lines {
+            guard let entry = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+                  entry["request"] as? String == "POST /agent/chat" else { continue }
+            return (entry["body"] as? [String: Any])?["id"] as? String
+        }
+        return nil
+    }
+
+    private func answer(_ session: String, messages: [[String: Any]], waiting: Bool) throws {
+        responses["GET /agent/conversations/\(session)"] = ["status": 200, "body": [
+            "sessionId": session, "title": "Wake up", "messages": messages, "messagesFirstIndex": 0, "messageCount": messages.count,
+            "transcriptUpdatedAt": waiting ? "2026-12-31T09:00:00.000Z" : "2026-12-31T09:00:05.000Z",
+            "isOwner": true, "canManage": true, "readOnly": false,
+            "agentRuntime": "claude-code", "runtimeId": "local_preview_work-box_claude-code",
+        ] as [String: Any]]
+        let queue: [[String: Any]] = waiting ? [["id": "m0", "mine": true, "text": "Wake up"]] : []
+        responses["GET /agent/conversations/\(session)/queue"] = ["status": 200, "body": ["messages": queue]]
+        try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
     }
 
     private func box(_ app: XCUIApplication, _ id: String) -> XCUIElement {
@@ -80,7 +125,7 @@ final class OfflineComputerPickerUITests: XCTestCase {
 
     private func launch(paused: Bool = false) throws -> XCUIApplication {
         let here = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: here.appending(path: "tests/fixtures/channel-responses.json"))) as? [String: Any])
+        responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: here.appending(path: "tests/fixtures/channel-responses.json"))) as? [String: Any])
         var runtimes: [[String: Any]] = [
             ["id": "rt_team", "provider": "claude-code", "label": "Team Claude", "status": "active", "kind": "external"],
             local("studio-mac", "Studio Mac", "claude-code", online: false, signedIn: true),
@@ -99,12 +144,14 @@ final class OfflineComputerPickerUITests: XCTestCase {
         responses["GET /agent/conversations"] = ["status": 200, "body": ["conversations": [], "hasMore": false, "nextCursor": NSNull()]]
         responses["GET /teams/\(team)/agent-runtimes"] = ["status": 200, "body": ["runtimes": runtimes]]
         responses["GET /agent/devices"] = ["status": 200, "body": ["devices": devices]]
-        let live = URL.temporaryDirectory.appending(path: "offline-computer-\(UUID().uuidString).json")
+        responses["POST /agent/chat"] = ["status": 202, "body": ["queued": true]]
+        live = URL.temporaryDirectory.appending(path: "offline-computer-\(UUID().uuidString).json")
+        requests = live.appendingPathExtension("log")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
-        addTeardownBlock { try? FileManager.default.removeItem(at: live) }
+        addTeardownBlock { [live, requests] in for file in [live, requests] { try? FileManager.default.removeItem(at: file!) } }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
         return app
     }

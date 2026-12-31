@@ -300,7 +300,10 @@ final class ChatSession {
     /// Initial mode for a new conversation (no server call).
     func presetPermissionMode(_ mode: PermissionMode) { permissionMode = mode }
 
-    var isNew: Bool { messages.isEmpty && loaded }
+    var isNew: Bool { messages.isEmpty && loaded && !waitedInQueue }
+    /// A message waited in the server's queue, out of the transcript: the chat exists there even while
+    /// it shows no messages, as when its first one waits for a paused Box.
+    private var waitedInQueue = false
 
     /// Re-reads the files the agent sent. Anyone who can read the conversation can list them.
     func refreshDownloads() async {
@@ -708,6 +711,7 @@ final class ChatSession {
     private func showQueued(_ item: AgentChatAPI.QueuedMessage) {
         serverQueued.removeAll { $0.id == item.id }
         serverQueued.append(item)
+        waitedInQueue = true
         Analytics.shared.track("agent_message_queued", teamID: teamId)
         Task { await refreshQueue() }
     }
@@ -715,11 +719,12 @@ final class ChatSession {
     /// Reads the session queue: drops what the server ran or another device
     /// took back, and shows what still waits after a relaunch.
     func refreshQueue() async {
-        guard isNativeRuntime, !isNew else { return }
+        guard isNativeRuntime else { return }
         let revision = queueRevision
         guard let queue = try? await mexericaQueue.read(),
               revision == queueRevision, takeBacksInFlight == 0 else { return }
         let mine = queue.messages.filter(\.mine)
+        if !mine.isEmpty { waitedInQueue = true }
         if mine != serverQueued { serverQueued = mine }
         if queue.held != queueHold { queueHold = queue.held }
     }
@@ -1449,7 +1454,7 @@ final class ChatSession {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(3))
             if waitsForConnection, !Task.isCancelled { await load() }
-            guard !Task.isCancelled, loaded, loadError == nil, !messages.isEmpty, !submitting else { continue }
+            guard !Task.isCancelled, loaded, loadError == nil, !isNew, !submitting else { continue }
             Task { await turnPause.read(olderThan: TurnPauses.sessionLifetime) }
             let observedAt = ProcessInfo.processInfo.systemUptime
             let previousSignature = signature()
