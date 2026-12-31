@@ -806,6 +806,9 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/lib/identity/google.ts
 - apps/backend/src/lib/identity/mfa-passkeys.ts
 - apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/lib/storage/s3-client.ts
+- apps/backend/src/lib/storage/s3-provider.test.ts
+- apps/backend/src/lib/storage/s3-provider.ts
 - apps/backend/src/routes/agent/chat-channel-messages.ts
 - apps/backend/src/routes/agent/chat-system-messages.ts
 - apps/backend/src/routes/auth-native.test.ts
