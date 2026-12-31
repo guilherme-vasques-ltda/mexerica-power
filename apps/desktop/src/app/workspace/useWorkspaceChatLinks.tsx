@@ -15,6 +15,7 @@ import {
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
 import { runtimeFilePathFromHref } from '../../lib/runtimeFileLink'
 import { isAppWebUrl } from '../../lib/webBaseUrl'
+import { hasComputer } from '../../mexerica/computer/here'
 import { openStorageSetupLink } from '../../mexerica/files/settings-link'
 
 import { useChatLinkMenuActions } from './useChatLinkMenuActions'
