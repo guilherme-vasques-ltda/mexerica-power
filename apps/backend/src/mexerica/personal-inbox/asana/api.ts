@@ -30,8 +30,8 @@ export type AsanaStory = {
   text: string
 }
 
-/** `late`: pages were left unread because the round ran out of time. */
-export type Page<T> = { rows: T[]; whole: boolean; late?: boolean }
+/** `late`: pages were left unread because the round ran out of time. `skipped`: a row was not understood. */
+export type Page<T> = { rows: T[]; whole: boolean; late?: boolean; skipped?: boolean }
 
 type Row = Record<string, unknown>
 
@@ -70,10 +70,15 @@ async function pages<T>(
 ): Promise<Page<T>> {
   const rows: T[] = []
   let offset: string | undefined
-  let whole = true
+  let skipped = false
+  const answer = (whole: boolean) => ({
+    rows,
+    whole: whole && !skipped,
+    ...(skipped && { skipped }),
+  })
 
   for (let page = 0; page < max; page++) {
-    if (page && deadline && Date.now() > deadline) return { rows, whole: false, late: true }
+    if (page && deadline && Date.now() > deadline) return { ...answer(false), late: true }
     const next = offset ? `&offset=${encodeURIComponent(offset)}` : ''
     const body = await read(`/api/1.0${path}${next}`, token, deps)
 
@@ -83,15 +88,15 @@ async function pages<T>(
       const parsed = row && parse(row)
 
       if (parsed) rows.push(parsed)
-      else whole = false
+      else skipped = true
     }
     const following = record(body.next_page)?.offset
 
-    if (!text(following)) return { rows, whole }
+    if (!text(following)) return answer(true)
     offset = following
   }
 
-  return { rows, whole: false }
+  return answer(false)
 }
 
 const workspace = (row: Row): AsanaWorkspace | null =>

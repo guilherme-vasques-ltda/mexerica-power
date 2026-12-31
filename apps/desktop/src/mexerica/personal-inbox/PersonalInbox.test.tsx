@@ -727,3 +727,18 @@ test('a server that does not take replies is not told which account signs in aga
   assert.deepEqual(follows, [['team', 'slack', {}]])
   await view.close()
 })
+
+test('without the write permission, an unconfirmed comment can still be checked', async () => {
+  target = { as: 'ana@example.com', place: '', shared: false, allowed: false }
+  const view = await render({
+    sources: [{ source: 'asana', available: true, canReply: true }],
+    accounts: [account],
+    items: [{ ...row(1), reply: elsewhere }],
+  })
+
+  await act(() => view.rows()[0]!.click())
+  await settle()
+  assert.match(said(view), /Check if it was sent/)
+  assert.doesNotMatch(said(view), /Allow comments/)
+  await view.close()
+})

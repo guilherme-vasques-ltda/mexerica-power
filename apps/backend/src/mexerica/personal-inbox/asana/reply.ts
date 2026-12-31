@@ -4,14 +4,14 @@ import { InboxError } from '../types'
 
 import { assigneeOf, isGid, listStories, taskOf } from './api'
 import { ask, bodyOf, retryAt } from './http'
-import { keptOf } from './memory'
+import { keptOf, paced } from './memory'
 import { ASANA_WRITE_SCOPE } from './oauth'
 
 import type { InboxReplies, InboxReplyRefusal, InboxSendOutcome } from '../types'
 
 const PAGES = 3
-/** Asana's clock is not this one. */
-const MARGIN_MS = 5_000
+/** Asana's clock is not this one, and may be minutes away from it. */
+const MARGIN_MS = 5 * 60_000
 
 const failed = (reason: InboxReplyRefusal): InboxSendOutcome => ({ state: 'failed', reason })
 
@@ -48,18 +48,15 @@ export const asanaReplies: InboxReplies = {
 
   async send(account, { ref, text, stillCurrent }, deps) {
     const now = () => deps.now?.() ?? Date.now()
-    const kept = keptOf(account, now())
-
-    if (kept.retryAt && kept.retryAt > now()) return failed('rate_limited')
     const { taskGid } = taskOf(ref)
 
     try {
-      const assignee = await assigneeOf(taskGid, account.accessToken, deps)
+      const assignee = await paced(account, now(), () =>
+        assigneeOf(taskGid, account.accessToken, deps),
+      )
 
       if (assignee !== account.externalUserId) return failed('changed')
     } catch (error) {
-      if (error instanceof InboxError && error.kind === 'rate_limited') kept.retryAt = error.retryAt
-
       return notPosted(error)
     }
     if (!(await stillCurrent())) return failed('changed')
@@ -79,24 +76,27 @@ export const asanaReplies: InboxReplies = {
     } catch {
       return { state: 'unknown' }
     }
-    if (response.status === 429) kept.retryAt = retryAt(response, now())
+    if (response.status === 429) keptOf(account, now()).retryAt = retryAt(response, now())
 
     return answered(response)
   },
 
-  async find(account, { ref, since, from, matches }, deps) {
+  async find(account, { ref, since, from, matches, taken }, deps) {
     const { taskGid } = taskOf(ref)
     const start = since - MARGIN_MS
-    const stories = await listStories(taskGid, account.accessToken, deps, {
-      commentsOnly: true,
-      pages: PAGES,
-      after: from ?? new Date(start).toISOString(),
-    })
+    const stories = await paced(account, deps.now?.() ?? Date.now(), () =>
+      listStories(taskGid, account.accessToken, deps, {
+        commentsOnly: true,
+        pages: PAGES,
+        after: from ?? new Date(start).toISOString(),
+      }),
+    )
     const own = stories.rows.filter(
       (story) =>
         story.kind === 'comment_added' &&
         story.by?.gid === account.externalUserId &&
-        Date.parse(story.at) >= start,
+        Date.parse(story.at) >= start &&
+        !taken(story.gid),
     )
     const found = own.find((story) => matches(story.text, undefined, story.gid))
 
@@ -106,11 +106,12 @@ export const asanaReplies: InboxReplies = {
     if (own.length) return { found: false, complete: false }
     const last = stories.rows.at(-1)
 
-    // Asana's filter gives the last one read again, so nothing of that second is skipped.
+    // Asana's filter gives the last one read again, so nothing of that second is skipped. A row
+    // not understood may be theirs, so the next look has to read it again.
     return {
       found: false,
       complete: stories.whole,
-      ...(!stories.whole && last && { from: last.at }),
+      ...(!stories.whole && !stories.skipped && last && { from: last.at }),
     }
   },
 }

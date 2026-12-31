@@ -5,7 +5,7 @@ import { logEvent } from '@/lib/observability'
 import { revokeUnlessHeld } from '../accounts'
 import { InboxError } from '../types'
 
-import { listWorkspaces } from './api'
+import { isGid, listWorkspaces } from './api'
 import { ask, ASANA, bodyOf, read } from './http'
 
 import type { InboxDeps, InboxGrant, InboxProvider } from '../types'
@@ -53,7 +53,7 @@ async function tokens(
   fields: Record<string, string>,
   deps: InboxDeps,
   previous: { refreshToken: string | null; scopes: string[] },
-): Promise<InboxGrant> {
+): Promise<{ grant: InboxGrant; gid?: string }> {
   const response = await ask('/-/oauth_token', form({ ...client(), ...fields }), deps)
   const body = await bodyOf(response)
 
@@ -62,7 +62,8 @@ async function tokens(
   if (!response.ok || typeof body.access_token !== 'string') throw new InboxError('failed')
   const expiresIn = typeof body.expires_in === 'number' ? body.expires_in : 3600
 
-  return {
+  const gid = (body.data as { gid?: unknown } | undefined)?.gid
+  const grant = {
     accessToken: body.access_token,
     refreshToken:
       typeof body.refresh_token === 'string' ? body.refresh_token : previous.refreshToken,
@@ -71,10 +72,15 @@ async function tokens(
     scopes:
       typeof body.scope === 'string' ? body.scope.split(' ').filter(Boolean) : previous.scopes,
   }
+
+  return { grant, ...(isGid(gid) && { gid }) }
 }
 
-export const refresh: NonNullable<InboxProvider['refresh']> = (grant, deps) =>
-  tokens({ grant_type: 'refresh_token', refresh_token: grant.refreshToken ?? '' }, deps, grant)
+export const refresh: NonNullable<InboxProvider['refresh']> = async (held, deps) => {
+  const fields = { grant_type: 'refresh_token', refresh_token: held.refreshToken ?? '' }
+
+  return (await tokens(fields, deps, held)).grant
+}
 
 export const revoke: InboxProvider['revoke'] = async (grant, deps) => {
   const token = grant.refreshToken ?? grant.accessToken
@@ -97,23 +103,30 @@ export const exchange: InboxProvider['exchange'] = async (
   { code, redirectUri, verifier, write },
   deps,
 ) => {
-  const grant = await tokens(
+  const { grant, gid } = await tokens(
     { grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: verifier },
     deps,
     { refreshToken: null, scopes: asked(write) },
   )
   // A sign-in that fails from here on must not leave its authorization standing at Asana.
-  const me = await whoAmI(grant.accessToken, deps).catch((error: unknown) => {
-    // Without knowing whose it is, revoking could end the same account where it is in use.
-    logEvent('warn', 'mexerica.personal_inbox.grant_not_revoked', {
-      source: 'asana',
-      reason: 'identity_unknown',
-    })
+  const revokeFor = (externalUserId: string) =>
+    revokeUnlessHeld({ source: 'asana', externalUserId, workspaceId: '' }, () => grant, deps).catch(
+      () => false,
+    )
+  const me = await whoAmI(grant.accessToken, deps).catch(async (error: unknown) => {
+    // The token answer names the account. Without that, revoking could end it where it is in use.
+    if (gid) await revokeFor(gid)
+    else {
+      logEvent('warn', 'mexerica.personal_inbox.grant_not_revoked', {
+        source: 'asana',
+        reason: 'identity_unknown',
+      })
+    }
     throw error
   })
   const account = { externalUserId: me.gid, workspaceId: '' }
   const workspaces = await listWorkspaces(grant.accessToken, deps).catch(async (error: unknown) => {
-    await revokeUnlessHeld({ source: 'asana', ...account }, () => grant, deps).catch(() => false)
+    await revokeFor(me.gid)
     throw error
   })
 

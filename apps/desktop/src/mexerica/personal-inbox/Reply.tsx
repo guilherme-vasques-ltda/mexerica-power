@@ -47,7 +47,8 @@ export function Reply({
     : (draft.problem ?? (refused ? 'not_found' : undefined))
   const ready = !sending && !unconfirmed && draft.text.trim() !== ''
 
-  if (!target.allowed) {
+  // Looking for what may already be there only reads, so it needs no permission.
+  if (!target.allowed && !unconfirmed) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-secondary">
         {asana

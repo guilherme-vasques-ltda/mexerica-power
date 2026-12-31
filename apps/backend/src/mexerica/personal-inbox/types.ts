@@ -111,6 +111,8 @@ export type InboxReplies = {
       since: number
       from?: string
       matches: (text: string, mark?: string, message?: string) => boolean
+      /** Whether a message is already known to be another reply. */
+      taken: (message: string) => boolean
     },
     deps: InboxDeps,
   ): Promise<{ found: boolean; message?: string; complete: boolean; from?: string }>

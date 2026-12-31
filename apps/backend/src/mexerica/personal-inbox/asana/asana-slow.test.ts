@@ -108,3 +108,54 @@ describe('tasks that are never read whole', () => {
     expect(await later()).toMatchObject({ coverage: 'partial', reason: 'access' })
   })
 })
+
+describe('the worst of a slow or limited Asana', () => {
+  test('after a wait cut to one hour the account is read whole again', async () => {
+    asana.failures.set('/workspaces', { status: 429, retryAfter: 86_400 })
+    const limited = await list()
+
+    expect(Date.parse(limited.retryAt!) - deps.now!()).toBe(3_600_000)
+    asana.failures.clear()
+    pass(3_600_000)
+    expect((await list()).coverage).toBe('complete')
+  })
+
+  test('every request taking 9.9 s in three workspaces still ends in time', async () => {
+    for (const gid of ['2', '3']) {
+      asana.workspaces.push({ gid, name: gid })
+      asana.tasks.set(gid, [fakeTask(`${gid}1`)])
+    }
+    const { listing, took } = await slowly(9900)
+
+    expect(took).toBeLessThan(20_000)
+    expect(listing.coverage).not.toBe('complete')
+  })
+
+  test('with 45 of 100 tasks never whole, a new comment on any other still shows', async () => {
+    const bad = Array.from({ length: 45 }, (_, at) =>
+      fakeTask(String(200 + at), { modified_at: '2026-12-10T10:00:00.000Z' }),
+    )
+    const good = Array.from({ length: 55 }, (_, at) => fakeTask(String(400 + at)))
+
+    for (const task of bad) asana.failures.set(`/tasks/${task.gid}/`, { status: 403 })
+    asana.tasks.set('1', [...bad, ...good])
+    for (let round = 0; round < 5; round++) await later()
+    let worst = 0
+
+    for (const { gid } of good) {
+      asana.stories.set(gid, [comment(`9${gid}`, '2026-12-15T10:00:00.000Z')])
+      let found = false
+      let reads = 0
+
+      while (!found && reads <= 40) {
+        const { items } = await later()
+
+        found = items.find(({ ref }) => ref === `1:${gid}`)?.reasons.includes('comment') === true
+        reads++
+      }
+      worst = Math.max(worst, reads)
+    }
+
+    expect(worst).toBeLessThanOrEqual(12)
+  })
+})
