@@ -73,8 +73,10 @@ export function BrowserView({
   const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
   const { reset: resetComments, resetPick, discardDrawing, moved, leave } = comments
 
-  // A drawing or a comment being sent never follows to another tab, conversation, team or account.
-  useEffect(() => leave, [isActive, conversationId, teamId, userId, leave])
+  // A drawing never follows to another tab. Neither it nor a comment being sent changes
+  // conversation, team or account.
+  useEffect(() => discardDrawing, [isActive, discardDrawing])
+  useEffect(() => leave, [conversationId, teamId, userId, leave])
 
   useEffect(() => {
     const host = hostRef.current

@@ -14,6 +14,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const toasts: string[] = []
+const uncaught: unknown[] = []
 const comments: [string, string[]][] = []
 const saved: string[] = []
 let user = 'owner'
@@ -73,6 +74,8 @@ mock.module('../browser-audio/webview', () => ({
       },
       capturePage: () => page.capture(),
       executeJavaScript: (code: string) => {
+        // Electron throws on the spot, before there is a promise to catch.
+        if (!view.isConnected) throw new Error('The WebView must be attached to the DOM')
         page.scripts.push(code)
 
         return page.script(code)
@@ -137,6 +140,7 @@ let flattening: Promise<void> | null = null
 
 mock.module('../image-annotation/flattenAnnotation', () => ({
   AnnotationSizeLimitError: class extends Error {},
+  MAX_UPLOAD_IMAGE_BYTES: 100 * 1024 * 1024,
   flattenAnnotatedImage: async () => {
     const size = flattened
 
@@ -192,7 +196,7 @@ afterEach(async () => {
   queryClient.clear()
   setBroadcastMode(false)
   drain()
-  for (const list of [toasts, comments, saved]) list.length = 0
+  for (const list of [toasts, comments, saved, uncaught]) list.length = 0
   views = []
   user = 'owner'
   flattened = 16
@@ -234,7 +238,9 @@ const emit = async (name: string, detail: object = {}) => {
 
 async function mount(props: Props = {}) {
   freshPage(props.url)
-  const root = createRoot(document.body.appendChild(document.createElement('div')))
+  const root = createRoot(document.body.appendChild(document.createElement('div')), {
+    onUncaughtError: (error) => uncaught.push(error),
+  })
   let now: Props = { team: 'team', active: true, conversation: 'c1', ...props }
   const render = async (next: Props = {}) => {
     now = { ...now, ...next }
@@ -486,27 +492,31 @@ test('an empty capture, a zoom change during it or a photo that does not load sa
   assert.deepEqual([overlay(), toasts.length], [null, 3])
 })
 
-test('a heavy capture is scaled down before the drawing starts', async () => {
-  await mount()
+function heavyCapture() {
   const widths: number[] = []
+  const record = (shot: Record<string, unknown>): Record<string, unknown> => {
+    const resize = shot.resize as (next: { width: number }) => Record<string, unknown>
 
-  page.capture = async () => {
-    const record = (shot: Record<string, unknown>): Record<string, unknown> => {
-      const resize = shot.resize as (next: { width: number }) => Record<string, unknown>
+    shot.resize = (next: { width: number }) => {
+      widths.push(next.width)
 
-      shot.resize = (next: { width: number }) => {
-        widths.push(next.width)
-
-        return record(resize(next))
-      }
-
-      return shot
+      return record(resize(next))
     }
 
-    return record(picture(9 * 1024 * 1024))
+    return shot
   }
+
+  page.capture = async () => record(picture(9 * 1024 * 1024))
+
+  return widths
+}
+
+test('the regular browser keeps a heavy capture as it is', async () => {
+  await mount()
+  const widths = heavyCapture()
+
   await open()
-  assert.deepEqual(widths, [600, 450, 337, 252])
+  assert.deepEqual(widths, [])
 })
 
 test('zoom changed with the drawing open keeps the strokes on the same photo', async () => {
@@ -622,6 +632,14 @@ test('drawings join the open review with its numbering, limit and removal', asyn
   await click('Add to chat')
   assert.deepEqual(staged, [4])
   assert.match(channelSeed('chat')!.text, /1\. Drive v1[\s\S]*note 1[\s\S]*2\. Drive[\s\S]*note 3/)
+})
+
+test('a private review scales a heavy capture down before the drawing starts', async () => {
+  await privatePreview()
+  const widths = heavyCapture()
+
+  await open()
+  assert.deepEqual(widths, [600, 450, 337, 252])
 })
 
 test('drawings past 5 MB in all are refused and stay open', async () => {
@@ -754,20 +772,62 @@ async function commentOnElement() {
   })
 }
 
-for (const [name, change] of changes.filter(([name]) => /tab|conversation|team/.test(name))) {
-  test(`${name} while an element comment is being sent`, async () => {
-    const render = await mount()
-    const sent = deferred<string[]>()
+async function sendElementComment() {
+  const sent = deferred<string[]>()
 
-    await commentOnElement()
-    savePictures = () => sent.promise
-    await click('Comment')
-    await change(render)
+  await commentOnElement()
+  savePictures = () => sent.promise
+  await click('Comment')
+
+  return async () => {
     await act(async () => sent.resolve(['drafts/late.png']))
     await tick()
+  }
+}
+
+for (const [name, change] of changes.filter(([name]) => /conversation|team/.test(name))) {
+  test(`${name} while an element comment is being sent`, async () => {
+    const render = await mount()
+    const finish = await sendElementComment()
+
+    await change(render)
+    await finish()
     assert.deepEqual(comments, [])
   })
 }
+
+test('another tab of the same conversation lets the element comment arrive', async () => {
+  const render = await mount()
+  const finish = await sendElementComment()
+
+  await render({ active: false })
+  await finish()
+  assert.equal(comments.length, 1)
+})
+
+test('closing the tab while an element comment is being sent breaks nothing', async () => {
+  await mount()
+  const finish = await sendElementComment()
+
+  await done!()
+  done = undefined
+  await finish()
+  assert.deepEqual([uncaught, comments], [[], []])
+})
+
+test('pressing Comment twice delivers one comment', async () => {
+  await mount()
+  const finish = await sendElementComment()
+  const comment = button('Comment')
+
+  if (comment) {
+    assert.equal(comment.disabled, true)
+    await act(async () => comment.click())
+  }
+  await finish()
+  assert.equal(comments.length, 1)
+  assert.equal(saved.length, 1)
+})
 
 const fails = (message: string) => {
   window.api.mexericaBotStorage = async () => {

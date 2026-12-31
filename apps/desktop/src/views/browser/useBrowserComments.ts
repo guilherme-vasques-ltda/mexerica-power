@@ -3,16 +3,15 @@ import { useCallback, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { api } from '../../api'
 import {
   captureArea,
   commentModeScript,
-  EXIT_COMMENT_MODE_SCRIPT,
   STILL_PICKED_SCRIPT,
   formatComment,
   parsePick,
 } from '../../lib/browserAnnotate'
 import { capturePhoto } from '../../mexerica/page-drawing/capturePhoto'
+import { exitCommentMode, savePicture } from '../../mexerica/page-drawing/pageEffects'
 
 import type { PickedElement } from '../../lib/browserAnnotate'
 import type { Photo } from '../../mexerica/page-drawing/capturePhoto'
@@ -85,14 +84,15 @@ export function useBrowserComments(
   const leave = useCallback(() => {
     if (penning.current) return reset()
     if (!sendingElement.current) return
-    void viewRef.current?.executeJavaScript(EXIT_COMMENT_MODE_SCRIPT).catch(() => {})
     clear()
+    exitCommentMode(viewRef.current)
   }, [viewRef, reset, clear])
 
   const stop = () => {
-    if (!penning.current)
-      void viewRef.current?.executeJavaScript(EXIT_COMMENT_MODE_SCRIPT).catch(() => {})
+    const drawingOnly = penning.current
+
     clear()
+    if (!drawingOnly) exitCommentMode(viewRef.current)
   }
 
   const draw = async () => {
@@ -106,7 +106,7 @@ export function useBrowserComments(
     setActive(true)
     setDrawing(true)
     try {
-      const captured = await capturePhoto(view)
+      const captured = await capturePhoto(view, !!onPage)
 
       if (current === session.current) setPhoto({ ...captured, session: current })
     } catch (error) {
@@ -218,18 +218,22 @@ export function useBrowserComments(
     }
     if (!onComment || view.getURL().includes('/mexerica-storage/objects/')) return
     if (draft.drawing) return saveDrawing(view.getURL(), draft, note, current)
-    if (screenshot.current) return
+    if (screenshot.current || sendingElement.current) return
     const n = ++count.current
 
     sendingElement.current = true
-    const filePaths = await captureElement(view, draft, n)
+    setSaving(true)
+    try {
+      const filePaths = await captureElement(view, draft, n)
 
-    sendingElement.current = false
-
-    if (current !== session.current) return
-    onComment(formatComment(n, view.getURL(), draft, note), filePaths)
-    setDraft(null)
-    arm(n)
+      if (current !== session.current) return
+      onComment(formatComment(n, view.getURL(), draft, note), filePaths)
+      setDraft(null)
+      arm(n)
+    } finally {
+      sendingElement.current = false
+      setSaving(false)
+    }
   }
 
   const saveDrawing = async (url: string, picked: PickedElement, note: string, current: number) => {
@@ -269,10 +273,6 @@ export function useBrowserComments(
     moved,
     leave,
   }
-}
-
-function savePicture(bytes: ArrayBuffer, name: string) {
-  return api.savePastedAttachments({ files: [{ name, type: 'image/png', bytes }] })
 }
 
 async function captureElement(view: WebviewTag, picked: PickedElement, n: number) {
