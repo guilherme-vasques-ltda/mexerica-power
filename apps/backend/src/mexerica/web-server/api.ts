@@ -1,4 +1,6 @@
 // Everything under `/api`.
+import { signVisitor, WEB_CLIENT_HEADER } from '@/mexerica/web-client-channel'
+
 import { apiPath, isPassed } from './allowed'
 import { clearCookie, readCookie } from './cookies'
 import { forward, sentHeaders } from './forward'
@@ -8,12 +10,13 @@ import { SESSION_COOKIE } from './sessions'
 
 import type { Sessions } from './sessions'
 import type { WebServerConfig } from '@/config/web'
+import type { Visitor } from '@/mexerica/web-client-channel'
 
 /** Asked before anyone is signed in. */
 const OPEN = new Set(['GET /auth/social/login', 'POST /auth/email/request-code'])
 
 export type ApiDeps = {
-  config: Pick<WebServerConfig, 'apiUrl' | 'origin'>
+  config: Pick<WebServerConfig, 'apiUrl' | 'origin' | 'ipKey'>
   sessions: Sessions
 }
 
@@ -30,7 +33,13 @@ export function createApi({ config, sessions }: ApiDeps) {
     return me?.status === 401
   }
 
-  return async (request: Request, url: URL): Promise<Response> => {
+  const signed = (headers: Headers, method: string, target: URL, visitor: Visitor) =>
+    headers.set(
+      WEB_CLIENT_HEADER,
+      signVisitor(config.ipKey, method, `${target.pathname}${target.search}`, visitor),
+    )
+
+  return async (request: Request, url: URL, visitor: Visitor): Promise<Response> => {
     if (!isFromThisPage(request, config.origin))
       return refusal(403, 'forbidden_origin', 'This request did not come from Mexerica')
     if (request.headers.has('upgrade'))
@@ -56,9 +65,11 @@ export function createApi({ config, sessions }: ApiDeps) {
         'set-cookie': clearCookie(SESSION_COOKIE),
       })
     const headers = sentHeaders(request.headers)
+    const target = new URL(`${config.apiUrl}${path}${url.search}`)
 
+    signed(headers, request.method, target, visitor)
     if (token) headers.set('authorization', `Bearer ${token}`)
-    const answer = await forward(request, `${config.apiUrl}${path}${url.search}`, headers)
+    const answer = await forward(request, target.href, headers)
 
     if (answer.status === 401 && id && token && (await refused(token))) {
       await sessions.forget(id)

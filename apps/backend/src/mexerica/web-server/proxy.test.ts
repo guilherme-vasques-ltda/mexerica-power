@@ -3,7 +3,7 @@ import { connect } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { createMatcher, isPassed } from './allowed'
-import { REDIS_URL, startWeb } from './test-support'
+import { startWeb } from './test-support'
 
 import type { Web } from './test-support'
 
@@ -70,6 +70,8 @@ async function readAll(answer: Response) {
   return { text, whole: true }
 }
 
+const REDIS_URL = process.env.TEST_REDIS_URL
+
 describe.skipIf(!REDIS_URL)('what is passed to the API', () => {
   let web: Web
   let cookie: string
@@ -84,7 +86,7 @@ describe.skipIf(!REDIS_URL)('what is passed to the API', () => {
     fetch(web.origin + path, { headers: web.headers(cookie, extra), ...init })
 
   beforeAll(async () => {
-    web = await startWeb('web-proxy-test')
+    web = await startWeb(REDIS_URL!, 'web-proxy-test')
     cookie = await web.signedIn(TOKEN)
   })
 
@@ -123,14 +125,13 @@ describe.skipIf(!REDIS_URL)('what is passed to the API', () => {
       'cf-ipcountry',
       'x-atlas-client',
       'x-mexerica-web',
-      'x-mexerica-web-client',
     ])
-      expect(sent.get(name)).not.toBe(name === 'x-mexerica-web-client' ? 'forged' : name)
+      expect(sent.get(name)).toBeNull()
     expect(
       [...sent.keys()].filter((k) => /^(cookie|x-forwarded|forwarded|x-real|cf-|x-atlas)/u.test(k)),
     ).toEqual([])
-    expect(sent.get('x-mexerica-web')).toBeNull()
-    expect(sent.get('x-mexerica-web-client')).toBeNull()
+    // Its own signature, never the browser’s text.
+    expect(sent.get('x-mexerica-web-client')).not.toBe('forged')
     expect(sent.get('x-mexerica-legal-consent')).toBe('1')
     expect(answer.headers.get('set-cookie')).toBeNull()
     expect(answer.headers.get('location')).toBeNull()

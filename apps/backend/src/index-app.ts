@@ -110,6 +110,7 @@ import type { AuthVariables } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
+import { webClientAddress } from '@/mexerica/web-client-channel'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
 import { requireAdmin } from '@/routes/admin/auth'
@@ -185,6 +186,11 @@ app.use(trimTrailingSlash())
 // the metric keeps its meaning and only the wire shrinks.
 app.use('*', responseCompression())
 app.use('*', requestId())
+// Before anything reads where a request came from: the address the web page's server signed.
+app.use(
+  '*',
+  webClientAddress(() => config.web.ipKey),
+)
 // otelHono must come right after requestId() so it can stamp the request_id
 // on the server span; and before any route handlers / cors so the span
 // covers the whole pipeline.

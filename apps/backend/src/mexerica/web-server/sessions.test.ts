@@ -3,10 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { digest, seal, unseal } from './seal'
 import { ABSOLUTE_MS, IDLE_MS, KEEP_MS, createSessions } from './sessions'
 import { createStore, StoreUnavailable } from './store'
-import { limitedRedisUser, REDIS_URL, webKeys } from './test-support'
+import { limitedRedisUser, webKeys } from './test-support'
 
 const SECRET = 'test-only-secret-'.repeat(3)
 const TOKEN = 'nus_' + 'a'.repeat(43)
+
+const REDIS_URL = process.env.TEST_REDIS_URL
 
 describe.skipIf(!REDIS_URL)('the session in Redis', () => {
   let user: Awaited<ReturnType<typeof limitedRedisUser>>
@@ -19,7 +21,7 @@ describe.skipIf(!REDIS_URL)('the session in Redis', () => {
   const sessions = () => createSessions(store, apiUrl, () => now)
 
   beforeAll(async () => {
-    user = await limitedRedisUser('web-sessions-test')
+    user = await limitedRedisUser(REDIS_URL!, 'web-sessions-test')
     store = createStore(user.url, SECRET)
     api = Bun.serve({
       port: 0,

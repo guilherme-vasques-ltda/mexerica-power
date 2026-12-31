@@ -12,10 +12,8 @@ import { createStore, REDIS_USER_RULES } from './store'
 
 import type { WebServerConfig } from '@/config/web'
 
-export const REDIS_URL = process.env.TEST_REDIS_URL
-
-export async function limitedRedisUser(name: string) {
-  const admin = new Redis(REDIS_URL!)
+export async function limitedRedisUser(redisUrl: string, name: string) {
+  const admin = new Redis(redisUrl)
   const password = `test-${crypto.randomUUID()}`
 
   await admin.call(
@@ -27,7 +25,7 @@ export async function limitedRedisUser(name: string) {
     `>${password}`,
     ...REDIS_USER_RULES.split(' '),
   )
-  const url = new URL(REDIS_URL!)
+  const url = new URL(redisUrl)
 
   url.username = name
   url.password = password
@@ -60,10 +58,14 @@ export const SECRET = 'test-only-secret-'.repeat(3)
 type Handler = (request: Request) => Response | Promise<Response>
 
 /** The server on a real port, its Redis user, and an API whose answers the test chooses. */
-export async function startWeb(name: string, settings: Partial<WebServerConfig> = {}) {
-  const user = await limitedRedisUser(name)
+export async function startWeb(
+  redisUrl: string,
+  name: string,
+  settings: Partial<WebServerConfig> = {},
+) {
+  const user = await limitedRedisUser(redisUrl, name)
   const root = mkdtempSync(join(tmpdir(), 'web-app-'))
-  let handler: Handler = () => new Response(null, { status: 204 })
+  let handler: Handler = (_request) => new Response(null, { status: 204 })
   const api = Bun.serve({ port: 0, idleTimeout: 0, fetch: (request) => handler(request) })
   // Filled in once the port, and so the origin, is known.
   const app: { web?: ReturnType<typeof createWebApp> } = {}

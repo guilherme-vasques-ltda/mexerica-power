@@ -1,5 +1,6 @@
 // The page's own server: the built files, and `/api` passed on to the backend.
 import { createApi } from './api'
+import { visitorOf } from './client-ip'
 import { refusal } from './headers'
 import { createSessions } from './sessions'
 import { pageFiles } from './static'
@@ -27,7 +28,9 @@ export function createWebApp(config: WebServerConfig) {
       // An answer arriving piece by piece may be silent for longer than the server waits.
       server?.timeout(request, 0)
       try {
-        return await api(request, url)
+        const peer = server?.requestIP(request)?.address
+
+        return await api(request, url, visitorOf(request.headers, peer, config.clientIpSource))
       } catch (error) {
         if (error instanceof StoreUnavailable)
           return refusal(503, 'try_again', 'Try again in a moment', { 'retry-after': '5' })
