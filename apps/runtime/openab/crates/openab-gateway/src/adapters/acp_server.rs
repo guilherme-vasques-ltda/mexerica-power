@@ -1783,10 +1783,11 @@ pub fn permission_relay_required(
     channel_id: &str,
 ) -> Result<bool, String> {
     let reg = registry.lock().unwrap_or_else(|e| e.into_inner());
-    let sink = reg
+    // Mexerica (MEP-2656): its server left between accepting the turn and this start. Failing here
+    // drops a message already accepted; the turn runs, and its requests wait for the next server.
+    Ok(reg
         .get(channel_id)
-        .ok_or_else(|| "ACP session output sink is unavailable".to_string())?;
-    Ok(sink.permission_relay.is_some())
+        .is_none_or(|sink| sink.permission_relay.is_some()))
 }
 
 /// A client connection that drops (a backend rollout moving the tunnel) leaves the agent's turn
@@ -6409,6 +6410,17 @@ mod acp_requests {
         assert!(
             out_rx.try_recv().is_err(),
             "default policy must not emit a client request"
+        );
+    }
+
+    #[test]
+    fn a_turn_whose_server_left_before_it_started_still_starts() {
+        let registry = new_reply_registry();
+
+        assert_eq!(
+            super::permission_relay_required(&registry, "acp_channel"),
+            Ok(true),
+            "an accepted message runs, and never falls back to deciding without a person"
         );
     }
 

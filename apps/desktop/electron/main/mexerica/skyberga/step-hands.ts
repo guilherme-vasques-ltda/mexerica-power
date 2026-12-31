@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 320] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -7,12 +7,12 @@ import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
-import { pauseFor, watchFor } from './step-evidence.ts'
+import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { inTab } from './step-tab.ts'
 import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
-import { finishSave } from './save-sheet.ts'
+import { finishSave, nameAsked } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
@@ -36,7 +36,11 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string; another?: true }
+type StepResult = Awaited<ReturnType<typeof finishSave>> & {
+  tab?: string
+  another?: true
+  askedName?: true
+}
 type Deps = ReadBackDeps & {
   /** Whether this computer's helper can read a field back. */
   readsBack: boolean
@@ -63,15 +67,41 @@ type Deps = ReadBackDeps & {
     only: StepBinding & { signal: AbortSignal },
   ) => Promise<ActionResult>
   finishTurn: (grant: SkybergaGrant, turnId: string) => void
+  /** Whether the browser that opens addresses is closed right now. */
+  browserClosed?: () => Promise<boolean>
 }
 
 /** A page or an app may take this long to show what the next step needs. */
 const APPEAR = { watchMs: 8000, pollMs: 250 }
+/** A browser that was closed first starts, then loads the page. */
+const BROWSER_STARTS = { ...APPEAR, watchMs: 40_000 }
 const plain = (text: string | undefined) =>
   (text ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
 export function createStepHands(deps: Deps) {
   const readBack = createReadBack(deps)
+  /** Whether the last address found the browser closed. */
+  let starting = false
+
+  /** Whether the site of an address already handed to the browser is in front. It opens nothing. */
+  async function arrives(url: string, grant: SkybergaGrant, signal: AbortSignal) {
+    const live = deps.signalFor(grant)
+
+    if (!live) return false
+    const either = AbortSignal.any([signal, live])
+    const wanted = new URL(url).origin
+    const seen = await watchFor(
+      async () => {
+        const state = await read(grant, either).catch(() => null)
+
+        return state && showsPage(state) && state.site === wanted ? true : null
+      },
+      either,
+      starting ? BROWSER_STARTS : APPEAR,
+    )
+
+    return seen === true
+  }
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
     const admitted = deps.checkCapture(grant)
@@ -167,24 +197,22 @@ export function createStepHands(deps: Deps) {
     }
 
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
+    if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
-      const wanted = new URL(planned.url).origin
-      const opened = await watchFor(
-        async () => {
-          const state = await read(grant, either).catch(() => null)
-
-          return state && showsPage(state) && state.site === wanted ? true : null
-        },
-        either,
-        APPEAR,
-      )
+      const opened = await arrives(planned.url, grant, signal)
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
+
+    const unseen = !outcome.ok && outcome.reason === 'unconfirmed'
+
+    if (unseen && planned.action === 'keys' && savesWith(planned.keys) && place)
+      if (await nameAsked(() => read(grant, either), place.window, either))
+        return { outcome: toolDone, sent: true, askedName: true }
 
     return {
       outcome,
@@ -195,6 +223,7 @@ export function createStepHands(deps: Deps) {
   return {
     readsBack: deps.readsBack,
     matchesDraft: readBack.matchesDraft,
+    arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
         grant.mode !== 'act' ||

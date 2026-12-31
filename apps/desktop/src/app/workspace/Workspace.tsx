@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { NotificationTargetHost } from '../../mexerica/notification-target/NotificationTargetHost'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
 import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 
 import { ActivePaneSidebar } from './SidebarSlotHost'
@@ -91,6 +92,8 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
     createTeamAndEnter,
     handleLogout,
   } = ws
+
+  useHideAgainOnChange(user.id, scope?.kind === 'team' ? scope.teamId : null)
 
   const searchBlocked =
     settingsOpen || createOrJoinOpen || invitationTakeoverOpen || onboardingActive || !scope

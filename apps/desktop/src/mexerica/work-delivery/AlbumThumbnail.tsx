@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { isSvgFile } from '../../components/agent/panel/transferDownloads'
 import { SvgFile } from '../svg-frame/SvgFile'
 import { useDrawnNearScreen } from '../turn-changes/useDrawnNearScreen'
@@ -50,32 +51,34 @@ export function AlbumThumbnail({ image, teamId }: { image: WorkImage; teamId: st
   )
 
   return (
-    <div
-      ref={ref}
-      aria-hidden
-      className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-surface-sunken"
-    >
-      <ImageIcon className="absolute size-5 text-secondary" />
-      {drawn && svg && (
-        <span className="relative h-full w-full">
-          <SvgFile
-            source={{ teamId, sessionId, groupId, fileId }}
-            name={image.fileName}
-            className="h-full w-full"
+    <PrivateMedia itemKey={fileId} className="block">
+      <div
+        ref={ref}
+        aria-hidden
+        className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-surface-sunken"
+      >
+        <ImageIcon className="absolute size-5 text-secondary" />
+        {drawn && svg && (
+          <span className="relative h-full w-full">
+            <SvgFile
+              source={{ teamId, sessionId, groupId, fileId }}
+              name={image.fileName}
+              className="h-full w-full"
+            />
+          </span>
+        )}
+        {data && (
+          <img
+            ref={showImage}
+            alt=""
+            loading="lazy"
+            className="relative h-full w-full object-contain bg-surface-sunken"
+            onError={(event) => {
+              event.currentTarget.hidden = true
+            }}
           />
-        </span>
-      )}
-      {data && (
-        <img
-          ref={showImage}
-          alt=""
-          loading="lazy"
-          className="relative h-full w-full object-contain bg-surface-sunken"
-          onError={(event) => {
-            event.currentTarget.hidden = true
-          }}
-        />
-      )}
-    </div>
+        )}
+      </div>
+    </PrivateMedia>
   )
 }

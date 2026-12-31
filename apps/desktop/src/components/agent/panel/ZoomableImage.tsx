@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 
 import { findThumbnail, flyImage } from './imageFlight'
 
@@ -14,6 +15,8 @@ type Point = { x: number; y: number }
 const CLICK_SLOP = 4
 
 export type ZoomableImageProps = {
+  /** The file as its thumbnail knows it; the address when there is no other. */
+  itemKey?: string
   url: string
   fileName: string
   zoom: ImageZoom
@@ -35,6 +38,7 @@ export type ZoomableImageProps = {
 /** The viewer's still image: fitted, zoomed and panned through `zoom`, which the bottom bar shares. */
 export function ZoomableImage({
   url,
+  itemKey = url,
   fileName,
   zoom,
   open,
@@ -196,38 +200,40 @@ export function ZoomableImage({
             height: size.height * scale || undefined,
           }}
         >
-          {drawing ? (
-            <div
-              ref={image as RefObject<HTMLDivElement | null>}
-              role="img"
-              aria-label={fileName}
-              className="h-full w-full overflow-hidden rounded-lg shadow-2xl"
-            >
-              <span aria-hidden inert className="pointer-events-none block h-full w-full">
-                {drawing}
-              </span>
-            </div>
-          ) : (
-            <img
-              ref={image as RefObject<HTMLImageElement | null>}
-              src={url}
-              alt={fileName}
-              draggable={false}
-              onError={onLanded}
-              onLoad={(event) =>
-                zoom.setSize({
-                  width: event.currentTarget.naturalWidth,
-                  height: event.currentTarget.naturalHeight,
-                })
-              }
-              className="block max-w-none rounded-lg shadow-2xl"
-              style={{
-                width: size.width * scale || undefined,
-                height: size.height * scale || undefined,
-                visibility: size.width ? 'visible' : 'hidden',
-              }}
-            />
-          )}
+          <PrivateMedia itemKey={itemKey} className="block h-full w-full">
+            {drawing ? (
+              <div
+                ref={image as RefObject<HTMLDivElement | null>}
+                role="img"
+                aria-label={fileName}
+                className="h-full w-full overflow-hidden rounded-lg shadow-2xl"
+              >
+                <span aria-hidden inert className="pointer-events-none block h-full w-full">
+                  {drawing}
+                </span>
+              </div>
+            ) : (
+              <img
+                ref={image as RefObject<HTMLImageElement | null>}
+                src={url}
+                alt={fileName}
+                draggable={false}
+                onError={onLanded}
+                onLoad={(event) =>
+                  zoom.setSize({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  })
+                }
+                className="block max-w-none rounded-lg shadow-2xl"
+                style={{
+                  width: size.width * scale || undefined,
+                  height: size.height * scale || undefined,
+                  visibility: size.width ? 'visible' : 'hidden',
+                }}
+              />
+            )}
+          </PrivateMedia>
           {overlay}
         </div>
       </div>

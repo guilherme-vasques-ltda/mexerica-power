@@ -128,7 +128,7 @@ export function ArtifactView({
       iconKey={current?.kind ?? 'none'}
     >
       {current ? (
-        <div ref={pane} className="@container flex min-h-0 flex-1 flex-col">
+        <div ref={pane} data-private-area="" className="@container flex min-h-0 flex-1 flex-col">
           <ArtifactToolbar
             report={report}
             active={isActive}
