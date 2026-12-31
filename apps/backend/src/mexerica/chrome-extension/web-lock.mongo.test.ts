@@ -203,7 +203,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
       await markChromeRead(chat)
       await expect(send(provider)).rejects.toThrow(
-        'Use o Claude Code ou o Codex aqui. Esta IA volta a funcionar nesta conversa com o aplicativo Mexerica de 4 de janeiro ou mais novo.',
+        'Use o Claude Code ou o Codex aqui. Esta IA volta a funcionar nesta conversa a partir da versão 0.187.0 do aplicativo de computador, ou 0.42.0 da CLI.',
       )
       expect(prompted).toHaveLength(1)
 
