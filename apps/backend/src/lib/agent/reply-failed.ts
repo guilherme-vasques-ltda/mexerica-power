@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withOutdatedHint } from '@/lib/claude-code-preview/host-minimum-version'
-import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
+import {
+  runtimeUsageExhaustedMessage,
+  turnFailureCause,
+} from '@/lib/claude-code-preview/openab-acp-errors'
 import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
+import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { logError } from '@/lib/observability'
@@ -99,6 +103,16 @@ export const lastTurnTooLong = (
       Date.now() - new Date(event.at).getTime() < TOO_LONG_QUIET_MS,
   ) === true
 
+/** What the record says of the failure, when something later depends on it. */
+function recordedCause(error: unknown) {
+  if (userSetupFailure(error) === 'context_too_long') return 'context_too_long' as const
+  // A limit that resets holds the queue instead, and the Bot's presence reads that.
+  if (runtimeUsageExhaustedMessage(error) && !outOfUsageUntilReset(error))
+    return 'usage_limit' as const
+
+  return undefined
+}
+
 /**
  * An agent a post woke could not reply: the channel keeps one record per agent, the latest, so
  * moving the agent wakes it there again (wakeWhereReplyFailed). A signed-out Bot's owner is told.
@@ -109,6 +123,8 @@ export async function noteReplyFailed(
   error: unknown,
   notify = notifyNudge,
 ) {
+  const cause = recordedCause(error)
+
   try {
     await clearReplyFailed(channelId, agentId)
     await agentConversations().updateOne(
@@ -119,7 +135,7 @@ export async function noteReplyFailed(
           at: new Date(),
           actorId: 'system',
           agentId,
-          ...(userSetupFailure(error) === 'context_too_long' && { cause: 'context_too_long' }),
+          ...(cause && { cause }),
           reason: replyFailureReason(error),
         }),
       },
@@ -130,7 +146,7 @@ export async function noteReplyFailed(
   if (isChromeModelRefused(error)) {
     const { postModelRefusal } = await import('@/mexerica/chrome-extension/refusal-post')
 
-    await postModelRefusal(channelId, agentId).catch((cause: unknown) => {
+    await postModelRefusal(channelId, agentId, error.code).catch((cause: unknown) => {
       logError('agent.channel.model_refusal_post_failed', cause, { channel_id: channelId })
     })
   }
