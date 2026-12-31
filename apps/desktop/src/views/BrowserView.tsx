@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
-import { Globe, SquareDashedMousePointer } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { BrowserTabControls } from '../mexerica/browser-live/BrowserLive'
@@ -19,10 +18,11 @@ import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton
 import { createBrowserWebview } from '../mexerica/browser-audio/webview'
 
 import { ExternalPageButton, HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
-import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
+import { PageMarkButtons } from '../mexerica/page-drawing/PageMarkButtons'
+import { PageMarkLayer } from '../mexerica/page-drawing/PageMarkLayer'
 import { usePageComments } from '../mexerica/prototypes/usePageComments'
 
 import type { WebviewTag } from 'electron'
@@ -71,7 +71,10 @@ export function BrowserView({
   const [ready, setReady] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
   const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
-  const { reset: resetComments } = comments
+  const { reset: resetComments, discardDrawing } = comments
+
+  // A drawing never follows the person to another tab, conversation, team or account.
+  useEffect(() => discardDrawing, [isActive, conversationId, teamId, userId, discardDrawing])
 
   useEffect(() => {
     const host = hostRef.current
@@ -109,6 +112,7 @@ export function BrowserView({
     }
     const onInPage = (event: Electron.DidNavigateInPageEvent) => {
       if (!event.isMainFrame) return
+      discardDrawing()
       if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
       sync()
       void preview.navigatedInPage(activeRef.current)
@@ -166,7 +170,7 @@ export function BrowserView({
       view.remove()
       viewRef.current = null
     }
-  }, [initialUrl, resetComments, tabId, teamId, userId, profile])
+  }, [initialUrl, resetComments, discardDrawing, tabId, teamId, userId, profile])
 
   useEffect(() => {
     if (isActive && ready && !loading && !error) void previewRef.current?.capture()
@@ -249,21 +253,11 @@ export function BrowserView({
             viewRef={viewRef}
           />
           {comments.available && !bot && current?.kind !== 'temporary' && (
-            <button
-              type="button"
-              className={clsx(
-                buttonClass,
-                'ms-1 outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
-                comments.active &&
-                  '!bg-state-selected !text-primary ring-1 ring-inset ring-line-focus hover:!bg-state-selected',
-              )}
+            <PageMarkButtons
+              comments={comments}
               disabled={!ready || loading || !!error || comments.saving}
-              onClick={comments.toggle}
-              aria-pressed={comments.active}
-              aria-label={t('Comment on the page')}
-            >
-              <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+              buttonClass={buttonClass}
+            />
           )}
           <BrowserAudioButton tabId={tabId} />
           <ExternalPageButton viewRef={viewRef} ready={ready} buttonClass={buttonClass} />
@@ -281,18 +275,8 @@ export function BrowserView({
           </div>
         )}
         <div className="relative min-h-0 flex-1">
-          <div inert={locked} ref={hostRef} className="h-full" />
-          {comments.draft && (
-            <BrowserCommentBox
-              key={comments.draft.selector}
-              rect={comments.draft.rect}
-              {...comments.box}
-              zoom={browserZoom ?? 1}
-              saving={comments.saving}
-              onSave={(note) => void comments.save(note)}
-              onCancel={comments.cancel}
-            />
-          )}
+          <div inert={locked || comments.drawing} ref={hostRef} className="h-full" />
+          <PageMarkLayer comments={comments} zoom={browserZoom ?? 1} />
         </div>
       </div>
     </PageMeta>

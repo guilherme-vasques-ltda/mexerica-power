@@ -1431,6 +1431,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "**Draw on the page** in the built-in browser: mark what is visible with pencil, arrows and text, then add it with your note to the chat draft.",
+        "pt-BR": "**Desenhar na página** no navegador do app: marque o que está visível com lápis, setas e texto e leve ao rascunho da conversa com a sua nota.",
+        "pt-PT": "**Desenhar na página** no navegador da aplicação: marque o que está visível com lápis, setas e texto e leve para o rascunho da conversa com a sua nota.",
+        "es": "**Dibujar en la página** en el navegador de la app: marca lo visible con lápiz, flechas y texto y llévalo con tu nota al borrador del chat.",
+        "es-AR": "**Dibujar en la página** en el navegador de la app: marcá lo visible con lápiz, flechas y texto y llevalo con tu nota al borrador del chat.",
+        "fr": "**Dessiner sur la page** dans le navigateur intégré : marquez la partie visible au crayon, avec des flèches et du texte, puis ajoutez-la avec votre note au brouillon.",
+        "it": "**Disegna sulla pagina** nel browser dell’app: segna ciò che è visibile con matita, frecce e testo e aggiungilo con la tua nota alla bozza della chat.",
+        "de": "**Auf der Seite zeichnen** im integrierten Browser: Sichtbares mit Stift, Pfeilen und Text markieren und mit deiner Notiz in den Chat-Entwurf übernehmen.",
+        "pl": "**Rysuj na stronie** w przeglądarce aplikacji: zaznacz to, co widać, ołówkiem, strzałkami i tekstem, i dodaj z notatką do szkicu czatu.",
+        "ru": "**Рисовать на странице** во встроенном браузере: отметьте видимую часть карандашом, стрелками и текстом и добавьте с заметкой в черновик чата.",
+        "uk": "**Малювати на сторінці** у вбудованому браузері: позначте видиму частину олівцем, стрілками й текстом і додайте з нотаткою до чернетки чату.",
+        "id": "**Gambar di halaman** di peramban aplikasi: tandai bagian yang terlihat dengan pensil, panah, dan teks, lalu tambahkan beserta catatan Anda ke draf chat.",
+        "ja": "アプリ内ブラウザで**ページに描き込む**：表示中の範囲に鉛筆、矢印、テキストで印を付け、メモと一緒にチャットの下書きに追加できます。",
+        "ko": "앱 브라우저에서 **페이지에 그리기**: 보이는 영역에 연필, 화살표, 글자로 표시하고 메모와 함께 채팅 초안에 추가하세요.",
+        "zh-CN": "应用内浏览器支持**在页面上绘图**：用铅笔、箭头和文字标记可见区域，连同备注一起加入聊天草稿。",
+        "zh-TW": "應用程式內瀏覽器支援**在頁面上繪圖**：用鉛筆、箭頭和文字標記可見區域，連同備註一起加入聊天草稿。",
+        "th": "**วาดบนหน้าเว็บ**ในเบราว์เซอร์ของแอป: ทำเครื่องหมายส่วนที่มองเห็นด้วยดินสอ ลูกศร และข้อความ แล้วเพิ่มลงในร่างแชตพร้อมบันทึกของคุณ",
+        "hi": "ऐप के ब्राउज़र में **पेज पर ड्रॉ करें**: दिखाई दे रहे हिस्से पर पेंसिल, तीर और टेक्स्ट से निशान लगाएँ और अपने नोट के साथ चैट ड्राफ़्ट में जोड़ें।",
+        "bn": "অ্যাপের ব্রাউজারে **পেজে আঁকুন**: দৃশ্যমান অংশে পেনসিল, তীর ও লেখা দিয়ে চিহ্ন দিন এবং আপনার নোটসহ চ্যাটের খসড়ায় যোগ করুন।",
+        "ur": "ایپ کے براؤزر میں **صفحے پر ڈرائنگ کریں**: نظر آنے والے حصے پر پنسل، تیر اور متن سے نشان لگائیں اور اپنے نوٹ کے ساتھ چیٹ کے مسودے میں شامل کریں۔",
+        "gn": "**Embosa’y kuatiaroguépe** app navegador-pe: emongurusu pe ojehecháva lápiz, hu’y ha moñe’ẽrã reheve, ha embojuaju ne nota ndive chat borrador-pe."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { MAX_PAGE_MARKS, pageImagesFit } from '../../../shared/mexerica/review-images'
 import { openInApp } from '../../app/workspace/openInApp'
@@ -133,14 +133,14 @@ export function usePageComments(
           if (!userId || !valid() || !current()) return false
           const row = { picked, note, image }
 
-          if (!notes) return transfer([row], () => valid() && current())
-          const next = [...notes, row]
+          const next = [...(notes ?? []), row]
 
           if (!pageImagesFit(next.map((entry) => entry.image))) {
             toast.error(t('Too big to keep (over 5 MB).'))
 
             return false
           }
+          if (!notes) return transfer(next, () => valid() && current())
           setNotes(next)
 
           return true
@@ -148,7 +148,12 @@ export function usePageComments(
       : undefined,
   )
 
-  const { reset } = comments
+  const { reset, discardDrawing } = comments
+  const lost = !!ref && (query.isError || options === null)
+
+  useEffect(() => {
+    if (lost) discardDrawing()
+  }, [lost, discardDrawing])
 
   useLayoutEffect(() => {
     showing.current = scope

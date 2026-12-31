@@ -231,6 +231,16 @@ When searching attachments on Desktop, a PDF can still have useful text after an
 
 Choose **Review · Comments** in the private preview. Use **Comment on the page** and **Add comment** for each area. Review the numbered screenshots, edit the notes or remove a line. Up to five screenshots fit in 5 MB together. **Add to chat** appends the chosen page and captures to the private Agent draft. Check the version and send it yourself. The Agent should match each numbered note to its capture and keep the specified revision, even when a newer one exists. Closing or navigating away drops the unsent list. Cancel to choose another version. Nothing here changes the public page.
 
+### Draw on a page on Desktop
+
+Choose **Draw on the page**, next to **Comment on the page** in the built-in browser. The app takes a photo of what is visible and shows it over the page; you draw on the photo, never on the page. Only the visible area goes in: scroll to what you want first, and nothing off screen is included. Use the pencil, arrow, text, eraser and colors, **Undo annotation** and **Clear annotations**, then **Done** and write the change.
+
+- In a private preview, the drawing is one more numbered mark of an open **Review · Comments**, with the same five-mark and 5 MB limits, editing and removal. Without a review it goes alone, with **Add to chat**, and the chosen version file goes with it.
+- In the regular browser, **Comment** adds the note and the drawing to the message draft. Nothing is sent, and what was already in the draft stays.
+- **Cancel** or Esc discards the drawing without asking, as in the image editor. Changing page, tab, conversation, version, team or account, or losing access, discards it too. Zoom and window size only scale the photo and the strokes together.
+- With presentation mode on, the photo and its thumbnail start covered. Choose **Show image** to draw: the page under it was already on screen.
+- Drawing needs a pointer. From the keyboard or a screen reader, use **Comment on the page** to pick an element and type the change.
+
 ### Compare two private Page proposals on Desktop
 
 - Offer private alternatives in an owner-only conversation. Make A first, then offer B under the same Page, explicitly referring to A by its Drive revision. The **Compare proposals** action appears when the server confirms the pair and private Page comments are enabled.
