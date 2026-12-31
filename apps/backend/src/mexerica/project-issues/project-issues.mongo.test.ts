@@ -53,6 +53,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
         access: 'ok',
         canEdit: true,
         canWrite: true,
+        consent: 'yes',
         link: {
           kind: scope.kind,
           id: 'id' in scope ? scope.id : null,

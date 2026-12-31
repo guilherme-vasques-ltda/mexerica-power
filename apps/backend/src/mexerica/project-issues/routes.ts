@@ -34,6 +34,7 @@ import { readMeta } from './meta'
 import { linkOptions } from './options'
 import { listIssues, readIssue } from './read'
 import { removeProjectIssueLink } from './store'
+import { createTaskRoutes } from './task-routes'
 import { createIssue, updateIssue } from './write'
 
 import type { LinearDeps } from '../linear/connections'
@@ -107,6 +108,7 @@ export function createIssueRoutes(live: ProjectDeps, deps: LinearDeps = {}) {
     return opened
   }
 
+  app.route('/', createTaskRoutes(open, writer, deps))
   app.get(`${base}/link`, project, async (c) => {
     const { owner, place, canEdit } = await open(c, c.req.valid('param').projectId)
 

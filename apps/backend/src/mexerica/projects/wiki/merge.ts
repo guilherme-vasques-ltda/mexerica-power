@@ -1,7 +1,7 @@
 // Applies what the AI answered over the book as it is now: a person's block stays and gains a
 // suggestion, a block the AI was not shown is left alone, and the server says where a text comes from.
 import { fitDepth } from './outline'
-import { WIKI_LIMITS, newId } from './schema'
+import { WIKI_LIMITS, isItem, newId } from './schema'
 
 import type { UpdateReply } from './ai-parse'
 import type { WikiBlock, WikiBook, WikiPage, WikiSource } from './schema'
@@ -59,6 +59,7 @@ export function applyOps(
           ...block,
           outdated: {
             at: now,
+            sources,
             ...(reason ? { reason } : {}),
             ...(remove ? {} : { suggestion: text }),
           },
@@ -68,7 +69,8 @@ export function applyOps(
     }
     for (const { parent, title, about, blocks: parts } of reply.newPages) {
       if (pages.size >= WIKI_LIMITS.pages) continue
-      const id = newId(title, taken)
+      // An address outlives the note it could tell of.
+      const id = newId(pageSources.some(isItem) ? 'page' : title, taken)
       const page: WikiPage = {
         id,
         ...(parent && pages.has(parent) ? { parent } : {}),

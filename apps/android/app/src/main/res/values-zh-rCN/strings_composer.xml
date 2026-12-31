@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">无法保存此草稿。请释放存储空间后重试。</string>
     <string name="composer_voice_unavailable">请选择团队并确认 AI 分享选项，才能使用语音输入。</string>
@@ -112,7 +113,7 @@
     <string name="composer_loading_attachments">正在加载附件…</string>
     <string name="composer_save_file">保存 %1$s</string>
     <string name="composer_downloading">正在下载…</string>
-    <string name="composer_attachments_expired">附件已过期或不可用</string>
+    <string name="composer_attachments_expired">文件已过期，已不可用。</string>
     <string name="composer_save_failed">无法保存文件。请重试。</string>
     <string name="composer_retry_attachments">重试加载附件</string>
     <string name="composer_no_computers_connected">尚未连接电脑</string>

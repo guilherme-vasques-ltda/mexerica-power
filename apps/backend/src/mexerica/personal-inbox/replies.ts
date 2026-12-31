@@ -242,6 +242,7 @@ async function lookFor(
     since: row.startedAt.getTime(),
     from: row.scannedTo,
     matches,
+    taken: (message: string) => taken.has(message),
   }
   const unsure = (scannedTo?: string) =>
     settle(
