@@ -145,6 +145,8 @@ export const localRuntimeStatusSchema = z.object({
   conversationFiles: z.boolean().optional(),
   /** Mexerica (MEP-1018): this computer says whether a folder exists there, before a move. */
   folderCheck: z.boolean().optional(),
+  /** This computer counts what a project folder has not sent to GitHub, before a move. */
+  unsentCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** Mexerica (MEP-825): this computer keeps the records its owner's Bots save. */

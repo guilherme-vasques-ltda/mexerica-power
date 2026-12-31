@@ -26,7 +26,23 @@ function parseSource(value: unknown): InboxSourceState | null {
 
   if (!row || !oneOf(row.source, INBOX_SOURCES)) return null
 
-  return { source: row.source, available: row.available === true, canReply: row.canReply === true }
+  return {
+    source: row.source,
+    available: row.available === true,
+    canReply: row.canReply === true,
+    ...(row.followsLinks === true && { followsLinks: true }),
+  }
+}
+
+function parseGap(value: unknown): Pick<InboxAccount, 'gap'> {
+  const gap = record(value)
+
+  if (!gap || !time(gap.from) || !time(gap.to)) return {}
+  const { from, to } = gap
+
+  return {
+    gap: { from, to, recovering: gap.recovering === true, truncated: gap.truncated === true },
+  }
 }
 
 function parseAccount(value: unknown): InboxAccount | null {
@@ -45,6 +61,7 @@ function parseAccount(value: unknown): InboxAccount | null {
     ...(oneOf(row.reason, INBOX_REASONS) && { reason: row.reason }),
     checkedAt: time(row.checkedAt) ? row.checkedAt : new Date(0).toISOString(),
     ...(time(row.retryAt) && { retryAt: row.retryAt }),
+    ...parseGap(row.gap),
   }
 }
 
@@ -89,6 +106,7 @@ function parseItem(value: unknown): InboxItem | null {
     url: row.url,
     read: row.read === true,
     ...(time(row.snoozedUntil) && { snoozedUntil: row.snoozedUntil }),
+    ...(typeof row.following === 'boolean' && { following: row.following }),
   }
 }
 

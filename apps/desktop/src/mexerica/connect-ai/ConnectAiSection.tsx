@@ -7,6 +7,7 @@ import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 import { PageCrumbs } from '../shell/PageCrumbs'
+import { hasComputer } from '../computer/here'
 import { cardActions } from '../engine/cardActions'
 import { useEngineCapability } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
@@ -50,7 +51,7 @@ export function ConnectAiSection(props: Props) {
   return <Cards key={user?.id} {...props} />
 }
 
-function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
+function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }: Props) {
   const here = useThisComputer()
   const offer = useEngineOffer()
   const { profiles, confirmed, pending, eligibility } = useCardProfiles(teamId, offer.data, here)

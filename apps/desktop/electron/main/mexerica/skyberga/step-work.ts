@@ -9,7 +9,7 @@ import { activityOf, endingOf } from './step-activity.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
-import { openedLate } from './step-open.ts'
+import { menuGone, openedLate } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
@@ -332,7 +332,8 @@ export function createStepWork(deps: Deps) {
 
     const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
     const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
-    const seen = go && (await watchFor(view, signal, { watchMs }))
+    const seen =
+      go && (await watchFor(view, signal, { watchMs }).then(menuGone(current, view, signal)))
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
     if (sight) {

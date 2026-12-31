@@ -112,9 +112,9 @@ function Overview({
 
   return (
     <div className="project-home-stack">
-      <section>
-        <h3>{t('Repositories')}</h3>
-        {project.repos.length ? (
+      {project.repos.length > 0 && (
+        <section>
+          <h3>{t('Repositories')}</h3>
           <ul className="project-home-repos">
             {project.repos.map((repo) => (
               <li key={repo.fullName}>
@@ -125,12 +125,8 @@ function Overview({
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="project-home-note">
-            {t('No repository linked. The Bot has no code to work on.')}
-          </p>
-        )}
-      </section>
+        </section>
+      )}
       {project.instructions.trim() && (
         <section>
           <h3>{t('Project instructions')}</h3>

@@ -583,11 +583,13 @@ describe('connecting through Composio', () => {
 let selected: string[] = []
 let gmailGrant: { ids: string[]; activeId: string | null; revision: number } | undefined
 let conversationExtra: Doc = {}
+const marks: Doc[] = []
 
 useAgentDb({
   agentConversations: () => ({
-    updateOne: async (_filter: Doc, update: { $set: Doc }) => {
-      uses.push(update.$set)
+    updateOne: async (_filter: Doc, update: { $set?: Doc; $min?: Doc }) => {
+      if (update.$min) marks.push(update.$min)
+      if (update.$set) uses.push(update.$set)
 
       return { matchedCount: 1 }
     },
@@ -633,6 +635,14 @@ describe('agents running tools through Composio', () => {
       successful: true,
       data: { messages: [{ id: 'm1', subject: '2FA', snippet: '[código protegido]' }] },
     })
+  })
+
+  test('what Google answered leaves its mark on the conversation', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', { body: { successful: true, data: {} } })
+    marks.length = 0
+    await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+
+    expect(marks).toEqual([{ mexericaGoogleReadAt: expect.any(Date) }])
   })
 
   test('keeps the upstream 400 and strips its echo with the real error handler', async () => {
@@ -925,11 +935,14 @@ describe('agents running tools through Composio', () => {
     const automated = await turn('owner', false)
 
     thread('other@example.test')
+    marks.length = 0
     const refused = await execute(automated, reply)
 
     expect(refused.status).toBe(409)
     expect(await refused.json()).toEqual({ code: 'reply_to_mismatch' })
     expect(sends()).toBe(0)
+    // The refusal tells the addresses read.
+    expect(marks).toHaveLength(1)
 
     expect((await execute(await turn('owner', true), reply)).status).toBe(200)
     thread()

@@ -4,7 +4,8 @@ import { test } from 'node:test'
 
 import { strFromU8, unzipSync } from 'fflate'
 
-import { botPackageBundle, listBotPackages } from './catalog.ts'
+import { botPackageBundle } from './bundle.ts'
+import { listBotPackages } from './catalog.ts'
 import { packageIds } from './pack.ts'
 
 const common = ['marca', 'ideia', 'conferir', 'aprender']

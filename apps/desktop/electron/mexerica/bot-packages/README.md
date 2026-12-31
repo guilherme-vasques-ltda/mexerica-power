@@ -22,7 +22,9 @@ packages/<id>/
   skills/<nome>/     As skills, em SKILL.md e arquivos de texto
   files.json         Gerado das skills por pack.ts; não edite
 comum-redes/skills/  Skills que vários pacotes de redes usam, guardadas uma vez
-catalog.ts           Os pacotes oferecidos
+descriptions.json    As descrições das skills, geradas por pack.ts; não edite
+catalog.ts           Os pacotes oferecidos, sem os arquivos das skills
+bundle.ts            O ZIP do pacote, carregado só ao instalar ou salvar
 ```
 
 Para usar uma skill comum, liste-a em `skills` no manifesto com `directory` igual a `skills/<nome>` e não crie a pasta no pacote: `pack.ts` a copia de `comum-redes/`. Ao mudar uma skill comum, aumente `source.version` de cada pacote que a usa.
@@ -31,7 +33,7 @@ Para usar uma skill comum, liste-a em `skills` no manifesto com `directory` igua
 
 1. Edite a pasta e aumente `source.version`.
 2. Rode `node electron/mexerica/bot-packages/pack.ts` em `apps/desktop`.
-3. Num pacote novo, inclua em `catalog.ts`.
+3. Num pacote novo, inclua em `catalog.ts` e em `bundle.ts`.
 4. Rode `pnpm test`.
 
 No pacote `mexerica-motion`, os arquivos de `skills/estudio/motor/` têm um sufixo `.txt` para que as ferramentas do Desktop os tratem como texto. O `pack.ts` retira esse sufixo dos arquivos `.mjs`, `.js`, `.py` e `.html` ao montar `files.json`. O Bot os lê pelos nomes originais. A versão 2.0.0 permite preparar e revisar uma ficha por cena na conversa direta do Desktop. A 2.1.0 envia os pedidos à fal.ai pelo servidor, com a chave salva em Configurações e um passe curto (`fal_key_use`), sem pedir `FAL_KEY`. O servidor só envia depois que a pessoa aprova o cartão do lote.
