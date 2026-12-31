@@ -10,6 +10,7 @@ import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 import { mexericaReleaseNews } from './scripts/release-news.ts'
 import { webImages } from './web/images.mjs'
 import { nodeStubs } from './web/node-stubs.mjs'
+import { precompress } from './web/precompress.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const web = path.join(here, 'web')
@@ -76,8 +77,11 @@ export default defineConfig({
     react(),
     mexericaBrandAssets(),
     mexericaReleaseNews(),
+    precompress(),
   ],
   build: {
+    // The old web app's service worker cached what it found under /assets/.
+    assetsDir: 'app',
     outDir: 'dist-web',
     emptyOutDir: true,
     sourcemap: false,
