@@ -56,8 +56,9 @@ export function useUnsentForm({
   onSubmit: (answer: DecisionAnswer) => void
   onTyping?: (open: boolean) => void
 }) {
-  // The question whose words are being dictated, by its slot.
-  const [dictating, setDictating] = useState<string>()
+  // The questions whose words are being dictated, by their slots, the latest last.
+  const [takes, setTakes] = useState<readonly string[]>([])
+  const dictating = takes.at(-1)
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
   const open = (opened: number) => {
     const kept = unsentStates(unsent)
@@ -270,13 +271,19 @@ export function useUnsentForm({
         times: form.opened,
         scope: form.scope,
       },
-      onDictating: (on: boolean) => setDictating(on ? form.slots[index] : undefined),
+      onDictating: (on: boolean) =>
+        setTakes((now) => {
+          const others = now.filter((slot) => slot !== form.slots[index])
+
+          return on ? [...others, form.slots[index] ?? ''] : others
+        }),
       onCutOff,
       onReview: () => {
         if (form.review[index]) setStates([...form.states], index, 'click')
       },
     }),
     slots: form.slots,
+    takes,
     first: form.first,
     states: form.states,
     setStates,
