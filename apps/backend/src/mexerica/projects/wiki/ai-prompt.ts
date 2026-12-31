@@ -1,5 +1,6 @@
 // Instructions and messages for the project Wiki AI. Repository and project text is data inside
 // <untrusted> tags and is never an instruction.
+import { UNTITLED } from './schema'
 import { untrusted } from './text'
 
 const language = (locale: string) => locale.replaceAll(/[^\w-]/gu, '').slice(0, 35) || 'en'
@@ -22,6 +23,8 @@ export function outlinePrompt(input: {
   room: number
   code: boolean
   project: boolean
+  /** The data has notes, documents or Works, and every page has to be about some of them. */
+  items: boolean
   repos: readonly string[]
   index: readonly string[]
   data: string
@@ -32,7 +35,11 @@ export function outlinePrompt(input: {
       : 'repository paths, files or folders, exactly as listed'
   const sources = [
     ...(input.code ? [`${paths}; name code folders, not only a README`] : []),
-    ...(input.project ? ['"project" for its name and instructions, or ids given in the data'] : []),
+    ...(input.items
+      ? ['ids given in the data, at least one for each page']
+      : input.project
+        ? ['"project" for its name and instructions']
+        : []),
   ].join('; or ')
 
   return [
@@ -60,8 +67,8 @@ export function writePrompt(input: {
     '',
     'Write:',
     ...input.pages.map((page) =>
-      page.title === page.about
-        ? `${page.id}: it has no title. It is about ${page.title}`
+      page.title === UNTITLED
+        ? `${page.id}: it has no title. It is about what the data says`
         : `${page.id}: ${page.title}. ${page.about}`,
     ),
     untrusted(input.data),
