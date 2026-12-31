@@ -42,9 +42,12 @@ const sessionsOn = ({ userId, deviceId }: AgentDevice): Promise<Session[]> =>
     })
     .toArray()
 
-/** A card the person can still answer, also after the agent's own wait for it ended. */
+/**
+ * An agent waiting for an answer right now. Once its wait timed out the answer comes as a new
+ * message, which wakes the computer, so the card alone does not keep it on.
+ */
 const awaitsApproval = ({ approvalCards }: Session) =>
-  approvalCards?.some(({ status }) => status === 'waiting' || status === 'timed_out')
+  approvalCards?.some(({ status }) => status === 'waiting')
 
 async function running(sessions: Session[]): Promise<Work | undefined> {
   if (sessions.some(({ userId, sessionId }) => localSessionHasWork(userId, sessionId)))

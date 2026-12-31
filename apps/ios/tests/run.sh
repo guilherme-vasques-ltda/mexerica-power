@@ -8,7 +8,7 @@ trap 'status=$?; finish_suites "$status" || status=1; rm -rf "$test_dir"; exit "
 swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
 "$test_dir/mexerica-about-tests"
 # Code and data written in a message: the rule and the examples every app shares.
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/CodeDetect/{CodeShapes,JsonShape,MarkupShape,ShellShape,SqlShape,SourceShape,CodeDetect}.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/CodeDetect/{CodeShapes,JsonShape,MarkupShape,ShellShape,SqlShape,SourceShape,TableShape,CodeDetect,DataNode,Documents,CodeViews}.swift \
   tests/CodeDetectTests.swift -o "$test_dir/code-detect-tests"
 "$test_dir/code-detect-tests" ../../packages/code-detect/src/cases.json
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).

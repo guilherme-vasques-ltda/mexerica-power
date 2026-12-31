@@ -100,7 +100,7 @@ describe.if(database)('computers on a plan, as stored', () => {
     expect(await boxWork(device, NOW - 60 * 60_000)).toBeUndefined()
   })
 
-  test('a card the person can still answer keeps it on, one already ended does not', async () => {
+  test('a card its agent waits on keeps it on, one whose wait ended does not', async () => {
     const device = await insert(plan)
     const sessionId = randomUUID()
     const runtimeId = localRuntimeId({ ...device, provider: 'codex' })
@@ -108,7 +108,7 @@ describe.if(database)('computers on a plan, as stored', () => {
     await agentConversations().insertOne({ userId, sessionId, runtimeId } as never)
     for (const [status, work] of [
       ['waiting', 'approval'],
-      ['timed_out', 'approval'],
+      ['timed_out', undefined],
       ['finished', undefined],
       ['answered', undefined],
     ] as const) {
