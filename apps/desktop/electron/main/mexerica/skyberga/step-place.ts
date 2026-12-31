@@ -17,12 +17,13 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+export type Shown = Place & { form?: string | null }
 
 type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: Place | null
+  shown: Shown | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
@@ -209,8 +210,7 @@ export function createStepPlace({
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
       if (place.content && sight.content !== place.content) {
-        if (paused || !retrying) return 'changed'
-        sight = await refreshedForm(firstForm, sight, look)
+        sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
       if (!isOpen(sight)) return 'recipient'
@@ -298,7 +298,7 @@ export function createStepPlace({
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
-        place.content = null
+        place.content = place.form = null
         const linked = feeds(index)
 
         if (!unsettled && confirmed && (linked || isDraft(step))) {

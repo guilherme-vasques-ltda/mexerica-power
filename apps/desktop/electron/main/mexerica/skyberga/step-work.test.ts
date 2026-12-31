@@ -2117,6 +2117,24 @@ test('work that gives up says once, at the end, that it did not find what it nee
   assert.deepEqual(mac.sent, [])
 })
 
+test('the next request fills the page as shown, though the browser changed around it', async () => {
+  const { all, mac } = await rig()
+  const { controls } = mac.windows.Safari!
+
+  controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+  for (const control of controls.slice(1)) control.inside = 0
+  controls.push({ role: 'AXButton', label: 'Reload this page' })
+  assert.equal((await all([site]))?.status, 'done')
+  controls.at(-1)!.label = 'Stop loading'
+
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(
+    controls.slice(1, 3).map(({ value }) => value),
+    ['Ana', 'ana at lab'],
+  )
+  assert.equal(mac.sent.length, 1)
+})
+
 test('work stopped by a window that changed says so, not that something was not found', async () => {
   const { all, mac, controller } = await rig()
   const { controls } = mac.windows.Safari!

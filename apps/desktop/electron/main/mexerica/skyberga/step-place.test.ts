@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { NO_DRAFTS } from './recipient.ts'
 import { createStepPlace } from './step-place.ts'
-import { refusalCheck } from './step-retry.ts'
+import { refusalCheck, safariForm } from './step-retry.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { Sight } from './window-view.ts'
@@ -177,4 +177,66 @@ test('a lookalike or unproven origin cannot take the fields of the page asked fo
     await place.settle(0)
     assert.notEqual(await place.check(1, false), 'here')
   }
+})
+
+test('a window that moved only around the page is looked at again before the first write', async () => {
+  const form = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ])!
+  const reading = (content: string, change: (sight: Sight) => void = () => {}) => {
+    const sight = page(content, 'first', 'same surroundings')
+
+    sight.window.bundleId = 'com.apple.Safari'
+    sight.pageContent = 'same form'
+    change(sight)
+
+    return sight
+  }
+  const shownPlace = (readings: Sight[], steps = form) => {
+    const looked = reading('as looked')
+
+    return createStepPlace({
+      steps,
+      turnId: 'test',
+      shown: { window: looked.window, content: looked.content, form: safariForm(looked) },
+      drafts: NO_DRAFTS,
+      pending: new Map(),
+      here: () => looked.window,
+      look: async () => (readings.length > 1 ? readings.shift()! : readings[0]!),
+      appears: async () => true,
+      wait: async () => false,
+    })
+  }
+  const first = (readings: Sight[], paused = false, steps = form) =>
+    shownPlace(readings, steps).check(0, paused)
+  const moved = (change?: (sight: Sight) => void) => [reading('frame moved', change)]
+  const refused = {
+    'another page': moved((sight) => (sight.pageContent = 'another form')),
+    'other surroundings': moved((sight) => (sight.around = 'other surroundings')),
+    'another window': moved((sight) => sight.window.windowId++),
+    'another origin': moved((sight) => (sight.window.site = 'https://other.test')),
+    'part of the page unread': moved((sight) => (sight.screen.more = true)),
+    'still moving': [reading('frame moved'), reading('moved again')],
+  }
+
+  for (const [name, readings] of Object.entries(refused))
+    assert.equal(await first(readings), 'changed', name)
+  assert.equal(await first(moved(), true), 'changed', 'after a pause')
+  assert.equal(await first(moved()), 'here')
+
+  for (const send of [
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+    { action: 'keys', keys: 'enter', ends: 'send', what: 'form' },
+  ])
+    assert.equal(await first(moved(), false, readWorkSteps([send])!), 'changed', send.action)
+
+  const readings = [reading('as looked')]
+  const written = shownPlace(readings)
+
+  assert.equal(await written.check(0, false), 'here')
+  await written.settle(0)
+  readings[0] = reading('frame moved')
+  assert.equal(await written.check(1, false), 'changed', 'after a write in these steps')
 })

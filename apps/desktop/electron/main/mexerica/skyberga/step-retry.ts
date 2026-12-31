@@ -2,7 +2,7 @@
 import { pauseFor } from './step-evidence.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { StepReport } from './step-left.ts'
-import type { Place } from './step-place.ts'
+import type { Place, Shown } from './step-place.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
@@ -108,11 +108,20 @@ export function safariForm({ window, pageContent, around, screen }: Sight) {
     : null
 }
 
+/**
+ * A window that moved only around the page, read again: a page retried after a refusal, or, for a
+ * step that sends nothing, the page the Bot was shown, while nothing was written in it.
+ */
 export async function refreshedForm(
-  expected: string | null,
+  retried: string | false | null,
   sight: Sight,
   look: () => Promise<Sight | null>,
+  { step, ends }: WorkStep,
+  place: Shown,
 ) {
+  const unwritten = step && !ends && sight.window.site === place.window.site && place.form
+  const expected = retried || unwritten
+
   if (!expected || safariForm(sight) !== expected) return null
   const next = await look()
 

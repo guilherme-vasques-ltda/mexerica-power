@@ -8,7 +8,7 @@ import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
-import { gaveUpWith, refusalCheck } from './step-retry.ts'
+import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
@@ -20,7 +20,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { Place } from './step-place.ts'
+import type { Shown } from './step-place.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { RecordOfWork, ResultRequest } from './step-result.ts'
@@ -60,7 +60,7 @@ export function createStepWork(deps: Deps) {
   let drafts = NO_DRAFTS
   const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
-  let shown: { turnId: string; place: Place } | null = null
+  let shown: { turnId: string; place: Shown } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
   const dropped = { at: -1, turns: new Set<string>() }
 
@@ -311,7 +311,7 @@ export function createStepWork(deps: Deps) {
       const { screen, window, content } = sight
 
       current.report.screen = screen
-      shown = { turnId: current.turnId, place: { window, content } }
+      shown = { turnId: current.turnId, place: { window, content, form: safariForm(sight) } }
     }
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
