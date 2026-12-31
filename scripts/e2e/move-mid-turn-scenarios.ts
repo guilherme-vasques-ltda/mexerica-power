@@ -18,6 +18,8 @@ export const moveMidTurnScenarios: Scenario[] = [
         agentEvents(stack).includes('start E2E_DELIVERY:move-held'),
       )
       await pickAgent(page, 'E2E second agent')
+      // The move waits for the response; this one is told to stop it.
+      await page.getByRole('button', { name: 'Stop and move now' }).click()
       await page
         .getByText(
           'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',

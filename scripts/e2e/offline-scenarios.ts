@@ -159,7 +159,7 @@ export const offlineScenarios: Scenario[] = [
         await page.screenshot({ path: join(artifacts, 'disk-shared-meter.png') })
         await pickInRow(page, MATE_LAPTOP, /Claude Code/)
         // A teammate's computer asks first: its owner can see the work.
-        await page.getByRole('button', { name: 'Move', exact: true }).click()
+        await page.getByRole('button', { name: 'Move anyway' }).click()
         await page
           .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mapPool } from '@/lib/concurrency'
 import { logError } from '@/lib/observability'
 

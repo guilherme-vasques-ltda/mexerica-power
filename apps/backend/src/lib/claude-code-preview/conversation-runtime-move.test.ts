@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, expect, test } from 'bun:test'
 
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'

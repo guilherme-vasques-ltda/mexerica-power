@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the move files calls (MEP-1353) add their lines. */
 import { AtlasHttpError, callJson, teamQuery } from './http.ts'
 import { importInChunks } from './transcript-import.ts'
