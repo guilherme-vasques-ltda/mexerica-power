@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Destination services on MongoDB'
         avatarUrl: '',
         ownerID: new ObjectId(dona),
         contactEmails: [],
-        members: [{ userId: new ObjectId(dona), role: 'MEMBER', joinedAt: new Date(0) }],
+        members: [{ userId: new ObjectId(dona), role: 'ADMINISTRATOR', joinedAt: new Date(0) }],
         createdAt: new Date(),
         updatedAt: new Date(),
       })) as never,
@@ -121,6 +121,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Destination services on MongoDB'
       0,
       dona,
     )
+    expect(await connections()).toEqual([['estoque', 'unavailable', 'not_allowed']])
+    expect((await read())!.revision).not.toBe(before)
+  })
+
+  test('a team server is not available to an owner who does not administer the team', async () => {
+    const before = (await read())!.revision
+
+    await teams().updateOne({ _id: new ObjectId(loja) }, {
+      $set: { 'members.0.role': 'MEMBER' },
+    } as never)
     expect(await connections()).toEqual([['estoque', 'unavailable', 'not_allowed']])
     expect((await read())!.revision).not.toBe(before)
   })

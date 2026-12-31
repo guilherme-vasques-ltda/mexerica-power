@@ -52,7 +52,7 @@ Coleção `mexerica_deliverable_corrections`. Uma correção pertence a um entre
 - `history`: abertura, sugestão, confirmação e reabertura, em ordem, sem apagar;
 - `sequence`: sobe a cada confirmação ou reabertura. As duas enviam o `sequence` que viram e recebem 409 se outra decisão chegou antes. A sugestão de versão não muda o `sequence`.
 
-Salvar uma versão nova, resolver o comentário ou aprovar o documento não fecha uma correção. Só uma pessoa que pode alterar o entregável confirma ou reabre, e a confirmação vale para a versão que ela viu, mesmo que outra tenha sido salva enquanto lia. A versão não pode ser anterior ao problema e precisa estar guardada.
+Salvar uma versão nova, resolver o comentário ou aprovar o documento não fecha uma correção. Só uma pessoa que pode alterar o entregável confirma ou reabre, e a confirmação vale para a versão que ela viu, mesmo que outra tenha sido salva enquanto lia. A versão não pode ser anterior à do relato ou da última reabertura e precisa estar guardada.
 
 Quem pode comentar relata um problema, transforma um comentário em correção e sugere uma versão. O mesmo comentário gera uma correção só. A contagem do projeto passa por `seen` e ignora a lixeira.
 
