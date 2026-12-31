@@ -2,7 +2,7 @@ name: Prova descartavel do Desktop publicado
 # Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
 on:
   push:
-    branches: [ensaio/desktop-mac-real]
+    branches: [ensaio/desktop-0186]
 permissions: {}
 jobs:
   mac:
@@ -55,18 +55,14 @@ jobs:
           mkdir -p prova/site prova/publicada
           gh release download "desktop-v$DE" --dir prova/publicada --pattern "Mexerica-$DE-x64.exe*" --pattern SHA256SUMS.txt
           (cd prova/publicada && tr -d '\r' < SHA256SUMS.txt | grep -E " \*?Mexerica-$DE-x64\.exe$" | sha256sum --check --strict)
-          if [ -n "$RUN" ]; then
-            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path, .event, .head_repository.full_name, .head_branch] | join(" ")')" = ".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main" ]
-            gh run download "$RUN" --pattern "desktop-release-$PARA-$RUN*" --dir prova/baixado
-            find prova/baixado -type f \( -name "Mexerica-$PARA-x64.exe*" -o -name latest.yml -o -name SHA256SUMS.txt \) -exec mv {} prova/site/ \;
-            (cd prova/site && grep -E " (Mexerica-$PARA-x64\.exe(\.blockmap)?|latest\.yml)$" SHA256SUMS.txt | sha256sum --check --strict)
-          else
-            gh release download "desktop-v$PARA" --dir prova/site --pattern "Mexerica-$PARA-x64.exe*"
-            tr -d '\r' < ensaio/latest.yml > prova/site/latest.yml
-          fi
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path, .event, .head_repository.full_name, .head_branch] | join(" ")')" = ".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main" ]
+          gh run download "$RUN" --pattern "desktop-release-$PARA-$RUN*" --dir prova/baixado
+          find prova/baixado -type f \( -name "Mexerica-$PARA-x64.exe*" -o -name latest.yml -o -name SHA256SUMS.txt \) -exec mv {} prova/site/ \;
+          (cd prova/site && grep -E " (Mexerica-$PARA-x64\.exe(\.blockmap)?|latest\.yml)$" SHA256SUMS.txt | sha256sum --check --strict)
           grep -qx "version: $PARA" prova/site/latest.yml
           cp "prova/publicada/Mexerica-$DE-x64.exe.blockmap" prova/site/
-          printf '%s\n' "$ASSINATURA_WIN" > prova/site/latest.yml.sig
+          [ "$MODO" = por-cima ] || cp ensaio/current.json ensaio/recovery.json prova/site/
+          echo "MODO=$MODO" >> "$GITHUB_ENV"
           cd prova
           MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -subj /CN=download.mexerica.app -addext subjectAltName=DNS:download.mexerica.app \
@@ -89,10 +85,24 @@ jobs:
           New-Item -ItemType Directory -Force $dados | Out-Null
           Set-Content "$dados\marcador-prova.txt" "de $env:DE"
 
+          if ($env:MODO -eq 'por-cima') {
+            $p = Start-Process $app -PassThru; Start-Sleep 25
+            if ($p.HasExited) { throw "$env:DE did not stay open" }
+            $p.CloseMainWindow() | Out-Null; Start-Sleep 8
+            Get-Process Mexerica -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+            $novo = Start-Process "$prova\site\Mexerica-$env:PARA-x64.exe" -ArgumentList '/S' -Wait -PassThru
+            if ($novo.ExitCode -ne 0) { throw "installer exit: $($novo.ExitCode)" }
+            if ((Versao) -ne $env:PARA) { throw "on top it is '$(Versao)'" }
+            $p = Start-Process $app -PassThru; Start-Sleep 30
+            if (-not (Get-Process Mexerica -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })) { throw "$env:PARA did not stay open" }
+            if ((Get-Content "$dados\marcador-prova.txt") -ne "de $env:DE") { throw 'the profile was not kept' }
+            Write-Host "PASSOU: $env:PARA por cima da $env:DE, abriu e manteve o perfil"; exit 0
+          }
+
           # The installed app refuses --ignore-certificate-errors, so this machine trusts the certificate.
           Import-Certificate -FilePath "$prova\cert.pem" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           $servidor = Start-Process node -PassThru -WindowStyle Hidden -ArgumentList @(
-            'apps/desktop/scripts/mexerica/feed-local.mjs', 'prova/site', '8443',
+            'ensaio/servidor.mjs', 'prova/site', '8443',
             'prova/key.pem', 'prova/cert.pem', 'prova/servidor.log')
           for ($i = 0; $i -lt 20 -and -not (Test-Path "$prova\servidor.log"); $i++) { Start-Sleep 1 }
           if ($servidor.HasExited) { throw 'the local feed server did not start' }
@@ -124,8 +134,8 @@ jobs:
 
           if ((Get-Content "$dados\marcador-prova.txt") -ne "de $env:DE") { throw 'the profile was not kept' }
           $pedidos = Get-Content "$prova\servidor.log" -Raw
-          foreach ($nome in 'latest.yml', 'latest.yml.sig', "Mexerica-$env:PARA-x64.exe") {
-            if (-not $pedidos.Contains("200 GET /desktop/stable/$nome")) { throw "the app never asked for $nome" }
+          foreach ($nome in 'releases/current.json', 'recovery/current.json', "releases/Mexerica-$env:PARA-x64.exe") {
+            if (-not $pedidos.Contains("200 GET /desktop/$nome")) { throw "the app never asked for $nome" }
           }
           "### Windows: $env:DE updated itself to $env:PARA, reopened and kept its profile" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
