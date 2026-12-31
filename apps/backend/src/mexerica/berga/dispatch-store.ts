@@ -15,6 +15,7 @@ import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
+import type { RouteChoice } from './routing-choice'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -58,6 +59,8 @@ export type BergaRoute = {
   model?: string
   effort?: string
   reason: string
+  /** The reason as data; absent on steps routed before it existed. */
+  choice?: RouteChoice
   receiptId?: string
 }
 
@@ -283,7 +286,7 @@ export function requestView(
       ...untilView(step, audience),
       ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
-      ...(step.route ? { route: stepRouteView(step.route) } : {}),
+      ...(step.route ? { route: stepRouteView(step.route, model) } : {}),
     })),
   }
 }

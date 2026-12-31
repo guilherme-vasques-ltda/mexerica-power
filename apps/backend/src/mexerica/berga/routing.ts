@@ -4,16 +4,18 @@ import { randomUUID } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { currentPick } from '@/lib/agent/thread-runtime'
-import { usedUp } from '@/lib/claude-code-preview/runtime-quota-shape'
+import { logError } from '@/lib/observability'
 import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 import { isBerga } from './marker'
 import { routingSources } from './routing-candidates'
+import { readUsage, sharedWith } from './routing-choice'
 import { decideRoute } from './routing-decide'
 import { readPolicy, recordReceipt, releaseReceipt, reserveRun } from './routing-policy'
 import { spendThisMonth } from './routing-spend'
 import { refuse, routeLocale, routeText, usd } from './routing-text'
 
+import type { RouteChoice } from './routing-choice'
 import type { RouteCandidate } from './routing-decide'
 import type { BergaScope, StoredBergaRoutePolicy } from './routing-policy'
 import type { RouteLocale } from './routing-text'
@@ -39,6 +41,7 @@ export type BergaRoute = {
   model?: string
   effort?: string
   reason: string
+  choice: RouteChoice
   receiptId: string
   policyRevision: number
 }
@@ -84,32 +87,43 @@ async function liveBot(scope: BergaScope, botId: string, locale: RouteLocale) {
   return bot
 }
 
-function quotaReader(instances: Map<string, RuntimeInstance>) {
+function quotaReader(instances: Map<string, RuntimeInstance>, now: Date) {
   return async (candidate: RouteCandidate, model?: string) => {
     const instance = instances.get(candidate.id)
 
     if (!instance) return {}
     const quota = await routingSources.fetchRuntimeQuota(instance).catch((): undefined => undefined)
     const accountKey = quota?.accountKey ?? instance.local?.accountKey
-    const spent = usedUp(quota, model)
 
-    return { ...(spent ? { spent } : {}), ...(accountKey ? { accountKey } : {}) }
+    return {
+      ...readUsage(quota, model, now),
+      ...(accountKey ? { accountKey } : {}),
+      sharedWith: sharedWith(instances, candidate.id, accountKey),
+    }
   }
 }
 
 async function checkSpend(
   scope: BergaScope,
-  bot: AgentConversation,
+  bot: Pick<AgentConversation, 'sessionId' | 'title'>,
   policy: StoredBergaRoutePolicy | null,
   locale: RouteLocale,
   now: Date,
+  stoppedTask?: string,
 ) {
   const max = policy?.maxCostUsdPerMonth
 
   if (max === undefined) return
   const t = routeText(locale)
-  const spend = await spendThisMonth(scope, bot.sessionId, now)
+  const spend = await spendThisMonth(scope, bot.sessionId, now, stoppedTask).catch(
+    (error: unknown) => {
+      logError('mexerica.berga.spend_unread', error)
 
+      return undefined
+    },
+  )
+
+  if (!spend || spend.incomplete) throw refuse('spend_unread', t.spend_unread(bot.title))
   if (spend.unmeasuredTurns > 0)
     throw refuse('spend_unmeasured', t.spend_unmeasured(bot.title, spend.unmeasuredTurns))
   const used = spend.measuredCostUsd ?? 0
@@ -160,7 +174,7 @@ async function route(
     policy,
     step,
     candidates: machines.candidates,
-    quotaOf: quotaReader(machines.instances),
+    quotaOf: quotaReader(machines.instances, now),
   })
   const spendPart = await checkSpend(scope, bot, policy, locale, now)
   const max = policy?.maxRunsPerMonth
@@ -188,9 +202,26 @@ async function route(
     ...(decision.model ? { model: decision.model } : {}),
     ...(decision.effort ? { effort: decision.effort } : {}),
     reason,
+    choice: decision.choice,
     receiptId,
     policyRevision: policy?.revision ?? 0,
   }
+}
+
+/**
+ * Before the same run is asked again: it is not a new run, so it keeps its place in the count,
+ * but the owner's spend ceiling, as it is now, must still have room and a valid measure.
+ */
+export async function checkBergaCeiling(
+  scope: BergaScope,
+  bot: Pick<AgentConversation, 'sessionId' | 'title'>,
+  stoppedTask: string,
+  opts: { locale?: string; now?: Date } = {},
+) {
+  const policy = await readPolicy(scope, bot.sessionId)
+  const locale = routeLocale(opts.locale)
+
+  await checkSpend(scope, bot, policy, locale, opts.now ?? new Date(), stoppedTask)
 }
 
 /** Gives back a step's reservation when it never started, so it does not count. */

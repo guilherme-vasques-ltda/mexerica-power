@@ -29,7 +29,11 @@ export const machine = (
 ): RouteCandidate => ({ id, label, provider: 'claude-code', kind })
 
 /** The person's machines as the routing reads them, with `spent` ones out of usage. */
-export function useMachines(list: RouteCandidate[], spent: string[] = []) {
+export function useMachines(
+  list: RouteCandidate[],
+  spent: string[] = [],
+  quotas: Record<string, Partial<RuntimeQuota> | undefined> = {},
+) {
   routingSources.ownMachines = (): Promise<OwnMachines> =>
     Promise.resolve({
       candidates: new Map(list.map((c) => [c.id, c])),
@@ -46,6 +50,7 @@ export function useMachines(list: RouteCandidate[], spent: string[] = []) {
       windows: spent.includes(instance.id)
         ? [{ id: '5h', label: '5-hour', usedPercent: 100, resetsAt: '2026-12-11T17:00:00Z' }]
         : [],
+      ...quotas[instance.id],
     } satisfies RuntimeQuota)
 }
 

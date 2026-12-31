@@ -8,11 +8,13 @@ import { writeRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { queryTeamUsage } from '@/lib/agent/usage-query'
 
 import {
+  checkBergaCeiling,
   pickBergaRoute,
   readBergaRoutePolicy,
   releaseBergaRoute,
   updateBergaRoutePolicy,
 } from './routing'
+import { routingSources } from './routing-candidates'
 import { routePolicies, routeReceipts } from './routing-policy'
 import { machine, now, refusalOf, routingTeam, step, useMachines } from './routing-test-support'
 
@@ -130,6 +132,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
       unmeasuredTurns: 1,
     })
     await agentTokenUsage().deleteMany({ teamId })
+  })
+
+  test('a finished Task that recorded no usage blocks the spend ceiling, once its turn had time to end', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const b = await bot()
+    const at = new Date(now.getTime() - 30_000)
+    const task = await bot({
+      avatar: undefined,
+      parentSessionId: b.sessionId,
+      taskReport: { id: 'r', status: 'done', summary: 'ok', at },
+    })
+
+    await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { maxCostUsdPerMonth: 1 },
+    })
+    await pickBergaRoute(scope, b, step, { key: 'next-step', now })
+    const later = new Date(now.getTime() + 10 * 60_000)
+
+    expect(
+      (await refusalOf(pickBergaRoute(scope, b, step, { key: 'later', now: later }))).details
+        .reason,
+    ).toBe('spend_unmeasured')
+    expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(1)
+    await agentTokenUsage().insertOne(usage(task.sessionId, 0.2))
+    await pickBergaRoute(scope, b, step, { key: 'later', now: later })
+    await agentTokenUsage().deleteMany({ teamId })
+  })
+
+  test('asking the same run again keeps its place and rechecks the spend ceiling of now', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const b = await bot()
+    const task = await bot({ avatar: undefined, parentSessionId: b.sessionId })
+    const again = () => checkBergaCeiling(scope, b, task.sessionId, { now })
+
+    await pickBergaRoute(scope, b, step, { key: 'r:0', now })
+    await again()
+    await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { maxRunsPerMonth: 1, maxCostUsdPerMonth: 1 },
+    })
+    expect((await refusalOf(again())).details.reason).toBe('spend_unmeasured')
+    await agentTokenUsage().insertOne(usage(task.sessionId, 0.4))
+    await again()
+    expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(1)
+    await agentTokenUsage().insertOne(usage(task.sessionId, 0.7))
+    expect((await refusalOf(again())).details.reason).toBe('spend_ceiling')
+    await agentTokenUsage().deleteMany({ teamId })
+  })
+
+  test('the choice tells the shared limit by name, and an absent reading stays absent', async () => {
+    const list = [machine('cloud', 'Nuvem do time'), machine('mac', 'Mac do Gui', 'local')]
+
+    useMachines(list, [], {
+      cloud: {
+        accountKey: 'conta-1',
+        windows: [{ id: '5h', label: '5-hour', usedPercent: 30, resetsAt: null }],
+      },
+    })
+    const machines = await routingSources.ownMachines(scope, 'pt')
+
+    machines.instances.get('mac')!.local = { accountKey: 'conta-1' } as never
+    routingSources.ownMachines = () => Promise.resolve(machines)
+    const b = await bot()
+    const route = await pickBergaRoute(scope, b, step, { now })
+
+    expect(route.choice).toMatchObject({
+      why: 'own',
+      usedPercent: 30,
+      sharedWith: ['Mac do Gui'],
+    })
+    expect(JSON.stringify(route)).not.toContain('conta-1')
+    routingSources.fetchRuntimeQuota = () => Promise.reject(new Error('offline'))
+    expect((await pickBergaRoute(scope, b, step, { now })).choice.usedPercent).toBeUndefined()
   })
 
   test('Anthropic no-cache receipts roll up their full tokens and standard cost once', async () => {

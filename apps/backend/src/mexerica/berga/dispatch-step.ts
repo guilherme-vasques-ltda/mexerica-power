@@ -218,6 +218,9 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       throw refuseStep('You no longer belong to this team.')
     const bot = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
 
+    await bergaDispatchDeps.checkCeiling(scopeOf(doc), bot, step.sessionId, {
+      locale: doc.locale,
+    })
     await assertLaunchReviewer(doc, step, bot, step.route)
     if (step.projectDeadline) await activeDeadline(doc, step)
     await bergaDispatchDeps.startTurn({

@@ -1,8 +1,10 @@
 // Which machine and model one delegated step runs on (MEP-422). Owner limits come
 // first, then the step's explicit choice, then the Bot's rule, then the Bot itself.
 import { assertModelAllowed } from './delegation-model'
+import { choiceOf } from './routing-choice'
 import { refuse, routeText } from './routing-text'
 
+import type { RouteChoice } from './routing-choice'
 import type { BergaRoutePolicy } from './routing-policy'
 import type { RouteLocale } from './routing-text'
 
@@ -15,7 +17,14 @@ export type RouteCandidate = {
   blocked?: string
 }
 
-export type CandidateQuota = { spent?: { resetsAt?: string }; accountKey?: string }
+export type CandidateQuota = {
+  spent?: { resetsAt?: string }
+  accountKey?: string
+  /** Used share of its limit, in percent, only from a valid reading. */
+  usedPercent?: number
+  /** The person's other AIs on the same account. */
+  sharedWith?: string[]
+}
 
 export type RouteDecisionInput = {
   locale: RouteLocale
@@ -32,6 +41,8 @@ export type RouteDecision = {
   effort?: string
   /** The receipt's sentences, without the ceiling counts. */
   parts: string[]
+  /** The same reason as data. */
+  choice: RouteChoice
 }
 
 const isLocal = (c: RouteCandidate) => c.kind === 'local'
@@ -107,7 +118,7 @@ function runtimeOrder(input: RouteDecisionInput): { ids: string[]; why: string }
 }
 
 type Attempt =
-  | { runtime: RouteCandidate; model?: string; modelPart: string }
+  | { runtime: RouteCandidate; model?: string; modelPart: string; quota: CandidateQuota }
   | { failure: string; resetsAt?: string; usage: boolean }
 
 async function attempt(
@@ -133,7 +144,7 @@ async function attempt(
       accountKey: quota.accountKey,
     }
 
-  return { runtime, ...(model ? { model } : {}), modelPart: part }
+  return { runtime, ...(model ? { model } : {}), modelPart: part, quota }
 }
 
 /** A fallback keeps the first machine's agent and exposure (own computer vs. hosted). */
@@ -151,9 +162,11 @@ function chosen(
   input: RouteDecisionInput,
   result: Extract<Attempt, { runtime: RouteCandidate }>,
   where: string,
+  insteadOf?: string,
 ): RouteDecision {
   const t = routeText(input.locale)
   const effort = effortOf(input)
+  const { usedPercent, sharedWith } = result.quota
 
   return {
     runtime: result.runtime,
@@ -163,7 +176,10 @@ function chosen(
       `${t.runsOn(input.bot.name, result.runtime.label)} (${where})`,
       result.modelPart,
       ...(effort.part ? [effort.part] : []),
+      usedPercent === undefined ? t.usageUnread : t.usageRead(usedPercent),
+      ...(sharedWith?.length ? [t.sharedWith(sharedWith.join(', '))] : []),
     ],
+    choice: choiceOf(input, result.runtime, result.model, result.quota, insteadOf),
   }
 }
 
@@ -201,9 +217,11 @@ export async function decideRoute(input: RouteDecisionInput): Promise<RouteDecis
     const result = await attempt(input, id, spentAccounts)
 
     if ('runtime' in result) {
-      const where = firstFailure ? t.fallback(labelOf(input, preferred), firstFailure.failure) : why
+      const first = labelOf(input, preferred)
 
-      return chosen(input, result, where)
+      return firstFailure
+        ? chosen(input, result, t.fallback(first, firstFailure.failure), first)
+        : chosen(input, result, why)
     }
     if (result.accountKey) spentAccounts.add(result.accountKey)
     firstFailure ??= result

@@ -43,6 +43,12 @@ export const bergaDispatchDeps = {
   ): Promise<BergaRoute> => (await import('./routing')).pickBergaRoute(scope, bot, step, opts),
   checkReviewerRuntime: async (scope: BergaScope, pick: ReviewerPick) =>
     (await import('./reviewer-runtime')).assertReviewerRuntime(scope, pick),
+  checkCeiling: async (
+    scope: BergaScope,
+    bot: AgentConversation,
+    stoppedTask: string,
+    opts: { locale: string },
+  ) => (await import('./routing')).checkBergaCeiling(scope, bot, stoppedTask, opts),
   releaseRoute: async (scope: BergaScope, botId: string, key: string) =>
     (await import('./routing')).releaseBergaRoute(scope, botId, key),
 }

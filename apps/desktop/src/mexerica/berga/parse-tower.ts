@@ -1,4 +1,5 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
+import { parseRoute } from './parse-choice.ts'
 import { parseOutcome, parseReviewer } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { parseStepDependencies } from './parse-step-dependencies.ts'
@@ -111,9 +112,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             raw.status === 'running' && (!pause || pause.state === 'running'),
           ),
           botId: text(step.botId) ?? '',
-          ...(isRaw(step.route) && text(step.route.reason)
-            ? { routingReason: text(step.route.reason) }
-            : {}),
+          ...parseRoute(step.route),
           ...(step.reasonCode === 'stalled_after_retry' || step.reasonCode === 'missing_outcome'
             ? { reasonCode: step.reasonCode }
             : {}),

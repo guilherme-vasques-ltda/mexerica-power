@@ -429,6 +429,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     ])
   })
 
+  test('a retry over the spend ceiling, or with no valid measure, asks nothing', async () => {
+    await dispatch('turn-1')
+    await goQuiet()
+    const task = (await taskOf()).sessionId
+    const checked: string[] = []
+
+    bergaDispatchDeps.checkCeiling = (_scope, _bot, stoppedTask) => {
+      checked.push(stoppedTask)
+
+      return Promise.reject(new Error('Spend ceiling cannot be checked'))
+    }
+    await sweep(2)
+    expect(checked).toEqual([task])
+    expect(started).toHaveLength(1)
+    expect(await taskOf()).toMatchObject({
+      status: 'failed',
+      sessionId: task,
+      reason: 'Spend ceiling cannot be checked',
+    })
+  })
+
   test('a retry that cannot start fails the step with the reason and answers once', async () => {
     const view = await dispatch('retry-refused')
 

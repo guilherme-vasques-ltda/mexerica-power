@@ -46,6 +46,17 @@ export type BergaUntil = {
 
 export type BergaReviewer = { requestedModel: string; confirmedModel: string | null }
 
+/** Why a step runs on the AI it runs on, as an updated server sends it. */
+export type BergaChoice = {
+  machine: string
+  model?: string
+  why: 'step' | 'rule' | 'own' | 'fallback'
+  insteadOf?: string
+  /** Absent when there was no valid reading. */
+  usedPercent?: number
+  sharedWith: string[]
+}
+
 export type BergaStep = {
   index?: number
   blockedBy?: number[]
@@ -56,7 +67,9 @@ export type BergaStep = {
   reason?: string
   /** A reason the app says in the person's language; `reason` is the server's text for any other. */
   reasonCode?: 'stalled_after_retry' | 'missing_outcome'
+  /** The server's own text, for a server that sends no `choice`. */
   routingReason?: string
+  choice?: BergaChoice
   reviewer?: BergaReviewer
   summary?: string
   /** The structured outcome when the helper closed the step with one; an older server sends none. */

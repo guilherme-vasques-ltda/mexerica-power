@@ -2261,6 +2261,32 @@
         "ur": "Grok جیسے بیرونی ایجنٹ اب آپ کے نجی گروپس میں بھی پیغامات تلاش کرتے ہیں، چاہے ان کی اپنی چیٹ خالی ہو۔ اگر آپ کا روٹین پہلے سے موجود ہے تو کنکشن کے صفحے سے نئی ہدایت کاپی کریں۔",
         "gn": "Umi Agente okapegua, Grok-icha, ko’ág̃a oheka avei marandu ne aty ñemiguápe, iñomongeta tee nandi ramo jepe. Reguerekóma ramo peteĩ rutina, embohasa pe instrucción pyahu pe joaju kuatiaroguégui."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The Control tower now says, in one line, why each step runs on that AI, how much of its limit was used and which of your other AIs share it.",
+        "pt-BR": "A Torre de controle agora diz, em uma linha, por que cada etapa roda naquela IA, quanto do limite já foi usado e com quais outras IAs suas ele é dividido.",
+        "pt-PT": "A Torre de controlo diz agora, numa linha, porque é que cada etapa corre nessa IA, quanto do limite já foi usado e com que outras IA suas é partilhado.",
+        "es": "La Torre de control ahora dice, en una línea, por qué cada etapa se ejecuta en esa IA, cuánto del límite ya se usó y con qué otras IA tuyas se comparte.",
+        "es-AR": "La Torre de control ahora dice, en una línea, por qué cada etapa corre en esa IA, cuánto del límite ya se usó y con qué otras IA tuyas se comparte.",
+        "fr": "La Tour de contrôle indique désormais, en une ligne, pourquoi chaque étape s’exécute sur cette IA, quelle part de sa limite est utilisée et avec quelles autres de vos IA elle est partagée.",
+        "it": "La Torre di controllo ora dice, in una riga, perché ogni passaggio usa quell’IA, quanto del limite è già stato usato e con quali altre tue IA è condiviso.",
+        "de": "Der Kontrollturm sagt jetzt in einer Zeile, warum jeder Schritt auf dieser KI läuft, wie viel ihres Limits verbraucht ist und welche deiner anderen KIs es teilen.",
+        "pl": "Wieża kontrolna mówi teraz w jednej linii, dlaczego dany krok działa na tej AI, ile jej limitu zużyto i które z Twoich innych AI go współdzielą.",
+        "ru": "Центр управления теперь одной строкой говорит, почему шаг работает на этом ИИ, сколько лимита израсходовано и с какими другими вашими ИИ он общий.",
+        "uk": "Центр керування тепер одним рядком пояснює, чому крок працює на цьому ШІ, скільки ліміту використано і з якими іншими вашими ШІ він спільний.",
+        "id": "Menara kontrol kini menjelaskan dalam satu baris mengapa tiap langkah berjalan di AI itu, berapa batas yang sudah terpakai, dan AI Anda yang mana saja yang ikut memakainya.",
+        "ja": "コントロールタワーで、各ステップがその AI で動く理由、上限の使用量、上限を共有するほかの AI が 1 行で分かるようになりました。",
+        "ko": "이제 관제탑에서 각 단계가 그 AI에서 실행되는 이유, 한도 사용량, 한도를 함께 쓰는 다른 AI를 한 줄로 알려 줍니다.",
+        "zh-CN": "控制塔现在用一行说明每个步骤为何使用该 AI、额度已用多少，以及与您的哪些其他 AI 共用。",
+        "zh-TW": "控制塔現在用一行說明每個步驟為何使用該 AI、額度已用多少，以及與您的哪些其他 AI 共用。",
+        "th": "หอควบคุมบอกในบรรทัดเดียวแล้วว่าทำไมแต่ละขั้นตอนใช้ AI นั้น ใช้โควตาไปเท่าไร และใช้ร่วมกับ AI อื่นใดของคุณ",
+        "hi": "कंट्रोल टावर अब एक पंक्ति में बताता है कि हर चरण उस AI पर क्यों चलता है, सीमा कितनी उपयोग हुई और आपके कौन-से दूसरे AI उसे साझा करते हैं।",
+        "bn": "কন্ট্রোল টাওয়ার এখন এক লাইনে জানায় প্রতিটি ধাপ কেন ওই AI-তে চলে, সীমার কতটা ব্যবহৃত হয়েছে এবং আপনার কোন অন্য AI তা ভাগ করে।",
+        "ur": "کنٹرول ٹاور اب ایک سطر میں بتاتا ہے کہ ہر مرحلہ اس AI پر کیوں چلتا ہے، حد کتنی استعمال ہوئی اور آپ کے کون سے دوسرے AI اسے بانٹتے ہیں۔",
+        "gn": "Torre de control he’i ko’ág̃a peteĩ líneape mba’érepa peteĩteĩ omba’apo upe IA-pe, mboýpa ojeporúma límitegui ha mba’e ambue nde IA ndive oñemboja’o."
+      }
     }
   ]
 }
