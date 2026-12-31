@@ -4,11 +4,18 @@ import { parseAtlasError } from '../../api/errors'
 import { ChatColumn } from '../../components/agent/panel/ChatColumn'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
 import { ProviderMark } from '../plugins/ProviderMark'
 import '../plugins/plugins.css'
 
-import type { useCapyPages } from './personal-capy-queries'
+import { capyReason } from './personal-capy-failure'
+import { root, useCapyHealth } from './personal-capy-health'
+import { lastUpdated, reasonText } from './personal-capy-text'
+
+import type { CapyHealth } from './personal-capy-health'
+import type { ReadOp, Scope, useCapyPages } from './personal-capy-queries'
 import type { UseQueryResult } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 
 const faceSizes = {
   row: {
@@ -73,7 +80,33 @@ export function ConversationSkeleton() {
   )
 }
 
-export function QueryState({ query, server = false }: { query: UseQueryResult; server?: boolean }) {
+/** Said above the message box while what is on screen is older than the last attempt. */
+export function StaleNotice({ health }: { health: CapyHealth }) {
+  if (!health.failure || !health.lastSuccessAt) return null
+
+  return (
+    <p role="status" className="pb-1 text-[12px] text-secondary">
+      {reasonText(health.failure)} {lastUpdated(health.lastSuccessAt)}
+    </p>
+  )
+}
+
+export function QueryState({
+  query,
+  scope,
+  op,
+  server = false,
+  keyForm,
+}: {
+  query: UseQueryResult
+  scope: Scope
+  op: ReadOp
+  server?: boolean
+  /** Where the screen has no Manage of its own, the place to paste a new key. */
+  keyForm?: ReactNode
+}) {
+  const { lastSuccessAt } = useCapyHealth(scope, op)
+  const reason = query.isError ? capyReason(query.error) : undefined
   const code = parseAtlasError(query.error).code
   const denied =
     code === 'agent_unauthorized' || code === 'bridge_session_required' || code === 'unauthorized'
@@ -81,19 +114,35 @@ export function QueryState({ query, server = false }: { query: UseQueryResult; s
   return (
     <div className="space-y-2 text-[13px] text-secondary">
       <p role="status">
-        {query.isError
-          ? denied
-            ? t('No access')
-            : server
-              ? t('Could not reach the server. Try again.')
-              : t('Could not reach {service}. Try again in a moment.', { service: 'Capy' })
-          : t('Loading…')}
+        {!query.isError
+          ? t('Loading…')
+          : reason
+            ? reasonText(reason)
+            : denied
+              ? t('No access')
+              : server
+                ? t('Could not reach the server. Try again.')
+                : t('Could not reach {service}. Try again in a moment.', { service: 'Capy' })}
       </p>
-      {query.isError && (
-        <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
-          {t('Try again')}
+      {reason && lastSuccessAt && <p>{lastUpdated(lastSuccessAt)}</p>}
+      {query.isError && reason === 'connection_changed' ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void queryClient.resetQueries({ queryKey: root(scope) })}
+        >
+          {t('Reload')}
         </Button>
+      ) : (
+        query.isError &&
+        reason !== 'key_refused' &&
+        reason !== 'captain_gone' && (
+          <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
+            {t('Try again')}
+          </Button>
+        )
       )}
+      {reason === 'key_refused' && keyForm}
     </div>
   )
 }

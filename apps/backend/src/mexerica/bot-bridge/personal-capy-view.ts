@@ -1,4 +1,6 @@
 // What may leave the server from Capy's answers, shared by the conversation and the project links.
+import { ZodError } from 'zod'
+
 import { AppError } from '@/lib/errors'
 
 import { redact, REMOVED } from '../plugins/redact'
@@ -7,11 +9,22 @@ import { AgentApiError } from './agent-clients'
 import { captain, captainFace } from './personal-capy-schema'
 
 import type { readCapy } from './agent-clients'
+import type { CapyReason } from './personal-capy-reason'
 import type { thread } from './personal-capy-schema'
 import type { z } from 'zod'
 
-export const capyLost = () =>
-  new AppError(409, 'agent_unauthorized', 'Acesso ao Capy indisponível.')
+export const capyLost = (reason?: CapyReason) =>
+  new AppError(409, 'agent_unauthorized', 'Acesso ao Capy indisponível.', reason && { reason })
+
+/** Classified by status alone: nothing Capy wrote goes into the error. */
+export function capyFailure(error: unknown) {
+  if (error instanceof ZodError) return new AgentApiError('unavailable')
+  if (!(error instanceof AgentApiError)) return error
+  if (error.status === 404) return capyLost('captain_gone')
+  if (error.kind !== 'unauthorized') return error
+
+  return capyLost(error.status === 403 ? 'no_access' : 'key_refused')
+}
 
 /** What may leave the server from Capy's answers, read with the person's key. */
 export function capyView(key: string, get: typeof readCapy) {
@@ -38,7 +51,7 @@ export function capyView(key: string, get: typeof readCapy) {
     try {
       const row = captain.parse(await get(`/captains/${opaque(id)}`, key))
 
-      if (row.id !== id) throw capyLost()
+      if (row.id !== id) throw capyLost('captain_gone')
 
       return live(row) ? row : undefined
     } catch (error) {

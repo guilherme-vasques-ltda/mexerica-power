@@ -19,7 +19,7 @@ import {
   capyEvent,
   capySubagentCursor,
 } from './personal-capy-schema'
-import { capyLost, capyView } from './personal-capy-view'
+import { capyFailure, capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
@@ -75,19 +75,18 @@ export async function readPersonalCapy(
 
   if (!account) {
     if (op.kind === 'capy-captains' && !op.revision) return { connected: false as const }
-    throw capyLost()
+    throw capyLost('connection_changed')
   }
 
-  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.revision !== undefined && op.revision !== account.revision)
+    throw capyLost('connection_changed')
   if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw capyLost()
   const reauthorize = async () => {
-    if ((await authorize())?.revision !== account.revision) throw capyLost()
+    if ((await authorize())?.revision !== account.revision) throw capyLost('connection_changed')
   }
   const data = await capyRead(op, account.open(), get, send, reauthorize).catch(
     (error: unknown) => {
-      if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-        throw capyLost()
-      throw error
+      throw capyFailure(error)
     },
   )
 
@@ -135,7 +134,7 @@ async function capyRead(
       !live(root) ||
       !live(current)
     )
-      throw capyLost()
+      throw capyLost('captain_gone')
 
     return root
   }
@@ -233,11 +232,11 @@ async function capyRead(
   }
   const frontId = opaque(op.thread)
   const requireFront = async () => {
-    if (!(await crew()).some((front) => front.id === frontId)) throw capyLost()
+    if (!(await crew()).some((front) => front.id === frontId)) throw capyLost('captain_gone')
     const current = crewThread.parse(await get(`/threads/${frontId}`, key))
 
     if (current.id !== frontId || !matchesCrew(current) || current.captain?.jamId !== id)
-      throw capyLost()
+      throw capyLost('captain_gone')
   }
 
   await requireFront()
@@ -249,7 +248,7 @@ async function capyRead(
     .parse(await get(`/threads/${frontId}/subagents?${query}`, key))
 
   if (page.items.some((item) => item.threadId !== frontId || item.projectId !== op.projectId))
-    throw capyLost()
+    throw capyLost('captain_gone')
   await requireFront()
   await requireTarget()
 

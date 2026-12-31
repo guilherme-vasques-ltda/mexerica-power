@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 
 import { useCapy } from './personal-capy-queries'
 import { openedCaptain, subscribeCapyConnection } from './personal-capy-session'
+import { CapyConnection } from './PersonalCapyConnection'
 import { CapyHistory } from './PersonalCapyDetails'
 import { ConversationSkeleton, QueryState } from './PersonalCapyStates'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
@@ -30,9 +31,13 @@ const choose = () => (
 )
 const noAccess = () => (
   <Notice>
-    <p role="status">{t('No access')}</p>
+    <div className="space-y-2">
+      <p role="status">{t('No access')}</p>
+      <p>{t('Choose a Captain in the sidebar.')}</p>
+    </div>
   </Notice>
 )
+const keyForm = (scope: Scope) => <CapyConnection scope={scope} connected={false} />
 
 /** The conversation with the Captain chosen in the sidebar, as a Bot's chat fills the main area. */
 export function CapyCaptainPage({ teamId }: { teamId: string }) {
@@ -42,7 +47,7 @@ export function CapyCaptainPage({ teamId }: { teamId: string }) {
   if (capability.isError)
     return (
       <Notice>
-        <QueryState query={capability} server />
+        <QueryState query={capability} scope={scope} op={{ kind: 'capabilities' }} server />
       </Notice>
     )
   if (!supported) return noAccess()
@@ -62,7 +67,12 @@ function Connected({ scope }: { scope: Scope }) {
   if (!catalog.isSuccess)
     return (
       <Notice>
-        <QueryState query={catalog} />
+        <QueryState
+          query={catalog}
+          scope={scope}
+          op={{ kind: 'capy-captains' }}
+          keyForm={keyForm(scope)}
+        />
       </Notice>
     )
   if (!catalog.data.connected) return choose()
@@ -90,7 +100,12 @@ function Chosen({ scope, revision }: { scope: Scope; revision: string }) {
 
   return (
     <Notice>
-      <QueryState query={pins} />
+      <QueryState
+        query={pins}
+        scope={scope}
+        op={{ kind: 'capy-captains', pinned: [...ids], revision }}
+        keyForm={keyForm(scope)}
+      />
     </Notice>
   )
 }
