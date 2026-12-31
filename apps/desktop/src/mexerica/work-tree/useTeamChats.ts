@@ -21,7 +21,8 @@ export function useTeamChats(teamId: string): TeamChats {
   const { data: newest } = useQuery(newestChatsQuery(teamId))
   let listing: Listing = own ? 'ready' : newest ? 'partial' : 'loading'
 
-  if (isError) listing = 'failed'
+  // A failed refresh keeps the list already read.
+  if (isError && !own) listing = 'failed'
 
   return {
     own,

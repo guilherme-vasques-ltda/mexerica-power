@@ -56,8 +56,9 @@ const mostUrgent = (states: (WorkStatus | undefined)[]) =>
   URGENCY.find((state) => states.includes(state))
 
 /**
- * Everything under `rootId`, each once, parents before children. Siblings keep activity
- * order, finished ones last. A conversation whose chain to the root is not listed is absent.
+ * Everything under `rootId`, each once, parents before children. A branch waiting for the
+ * viewer comes first, then activity order with finished ones last. A conversation whose chain
+ * to the root is not listed is absent.
  */
 export function buildWorkTree(
   rootId: string,
@@ -66,7 +67,6 @@ export function buildWorkTree(
 ): WorkNode[] {
   const children = childrenByParent(conversations)
   const visited = new Set([rootId])
-  const nodes: WorkNode[] = []
 
   const visit = (parentId: string, depth: number): WorkNode[] => {
     const siblings = (children.get(parentId) ?? [])
@@ -81,24 +81,24 @@ export function buildWorkTree(
 
     for (const { conversation } of siblings) visited.add(conversation.sessionId)
 
-    return filterSubAgents(siblings, 'all').map((sibling) => {
-      const node: WorkNode = { ...sibling }
+    return filterSubAgents(siblings, 'all')
+      .map((sibling) => {
+        const { conversation } = sibling as (typeof siblings)[number]
+        const below = depth < MAX_TREE_DEPTH ? visit(conversation.sessionId, depth + 1) : []
+        const inside = mostUrgent(below.flatMap((kid) => [kid.state, kid.inside]))
 
-      nodes.push(node)
-      if (depth < MAX_TREE_DEPTH) {
-        const below = visit(node.conversation.sessionId, depth + 1)
-
-        node.inside = mostUrgent(below.flatMap((kid) => [kid.state, kid.inside]))
-      }
-
-      return node
-    })
+        return { node: { ...sibling, inside } as WorkNode, below }
+      })
+      .sort((a, b) => Number(asksViewer(b.node)) - Number(asksViewer(a.node)))
+      .flatMap(({ node, below }) => [node, ...below])
   }
 
-  visit(rootId, 1)
-
-  return nodes
+  return visit(rootId, 1)
 }
+
+/** It is, or holds, something waiting for the viewer. */
+export const asksViewer = ({ state, inside }: Pick<WorkNode, 'state' | 'inside'>) =>
+  state === 'waiting' || inside === 'waiting'
 
 /** The rows to draw: what the filter matches with the branches above it, minus folded ones. */
 export function visibleRows(

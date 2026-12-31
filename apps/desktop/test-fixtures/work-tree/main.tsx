@@ -1,5 +1,5 @@
 // The Sub-tasks tree of the job summary, with fictitious data: ?theme=light|dark,
-// ?locale=pt-BR|ur, ?state=ready|partial|loading|failed and ?width=300.
+// ?locale=pt-BR|ur, ?state=ready|partial|loading|failed, ?width=300 and ?deep.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -69,8 +69,32 @@ const states = new Map<string, RuntimeExecution>([
   ['20', { state: 'disconnected' }],
 ])
 
+// Ten levels, one status each, for checking a narrow panel.
+const levels: Partial<AgentConversation>[] = [
+  {},
+  checkpoint('done'),
+  checkpoint('blocked'),
+  { taskReport: { status: 'ready', at: '2026-12-01' } },
+  { taskReport: { status: 'waiting', at: '2026-12-01' } },
+  { taskReport: { status: 'failed', at: '2026-12-01' } },
+  {},
+  {},
+  {},
+  {
+    inputRequests: [
+      { id: 'q', category: 'preference', question: '?', askedAt: '2026-12-01', status: 'open' },
+    ],
+  },
+]
+const deep = levels.map((extra, i) =>
+  chat(String(i + 1), i === 0 ? 'root' : String(i), `Etapa ${String(i + 1)} do catálogo`, extra),
+)
+
+states.set('9', { state: 'active' })
+const rows = params.has('deep') ? deep : chats
+
 const section = subTasksSection({
-  team: { chats: listing === 'loading' ? [] : chats, listing, retryListing: () => {} },
+  team: { chats: listing === 'loading' ? [] : rows, listing, retryListing: () => {} },
   teamId: 'sample',
   sessionId: 'root',
   userId: 'sample',

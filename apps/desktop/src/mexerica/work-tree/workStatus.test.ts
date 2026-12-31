@@ -101,3 +101,57 @@ test('without proof nothing is done', () => {
       'unconfirmed',
     )
 })
+
+test('a live bad end outranks a stored done, and a lost link alone does not', () => {
+  const bad: RuntimeExecution[] = [
+    { ...idle, lastOutcome: { result: { stopReason: 'cancelled' } } },
+    { ...idle, lastOutcome: { stopReason: 'max_tokens' } },
+    { ...idle, lastOutcome: { result: { stopReason: 'refusal' } } },
+    { ...idle, phase: 'stopped' },
+    { ...idle, phase: 'interrupted' },
+    { ...idle, phase: 'resume_disconnected' },
+    { state: 'interrupted' },
+  ]
+
+  for (const runtime of bad) {
+    assert.equal(workStatusOf(report('done'), runtime), 'unconfirmed')
+    assert.equal(workStatusOf(checkpoint('done'), runtime), 'unconfirmed')
+  }
+  for (const state of ['disconnected', 'unknown'] as const)
+    assert.equal(workStatusOf(report('done'), { state }), 'done')
+  assert.equal(workStatusOf(report('failed'), ended), 'failed')
+  assert.equal(workStatusOf(report('blocked'), ended), 'blocked')
+})
+
+test('a turn being resumed is running', () => {
+  for (const phase of ['resume_pending', 'resuming'])
+    assert.equal(
+      workStatusOf(report('done'), { state: 'idle', schemaVersion: 2, phase }),
+      'running',
+    )
+})
+
+const asking: RuntimeExecution = {
+  state: 'active',
+  requests: [{ waitId: 'w', kind: 'agent-permission', ref: 'r', createdAt: 1 }],
+}
+const card = (status: 'waiting' | 'answered', canAnswer: boolean) => ({
+  approvalCards: [
+    { waitId: 'w', toolCallId: 'r', toolName: 't', askedAt: '2026-12-01', status, canAnswer },
+  ],
+})
+
+test('who can only read is never told the work waits for them', () => {
+  assert.equal(workStatusOf({ ...question(), readOnly: true }, idle), 'paused')
+  assert.equal(workStatusOf({ readOnly: true }, asking), 'paused')
+  assert.equal(workStatusOf({ ...card('waiting', true), readOnly: true }, idle), 'paused')
+  assert.equal(workStatusOf(card('waiting', false), asking), 'paused')
+  assert.equal(workStatusOf(card('waiting', false), idle), 'paused')
+  assert.equal(workStatusOf(card('waiting', true), asking), 'waiting')
+})
+
+test('a waiting approval card counts when the live request is gone or stale', () => {
+  assert.equal(workStatusOf(card('waiting', true), { state: 'active' }), 'waiting')
+  assert.equal(workStatusOf(card('waiting', true), undefined), 'waiting')
+  assert.equal(workStatusOf(card('answered', true), asking), 'running')
+})

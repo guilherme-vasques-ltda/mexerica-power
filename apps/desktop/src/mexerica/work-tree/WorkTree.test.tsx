@@ -252,8 +252,108 @@ test('the list is partial until every page is read, and follows the team', async
   listed = { data: [chat('all', 'root')], isError: false }
   await show('one')
   assert.equal(seen.at(-1), 'one:ready:all')
+  listed = { data: [chat('all', 'root')], isError: true }
+  await show('one')
+  assert.equal(seen.at(-1), 'one:ready:all', 'a passing failure keeps the list it had')
   listed = { data: undefined, isError: true }
   await show('two')
   assert.equal(seen.at(-1), 'two:failed:')
   await act(() => root.unmount())
+})
+
+test('focus follows to the parent or a neighbour when its row leaves, only from the tree', async () => {
+  setSubAgentsFilter('all')
+  const chats = family.map((row) => ({
+    ...row,
+    parentSessionId: row.parentSessionId === 'root' ? 'focus' : row.parentSessionId,
+  }))
+  const tree = await mount({ chats }, 'focus')
+
+  await act(() => tree.item('A11').focus())
+  await tree.render({ chats: chats.filter((row) => row.sessionId !== 'A11') })
+  assert.equal(tree.focused(), 'A1')
+  await act(() => tree.item('B').focus())
+  await tree.render({ chats: chats.filter((row) => row.sessionId === 'A') })
+  assert.equal(tree.focused(), 'A')
+  await tree.render({ chats })
+  await act(() => tree.item('B').focus())
+  await act(async () => {
+    tree.item('B').blur()
+    await Promise.resolve()
+  })
+  await tree.render({ chats: chats.filter((row) => row.sessionId !== 'B') })
+  assert.equal(document.activeElement, document.body)
+  await tree.close()
+})
+
+test('the fold arrow hands focus back to its row, so the arrows keep working', async () => {
+  const tree = await mount({ chats: family }, 'root')
+  const arrow = () => tree.item('A').previousElementSibling as HTMLButtonElement
+
+  await act(() => tree.item('A11').focus())
+  await act(() => {
+    arrow().focus()
+    arrow().click()
+  })
+  assert.equal(tree.focused(), 'A')
+  await tree.press('ArrowRight')
+  assert.equal(tree.names().includes('A1'), true)
+  await tree.close()
+})
+
+test('Alt, Ctrl and Meta with an arrow are left to the system', async () => {
+  const tree = await mount({ chats: family }, 'root')
+
+  await act(() => tree.item('A').focus())
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+    const event = new dom.KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+      [modifier]: true,
+    }) as unknown as KeyboardEvent
+
+    await act(() => {
+      document.activeElement?.dispatchEvent(event)
+    })
+    assert.equal(event.defaultPrevented, false, modifier)
+    assert.equal(tree.focused(), 'A', modifier)
+  }
+  await tree.close()
+})
+
+test('the indent stops growing at level 6 while the level stays true', async () => {
+  const chain = Array.from({ length: 10 }, (_, i) =>
+    chat(`d${String(i + 1)}`, i === 0 ? 'deep' : `d${String(i)}`),
+  )
+  const tree = await mount({ chats: chain }, 'deep')
+  const indent = (title: string) => tree.item(title).parentElement!.style.paddingInlineStart
+
+  assert.equal(indent('d6'), '60px')
+  assert.equal(indent('d10'), '60px')
+  assert.equal(tree.item('d10').getAttribute('aria-level'), '10')
+  await tree.close()
+})
+
+test('a branch waiting for you comes first, and the button says when one is still cut off', async () => {
+  setSubAgentsFilter('all')
+  const asks = {
+    inputRequests: [
+      { id: 'q', category: 'preference', question: '?', askedAt: 'x', status: 'open' },
+    ],
+  } as Partial<AgentConversation>
+  const calm = Array.from({ length: 12 }, (_, i) => chat(`c${String(i)}`, 'cut'))
+  const late = [chat('p', 'cut'), { ...chat('k', 'p'), ...asks }]
+  const tree = await mount({ chats: [...calm, ...late] }, 'cut')
+  const more = () =>
+    [...tree.node.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Show'))!
+
+  assert.deepEqual(tree.names().slice(0, 2), ['p', 'k'])
+  assert.equal(more().textContent, 'Show 4 more')
+  await tree.close()
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...chat(`w${String(i)}`, 'full'), ...asks }))
+  const full = await mount({ chats: many }, 'full')
+
+  assert.ok(full.node.textContent?.includes('Show 2 more · Waiting for you'))
+  await full.close()
 })

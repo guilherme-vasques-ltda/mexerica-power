@@ -10,6 +10,9 @@ import { workStatusLabel } from './workStatusView'
 
 import type { WorkRow } from './tree'
 
+/** Deeper rows keep this indent, so a narrow panel still has room for them. */
+const INDENTED_LEVELS = 6
+
 export function WorkTreeRow({
   row,
   tabbable,
@@ -32,7 +35,7 @@ export function WorkTreeRow({
     <div
       role="none"
       className="flex min-w-0 items-center gap-1"
-      style={{ paddingInlineStart: (depth - 1) * 12 }}
+      style={{ paddingInlineStart: (Math.min(depth, INDENTED_LEVELS) - 1) * 12 }}
     >
       {hasChildren ? (
         <button
@@ -40,7 +43,13 @@ export function WorkTreeRow({
           tabIndex={-1}
           aria-hidden
           data-toggle
-          onClick={onToggle}
+          onClick={(event) => {
+            const item = event.currentTarget.nextElementSibling as HTMLElement
+
+            onToggle()
+            // The arrow keys act on rows, so focus does not stay on the fold arrow.
+            item.focus()
+          }}
           className="relative flex size-4 shrink-0 items-center justify-center rounded text-tertiary before:absolute before:-inset-1 hover:bg-state-hover"
         >
           <ChevronRight className={clsx('size-3.5', expanded ? 'rotate-90' : 'rtl:rotate-180')} />
@@ -74,7 +83,7 @@ export function WorkTreeRow({
             <span dir="auto" className="truncate text-start">
               {title}
             </span>
-            {inside && <span className="truncate text-[11px] text-tertiary">{inside}</span>}
+            {inside && <span className="break-words text-[11px] text-tertiary">{inside}</span>}
           </span>
           <WorkStatusNote status={state} />
         </span>
