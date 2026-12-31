@@ -16,8 +16,8 @@ const CROWD = 'E2E crowd room'
 async function openDialog(page: Page) {
   await openBots(page)
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'New Group Chat' }).click()
-  const dialog = page.getByRole('dialog', { name: 'New Group Chat' })
+  await page.getByRole('menuitem', { name: 'New channel' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New channel' })
 
   await dialog.waitFor()
 
@@ -48,9 +48,9 @@ export const newGroupChatScenarios: Scenario[] = [
 
       const dialog = await openDialog(page)
 
-      await dialog.getByRole('textbox', { name: 'Group chat name' }).fill(NAME)
-      await dialog.getByRole('textbox', { name: 'Search teammates' }).fill('group-mate')
-      await dialog.locator('button[aria-pressed]').first().click()
+      await dialog.getByRole('textbox', { name: 'Channel name' }).fill(NAME)
+      await dialog.getByRole('textbox', { name: 'Who takes part' }).fill('group-mate')
+      await dialog.getByRole('checkbox').first().click()
       await page.screenshot({ path: `${artifacts}/new-group-chat-filled.png` })
       if ((await chats()).length !== before.length)
         throw new Error('New Group Chat created a chat before Create')
@@ -115,12 +115,14 @@ export const newGroupChatScenarios: Scenario[] = [
       await page.reload()
       const dialog = await openDialog(page)
 
-      await dialog.getByRole('textbox', { name: 'Group chat name' }).fill(CROWD)
-      // Picking clears the search and the grid re-lists everyone, so take the first one not yet picked.
-      const next = dialog.locator('button[aria-pressed="false"][title*="crowd-"]')
+      await dialog.getByRole('textbox', { name: 'Channel name' }).fill(CROWD)
+      const teammates = dialog.getByRole('checkbox', { name: /crowd-/ })
 
-      await until('every crowd teammate to be listed', async () => (await next.count()) >= crowd)
-      for (let index = 0; index < crowd; index++) await next.first().click()
+      await until(
+        'every crowd teammate to be listed',
+        async () => (await teammates.count()) >= crowd,
+      )
+      for (let index = 0; index < crowd; index++) await teammates.nth(index).click()
       await dialog.getByRole('button', { name: 'Create' }).click()
       await dialog.waitFor({ state: 'detached' })
       await rowOf(page, CROWD).waitFor({ timeout: 30_000 })

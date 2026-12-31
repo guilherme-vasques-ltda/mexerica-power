@@ -4,7 +4,6 @@ import { useMutation } from '@tanstack/react-query'
 import { Folder, FolderGit2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -15,8 +14,7 @@ import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 
 import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
-import { removeProject } from './client'
-import { PROJECT_LIMITS, isBranchName } from './contract'
+import { PROJECT_LIMITS } from './contract'
 import { DriveFolderField } from './DriveFolderField'
 import { FormActions } from './FormActions'
 import { createFromForm } from './new/createFromForm'
@@ -31,11 +29,12 @@ import {
   useProjectNotesEnabled,
 } from './queries'
 import { RepoList } from './RepoList'
-import { draftOf, saveProject, withNewRepos } from './save'
-import { projectGone, projectSaveFailed } from './save-error'
+import { draftOf, draftProblem, saveProject, withNewRepos } from './save'
+import { projectSaveFailed } from './save-error'
 import { startErrorText } from './start/errorText'
 import { useStartChoice } from './start/useStartChoice'
 import { useFolderSection } from './useProjectSections'
+import { useRemoveProject } from './useRemoveProject'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
@@ -66,7 +65,6 @@ export function ProjectForm({
   )
   const [kind, setKind] = useState<ProjectKind>('simple')
   const [revision, setRevision] = useState(project?.revision ?? 0)
-  const [removing, setRemoving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const notes = useRef<NoteInProgress>(null)
   const { start, changeStart, changeName, ready: startReady } = useStartChoice(teamId)
@@ -89,7 +87,6 @@ export function ProjectForm({
     }))
   }
   const code = Boolean(project) || kind === 'code'
-  const badBranch = code && draft.repos.some((repo) => !isBranchName(repo.branch))
   const category = draft.category === undefined ? project?.category : draft.category
   const validCategory = !categoriesEnabled || category == null || Boolean(parseCategory(category))
 
@@ -129,19 +126,8 @@ export function ProjectForm({
     },
     queryClient,
   )
-  const remove = useMutation(
-    {
-      mutationFn: () => removeProject(teamId, project?.id ?? ''),
-      onSuccess: async () => {
-        await refreshProjects(teamId, userId)
-        onClose()
-      },
-      onError: (error: unknown) =>
-        toast.apiError(t('Could not delete the project'), projectGone(error)),
-    },
-    queryClient,
-  )
-  const busy = save.isPending || remove.isPending
+  const removal = useRemoveProject(teamId, project, onClose)
+  const busy = save.isPending || removal.pending
 
   return (
     <ProjectPageFrame
@@ -260,12 +246,12 @@ export function ProjectForm({
         busy={busy}
         justSaved={justSaved}
         canSave={Boolean(draft.name.trim()) && (!code || startReady) && validCategory}
-        onDelete={() => setRemoving(true)}
+        onDelete={removal.ask}
         onCancel={onClose}
         onSave={() => {
-          if (badBranch) toast.error(t('Check the branch names.'))
-          else if (code && draft.repos.length > PROJECT_LIMITS.repos)
-            toast.error(t('This project already has 20 repositories.'))
+          const problem = code && draftProblem(draft)
+
+          if (problem) toast.error(problem)
           else save.mutate()
         }}
       />
@@ -279,19 +265,7 @@ export function ProjectForm({
         </div>
       )}
       {project && <ProjectSections teamId={teamId} project={project} onSaved={savedBelow} />}
-      {removing && project && (
-        <AppAlertDialog
-          open
-          title={t('Delete {name}?', { name: project.name })}
-          description={`${t(
-            'If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.',
-          )} ${t('Workflow runs still open are cancelled.')}`}
-          confirmLabel={t('Delete project')}
-          destructive
-          onConfirm={() => remove.mutate()}
-          onClose={() => setRemoving(false)}
-        />
-      )}
+      {removal.dialog}
     </ProjectPageFrame>
   )
 }

@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Check, ChevronRight, CircleAlert, Loader2, Square } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 
 import { t } from '../../../i18n'
 import { AgentExchangeButton } from '../../../mexerica/agent-exchanges/AgentExchangeButton'
+import { STATUSES } from '../../../mexerica/work-tree/workStatusView'
 import { AgentAvatar } from '../AgentAvatar'
 import { ChatLink } from '../MessageResponse'
 
@@ -18,17 +19,7 @@ import { useThreadStatus } from './useThreadStatus'
 import type { OpenLink } from './LocalUrlChip'
 import type { ToolPart } from './parts'
 import type { ThreadBadgeInfo } from './threadBadges'
-import type { ThreadStatus } from './threadStatus'
-import type { LucideIcon } from 'lucide-react'
-
-const STATUS: Record<ThreadStatus, { label: string; icon?: LucideIcon; tone: string }> = {
-  loading: { label: '', tone: 'text-tertiary' },
-  running: { label: t('Running'), icon: Loader2, tone: 'text-secondary' },
-  waiting: { label: t('Needs input'), icon: CircleAlert, tone: 'text-warning' },
-  done: { label: t('Done'), icon: Check, tone: 'text-success' },
-  stopped: { label: t('Stopped'), icon: Square, tone: 'text-tertiary' },
-  unavailable: { label: t('Unavailable'), tone: 'text-tertiary' },
-}
+import type { ThreadStatus } from './useThreadStatus'
 
 const BADGE =
   'group/thread inline-flex max-w-full items-center gap-2 rounded-lg border border-line-control bg-surface-muted px-2 py-1.5 text-[13px] text-main no-underline transition-colors duration-150 motion-reduce:transition-none'
@@ -36,25 +27,22 @@ const LINKED =
   'hover:border-line-control hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
 
 function StatusLabel({ status, pending }: { status: ThreadStatus; pending: boolean }) {
-  const {
-    label,
-    icon: Icon,
-    tone,
-  } = pending ? { label: t('Starting'), icon: Loader2, tone: 'text-secondary' } : STATUS[status]
-  const spinning = Icon === Loader2
+  const shown = pending ? 'running' : status
 
-  if (!label) return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-line-control" />
+  if (shown === 'loading')
+    return <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-line-control" />
+  if (shown === 'unavailable')
+    return <span className="shrink-0 text-[12px] text-tertiary">{t('Unavailable')}</span>
+  const { Icon, tone, label } = STATUSES[shown]
 
   return (
     <span className={clsx('inline-flex shrink-0 items-center gap-1 text-[12px]', tone)}>
-      {Icon && (
-        <Icon
-          aria-hidden
-          strokeWidth={2.25}
-          className={clsx('size-3', spinning && 'animate-spin motion-reduce:animate-none')}
-        />
-      )}
-      {label}
+      <Icon
+        aria-hidden
+        strokeWidth={2.25}
+        className={clsx('size-3', shown === 'running' && 'animate-spin motion-reduce:animate-none')}
+      />
+      {pending ? t('Starting') : label()}
     </span>
   )
 }

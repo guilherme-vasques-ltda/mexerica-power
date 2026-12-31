@@ -2,11 +2,10 @@
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { realpath } from 'node:fs/promises'
-import { devNull } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
-import { digest, gitMarker, sanitizedGitEnv } from '../project-memory/sources-git.ts'
+import { digest, GIT_NULL, gitMarker, sanitizedGitEnv } from '../project-memory/sources-git.ts'
 
 import { oidPattern } from './paths.ts'
 
@@ -17,7 +16,7 @@ export function gitArgs(root: string, args: string[]) {
     '-c',
     'core.fsmonitor=false',
     '-c',
-    `core.hooksPath=${devNull}`,
+    `core.hooksPath=${GIT_NULL}`,
     '-c',
     'core.untrackedCache=false',
     '-c',
