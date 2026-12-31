@@ -488,14 +488,25 @@ test('a confirmed pick that differs from the start settings wins on the chip and
 
   expect(
     storedPick({ runtimeDefaults: { model: 'a', fast: 'on' }, sessionConfig: confirmed }),
-  ).toEqual({ model: 'b', effort: 'high', fast: 'on' })
+  ).toEqual({ model: 'b', effort: 'high' })
   expect(
     storedPick({
       runtimeDefaults: { model: 'a', fast: 'on' },
       sessionConfig: confirmed,
       pendingSessionConfig: { model: 'c', effort: 'maximum' },
     }),
-  ).toEqual({ model: 'c', effort: 'maximum', fast: 'on' })
+  ).toEqual({ model: 'c', effort: 'maximum' })
+  // A report without a model leaves the one it started on; without any report, all of them stay.
+  expect(
+    storedPick({
+      runtimeDefaults: { model: 'a', fast: 'on' },
+      sessionConfig: parseSessionConfigOptions([effort]),
+    }),
+  ).toEqual({ model: 'a', effort: 'high' })
+  expect(storedPick({ runtimeDefaults: { model: 'a', fast: 'on' }, sessionConfig: [] })).toEqual({
+    model: 'a',
+    fast: 'on',
+  })
   expect(storedPick({ runtimeDefaults: { model: 'a' } })).toEqual({ model: 'a' })
   expect(storedPick()).toEqual({})
 })
