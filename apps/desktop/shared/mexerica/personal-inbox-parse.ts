@@ -34,6 +34,17 @@ function parseSource(value: unknown): InboxSourceState | null {
   }
 }
 
+function parseGap(value: unknown): Pick<InboxAccount, 'gap'> {
+  const gap = record(value)
+
+  if (!gap || !time(gap.from) || !time(gap.to)) return {}
+  const { from, to } = gap
+
+  return {
+    gap: { from, to, recovering: gap.recovering === true, truncated: gap.truncated === true },
+  }
+}
+
 function parseAccount(value: unknown): InboxAccount | null {
   const row = record(value)
 
@@ -50,6 +61,7 @@ function parseAccount(value: unknown): InboxAccount | null {
     ...(oneOf(row.reason, INBOX_REASONS) && { reason: row.reason }),
     checkedAt: time(row.checkedAt) ? row.checkedAt : new Date(0).toISOString(),
     ...(time(row.retryAt) && { retryAt: row.retryAt }),
+    ...parseGap(row.gap),
   }
 }
 

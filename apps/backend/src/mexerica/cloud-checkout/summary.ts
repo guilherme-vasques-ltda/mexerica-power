@@ -20,10 +20,15 @@ export async function saleSummaries(limit = 500) {
       const orders = await stockOrders()
         .find(
           { _id: { $in: units.map(({ orderId }) => orderId) } },
-          { projection: { linkIssue: 1 } },
+          { projection: { linkIssue: 1, deliveryPaused: 1 } },
         )
         .toArray()
-      const linkIssues = new Map(orders.map((order) => [order._id, order.linkIssue]))
+      const orderStates = new Map(
+        orders.map((order) => [
+          order._id,
+          { linkIssue: order.linkIssue, deliveryPaused: order.deliveryPaused },
+        ]),
+      )
 
       return units.map((unit) => ({
         orderId: unit.orderId,
@@ -31,9 +36,23 @@ export async function saleSummaries(limit = 500) {
           ? { purchaseId: record._id, unit: unit.unit }
           : {}),
         machineId: unit.machineId,
-        state: record.phase,
+        state: record.refundedAt
+          ? 'refunded'
+          : record.refundRequestedAt
+            ? 'refund_requested'
+            : record.phase,
         payment: record.confirmedAt ? ('confirmed' as const) : ('unknown' as const),
-        blockedBy: record.review ?? linkIssues.get(unit.orderId) ?? null,
+        blockedBy:
+          (record.manualReview === 'partial_delivery'
+            ? orderStates.get(unit.orderId)?.deliveryPaused
+              ? record.manualReview
+              : undefined
+            : record.manualReview) ??
+          (record.units && record.units.length > 1 && record.review === 'machine_unavailable'
+            ? undefined
+            : record.review) ??
+          orderStates.get(unit.orderId)?.linkIssue ??
+          null,
         createdAt: record.createdAt,
         checkoutOpenedAt: record.session?.openedAt ?? null,
         confirmedAt: record.confirmedAt ?? null,

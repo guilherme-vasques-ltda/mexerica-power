@@ -18,9 +18,11 @@ import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
 import type { RouteChoice } from './routing-choice'
+import type { ProjectOfStep } from './project-bots'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
+export { setupBergaDispatch } from './dispatch-indexes'
 export { LIMITS } from './dispatch-limits'
 export type { BergaRequestView } from './dispatch-view'
 
@@ -90,6 +92,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** The person passed the ceiling for this start, or for this one retry. */
     ceilingOverride?: 'start' | 'retry'
     index: number
+    /** The project whose Agent does it. */
+    project?: ProjectOfStep
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
     /** Derived from `key` before anything runs, so the link is durable from the start. */
@@ -204,24 +208,6 @@ export const isLive = (step: StoredStep) =>
 export const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
 
-export async function setupBergaDispatch(): Promise<void> {
-  await bergaRequests().createIndexes([
-    { key: { userId: 1, teamId: 1, createdAt: -1 } },
-    { key: { 'steps.sessionId': 1 } },
-    { key: { status: 1, updatedAt: 1 } },
-    {
-      key: { teamId: 1, userId: 1, slot: 1 },
-      unique: true,
-      partialFilterExpression: { status: 'running', slot: { $exists: true } },
-    },
-    {
-      key: { teamId: 1, userId: 1, parkedSlot: 1 },
-      unique: true,
-      partialFilterExpression: { status: 'running', parkedSlot: { $exists: true } },
-    },
-  ])
-}
-
 /** Only live dependencies that actually prevent a pending step from starting. */
 function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
   const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep))
@@ -260,6 +246,7 @@ export function requestView(
       index: step.index,
       botId: step.botId,
       title: step.title,
+      ...(step.project ? { project: step.project } : {}),
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED

@@ -25,6 +25,8 @@ const STORED_OUTPUT_TOOLS = new Set([
   'berga_disk_space',
   // Mexerica: says which kept answer was used, never by name who kept it.
   'use_saved_answer',
+  // Mexerica: names the request its card follows.
+  'berga_delegate',
 ])
 
 export function toolNameOf(part: Record<string, unknown>): string | null {

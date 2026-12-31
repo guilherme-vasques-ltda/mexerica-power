@@ -4,7 +4,7 @@ On iPhone, open **You → Skill packs** when available to see the skills availab
 
 ## Where to change a rule on Desktop
 
-- **Agent settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select an Agent → **Instructions** for its mission. Use **Groups** for guidance shared only within a group you own.
+- **Agent settings** → **Global rules** for the read-only summary. Expand **Berga** for private coordination preferences. The CEO role is fixed. Select an Agent → **Instructions** for its mission. Use **Channels** for guidance shared only within a channel you own.
 - **Memories and instructions** → **Personal** for your profile facts and preferences, **Team** for shared rules. A private topic can add local instructions.
 - Each project keeps its own rules. For the **Team Wiki**, see `projects-drive-files` → **Team Wiki in Settings**. No instruction grants access or replaces approval.
 
@@ -122,7 +122,7 @@ The Agent's own package lists its installed skills and required connections sepa
 - **On request**: the Agent sees one short line about it and loads it only when needed, by asking for it by name. It shows from the Agent's next message in that chat, stays for that chat only, and the Agent can drop it again (it stops working right away and leaves the Agent's instructions from its next message). A pack loaded in a message only works from the next message.
 - **Off**: hidden from the Agent. The Agent cannot load it either.
 Servers and connections that are Off, or On request and not loaded, are also refused if the Agent tries to use them. **Team skills are different:** On request and Off only stop offering the skill to the Agent, from its next message; they do not block the skill's files, so do not use them to keep a skill's content secret from an Agent.
-When someone else talks to the Agent in its own shared conversation, the owner's connections are not named in the short list. In a group chat the Agent works on its owner's behalf, so an On request connection can be named and loaded there; one that is Off is still refused.
+When someone else talks to the Agent in its own shared conversation, the owner's connections are not named in the short list. In a channel the Agent works on its owner's behalf, so an On request connection can be named and loaded there; one that is Off is still refused.
 A Mexerica Plugins connection carried over from an older setup is not in the list and keeps working as before.
 Choosing a state never gives the Agent new access: it can only narrow what it already has. Approvals and permissions stay exactly the same (a tool that asks for approval still asks). Another chat or another Agent does not inherit what was loaded, and if the Agent loses access to something, it is removed the next time. The short list is kept small (about 40 entries and 4 KB), and with no "On request" items there is no list at all.
 

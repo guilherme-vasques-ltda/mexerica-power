@@ -3175,6 +3175,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If you can only view a team, its maps and screens now open for reading, without editing tools that would not work for you.",
+        "pt-BR": "Se você só pode ver uma equipe, os mapas e as telas dela agora abrem para leitura, sem ferramentas de edição que não funcionariam para você.",
+        "pt-PT": "Se só pode ver uma equipa, os mapas e os ecrãs dela abrem agora para leitura, sem ferramentas de edição que não funcionariam para si.",
+        "es": "Si solo puedes ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "es-AR": "Si solo podés ver un equipo, sus mapas y pantallas ahora se abren para lectura, sin herramientas de edición que no te funcionarían.",
+        "fr": "Si vous pouvez seulement consulter une équipe, ses schémas et ses écrans s’ouvrent désormais en lecture, sans outils de modification qui ne fonctionneraient pas pour vous.",
+        "it": "Se puoi solo visualizzare un team, le sue mappe e le sue schermate ora si aprono in lettura, senza strumenti di modifica che per te non funzionerebbero.",
+        "de": "Wenn du ein Team nur ansehen darfst, öffnen sich seine Architekturdiagramme und Bildschirme jetzt zum Lesen, ohne Bearbeitungswerkzeuge, die bei dir nicht funktionieren würden.",
+        "pl": "Jeśli możesz tylko przeglądać zespół, jego mapy i ekrany otwierają się teraz do odczytu, bez narzędzi edycji, które i tak by u Ciebie nie działały.",
+        "ru": "Если вы можете только просматривать команду, её схемы и экраны теперь открываются для чтения, без инструментов редактирования, которые у вас не сработали бы.",
+        "uk": "Якщо ви можете лише переглядати команду, її схеми та екрани тепер відкриваються для читання, без інструментів редагування, які у вас не спрацювали б.",
+        "id": "Jika Anda hanya dapat melihat sebuah tim, peta dan layarnya kini terbuka untuk dibaca, tanpa alat pengeditan yang tidak akan berfungsi bagi Anda.",
+        "ja": "チームを閲覧だけできる場合、そのマップと画面は読み取り専用で開くようになりました。使えない編集ツールは表示されません。",
+        "ko": "팀을 볼 수만 있는 경우, 이제 그 팀의 맵과 화면이 읽기용으로 열리며 사용할 수 없는 편집 도구는 표시되지 않습니다.",
+        "zh-CN": "如果你只能查看某个团队，它的架构图和屏幕现在会以只读方式打开，不再显示你用不了的编辑工具。",
+        "zh-TW": "如果你只能檢視某個團隊，它的架構圖和畫面現在會以唯讀方式開啟，不再顯示你無法使用的編輯工具。",
+        "th": "หากคุณดูทีมได้อย่างเดียว แผนผังและหน้าจอของทีมนั้นจะเปิดให้อ่านเท่านั้น โดยไม่มีเครื่องมือแก้ไขที่คุณใช้ไม่ได้",
+        "hi": "अगर आप किसी टीम को सिर्फ़ देख सकते हैं, तो उसके मैप और स्क्रीन अब पढ़ने के लिए खुलते हैं, बिना उन संपादन टूल के जो आपके लिए काम नहीं करते।",
+        "bn": "আপনি যদি কোনো টিম শুধু দেখতে পারেন, তাহলে তার ম্যাপ ও স্ক্রিন এখন পড়ার জন্য খোলে, যে সম্পাদনার টুল আপনার ক্ষেত্রে কাজ করত না সেগুলো ছাড়াই।",
+        "ur": "اگر آپ کسی ٹیم کو صرف دیکھ سکتے ہیں تو اس کے نقشے اور اسکرینیں اب پڑھنے کے لیے کھلتی ہیں، ترمیم کے ان ٹولز کے بغیر جو آپ کے لیے کام نہ کرتے۔",
+        "gn": "Rehechánte ikatúramo peteĩ equipo, imapa ha ipantallakuéra ojepeʼa koʼág̃a remoñeʼẽ hag̃uánte, umi tembipuru omoambuéva ndoikomoʼãiva ndéve g̃uarã ndojehechavéima."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "Forking a teammate’s task now works and runs on your own Agent.",
         "pt-BR": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
         "pt-PT": "Copiar a tarefa de um colega agora funciona e usa o seu próprio Agente.",
@@ -3612,6 +3638,32 @@
         "bn": "Desktop-এ খোলা কথোপকথন বার্তা বাক্স থেকেই অন্য কম্পিউটারে সরান: কম্পিউটারের নামে ক্লিক করে কোথায় যাবে তা বেছে নিন। কিছু পেছনে থেকে গেলে অ্যাপ আগে জিজ্ঞেস করে, আর **পূর্বাবস্থায় ফেরান** কথোপকথনটি ফিরিয়ে আনে।",
         "ur": "ڈیسک ٹاپ پر کھلی گفتگو کو پیغام کے خانے ہی سے دوسرے کمپیوٹر پر منتقل کریں: کمپیوٹر کے نام پر کلک کریں اور چنیں کہ وہ کہاں جائے۔ اگر کچھ پیچھے رہ جانے والا ہو تو ایپ پہلے پوچھتی ہے، اور **کالعدم** گفتگو کو واپس لے آتا ہے۔",
         "gn": "Desktop-pe, embohasa peteĩ ñemongeta ojepe’áva ambue mohendahápe marandu kora guive: eikutu mohendaha réra ha eiporavo moõpa oho. Oĩramo opytáva tapykuépe, app oporandu raẽ, ha **Deshacer** ogueru jey ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "When **Berga** splits a request, a card in the chat shows each part, who is doing it and what waits for you. It updates by itself, and a click opens the job.",
+        "pt-BR": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem está fazendo e o que aguarda você. Ele se atualiza sozinho, e um clique abre o Trabalho.",
+        "pt-PT": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem a está a fazer e o que aguarda por si. Atualiza-se sozinho, e um clique abre o Trabalho.",
+        "es": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "es-AR": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
+        "fr": "Quand **Berga** répartit une demande, une carte dans la conversation montre chaque partie, qui s’en charge et ce qui vous attend. Elle se met à jour seule, et un clic ouvre le travail.",
+        "it": "Quando **Berga** divide una richiesta, una scheda nella conversazione mostra ogni parte, chi la svolge e cosa ti aspetta. Si aggiorna da sola e un clic apre il lavoro.",
+        "de": "Wenn **Berga** eine Anfrage aufteilt, zeigt eine Karte in der Unterhaltung jeden Teil, wer daran arbeitet und was auf dich wartet. Sie aktualisiert sich selbst, und ein Klick öffnet den Auftrag.",
+        "pl": "Gdy **Berga** dzieli prośbę, karta w rozmowie pokazuje każdą część, kto ją wykonuje i co czeka na Ciebie. Odświeża się sama, a kliknięcie otwiera zlecenie.",
+        "ru": "Когда **Berga** делит запрос, карточка в разговоре показывает каждую часть, кто её выполняет и что ждёт вас. Она обновляется сама, а щелчок открывает задание.",
+        "uk": "Коли **Berga** ділить запит, картка в розмові показує кожну частину, хто її виконує і що чекає на вас. Вона оновлюється сама, а клацання відкриває завдання.",
+        "id": "Saat **Berga** membagi permintaan, kartu di percakapan menampilkan setiap bagian, siapa yang mengerjakannya, dan apa yang menunggu Anda. Kartu diperbarui sendiri, dan satu klik membuka pekerjaan.",
+        "ja": "**Berga** が依頼を分けると、会話内のカードに各部分、担当、対応待ちの内容が表示されます。自動で更新され、クリックするとジョブが開きます。",
+        "ko": "**Berga**가 요청을 나누면 대화의 카드에 각 부분과 담당, 내 응답을 기다리는 항목이 표시됩니다. 자동으로 업데이트되며 클릭하면 작업이 열립니다.",
+        "zh-CN": "**Berga** 拆分请求后，对话中的卡片会显示每个部分、由谁负责以及哪些在等你处理。卡片会自动更新，点击即可打开任务。",
+        "zh-TW": "**Berga** 拆分請求後，對話中的卡片會顯示每個部分、由誰負責以及哪些在等你處理。卡片會自動更新，點一下即可開啟工作。",
+        "th": "เมื่อ **Berga** แบ่งคำขอ การ์ดในบทสนทนาจะแสดงแต่ละส่วน ใครกำลังทำ และสิ่งที่รอคุณ การ์ดอัปเดตเอง และคลิกเพื่อเปิดงานได้",
+        "hi": "जब **Berga** किसी अनुरोध को बाँटता है, तो बातचीत में एक कार्ड हर हिस्सा, उसे कौन कर रहा है और क्या आपका इंतज़ार कर रहा है, दिखाता है। यह अपने आप अपडेट होता है और क्लिक करने पर काम खुलता है।",
+        "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে।",
+        "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
+        "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
       }
     }
   ]
