@@ -31,6 +31,8 @@ const sensitive = [
   /\p{Nd}(?:[ ().+-]*\p{Nd}){9}/u,
 ]
 
+export const sensitiveText = (text: string) => sensitive.some((pattern) => pattern.test(text))
+
 export function attestedOwner(row: ReviewRow, userId: string): boolean {
   const raw = row.metadata
   const meta = parseMessageMetadata(raw)
@@ -57,7 +59,7 @@ async function safeQuoteText(text: string): Promise<boolean> {
   const normalized = text.normalize('NFKC')
 
   if (
-    sensitive.some((pattern) => pattern.test(normalized)) ||
+    sensitiveText(normalized) ||
     /^(?:[/"'“`#]|https?)/iu.test(normalized) ||
     normalized.endsWith('?') ||
     (await redactSecrets(text)).matches.length

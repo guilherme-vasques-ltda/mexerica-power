@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -52,7 +53,8 @@ test('a form: Other is a pick with its field under it, one footer Send counts wh
   const click = (at: number, label: string) => act(async () => pill(at, label)?.click())
   const checked = (at: number) =>
     buttonsOf(at)
-      // An option is checked; Other, which opens a field, is expanded.
+      // An option is checked; Other, which opens a field, is expanded. A question's header is neither.
+      .filter((b) => !b.hasAttribute('data-step-header'))
       .filter(
         (b) =>
           b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-expanded') === 'true',
@@ -112,15 +114,19 @@ test('a form: Other is a pick with its field under it, one footer Send counts wh
       container.lastElementChild?.lastElementChild?.querySelector('button')?.textContent,
       'Dismiss',
     )
-    // Each question's header: its number, until answered.
+    // Each question's header: its number, until answered; a closed one says where it stands.
     assert.deepEqual(
       sets().map((set) => set.querySelector('legend')?.textContent),
-      ['1Delete the recordings?', '2Add a cloud backup?', '3Add a microphone picker?'],
+      [
+        '1Delete the recordings?',
+        '2Add a cloud backup?To answer',
+        '3Add a microphone picker?To answer',
+      ],
     )
 
     await click(0, 'Delete')
     assert.equal(footer().textContent, 'Answer 2 more')
-    assert.equal(sets()[0]?.querySelector('legend')?.textContent, 'Delete the recordings?')
+    assert.equal(sets()[0]?.querySelector('legend')?.textContent, 'Delete the recordings?Delete')
 
     // Other is picked like an option: its field opens under it, with no button of its own.
     await click(1, 'GCP bucket')

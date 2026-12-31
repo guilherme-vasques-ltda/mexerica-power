@@ -52,7 +52,9 @@ export function MemoryModelSettings({
         <h3 className="font-semibold">{t('Memory model')}</h3>
       </div>
       <p className="text-secondary">
-        {t('A model can refine an unsuccessful private memory search.')}
+        {t(
+          'If a personal memory search finds nothing, its phrase goes to this model’s provider to be shortened for one more try. Local turns this off.',
+        )}
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <AppSelect
