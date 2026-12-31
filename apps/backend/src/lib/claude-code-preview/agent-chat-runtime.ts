@@ -41,7 +41,8 @@ import {
   OpenAbConnectionClosedError,
 } from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
-import { promptFailure, resendIfAccountUnchecked, restoreNotices } from './prompt-failure'
+import { codexAccountLookupFailed } from './plain-failure'
+import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
 import { materializeRuntimeAttachments } from './runtime-attachments'
@@ -119,6 +120,14 @@ export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
   const turn = promptTurn(args, pass)
     .catch(again)
     .catch(async (error: unknown): Promise<PreviewPromptResult> => {
+      // A failed account lookup is queued to run again, which a turn stopped or revoked must not be.
+      if (codexAccountLookupFailed(error)) {
+        const revoked = await isTurnRevoked(args.conversationId, args.turnKey).catch(() => false)
+
+        // A Stop can land during that read, so its flag is read after it.
+        if (revoked || cancels(args.signal))
+          return { stopReason: 'cancelled', ...(pass.sent ? {} : { unsent: true }) }
+      }
       if (!cancels(args.signal) && (await lostAccess()))
         return { stopReason: 'cancelled', unsent: true }
       if (unreceived(error))
@@ -383,6 +392,7 @@ async function promptTurn(
       readChrome &&
       (await confirmChromeModel(client, session.openabSessionId, {
         provider: args.endpoint.provider,
+        runtimeId: args.endpoint.runtimeId,
         picked: nextContext.runtime.defaults?.model,
         locale: args.locale,
         restore: () => ({
@@ -423,8 +433,8 @@ async function promptTurn(
     const { lead, given, instructions } = prepared
     let acceptedRules: Promise<void> | undefined
 
-    const send = () =>
-      client.prompt(
+    const result = await client
+      .prompt(
         session.openabSessionId,
         args.text,
         text.onTextDelta,
@@ -441,6 +451,7 @@ async function promptTurn(
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
+          activeTurn.acceptedAt = Date.now()
           session.activeTurn = activeTurn
           fileTouch?.accepted()
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
@@ -457,15 +468,6 @@ async function promptTurn(
         attachments,
         [personal, fileTouchLead, lead].filter(Boolean).join('\n\n'),
       )
-    const mayResend = async () => {
-      // A held send has one receipt, and a compaction may already have changed the session.
-      if (computerWaitDelivery || compaction) return false
-      // A Stop can land during this lookup, so its flag is read after it.
-      const revoked = await isTurnRevoked(args.conversationId, args.turnKey)
-
-      return !revoked && !activeTurn.cancelled && !text.acted()
-    }
-    const result = await resendIfAccountUnchecked(send, mayResend, session)
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         // The connection had closed already, so the client sent nothing.

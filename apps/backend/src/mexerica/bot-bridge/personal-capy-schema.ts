@@ -54,6 +54,12 @@ export const message = z.object({
   source: z.string(),
   sender: z.unknown().optional(),
   text: z.string(),
+  // The sender's own key for a send; a shape we do not issue is dropped, never a failed read.
+  clientKey: z
+    .string()
+    .regex(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu)
+    .optional()
+    .catch(undefined),
   // Read only when the app asks for files, and each entry on its own.
   attachments: z.unknown().optional(),
   references: z.unknown().optional(),

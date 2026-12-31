@@ -511,6 +511,9 @@ class ChannelSession(
     var returning by mutableStateOf(false)
         private set
 
+    /** The pace of what is read beside the posts while the chat is on screen. */
+    internal val pace = ai.nuphos.android.mexerica.listchanges.ListChanges()
+
     /** Why the open chat is read again: the poll's tick, a pushed change, or the change stream coming up or going down. */
     private enum class Wake { TICK, CHANGED, UP, DOWN }
 
@@ -526,7 +529,7 @@ class ChannelSession(
         try {
             coroutineScope {
                 val wakes = Channel<Wake>(Channel.UNLIMITED)
-                launch { while (true) { wakes.send(Wake.TICK); delay(POLL_MS) } }
+                launch { while (true) { wakes.send(Wake.TICK); pace.pause(POLL_MS) { botWorking || !loaded || sending.isNotEmpty() } } }
                 launch { followChanges(wakes) }
                 var pushed = false
                 // One read at a time, so an older read never lands over a newer one.
@@ -539,13 +542,15 @@ class ChannelSession(
                 }
             }
         } finally {
+            pace.heard(up = false)
             returning = true
         }
     }
 
     /** Follows the team's changes, waking the chat for its own. */
-    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { wakes.send(Wake.DOWN) }) {
-        transport.changes(opened = { wakes.trySend(Wake.UP) }) { sessionId ->
+    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { pace.heard(up = false); wakes.send(Wake.DOWN) }) {
+        transport.changes(opened = { pace.heard(up = true); wakes.trySend(Wake.UP) }) { sessionId ->
+            if (sessionId == channelId || agents.any { it.sessionId == sessionId }) pace.heard()
             if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
         }
     }

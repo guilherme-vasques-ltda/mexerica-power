@@ -2,7 +2,9 @@
 import * as agentDb from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
+import { outputIncomplete } from '@/mexerica/calm-shutdown/received-output'
 import { releaseIdleHandedOffSession } from '@/mexerica/handoff-admission'
+import { followHandedTurn } from '@/mexerica/work-executor/handed'
 
 import {
   clearCodexAsyncTaskState,
@@ -219,6 +221,8 @@ export function observeAutonomousUpdates(session: TeamSession): void {
     }
 
     if (update.kind === 'status') {
+      if (update.status === 'idle' && outputIncomplete(session.openabSessionId))
+        update = { ...update, status: 'interrupted' }
       session.runtimeThreadStatus = update.status
     }
     // Runtime lifecycle is authoritative. In particular, tool output after
@@ -246,6 +250,8 @@ export function observeAutonomousUpdates(session: TeamSession): void {
             }
           : update
     const terminal = observedUpdate.kind === 'complete' || observedUpdate.kind === 'interrupted'
+
+    followHandedTurn(session, observedUpdate)
 
     if (!terminal && update.kind !== 'status' && session.runtimeThreadStatus !== 'active') {
       // A background result updates its existing card without opening a run.

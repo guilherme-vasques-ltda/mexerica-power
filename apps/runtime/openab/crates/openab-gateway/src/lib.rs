@@ -1342,7 +1342,13 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
                                     )
                                     .await;
                                     if let Some(accepted) =
-                                        adapters::acp_server::handle_reply(&reply, registry).await
+                                        adapters::acp_server::handle_reply_with_error(
+                                            &reply,
+                                            registry,
+                                            None,
+                                            Some(&state_for_recv.acp_missed_output),
+                                        )
+                                        .await
                                     {
                                         adapters::acp_server::observe_runtime_reply(
                                             &state_for_recv,

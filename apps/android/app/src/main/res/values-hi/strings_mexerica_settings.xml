@@ -2,7 +2,6 @@
 <resources>
     <string name="mexerica_settings_you">आप</string>
     <string name="mexerica_settings_agents">आपके एजेंट</string>
-    <string name="mexerica_settings_team">टीम और डिवाइस</string>
     <string name="mexerica_settings_help">मदद</string>
     <string name="mexerica_settings_security">गोपनीयता और सुरक्षा</string>
     <string name="mexerica_settings_mode">सेटिंग्स कितना दिखाएँ</string>
