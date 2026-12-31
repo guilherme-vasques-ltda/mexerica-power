@@ -6,9 +6,9 @@ import type { Surface } from './safety-gate.ts'
 
 // The last form is an IPv4 address of 127.0.0.0/8 mapped into IPv6, as the URL parser writes it.
 const LOCAL_HOST =
-  /^(?:(?:.*\.)?localhost|127(?:\.[0-9]{1,3}){3}|\[::1\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])$/u
+  /^(?:(?:.*\.)?localhost|127(?:\.\d{1,3}){3}|\[::1\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])$/u
 const EXECUTION_PATH =
-  /^\/(?:terminals\/[0-9]+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/[\s\S]+\.ipynb\/?)$/u
+  /^\/(?:terminals\/\d+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/.+\.ipynb\/?)$/su
 
 /** Decoded once, with repeated slashes joined and in lower case; a bad escape keeps it as written. */
 function readPath(pathname: string): string {
