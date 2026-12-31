@@ -112,6 +112,7 @@ const STAYS: Record<string, string[]> = {
       'file_transfer_groups',
       'mexerica_notebook_entries',
       'mexerica_official_mcp_pending',
+      'mexerica_owed_wakes',
       'mexerica_todoist_pending',
       'team_webhook_deliveries',
     ],
