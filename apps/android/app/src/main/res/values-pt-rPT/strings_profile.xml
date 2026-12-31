@@ -42,7 +42,7 @@
     <string name="profile_retry">Tentar de novo</string>
     <string name="profile_devices_sign_out_all">Sair de todos os outros dispositivos</string>
     <string name="profile_devices_sign_out_all_confirm">Sair de todos os outros dispositivos?</string>
-    <string name="profile_devices_sign_out_all_body">Todos os dispositivos, exceto este, precisarão entrar de novo.</string>
+    <string name="profile_devices_sign_out_all_body">Todos os dispositivos, exceto este, precisarão entrar de novo. As apps ligadas também são desligadas, incluindo neste dispositivo. Pode voltar a ligá-las.</string>
     <string name="profile_devices_sign_out_device_body">Esse dispositivo precisará entrar de novo.</string>
     <string name="profile_devices_this_device">Este dispositivo</string>
     <string name="profile_devices_last_active_unknown">Última atividade: desconhecida</string>
