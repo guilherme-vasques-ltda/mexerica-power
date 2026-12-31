@@ -112,8 +112,12 @@ const isBalanceExhaustedNotice = (notice: string) =>
 /** Whether a spent allowance comes back by itself, so waiting for it helps. */
 export const usageNoticeResets = (notice: string) =>
   !NEVER_RESETS.test(notice) && !isBalanceExhaustedNotice(notice)
+/** An API account's own spend limit: an Anthropic key's, or a Codex key's, project's or organization's. */
+const SPEND_LIMIT =
+  /^(?:(?:API Error: 400 )?You have reached your specified (?:[\w-]+ )?API usage limits|Your API (?:key|project|organization) has reached its spend limit)\b/u
+const isUsageLimitNotice = (n: string) => CLAUDE_USAGE_LIMIT.test(n) || SPEND_LIMIT.test(n)
 const isProductStateNotice = (n: string) =>
-  CLAUDE_USAGE_LIMIT.test(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
+  isUsageLimitNotice(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
 
 /**
  * Provider workspace and key management links embedded in upstream error text (such as
@@ -144,6 +148,16 @@ export function claudeNotice(error: unknown): string | undefined {
 
   return notice || (detail && isProductStateNotice(detail) ? detail : undefined)
 }
+
+/**
+ * The provider's own words behind an adapter's refusal: codex-acp ends some refused turns with
+ * `end_turn`, which CodexTurnFailedError carries, with a lead of its own when compacting; every
+ * other refusal is the notice after `Internal error: `.
+ */
+export const providerNotice = (error: unknown): string | undefined =>
+  error instanceof Error && error.name === 'CodexTurnFailedError'
+    ? error.message.replace(/^Error running remote compact task: /u, '')
+    : claudeNotice(error)
 
 /** Claude Code's notice when it names a usage limit or a sign-in failure, or undefined. */
 export function claudeProductStateNotice(error: unknown): string | undefined {
@@ -180,14 +194,14 @@ function usageExhaustedNotice(reason?: string, resets = true): string {
 
 /** The sentence a client shows for a provider that refuses to bill, or undefined. */
 export function runtimeUsageExhaustedMessage(error: unknown): string | undefined {
-  const notice = claudeNotice(error)
+  const notice = providerNotice(error)
 
   if (notice && BALANCE_EXHAUSTED.test(notice)) return 'Insufficient Balance'
   if (notice) {
     const credits = CREDITS_EXHAUSTED.exec(notice)
 
     if (credits) return credits[0]
-    if (CLAUDE_USAGE_LIMIT.test(notice)) {
+    if (isUsageLimitNotice(notice)) {
       if (sanitizeUpstreamErrorText(notice) !== notice)
         return usageExhaustedNotice(undefined, usageNoticeResets(notice))
 
