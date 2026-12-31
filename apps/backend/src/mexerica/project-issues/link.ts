@@ -9,6 +9,7 @@ import { resolveAccountRef } from '../linear/grants'
 import { ORGANIZATION_QUERY, PROJECT_NAME_QUERY, TEAM_NAME_QUERY } from './queries'
 import { issueNotFound, withSession } from './session'
 import { findIssueLink, prepareIssueLinks, projectIssueLinks } from './store'
+import { consentFor, saveConsent } from './sync-store'
 import { viewerAccount } from './viewer'
 
 import type { LinkInput } from './input'
@@ -84,12 +85,14 @@ export async function readLink(
   const { access, name, own } = await seen(owner, link, fetch)
 
   if (access !== 'ok') return { linked: true, access, canEdit }
+  const consent = await consentFor({ ...place, userId: owner.userId }, link.generation)
 
   return {
     linked: true,
     access,
     canEdit,
     canWrite: own === true && owner.teamRole !== 'VIEWER',
+    consent: consent ? (consent.allowed ? 'yes' : 'no') : 'unset',
     link: {
       kind: link.scope.kind,
       id: link.scope.kind === 'all' ? null : link.scope.id,
@@ -116,21 +119,29 @@ export async function saveLink(
   await prepareIssueLinks()
   const change = { orgId, scope: input.scope, linkedBy: owner.userId, updatedAt: now }
 
+  // Whoever makes or retargets a link agrees to it by doing so.
+  const agree = (generation: string) =>
+    saveConsent({ ...place, userId: owner.userId }, generation, true)
+
   if (input.expectedRevision !== undefined) {
     const at = { ...place, revision: input.expectedRevision }
     const before = await projectIssueLinks().findOne(at)
 
     if (!before) throw changed()
     const retargeted = before.orgId !== orgId || !sameScope(before.scope, input.scope)
+    const generation = retargeted ? randomUUID() : null
     const saved = await projectIssueLinks().updateOne(at, {
-      $set: { ...change, ...(retargeted ? { generation: randomUUID() } : {}) },
+      $set: { ...change, ...(generation ? { generation } : {}) },
       $inc: { revision: 1 },
     })
 
     if (saved.matchedCount === 0) throw changed()
+    if (generation) await agree(generation)
 
     return
   }
+  const generation = randomUUID()
+
   try {
     await projectIssueLinks().insertOne({
       ...place,
@@ -138,13 +149,14 @@ export async function saveLink(
       provider: 'linear',
       sync: { enabled: true, createIssue: true },
       revision: 1,
-      generation: randomUUID(),
+      generation,
       createdAt: now,
     })
   } catch (error) {
     if ((error as { code?: unknown }).code === 11000) throw changed()
     throw error
   }
+  await agree(generation)
 }
 
 export async function saveSync(place: LinkPlace, sync: IssueSync, expectedRevision: number) {

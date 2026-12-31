@@ -10,6 +10,7 @@ import {
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
+import { wakeIssueSync } from '@/mexerica/project-issues/sync-sweeper'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { forgetMergeProofs } from '@/mexerica/task-completion/merge-proof'
 import { getConversationBySessionId } from './db'
@@ -225,6 +226,7 @@ export async function routeResourceWebhook(
   await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
   await settleLinkedTasks(githubPullState(event, payload), deliveryId, options)
+  wakeIssueSync()
 }
 
 async function wakeLinkedSessions(

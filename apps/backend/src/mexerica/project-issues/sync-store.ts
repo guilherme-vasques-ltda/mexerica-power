@@ -1,0 +1,137 @@
+// What the server remembers to keep a Task's Linear issue up to date: who agreed, and for each Task
+// the issue it follows and the facts already sent. Ids only, never issue content.
+import { db } from '@/lib/db'
+
+export type IssueConsent = {
+  teamId: string
+  projectId: string
+  userId: string
+  /** The link generation this answer is about. */
+  generation: string
+  allowed: boolean
+  at: Date
+}
+
+export type SentFact = {
+  key: string
+  issueId: string
+  generation: string
+  /** `closed` is never tried again, and nothing was written. */
+  status: 'sent' | 'closed'
+  at: Date
+}
+
+export type StateSeen = { issueId: string; type: string; position: number }
+
+export type TaskLink = {
+  teamId: string
+  projectId: string
+  sessionId: string
+  ownerUserId: string
+  /** The internal Linear id; null while there is none. */
+  issueId: string | null
+  /** The owner took the issue off: none is created or adopted again. */
+  unlinked?: boolean
+  generation: string
+  origin: 'created' | 'chosen' | 'issue'
+  facts: SentFact[]
+  /** The workflow state last seen, so a move made by hand is not undone. */
+  seen?: StateSeen | null
+  lease?: { holder: string; until: Date } | null
+  nextAttemptAt: Date
+  attempts: number
+  failingSince?: Date | null
+  gaveUp?: boolean
+  lastError?: string | null
+  /** No single team to create the issue in. */
+  choose?: boolean
+  createdAt: Date
+  updatedAt: Date
+}
+
+export const issueConsents = () => db().collection<IssueConsent>('mexerica_project_issue_consents')
+export const taskLinks = () => db().collection<TaskLink>('mexerica_project_issue_tasks')
+
+let indexes: Promise<unknown> | undefined
+
+export function prepareSyncIndexes() {
+  indexes ??= Promise.all([
+    issueConsents().createIndex({ teamId: 1, projectId: 1, userId: 1 }, { unique: true }),
+    taskLinks().createIndex({ teamId: 1, projectId: 1, sessionId: 1 }, { unique: true }),
+    taskLinks().createIndex({ teamId: 1, issueId: 1 }),
+    taskLinks().createIndex({ nextAttemptAt: 1 }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
+
+export type Person = { teamId: string; projectId: string; userId: string }
+
+export const findConsent = ({ teamId, projectId, userId }: Person) =>
+  issueConsents().findOne({ teamId, projectId, userId })
+
+/** The answer that counts: one given for the link as it is now. */
+export async function consentFor(person: Person, generation: string) {
+  const found = await findConsent(person)
+
+  return found?.generation === generation ? found : null
+}
+
+/** Saying the same thing again keeps when it was first said. */
+export async function saveConsent(person: Person, generation: string, allowed: boolean) {
+  await prepareSyncIndexes()
+  const current = await consentFor(person, generation)
+
+  if (current?.allowed === allowed) return
+  const { teamId, projectId, userId } = person
+
+  await issueConsents().updateOne(
+    { teamId, projectId, userId },
+    { $set: { generation, allowed, at: new Date() } },
+    { upsert: true },
+  )
+}
+
+type NewLink = Pick<
+  TaskLink,
+  'teamId' | 'projectId' | 'sessionId' | 'ownerUserId' | 'generation' | 'origin' | 'issueId'
+>
+
+/** The Task's ledger, made once; an existing one is returned as it is. */
+export async function ensureTaskLink(link: NewLink) {
+  await prepareSyncIndexes()
+  const { teamId, projectId, sessionId, ...rest } = link
+  const at = { teamId, projectId, sessionId }
+  const now = new Date()
+
+  try {
+    await taskLinks().updateOne(
+      at,
+      {
+        $setOnInsert: {
+          ...rest,
+          facts: [],
+          attempts: 0,
+          nextAttemptAt: new Date(0),
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { upsert: true },
+    )
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 11000) throw error
+  }
+
+  return (await taskLinks().findOne(at))!
+}
+
+export async function removeProjectSync(teamId: string, projectId: string) {
+  await Promise.all([
+    issueConsents().deleteMany({ teamId, projectId }),
+    taskLinks().deleteMany({ teamId, projectId }),
+  ])
+}

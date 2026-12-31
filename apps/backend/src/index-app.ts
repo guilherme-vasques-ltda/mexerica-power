@@ -56,6 +56,7 @@ import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
+import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -396,6 +397,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
   startIdleCompactionSweeper(undefined, {
     loadPriorMessages: (intent) =>
@@ -420,6 +422,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
   stopIdleCompactionSweeper()
   stopIdleReplaySweep?.()
