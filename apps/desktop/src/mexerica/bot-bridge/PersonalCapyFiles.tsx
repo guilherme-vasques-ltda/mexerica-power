@@ -47,6 +47,8 @@ export function CapyMessageFiles({
             <Button
               size="xs"
               variant="secondary"
+              // A copy already made keeps opening; a new one needs the conversation.
+              disabled={!saved && files.lost}
               aria-label={
                 saved
                   ? t('Open {name} in Drive', { name: file.name })

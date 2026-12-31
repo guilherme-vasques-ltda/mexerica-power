@@ -530,6 +530,9 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
         },
       })
       expect(refused.text).not.toContain('contentSha')
+      expect(Object.keys((refused.body.error as unknown as { details: object }).details)).toEqual([
+        'file',
+      ])
     }
     expect(fx.state.downloads).toEqual([])
     await nothingKept(person)
@@ -773,5 +776,24 @@ describe.skipIf(!uri)('saving a Captain’s file to Drive', () => {
       [taken!.body.file.id, 'ready'],
     ])
     expect(await person.usage()).toEqual({ bytes: TEXT.byteLength, reserved: 0 })
+  })
+
+  test('a save never says why the origin cannot be read, though the conversation does', async () => {
+    const person = await fx.person()
+    const history = { kind: 'capy-history', ...person.target }
+
+    for (const [status, reason] of [
+      [404, 'captain_gone'],
+      [401, 'key_refused'],
+      [403, 'no_access'],
+    ] as const) {
+      fx.state.captainStatus = status
+      expect((await person.request(history)).text).toContain(reason)
+      const refused = await person.save()
+
+      expect(await refusedWith(Promise.resolve(refused))).toEqual([404, 'capy_file_unavailable'])
+      expect(refused.body.error).not.toHaveProperty('details')
+    }
+    await nothingKept(person)
   })
 })

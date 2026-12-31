@@ -47,6 +47,8 @@ export async function capySaveFixture(testUri: string | undefined) {
     file: { fileId: 'file_report', name: 'Report.txt', size: TEXT.byteLength, sha: 'abc' },
     version: 'v1' as string | undefined,
     removed: false,
+    /** What Capy answers for the Captain itself; anything but 200 is a refusal. */
+    captainStatus: 200,
     /** The report is on the page before the latest one. */
     paged: false,
     /** Runs before the conversation is answered; a test steps in between two reads. */
@@ -137,6 +139,8 @@ export async function capySaveFixture(testUri: string | undefined) {
     }
     if (url.pathname.endsWith('/captains'))
       return Response.json({ items: [state.captain], cursor: null })
+
+    if (state.captainStatus !== 200) return new Response(null, { status: state.captainStatus })
 
     return Response.json(state.captain)
   }) as typeof fetch
@@ -257,6 +261,7 @@ export async function capySaveFixture(testUri: string | undefined) {
       file: { fileId: 'file_report', name: 'Report.txt', size: TEXT.byteLength, sha: 'abc' },
       version: 'v1',
       removed: false,
+      captainStatus: 200,
       paged: false,
       onMessages: async () => {},
       url: DOWNLOAD_URL,

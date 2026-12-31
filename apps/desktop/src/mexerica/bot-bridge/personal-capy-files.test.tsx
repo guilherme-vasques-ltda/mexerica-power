@@ -31,6 +31,7 @@ const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { toastManager } = await import('../../components/ui/toast')
 const { queryClient } = await import('../../lib/query/client')
 const { capyConnectionState } = await import('./personal-capy-session')
+const { trackCapyRead } = await import('./personal-capy-health')
 
 const captain: Captain = {
   id: 'jam_example',
@@ -73,6 +74,8 @@ function fakeBridge(offer: boolean) {
       mark: 'b'.repeat(64),
     },
     older: null as string | null,
+    /** What reading the conversation fails with. */
+    lost: null as Error | null,
     /** What the Drive answers about a saved copy; null is no answer at all. */
     copy: { ok: true, value: {} } as object | null,
     reachable: true,
@@ -113,6 +116,7 @@ function fakeBridge(offer: boolean) {
           }
         if (op.kind === 'capy-history') {
           server.histories.push(op)
+          if (server.lost) throw server.lost
 
           return {
             captain,
@@ -388,5 +392,56 @@ test('what one account saved in one team is not offered as saved to another', as
     } finally {
       await view.close()
     }
+  }
+})
+
+const lostAccess = (reason: string) => apiError('agent_unauthorized', { reason })
+
+test('a refused key closes the dialog and saves nothing new, while a saved copy opens', async () => {
+  const server = fakeBridge(true)
+  const who = { userId: 'refused' }
+  const view = await mount(history(who))
+
+  try {
+    const refuse = async () => {
+      await act(async () => {
+        trackCapyRead({ ...scope(), ...who }, { kind: 'capy-captains' }).failed(
+          lostAccess('key_refused'),
+        )
+      })
+      await view.flush()
+    }
+
+    await view.press('Save Report.pdf to Drive')
+    await refuse()
+    assert.equal(view.button('Save'), undefined, 'the dialog closed')
+    assert.equal(view.button('Save Report.pdf to Drive')!.disabled, true)
+    await act(async () => {
+      trackCapyRead({ ...scope(), ...who }, { kind: 'capy-captains' }).succeeded({})
+    })
+    await view.flush()
+    assert.equal(view.button('Save'), undefined, 'it stays closed')
+    await saveOnce(view)
+    await refuse()
+    assert.equal(view.button('Open Report.pdf in Drive')!.disabled, false)
+    assert.equal(server.saves.length, 1)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a conversation that can no longer be read takes its files and dialog with it', async () => {
+  const server = fakeBridge(true)
+  const view = await mount(history({ userId: 'gone' }))
+
+  try {
+    await view.press('Save Report.pdf to Drive')
+    server.lost = lostAccess('captain_gone')
+    await view.press('Refresh')
+    assert.equal(view.button('Save'), undefined)
+    assert.equal(view.button('Save Report.pdf to Drive'), undefined)
+    assert.doesNotMatch(view.text(), /Report\.pdf/)
+  } finally {
+    await view.close()
   }
 })

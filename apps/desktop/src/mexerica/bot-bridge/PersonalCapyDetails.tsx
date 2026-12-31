@@ -9,7 +9,7 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import { useCapyHealth } from './personal-capy-health'
+import { useCapyHealth, useCapyRefused } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
 import { useSavingCapyFile } from './personal-capy-saving'
 import { CapyComposer } from './PersonalCapyComposer'
@@ -40,6 +40,7 @@ export function CapyHistory({
   } as const
   const history = useCapy<History>(scope, op)
   const health = useCapyHealth(scope, op)
+  const refused = useCapyRefused(scope)
   const data = history.isSuccess ? history.data : null
   const latest = () => {
     if (page.before || page.after) setPage({})
@@ -51,6 +52,7 @@ export function CapyHistory({
     scope,
     target,
     captain: name,
+    lost: history.isError || refused,
     refresh: () => void history.refetch(),
   })
 

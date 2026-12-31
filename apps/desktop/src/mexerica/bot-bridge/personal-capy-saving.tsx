@@ -30,11 +30,13 @@ type Props = {
   scope: Scope
   target: CapyTarget
   captain: string
+  /** The conversation can no longer be read: nothing new is saved from it. */
+  lost: boolean
   /** Reads the conversation again, so its rows show a file that changed. */
   refresh: () => void
 }
 
-export function useSavingCapyFile({ scope, target, captain, refresh }: Props) {
+export function useSavingCapyFile({ scope, target, captain, lost, refresh }: Props) {
   const [open, setOpen] = useState<Delivery>()
   const [, setSavedCount] = useState(0)
   const checking = useRef(false)
@@ -52,7 +54,10 @@ export function useSavingCapyFile({ scope, target, captain, refresh }: Props) {
       file.mark,
     ])
 
+  if (lost && open) setOpen(undefined)
+
   return {
+    lost,
     savedId: (delivery: Delivery) => saved.get(key(delivery)),
     open: async (delivery: Delivery) => {
       const at = key(delivery)
