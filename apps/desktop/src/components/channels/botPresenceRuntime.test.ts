@@ -54,6 +54,11 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The AI couldn’t start',
     ],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
+    [
+      'Internal error: API Error: 400 You have reached your specified workspace API usage limits.',
+      'Usage limit reached',
+    ],
+    ['Your API project has reached its spend limit.', 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
       'Internal error\n> Your workspace is out of credits. Request sample-id.',

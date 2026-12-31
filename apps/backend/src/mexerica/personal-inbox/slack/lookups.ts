@@ -7,7 +7,7 @@ import { memory } from './memory'
 import type { InboxAccess, InboxDeps } from '../types'
 
 export type SlackChannel =
-  { visible: true; name: string; sharedTeamIds: string[] } | { visible: false }
+  { visible: true; name: string; sharedTeamIds: string[]; external: boolean } | { visible: false }
 
 const CONFIRMED_MS = 2 * 60_000
 
@@ -39,10 +39,12 @@ export async function channelOf(
   account: InboxAccess,
   channelId: string,
   deps: InboxDeps,
+  /** Ask Slack again even if it was just confirmed: something is about to be written. */
+  fresh = false,
 ): Promise<SlackChannel> {
   const key = `${account.accountId}:${channelId}`
   const now = deps.now?.() ?? Date.now()
-  const known = channels.get(key, now)
+  const known = fresh ? undefined : channels.get(key, now)
 
   if (known) return known
   let found: SlackChannel = { visible: false }
@@ -64,6 +66,7 @@ export async function channelOf(
         visible: true,
         name: string(channel.name),
         sharedTeamIds: shared.filter((id): id is string => typeof id === 'string'),
+        external: channel.is_ext_shared === true,
       }
     }
   } catch (error) {

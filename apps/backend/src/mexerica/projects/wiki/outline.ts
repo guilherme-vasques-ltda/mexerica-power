@@ -1,7 +1,7 @@
 // Reads the outline the AI planned into pages of the book. What is wrong in an item is fixed or
 // left out on its own: a bad path or relation never takes the page, or its children, with it.
 import { cleanLine } from './ai-parse'
-import { WIKI_LIMITS, mergeSources, newId } from './schema'
+import { UNTITLED, WIKI_LIMITS, mergeSources, newId } from './schema'
 
 import type { WikiPage, WikiSource } from './schema'
 
@@ -96,7 +96,10 @@ export async function readOutline(
 
     if (!title) continue
     const asked = typeof raw.id === 'string' ? raw.id.trim() : ''
-    const id = newId(asked || title, taken)
+    const sources = sourcesFrom(strings(raw.sources), context)
+    // The request carried other items too: the page is named when it is written, from its own.
+    const later = context.items.size > 0
+    const id = newId(later ? 'page' : asked || title, taken)
 
     taken.add(id)
     if (asked) ids.set(asked, id)
@@ -104,11 +107,11 @@ export async function readOutline(
       raw,
       page: {
         id,
-        title,
-        about: (await cleanLine(raw.about, WIKI_LIMITS.pageAbout)) ?? title,
+        title: later ? UNTITLED : title,
+        about: later ? UNTITLED : ((await cleanLine(raw.about, WIKI_LIMITS.pageAbout)) ?? title),
         depends: [],
         related: [],
-        sources: sourcesFrom(strings(raw.sources), context),
+        sources,
         changedAt: context.now,
       },
     })
