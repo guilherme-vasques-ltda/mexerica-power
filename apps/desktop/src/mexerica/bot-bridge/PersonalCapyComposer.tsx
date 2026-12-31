@@ -6,14 +6,19 @@ import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
+import { capyReason } from './personal-capy-failure'
 import { call } from './personal-capy-queries'
 import {
+  attemptsId,
   capyConnectionState,
   editDraft,
   readDraft,
+  resend,
   sendDraft,
+  slowDown,
   subscribeCapyConnection,
 } from './personal-capy-session'
+import { CapyAttempts } from './PersonalCapyAttempts'
 
 import type { CapyTarget } from '../../../shared/mexerica/personal-capy-contract'
 import type { History, Scope } from './personal-capy-queries'
@@ -33,14 +38,7 @@ export function CapyComposer({
   data: History | null
   refresh: () => void
 }) {
-  const id = JSON.stringify([
-    scope.userId,
-    scope.teamId,
-    scope.epoch,
-    target.revision,
-    target.projectId,
-    target.captain,
-  ])
+  const id = attemptsId(scope, target)
   const draft = useSyncExternalStore(subscribeCapyConnection, () => readDraft(id))
   const uncertain = draft.clientKey && !draft.pending
   const [queued, setQueued] = useState<string>()
@@ -52,9 +50,20 @@ export function CapyComposer({
     return () => clearTimeout(timeout)
   }, [queued])
 
-  if (queued && (!data || draft.text || data.items.some((item) => item.id === queued)))
-    setQueued(undefined)
   if (!data) return null
+  const post = (text: string, clientKey: string) =>
+    call<Receipt>(scope, { kind: 'capy-send', ...target, text, clientKey }).catch(
+      (error: unknown) => {
+        if (capyReason(error) === 'rate_limited') slowDown(id)
+        throw error
+      },
+    )
+  const current = () => capyConnectionState().version === scope.connectionVersion
+  const after = (form: Element | null, receipt: string | undefined) => {
+    if (!form?.isConnected) return
+    setQueued(receipt)
+    refresh()
+  }
   const send = draft.pending ? t('Sending…') : uncertain ? t('Try again') : t('Send')
 
   return (
@@ -62,16 +71,10 @@ export function CapyComposer({
       className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault()
-        if (capyConnectionState().version !== scope.connectionVersion) return
+        if (!current()) return
         const form = event.currentTarget
 
-        void sendDraft(id, (text, clientKey) =>
-          call<Receipt>(scope, { kind: 'capy-send', ...target, text, clientKey }),
-        ).then((receipt) => {
-          if (!form.isConnected) return
-          setQueued(receipt)
-          refresh()
-        })
+        void sendDraft(id, post).then((receipt) => after(form, receipt))
       }}
     >
       <p className="text-[12px] text-secondary">
@@ -118,11 +121,15 @@ export function CapyComposer({
           {t('Could not confirm what happened to this message.')}
         </p>
       )}
-      {queued && (
-        <p role="status" className="text-[12px] text-secondary">
-          {t('Queued')} · Capy
-        </p>
-      )}
+      <CapyAttempts
+        id={id}
+        items={data.items}
+        draftKey={draft.clientKey}
+        queued={queued}
+        retry={(clientKey, form) => {
+          if (current()) void resend(id, clientKey, post).then((receipt) => after(form, receipt))
+        }}
+      />
     </form>
   )
 }

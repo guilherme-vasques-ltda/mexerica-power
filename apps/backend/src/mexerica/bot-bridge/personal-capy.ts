@@ -201,7 +201,9 @@ async function capyRead(
         if (!text) return []
         seen.add(item.id)
 
-        return [{ id: opaque(item.id), source: item.source, text }]
+        const clientKey = item.source === 'user' ? item.clientKey : undefined
+
+        return [{ id: opaque(item.id), source: item.source, text, ...(clientKey && { clientKey }) }]
       }),
     }
   }

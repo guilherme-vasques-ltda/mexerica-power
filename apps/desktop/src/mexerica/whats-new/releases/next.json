@@ -989,6 +989,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Messages sent to a Captain now show whether Capy received them, whether they are in the conversation and whether there is a later message.",
+        "pt-BR": "Mensagens enviadas a um Capitão agora mostram se o Capy recebeu, se já estão na conversa e se há uma mensagem posterior.",
+        "pt-PT": "As mensagens enviadas a um Capitão mostram agora se o Capy as recebeu, se já estão na conversa e se há uma mensagem posterior.",
+        "es": "Los mensajes enviados a un Capitán ahora muestran si Capy los recibió, si están en la conversación y si hay un mensaje posterior.",
+        "es-AR": "Los mensajes enviados a un Capitán ahora muestran si Capy los recibió, si están en la conversación y si hay un mensaje posterior.",
+        "fr": "Les messages envoyés à un Capitaine indiquent désormais si Capy les a reçus, s’ils sont dans la conversation et s’il y a un message plus récent.",
+        "it": "I messaggi inviati a un Capitano ora mostrano se Capy li ha ricevuti, se sono nella conversazione e se c’è un messaggio successivo.",
+        "de": "Nachrichten an einen Kapitän zeigen jetzt, ob Capy sie erhalten hat, ob sie in der Unterhaltung stehen und ob es eine spätere Nachricht gibt.",
+        "pl": "Wiadomości do Kapitana pokazują teraz, czy Capy je otrzymał, czy są w rozmowie i czy jest późniejsza wiadomość.",
+        "ru": "Сообщения капитану теперь показывают, получил ли их Capy, есть ли они в беседе и появилось ли более позднее сообщение.",
+        "uk": "Повідомлення капітану тепер показують, чи отримав їх Capy, чи є вони в розмові та чи є пізніше повідомлення.",
+        "id": "Pesan yang dikirim ke Kapten kini menunjukkan apakah Capy sudah menerimanya, apakah sudah ada di percakapan, dan apakah ada pesan yang lebih baru.",
+        "ja": "キャプテンに送ったメッセージについて、Capy が受け取ったか、会話にあるか、後のメッセージがあるかが表示されるようになりました。",
+        "ko": "캡틴에게 보낸 메시지를 Capy가 받았는지, 대화에 있는지, 이후 메시지가 있는지 이제 표시됩니다.",
+        "zh-CN": "发给队长的消息现在会显示 Capy 是否已收到、是否已在对话中，以及是否有更新的消息。",
+        "zh-TW": "傳給隊長的訊息現在會顯示 Capy 是否已收到、是否已在對話中，以及是否有更新的訊息。",
+        "th": "ข้อความที่ส่งถึงกัปตันตอนนี้แสดงว่า Capy ได้รับแล้วหรือไม่ อยู่ในการสนทนาหรือไม่ และมีข้อความที่ใหม่กว่าหรือไม่",
+        "hi": "कप्तान को भेजे गए संदेश अब दिखाते हैं कि Capy को वे मिले या नहीं, बातचीत में हैं या नहीं और उनके बाद कोई संदेश है या नहीं।",
+        "bn": "ক্যাপ্টেনকে পাঠানো বার্তা এখন দেখায় Capy সেটি পেয়েছে কি না, কথোপকথনে আছে কি না এবং পরে কোনো বার্তা আছে কি না।",
+        "ur": "کپتان کو بھیجے گئے پیغامات اب دکھاتے ہیں کہ Capy کو وہ ملے یا نہیں، گفتگو میں ہیں یا نہیں اور بعد میں کوئی پیغام ہے یا نہیں۔",
+        "gn": "Umi marandu emondóva Capitán-pe ohechauka ko’ág̃a Capy og̃uahẽpa, oĩmapa ñomongetápe ha oĩpa ambue marandu upe rire."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",

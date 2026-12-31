@@ -426,3 +426,32 @@ test('checks crew membership and project before and after subagents, using bound
     ).rejects.toThrow()
   }
 })
+
+test('a history message carries the sender key only for the person and only in the issued shape', async () => {
+  const clientKey = crypto.randomUUID()
+  const row = { source: 'user', text: 'Pergunta' }
+  const result = await capyRead(history, key, async (path) =>
+    path.includes('/messages?')
+      ? {
+          ...page,
+          items: [
+            { ...row, id: '0010000000000', clientKey },
+            { ...row, id: '0010000000001', clientKey: 'not-a-key' },
+            { ...row, id: '0010000000002', clientKey: 7 },
+            { ...row, id: '0010000000003', source: 'assistant', clientKey },
+            { ...row, id: '0010000000004' },
+          ],
+        }
+      : captain,
+  )
+  const items = ('items' in result && result.items) || []
+
+  expect(items).toHaveLength(5)
+  expect(items.map((item) => (item as { clientKey?: string }).clientKey)).toEqual([
+    clientKey,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ])
+})

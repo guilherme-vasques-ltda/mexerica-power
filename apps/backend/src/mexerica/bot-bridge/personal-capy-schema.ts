@@ -54,4 +54,10 @@ export const message = z.object({
   source: z.string(),
   sender: z.unknown().optional(),
   text: z.string(),
+  // The sender's own key for a send; a shape we do not issue is dropped, never a failed read.
+  clientKey: z
+    .string()
+    .regex(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu)
+    .optional()
+    .catch(undefined),
 })

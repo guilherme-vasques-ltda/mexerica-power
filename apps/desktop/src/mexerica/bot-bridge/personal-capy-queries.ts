@@ -57,7 +57,8 @@ export type CapyTree =
 export type CapySources = { projects: { id: string; name: string }[]; captains: Captain[] }
 export type History = {
   captain: Captain
-  items: { id: string; source: 'user' | 'assistant'; text: string }[]
+  /** `clientKey` is absent on older servers. */
+  items: { id: string; source: 'user' | 'assistant'; text: string; clientKey?: string }[]
   cursor: string | null
   beforeCursor: string | null
 }
@@ -103,7 +104,13 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
   }
 }
 
-export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
+export function useCapy<T>(
+  scope: Scope | null,
+  op: ReadOp,
+  enabled = true,
+  /** Whether something sent here is still waiting to show up or be followed. */
+  fast?: () => boolean,
+) {
   const key = [...root(scope), op]
 
   return useQuery<T>(
@@ -141,7 +148,9 @@ export function useCapy<T>(scope: Scope | null, op: ReadOp, enabled = true) {
       refetchInterval: ({ state }) =>
         capyReason(state.error) !== 'key_refused' &&
         (op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error)))
-          ? 15_000
+          ? fast?.()
+            ? 3000
+            : 15_000
           : false,
       refetchOnWindowFocus: 'always',
       refetchOnReconnect: 'always',

@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { RefreshCw } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { MessageResponse } from '../../components/agent/MessageResponse'
 import { ChatColumn } from '../../components/agent/panel/ChatColumn'
@@ -11,6 +11,15 @@ import { t } from '../../i18n'
 
 import { useCapyHealth } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
+import {
+  attemptsId,
+  awaitsReply,
+  observeHistory,
+  readAttempts,
+  settleAttempts,
+  slowDown,
+  subscribeCapyConnection,
+} from './personal-capy-session'
 import { CapyComposer } from './PersonalCapyComposer'
 import { CapyConnection } from './PersonalCapyConnection'
 import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
@@ -31,9 +40,20 @@ export function CapyHistory({
   const [page, setPage] = useState<Page>({})
   const target = { captain: captain.id, projectId: captain.projectId, revision }
   const op = { kind: 'capy-history', ...target, ...page } as const
-  const history = useCapy<History>(scope, op)
+  const id = attemptsId(scope, target)
+  const attempts = useSyncExternalStore(subscribeCapyConnection, () => readAttempts(id))
+  const latestPage = !page.before && !page.after
+  const history = useCapy<History>(scope, op, true, () => latestPage && awaitsReply(id))
   const health = useCapyHealth(scope, op)
   const data = history.isSuccess ? history.data : null
+
+  useEffect(() => {
+    if (data) observeHistory(id, data.items)
+  }, [id, data, attempts])
+  useEffect(() => {
+    if (health.failure === 'rate_limited') slowDown(id)
+  }, [id, health, attempts])
+  useEffect(() => () => settleAttempts(id), [id])
   const latest = () => {
     if (page.before || page.after) setPage({})
     else void history.refetch()
