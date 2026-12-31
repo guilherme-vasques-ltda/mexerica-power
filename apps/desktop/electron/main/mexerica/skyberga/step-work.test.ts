@@ -2572,6 +2572,73 @@ test('a twin tab brought in front in the middle of a list stops once', async () 
   assert.equal(window.controls[1]!.value, 'ana at lab')
 })
 
+/** The form, where with `twin` the twin tab comes to the front as the name is written. */
+async function withPassword(twin = true) {
+  const session = await shownTab()
+  const { window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      if (twin) window.tab = OTHER_TAB
+    },
+  })
+
+  return session
+}
+/** Refused as locked before anything is looked for. */
+const secret = { ...type('Password', 'secret'), role: 'AXSecureTextField' }
+
+for (const [label, rest] of [
+  ['with no send', [form[2]!]],
+  ['with a send', form.slice(1)],
+] as const)
+  for (const [when, calls] of [
+    ['in the same call', [[form[1]!, secret]]],
+    ['in the next call', [[form[1]!], [secret]]],
+    ['before a call that only looks', [[form[1]!], []]],
+  ] as const)
+    test(`a twin tab brought in front while typing stays refused after a password ${when}, ${label}`, async () => {
+      const { all, mac, window } = await withPassword()
+
+      for (const steps of calls) {
+        const before = await all([...steps])
+
+        if (steps.length === 1 && steps[0] === secret)
+          assert.equal(before?.steps.at(-1)?.reason, 'locked')
+      }
+      const report = await all([...rest])
+
+      assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(window.controls[1]!.value, undefined)
+      assert.deepEqual(mac.sent, [])
+      assert.equal((await all([form[2]!]))?.status, 'done')
+    })
+
+test('looking on purpose after a refused switch goes on in the tab then in front', async () => {
+  const { all, window } = await withPassword()
+
+  await all([form[1]!])
+  assert.equal((await all([form[2]!]))?.steps.at(-1)?.reason, 'target_changed')
+  await all([])
+
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal(window.controls[1]!.value, 'ana at lab')
+})
+
+test('with no switch, a password refused in the middle does not stop what comes after', async () => {
+  const { all, mac } = await withPassword(false)
+
+  assert.equal((await all([form[1]!]))?.status, 'done')
+  assert.equal((await all([secret]))?.steps.at(-1)?.reason, 'locked')
+  assert.equal((await all([form[2]!]))?.status, 'done')
+  assert.equal((await all([secret]))?.steps.at(-1)?.reason, 'locked')
+  assert.equal((await all(form.slice(1)))?.status, 'done')
+  assert.deepEqual(mac.sent, ['form:Ana:ana at lab'])
+})
+
 test('one field each call goes to the end on a page that changes its own address', async () => {
   const { all, mac, window } = await shownTab()
   let page = 2

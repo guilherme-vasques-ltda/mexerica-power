@@ -103,6 +103,7 @@ export function createStepWork(deps: Deps) {
     })
 
     shown = null
+    current.held = previous?.tab
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
       const bind = () => place.of(index, true)
@@ -223,7 +224,7 @@ export function createStepWork(deps: Deps) {
 
         if (sent) attempted.add(step, target)
         if (sent) names.sent(step, target?.window.bundleId)
-        if (sent) current.held = heldTab(step, tab, current.held, previous?.tab)
+        if (sent) current.held = heldTab(step, tab, current.held)
         // A name is not a draft: nothing of it waits to be sent.
         if (sent && !step.ends && !step.name) {
           place.written(step, outcome.ok, tab)
@@ -321,7 +322,7 @@ export function createStepWork(deps: Deps) {
       }))
 
     if (sight) current.report.screen = sight.screen
-    if (sight) shown = shownAfter(sight, current, safariForm(sight), ending === 'failed')
+    if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 

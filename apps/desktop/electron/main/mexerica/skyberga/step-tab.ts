@@ -3,6 +3,7 @@
 // apart, and only the numbers leave it: `started/helper:element:address`.
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
+import type { WorkReport } from './step-left.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
@@ -69,28 +70,29 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 }
 
 /**
- * The tab the next call goes on from, after a step went out: the one that was typed in, also after
- * a scroll, which asks about no tab. After anything else it is the one in front.
+ * The tab the next call goes on from, after a step went out: the one that was typed in. A scroll
+ * asks about no tab, so it keeps the one held. After anything else it is the one in front.
  */
-export function heldTab({ step, direct }: WorkStep, at?: string, held?: string, shown?: string) {
+export function heldTab({ step, direct }: WorkStep, at?: string, held?: string) {
   if (step?.action === 'type_text') return at
 
-  return direct?.action === 'window_scroll' ? (held ?? shown) : undefined
+  return direct?.action === 'window_scroll' ? held : undefined
 }
 
 /**
- * What the steps leave on screen, for the next call to go on from. After a call that was refused
- * the Agent is shown the screen anew: the next one goes on from it, held only to that tab.
+ * What the steps leave on screen, for the next call to go on from: in the tab held, when another is
+ * in front. After `target_changed` the Agent knows to look again, so the next call goes on from what
+ * is shown, held only to that tab.
  */
 export function shownAfter(
   { window, content, tab }: Sight,
-  { turnId, held }: { turnId: string; held?: string },
+  { turnId, held, report }: { turnId: string; held?: string; report: Pick<WorkReport, 'steps'> },
   form: string | null,
-  failed: boolean,
 ) {
-  const kept = !failed && otherTab(held, tab) ? held : tab
+  const told = report.steps.at(-1)?.reason === 'target_changed'
+  const kept = !told && otherTab(held, tab) ? held : tab
 
-  return { turnId, place: { window, content, form, tab: kept, exact: !failed } }
+  return { turnId, place: { window, content, form, tab: kept, exact: !told } }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */
