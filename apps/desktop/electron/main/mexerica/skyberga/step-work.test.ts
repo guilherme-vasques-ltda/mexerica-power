@@ -2447,7 +2447,9 @@ for (const before of ['the site is opened', 'Next is clicked'])
         window.controls.push({
           role: 'AXButton',
           label: 'Next',
-          press: () => void (mac.marking = arrives),
+          press: () => {
+            mac.marking = arrives
+          },
         })
       else mac.marking = arrives
       const report = await all([site, ...(next ? [click('Next')] : []), ...fields])
