@@ -12,6 +12,12 @@ export type PersonalInboxWindowApi = {
   mexericaPersonalInboxStart(teamId: string, source: InboxSource): Promise<void>
   mexericaPersonalInboxDisconnect(teamId: string, accountId: string): Promise<{ revoked: boolean }>
   mexericaPersonalInboxMark(teamId: string, mark: InboxMark): Promise<void>
+  mexericaPersonalInboxFollow(
+    teamId: string,
+    accountId: string,
+    key: string,
+    following: boolean,
+  ): Promise<void>
   mexericaPersonalInboxContext(
     teamId: string,
     accountId: string,

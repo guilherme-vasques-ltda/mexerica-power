@@ -139,6 +139,15 @@ export const personalInboxChannels = {
 
     await call('PUT', path(teamId, 'marks'), mark, WRITE)
   },
+  'mexerica:personalInboxFollow': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    key: string,
+    following: boolean,
+  ) => {
+    await call('PUT', path(teamId, 'accounts', accountId, 'follow'), { key, following }, WRITE)
+  },
   'mexerica:personalInboxContext': async (
     _e: unknown,
     teamId: string,

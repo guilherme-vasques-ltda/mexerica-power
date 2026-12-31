@@ -47,6 +47,8 @@ export type InboxSourceItem = {
   version: number
   due?: InboxDue
   url: string
+  /** Present where the person can follow the thread of this item. */
+  following?: boolean
 }
 
 export type InboxListing = {
@@ -87,6 +89,8 @@ export type InboxProvider = {
   revoke(grant: InboxGrant, deps: InboxDeps): Promise<boolean>
   list(account: InboxAccess, deps: InboxDeps): Promise<InboxListing>
   context(account: InboxAccess, ref: string, deps: InboxDeps): Promise<InboxContext>
+  /** Follows the thread of one item, or stops. */
+  follow?(accountId: string, ref: string, following: boolean, deps: InboxDeps): Promise<void>
   /** Drops what the source keeps about an account that is being removed. */
   forget?(accountId: string): Promise<void>
 }

@@ -1,4 +1,4 @@
-// ?scene=full|empty|partial|reconnect|down|two, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// ?scene=full|empty|partial|reconnect|down|two|slack|restarted, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
 // Every person, task and message here is invented.
 import { createRoot } from 'react-dom/client'
 
@@ -65,7 +65,42 @@ const items: PersonalInbox['items'] = [
     read: true,
   },
 ]
+const thread = (
+  n: number,
+  over: Partial<PersonalInbox['items'][number]>,
+): PersonalInbox['items'][number] => ({
+  key: `s1:C${n}:${n}`,
+  accountId: 's1',
+  source: 'slack',
+  reasons: ['mention'],
+  title: '#entregas',
+  place: '',
+  person: 'Marina Lopes',
+  at: ago(n * 20),
+  version: n,
+  url: `https://padaria.slack.com/archives/C${n}/p${n}`,
+  read: false,
+  following: false,
+  ...over,
+})
+const threads = [
+  thread(1, { title: '@ana o forno novo chega às 14h?', place: '#entregas' }),
+  thread(2, {
+    title: 'Fechei a lista de quinta, falta só o fermento.',
+    place: '#compras',
+    person: 'Caio Reis',
+    reasons: ['mention', 'following'],
+    following: true,
+  }),
+  thread(3, { title: 'Pode confirmar o horário?', place: '#loja', read: true }),
+]
 const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
+  slack: { accounts: [slack], items: threads },
+  // What a restart of the server leaves: the channel and the person, with no excerpt.
+  restarted: {
+    accounts: [{ ...slack, coverage: 'partial' }],
+    items: [thread(1, {}), thread(2, { title: '#compras', person: 'Caio Reis' })],
+  },
   full: { accounts: [asana, slack], items },
   empty: { accounts: [asana, slack], items: [] },
   partial: { accounts: [{ ...asana, coverage: 'partial' }, slack], items },
@@ -95,6 +130,17 @@ const known: Record<string, unknown> = {
   },
   mexericaPersonalInboxMark: async (_team: string, mark: InboxMark) => {
     inbox = applyMark(inbox, mark)
+  },
+  mexericaPersonalInboxFollow: async (
+    _team: string,
+    _account: string,
+    key: string,
+    following: boolean,
+  ) => {
+    inbox = {
+      ...inbox,
+      items: inbox.items.map((item) => (item.key === key ? { ...item, following } : item)),
+    }
   },
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],

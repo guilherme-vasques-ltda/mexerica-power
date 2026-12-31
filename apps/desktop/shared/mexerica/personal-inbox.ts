@@ -49,6 +49,8 @@ export type InboxItem = {
   url: string
   read: boolean
   snoozedUntil?: string
+  /** Present only when the server can follow this item's thread. */
+  following?: boolean
 }
 
 export type PersonalInbox = {

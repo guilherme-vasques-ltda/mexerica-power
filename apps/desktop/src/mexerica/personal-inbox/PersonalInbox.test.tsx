@@ -47,11 +47,13 @@ const row = (n: number): Inbox['items'][number] => ({
 })
 let answer: Inbox | null = null
 const marks: unknown[] = []
+const follows: unknown[][] = []
 
 Object.assign(dom, {
   api: {
     mexericaPersonalInboxList: async () => answer,
     mexericaPersonalInboxMark: async (_team: string, mark: unknown) => void marks.push(mark),
+    mexericaPersonalInboxFollow: async (...args: unknown[]) => void follows.push(args),
     mexericaPersonalInboxContext: async () => ({ entries: [], partial: false }),
     onPersonalInboxDeepLink: () => () => undefined,
   },
@@ -84,6 +86,7 @@ beforeEach(() => {
   queryClient.clear()
   dom.document.body.innerHTML = ''
   marks.length = 0
+  follows.length = 0
 })
 
 test('a server without these sources shows nothing', async () => {
@@ -126,6 +129,49 @@ test('opening a row shows its detail and marks it read', async () => {
   assert.equal(view.rows()[0]!.getAttribute('aria-expanded'), 'true')
   assert.match(view.container.textContent!, /Open in Asana/)
   assert.deepEqual(marks, [{ accountId: 'a1', key: 'a1:1', version: 1, action: 'read' }])
+  await view.close()
+})
+
+const mention = (n: number, following?: boolean): Inbox['items'][number] => ({
+  ...row(n),
+  source: 'slack',
+  reasons: ['mention'],
+  title: '#entregas',
+  place: '',
+  person: 'Marina',
+  url: 'https://example.slack.com/archives/C1/p1',
+  ...(following !== undefined && { following }),
+})
+
+test('keyboard: a Slack row follows and stops following with labelled buttons', async () => {
+  const view = await render({
+    sources: [],
+    accounts: [{ ...account, source: 'slack' }],
+    items: [mention(1, false), mention(2, true)],
+  })
+  const button = (label: string) =>
+    view.container.querySelector(`button[aria-label="${label}"]`) as unknown as HTMLButtonElement
+  const follow = button('Follow #entregas')
+
+  assert.match(view.rows()[0]!.textContent!, /Slack.*#entregas.*Mentioned you.*Marina/)
+  assert.equal(follow.tagName, 'BUTTON')
+  assert.equal(follow.tabIndex, 0)
+  follow.focus()
+  assert.equal(dom.document.activeElement, follow as unknown)
+  await act(() => follow.click())
+  await act(() => button('Stop following #entregas').click())
+  await settle()
+  assert.deepEqual(follows, [
+    ['team', 'a1', 'a1:1', true],
+    ['team', 'a1', 'a1:2', false],
+  ])
+  await view.close()
+})
+
+test('a server without follow offers no such button', async () => {
+  const view = await render({ sources: [], accounts: [account], items: [mention(1)] })
+
+  assert.equal(view.container.querySelector('button[aria-label^="Follow"]'), null)
   await view.close()
 })
 

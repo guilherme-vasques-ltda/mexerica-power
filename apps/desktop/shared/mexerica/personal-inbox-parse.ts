@@ -89,6 +89,7 @@ function parseItem(value: unknown): InboxItem | null {
     url: row.url,
     read: row.read === true,
     ...(time(row.snoozedUntil) && { snoozedUntil: row.snoozedUntil }),
+    ...(typeof row.following === 'boolean' && { following: row.following }),
   }
 }
 

@@ -6,7 +6,13 @@ import { t } from '../../i18n'
 
 import { noticeText } from './copy'
 import { InboxRow } from './InboxRow'
-import { useInboxMark, useInboxReturn, usePersonalInbox, useStartInbox } from './queries'
+import {
+  useInboxFollow,
+  useInboxMark,
+  useInboxReturn,
+  usePersonalInbox,
+  useStartInbox,
+} from './queries'
 import { needsNotice, shownItems } from './view'
 
 import type { InboxItem, InboxMark } from '../../../shared/mexerica/personal-inbox'
@@ -27,6 +33,7 @@ function walk(event: KeyboardEvent<HTMLElement>) {
 export function PersonalInbox({ teamId }: { teamId: string }) {
   const read = usePersonalInbox(teamId)
   const mark = useInboxMark(teamId)
+  const follow = useInboxFollow(teamId)
   const start = useStartInbox(teamId)
   const [open, setOpen] = useState<string>()
 
@@ -109,6 +116,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
             onRead={(seen) => send(item, seen ? 'read' : 'unread')}
             onSnooze={(until) => send(item, 'snooze', until)}
             onDismiss={() => dismiss(item)}
+            onFollow={() => follow.mutate(item)}
           />
         ))}
       </ul>
