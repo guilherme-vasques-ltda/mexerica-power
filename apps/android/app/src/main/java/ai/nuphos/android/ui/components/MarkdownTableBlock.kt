@@ -63,6 +63,18 @@ internal fun NuphosMarkdownTable(model: MarkdownComponentModel, fill: Color) {
     val colors = MaterialTheme.colorScheme
     val body = model.typography.table.copy(fontFeatureSettings = "tnum", color = colors.onSurface, lineHeight = 22.sp)
     val heading = body.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant)
+    TableGrid(rows.size, columns, fill) { row, column ->
+        val style: TextStyle = (if (row == 0) heading else body).copy(textAlign = alignments.getOrNull(column) ?: TextAlign.Start)
+        cells[row].getOrNull(column)?.let { cell ->
+            MarkdownTableBasicText(model.content, cell, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
+        }
+    }
+}
+
+/** The block of [rows] by [columns] itself, with the header as its first row. */
+@Composable
+internal fun TableGrid(rows: Int, columns: Int, fill: Color, cell: @Composable (row: Int, column: Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
     // A translucent fill is flattened on the page, or the fade over it would not show.
     val surface = fill.compositeOver(LocalChatCanvas.current)
@@ -100,32 +112,26 @@ internal fun NuphosMarkdownTable(model: MarkdownComponentModel, fill: Color) {
             Layout(
                 modifier = Modifier.horizontalScroll(scroll).padding(vertical = 2.dp),
                 content = {
-                    cells.forEachIndexed { rowIndex, row ->
+                    repeat(rows) { row ->
                         repeat(columns) { column ->
-                            val style: TextStyle = (if (rowIndex == 0) heading else body)
-                                .copy(textAlign = alignments.getOrNull(column) ?: TextAlign.Start)
-                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), propagateMinConstraints = true) {
-                                row.getOrNull(column)?.let { cell ->
-                                    MarkdownTableBasicText(model.content, cell, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
-                                }
-                            }
+                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), propagateMinConstraints = true) { cell(row, column) }
                         }
                     }
                 },
             ) { measurables, _ ->
                 val max = COLUMN_MAX.roundToPx()
                 val widths = IntArray(columns) { column ->
-                    rows.indices.maxOf { measurables[it * columns + column].maxIntrinsicWidth(Constraints.Infinity) }.coerceAtMost(max)
+                    (0 until rows).maxOf { measurables[it * columns + column].maxIntrinsicWidth(Constraints.Infinity) }.coerceAtMost(max)
                 }
                 val placeables = measurables.mapIndexed { index, measurable ->
                     measurable.measure(Constraints(minWidth = widths[index % columns], maxWidth = widths[index % columns]))
                 }
-                val heights = IntArray(rows.size) { row ->
+                val heights = IntArray(rows) { row ->
                     maxOf(ROW_MIN.roundToPx(), (0 until columns).maxOf { placeables[row * columns + it].height })
                 }
                 layout(widths.sum(), heights.sum()) {
                     var y = 0
-                    for (row in rows.indices) {
+                    for (row in 0 until rows) {
                         var x = 0
                         for (column in 0 until columns) {
                             val placeable = placeables[row * columns + column]

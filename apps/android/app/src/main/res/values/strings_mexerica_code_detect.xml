@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Finds code and data in messages and shows them indented, in a code block.</string>
     <string name="mexerica_code_show_all">Show all</string>
     <string name="mexerica_code_show_less">Show less</string>
+    <string name="mexerica_code_code">Code</string>
+    <string name="mexerica_code_visualize">Visualize</string>
+    <string name="mexerica_code_show_more">Show more</string>
+    <string name="mexerica_code_empty">Empty</string>
+    <string name="mexerica_code_items">%1$d items</string>
+    <string name="mexerica_code_open">Open</string>
+    <string name="mexerica_code_closed">Closed</string>
 </resources>

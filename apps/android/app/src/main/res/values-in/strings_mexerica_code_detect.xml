@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Mengenali kode dan data dalam pesan lalu menampilkannya dengan indentasi di blok kode.</string>
     <string name="mexerica_code_show_all">Tampilkan semua</string>
     <string name="mexerica_code_show_less">Tampilkan lebih sedikit</string>
+    <string name="mexerica_code_code">Kode</string>
+    <string name="mexerica_code_visualize">Tampilan</string>
+    <string name="mexerica_code_show_more">Tampilkan lebih banyak</string>
+    <string name="mexerica_code_empty">Kosong</string>
+    <string name="mexerica_code_items">%1$d item</string>
+    <string name="mexerica_code_open">Terbuka</string>
+    <string name="mexerica_code_closed">Tertutup</string>
 </resources>

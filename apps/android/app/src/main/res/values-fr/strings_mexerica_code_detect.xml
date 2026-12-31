@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">Repère le code et les données dans les messages et les affiche indentés dans un bloc de code.</string>
     <string name="mexerica_code_show_all">Tout afficher</string>
     <string name="mexerica_code_show_less">Afficher moins</string>
+    <string name="mexerica_code_code">Code</string>
+    <string name="mexerica_code_visualize">Visualiser</string>
+    <string name="mexerica_code_show_more">Afficher plus</string>
+    <string name="mexerica_code_empty">Vide</string>
+    <string name="mexerica_code_items">%1$d éléments</string>
+    <string name="mexerica_code_open">Ouvert</string>
+    <string name="mexerica_code_closed">Fermé</string>
 </resources>

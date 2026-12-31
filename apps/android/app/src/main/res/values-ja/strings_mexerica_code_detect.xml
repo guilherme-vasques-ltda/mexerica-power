@@ -4,4 +4,11 @@
     <string name="mexerica_detect_code_help">メッセージ内のコードやデータを見つけ、字下げしてコードブロックに表示します。</string>
     <string name="mexerica_code_show_all">すべて表示</string>
     <string name="mexerica_code_show_less">表示を減らす</string>
+    <string name="mexerica_code_code">コード</string>
+    <string name="mexerica_code_visualize">表示</string>
+    <string name="mexerica_code_show_more">もっと見る</string>
+    <string name="mexerica_code_empty">空</string>
+    <string name="mexerica_code_items">%1$d 項目</string>
+    <string name="mexerica_code_open">開いています</string>
+    <string name="mexerica_code_closed">閉じています</string>
 </resources>

@@ -2315,6 +2315,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "A very complex drawing made by an Agent no longer freezes the app when you open the conversation. If it would take too long to draw, its code shows instead.",
+        "pt-BR": "Um desenho muito complexo feito por um Agente não trava mais o aplicativo quando você abre a conversa. Se ele fosse demorar demais para aparecer, o código dele aparece no lugar.",
+        "pt-PT": "Um desenho muito complexo feito por um Agente já não bloqueia a aplicação quando abre a conversa. Se fosse demorar demasiado a aparecer, é mostrado o código dele.",
+        "es": "Un dibujo muy complejo hecho por un Agente ya no bloquea la aplicación al abrir la conversación. Si fuera a tardar demasiado en aparecer, se muestra su código.",
+        "es-AR": "Un dibujo muy complejo hecho por un Agente ya no traba la aplicación cuando abrís la conversación. Si fuera a tardar demasiado en aparecer, se muestra su código.",
+        "fr": "Un dessin très complexe créé par un Agent ne bloque plus l’application à l’ouverture de la conversation. S’il était trop long à afficher, son code apparaît à la place.",
+        "it": "Un disegno molto complesso creato da un Agente non blocca più l’app quando apri la conversazione. Se richiedesse troppo tempo per apparire, viene mostrato il suo codice.",
+        "de": "Eine sehr komplexe Zeichnung eines Agenten blockiert die App nicht mehr, wenn du die Unterhaltung öffnest. Würde das Zeichnen zu lange dauern, erscheint stattdessen der Code.",
+        "pl": "Bardzo złożony rysunek utworzony przez Agenta nie zawiesza już aplikacji po otwarciu rozmowy. Jeśli rysowanie trwałoby zbyt długo, zamiast niego widać kod.",
+        "ru": "Очень сложный рисунок, созданный Агентом, больше не подвешивает приложение при открытии беседы. Если бы он рисовался слишком долго, вместо него показывается код.",
+        "uk": "Дуже складний малюнок, створений Агентом, більше не підвішує застосунок під час відкриття розмови. Якби він малювався надто довго, замість нього показується код.",
+        "id": "Gambar yang sangat rumit buatan Agen tidak lagi membuat aplikasi macet saat Anda membuka percakapan. Jika terlalu lama untuk digambar, kodenya yang ditampilkan.",
+        "ja": "エージェントが作成したとても複雑な図があっても、会話を開いたときにアプリが固まらなくなりました。描画に時間がかかりすぎる場合は、代わりにコードが表示されます。",
+        "ko": "에이전트가 만든 매우 복잡한 그림 때문에 대화를 열 때 앱이 멈추는 일이 없어졌습니다. 그리는 데 너무 오래 걸릴 그림은 대신 코드로 표시됩니다.",
+        "zh-CN": "打开对话时，智能体制作的非常复杂的图形不会再让应用卡住。如果绘制时间过长，则改为显示其代码。",
+        "zh-TW": "開啟對話時，智慧體製作的非常複雜的圖形不會再讓應用程式卡住。如果繪製時間過長，則改為顯示其程式碼。",
+        "th": "ภาพวาดที่ซับซ้อนมากซึ่งเอเจนต์สร้างจะไม่ทำให้แอปค้างเมื่อคุณเปิดการสนทนาอีกต่อไป หากใช้เวลาวาดนานเกินไป จะแสดงโค้ดแทน",
+        "hi": "एजेंट का बनाया बहुत जटिल चित्र अब बातचीत खोलने पर ऐप को नहीं अटकाता। अगर उसे बनने में बहुत समय लगता, तो उसकी जगह कोड दिखता है।",
+        "bn": "এজেন্টের তৈরি খুব জটিল আঁকা এখন আর কথোপকথন খুললে অ্যাপ আটকে দেয় না। আঁকতে খুব বেশি সময় লাগলে তার বদলে কোড দেখা যায়।",
+        "ur": "ایجنٹ کی بنائی ہوئی بہت پیچیدہ تصویر اب گفتگو کھولنے پر ایپ کو نہیں روکتی۔ اگر اسے بننے میں بہت دیر لگتی تو اس کی جگہ اس کا کوڈ نظر آتا ہے۔",
+        "gn": "Peteĩ ta’anga hasyetereíva Agente ojapova’ekue nombotyvéima aplicación reipe’a jave ñemongeta. Hi’aretereítaramo ojehechauka hag̃ua, ojehecha hendaguépe ikódigo."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** lets you send a sample question and see the reply arrive.",

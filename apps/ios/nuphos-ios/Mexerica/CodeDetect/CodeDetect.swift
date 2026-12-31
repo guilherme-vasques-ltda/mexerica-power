@@ -4,14 +4,16 @@ import Foundation
 struct MessagePart: Equatable, Sendable {
     var text: String
     var language: String?
+    /// Written as a code block by its author, so it stays as written.
+    var isFence = false
 }
 
 /// Finds the code in a message by the rule and examples of packages/code-detect.
 enum CodeDetect {
     // Lists, quotes, headings, tables and indented blocks belong to Markdown.
     fileprivate static let markdown = CodeShape(#"^(?: {4}|\t| {0,3}(?:[-*+]\s|\d{1,9}[.)]\s|>|#{1,6}\s|\|))"#)
-    fileprivate static let fence = CodeShape(#"^ {0,3}(`{3,}|~{3,})"#)
-    private static let anyCode = CodeShape(#"[{[<]|[;:=(]|^(?:\$ |[a-z][\w-]* )"#, .anchorsMatchLines)
+    static let fence = CodeShape(#"^ {0,3}(`{3,}|~{3,})"#)
+    private static let anyCode = CodeShape(#"[{[<]|[;:=(\t]|,\S|^(?:\$ |[a-z][\w-]* )"#, .anchorsMatchLines)
     private static let indented = CodeShape(#"\n[ \t]+\S"#)
     private static let stray = CodeShape(#"^[.,;:]+(?=\s|$)"#)
     /// Past this a message stays text: the code block lays out every line at once and would hold the screen.
@@ -70,7 +72,8 @@ private struct FoundCode { let start: Int; var end: Int; let language: String }
 
 private struct CodeFinder {
     typealias Reader = (language: String?, read: ([String], Int) -> CodeLineScan)
-    static let readers: [Reader] = [("bash", ShellShape.lines), ("sql", SqlShape.lines), ("yaml", SourceShape.yaml), (nil, SourceShape.lines)]
+    static let readers: [Reader] = [("bash", ShellShape.lines), ("sql", SqlShape.lines), ("yaml", SourceShape.yaml),
+                                    ("csv", TableShape.csv), ("tsv", TableShape.tsv), (nil, SourceShape.lines)]
 
     let units: CodeUnits
     let streaming: Bool
@@ -79,7 +82,7 @@ private struct CodeFinder {
     var found: [FoundCode] = []
     // Each reader stays quiet up to where it last gave up, so no text is read twice by it.
     var jsonFrom = 0, markupFrom = 0
-    var readFrom = [0, 0, 0, 0]
+    var readFrom = readers.map { _ in 0 }
 
     init(units: CodeUnits, text: String, streaming: Bool) {
         self.units = units
