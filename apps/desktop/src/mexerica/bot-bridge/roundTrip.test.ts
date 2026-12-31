@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { roundTripSteps } from './roundTrip.ts'
+import { isExpected, roundTripSteps } from './roundTrip.ts'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 import type { BridgeReceipt } from '../../../shared/mexerica/bot-bridge-receipts'
@@ -68,4 +68,12 @@ test('the notice step exists only when a notice can go out or already did', () =
     kinds(link(null, false), channel, receipt({ noticeAcceptedAt: at(11) }))[0],
     'notice',
   )
+})
+
+test('the expected answer is recognised with other case, marks or a short lead, never by part of it', () => {
+  for (const reply of ['ORCHARD 41', '**Orchard 41.**', 'Sure: orchard 41'])
+    assert.equal(isExpected(reply, 'ORCHARD 41'), true, reply)
+  for (const reply of ['ORCHARD 4', 'ORCHARD 412', 'Hello', ''])
+    assert.equal(isExpected(reply, 'ORCHARD 41'), false, reply)
+  assert.equal(isExpected('「果樹園 41」', '果樹園 41'), true)
 })

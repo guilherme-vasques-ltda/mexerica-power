@@ -6,7 +6,7 @@
 // (the page) | capy-chat | capy-stopped-chat (the chat) | capy-stopped (the page); Muse: muse-setup | muse-seen (the page) | muse-chat |
 // muse-link (by link); Dots: dots-setup | dots-seen | dots-new (asks for a new address) | dots-chat |
 // dots-missed (did not come at a check-in time); the sample question on the page: test-new | test-notice |
-// test-pickup | test-done (Grok) | muse-test-done | dots-test-expired; ?style=classic for the Classic style.
+// test-pickup | test-done | test-other (Grok, another answer) | muse-test-done | dots-test-expired; ?style=classic for the Classic style.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -27,7 +27,8 @@ const requestId = '55555555-5555-4555-8555-555555555555'
 const testStep = /(?:^|-)test-(\w+)$/u.exec(state)?.[1]
 const testGrant = (linkId: string) => {
   if (!testStep) return {}
-  const fetched = testStep === 'pickup' || testStep === 'done'
+  const answered = testStep === 'done' || testStep === 'other'
+  const fetched = testStep === 'pickup' || answered
 
   return {
     lastCheckInAt: minutesAgo(fetched ? 3 : 40),
@@ -40,17 +41,16 @@ const testGrant = (linkId: string) => {
               linkId,
               createdAt: minutesAgo(5),
               expiresAt: minutesAgo(testStep === 'expired' ? 1 : -25),
-              state:
-                testStep === 'done'
-                  ? ('answered' as const)
-                  : testStep === 'expired'
-                    ? ('expired' as const)
-                    : fetched
-                      ? ('claimed' as const)
-                      : ('pending' as const),
+              state: answered
+                ? ('answered' as const)
+                : testStep === 'expired'
+                  ? ('expired' as const)
+                  : fetched
+                    ? ('claimed' as const)
+                    : ('pending' as const),
               ...(state.startsWith('test-') && { noticeAcceptedAt: minutesAgo(4) }),
               ...(fetched && { fetchedAt: minutesAgo(3) }),
-              ...(testStep === 'done' && { answeredAt: minutesAgo(2) }),
+              ...(answered && { answeredAt: minutesAgo(2) }),
             },
           ],
   }
@@ -207,7 +207,11 @@ if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
 if (testStep && testStep !== 'new') {
   const { keepSentTest } = await import('../../src/mexerica/bot-bridge/roundTrip')
 
-  for (const { id } of [link, dotsLink]) keepSentTest('a'.repeat(24), 'b'.repeat(24), id, requestId)
+  for (const { id } of [link, dotsLink])
+    keepSentTest('a'.repeat(24), 'b'.repeat(24), id, {
+      requestId,
+      expected: 'POMAR 86',
+    })
 }
 
 createRoot(document.getElementById('root')!).render(
@@ -226,6 +230,22 @@ createRoot(document.getElementById('root')!).render(
                   : link
           }
           state={view}
+          messages={
+            testStep === 'done' || testStep === 'other'
+              ? [
+                  {
+                    id: `bridge-reply-${requestId}`,
+                    role: 'user',
+                    parts: [
+                      {
+                        type: 'text',
+                        text: testStep === 'done' ? 'POMAR 86' : 'Oi! Em que posso ajudar hoje?',
+                      },
+                    ],
+                  } as never,
+                ]
+              : []
+          }
         />
       </ToastProvider>
     </CurrentUserContext.Provider>

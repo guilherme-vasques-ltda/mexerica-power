@@ -45,16 +45,36 @@ function storageKey(teamId: string, userId: string, linkId: string) {
   return accountScoped(`mexerica.bridgeTest.${JSON.stringify([teamId, userId, linkId])}`)
 }
 
-/** The last sample question sent through a connection: only its code, never its text. */
-export function readSentTest(teamId: string, userId: string, linkId: string) {
-  const key = storageKey(teamId, userId, linkId)
-  const id = key ? readLocalStorage(key) : null
+/** The last sample question sent through a connection, and the made-up answer it asks for. */
+export type SentTest = { requestId: string; expected: string }
 
-  return isBridgeId(id) ? id : undefined
-}
-
-export function keepSentTest(teamId: string, userId: string, linkId: string, requestId: string) {
+export function readSentTest(teamId: string, userId: string, linkId: string): SentTest | undefined {
   const key = storageKey(teamId, userId, linkId)
 
-  if (key) writeLocalStorage(key, requestId)
+  try {
+    const saved = JSON.parse((key && readLocalStorage(key)) || 'null') as Partial<SentTest> | null
+
+    return isBridgeId(saved?.requestId) && typeof saved.expected === 'string'
+      ? { requestId: saved.requestId, expected: saved.expected }
+      : undefined
+  } catch {
+    return undefined
+  }
 }
+
+export function keepSentTest(teamId: string, userId: string, linkId: string, sent: SentTest) {
+  const key = storageKey(teamId, userId, linkId)
+
+  if (key) writeLocalStorage(key, JSON.stringify(sent))
+}
+
+const words = (text: string) =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim()
+
+/** Whether the reply carries the expected answer; punctuation, case and a short lead do not matter. */
+export const isExpected = (reply: string, expected: string) =>
+  ` ${words(reply)} `.includes(` ${words(expected)} `)

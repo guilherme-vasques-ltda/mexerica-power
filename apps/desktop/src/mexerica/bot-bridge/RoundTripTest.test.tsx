@@ -5,6 +5,7 @@ import { act } from 'react'
 
 import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 import type { BridgeReceipt } from '../../../shared/mexerica/bot-bridge-receipts'
+import type { AgentPersistedMessage } from '../../api/agent-types'
 
 const dom = new Window({ url: 'https://fixture.invalid' })
 const browser: Record<string, unknown> = {
@@ -52,6 +53,7 @@ const receipt = (fields: Partial<BridgeReceipt>): BridgeReceipt => ({
 const answered = { state: 'answered', fetchedAt: now, answeredAt: now } as const
 
 function mount() {
+  let messages: AgentPersistedMessage[] = []
   const host = document.createElement('div')
 
   document.body.append(host)
@@ -74,6 +76,7 @@ function mount() {
             teamId={'a'.repeat(24)}
             channel={channel}
             bot={bot}
+            messages={messages}
             refresh={() => Promise.resolve()}
             onOpenConversation={() => undefined}
           />
@@ -85,7 +88,14 @@ function mount() {
     [...host.querySelectorAll('button')].find((item) => item.textContent === label)
   const press = (label: string) => act(async () => button(label)?.click())
 
-  return { host, show, button, press, close: () => act(() => root.unmount()) }
+  const reply = (id: string, text: string) => {
+    messages = [
+      ...messages,
+      { id: `bridge-reply-${id}`, role: 'user', parts: [{ type: 'text', text }] } as never,
+    ]
+  }
+
+  return { host, show, button, press, reply, close: () => act(() => root.unmount()) }
 }
 
 afterEach(() => {
@@ -119,21 +129,40 @@ test('a failed send keeps the same question and code for the next try', async ()
   view.close()
 })
 
-test('only the reply to this question ends the test, and it does not vouch for the schedule', async () => {
+test('only the reply to this question ends the test, shown beside the expected one', async () => {
   const view = mount()
 
   await view.show()
   await view.press('Send question')
+  const expected = asked[0]?.text.replace('Reply with only: ', '') ?? ''
+
+  view.reply(otherId, expected)
   await view.show(receipt({ requestId: otherId, ...answered }), receipt({}))
-  expect(view.host.textContent).toContain('0 of 3')
-  expect(view.host.textContent).not.toContain('The reply to this question arrived')
+  expect(view.host.textContent?.match(/Not yet/gu)).toHaveLength(3)
+  expect(view.host.textContent).toContain('Muse has until')
+  expect(view.host.textContent).not.toContain('It worked this time')
   expect(view.button('Test again')).toBeUndefined()
+  view.reply(requestId, expected)
   await view.show(receipt(answered))
-  expect(view.host.textContent).toContain('3 of 3')
+  expect(view.host.textContent).not.toContain('Not yet')
+  expect(view.host.textContent).toContain(`Reply that arrived${expected}`)
   expect(view.host.textContent).toContain(
-    'This does not confirm that Muse will check in again by itself.',
+    'It worked this time. For Muse to come back by itself, its schedule must be on.',
   )
   expect(view.button('Test again')).toBeDefined()
+  view.close()
+})
+
+test('another answer is said plainly, without blaming the connection', async () => {
+  const view = mount()
+
+  await view.show()
+  await view.press('Send question')
+  view.reply(requestId, 'Hello\\! How can I help?')
+  await view.show(receipt(answered))
+  expect(view.host.textContent).toContain('Reply that arrivedHello! How can I help?')
+  expect(view.host.textContent).toContain('it is not the expected one. The connection works')
+  expect(view.host.textContent).not.toContain('It worked this time')
   view.close()
 })
 
@@ -146,7 +175,7 @@ test('the test is still there after the page closes, and an expired one can be s
   const again = mount()
 
   await again.show(receipt({ state: 'expired' }))
-  expect(again.host.textContent).toContain('Request expired before pickup')
+  expect(again.host.textContent).toContain('Muse did not come for the question by')
   await again.press('Test again')
   expect(again.host.textContent).toContain('Reply with only: ORCHARD')
   expect(asked).toHaveLength(1)
