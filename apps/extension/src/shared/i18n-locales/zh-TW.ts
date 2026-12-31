@@ -171,6 +171,8 @@ export const ZH_TW: Record<MessageKey, string> = {
   onboardingFeat2Desc: '在介面元素上打標記，把帶標記的截圖直接傳到對話。',
   onboardingFeat3Title: '安全的背景控制',
   onboardingFeat3Desc: '獨立分頁不搶焦點，遇到密碼和信用卡會自動停下來。',
+  onboardingXMentionsDesc:
+    '當你已登入並在 X 的回覆中提及 @mexericabot 時，擴充功能會把你的回覆和討論串中最多 12 則貼文儲存在這台電腦上。側邊欄開啟時，擴充功能會把它們傳送到你帳號所在的伺服器，供智慧體及其使用的 AI 處理。在這裡關閉或登出，會刪除尚未傳送的內容。之後可以在設定中變更。',
   onboardingReadyTitle: '一切就緒！',
   onboardingReadyBody:
     '你的 Mexerica 帳號已連接。點擊 Chrome 工具列上的 Mexerica 圖示，即可在任何網站開啟側邊欄。',

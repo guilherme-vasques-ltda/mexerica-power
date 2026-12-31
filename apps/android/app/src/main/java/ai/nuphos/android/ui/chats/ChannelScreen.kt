@@ -520,6 +520,7 @@ fun ChannelScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            ai.nuphos.android.mexerica.keptchats.KeptChatNote(session.showsOnlyWords)
             // A Bot whose computer is offline: the strip a Task shows, with its Switch for the Bot's owner.
             // Not while its paused computer is woken by a post instead, nor, for the Bot's owner, before the devices say which it is.
             val wakeShown = pausedBox != null || session.wakingPostId != null || session.wakeFailed

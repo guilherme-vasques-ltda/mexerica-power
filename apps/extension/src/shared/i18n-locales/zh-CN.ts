@@ -171,6 +171,8 @@ export const ZH_CN: Record<MessageKey, string> = {
   onboardingFeat2Desc: '在界面元素上打标记，把带标记的截图直接发到对话。',
   onboardingFeat3Title: '安全的后台控制',
   onboardingFeat3Desc: '独立标签页不抢焦点，遇到密码和银行卡会自动停下来。',
+  onboardingXMentionsDesc:
+    '当你已登录并在 X 的回复中提及 @mexericabot 时，扩展会把你的回复和讨论串中最多 12 条帖子保存在这台电脑上。侧边栏打开时，扩展会把它们发送到你账号所在的服务器，供智能体及其使用的 AI 处理。在这里关闭或退出登录，会删除尚未发送的内容。之后可以在设置中更改。',
   onboardingReadyTitle: '一切就绪！',
   onboardingReadyBody:
     '你的 Mexerica 账号已连接。点击 Chrome 工具栏上的 Mexerica 图标，即可在任何网站打开侧边栏。',

@@ -51,6 +51,32 @@ describe('payment buttons', () => {
     },
   )
 
+  test.each([
+    'Reveal secret key',
+    'Show password',
+    'Mostrar senha',
+    'Copiar token',
+    'Ver contraseña',
+    'Copy API key',
+  ])('%s waits for the person', (label) => {
+    expect(lockOf(label)).toBe('vault')
+    expect(lockOf(label, true)).toBe('vault')
+  })
+
+  test.each([
+    'Esqueci minha senha',
+    'Ver política de senhas',
+    'View token usage',
+    'Ver palabra clave',
+    'Ver clave de producto',
+    'Ver cartão do projeto',
+    'Mostrar mais',
+    'Copiar link',
+    'Ver secretaria',
+  ])('%s runs without asking', (label) => {
+    expect(lockOf(label)).toBeNull()
+  })
+
   test('a link only counts when it starts with the payment or joins it to another step', () => {
     expect(lockOf('Pay now', true)).toBe('payment')
     expect(lockOf('Review and pay', true)).toBe('payment')

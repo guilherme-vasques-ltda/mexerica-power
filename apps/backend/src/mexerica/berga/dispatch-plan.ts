@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { requiredMethodShape } from '../bot-packages/required-method'
+
 import { deadlineRef } from './deadline-reference'
 import { LIMITS } from './dispatch-store'
 import { untilShape } from './until/types'
@@ -20,6 +22,7 @@ const stepsShape = z
         dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
         until: untilShape.optional(),
         projectDeadline: deadlineRef.optional(),
+        method: requiredMethodShape.optional(),
       })
       .strict(),
   )

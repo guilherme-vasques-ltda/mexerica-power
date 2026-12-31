@@ -3,7 +3,8 @@ import { createAccountPill } from './shared/account-pill'
 import { mountMexericaAuthView } from './shared/auth-view'
 import { setLocale, t } from './shared/i18n'
 import { createBrandWordmark, ICONS } from './shared/icons'
-import { applyTheme, loadAuth, loadSettings, markOnboarded } from './shared/storage'
+import { applyTheme, loadAuth, loadSettings, markOnboarded, saveSettings } from './shared/storage'
+import { createSwitchRow } from './shared/switch-row'
 
 const root = document.getElementById('root') as HTMLElement
 
@@ -87,7 +88,18 @@ async function render(): Promise<void> {
     features.appendChild(row)
   }
 
-  story.append(brandRow, h1, lead, features)
+  const mentions = createSwitchRow(
+    t('xMentionsTitle'),
+    t('onboardingXMentionsDesc'),
+    settings.xMentionsEnabled,
+  )
+
+  mentions.row.classList.add('ob-mentions')
+  mentions.input.addEventListener('change', () => {
+    void saveSettings({ xMentionsEnabled: mentions.input.checked })
+  })
+
+  story.append(brandRow, h1, lead, features, mentions.row)
 
   // Right sheet: direct Mexerica account sign-in (or immediate ready state once connected).
   const sheet = document.createElement('section')

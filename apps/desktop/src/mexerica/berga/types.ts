@@ -203,6 +203,15 @@ export type MissedRequestChange =
 export type BergaOperation =
   | TopicOperation
   | { kind: 'capabilities' }
+  | { kind: 'correctionDestination'; sessionId: string }
+  | {
+      kind: 'confirmCorrection'
+      sessionId: string
+      originSessionId: string
+      messageId: string
+      excerpt: string
+      replaces?: string
+    }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
   | { kind: 'attention' }

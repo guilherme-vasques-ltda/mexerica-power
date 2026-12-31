@@ -882,6 +882,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     const before = {
       berga: 1,
       ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
+      corrections: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -903,5 +904,36 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     expect((await app.request('/berga/autopilot/proposals/bad-id/dismiss', post({}))).status).toBe(
       400,
     )
+  })
+
+  test('announces private corrections and required reviewer independently', async () => {
+    const app = appFor()
+    const corrections = config.mexericaBergaCorrections
+    const reviewer = config.mexericaBergaRequiredReviewer
+
+    try {
+      config.mexericaBergaCorrections = false
+      config.mexericaBergaRequiredReviewer = true
+      const disabled = await app.request('/berga/capabilities')
+
+      expect(disabled.status).toBe(200)
+      const reviewerOnly = await disabled.json()
+
+      expect(reviewerOnly).not.toHaveProperty('corrections')
+      expect(reviewerOnly).toHaveProperty('requiredReviewer', 1)
+
+      config.mexericaBergaCorrections = true
+      config.mexericaBergaRequiredReviewer = false
+      const enabled = await app.request('/berga/capabilities')
+
+      expect(enabled.status).toBe(200)
+      const correctionsOnly = await enabled.json()
+
+      expect(correctionsOnly).toHaveProperty('corrections', 1)
+      expect(correctionsOnly).not.toHaveProperty('requiredReviewer')
+    } finally {
+      config.mexericaBergaCorrections = corrections
+      config.mexericaBergaRequiredReviewer = reviewer
+    }
   })
 })

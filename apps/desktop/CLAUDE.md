@@ -43,7 +43,7 @@ Read the root [`DESIGN.md`](../../DESIGN.md) and the `design/` file of the scree
   caught value, never a pre-formatted message. Error toasts are whitelist-only:
   only backend-authored business errors (structured `{code, message}` via the
   atlas sentinel) are shown; network/transport/unexpected errors are suppressed
-  and reported to PostHog instead. Never build the description yourself with
+  and only counted in usage data, without their text. Never build the description yourself with
   `parseAtlasError(e).message` / `e.message` — that bypasses the whitelist.
 - **Where a person typed or attached something, pass `fallback`** (usually
   `t('Check your connection and try again.')`), so a save that got no answer

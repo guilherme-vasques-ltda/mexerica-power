@@ -9,6 +9,7 @@ import { stopPointsForJob } from '@/mexerica/stop-points/job'
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { logMethodWait, methodWait, prepareMethodChecks } from './dispatch-method'
 import { parseSteps } from './dispatch-plan'
 import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
@@ -143,7 +144,10 @@ export async function dispatchBerga(
     deadlineCheckId = (await deadlineBrief(scope, parsed, [...bots.values()])).checkId
   }
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
-  const repeats = await openRepeats(parsed, bots)
+  const [repeats, methods] = await Promise.all([
+    openRepeats(parsed, bots),
+    prepareMethodChecks(scope, parsed),
+  ])
 
   if (reviewer && !reviewerOfOwnerTurn(await originOf(actor), turnKey, actor.callerTurnKey))
     throw reviewerTurnRefused()
@@ -153,15 +157,19 @@ export async function dispatchBerga(
   const stored: StoredStep[] = parsed.map((step, index) => {
     const key = `${BERGA_STEP_KEY_PREFIX}${id.slice(0, 16)}:${nonce}:${String(index)}`
 
+    const check = methods[index]
+
     return {
       ...step,
+      ...(check?.pin ? { methodPin: check.pin } : {}),
+      ...(check?.problem ? { methodWait: methodWait(check.problem) } : {}),
       ...(reviewer ? { requiredReviewer: reviewer } : {}),
       ...(deadlineCheckId ? { deadlineCheckId } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,
       sessionId: delegationThreadId({ ...actor, sessionId: step.botId }, key),
-      status: 'pending',
+      status: check?.problem ? 'waiting' : 'pending',
     }
   })
   const first = parsed[0]?.title ?? ''
@@ -186,6 +194,7 @@ export async function dispatchBerga(
   })
 
   if (raced) return resume(raced, origin, stepsHash, inline)
+  for (const step of stored) if (step.methodWait) logMethodWait(step.methodWait, 'preparation')
   await advance(id, { inline })
 
   return view(id, 'model')

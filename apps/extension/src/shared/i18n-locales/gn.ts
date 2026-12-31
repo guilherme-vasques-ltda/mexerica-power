@@ -176,6 +176,8 @@ export const GN: Record<MessageKey, string> = {
   onboardingFeat2Desc: 'Emoĩ pin pantalla-pe ha emondo captura ñemongetápe.',
   onboardingFeat3Title: 'Control porã tapykuépe',
   onboardingFeat3Desc: 'Pestaña tee ndoroipe’áiva atención, contraseña ha tarjeta ñangarekópe.',
+  onboardingXMentionsDesc:
+    'Reikeramo nde kuéntape ha remandu’áramo @mexericabot peteĩ ñembohovái X-pe, extensión oñongatu ko computadora-pe ne ñembohovái ha 12 post peve pe hilo-gua. Panel ykére ojepe’áramo, omondo nde kuenta servidor-pe, Agente ha IA oiporúvape guarã. Embogue ko’ápe térã resẽramo nde kuéntagui, oñembogue umi noñemondóiva gueteri. Ikatu emoambue upéi configuración-pe.',
   onboardingReadyTitle: 'Oĩmbáma!',
   onboardingReadyBody:
     'Nde kuenta Mexerica ojoajúma. Eclic Mexerica ícono Chrome-pe eipe’a haguã panel ykére oimeraẽ sitio-pe.',

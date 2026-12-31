@@ -18,6 +18,12 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Etapa com método obrigatório
+
+Se você pedir que um Agente siga uma Skill específica do pacote dele, o Berga confere se ela e as conexões necessárias estão disponíveis. Se faltar algo, o Berga avisa na conversa de origem, inclusive se o problema surgir depois que o pedido começou. As etapas independentes continuam e a que precisa de atenção aparece em espera na Torre.
+
+Depois de restaurar a Skill ou liberar a conta indicada para o Agente, peça ao Berga para conferir de novo na mesma conversa. Se você desconectar a conta Microsoft que indicou, a etapa continua esperando por essa conexão, mesmo que haja outra conta Microsoft disponível. Se a versão mudou, confirme a mudança. A etapa continua no mesmo pedido. Se o Agente já terminou uma tentativa e o Berga estava conferindo o resultado, a conferência continua. A administração do servidor pode desativar a verificação de métodos obrigatórios.
+
 ## Aprovações automáticas
 
 > Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?
@@ -77,6 +83,12 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - O Berga aceita até cinco pedidos simultâneos por pessoa e equipe, com até seis etapas por pedido. Uma pergunta aberta renova o prazo de duas horas. Um pedido sem resposta ocupa uma vaga até você responder ou pará-lo. Uma aprovação temporária de ferramenta tem o prazo do próprio runtime.
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
+
+## Corrigir um pedido delegado
+
+No Desktop, use **Avisar o Berga** nas ações da sua mensagem em um trabalho privado delegado por ele. Revise o trecho e o destino antes de confirmar. Para atualizar só um ponto, escolha a correção anterior a substituir.
+
+O Berga considera a correção no próximo resumo daquele pedido ou na próxima conversa privada com você. Se o pedido já terminou, abra a conversa para pedir revisão. A confirmação fica associada ao pedido e exige uma decisão separada para alterar os Combinados ou voltar a trabalhar. A opção depende do servidor e pode ser desligada com `MEXERICA_BERGA_CORRECTIONS=false`.
 
 ## Conselho privado
 

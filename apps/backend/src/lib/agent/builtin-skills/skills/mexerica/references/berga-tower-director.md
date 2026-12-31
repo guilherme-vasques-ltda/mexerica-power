@@ -19,6 +19,14 @@
 - **Interrupted job:** if the same Job starts working again while its request is still open, the Control tower can show the step as in progress again. This status change does not start a new Job or resend the earlier request. It does not undo a pause or stop. Open Berga’s waiting items from the **Berga** tab on iPhone or from **Conversations** on Android and look under **Needs you** for an interrupted step whose request is still open and not paused. **Open** shows the original Job and its saved conversation without sending or retrying anything. The shortcut is available when the server supports it; it does not restore unsaved work.
 - **Awaiting review:** with structured outcomes enabled, a step that reports completion without evidence stays in review. Berga keeps the request open and waits before starting its dependent steps. A corrected report with a summary and what the Agent checked releases them. A blocked or failed result, a stop request, or the deadline ends the wait without releasing the dependent steps. A step explicitly handed to the person for review keeps its existing behavior. If another report arrives after a step already has a verified outcome, it is held for review and the step does not reopen.
 
+### A step needs a specific method
+
+When you ask Berga to follow a particular Skill from an Agent's package, Berga checks that the chosen Agent has the Skill and access to the required connections. If you named an account, that account must be available to the Agent. Steps that can work independently still start. Berga explains what the waiting step needs in your original conversation, including when the problem arises after the request began.
+
+After you restore the Skill or allow the right connection for the Agent, ask Berga in the same conversation to recheck the step. If you named a Microsoft account and later disconnected it, the step still needs that connection even if a second Microsoft account is available. If the package version changed, Berga asks you to confirm the change first. The step continues in its original request. If it was already checking the result, those checks resume. Checking a Skill leaves connections and approvals as they were.
+
+A server administrator can switch required-method checks off.
+
 ## Control Tower
 On iPhone, swipe left on the **Berga** tab or inside Berga’s chat. The tower opens partway. Swipe right, tap outside or close the panel to go straight back to Berga. Tap the diagonal arrows to expand the tower to full screen. You can also use the centered **+** above the message field or open **Areas → Control Tower**. In a specialist’s chat, swiping left opens that Agent’s options.
 
@@ -167,3 +175,7 @@ Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decis
 In the Desktop Director's lesson editor, fill in the words, meaning and audience. Open **Try these words on two examples**. Use only examples you can read for that audience. Paste a request that needed correction and a different, approved request that should stay unchanged. The local check looks for the exact phrase, ignoring case and extra spaces. It cannot predict an Agent's answer. **Verified** means the phrase matched only the first example. A false alarm means it also matched the approved example. Try a narrower phrase. Missing or identical examples leave the result unverified. Close the test to discard both texts. Only **Save** changes the lesson.
 
 - **Waiting for another step on Desktop:** Open the request and find the waiting note below its step. Choose the note to focus the prerequisite. The number drops as earlier steps finish. A failed prerequisite keeps its own result. Pausing or stopping the request removes the waiting note. The note only links to steps in your request.
+
+### Share a correction with Berga
+
+On Desktop, open the actions on your own message in a private delegated job and choose **Notify Berga**. Review the exact excerpt and private destination. You can choose to replace one earlier correction. Berga considers the correction in the next summary of that request or in your next private conversation. On a closed request, open Berga to ask for a review. Changing the project's agreements or starting work again requires a separate decision. The option depends on server support.

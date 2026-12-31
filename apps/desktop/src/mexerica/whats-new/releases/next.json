@@ -131,6 +131,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On the Mac, Skyberga can choose the Desktop in TextEdit’s Save dialog.",
+        "pt-BR": "No Mac, a Skyberga pode escolher a Mesa na janela de salvar do Editor de Texto.",
+        "pt-PT": "No Mac, a Skyberga pode escolher a Secretária na janela de guardar do Editor de Texto.",
+        "es": "En el Mac, Skyberga puede elegir el escritorio en la ventana para guardar de TextEdit.",
+        "es-AR": "En la Mac, Skyberga puede elegir el escritorio en la ventana de guardado de TextEdit.",
+        "fr": "Sur Mac, Skyberga peut choisir le Bureau dans la fenêtre d’enregistrement de TextEdit.",
+        "it": "Sul Mac, Skyberga può scegliere la Scrivania nella finestra di salvataggio di TextEdit.",
+        "de": "Auf dem Mac kann Skyberga im Speichern-Dialog von TextEdit den Schreibtisch auswählen.",
+        "pl": "Na Macu Skyberga może wybrać Biurko w oknie zapisu TextEdit.",
+        "ru": "На Mac Skyberga может выбрать рабочий стол в окне сохранения TextEdit.",
+        "uk": "На Mac Skyberga може вибрати Стільницю у вікні збереження TextEdit.",
+        "id": "Di Mac, Skyberga dapat memilih Desktop di dialog penyimpanan TextEdit.",
+        "ja": "Mac では、Skyberga がテキストエディットの保存ダイアログでデスクトップを選べます。",
+        "ko": "Mac에서 Skyberga가 텍스트 편집기의 저장 대화상자에서 데스크탑을 선택할 수 있습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 可以在“文本编辑”的保存对话框中选择桌面。",
+        "zh-TW": "在 Mac 上，Skyberga 可以在「文字編輯」的儲存視窗中選擇桌面。",
+        "th": "บน Mac นั้น Skyberga สามารถเลือกเดสก์ท็อปในหน้าต่างบันทึกของ TextEdit ได้",
+        "hi": "Mac पर Skyberga, TextEdit में फ़ाइल सहेजने वाली विंडो से डेस्कटॉप चुन सकता है।",
+        "bn": "Mac-এ Skyberga TextEdit-এর ফাইল সংরক্ষণের উইন্ডোতে ডেস্কটপ বেছে নিতে পারে।",
+        "ur": "Mac پر Skyberga، TextEdit کی محفوظ کرنے والی ونڈو میں ڈیسک ٹاپ منتخب کر سکتا ہے۔",
+        "gn": "Mac-pe Skyberga ikatu oiporavo Escritorio TextEdit rokẽ oñeñongatu hag̃ua archivo ryepýpe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Skyberga is better at finding the buttons you ask it to use.",
@@ -731,6 +757,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Berga tells you when a step is waiting for the specialist’s required skill or account.",
+        "pt-BR": "O Berga avisa quando uma etapa depende de uma habilidade ou conta do especialista que ainda falta.",
+        "pt-PT": "O Berga avisa quando um passo depende de uma competência ou conta do especialista que ainda falta.",
+        "es": "Berga avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "es-AR": "Berga te avisa cuando un paso espera una habilidad o cuenta que le falta al especialista.",
+        "fr": "Berga vous indique quand une étape attend une compétence ou un compte qui manque au spécialiste.",
+        "it": "Berga ti avvisa quando un passaggio attende una competenza o un account che manca allo specialista.",
+        "de": "Berga sagt dir, wenn für einen Schritt eine Fähigkeit oder ein Konto des Spezialisten fehlt.",
+        "pl": "Berga informuje, gdy krok czeka na brakującą umiejętność lub konto specjalisty.",
+        "ru": "Berga сообщает, если для шага специалисту не хватает навыка или учётной записи.",
+        "uk": "Berga повідомляє, коли для кроку фахівцеві бракує навички або облікового запису.",
+        "id": "Berga memberi tahu jika langkah menunggu keahlian atau akun yang belum dimiliki spesialis.",
+        "ja": "専門エージェントに必要なスキルやアカウントがなく、手順が待機しているときは Berga がお知らせします。",
+        "ko": "전문가에게 필요한 스킬이나 계정이 없어 단계가 대기 중이면 Berga가 알려 줍니다.",
+        "zh-CN": "如果某个步骤在等待专家缺少的技能或账号，Berga 会告诉你。",
+        "zh-TW": "如果某個步驟正在等待專家缺少的技能或帳號，Berga 會告訴你。",
+        "th": "Berga จะแจ้งเมื่อขั้นตอนหนึ่งต้องรอทักษะหรือบัญชีที่ผู้เชี่ยวชาญยังไม่มี",
+        "hi": "जब कोई चरण विशेषज्ञ की ज़रूरी स्किल या खाते के इंतज़ार में हो, तो Berga आपको बताता है।",
+        "bn": "কোনো ধাপ বিশেষজ্ঞের প্রয়োজনীয় দক্ষতা বা অ্যাকাউন্টের জন্য অপেক্ষা করলে Berga জানায়।",
+        "ur": "جب کوئی مرحلہ ماہر کی درکار مہارت یا اکاؤنٹ کا انتظار کرے تو Berga بتاتا ہے۔",
+        "gn": "Berga he’i peteĩ tembiapo oha’arõramo peteĩ katupyry térã kuenta pe experto ndoguerekóiva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If an Agent repeats the same simple question in one private request, answer it on the card that’s already open.",
         "pt-BR": "Se um Agente repetir a mesma pergunta simples num pedido privado, responda no cartão que já está aberto.",
         "pt-PT": "Se um Agente repetir a mesma pergunta simples num pedido privado, responde no cartão que já está aberto.",
@@ -960,6 +1012,58 @@
         "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
         "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
         "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Grok is now notified about a message that arrives just as the previous notice wraps up.",
+        "pt-BR": "O Grok agora é avisado da mensagem que chega bem quando o aviso anterior termina.",
+        "pt-PT": "O Grok passa a ser avisado da mensagem que chega precisamente quando o aviso anterior termina.",
+        "es": "Grok ahora recibe aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "es-AR": "Grok ahora recibe el aviso del mensaje que llega justo cuando termina el aviso anterior.",
+        "fr": "Grok est désormais prévenu d’un message qui arrive au moment où l’avis précédent se termine.",
+        "it": "Ora Grok viene avvisato del messaggio che arriva proprio mentre si chiude l’avviso precedente.",
+        "de": "Grok wird jetzt auch über eine Nachricht benachrichtigt, die genau beim Abschluss der vorherigen Benachrichtigung eintrifft.",
+        "pl": "Grok dostaje teraz powiadomienie o wiadomości, która przychodzi akurat w chwili zakończenia poprzedniego powiadomienia.",
+        "ru": "Теперь Grok получает уведомление о сообщении, пришедшем в момент завершения предыдущего уведомления.",
+        "uk": "Тепер Grok отримує сповіщення про повідомлення, що надходить саме тоді, коли завершується попереднє сповіщення.",
+        "id": "Grok kini diberi tahu tentang pesan yang masuk tepat saat pemberitahuan sebelumnya selesai.",
+        "ja": "前の通知が終わる瞬間に届いたメッセージも、Grok に通知されるようになりました。",
+        "ko": "이전 알림이 끝나는 순간에 도착한 메시지도 이제 Grok에 알려집니다.",
+        "zh-CN": "在上一条提醒结束的瞬间到达的消息，现在也会提醒 Grok。",
+        "zh-TW": "在上一則通知結束的瞬間送達的訊息，現在也會通知 Grok。",
+        "th": "ตอนนี้ Grok จะได้รับแจ้งเตือนข้อความที่เข้ามาพอดีตอนที่การแจ้งเตือนก่อนหน้าสิ้นสุด",
+        "hi": "पिछली सूचना ख़त्म होते ही आने वाले संदेश की ख़बर भी अब Grok को मिलती है।",
+        "bn": "আগের বিজ্ঞপ্তি শেষ হওয়ার মুহূর্তে আসা বার্তার খবরও এখন Grok পায়।",
+        "ur": "پچھلی اطلاع ختم ہوتے وقت آنے والے پیغام کی خبر بھی اب Grok کو ملتی ہے۔",
+        "gn": "Ko’ág̃a Grok oikuaa avei marandu og̃uahẽva oñemohu’ãvo jave aviso mboyvegua."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Choose a passage from your own correction to a specialist and share it privately with Berga.",
+        "pt-BR": "Escolha um trecho da sua correção ao especialista e compartilhe em privado com o Berga.",
+        "pt-PT": "Escolha um trecho da sua correção ao especialista e partilhe-o em privado com o Berga.",
+        "es": "Elige un fragmento de tu corrección al especialista y compártelo en privado con Berga.",
+        "es-AR": "Elegí un fragmento de tu corrección al especialista y compartilo en privado con Berga.",
+        "fr": "Choisissez un passage de votre correction au spécialiste et partagez-le en privé avec Berga.",
+        "it": "Scegli un passaggio della tua correzione allo specialista e condividilo in privato con Berga.",
+        "de": "Wähle einen Abschnitt deiner Korrektur an den Spezialisten und teile ihn privat mit Berga.",
+        "pl": "Wybierz fragment swojej poprawki dla specjalisty i udostępnij go prywatnie Berdze.",
+        "ru": "Выберите фрагмент своего исправления для специалиста и поделитесь им с Berga в личном порядке.",
+        "uk": "Виберіть уривок свого виправлення для фахівця та поділіться ним із Berga приватно.",
+        "id": "Pilih bagian dari koreksi Anda untuk spesialis dan bagikan secara pribadi kepada Berga.",
+        "ja": "専門エージェントへの訂正から一部を選び、Berga に非公開で共有できます。",
+        "ko": "전문가에게 보낸 정정 내용에서 일부를 골라 Berga에게 비공개로 공유할 수 있습니다.",
+        "zh-CN": "选取你发给专家的更正片段，私下分享给 Berga。",
+        "zh-TW": "選取你傳給專家的更正片段，私下分享給 Berga。",
+        "th": "เลือกข้อความส่วนหนึ่งจากคำแก้ไขที่คุณส่งให้ผู้เชี่ยวชาญ แล้วแชร์ให้ Berga แบบส่วนตัว",
+        "hi": "विशेषज्ञ को भेजे अपने सुधार का एक अंश चुनें और उसे Berga के साथ निजी रूप से साझा करें।",
+        "bn": "বিশেষজ্ঞকে পাঠানো আপনার সংশোধনের একটি অংশ বেছে নিয়ে Berga-র সঙ্গে ব্যক্তিগতভাবে শেয়ার করুন।",
+        "ur": "ماہر کو بھیجی گئی اپنی اصلاح کا ایک حصہ چنیں اور اسے Berga سے نجی طور پر شیئر کریں۔",
+        "gn": "Eiporavo peteĩ párte pe ñemyatyrõ emondo va’ekue experto-pe ha embohasa Berga-pe ñemiháme."
       }
     },
     {
@@ -1870,6 +1974,58 @@
         "bn": "প্রথমবার **সম্পূর্ণ অ্যাক্সেস** চালু করলে এখন একটি লাইন জানায় যে আপনার এজেন্টরা যা পড়ে তাতে লুকানো আদেশ একটি AI-ও খুঁজে দেখতে পারে। এটি একবারই দেখা যায় এবং **লুকানো আদেশ যাচাই** খোলে।",
         "ur": "پہلی بار **مکمل رسائی** آن کرنے پر اب ایک سطر بتاتی ہے کہ AI آپ کے ایجنٹس کے پڑھے ہوئے مواد میں چھپے ہوئے حکم بھی تلاش کر سکتا ہے۔ یہ صرف ایک بار نظر آتی ہے اور **چھپے ہوئے حکم کی جانچ** کھولتی ہے۔",
         "gn": "Emyandy ypykuévo **Ojeikepaite**, peteĩ línea he’i ko’ág̃a peteĩ IA ikatuha avei oheka tembiapoukapy ñemi umi mba’e omoñe’ẽvape nde Agente-kuéra. Ojehecha peteĩ jey añoite ha ogueraha **Tembiapoukapy ñemi jehechajey**-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In **Settings › Privacy**, **Send crash reports** now covers crash reports only, and says what is sent and what is kept.",
+        "pt-BR": "Em **Configurações › Privacidade**, **Enviar relatórios de falha** agora vale só para relatórios de falha e diz o que é enviado e o que fica guardado.",
+        "pt-PT": "Em **Definições › Privacidade**, **Enviar relatórios de falhas** passa a valer só para relatórios de falhas e diz o que é enviado e o que fica guardado.",
+        "es": "En **Configuración › Privacidad**, **Enviar informes de fallos** ahora solo afecta a los informes de fallos, y explica qué se envía y qué se guarda.",
+        "es-AR": "En **Configuración › Privacidad**, **Enviar informes de fallas** ahora solo afecta a los informes de fallas, y explica qué se envía y qué se guarda.",
+        "fr": "Dans **Paramètres › Confidentialité**, **Envoyer les rapports de plantage** ne concerne plus que les rapports de plantage, et indique ce qui est envoyé et ce qui est conservé.",
+        "it": "In **Impostazioni › Privacy**, **Invia segnalazioni di arresto anomalo** ora riguarda solo le segnalazioni di arresto anomalo e indica cosa viene inviato e cosa viene conservato.",
+        "de": "Unter **Einstellungen › Privatsphäre** gilt **Absturzberichte senden** jetzt nur noch für Absturzberichte und erklärt, was gesendet und was gespeichert wird.",
+        "pl": "W **Ustawienia › Prywatność** opcja **Wysyłaj raporty o awariach** dotyczy teraz tylko raportów o awariach i wyjaśnia, co jest wysyłane i co jest przechowywane.",
+        "ru": "В разделе **Настройки › Конфиденциальность** переключатель **Отправлять отчёты о сбоях** теперь относится только к отчётам о сбоях и объясняет, что отправляется и что хранится.",
+        "uk": "У розділі **Налаштування › Конфіденційність** перемикач **Надсилати звіти про збої** тепер стосується лише звітів про збої та пояснює, що надсилається і що зберігається.",
+        "id": "Di **Pengaturan › Privasi**, **Kirim laporan kerusakan** kini hanya berlaku untuk laporan kerusakan, dan menjelaskan apa yang dikirim serta apa yang disimpan.",
+        "ja": "**設定 › プライバシー** の **クラッシュレポートを送信** はクラッシュレポートだけが対象になり、送信される内容と保存される内容を説明します。",
+        "ko": "**설정 › 개인정보 보호**의 **비정상 종료 보고서 보내기**는 이제 비정상 종료 보고서에만 적용되며, 무엇이 전송되고 무엇이 보관되는지 알려 줍니다.",
+        "zh-CN": "在**设置 › 隐私**中，**发送崩溃报告**现在只针对崩溃报告，并说明会发送什么、保留什么。",
+        "zh-TW": "在**設定 › 隱私權**中，**傳送當機報告**現在只用於當機報告，並說明會傳送什麼、保留什麼。",
+        "th": "ใน **การตั้งค่า › ความเป็นส่วนตัว** ตัวเลือก **ส่งรายงานการขัดข้อง** ใช้กับรายงานการขัดข้องเท่านั้น และอธิบายว่าส่งอะไรและเก็บอะไรไว้",
+        "hi": "**सेटिंग्स › गोपनीयता** में **क्रैश रिपोर्ट भेजें** अब सिर्फ़ क्रैश रिपोर्ट के लिए है, और बताता है कि क्या भेजा जाता है और क्या रखा जाता है।",
+        "bn": "**সেটিংস › গোপনীয়তা**-এ **ক্র্যাশ রিপোর্ট পাঠান** এখন শুধু ক্র্যাশ রিপোর্টের জন্য, এবং কী পাঠানো হয় আর কী রাখা হয় তা জানায়।",
+        "ur": "**ترتیبات › رازداری** میں **کریش رپورٹس بھیجیں** اب صرف کریش رپورٹس کے لیے ہے، اور بتاتا ہے کہ کیا بھیجا جاتا ہے اور کیا محفوظ رکھا جاتا ہے۔",
+        "gn": "**Ñemboheko › Privacidad rehegua**-pe, **Emondo marandu jejavy guasu rehegua** ko'ág̃a oñe'ẽ jejavy guasu marandúre añoite, ha he'i mba'épa oñemondo ha mba'épa oñeñongatu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "**OpenCode**: a new Agent now shows a model only after you choose it, and your choice is no longer lost before the first message when the connection is slow.",
+        "pt-BR": "**OpenCode**: um Agente novo agora só mostra um modelo depois que você o escolhe, e a escolha não se perde mais antes da primeira mensagem quando a conexão está lenta.",
+        "pt-PT": "**OpenCode**: um Agente novo agora só mostra um modelo depois de o escolher, e a escolha já não se perde antes da primeira mensagem quando a ligação está lenta.",
+        "es": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo eliges, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "es-AR": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo elegís, y tu elección ya no se pierde antes del primer mensaje si la conexión es lenta.",
+        "fr": "**OpenCode** : un nouvel Agent n’affiche désormais un modèle qu’une fois que vous l’avez choisi, et votre choix n’est plus perdu avant le premier message si la connexion est lente.",
+        "it": "**OpenCode**: un nuovo Agente ora mostra un modello solo dopo che lo hai scelto e la scelta non va più persa prima del primo messaggio se la connessione è lenta.",
+        "de": "**OpenCode**: Ein neuer Agent zeigt jetzt erst dann ein Modell an, wenn du es gewählt hast, und deine Wahl geht bei langsamer Verbindung vor der ersten Nachricht nicht mehr verloren.",
+        "pl": "**OpenCode**: nowy Agent pokazuje teraz model dopiero po jego wybraniu, a wybór nie ginie już przed pierwszą wiadomością przy wolnym połączeniu.",
+        "ru": "**OpenCode**: новый Агент теперь показывает модель только после того, как вы её выберете, и выбор больше не теряется перед первым сообщением при медленном соединении.",
+        "uk": "**OpenCode**: новий Агент тепер показує модель лише після того, як ви її виберете, і вибір більше не губиться перед першим повідомленням за повільного з’єднання.",
+        "id": "**OpenCode**: Agen baru kini hanya menampilkan model setelah Anda memilihnya, dan pilihan Anda tidak lagi hilang sebelum pesan pertama saat koneksi lambat.",
+        "ja": "**OpenCode**: 新しいエージェントには、選択したモデルだけが表示されるようになりました。接続が遅いときも、最初のメッセージの前に選択が失われなくなりました。",
+        "ko": "**OpenCode**: 이제 새 에이전트에는 직접 선택한 모델만 표시되며, 연결이 느려도 첫 메시지 전에 선택이 사라지지 않습니다.",
+        "zh-CN": "**OpenCode**：新智能体现在只在您选择模型后才显示模型，网络较慢时，您的选择也不会在第一条消息之前丢失。",
+        "zh-TW": "**OpenCode**：新智慧體現在只在您選擇模型後才顯示模型，網路較慢時，您的選擇也不會在第一則訊息之前遺失。",
+        "th": "**OpenCode**: ตอนนี้เอเจนต์ใหม่จะแสดงโมเดลหลังจากที่คุณเลือกแล้วเท่านั้น และตัวเลือกของคุณจะไม่หายไปก่อนข้อความแรกเมื่อการเชื่อมต่อช้า",
+        "hi": "**OpenCode**: नया एजेंट अब मॉडल तभी दिखाता है जब आप उसे चुन लेते हैं, और धीमे कनेक्शन पर भी आपकी पसंद पहले संदेश से पहले नहीं खोती।",
+        "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়, আর সংযোগ ধীর হলেও প্রথম বার্তার আগে আপনার পছন্দ হারিয়ে যায় না।",
+        "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں، اور کنکشن سست ہونے پر بھی پہلے پیغام سے پہلے آپ کا انتخاب ضائع نہیں ہوتا۔",
+        "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite, ha pe reiporavóva noñehundivéima marandu peteĩha mboyve conexión imbegue jave."
       }
     },
     {
