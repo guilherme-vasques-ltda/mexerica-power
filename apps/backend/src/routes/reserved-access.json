@@ -1,5 +1,7 @@
 {
   "refuses": [
+    "GET /teams/:teamId/agent-exchanges/:sessionId/:peerId",
+    "GET /teams/:teamId/agent-exchanges/capability",
     "POST /agent/conversations/:sessionId/browser/hand-back",
     "DELETE /agent/conversations/:sessionId/computer-waits/:waitId/draft",
     "GET /agent/conversations/:sessionId/computer-waits/:waitId/draft",
