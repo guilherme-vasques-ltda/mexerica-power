@@ -5,6 +5,7 @@ import { laptopOnline } from './laptop-fixture.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 import { invite, myId, onLaptop, sharedTask } from './shared-task-helpers.ts'
+import { openJobs } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -33,10 +34,10 @@ function computersElsewhere(stack: Stack, userId: string, elsewhere: boolean) {
 }
 
 async function forkOpenTask(page: Page) {
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await openJobs(page)
   await rowOf(page, TASK).click({ timeout: 30_000 })
   await page.getByRole('button', { name: 'More actions', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Fork task' }).click()
+  await page.getByRole('menuitem', { name: 'Fork job' }).click()
 }
 
 export const forkSharedTaskScenarios: Scenario[] = [
@@ -64,7 +65,7 @@ export const forkSharedTaskScenarios: Scenario[] = [
 
         await toasts.getByText('Could not fork', { exact: true }).waitFor()
         await toasts
-          .getByText('Connect a runtime in Settings → Computers to get started.')
+          .getByText('Connect an AI in Settings → Computers to get started.')
           .waitFor()
         await page.screenshot({ path: `${artifacts}/fork-shared-task-no-agent.png` })
         if ((await mine()).length !== before.length)

@@ -270,6 +270,7 @@ export async function pickCatalogConnector(
 
 export async function openStats(page: Page, email: string) {
   await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Usage', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Stats', exact: true }).click()
 }
 

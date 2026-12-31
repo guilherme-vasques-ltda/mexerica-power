@@ -27,6 +27,7 @@ async function openSettings(page: Page) {
 /** This computer's Updates, through the account menu. */
 async function openUpdates(page: Page, email: string) {
   await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Check for updates' }).click()
 
   return page.getByRole('dialog', { name: 'Updates', exact: true })
