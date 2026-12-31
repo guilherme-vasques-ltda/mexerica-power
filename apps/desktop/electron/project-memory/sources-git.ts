@@ -2,11 +2,13 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { lstat } from 'node:fs/promises'
-import { devNull } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
+
+/** Git maps it on every system. Node's own name for it on Windows, `\\.\nul`, is refused by Git. */
+export const GIT_NULL = '/dev/null'
 
 export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
@@ -18,7 +20,7 @@ export function sanitizedGitEnv() {
       Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('GIT_')),
     ),
     GIT_OPTIONAL_LOCKS: '0',
-    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_GLOBAL: GIT_NULL,
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_NO_LAZY_FETCH: '1',
@@ -31,7 +33,7 @@ export function sanitizedGitEnv() {
 async function git(root: string, ...args: string[]) {
   const { stdout } = await run(
     'git',
-    ['-c', 'core.fsmonitor=false', '-c', `core.hooksPath=${devNull}`, '-C', root, ...args],
+    ['-c', 'core.fsmonitor=false', '-c', `core.hooksPath=${GIT_NULL}`, '-C', root, ...args],
     {
       windowsHide: true,
       timeout: 3000,
