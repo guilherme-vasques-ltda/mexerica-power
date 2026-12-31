@@ -144,6 +144,7 @@ export function createStepWork(deps: Deps) {
 
         if (!go) return 'stopped'
         if (go.lookAgain) countedUntil.clear()
+        if (go.lookAgain && !go.dropped) current.heldAt = current.report.steps.length
         current.grant = go.grant
         if (
           step.selector?.role === 'AXSecureTextField' ||

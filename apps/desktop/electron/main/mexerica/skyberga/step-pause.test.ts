@@ -436,6 +436,120 @@ for (const [when, pause, status, held] of [
     assert.equal(mac.sent.length, pause ? 0 : 1)
   })
 
+const straight = [type('Name', 'Ana'), type('Email', 'ana at lab'), send]
+
+/** Lists that write on the page in front, with nothing opened or looked at before in their turn. */
+const unopened = [
+  ['typing', straight],
+  ['a click', [{ action: 'click', role: 'AXButton', label: 'Start' }, ...straight]],
+] as const
+
+async function onForm(holdMs = 400, looked?: string) {
+  const made = await rig(holdMs, (mac) => {
+    mac.front = 'Safari'
+    mac.windows.Safari!.controls.push({ role: 'AXButton', label: 'Start', press: () => {} })
+  })
+
+  if (looked) {
+    made.steps.start(made.controller.grant()!, looked, 'look', [])
+    await made.steps.wait('look', 20_000)
+  }
+  reading(made.mac)
+
+  return made
+}
+
+const pauses = {
+  'in a field': (made: Awaited<ReturnType<typeof rig>>) =>
+    midTyping(made.mac, () => made.work.pause()),
+  'between fields': (made: Awaited<ReturnType<typeof rig>>, list: readonly object[]) =>
+    after(made.steps, list.length - 2, () => made.work.pause()),
+  'in the countdown': (made: Awaited<ReturnType<typeof rig>>) => () => {
+    if (!made.hold.current()) return false
+    made.work.pause()
+
+    return true
+  },
+}
+
+for (const [start, list, looked] of [
+  ...unopened.map(([name, steps]) => [name, steps, undefined] as const),
+  ['typing, looked at in another turn', straight, 'earlier'],
+] as const)
+  for (const [where, arm] of Object.entries(pauses))
+    test(`a list that starts with ${start} is sent once after a pause ${where}`, async () => {
+      const made = await onForm(400, looked)
+      const paused = arm(made, list)
+      const id = made.begin([...list])
+
+      await until(paused)
+      assert.equal(await made.work.resume(), true)
+      const report = await made.ask(id)
+
+      assert.equal(report?.status, 'done', JSON.stringify(report))
+      assert.deepEqual(made.mac.sent, SENT)
+    })
+
+for (const [what, change] of [
+  ['a field', changed],
+  [
+    'the site',
+    (mac: FakeMac) => {
+      mac.windows.Safari!.site = 'https://other.test'
+    },
+  ],
+] as const)
+  test(`a list that starts typing keeps the send back when ${what} changed in a pause`, async () => {
+    const { begin, ask, work, mac, steps } = await onForm()
+    const paused = after(steps, 2, () => work.pause())
+    const id = begin(straight)
+
+    await until(paused)
+    change(mac)
+    assert.equal(await work.resume(), true)
+
+    assert.equal((await ask(id))?.status, 'failed')
+    assert.deepEqual(mac.sent, [])
+  })
+
+for (const [when, over] of [
+  ['before it is typed again', 2],
+  ['after it is typed again', 3],
+] as const)
+  test(`a field typed twice is read as last typed, with a pause ${when}`, async () => {
+    const { begin, ask, work, mac, steps } = await rig()
+
+    reading(mac)
+    const paused = after(steps, over, () => work.pause())
+    const id = begin([form[0]!, type('Name', 'Bob'), form[1]!, form[2]!, send])
+
+    await until(paused)
+    assert.equal(await work.resume(), true)
+    const report = await ask(id)
+
+    assert.equal(report?.status, 'done', JSON.stringify(report))
+    assert.deepEqual(mac.sent, SENT)
+  })
+
+test('a pause asked while the connection is already down keeps a changed field back', async () => {
+  const { begin, ask, work, mac, steps, controller } = await rig()
+
+  reading(mac)
+  const paused = after(steps, 3, () => {
+    controller.revokeOnDisconnect()
+    work.pause()
+  })
+  const id = begin()
+
+  await until(paused)
+  changed(mac)
+  assert.equal(await work.resume(), true)
+  const report = await ask(id)
+
+  assert.equal(report?.fieldsBeforePause, true)
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a pause while the fields are read before the send is waited out', async () => {
   const { begin, ask, work, mac, steps } = await rig()
 

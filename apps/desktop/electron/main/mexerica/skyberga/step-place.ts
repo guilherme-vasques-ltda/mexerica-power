@@ -207,6 +207,7 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
+      if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
       // While it was paused the person may have opened another record in the same tab.
       if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
@@ -306,7 +307,6 @@ export function createStepPlace({
         place.form = null
         place.exact = false
         const linked = feeds(index)
-
         const at = place
         const keep = readingAfter(at, step, {
           read: linked ? () => read() : look,

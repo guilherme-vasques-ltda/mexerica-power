@@ -121,9 +121,14 @@ const sameField = (a: WorkStep, b: WorkStep) =>
 /** What was typed before the pause and the send at `index` still takes: each field's last text. */
 function typedBefore({ steps, heldAt = 0 }: Held, index: number, own?: Sight['own']) {
   const from = steps.findLastIndex((step, at) => at < index && (opens(step) || !!step.ends)) + 1
-  const fields = steps.slice(from, heldAt).filter((step) => isField(step, own))
+  const typedAgain = (field: WorkStep, at: number) =>
+    steps
+      .slice(at + 1, index)
+      .some((later) => later.step?.action === 'type_text' && sameField(field, later))
 
-  return fields.filter((step, at) => !fields.slice(at + 1).some((later) => sameField(step, later)))
+  return steps
+    .slice(from, heldAt)
+    .filter((step, at) => isField(step, own) && !typedAgain(step, from + at))
 }
 
 /**
