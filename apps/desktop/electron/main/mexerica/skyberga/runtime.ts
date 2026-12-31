@@ -475,10 +475,11 @@ export function createSkybergaRuntime(options: Options) {
     keys: string,
     target: PointWindow,
     seen?: Surface | null,
+    behind = false,
   ): CuaGateResult {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen) : denied
+    return options.grantAllowed(grant) ? gate.key(grant, keys, target, seen, behind) : denied
   }
 
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
@@ -496,7 +497,7 @@ export function createSkybergaRuntime(options: Options) {
       const seen = options.probe && (await options.probe(signal, behind ? target : undefined))
       const keys = keyOf(input)
       const look = () =>
-        keys ? checkKey(grant, keys, target, seen) : checkCapture(grant, seen, behind)
+        keys ? checkKey(grant, keys, target, seen, behind) : checkCapture(grant, seen, behind)
 
       return (
         !signal.aborted &&
@@ -513,7 +514,7 @@ export function createSkybergaRuntime(options: Options) {
     if (controller.sharedInput.active() || activeExecutor) return 'refused'
     const clearPrevious = controller.clearOnNextInput()
     const keys = keyOf(input)
-    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain, behind)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
