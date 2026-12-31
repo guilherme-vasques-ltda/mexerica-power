@@ -52,6 +52,8 @@ export const queryKeys = {
     ['user', userId, 'chat-summary-available'] as const,
   excerptQuestionAvailable: (userId: string | undefined) =>
     ['user', userId, 'excerpt-question-available'] as const,
+  quickQuestionOffer: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'quick-question', userId] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (

@@ -28,6 +28,7 @@ import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
+import { quickQuestionPreloadApi } from './quick-question-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
@@ -106,6 +107,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
     ...chatSummaryPreloadApi,
+    ...quickQuestionPreloadApi,
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
