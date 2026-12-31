@@ -1,7 +1,25 @@
 # syntax=docker/dockerfile:1.7
 
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+# The regular build skips the encoder and keeps the Alpine image.
+ARG MEMORY_RUNTIME=standard
+FROM oven/bun:1.4.5-alpine AS standard
+
+FROM node:24-bookworm-slim AS encoder
+WORKDIR /repo/apps/backend/scripts/memory-eval
+COPY apps/backend/scripts/memory-eval/setup.mjs apps/backend/scripts/memory-eval/worker.mjs apps/backend/scripts/memory-eval/encoder-lock.json ./
+RUN node setup.mjs /opt/memory && chmod -R a+rX,a-w /opt/memory
+
+# ONNX uses glibc. Keep the worker and its Node binary at their verified paths.
+FROM oven/bun:1.4.5 AS semantic
+COPY --from=encoder /usr/local/bin/node /usr/local/bin/node
+COPY --from=encoder /opt/memory /opt/memory
+USER bun
+RUN --network=none test "$(node --permission --allow-addons --allow-fs-read=/opt/memory /opt/memory/worker.mjs </dev/null)" = '{"ready":true}'
+USER root
+
 # --- deps: install production deps using the lockfile ----------------------
-FROM oven/bun:1.4.5-alpine AS deps
+FROM ${MEMORY_RUNTIME} AS deps
 WORKDIR /app
 COPY apps/backend/package.json apps/backend/bun.lock ./
 COPY packages/chat-ui /packages/chat-ui
@@ -9,7 +27,7 @@ COPY packages/plugin-sdk /packages/plugin-sdk
 RUN bun install --frozen-lockfile --production
 
 # --- runtime: copy deps + source, run with bun -----------------------------
-FROM oven/bun:1.4.5-alpine AS runtime
+FROM ${MEMORY_RUNTIME} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000

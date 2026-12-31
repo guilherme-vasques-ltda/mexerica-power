@@ -48,10 +48,16 @@ function notebookBody(input: NotebookInput) {
 function preferences(change: PreferenceChange) {
   const patch: PreferenceChange = {}
 
-  for (const key of ['paused', 'reviewEnabled'] as const) {
+  for (const key of ['paused', 'reviewEnabled', 'captureEnabled', 'dreamingEnabled'] as const) {
     if (change[key] === undefined) continue
     requireValid(typeof change[key] === 'boolean')
     patch[key] = change[key]
+  }
+  if (patch.dreamingEnabled) {
+    const zone = change.dreamingTimeZone
+
+    requireValid(typeof zone === 'string' && zone.length > 0 && zone.length <= 64)
+    patch.dreamingTimeZone = zone
   }
   for (const key of ['ignoreSource', 'temporaryTask'] as const) {
     const toggle = change[key]

@@ -79,6 +79,7 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeLookupLimit?: string
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string

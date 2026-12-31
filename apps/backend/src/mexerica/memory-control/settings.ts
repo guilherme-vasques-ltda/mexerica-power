@@ -3,10 +3,11 @@ import { createHash } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
-import { memoryOn } from '@/mexerica/context-policy'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { memoryOn } from '@/mexerica/context-policy'
 
+import { nextNight } from './dreaming'
 import { allows } from './review-policy'
 
 import type { ReviewRestrictions } from './review-policy'
@@ -18,10 +19,23 @@ export type Owner = { userId: string; teamId: string }
 export type Preferences = ReviewRestrictions & {
   revision: number
   reviewEnabled: boolean
+  captureEnabled?: boolean
+  dreamingEnabled?: boolean
+  dreamingTimeZone?: string
+  lastDreamingReview?: {
+    day: string
+    reviewedAt: Date
+    reviewed: number
+    statements: number
+    suggestions: number
+  }
 }
 export type Setting = Owner &
   Preferences & {
     _id: string
+    captureKeys?: string[]
+    nextDream?: Date
+    dreamCursor?: ObjectId
     cursor?: ObjectId
     nextReview?: Date
     reviewedAt?: Date
@@ -30,7 +44,12 @@ export type Setting = Owner &
     pruneSeq?: number
   }
 type Toggle = { id: string; enabled: boolean }
-export type PreferencePatch = Partial<Pick<Preferences, 'paused' | 'reviewEnabled'>> & {
+export type PreferencePatch = Partial<
+  Pick<
+    Preferences,
+    'paused' | 'reviewEnabled' | 'captureEnabled' | 'dreamingEnabled' | 'dreamingTimeZone'
+  >
+> & {
   revision: number
   ignoreSource?: Toggle
   temporaryTask?: Toggle
@@ -51,6 +70,10 @@ export async function preferences(
     revision: row?.revision ?? 0,
     paused: Boolean(row?.paused) || (!personalOnly && !(await memoryOn(owner.teamId, session))),
     reviewEnabled: row?.reviewEnabled ?? false,
+    captureEnabled: row?.captureEnabled === true,
+    dreamingEnabled: row?.dreamingEnabled === true,
+    dreamingTimeZone: row?.dreamingTimeZone ?? 'UTC',
+    lastDreamingReview: row?.lastDreamingReview,
     ignoredSources: row?.ignoredSources ?? [],
     temporaryTasks: row?.temporaryTasks ?? [],
   }
@@ -104,9 +127,9 @@ async function toggle(owner: Owner, list: string[], change?: Toggle) {
   const unique = new Set(list)
 
   if (change.enabled) {
-    const { ownedPrivateTask } = await import('./tasks')
+    const { privateReviewTask } = await import('./tasks')
 
-    if (!(await ownedPrivateTask(owner, change.id)))
+    if (!(await privateReviewTask(owner, change.id)))
       throw new AppError(404, 'not_found', 'Private task not found')
     unique.add(change.id)
     if (unique.size > 100) throw new AppError(400, 'invalid_request', 'Too many excluded tasks')
@@ -126,15 +149,25 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
     revision: before.revision + 1,
     paused: input.paused ?? before.paused,
     reviewEnabled: input.reviewEnabled ?? before.reviewEnabled,
+    captureEnabled: input.captureEnabled ?? before.captureEnabled,
+    dreamingEnabled: input.dreamingEnabled ?? before.dreamingEnabled,
+    dreamingTimeZone: input.dreamingTimeZone ?? before.dreamingTimeZone,
     ignoredSources: await toggle(owner, before.ignoredSources, input.ignoreSource),
     temporaryTasks: await toggle(owner, before.temporaryTasks, input.temporaryTask),
   }
+
+  const reschedule =
+    after.dreamingEnabled &&
+    (!before.dreamingEnabled || before.paused || after.dreamingTimeZone !== before.dreamingTimeZone)
+  const schedule = reschedule
+    ? { nextDream: nextNight(new Date(), after.dreamingTimeZone ?? 'UTC') }
+    : {}
 
   try {
     const row = await settings().findOneAndUpdate(
       { _id: key(owner), revision: input.revision },
       {
-        $set: { ...owner, ...after, nextReview: new Date() },
+        $set: { ...owner, ...after, ...schedule, nextReview: new Date() },
         $unset: { cursor: '' },
         $inc: { reviewSeq: 1 },
       },
@@ -147,5 +180,5 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
     throw error
   }
 
-  return after
+  return { ...after, lastDreamingReview: before.lastDreamingReview }
 }

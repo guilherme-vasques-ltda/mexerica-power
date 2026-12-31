@@ -361,7 +361,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect((await undo((created!.acted as { id: string }).id)).status).toBe(409)
     expect((await undo((updated!.acted as { id: string }).id)).status).toBe(200)
     expect(await contact()).toBe('ana@exemplo.invalid')
-    const other = await call(turn(BOT), 'personal_person_create', { name: `Bia ${randomUUID()}` })
+    const other = await call(turn(BOT), 'personal_person_create', {
+      name: `Bia ${randomUUID()}`,
+      contact: `bia-${randomUUID()}@example.test`,
+    })
 
     expect((await undo((other.created!.acted as { id: string }).id)).status).toBe(200)
     expect(

@@ -4,8 +4,6 @@
 
 import type { MemoryScope } from './types'
 
-// --- Slot 4 — Records (desktop /memories* wire surface) ---------------------
-
 export type MemoryViewer = {
   userId: string
   /** Membership already verified by the runtime's auth layer; tenancy
@@ -124,6 +122,7 @@ export type MethodCandidate = Pick<ReviewItem, 'memoryId' | 'revision' | 'eviden
   text: string
 }
 export type ScanFence = {
+  dreamClaim?: Date
   revision?: number
   reviewSeq?: number
 }
