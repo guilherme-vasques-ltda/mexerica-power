@@ -86,14 +86,6 @@ export function reviewTarget(design: Design, page: DesignPage, id: string | null
   return frame?.type === 'frame' ? { design, page, frame } : null
 }
 
-export function downloadFrame(design: Design, id: string) {
-  const frame = design.pages
-    .flatMap((p) => p.objects)
-    .find((o): o is DesignFrame => o.id === id && o.type === 'frame')
-
-  if (frame) downloadHtml(frame.title, frame.html)
-}
-
 /** The screen a Play starts from when none is picked: top-left first. */
 export function firstFrame(page: DesignPage): DesignFrame | undefined {
   return page.objects

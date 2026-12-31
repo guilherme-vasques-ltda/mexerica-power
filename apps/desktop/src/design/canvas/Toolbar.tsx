@@ -5,27 +5,25 @@ import {
   Check,
   ChevronDown,
   Circle,
-  Copy,
   Hand,
   Loader2,
   Minus,
   MousePointer2,
   Pencil,
-  Plus,
   Redo2,
   Shapes,
   Square,
   SquareDashed,
   StickyNote,
-  Trash2,
   Type,
   Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/menu'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
+import { PageEditItems } from '../../mexerica/viewer-canvas/PageEditItems'
 import { FRAME_PRESETS } from '../schema'
 
 import { INK_COLORS } from './helpers'
@@ -142,44 +140,15 @@ export function Toolbar(p: ToolbarProps) {
               </MenuItem>
             ))}
             {p.canEdit && (
-              <>
-                <MenuSeparator />
-                <MenuItem icon={<Plus className="size-3.5" />} onClick={p.onAddPage}>
-                  {t('New page')}
-                </MenuItem>
-                <MenuItem
-                  disabled={p.pages.at(0)?.id === p.pageId}
-                  onClick={() => p.onMovePage(-1)}
-                >
-                  {t('Move up')}
-                </MenuItem>
-                <MenuItem
-                  disabled={p.pages.at(-1)?.id === p.pageId}
-                  onClick={() => p.onMovePage(1)}
-                >
-                  {t('Move down')}
-                </MenuItem>
-                <MenuItem
-                  icon={<Type className="size-3.5" />}
-                  onClick={() => p.onRenamePage(p.pageId)}
-                >
-                  {t('Rename page')}
-                </MenuItem>
-                <MenuItem
-                  icon={<Copy className="size-3.5" />}
-                  onClick={() => p.onDuplicatePage(p.pageId)}
-                >
-                  {t('Duplicate page')}
-                </MenuItem>
-                <MenuItem
-                  icon={<Trash2 className="size-3.5" />}
-                  destructive
-                  disabled={p.pages.length <= 1}
-                  onClick={() => p.onDeletePage(p.pageId)}
-                >
-                  {t('Delete page')}
-                </MenuItem>
-              </>
+              <PageEditItems
+                pages={p.pages}
+                pageId={p.pageId}
+                onAddPage={p.onAddPage}
+                onMovePage={p.onMovePage}
+                onRenamePage={p.onRenamePage}
+                onDuplicatePage={p.onDuplicatePage}
+                onDeletePage={p.onDeletePage}
+              />
             )}
           </MenuContent>
         </Menu>

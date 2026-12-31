@@ -8,10 +8,11 @@ import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
 import { DesignCanvas } from '../design/canvas/DesignCanvas'
 import { RenamePageDialog } from '../design/canvas/dialogs'
-import { useTeamRole } from '../hooks/useTeamRole'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { ViewerEmptyNote } from '../mexerica/viewer-canvas/ViewerEmptyNote'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
 import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { buildDesignColumns } from './designs/designColumns'
@@ -68,9 +69,7 @@ export function DesignsView({
   const { isActive } = useWorkspaceTab()
   const project = useVisualProjects({ teamId, path: 'designs' })
   const links = useRowLinkActions<DesignSummary>((row) => `/teams/${teamId}/designs/${row.id}`)
-  const role = useTeamRole(teamId)
-  // The backend refuses a Viewer's create, rename and delete.
-  const canEdit = role !== undefined && role !== 'VIEWER'
+  const canEdit = useCanEditTeam(teamId)
 
   // Removed members included, so a design by a former teammate still shows who made it.
   useEffect(() => {
@@ -279,13 +278,7 @@ export function DesignsView({
           ask={onOpenAgentChat}
         />
       )}
-      {role === 'VIEWER' && !listLoading && designs.length === 0 && (
-        <p className="p-4 text-sm text-tertiary">
-          {t(
-            "Lay out a product's screens on one canvas: live HTML frames, sections, notes and the flow between them.",
-          )}
-        </p>
-      )}
+      {!listLoading && designs.length === 0 && <ViewerEmptyNote teamId={teamId} />}
       {designs.length > 0 && project.filter}
       {(designs.length > 0 || listLoading) && (
         <Table<DesignSummary>

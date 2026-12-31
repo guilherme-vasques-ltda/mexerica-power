@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useState } from 'react'
 
-import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { useCanEditTeam } from '../../mexerica/viewer-canvas/useCanEditTeam'
 import { FRAME_PRESETS } from '../schema'
 
 import { DEFAULT_NOTE, genId } from './helpers'
@@ -38,8 +38,7 @@ function sized(placement: Placement, fallback: { width: number; height: number }
 
 /** The picked tool. A Viewer only pans, as the backend refuses their save. */
 export function usePickedTool(teamId: string) {
-  const role = useTeamRole(teamId)
-  const canEdit = role !== undefined && role !== 'VIEWER'
+  const canEdit = useCanEditTeam(teamId)
   const [picked, setTool] = useState<Tool>('select')
   const tool: Tool = canEdit ? picked : 'hand'
 

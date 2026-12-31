@@ -25,9 +25,9 @@ import { agentArtifactUrl } from '../components/agent/sessionUrl'
 import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 import { ChartPlot } from '../components/ChartPlot'
 import { EmptyState } from '../components/EmptyState'
-import { useTeamRole } from '../hooks/useTeamRole'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
 import {
   isFilePreviewId,
   readFilePreview,
@@ -92,9 +92,8 @@ export function ArtifactView({
   const report = useReportMode(conversationId, file ? undefined : current, picked, setView)
   const [errors, setErrors] = useState<FrameErrors | null>(null)
   const [addingToDesign, setAddingToDesign] = useState(false)
-  const role = useTeamRole(teamId)
-  // Adding to a design writes it, which the backend refuses a Viewer.
-  const canEdit = role !== undefined && role !== 'VIEWER'
+  // Adding to a design writes it.
+  const canEdit = useCanEditTeam(teamId)
   const Icon = current ? KIND_ICONS[current.kind] : Shapes
   const [pane, width] = usePaneWidth()
   const { undrawable, onStuck } = useUndrawable(current?.kind ?? 'code', current?.content ?? '')

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Workflow as WorkflowIcon, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../api'
@@ -9,11 +9,12 @@ import { mapWriteMode } from '../architecture/mapProtocol'
 import { ContextMenu } from '../components/ContextMenu'
 import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
-import { UiIcon } from '../components/ui/ui-icon'
-import { useTeamRole } from '../hooks/useTeamRole'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { buildDiagramColumns } from '../mexerica/architecture-list/diagramColumns'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
+import { ViewerEmptyNote } from '../mexerica/viewer-canvas/ViewerEmptyNote'
 import { architectureDiagramsQuery } from '../lib/query/team'
 import { WEB_BASE_URL } from '../lib/webBaseUrl'
 import { useRowLinkActions } from '../lib/workspaceRowLink'
@@ -25,7 +26,6 @@ import { mapStart } from './visualExamples'
 import { VisualStart } from './VisualStart'
 
 import type { Diagram, DiagramSummary } from '../architecture/schema'
-import type { Column } from '../components/Table'
 
 type Props = {
   teamId: string
@@ -78,9 +78,7 @@ export function ArchitectureView({
   const links = useRowLinkActions<DiagramSummary>(
     (row) => `/teams/${teamId}/architecture/${row.id}`,
   )
-  const role = useTeamRole(teamId)
-  // The backend refuses a Viewer's create, rename and delete.
-  const canEdit = role !== undefined && role !== 'VIEWER'
+  const canEdit = useCanEditTeam(teamId)
 
   async function createDiagram(example = false, copy?: Diagram) {
     if (!copy && !canWrite) return
@@ -209,45 +207,6 @@ export function ArchitectureView({
     ? diagrams.filter((d) => d.name.toLowerCase().includes(filter.toLowerCase()))
     : diagrams
 
-  const columns: Column<DiagramSummary>[] = [
-    {
-      key: 'name',
-      header: t('Name'),
-      sortAccessor: (d) => d.name.toLowerCase(),
-      render: (d) => (
-        <span className="inline-flex items-center gap-2 text-main">
-          <UiIcon size={14} icon={WorkflowIcon} className="w-3.5 h-3.5 text-tertiary" />
-          <span className="truncate">{d.name}</span>
-        </span>
-      ),
-    },
-    {
-      key: 'nodes',
-      header: t('Steps'),
-      width: 110,
-      sortAccessor: (d) => d.nodeCount,
-      render: (d) => <span className="text-tertiary font-mono text-[12px]">{d.nodeCount}</span>,
-    },
-    {
-      key: 'views',
-      header: t('Views'),
-      width: 110,
-      sortAccessor: (d) => d.viewCount,
-      render: (d) => <span className="text-tertiary font-mono text-[12px]">{d.viewCount}</span>,
-    },
-    {
-      key: 'updated',
-      header: t('Updated'),
-      width: 160,
-      sortAccessor: (d) => d.updatedAt,
-      render: (d) => (
-        <span className="text-tertiary font-mono text-[12px]">
-          {new Date(d.updatedAt).toLocaleDateString()}
-        </span>
-      ),
-    },
-  ]
-
   return (
     <>
       {menu && (
@@ -281,11 +240,7 @@ export function ArchitectureView({
           ask={onOpenAgentChat}
         />
       )}
-      {role === 'VIEWER' && !listLoading && diagrams.length === 0 && (
-        <p className="p-4 text-sm text-tertiary">
-          {t('Architecture diagrams map how your systems connect.')}
-        </p>
-      )}
+      {!listLoading && diagrams.length === 0 && <ViewerEmptyNote teamId={teamId} map />}
       {!listLoading && data && !error && !canWrite && (
         <p role="status" className="p-4 text-sm text-tertiary">
           {t('Update the server to edit maps. Maps are read-only.')}
@@ -294,7 +249,7 @@ export function ArchitectureView({
       {diagrams.length > 0 && project.filter}
       {(diagrams.length > 0 || listLoading) && (
         <Table<DiagramSummary>
-          columns={columns}
+          columns={buildDiagramColumns()}
           rows={visible.filter(project.includes)}
           rowKey={(d) => d.id}
           onPrimaryAction={(d) => onOpenDiagram?.(d.id, d.name)}
