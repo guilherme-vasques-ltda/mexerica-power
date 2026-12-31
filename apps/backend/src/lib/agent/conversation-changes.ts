@@ -3,6 +3,7 @@
 // catches up at once instead of on its next poll (#3523). Lossy by design: a
 // client that reconnects revalidates what it shows.
 import { errorMessage, logEvent } from '@/lib/observability'
+import { holdStream } from '@/mexerica/calm-shutdown/streams'
 import { LISTED_ROW, LISTED_ROW_CHANGE } from '@/mexerica/chat-relist/listed-row'
 import { REQUEST_LIST_CHANGE } from '@/mexerica/entity-ref-changes'
 
@@ -188,6 +189,7 @@ export function conversationChangesBody({
   let pendingMembership: Promise<boolean> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let closed = false
+  let release: (() => void) | undefined
   let checkedAt = now()
 
   const stop = () => {
@@ -196,6 +198,7 @@ export function conversationChangesBody({
     unsubscribeBoards?.()
     unsubscribeBoardFolders?.()
     clearInterval(timer)
+    release?.()
   }
 
   return new ReadableStream<Uint8Array>({
@@ -265,6 +268,7 @@ export function conversationChangesBody({
           if (member) send(`event: board-folder-change\ndata: ${JSON.stringify({ folderId })}\n\n`)
         })
       })
+      release = holdStream(end)
       send(': ready\n\n')
       timer = setInterval(() => {
         send(': heartbeat\n\n')
