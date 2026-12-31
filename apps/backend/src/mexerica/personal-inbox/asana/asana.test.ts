@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { assigned, comment, fakeTask, ME, OTHER } from './fake-asana.fixture'
 import { access, asana, deps, later, list, titles, useFakeAsana } from './harness.fixture'
 import { asanaProvider } from './provider'
+import { MAX_REREADS } from './round'
 
 useFakeAsana()
 
@@ -112,15 +113,67 @@ describe('what counts as activity', () => {
     expect(after.title).toBe('Outro nome')
   })
 
-  test('stories are asked again only for a task that changed', async () => {
-    asana.tasks.set('1', [fakeTask('11'), fakeTask('12')])
+  const many = (count: number) => Array.from({ length: count }, (_, i) => fakeTask(`${100 + i}`))
+
+  test('a changed task is read at once, and ten others that did not change', async () => {
+    const tasks = many(30)
+
+    asana.tasks.set('1', tasks)
     await list()
-    expect(asana.storyReads()).toBe(2)
+    expect(asana.storyReads()).toBe(30)
+    asana.calls.length = 0
+    asana.tasks.set('1', [...tasks.slice(0, -1), fakeTask('129', { modified_at: at('05') })])
     await later()
-    expect(asana.storyReads()).toBe(2)
-    asana.tasks.set('1', [fakeTask('11'), fakeTask('12', { modified_at: at('05') })])
-    await later()
-    expect(asana.storyReads()).toBe(3)
+    expect(asana.storyReads()).toBe(1 + MAX_REREADS)
+    expect(asana.paths()).toContain('/api/1.0/tasks/129/stories')
+  })
+
+  for (const [count, rounds] of [
+    [10, 1],
+    [40, 4],
+    [100, 10],
+  ] as const) {
+    test(`with ${count} tasks a comment that changes nothing else shows within ${rounds} reads`, async () => {
+      asana.tasks.set('1', many(count))
+      let listing = await list()
+
+      while (listing.coverage !== 'complete') listing = await later()
+      let slowest = 0
+
+      for (let task = 0; task < count; task++) {
+        const gid = `${100 + task}`
+
+        asana.stories.set(gid, [comment(`${9000 + task}`, at('10'))])
+        let reads = 0
+
+        do {
+          listing = await later()
+          reads++
+        } while (!listing.items.find(({ ref }) => ref === `1:${gid}`)?.reasons.includes('comment'))
+        slowest = Math.max(slowest, reads)
+      }
+      expect(slowest).toBeLessThanOrEqual(rounds)
+    })
+  }
+
+  test('title, project, date and link follow the task even when its change date does not', async () => {
+    asana.tasks.set('1', [fakeTask('11', { projects: [{ name: 'Antigo' }] })])
+    await list()
+    asana.tasks.set('1', [
+      fakeTask('11', {
+        name: 'Outro nome',
+        projects: [{ name: 'Novo' }],
+        due_on: '2027-01-09',
+        permalink_url: 'https://app.asana.com/0/9/11',
+      }),
+    ])
+
+    expect((await later()).items[0]).toMatchObject({
+      title: 'Outro nome',
+      place: 'Novo',
+      due: { date: '2027-01-09' },
+      url: 'https://app.asana.com/0/9/11',
+    })
   })
 
   test('a story sent twice is one story', async () => {

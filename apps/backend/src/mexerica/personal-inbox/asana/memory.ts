@@ -2,7 +2,7 @@
 // while, what each task looked like, and until when Asana asked to wait. Nothing is stored.
 import { InboxError } from '../types'
 
-import { readRound } from './round'
+import { itemsOf, readRound } from './round'
 
 import type { InboxAccess, InboxDeps, InboxListing } from '../types'
 import type { Known } from './round'
@@ -43,7 +43,7 @@ export function keptOf({ accountId, generation }: InboxAccess, now: number): Kep
 }
 
 const waiting = (kept: Kept, retryAt: number): InboxListing => {
-  const items = [...kept.known.values()].map(({ item }) => item)
+  const items = itemsOf(kept.known)
 
   return {
     items,

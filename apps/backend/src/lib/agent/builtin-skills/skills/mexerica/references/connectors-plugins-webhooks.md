@@ -172,9 +172,10 @@ What is kept (the retention period is a server setting, 1 to 90 days, 7 by defau
 
 - **Connect:** **Plugins → Connectors → Personal Inbox** (*Caixa pessoal*), then **Connect** next to Asana. The browser opens Asana; approve and return to the app. This is your own account, apart from the Asana connector your Agents use: no Agent can read it or act with it.
 - **What shows:** in **Inbox** (*Caixa de entrada*), your open tasks assigned to you in every workspace of the account, with project, due date and whether someone else commented. A task counts as new again when it is assigned to you or someone else comments; your own comments and other edits do not.
+- **A new comment may take a few minutes to show** when the task itself did not change: about a minute with 10 open tasks, up to 4 with 40 and 10 with 100, while the app is open.
 - **Open a task** to read its latest comments, or use **Open in Asana**. It is read only: answer, comment and complete the task in Asana.
 - **Read, snooze and dismiss** change only your Inbox, never the task.
-- **The list may be missing items** when a notice says so: only part could be read, or Asana asked to wait. With many tasks, the first reads bring the newest ones and the rest follow. **Sign in again** appears when Asana no longer accepts the connection.
+- **The list may be missing items** when a notice says so: only part could be read (a task whose history Asana does not show stays listed as assigned), or Asana asked to wait. With many tasks, the first reads bring the newest ones and the rest follow. **Sign in again** appears when Asana no longer accepts the connection.
 - **Disconnect** removes the items and what you read, dismissed or snoozed. Nothing changes in Asana.
 - Desktop only for now: iPhone, Android and the CLI do not show this list.
 

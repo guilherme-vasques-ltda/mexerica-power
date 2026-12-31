@@ -141,7 +141,7 @@ export async function listStories(
   taskGid: string,
   token: string,
   deps: InboxDeps,
-  { commentsOnly = false, limit = PAGE } = {},
+  { commentsOnly = false, limit = PAGE, pages: most = 1 } = {},
 ): Promise<Page<AsanaStory>> {
   const only = commentsOnly ? '&resource_subtype=comment_added' : ''
   const found = await pages(
@@ -149,7 +149,7 @@ export async function listStories(
     token,
     deps,
     story,
-    1,
+    most,
   )
 
   return { ...found, rows: [...new Map(found.rows.map((each) => [each.gid, each])).values()] }
