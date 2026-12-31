@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">你</string>
+    <string name="mexerica_settings_agents">你的智慧體</string>
+    <string name="mexerica_settings_team">團隊和裝置</string>
+    <string name="mexerica_settings_help">說明</string>
+    <string name="mexerica_settings_security">隱私與安全</string>
+    <string name="mexerica_settings_mode">設定顯示多少內容</string>
+    <string name="mexerica_settings_simple">簡單</string>
+    <string name="mexerica_settings_complete">完整</string>
+    <string name="mexerica_settings_simple_hint">只顯示大多數人使用的內容。</string>
+    <string name="mexerica_settings_complete_hint">一切都在眼前，位置不變。</string>
+    <string name="mexerica_settings_more">顯示更多選項</string>
+</resources>

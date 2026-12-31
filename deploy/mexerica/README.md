@@ -309,6 +309,15 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
 
 O OpenCode de um computador da nuvem recebe a função sozinho, só para as contas liberadas no passo 3. Vale para a imagem que traz `MEXERICA_AI_RELAY=1` e para o computador criado pelo Mexerica com esta versão da CLI ou mais nova. Num computador com CLI antiga, a pessoa continua com a própria IA.
 
+## Pedir um novo aceite dos Termos e da Privacidade
+
+Cada versão do servidor já traz a data que ela pede. Para pedir uma data mais nova sem trocar a imagem:
+
+1. publique primeiro o texto no site, com a data nova em "Última atualização";
+2. defina `MEXERICA_LEGAL_CONSENT_VERSION=AAAA-MM-DD`, com a mesma data, e recrie o `backend`. Isso também limpa a cópia do texto que ele guarda por até uma hora.
+
+No uso seguinte, cada pessoa vê a tela de aceite uma vez. Uma data mais antiga que a da versão é ignorada, e uma data inválida impede o `backend` de subir. Para voltar, apague a linha e recrie o `backend`: quem já aceitou a data nova continua valendo. Enquanto a pessoa não aceita, a frase de uma busca na memória não sai do servidor.
+
 ## Registro de uso
 
 O servidor guarda um registro por uso dos serviços medidos (Mexerica AI, transcrição, tradução e voz ao vivo): quem pagaria, a equipe, o Bot, o serviço, as unidades (tokens, segundos, caracteres), se foi com a chave do servidor ou com a chave própria da pessoa, e o custo estimado. Nada de conteúdo. Cada uso conta uma vez só. O registro fica 13 meses e sai junto quando a conta ou a equipe é apagada. Os admins o veem em Ajustes → Gestão → Medição e Custo. Não há saldo nem cobrança.

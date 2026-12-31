@@ -16,6 +16,8 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  /** The newest Claude Code and Codex conversations on this computer. */
+  localSessions: (limit: number) => ['local-sessions', limit] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   agentExchanges: (teamId: string) =>

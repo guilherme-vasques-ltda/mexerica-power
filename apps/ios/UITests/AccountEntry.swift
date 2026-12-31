@@ -61,5 +61,11 @@ extension XCUIApplication {
         for _ in 0..<6 where !row.exists || !row.isHittable { swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists && row.isHittable, "No \(page) in Settings")
         row.tap()
+        // In the Simple mode the less used settings of a page wait behind this button.
+        let more = buttons["settings.more"]
+        if more.waitForExistence(timeout: 2) {
+            for _ in 0..<6 where !more.isHittable { swipeUp(velocity: .slow) }
+            more.tap()
+        }
     }
 }

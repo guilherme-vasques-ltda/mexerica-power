@@ -9,13 +9,16 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
+import { useCapyHealth, useCapyRefused } from './personal-capy-health'
 import { statusText, useCapy } from './personal-capy-queries'
+import { useSavingCapyFile } from './personal-capy-saving'
 import { CapyComposer } from './PersonalCapyComposer'
-import { CapyAvatar, ConversationSkeleton, QueryState } from './PersonalCapyStates'
+import { CapyMessageFiles } from './PersonalCapyFiles'
+import { CapyAvatar, ConversationSkeleton, QueryState, StaleNotice } from './PersonalCapyStates'
+import { useCapyFiles } from './usePersonalCapy'
 
-import type { Captain, History, Scope } from './personal-capy-queries'
-
-type Page = { before?: string; after?: string }
+import type { SavingCapyFile } from './personal-capy-saving'
+import type { Captain, CapyFilePage as Page, History, Scope } from './personal-capy-queries'
 
 export function CapyHistory({
   scope,
@@ -28,7 +31,16 @@ export function CapyHistory({
 }) {
   const [page, setPage] = useState<Page>({})
   const target = { captain: captain.id, projectId: captain.projectId, revision }
-  const history = useCapy<History>(scope, { kind: 'capy-history', ...target, ...page })
+  const offersFiles = useCapyFiles(scope)
+  const op = {
+    kind: 'capy-history',
+    ...target,
+    ...page,
+    ...(offersFiles ? { files: true as const } : {}),
+  } as const
+  const history = useCapy<History>(scope, op)
+  const health = useCapyHealth(scope, op)
+  const refused = useCapyRefused(scope)
   const data = history.isSuccess ? history.data : null
   const latest = () => {
     if (page.before || page.after) setPage({})
@@ -36,6 +48,13 @@ export function CapyHistory({
   }
 
   const name = data?.captain.name || captain.name || 'Capy'
+  const files = useSavingCapyFile({
+    scope,
+    target,
+    captain: name,
+    lost: history.isError || refused,
+    refresh: () => void history.refetch(),
+  })
 
   return (
     <div data-ph-mask="" className="flex min-h-0 min-w-0 flex-1 flex-col text-[13px]">
@@ -61,10 +80,16 @@ export function CapyHistory({
       </div>
       <HeaderEdge className="flex min-h-0 flex-1 flex-col">
         {data ? (
-          <Transcript data={data} name={name} page={page} move={setPage} />
+          <Transcript
+            data={data}
+            name={name}
+            page={page}
+            move={setPage}
+            files={offersFiles ? files : undefined}
+          />
         ) : history.isError ? (
           <ChatColumn className="min-h-0 flex-1 py-4">
-            <QueryState query={history} />
+            <QueryState query={history} scope={scope} op={op} />
           </ChatColumn>
         ) : (
           <ConversationSkeleton />
@@ -76,8 +101,10 @@ export function CapyHistory({
             {t('Latest')}
           </Button>
         )}
+        {data && <StaleNotice health={health} />}
         <CapyComposer scope={scope} target={target} name={name} data={data} refresh={latest} />
       </ChatColumn>
+      {files.dialog}
     </div>
   )
 }
@@ -87,11 +114,13 @@ function Transcript({
   name,
   page,
   move,
+  files,
 }: {
   data: History
   name: string
   page: Page
   move: (page: Page) => void
+  files?: SavingCapyFile
 }) {
   const { items, cursor, beforeCursor } = data
   const end = useRef<HTMLDivElement>(null)
@@ -158,18 +187,23 @@ function Transcript({
                       {name}
                     </div>
                   )}
-                  <div
-                    dir="auto"
-                    className="max-w-full rounded-2xl rounded-tl-md bg-state-selected px-3.5 py-2 break-words"
-                  >
-                    <MessageResponse
-                      className="[&_p]:whitespace-pre-wrap"
-                      disableRawHtml
-                      disableDiagrams
+                  {message.text && (
+                    <div
+                      dir="auto"
+                      className="max-w-full rounded-2xl rounded-tl-md bg-state-selected px-3.5 py-2 break-words"
                     >
-                      {message.text}
-                    </MessageResponse>
-                  </div>
+                      <MessageResponse
+                        className="[&_p]:whitespace-pre-wrap"
+                        disableRawHtml
+                        disableDiagrams
+                      >
+                        {message.text}
+                      </MessageResponse>
+                    </div>
+                  )}
+                  {files && message.files && (
+                    <CapyMessageFiles message={message} page={page} files={files} />
+                  )}
                 </div>
               </li>
             )

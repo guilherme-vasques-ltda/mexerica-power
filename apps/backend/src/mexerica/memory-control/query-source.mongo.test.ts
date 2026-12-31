@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
+import { LEGAL_PRIVACY_VERSION } from '@/mexerica/legal-consent/store'
 
 import { searchMayLeave } from './query-source'
 
@@ -37,6 +38,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a memory search may send', 
       email: `${userId}@example.invalid`,
       language: 'en',
       avatarURL: '',
+      legalConsent: {
+        privacy: {
+          version: LEGAL_PRIVACY_VERSION,
+          accepted: true,
+          acceptedAt: now,
+          updatedAt: now,
+        },
+      },
       createdAt: now,
       updatedAt: now,
     })
@@ -90,6 +99,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a memory search may send', 
 
   test('nothing from a conversation that read the person’s Chrome', async () => {
     await agentConversations().updateOne({ sessionId }, { $set: { mexericaChromeReadAt: now } })
+    expect(await ask()).toBe(false)
+  })
+
+  test('nothing before the person accepts the Privacy Policy in force', async () => {
+    await users().updateOne({ _id }, { $set: { 'legalConsent.privacy.version': '2026-12-28.2' } })
+    expect(await ask()).toBe(false)
+    await users().updateOne({ _id }, { $unset: { legalConsent: '' } })
     expect(await ask()).toBe(false)
   })
 
