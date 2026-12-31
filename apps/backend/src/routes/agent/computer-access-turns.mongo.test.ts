@@ -207,7 +207,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('losing a computer', () => {
   const expectStopped = async (...turns: string[]) => {
     await Bun.sleep(500)
     expect(new Set(stopped)).toEqual(new Set(turns))
-    expect(endedBackground.every((ended) => ended === true)).toBe(true)
+    expect(endedBackground.every(Boolean)).toBe(true)
   }
 
   beforeAll(async () => {
