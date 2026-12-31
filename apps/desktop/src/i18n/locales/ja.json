@@ -15308,7 +15308,7 @@
   "{name} is connected. Your local runtime is ready.": "{name} を接続しました。ローカルエンジンの準備ができました。",
   "{name} is no longer available.": "{name} は利用できなくなりました。",
   "{name} is no longer available. It was removed, or its computer is no longer shared with you.": "{name} は利用できなくなりました。削除されたか、そのコンピュータがあなたと共有されなくなりました。",
-  "{name} is not connected. Open Mexerica on it and try again.": "{name}は接続されていません。そのMacでMexericaを開いて、もう一度お試しください。",
+  "{name} is not connected. Open Mexerica on it and try again.": "{name}は接続されていません。そのコンピューターでMexericaを開いて、もう一度お試しください。",
   "{name} is now signed in.": "{name} にサインインしました。",
   "{name} is online and listed under Computers.": "{name} がオンラインになり、コンピューターに表示されています。",
   "{name} is online. Removing it disconnects it now and stops any task running on it. Tasks it ran stay in Nuphos. To add it back, open Nuphos on that computer.": "{name} はオンラインです。削除するとすぐに接続が切れ、実行中のジョブは停止します。実行済みのジョブは Nuphos に残ります。元に戻すには、そのコンピューターで Nuphos を開いてください。",

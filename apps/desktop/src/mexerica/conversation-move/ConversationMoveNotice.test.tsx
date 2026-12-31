@@ -212,6 +212,15 @@ test('a failure says why in the app’s words, where the conversation stayed, an
   assert.match(view.text(), /now runs on Studio/u)
 })
 
+test('a destination that is off is named in the reason', async () => {
+  failures = [apiError('runtime_offline')]
+  const view = await show('one')
+
+  await view.start(request('one'))
+  assert.match(view.text(), /The conversation is still on Laptop/u)
+  assert.match(view.text(), /Studio is not connected/u)
+})
+
 test('two conversations move on their own', async () => {
   failures = [apiError('conversation_busy')]
   const first = await show('one')

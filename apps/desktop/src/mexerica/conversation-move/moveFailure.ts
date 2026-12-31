@@ -9,6 +9,8 @@ export const errorCode = (cause: unknown) => parseAtlasError(cause).code
 export function moveFailureReason(cause: unknown, destination: string): string {
   if (errorCode(cause) === 'runtime_undo_unavailable')
     return t('This move can no longer be undone.')
+  if (errorCode(cause) === 'runtime_offline')
+    return t('{name} is not connected. Open Mexerica on it and try again.', { name: destination })
   const files = fileMoveReason(cause, { label: destination })
 
   if (files) return files
