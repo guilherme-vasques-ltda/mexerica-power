@@ -30,6 +30,17 @@ function hasEmail(word: string): boolean {
   )
 }
 
+/** The first plain line of a Markdown text, to call it something when it has no name. */
+export function firstWords(markdown: string, max: number): string {
+  const line = markdown.split('\n').find((row) => /^\p{L}/u.test(row)) ?? '…'
+  const words = line
+    .replaceAll(/\]\([^)]*\)/gu, '')
+    .replaceAll(/[[*_`]/gu, '')
+    .trim()
+
+  return words.length > max ? `${words.slice(0, max - 1).trimEnd()}…` : words
+}
+
 export function stripContacts(text: string): string {
   let out = text
     .replaceAll('\r\n', '\n')
