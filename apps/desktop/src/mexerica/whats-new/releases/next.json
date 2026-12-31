@@ -157,6 +157,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In **Today**, a task with time reserved for today now appears under **Reserved time**, even if it is due later or has no due date.",
+        "pt-BR": "Em **Hoje**, uma tarefa com horário reservado para hoje agora aparece no grupo **Horário reservado**, mesmo que o prazo seja mais adiante ou que ela não tenha prazo.",
+        "pt-PT": "Em **Hoje**, uma tarefa com horário reservado para hoje aparece agora no grupo **Horário reservado**, mesmo que o prazo seja mais tarde ou que não tenha prazo.",
+        "es": "En **Hoy**, una tarea con horario reservado para hoy ahora aparece en el grupo **Horario reservado**, aunque venza más adelante o no tenga fecha límite.",
+        "es-AR": "En **Hoy**, una tarea con horario reservado para hoy ahora aparece en el grupo **Horario reservado**, aunque venza más adelante o no tenga fecha límite.",
+        "fr": "Dans **Aujourd’hui**, une tâche avec un créneau réservé pour aujourd’hui apparaît désormais sous **Créneau réservé**, même si son échéance est plus tard ou si elle n’en a pas.",
+        "it": "In **Oggi**, un’attività con un orario riservato per oggi ora compare sotto **Orario riservato**, anche se scade più avanti o non ha una scadenza.",
+        "de": "Unter **Heute** erscheint eine Aufgabe mit reservierter Zeit für heute jetzt in der Gruppe **Reservierte Zeit**, auch wenn sie erst später oder gar nicht fällig ist.",
+        "pl": "W widoku **Dzisiaj** zadanie z czasem zarezerwowanym na dziś pojawia się teraz w grupie **Zarezerwowany czas**, nawet jeśli ma późniejszy termin lub nie ma go wcale.",
+        "ru": "В разделе **Сегодня** задача с временем, забронированным на сегодня, теперь отображается в группе **Забронированное время**, даже если срок наступит позже или не задан.",
+        "uk": "У розділі **Сьогодні** завдання з часом, заброньованим на сьогодні, тепер з’являється в групі **Заброньований час**, навіть якщо термін настане пізніше або не заданий.",
+        "id": "Di **Hari ini**, tugas dengan waktu yang dipesan untuk hari ini kini muncul di grup **Waktu yang dipesan**, meskipun tenggatnya nanti atau tidak ada.",
+        "ja": "**今日**で、今日の時間を確保したタスクが、期限が先の場合や期限がない場合でも **確保した時間** のグループに表示されるようになりました。",
+        "ko": "**오늘**에서 오늘 시간을 예약한 할 일은 마감이 나중이거나 없어도 이제 **예약한 시간** 그룹에 표시됩니다.",
+        "zh-CN": "在**今天**中，为今天预留了时间的任务现在会显示在**预留时间**分组里，即使截止日期在之后或没有截止日期。",
+        "zh-TW": "在**今天**中，為今天預留了時段的工作現在會顯示在**預留時間**群組中，即使截止日期在之後或沒有截止日期。",
+        "th": "ใน **วันนี้** งานที่จองเวลาไว้สำหรับวันนี้จะแสดงในกลุ่ม **เวลาที่จองไว้** แม้จะครบกำหนดภายหลังหรือไม่มีกำหนดก็ตาม",
+        "hi": "**आज** में, आज के लिए आरक्षित समय वाला कार्य अब **आरक्षित समय** समूह में दिखता है, चाहे उसकी नियत तारीख बाद की हो या न हो।",
+        "bn": "**আজ**-এ, আজকের জন্য সময় সংরক্ষিত আছে এমন কাজ এখন **সংরক্ষিত সময়** দলে দেখা যায়, তার শেষ তারিখ পরে হোক বা না থাকুক।",
+        "ur": "**آج** میں، آج کے لیے مختص وقت والا کام اب **مختص وقت** کے گروپ میں دکھائی دیتا ہے، چاہے اس کی آخری تاریخ بعد میں ہو یا نہ ہو۔",
+        "gn": "**Ko árape**-pe, tembiapo oguerekóva aravo oñeñongatúva ko árape g̃uarã ko’ág̃a ojekuaa atýpe **Aravo oñeñongatúva**, jepe opava’erã upe rire térã ndoguerekói ára paha."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On the Mac, Skyberga can choose the Desktop in TextEdit’s Save dialog.",
@@ -443,6 +469,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Inbox**, when more than one question is waiting, a shortcut opens the one that has waited longest for your answer.",
+        "pt-BR": "Na **Caixa de entrada**, quando há mais de uma pergunta esperando, um atalho abre a que espera sua resposta há mais tempo.",
+        "pt-PT": "Na **Caixa de entrada**, quando há mais do que uma pergunta à espera, um atalho abre a que espera a sua resposta há mais tempo.",
+        "es": "En la **Bandeja de entrada**, cuando hay más de una pregunta esperando, un atajo abre la que lleva más tiempo esperando tu respuesta.",
+        "es-AR": "En la **Bandeja de entrada**, cuando hay más de una pregunta esperando, un atajo abre la que lleva más tiempo esperando tu respuesta.",
+        "fr": "Dans la **Boîte de réception**, quand plusieurs questions attendent, un raccourci ouvre celle qui attend votre réponse depuis le plus longtemps.",
+        "it": "Nella **Posta in arrivo**, quando più domande sono in attesa, una scorciatoia apre quella che aspetta la tua risposta da più tempo.",
+        "de": "Im **Posteingang** öffnet eine Verknüpfung die Frage, die am längsten auf deine Antwort wartet, wenn mehr als eine Frage offen ist.",
+        "pl": "W **Skrzynce odbiorczej**, gdy czeka więcej niż jedno pytanie, skrót otwiera to, które najdłużej czeka na twoją odpowiedź.",
+        "ru": "Во **Входящих**, когда ждут ответа несколько вопросов, ярлык открывает тот, что ждёт вашего ответа дольше всех.",
+        "uk": "У **Вхідних**, коли відповіді чекають кілька запитань, ярлик відкриває те, що чекає на вашу відповідь найдовше.",
+        "id": "Di **Kotak Masuk**, saat lebih dari satu pertanyaan menunggu, pintasan membuka pertanyaan yang paling lama menunggu jawaban Anda.",
+        "ja": "**受信トレイ**で複数の質問が回答を待っているとき、いちばん長く待っている質問をショートカットから開けます。",
+        "ko": "**받은 편지함**에서 답을 기다리는 질문이 둘 이상이면, 바로 가기로 가장 오래 기다린 질문을 열 수 있습니다.",
+        "zh-CN": "在**收件箱**中，当有多个问题在等待时，可通过快捷入口打开等你回答最久的那一个。",
+        "zh-TW": "在**收件匣**中，當有多個問題在等待時，可透過捷徑開啟等你回答最久的那一個。",
+        "th": "ใน **กล่องข้อความ** เมื่อมีคำถามรออยู่มากกว่าหนึ่งข้อ ทางลัดจะเปิดคำถามที่รอคำตอบจากคุณนานที่สุด",
+        "hi": "**इनबॉक्स** में, जब एक से ज़्यादा सवाल इंतज़ार में हों, तो एक शॉर्टकट वह सवाल खोलता है जो सबसे लंबे समय से आपके जवाब का इंतज़ार कर रहा है।",
+        "bn": "**ইনবক্স**-এ একাধিক প্রশ্ন অপেক্ষায় থাকলে, একটি শর্টকাট সেই প্রশ্নটি খোলে যা সবচেয়ে বেশি সময় ধরে আপনার উত্তরের অপেক্ষায় আছে।",
+        "ur": "**انباکس** میں، جب ایک سے زیادہ سوال منتظر ہوں، تو ایک شارٹ کٹ وہ سوال کھولتا ہے جو سب سے زیادہ دیر سے آپ کے جواب کا منتظر ہے۔",
+        "gn": "**Bandeja de entrada**-pe, oha’arõ ramo peteĩ porandúgui hetave, peteĩ atajo oipe’a pe oha’arõ aréva ne mbohovái."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On Desktop, choose how late a private report can start. The limit doesn't stop a report that's already running.",
@@ -601,6 +653,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Search the **Deliverables** of a project by title or folder, and choose **Last change** to see the newest first.",
+        "pt-BR": "Pesquise os **Entregáveis** de um projeto pelo título ou pela pasta e escolha **Última alteração** para ver os mais recentes primeiro.",
+        "pt-PT": "Pesquise os **Entregáveis** de um projeto pelo título ou pela pasta e escolha **Última alteração** para ver primeiro os mais recentes.",
+        "es": "Busca los **Entregables** de un proyecto por título o carpeta y elige **Último cambio** para ver primero los más recientes.",
+        "es-AR": "Buscá los **Entregables** de un proyecto por título o carpeta y elegí **Último cambio** para ver primero los más recientes.",
+        "fr": "Recherchez les **Livrables** d’un projet par titre ou par dossier, et choisissez **Dernière modification** pour voir d’abord les plus récents.",
+        "it": "Cerca gli **Elaborati** di un progetto per titolo o cartella e scegli **Ultima modifica** per vedere prima i più recenti.",
+        "de": "Durchsuche die **Ergebnisse** eines Projekts nach Titel oder Ordner und wähle **Letzte Änderung**, um die neuesten zuerst zu sehen.",
+        "pl": "Wyszukuj **Rezultaty** projektu po tytule lub folderze i wybierz **Ostatnia zmiana**, aby najpierw zobaczyć najnowsze.",
+        "ru": "Ищите **Результаты** проекта по названию или папке и выберите **Последнее изменение**, чтобы сначала видеть самые новые.",
+        "uk": "Шукайте **Результати** проєкту за назвою або папкою та виберіть **Остання зміна**, щоб спочатку бачити найновіші.",
+        "id": "Cari **Hasil kerja** proyek menurut judul atau folder, lalu pilih **Perubahan terakhir** untuk melihat yang terbaru lebih dulu.",
+        "ja": "プロジェクトの**成果物**をタイトルやフォルダで検索できます。**最終変更**を選ぶと、新しいものから順に表示されます。",
+        "ko": "프로젝트의 **산출물**을 제목이나 폴더로 검색하고, **마지막 변경**을 선택해 최신 항목부터 볼 수 있습니다.",
+        "zh-CN": "可按标题或文件夹搜索项目的**交付物**，选择**最后更改**即可先看到最新的内容。",
+        "zh-TW": "可依標題或資料夾搜尋專案的**交付物**，選擇**最後變更**即可先看到最新的內容。",
+        "th": "ค้นหา**ผลงาน**ของโปรเจกต์ด้วยชื่อหรือโฟลเดอร์ และเลือก**การเปลี่ยนแปลงล่าสุด**เพื่อดูรายการใหม่ที่สุดก่อน",
+        "hi": "किसी प्रोजेक्ट के **डिलीवरेबल** शीर्षक या फ़ोल्डर से खोजें, और सबसे नए पहले देखने के लिए **आख़िरी बदलाव** चुनें।",
+        "bn": "প্রকল্পের **ডেলিভারেবল** শিরোনাম বা ফোল্ডার দিয়ে খুঁজুন, আর নতুনগুলো আগে দেখতে **শেষ পরিবর্তন** বেছে নিন।",
+        "ur": "پروجیکٹ کے **ڈیلیوریبلز** عنوان یا فولڈر سے تلاش کریں، اور تازہ ترین پہلے دیکھنے کے لیے **آخری تبدیلی** منتخب کریں۔",
+        "gn": "Eheka peteĩ proyecto **Tembiapokue-kuéra** título térã carpeta rupi, ha eiporavo **Ñemoambue paha** ehecha hag̃ua ipyahuvéva raẽ."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "If a workflow step may already have acted, Desktop asks you to check before you repeat it or hand it to another Agent.",
         "pt-BR": "Se uma etapa do fluxo pode já ter feito a ação, o Desktop pede que você confira antes de repetir ou passar para outro Agente.",
         "pt-PT": "Se uma etapa do fluxo já puder ter realizado a ação, o Desktop pede que confirme antes de a repetir ou passar a outro Agente.",
@@ -726,6 +804,32 @@
         "bn": "**সম্পূর্ণ অ্যাক্সেস** চালু থাকলে, শুধু অন্য কারও লেখায় পাওয়া ইমেইল ঠিকানায় কিছু পাঠানোর আগে এজেন্ট এখন আপনাকে জিজ্ঞাসা করে। একবার অনুমোদন দিলে একই কাজের জন্য আর জিজ্ঞাসা করে না।",
         "ur": "**مکمل رسائی** آن ہونے پر، ایجنٹ اب کسی ایسے ای میل پتے پر کچھ بھیجنے سے پہلے آپ سے پوچھتا ہے جو اسے صرف کسی اور کی تحریر میں ملا ہو۔ ایک بار منظوری دیں تو اسی کام کے لیے دوبارہ نہیں پوچھتا۔",
         "gn": "**Ojeikepaite** hendýramo, Agente ko’ág̃a oporandu ndéve omondo mboyve oimeraẽ mba’e peteĩ correo-pe ojuhúva ambue tapicha ohaivaʼekuépe añoite. Emoneĩ peteĩ jey ha noporanduvéima upe tembiapo joguáre."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the **Calendar** week, a narrower window now shows three to five days when they fit, instead of just one.",
+        "pt-BR": "Na semana da **Agenda**, uma janela mais estreita agora mostra de três a cinco dias quando eles cabem, em vez de um só.",
+        "pt-PT": "Na semana da **Agenda**, uma janela mais estreita mostra agora de três a cinco dias quando cabem, em vez de um só.",
+        "es": "En la semana de la **Agenda**, una ventana más estrecha ahora muestra de tres a cinco días cuando caben, en lugar de uno solo.",
+        "es-AR": "En la semana de la **Agenda**, una ventana más estrecha ahora muestra de tres a cinco días cuando caben, en lugar de uno solo.",
+        "fr": "Dans la semaine de l’**Agenda**, une fenêtre plus étroite affiche désormais de trois à cinq jours quand ils tiennent, au lieu d’un seul.",
+        "it": "Nella settimana del **Calendario**, una finestra più stretta ora mostra da tre a cinque giorni quando ci stanno, invece di uno solo.",
+        "de": "In der Wochenansicht im **Kalender** zeigt ein schmaleres Fenster jetzt drei bis fünf Tage, wenn sie hineinpassen, statt nur einen.",
+        "pl": "W widoku tygodnia w **Kalendarzu** węższe okno pokazuje teraz od trzech do pięciu dni, jeśli się mieszczą, zamiast tylko jednego.",
+        "ru": "В недельном виде раздела **Календарь** узкое окно теперь показывает от трёх до пяти дней, если они помещаются, а не один.",
+        "uk": "У тижневому поданні розділу **Календар** вужче вікно тепер показує від трьох до п’яти днів, якщо вони вміщаються, а не один.",
+        "id": "Di tampilan minggu **Agenda**, jendela yang lebih sempit kini menampilkan tiga hingga lima hari jika muat, bukan hanya satu.",
+        "ja": "**スケジュール管理**の週表示では、ウィンドウが狭くても、収まる場合は1日だけでなく3〜5日を表示するようになりました。",
+        "ko": "**일정 관리**의 주간 보기에서 창이 좁아져도 공간이 되면 하루가 아니라 3~5일을 보여 줍니다.",
+        "zh-CN": "在**日程管理**的周视图中，较窄的窗口现在会在放得下时显示三到五天，而不是只显示一天。",
+        "zh-TW": "在**行程管理**的週檢視中，較窄的視窗現在會在放得下時顯示三到五天，而不是只顯示一天。",
+        "th": "ในมุมมองสัปดาห์ของ **จัดการปฏิทิน** หน้าต่างที่แคบลงจะแสดงสามถึงห้าวันเมื่อมีที่พอ แทนที่จะแสดงเพียงวันเดียว",
+        "hi": "**कैलेंडर** के सप्ताह दृश्य में, संकरी विंडो अब सिर्फ़ एक दिन के बजाय, जगह होने पर तीन से पाँच दिन दिखाती है।",
+        "bn": "**ক্যালেন্ডার**-এর সপ্তাহ ভিউতে সরু উইন্ডো এখন শুধু এক দিনের বদলে, জায়গা থাকলে তিন থেকে পাঁচ দিন দেখায়।",
+        "ur": "**کیلنڈر** کے ہفتہ منظر میں، تنگ ونڈو اب صرف ایک دن کے بجائے، جگہ ہونے پر تین سے پانچ دن دکھاتی ہے۔",
+        "gn": "**Calendario rehegua** arapokõindýpe, ventana po’ive ko’ág̃a ohechauka mbohapy guive po peve ára, oikéramo, peteĩ añorangue."
       }
     },
     {
@@ -937,6 +1041,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Where live calls are on, tap the name on the call bar to go back to that conversation without hanging up.",
+        "pt-BR": "Onde a ligação ao vivo está disponível, toque no nome na barra da ligação para voltar àquela conversa sem desligar.",
+        "pt-PT": "Onde a chamada ao vivo está disponível, toque no nome na barra da chamada para voltar a essa conversa sem desligar.",
+        "es": "Donde las llamadas en vivo estén disponibles, toca el nombre en la barra de la llamada para volver a esa conversación sin colgar.",
+        "es-AR": "Donde las llamadas en vivo estén disponibles, tocá el nombre en la barra de la llamada para volver a esa conversación sin cortar.",
+        "fr": "Là où les appels en direct sont disponibles, touchez le nom dans la barre d’appel pour revenir à cette conversation sans raccrocher.",
+        "it": "Dove le chiamate dal vivo sono disponibili, tocca il nome nella barra della chiamata per tornare a quella conversazione senza riagganciare.",
+        "de": "Wo Live-Anrufe verfügbar sind, führt ein Klick auf den Namen in der Anrufleiste zurück zu dieser Unterhaltung, ohne aufzulegen.",
+        "pl": "Tam, gdzie działają rozmowy na żywo, kliknij nazwę na pasku połączenia, aby wrócić do tej rozmowy bez rozłączania.",
+        "ru": "Там, где доступны звонки, нажмите название на панели звонка, чтобы вернуться к этому разговору, не завершая звонок.",
+        "uk": "Там, де доступні дзвінки, натисніть назву на панелі дзвінка, щоб повернутися до цієї розмови, не завершуючи дзвінок.",
+        "id": "Jika panggilan langsung tersedia, ketuk nama di bilah panggilan untuk kembali ke percakapan itu tanpa menutup panggilan.",
+        "ja": "ライブ通話が使える環境では、通話バーの名前を押すと、通話を切らずにその会話へ戻れます。",
+        "ko": "실시간 통화를 사용할 수 있는 곳에서는 통화 막대의 이름을 눌러 통화를 끊지 않고 해당 대화로 돌아갈 수 있습니다.",
+        "zh-CN": "在支持实时通话的环境中，点按通话栏上的名称即可返回该对话，无需挂断。",
+        "zh-TW": "在支援即時通話的環境中，點一下通話列上的名稱即可返回該對話，不必掛斷。",
+        "th": "ในที่ที่ใช้การโทรสดได้ แตะชื่อบนแถบการโทรเพื่อกลับไปยังการสนทนานั้นโดยไม่ต้องวางสาย",
+        "hi": "जहाँ लाइव कॉल उपलब्ध है, वहाँ कॉल बार पर नाम पर टैप करके बिना कॉल काटे उस बातचीत पर लौटें।",
+        "bn": "যেখানে লাইভ কল চালু আছে, সেখানে কল বারের নামে ট্যাপ করে কল না কেটেই সেই কথোপকথনে ফিরে যান।",
+        "ur": "جہاں لائیو کال دستیاب ہو، کال بار میں نام پر ٹیپ کر کے کال کاٹے بغیر اس گفتگو پر واپس جائیں۔",
+        "gn": "Umi henda oĩhápe ñehenói oikovéva, epoko téra rehe ñehenói rendápe rejevy hag̃ua upe ñemongetápe reikytĩ’ỹre ñehenói."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When you ask where words are or ask to circle them, Skyberga marks them without covering or cutting across the text.",
@@ -960,6 +1090,32 @@
         "bn": "স্ক্রিনে কোনো শব্দ দেখিয়ে দিতে বা ঘিরতে বললে Skyberga লেখাটি না ঢেকে বা তার ওপর দিয়ে দাগ না টেনে চিহ্নিত করে।",
         "ur": "جب آپ اسکرین پر الفاظ دکھانے یا ان کے گرد دائرہ بنانے کو کہتے ہیں، تو Skyberga انہیں اس طرح نشان زد کرتی ہے کہ نشان نہ متن کو چھپائے نہ اس پر سے گزرے۔",
         "gn": "Rejeruréramo ohechauka térã omongorávo ñe’ẽ oĩva pantállape, Skyberga omoĩ peteĩ techaukaha ojaho’i’ỹre térã ohasá’ỹre umi ñe’ẽ ári."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "When creating an automation from the **Calendar**, **Use example** fills an empty description with a request you can edit. Nothing is scheduled or sent.",
+        "pt-BR": "Ao criar uma automação pelo **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que você pode editar. Nada é agendado nem enviado.",
+        "pt-PT": "Ao criar uma automação no **Calendário**, **Usar exemplo** preenche a descrição vazia com um pedido que pode editar. Nada é agendado nem enviado.",
+        "es": "Al crear una automatización desde el **Calendario**, **Usar ejemplo** completa la descripción vacía con un pedido que puedes editar. No se programa ni se envía nada.",
+        "es-AR": "Al crear una automatización desde el **Calendario**, **Usar ejemplo** completa la descripción vacía con un pedido que podés editar. No se programa ni se envía nada.",
+        "fr": "Lorsque vous créez une automatisation depuis le **Calendrier**, **Utiliser l’exemple** remplit la description vide avec une demande modifiable. Rien n’est planifié ni envoyé.",
+        "de": "Beim Erstellen einer Automatisierung im **Kalender** füllt **Beispiel verwenden** die leere Beschreibung mit einer Anfrage, die du bearbeiten kannst. Nichts wird geplant oder gesendet.",
+        "it": "Quando crei un’automazione dal **Calendario**, **Usa esempio** compila la descrizione vuota con una richiesta che puoi modificare. Nulla viene pianificato o inviato.",
+        "pl": "Przy tworzeniu automatyzacji w **Kalendarzu** przycisk **Użyj przykładu** wypełnia pusty opis prośbą, którą można edytować. Nic nie jest planowane ani wysyłane.",
+        "ru": "При создании автоматизации из **Календаря** кнопка **Использовать пример** заполняет пустое описание запросом, который можно изменить. Ничего не планируется и не отправляется.",
+        "uk": "Під час створення автоматизації з **Календаря** кнопка **Використати приклад** заповнює порожній опис запитом, який можна змінити. Нічого не планується й не надсилається.",
+        "id": "Saat membuat otomatisasi dari **Kalender**, **Gunakan contoh** mengisi deskripsi yang kosong dengan permintaan yang bisa Anda ubah. Tidak ada yang dijadwalkan atau dikirim.",
+        "ja": "**カレンダー**から自動化を作成するとき、**例を使う**を押すと、空の説明欄に編集できる依頼文が入ります。予約も送信もされません。",
+        "ko": "**캘린더**에서 자동화를 만들 때 **예시 사용**을 누르면 빈 설명에 수정할 수 있는 요청이 채워집니다. 아무것도 예약되거나 전송되지 않습니다.",
+        "zh-CN": "从**日历**创建自动化时，**使用示例**会在空白的说明中填入一条可编辑的请求。不会安排或发送任何内容。",
+        "zh-TW": "從**行事曆**建立自動化時，**使用範例**會在空白的說明中填入一則可編輯的請求。不會排程或傳送任何內容。",
+        "th": "เมื่อสร้างระบบอัตโนมัติจาก**ปฏิทิน** ปุ่ม**ใช้ตัวอย่าง**จะเติมคำขอที่แก้ไขได้ลงในช่องคำอธิบายที่ว่าง โดยไม่มีการตั้งเวลาหรือส่งสิ่งใด",
+        "hi": "**कैलेंडर** से ऑटोमेशन बनाते समय, **उदाहरण इस्तेमाल करें** खाली विवरण में एक अनुरोध भर देता है जिसे आप बदल सकते हैं। कुछ भी शेड्यूल या भेजा नहीं जाता।",
+        "bn": "**ক্যালেন্ডার** থেকে অটোমেশন তৈরির সময় **উদাহরণ ব্যবহার করুন** খালি বিবরণে একটি সম্পাদনাযোগ্য অনুরোধ বসিয়ে দেয়। কিছুই নির্ধারিত বা পাঠানো হয় না।",
+        "ur": "**کیلنڈر** سے آٹومیشن بناتے وقت **مثال استعمال کریں** خالی تفصیل میں ایک قابلِ ترمیم درخواست بھر دیتا ہے۔ کچھ بھی شیڈول یا بھیجا نہیں جاتا۔",
+        "gn": "Embosako jave peteĩ automatización **Calendario** guive, **Eipuru techapyrã** omyenyhẽ pe ñemombe’u nandíva peteĩ mba’ejerure emoambue kuaávape. Ndaipóri mba’eve oñeprograma térã oñemondóva."
       }
     },
     {
@@ -1012,6 +1168,32 @@
         "bn": "সার্ভার আবার চালু হওয়ার মুহূর্তে পাঠানো বার্তা আর উত্তর ছাড়া পড়ে থাকে না। অ্যাপ সেটি রেখে দেয় এবং নিজেই আবার পাঠায়।",
         "ur": "سرور کے دوبارہ شروع ہوتے وقت بھیجا گیا پیغام اب جواب کے بغیر نہیں رہتا۔ ایپ اسے محفوظ رکھتی ہے اور خود دوبارہ بھیج دیتی ہے۔",
         "gn": "Peteĩ marandu reguerahaukáva pe servidor oñepyrũ jave jey ndopytavéima ñembohovái’ỹre. App oñongatu ha omondo jey ijehegui."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When you drag a conversation that is already open side by side to the middle of another pane, the app says which conversations will swap places.",
+        "pt-BR": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, o app diz quais conversas vão trocar de lugar.",
+        "pt-PT": "Ao arrastar para o meio de outro painel uma conversa que já está aberta ao lado, a aplicação diz que conversas vão trocar de lugar.",
+        "es": "Al arrastrar al centro de otro panel una conversación que ya está abierta al lado, la app indica qué conversaciones intercambiarán su lugar.",
+        "es-AR": "Al arrastrar al centro de otro panel una conversación que ya está abierta al lado, la app indica qué conversaciones van a intercambiar lugares.",
+        "fr": "Quand vous faites glisser au milieu d’un autre volet une conversation déjà ouverte côte à côte, l’application indique quelles conversations vont échanger leurs places.",
+        "it": "Quando trascini al centro di un altro riquadro una conversazione già aperta affiancata, l’app indica quali conversazioni si scambieranno di posto.",
+        "de": "Wenn du ein bereits nebenan geöffnetes Gespräch in die Mitte eines anderen Bereichs ziehst, zeigt die App, welche Gespräche die Plätze tauschen.",
+        "pl": "Gdy przeciągasz na środek innego panelu rozmowę otwartą już obok, aplikacja informuje, które rozmowy zamienią się miejscami.",
+        "ru": "Когда вы перетаскиваете в середину другой панели разговор, уже открытый рядом, приложение сообщает, какие разговоры поменяются местами.",
+        "uk": "Коли ви перетягуєте в середину іншої панелі розмову, вже відкриту поруч, застосунок повідомляє, які розмови поміняються місцями.",
+        "id": "Saat Anda menyeret percakapan yang sudah terbuka berdampingan ke tengah panel lain, aplikasi memberi tahu percakapan mana yang akan bertukar tempat.",
+        "ja": "横に並べて開いている会話を別のペインの中央にドラッグすると、どの会話の位置が入れ替わるかが表示されます。",
+        "ko": "나란히 열려 있는 대화를 다른 창의 가운데로 끌면, 어떤 대화의 위치가 서로 바뀌는지 알려 줍니다.",
+        "zh-CN": "将已经并排打开的对话拖到另一个窗格中间时，应用会说明哪些对话将互换位置。",
+        "zh-TW": "將已經並排開啟的對話拖到另一個窗格中間時，應用程式會說明哪些對話將互換位置。",
+        "th": "เมื่อลากการสนทนาที่เปิดอยู่ข้างกันไปตรงกลางของอีกแผง แอปจะบอกว่าการสนทนาใดจะสลับตำแหน่งกัน",
+        "hi": "साथ-साथ खुली किसी बातचीत को दूसरे पैनल के बीच में खींचने पर, ऐप बताता है कि किन बातचीतों की जगहें आपस में बदलेंगी।",
+        "bn": "পাশাপাশি খোলা কোনো কথোপকথন অন্য প্যানেলের মাঝখানে টেনে আনলে, অ্যাপ জানায় কোন কথোপকথনগুলো জায়গা অদলবদল করবে।",
+        "ur": "ساتھ ساتھ کھلی کسی گفتگو کو دوسرے پینل کے درمیان گھسیٹنے پر، ایپ بتاتی ہے کہ کن گفتگوؤں کی جگہیں آپس میں بدلیں گی۔",
+        "gn": "Eguerahávo ambue vore mbytépe peteĩ ñemongeta oĩmava ijykére, tembiporu’i he’i mávapa umi ñemongeta omoambuéta ojupe hendaite."
       }
     },
     {
@@ -1329,6 +1511,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "If you cancel a tab drag or leave the window midway, your tabs keep their order.",
+        "pt-BR": "Se você cancela o arraste de uma aba ou sai da janela no meio, a ordem das abas fica como estava.",
+        "pt-PT": "Se cancelar o arrasto de um separador ou sair da janela a meio, a ordem dos separadores fica como estava.",
+        "es": "Si cancelas el arrastre de una pestaña o sales de la ventana a medias, las pestañas mantienen su orden.",
+        "es-AR": "Si cancelás el arrastre de una pestaña o salís de la ventana a la mitad, las pestañas mantienen su orden.",
+        "fr": "Si vous annulez le déplacement d’un onglet ou quittez la fenêtre en cours de route, l’ordre des onglets ne change pas.",
+        "it": "Se annulli il trascinamento di una scheda o esci dalla finestra a metà, le schede restano nello stesso ordine.",
+        "de": "Wenn du das Ziehen eines Tabs abbrichst oder dabei das Fenster verlässt, bleibt die Reihenfolge der Tabs unverändert.",
+        "pl": "Jeśli anulujesz przeciąganie karty lub w trakcie opuścisz okno, kolejność kart się nie zmieni.",
+        "ru": "Если отменить перетаскивание вкладки или уйти из окна на полпути, порядок вкладок не изменится.",
+        "uk": "Якщо скасувати перетягування вкладки або на півдорозі вийти з вікна, порядок вкладок не зміниться.",
+        "id": "Jika Anda membatalkan penyeretan tab atau meninggalkan jendela di tengah jalan, urutan tab tetap sama.",
+        "ja": "タブのドラッグをキャンセルしたり、途中でウィンドウを離れたりしても、タブの順番は変わりません。",
+        "ko": "탭 끌기를 취소하거나 도중에 창을 벗어나도 탭 순서는 그대로 유지됩니다.",
+        "zh-CN": "如果取消拖动标签页或中途离开窗口，标签页顺序保持不变。",
+        "zh-TW": "如果取消拖曳分頁或中途離開視窗，分頁順序保持不變。",
+        "th": "หากคุณยกเลิกการลากแท็บหรือออกจากหน้าต่างกลางคัน ลำดับแท็บจะคงเดิม",
+        "hi": "अगर आप टैब खींचना रद्द करते हैं या बीच में विंडो छोड़ते हैं, तो टैब का क्रम वैसा ही रहता है।",
+        "bn": "ট্যাব টানা বাতিল করলে বা মাঝপথে উইন্ডো ছেড়ে গেলে, ট্যাবের ক্রম আগের মতোই থাকে।",
+        "ur": "اگر آپ ٹیب گھسیٹنا منسوخ کریں یا درمیان میں ونڈو چھوڑ دیں، تو ٹیبز کی ترتیب ویسی ہی رہتی ہے۔",
+        "gn": "Reheja rei ramo pestaña jeguerojere térã resẽ ventana-gui mbytépe, pestaña-kuéra ropyta oĩ haguéicha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "The list of computers no longer jumps while it is open. If another computer connects, it appears at the end and the menu you were reading stays open.",
         "pt-BR": "A lista de computadores não muda mais de lugar enquanto está aberta. Se outro computador conecta, ele aparece no fim e o menu que você estava lendo continua aberto.",
         "pt-PT": "A lista de computadores já não muda de lugar enquanto está aberta. Se outro computador se ligar, aparece no fim e o menu que estava a ler continua aberto.",
@@ -1610,6 +1818,32 @@
         "bn": "**ভিডিও স্টুডিও**-তে দৃশ্য বদলানোর অনুরোধ এখন কথোপকথনে এক ছোট লাইনে দেখা যায়। বিস্তারিত দেখতে **প্রকল্প** খুলুন। এজেন্ট আগের মতোই সব পায়।",
         "ur": "**ویڈیو اسٹوڈیو** میں منظر بدلنے کی درخواست اب گفتگو میں ایک مختصر سطر میں نظر آتی ہے۔ تفصیل دیکھنے کے لیے **پروجیکٹ** کھولیں۔ ایجنٹ کو اب بھی سب کچھ ملتا ہے۔",
         "gn": "**Video apoha**-pe, pedido emoambue hag̃ua peteĩ escena ojehechauka ko’ág̃a ñomongetápe peteĩ línea mbykýpe. Eipe’a **Proyecto rehegua** ehecha hag̃ua detalle-kuéra. Agente ohupyty gueteri opa mba’e."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When you attach a photo, the app tells you if the chosen model cannot read images directly.",
+        "pt-BR": "Ao anexar uma foto, o app avisa quando o modelo escolhido não lê imagens diretamente.",
+        "pt-PT": "Ao anexar uma fotografia, a aplicação avisa quando o modelo escolhido não lê imagens diretamente.",
+        "es": "Al adjuntar una foto, la app te avisa si el modelo elegido no puede leer imágenes directamente.",
+        "es-AR": "Al adjuntar una foto, la app te avisa si el modelo elegido no puede leer imágenes directamente.",
+        "fr": "Quand vous joignez une photo, l’application vous prévient si le modèle choisi ne peut pas lire les images directement.",
+        "it": "Quando alleghi una foto, l’app ti avvisa se il modello scelto non può leggere direttamente le immagini.",
+        "de": "Wenn du ein Foto anhängst, sagt dir die App, falls das gewählte Modell Bilder nicht direkt lesen kann.",
+        "pl": "Gdy dołączasz zdjęcie, aplikacja informuje, jeśli wybrany model nie może bezpośrednio odczytywać obrazów.",
+        "ru": "Когда вы прикрепляете фото, приложение предупреждает, если выбранная модель не может читать изображения напрямую.",
+        "uk": "Коли ви прикріплюєте фото, застосунок попереджає, якщо вибрана модель не може читати зображення напряму.",
+        "id": "Saat Anda melampirkan foto, aplikasi memberi tahu jika model yang dipilih tidak dapat membaca gambar secara langsung.",
+        "ja": "写真を添付するとき、選択中のモデルが画像を直接読み取れない場合はお知らせします。",
+        "ko": "사진을 첨부할 때 선택한 모델이 이미지를 직접 읽을 수 없으면 알려 줍니다.",
+        "zh-CN": "添加照片时，如果所选模型无法直接读取图片，应用会提示你。",
+        "zh-TW": "附加照片時，如果所選模型無法直接讀取圖片，應用程式會提醒你。",
+        "th": "เมื่อแนบรูปภาพ แอปจะแจ้งให้ทราบหากโมเดลที่เลือกอ่านรูปภาพโดยตรงไม่ได้",
+        "hi": "फ़ोटो जोड़ने पर, अगर चुना गया मॉडल चित्रों को सीधे नहीं पढ़ सकता, तो ऐप आपको बताता है।",
+        "bn": "ছবি যুক্ত করার সময়, বেছে নেওয়া মডেল সরাসরি ছবি পড়তে না পারলে অ্যাপ আপনাকে জানায়।",
+        "ur": "تصویر منسلک کرنے پر، اگر منتخب ماڈل تصاویر کو براہِ راست نہیں پڑھ سکتا تو ایپ آپ کو بتاتی ہے۔",
+        "gn": "Embojoajúvo peteĩ ta’ãnga, tembiporu’i omomarandu modelo ojeporavova’ekue ndaikatúiramo omoñe’ẽ ta’ãnga direktaménte."
       }
     },
     {
@@ -1974,6 +2208,58 @@
         "bn": "কোনো এজেন্ট প্রায় একই সময়ে দুটি অনুমোদন চাইলে, প্রথমটির দ্রুত উত্তর দিলে দ্বিতীয়টি আর হারিয়ে যায় না এবং কথোপকথন আটকে থাকে না।",
         "ur": "جب کوئی ایجنٹ تقریباً ایک ہی وقت میں دو منظوریاں مانگے تو پہلی کا جلدی جواب دینے سے دوسری اب غائب نہیں ہوتی اور بات چیت انتظار میں نہیں رکتی۔",
         "gn": "Peteĩ Agente ojeruréramo mokõi aprobación haimete oñondive, rembohovái pya’éramo pe peteĩha, pe mokõiha noñehundivéima ha pe ñomongeta ndopytavéima oha’arõ."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Agents start again on connected Linux computers with an older version of systemd, such as Ubuntu 22.04.",
+        "pt-BR": "Os Agentes voltam a abrir em computadores Linux conectados com uma versão mais antiga do systemd, como o Ubuntu 22.04.",
+        "pt-PT": "Os Agentes voltam a abrir em computadores Linux ligados com uma versão mais antiga do systemd, como o Ubuntu 22.04.",
+        "es": "Los Agentes vuelven a abrirse en equipos Linux conectados con una versión antigua de systemd, como Ubuntu 22.04.",
+        "es-AR": "Los Agentes vuelven a abrirse en computadoras Linux conectadas con una versión antigua de systemd, como Ubuntu 22.04.",
+        "fr": "Les Agents démarrent de nouveau sur les ordinateurs Linux connectés dotés d’une ancienne version de systemd, comme Ubuntu 22.04.",
+        "it": "Gli Agenti si avviano di nuovo sui computer Linux collegati con una versione meno recente di systemd, come Ubuntu 22.04.",
+        "de": "Agenten starten wieder auf verbundenen Linux-Computern mit einer älteren systemd-Version, etwa Ubuntu 22.04.",
+        "pl": "Agenci znów uruchamiają się na podłączonych komputerach z Linuksem ze starszą wersją systemd, np. Ubuntu 22.04.",
+        "ru": "Агенты снова запускаются на подключённых компьютерах Linux с более старой версией systemd, например Ubuntu 22.04.",
+        "uk": "Агенти знову запускаються на підключених комп’ютерах Linux зі старішою версією systemd, наприклад Ubuntu 22.04.",
+        "id": "Agen kembali dapat dibuka di komputer Linux terhubung dengan versi systemd yang lebih lama, seperti Ubuntu 22.04.",
+        "ja": "Ubuntu 22.04 など、systemd が古い接続済みの Linux コンピューターで、エージェントが再び起動するようになりました。",
+        "ko": "Ubuntu 22.04처럼 systemd 버전이 오래된 연결된 Linux 컴퓨터에서 에이전트가 다시 시작됩니다.",
+        "zh-CN": "在使用较旧版本 systemd（例如 Ubuntu 22.04）的已连接 Linux 电脑上，智能体可以重新启动了。",
+        "zh-TW": "在使用較舊版本 systemd（例如 Ubuntu 22.04）的已連接 Linux 電腦上，智慧體可以重新啟動了。",
+        "th": "เอเจนต์กลับมาเริ่มทำงานได้บนคอมพิวเตอร์ Linux ที่เชื่อมต่อไว้ซึ่งใช้ systemd รุ่นเก่า เช่น Ubuntu 22.04",
+        "hi": "systemd के पुराने संस्करण वाले जुड़े हुए Linux कंप्यूटरों, जैसे Ubuntu 22.04, पर एजेंट फिर से शुरू होते हैं।",
+        "bn": "systemd-এর পুরোনো সংস্করণযুক্ত সংযুক্ত Linux কম্পিউটারে, যেমন Ubuntu 22.04-এ, এজেন্ট আবার চালু হয়।",
+        "ur": "systemd کے پرانے ورژن والے منسلک Linux کمپیوٹرز، جیسے Ubuntu 22.04، پر ایجنٹ دوبارہ شروع ہوتے ہیں۔",
+        "gn": "Agente-kuéra ombaʼapo jey mohendaha Linux ojoajúvape oguerekóva systemd tuichave ymaguare, Ubuntu 22.04 háicha."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "A shared Mac screen appears sooner, adapts to slow internet and recovers better from connection losses.",
+        "pt-BR": "A tela de um Mac compartilhada aparece mais rápido, se adapta à internet lenta e se recupera melhor de falhas na conexão.",
+        "pt-PT": "O ecrã partilhado de um Mac aparece mais depressa, adapta-se a uma Internet lenta e recupera melhor de falhas na ligação.",
+        "es": "La pantalla compartida de un Mac aparece antes, se adapta a Internet lento y se recupera mejor de los cortes de conexión.",
+        "es-AR": "La pantalla compartida de una Mac aparece antes, se adapta a Internet lento y se recupera mejor de los cortes de conexión.",
+        "fr": "L’écran partagé d’un Mac s’affiche plus vite, s’adapte à une connexion lente et se remet mieux des pertes de connexion.",
+        "it": "Lo schermo condiviso di un Mac appare prima, si adatta a Internet lenta e recupera meglio dalle perdite di connessione.",
+        "de": "Der geteilte Bildschirm eines Mac erscheint schneller, passt sich langsamem Internet an und erholt sich besser von Verbindungsverlusten.",
+        "pl": "Udostępniony ekran Maca pojawia się szybciej, dostosowuje się do wolnego internetu i lepiej radzi sobie z utratą połączenia.",
+        "ru": "Общий экран Mac появляется быстрее, подстраивается под медленный интернет и лучше восстанавливается после потерь связи.",
+        "uk": "Спільний екран Mac з’являється швидше, пристосовується до повільного інтернету та краще відновлюється після втрат з’єднання.",
+        "id": "Layar Mac yang dibagikan tampil lebih cepat, menyesuaikan dengan internet lambat, dan lebih baik pulih dari gangguan koneksi.",
+        "ja": "共有した Mac の画面がより早く表示され、低速な回線に合わせて調整し、接続の乱れからより確実に回復します。",
+        "ko": "공유한 Mac 화면이 더 빨리 나타나고, 느린 인터넷에 맞춰 조정되며, 연결 손실에서 더 잘 복구됩니다.",
+        "zh-CN": "共享的 Mac 屏幕显示得更快，能适应较慢的网络，并能更好地从连接丢包中恢复。",
+        "zh-TW": "共享的 Mac 螢幕顯示得更快，能適應較慢的網路，並能更好地從連線遺失中恢復。",
+        "th": "หน้าจอ Mac ที่แชร์แสดงเร็วขึ้น ปรับตามอินเทอร์เน็ตที่ช้า และกู้คืนจากการเชื่อมต่อที่สะดุดได้ดีขึ้น",
+        "hi": "साझा की गई Mac स्क्रीन जल्दी दिखती है, धीमे इंटरनेट के अनुसार ढलती है और कनेक्शन की रुकावटों से बेहतर उबरती है।",
+        "bn": "শেয়ার করা Mac স্ক্রিন দ্রুত দেখা যায়, ধীর ইন্টারনেটের সঙ্গে মানিয়ে নেয় এবং সংযোগ বিচ্ছিন্নতা থেকে ভালোভাবে সেরে ওঠে।",
+        "ur": "شیئر کی گئی Mac اسکرین جلدی نظر آتی ہے، سست انٹرنیٹ کے مطابق ڈھلتی ہے اور کنکشن کی رکاوٹوں سے بہتر سنبھلتی ہے۔",
+        "gn": "Mac pantalla ojekuaaukáva ojehechave pyaʼe, oñemohenda Internet mbeguépe ha oñemyatyrõ porãve oñekytĩramo joaju."
       }
     }
   ]

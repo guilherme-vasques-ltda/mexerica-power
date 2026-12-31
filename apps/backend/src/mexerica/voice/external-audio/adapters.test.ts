@@ -379,3 +379,160 @@ test('distinguishes expired deadlines from provider errors and never starts a ti
   ).rejects.toMatchObject({ code: 'voice_provider_timeout' })
   expect(requests).toHaveLength(0)
 })
+
+test('Qwen sends the recording inline to Singapore and reports the seconds it billed', async () => {
+  const { requests, upstream } = mockUpstream(() =>
+    Response.json({ text: ' Bom dia, Berga. ', usage: { duration: 4 } }),
+  )
+
+  expect(
+    await adapter('qwen').stt!.transcribe({
+      ...context,
+      model: 'qwen-audio-4-asr',
+      audio,
+      hints: { language: 'pt-BR', vocabulary: ['Berga', 'Mexerica'] },
+      upstream,
+    }),
+  ).toEqual({ text: 'Bom dia, Berga.', seconds: 4 })
+  expect(requests).toHaveLength(1)
+  expect(requests[0]?.url).toBe(
+    'https://ap-southeast-1.maas.qwencloudapi.com/api/v1/services/aigc/multimodal-generation/generation',
+  )
+  const init = requests[0]!.init
+
+  expect(init.redirect).toBe('error')
+  expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${KEY}`)
+  expect(jsonBody(init.body)).toEqual({
+    model: 'qwen-audio-4-asr',
+    input: {
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'input_audio', input_audio: { data: 'data:audio/wav;base64,AQID' } }],
+        },
+      ],
+    },
+    parameters: {
+      format: 'wav',
+      acoustic_scene: 'near_field',
+      language_hints: ['pt'],
+      vocabulary: { Berga: 4, Mexerica: 4 },
+    },
+  })
+})
+
+test('Qwen refuses a recording its JSON body cannot carry before calling the provider', async () => {
+  const { requests, upstream } = mockUpstream(() => Response.json({ text: 'x' }))
+  const large = { ...audio, bytes: new Uint8Array(7_000_001) }
+
+  await expect(
+    adapter('qwen').stt!.transcribe({
+      ...context,
+      model: 'qwen-audio-4-asr',
+      audio: large,
+      upstream,
+    }),
+  ).rejects.toMatchObject({ code: 'recording_too_large' })
+  expect(requests).toHaveLength(0)
+})
+
+const events = (...parts: unknown[]) =>
+  parts.map((part) => `event:result\ndata:${JSON.stringify(part)}\n\n`).join('')
+const eventStream = (text: string) => {
+  const bytes = new TextEncoder().encode(text)
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let at = 0; at < bytes.length; at += 11) controller.enqueue(bytes.slice(at, at + 11))
+      controller.close()
+    },
+  })
+
+  return new Response(body, { headers: { 'Content-Type': 'text/event-stream;charset=UTF-8' } })
+}
+const read = (upstream: Upstream) =>
+  adapter('qwen').tts!.synthesize({
+    ...context,
+    model: 'qwen-audio-4-tts',
+    voice: 'longanlingxin_v4',
+    text: 'Olá!',
+    upstream,
+  })
+
+test('Qwen joins the audio pieces of its events and never follows the link to the file', async () => {
+  const { requests, upstream } = mockUpstream(() =>
+    eventStream(
+      events(
+        { output: { type: 'sentence-begin', audio: { data: '' } } },
+        { output: { type: 'sentence-synthesis', audio: { data: 'AQ==' } } },
+        { output: { type: 'sentence-synthesis', audio: { data: 'AgM=' } } },
+        { output: { finish_reason: 'stop', audio: { data: '', url: 'https://example.com/a' } } },
+      ),
+    ),
+  )
+  const speech = await read(upstream)
+
+  expect(speech.type).toBe('audio/mpeg')
+  expect(await new Response(speech.body).bytes()).toEqual(audio.bytes)
+  expect(requests).toHaveLength(1)
+  expect(new Headers(requests[0]!.init.headers).get('X-DashScope-SSE')).toBe('enable')
+  expect(jsonBody(requests[0]!.init.body)).toEqual({
+    model: 'qwen-audio-4-tts',
+    input: { text: 'Olá!', voice: 'longanlingxin_v4', format: 'mp3', sample_rate: 24_000 },
+  })
+})
+
+test('Qwen speech that fails midway or brings no audio is an error, without the provider text', async () => {
+  for (const reply of [
+    events({ output: { audio: { data: 'AQ==' } } }, { code: 'InternalError', message: KEY }),
+    events({ output: { audio: { data: '' } } }),
+    'data:{broken\n\n',
+  ]) {
+    const speech = await read(mockUpstream(() => eventStream(reply)).upstream)
+    const failure: unknown = await new Response(speech.body).bytes().catch((error) => error)
+
+    expect(failure).toMatchObject({ code: 'voice_provider_unreachable' })
+    expect(String(failure)).not.toContain(KEY)
+  }
+  await expect(read(mockUpstream(() => Response.json({})).upstream)).rejects.toMatchObject({
+    code: 'voice_provider_unreachable',
+  })
+})
+
+test('Qwen speech stops at an event line that never ends', async () => {
+  let sent = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      sent += 1
+      controller.enqueue(new Uint8Array(64 * 1024).fill(65))
+      if (sent === 200) controller.close()
+    },
+  })
+  const { upstream } = mockUpstream(
+    () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
+  )
+  const speech = await read(upstream)
+
+  await expect(new Response(speech.body).bytes()).rejects.toMatchObject({
+    code: 'voice_audio_too_large',
+  })
+  expect(sent).toBeLessThan(40)
+})
+
+test('Qwen checks a key by listing models and never repeats what the provider answered', async () => {
+  for (const [status, outcome] of [
+    [200, 'ok'],
+    [401, 'invalid'],
+  ] as const) {
+    const { requests, upstream } = mockUpstream(() => new Response(KEY, { status }))
+
+    expect(await adapter('qwen').checkKey!(KEY, upstream)).toBe(outcome)
+    expect(requests[0]?.url).toBe(
+      'https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/models',
+    )
+  }
+  const { upstream } = mockUpstream(() => new Response(KEY, { status: 500 }))
+  const failure: unknown = await adapter('qwen').checkKey!(KEY, upstream).catch((error) => error)
+
+  expect(failure).toMatchObject({ code: 'voice_provider_unreachable' })
+  expect(String(failure)).not.toContain(KEY)
+})
