@@ -39,18 +39,21 @@ export function CapyAttention({
             />
           )}
           {/* Always mounted, and it only changes when the words do, so a poll is not announced. */}
-          <div ref={text} role="status" tabIndex={-1} className="min-w-0 flex-1 break-words">
-            {headline && <p className="font-medium text-main">{headline}</p>}
-            {attention?.kind === 'person' && (
-              <>
-                {ask?.text ? (
-                  <CapyQuote text={ask.text} author={captain?.name || 'Capy'} />
-                ) : (
-                  conversation && <p className="text-secondary">{t('Waiting for your answer')}</p>
-                )}
-                {!conversation && <p className="text-secondary">{t('Open Capy to continue')}</p>}
-              </>
-            )}
+          <div role="status" className="min-w-0 flex-1 break-words">
+            {/* Takes the focus of a control that goes away. */}
+            <div ref={text} tabIndex={-1}>
+              {headline && <p className="font-medium text-main">{headline}</p>}
+              {attention?.kind === 'person' && (
+                <>
+                  {ask?.text ? (
+                    <CapyQuote text={ask.text} author={captain?.name || 'Capy'} />
+                  ) : (
+                    conversation && <p className="text-secondary">{t('Waiting for your answer')}</p>
+                  )}
+                  {!conversation && <p className="text-secondary">{t('Open Capy to continue')}</p>}
+                </>
+              )}
+            </div>
           </div>
           {conversation && <ReplyButton reply={reply} fallback={text} />}
         </div>

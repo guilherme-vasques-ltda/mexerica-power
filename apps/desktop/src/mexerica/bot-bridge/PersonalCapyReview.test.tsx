@@ -317,7 +317,7 @@ test('the strip’s hand is decorative and a resolved, focused job leaves focus 
     server.captain = { ...server.captain, crewNeedsYou: 1 }
     server.crew = [shop]
     await page.poll()
-    assert.equal(dom.document.activeElement, page.status())
+    assert.equal(dom.document.activeElement, page.status().firstElementChild)
   } finally {
     await page.close()
   }
@@ -368,7 +368,7 @@ test('a focused Reply that disappears leaves focus on the text', async () => {
     server.captain = { ...server.captain, ask: { kind: 'credits' } }
     await page.poll()
     assert.equal(page.button('Reply'), undefined)
-    assert.equal(dom.document.activeElement, page.status())
+    assert.equal(dom.document.activeElement, page.status().firstElementChild)
   } finally {
     await page.close()
   }
