@@ -54,6 +54,9 @@ async function chain(sessionId: string, userId: string) {
   return found
 }
 
+/** A page attached from the browser extension, which travels inside the person's own message. */
+const ATTACHED_PAGE = /<untrusted_browser_page>[\s\S]*?<\/untrusted_browser_page>/g
+
 /** The text of the latest messages the person wrote themselves in these conversations. */
 export async function writtenByPerson(userId: string, sessionIds: string[]): Promise<string[]> {
   const messages = await agentMessages()
@@ -76,7 +79,8 @@ export async function writtenByPerson(userId: string, sessionIds: string[]): Pro
   return messages.map(({ parts }) =>
     (parts as { type?: unknown; text?: unknown }[])
       .flatMap((part) => (part.type === 'text' && typeof part.text === 'string' ? [part.text] : []))
-      .join('\n'),
+      .join('\n')
+      .replace(ATTACHED_PAGE, ' '),
   )
 }
 
