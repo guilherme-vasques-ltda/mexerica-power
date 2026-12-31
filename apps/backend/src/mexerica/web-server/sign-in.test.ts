@@ -287,10 +287,9 @@ describe.skipIf(!REDIS_URL)('signing in through the page’s server', () => {
 
       failed(await navigate(address, first.attempt))
       expect(redeemed()).toHaveLength(1)
-      expect(both.map((answer) => answer.headers.get('location')).sort()).toEqual([
-        '/',
-        '/?web-signin=failed',
-      ])
+      expect(
+        both.map((answer) => answer.headers.get('location')!).sort((a, b) => a.localeCompare(b)),
+      ).toEqual(['/', '/?web-signin=failed'])
     })
 
     test('takes no return past its ten minutes', async () => {
