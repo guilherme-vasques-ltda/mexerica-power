@@ -163,6 +163,14 @@ export const personalInboxChannels = {
       return { error: atlasErrorInfo(err).code ?? 'failed' }
     }
   },
+  'mexerica:personalInboxAckGap': async (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    until: string,
+  ) => {
+    await call('PUT', path(teamId, 'accounts', accountId, 'gap'), { until }, WRITE)
+  },
   'mexerica:personalInboxContext': async (
     _e: unknown,
     teamId: string,

@@ -32,6 +32,8 @@ export function serializeConversationDoc(
     mexericaUsedAnswers: _mexericaUsedAnswers,
     mexericaGoogleReadAt: _mexericaGoogleReadAt,
     mexericaOpensPages: _mexericaOpensPages,
+    // Sent to a signed-in person as `role` (mexerica/channels/role.ts).
+    mexericaBotRole: _mexericaBotRole,
     // Sent to the owner as `rewinds` (mexerica/rewind/view.ts).
     mexericaRewinds: _mexericaRewinds,
     mexericaRewoundAt: _mexericaRewoundAt,
