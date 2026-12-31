@@ -188,9 +188,9 @@ teamScoped.get('/selected-credentials', async (c) => {
 })
 
 // Mexerica: Claude Code's hook asks before it opens a page (`_runtime/scripts/chrome-web.sh`), and that
-// of Hermes before it searches, with whether the search is a free one (search-asks.mjs).
+// of Hermes before it searches, with the search it uses (search-asks.mjs).
 teamScoped.get('/chrome-web', async (c) =>
-  c.text((await webRefusal(c.get('agent').sessionId, c.req.query('search') === 'free')) ?? ''),
+  c.text((await webRefusal(c.get('agent').sessionId, c.req.query('search'))) ?? ''),
 )
 
 // The same view as an MCP server (Streamable HTTP, JSON mode) — attached to
