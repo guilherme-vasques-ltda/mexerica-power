@@ -1331,16 +1331,17 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
         precondition(monotonicNow() - began < 2000 * milliseconds)
     }
     // A note app is proven by Apple's signature, for one run of it.
-    func start(_ path: String, _ arguments: [String]) -> (Process, ProcessIdentity) {
+    func start(_ path: String, _ arguments: [String]) -> (Process, ProcessIdentity?) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: path)
         process.arguments = arguments
         process.standardInput = Pipe()
         process.standardOutput = Pipe()
         try! process.run()
-        return (process, ProcessIdentity.find(process.processIdentifier)!.identity)
+        return (process, ProcessIdentity.find(process.processIdentifier)?.identity)
     }
-    let (apple, live) = start("/bin/sleep", ["60"])
+    let (apple, sleeping) = start("/bin/sleep", ["60"])
+    let live = sleeping!
     let earlier = ProcessIdentity(pid: live.pid, startSeconds: live.startSeconds - 1,
                                   startMicroseconds: live.startMicroseconds)
     precondition(!signedByApple("com.apple.sleep", earlier))
@@ -1352,15 +1353,19 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let copy = folder.appendingPathComponent("TextEdit")
     try! FileManager.default.copyItem(at: Bundle.main.executableURL!, to: copy)
-    let (signing, _) = start("/usr/bin/codesign",
-                             ["--force", "--sign", "-", "--identifier", "com.apple.TextEdit", copy.path])
+    // It may be over before anything could ask who it is.
+    let signing = start("/usr/bin/codesign",
+                        ["--force", "--sign", "-", "--identifier", "com.apple.TextEdit", copy.path]).0
     signing.waitUntilExit()
-    precondition(signing.terminationStatus == 0)
-    let (other, claimed) = start(copy.path, ["--probe-surface", "--pages", "x"])
-    precondition(!provenNoteApp("com.apple.TextEdit", claimed) && claimed.alive)
-    other.terminate()
+    var refused = false
+    if signing.terminationStatus == 0 {
+        let (other, claimed) = start(copy.path, ["--probe-surface", "--pages", "x"])
+        refused = claimed.map { !provenNoteApp("com.apple.TextEdit", $0) && $0.alive } ?? false
+        other.terminate()
+    }
     apple.terminate()
     try? FileManager.default.removeItem(at: folder)
+    precondition(signing.terminationStatus == 0 && refused)
     print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, clicks, drag and Escape while pointing, double Escape and event tag.")
 
     exit(0)
