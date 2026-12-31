@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,7 +13,7 @@ test('every end-to-end chain finds what it imports', (t) => {
   const out = mkdtempSync(join(tmpdir(), 'e2e-chains-'))
 
   t.after(() => rmSync(out, { recursive: true, force: true }))
-  execFileSync(
+  const build = spawnSync(
     'bun',
     [
       'build',
@@ -21,6 +22,8 @@ test('every end-to-end chain finds what it imports', (t) => {
       '--packages=external',
       `--outdir=${out}`,
     ],
-    { stdio: 'pipe' },
+    { encoding: 'utf8' },
   )
+
+  assert.equal(build.status, 0, build.stderr)
 })
