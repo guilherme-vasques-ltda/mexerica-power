@@ -6,6 +6,7 @@ import { dayKey, eventChipClasses } from '../../views/triggers/calendar/model'
 
 import { dayFormat, eventName, isGoogleEvent, occurrenceLabel } from './calendarData'
 import { SaveMark } from './SaveMark'
+import { saveKey } from './savingState'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -59,6 +60,7 @@ function AllDayChip({
 
   return (
     <BaseButton
+      data-event-key={isGoogleEvent(row) ? saveKey(row.google) : undefined}
       aria-label={label}
       title={label}
       onClick={() => openOccurrence(row.key)}

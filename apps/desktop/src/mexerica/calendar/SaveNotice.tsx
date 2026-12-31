@@ -5,10 +5,10 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { eventWhen } from './eventWhen'
 import { guestsNotice, otherGuests, warnsGuests } from './googleEventForm'
 import { saveStateText } from './saveLabel'
-import { saveKey } from './savingState'
+import { inputOver, saveKey } from './savingState'
+import { SaveRequested } from './SaveRequested'
 import { saveStore } from './useSaving'
 
 import type { SaveMarkOf } from './savingState'
@@ -20,24 +20,30 @@ function sentence(phase: SaveMarkOf['phase']) {
   if (phase === 'refused') return t('Google did not save your change.')
   if (phase === 'unconfirmed') return t('We could not confirm that your change was saved.')
 
-  return t('This event changed somewhere else, so your change was not saved.')
+  return t('This event changed somewhere else. The time on Google is the one that counts.')
 }
 
 export function SaveNotice({
-  save: { phase, asked, google },
+  save,
   scope,
   onDone,
+  onRetry,
 }: {
   save: SaveMarkOf
   scope: SaveScope
   onDone: () => void
+  /** The change is on its way again. */
+  onRetry: (key: string) => void
 }) {
+  const { phase, google, original, input } = save
   const [confirming, setConfirming] = useState(false)
   const key = saveKey(google)
+  const settled = phase !== 'saving' && phase !== 'checking'
 
   function again() {
     void saveStore.retry(scope, key)
     onDone()
+    onRetry(key)
   }
 
   return (
@@ -45,14 +51,11 @@ export function SaveNotice({
       <p role="status" className="text-primary">
         {sentence(phase)}
       </p>
-      <p>
-        {t('Requested: {when}', { when: eventWhen(asked) })}
-        {asked.title !== google.title && <span className="block break-words">{asked.title}</span>}
-        {asked.location && asked.location !== google.location && (
-          <span className="block break-words">{asked.location}</span>
-        )}
-      </p>
-      {phase !== 'saving' && phase !== 'checking' && (
+      <SaveRequested save={save} />
+      {settled && input.description !== undefined && (
+        <p className="text-primary">{t('Trying again replaces the description on Google.')}</p>
+      )}
+      {settled && (
         <div className="flex justify-end gap-2">
           <Button
             variant="ghost"
@@ -68,7 +71,9 @@ export function SaveNotice({
             variant="primary"
             size="sm"
             onClick={() => {
-              if (warnsGuests(google, otherGuests(asked))) setConfirming(true)
+              const { attendees } = inputOver(original, input, google)
+
+              if (warnsGuests(google, attendees ?? otherGuests(google))) setConfirming(true)
               else again()
             }}
           >

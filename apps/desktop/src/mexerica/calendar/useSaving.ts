@@ -36,6 +36,18 @@ export const saveStore = createSaveStore({
       t('Could not save the event'),
       t('We could not read your calendar, so nothing was sent.'),
     ),
+  gone: () =>
+    toast.error(
+      t('Could not save the event'),
+      t('It was deleted or moved to another day on Google.'),
+    ),
+  attention: (phase, event) =>
+    toast.info(
+      phase === 'changed'
+        ? t('Changed elsewhere|calendarSave')
+        : t('We could not confirm that your change was saved.'),
+      event.title || t('Untitled'),
+    ),
   settled: (teamId) => void queryClient.invalidateQueries({ queryKey: agendasKey(teamId) }),
 })
 

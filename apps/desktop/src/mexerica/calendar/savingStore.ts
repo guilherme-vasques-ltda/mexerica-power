@@ -1,16 +1,8 @@
 // The changes to Google events of this session, kept in memory for each team and person, so they
 // outlive the dialog and the screen. A change is written once: without an answer, the calendar is
 // read, never written again.
-import { googleSpan, googleWindow } from './calendarGoogle.ts'
-import {
-  askedEvent,
-  foundIn,
-  judge,
-  nextMoment,
-  sameEvent,
-  saveKey,
-  sourceRead,
-} from './savingState.ts'
+import { lookFor } from './savingLook.ts'
+import { inputOver, judge, nextMoment, sameEvent, saveKey, sourceRead } from './savingState.ts'
 
 import type {
   GoogleCalendarEvent,
@@ -35,6 +27,10 @@ export type SaveDeps = {
   saved: () => void
   refused: (error: unknown) => void
   unread: () => void
+  /** The event is no longer where it could be saved: deleted or moved to another day. */
+  gone: () => void
+  /** A change left as changed elsewhere or not confirmed, maybe out of sight. */
+  attention: (phase: 'changed' | 'unconfirmed', event: GoogleCalendarEvent) => void
   /** The write is over, whatever came of it: the calendar is worth reading again. */
   settled: (teamId: string) => void
 }
@@ -52,6 +48,7 @@ export function createSaveStore(deps: SaveDeps) {
   const scopes = new Map<string, ReadonlyMap<string, SaveEntry>>()
   const timers = new Map<number, () => void>()
   const listeners = new Set<() => void>()
+  const warned = new Set<number>()
   let operations = 0
 
   const entries = (scope: SaveScope) => scopes.get(scopeKey(scope)) ?? NONE
@@ -84,28 +81,29 @@ export function createSaveStore(deps: SaveDeps) {
     if (move(scope, key, op, { phase: 'saved', server })) deps.saved()
   }
 
-  /** The event as Google has it now, near the time asked and then near the old one. */
-  async function look(teamId: string, { original, input }: SaveEntry) {
-    const windows = [askedEvent(original, input), original].map((event) => {
-      const { start } = googleSpan(event)
-      const day = (offset: number) =>
-        new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset)
+  const look = (teamId: string, entry: SaveEntry) =>
+    lookFor((from, to) => deps.read(teamId, from, to), entry)
 
-      return googleWindow([day(-1), day(1)])!
-    })
+  /** Leaves a change for the person to decide, telling them once for each operation. */
+  function leave(
+    scope: SaveScope,
+    key: string,
+    op: number,
+    phase: 'changed' | 'unconfirmed',
+    server?: GoogleCalendarEvent,
+  ) {
+    if (!move(scope, key, op, { phase, ...(server && { server }) })) return
+    if (warned.has(op)) return
+    warned.add(op)
+    deps.attention(phase, entries(scope).get(key)!.original)
+  }
 
-    for (const [at, window] of windows.entries()) {
-      if (at > 0 && window.from === windows[0].from) break
-      try {
-        const found = foundIn(await deps.read(teamId, window.from, window.to), original)
-
-        if (found) return found
-      } catch {
-        return undefined
-      }
-    }
-
-    return undefined
+  /** The grid follows the reading again: there is no event left to show a change on. */
+  function forget(scope: SaveScope, key: string, op: number) {
+    if (entries(scope).get(key)?.op !== op) return
+    put(scope, key, null)
+    deps.gone()
+    deps.settled(scope.teamId)
   }
 
   async function check(scope: SaveScope, key: string, op: number, attempt: number) {
@@ -115,23 +113,26 @@ export function createSaveStore(deps: SaveDeps) {
     const found = await look(scope.teamId, entry)
 
     if (entries(scope).get(key)?.op !== op) return
+    if (found === null) return forget(scope, key, op)
     const verdict = judge(entry, found)
 
     if (verdict === 'saved') finish(scope, key, op, found!)
-    else if (verdict === 'changed') move(scope, key, op, { phase: 'changed', server: found })
+    else if (verdict === 'changed') leave(scope, key, op, 'changed', found)
     else if (attempt < AGAIN_AFTER_MS.length) {
       if (found) move(scope, key, op, { server: found })
       timers.set(
         op,
         deps.later(() => void check(scope, key, op, attempt + 1), AGAIN_AFTER_MS[attempt]),
       )
-    } else move(scope, key, op, { phase: 'unconfirmed', ...(found && { server: found }) })
+    } else leave(scope, key, op, 'unconfirmed', found)
     if (verdict === 'saved' || verdict === 'changed') deps.settled(scope.teamId)
   }
 
   /**
    * A refusal for a newer version wrote nothing. When what the person saw did not change (a guest
-   * answered, say), the change is written once over the new version.
+   * answered, say), the change is written once over the new version; a new description never is,
+   * as it could replace someone else's. The same version in the reading means nobody changed it and
+   * the list names versions differently: written once without one.
    */
   async function rebase(scope: SaveScope, key: string, op: number, again: boolean) {
     const entry = entries(scope).get(key)
@@ -140,20 +141,25 @@ export function createSaveStore(deps: SaveDeps) {
     const found = await look(scope.teamId, entry)
 
     if (entries(scope).get(key)?.op !== op) return
+    if (found === null) return forget(scope, key, op)
+    const { original, input } = entry
+    const same = found?.version !== undefined && found.version === original.version
+    const newWords = input.description !== undefined
+
     // Already as asked, as when an earlier write of it arrived late.
-    if (entry.input.description === undefined && judge(entry, found, false) === 'saved')
-      finish(scope, key, op, found!)
-    else if (
-      again &&
-      found?.version &&
-      found.version !== entry.original.version &&
-      sameEvent(found, entry.original)
-    ) {
-      if (move(scope, key, op, { original: found })) await write(scope, key, op, false)
-    } else move(scope, key, op, { phase: 'changed', server: found })
+    if (!newWords && judge(entry, found) === 'saved') finish(scope, key, op, found!)
+    else if (again && found?.version && sameEvent(found, original) && (same || !newWords)) {
+      if (move(scope, key, op, { original: found })) await write(scope, key, op, false, same)
+    } else leave(scope, key, op, 'changed', found)
   }
 
-  async function write(scope: SaveScope, key: string, op: number, mayRebase: boolean) {
+  async function write(
+    scope: SaveScope,
+    key: string,
+    op: number,
+    mayRebase: boolean,
+    unversioned = false,
+  ) {
     const entry = entries(scope).get(key)
 
     if (entry?.op !== op) return
@@ -162,7 +168,7 @@ export function createSaveStore(deps: SaveDeps) {
       accountId: original.accountId ?? '',
       calendarId: original.calendarId ?? '',
       eventId: original.id,
-      ...(original.version && { version: original.version }),
+      ...(original.version && !unversioned && { version: original.version }),
     }
 
     try {
@@ -171,7 +177,8 @@ export function createSaveStore(deps: SaveDeps) {
       if (entries(scope).get(key)?.op !== op) return
       const { code, refused } = deps.failure(error)
 
-      if (code === 'google_calendar_event_changed') await rebase(scope, key, op, mayRebase)
+      if (code === 'google_calendar_event_not_found') forget(scope, key, op)
+      else if (code === 'google_calendar_event_changed') await rebase(scope, key, op, mayRebase)
       else if (refused) {
         if (move(scope, key, op, { phase: 'refused' })) deps.refused(error)
       } else if (move(scope, key, op, { phase: 'checking' })) await check(scope, key, op, 0)
@@ -223,23 +230,39 @@ export function createSaveStore(deps: SaveDeps) {
       const found = await look(scope.teamId, before)
 
       if (entries(scope).get(key)?.op !== op) return
-      const verdict = judge(before, found, before.phase === 'unconfirmed')
-
-      if (verdict === 'unknown') {
+      if (found === null) return forget(scope, key, op)
+      if (!found) {
         if (move(scope, key, op, { phase: before.phase })) deps.unread()
-      } else if (verdict === 'saved') {
-        finish(scope, key, op, found!)
+
+        return
+      }
+      const { original, input } = before
+      // A description is only taken as written when the write may have arrived.
+      const arrived =
+        judge(before, found) === 'saved' &&
+        (input.description === undefined || before.phase === 'unconfirmed')
+      const seen =
+        sameEvent(found, original) ||
+        (before.phase === 'changed' && before.server && sameEvent(found, before.server))
+
+      if (arrived) {
+        finish(scope, key, op, found)
         deps.settled(scope.teamId)
-      } else if (
-        verdict === 'original' ||
-        (before.phase === 'changed' && before.server && sameEvent(found!, before.server))
-      ) {
-        if (move(scope, key, op, { original: found })) await write(scope, key, op, true)
-      } else move(scope, key, op, { phase: 'changed', server: found })
+      } else if (seen) {
+        const over = { original: found, input: inputOver(original, input, found) }
+
+        if (move(scope, key, op, over)) await write(scope, key, op, true)
+      } else leave(scope, key, op, 'changed', found)
     },
-    /** Forgets a change; whatever is still on its way is ignored. */
+    /**
+     * Forgets a change; whatever is still on its way is ignored. What was seen on Google since
+     * holds until a later reading.
+     */
     discard(scope: SaveScope, key: string) {
-      if (entries(scope).has(key)) put(scope, key, null)
+      const entry = entries(scope).get(key)
+
+      if (!entry) return
+      put(scope, key, entry.server ? { ...entry, op: ++operations, phase: 'saved' } : null)
     },
     /**
      * A later read of the calendar is what Google has now: it is kept, so another window that
@@ -254,8 +277,7 @@ export function createSaveStore(deps: SaveDeps) {
         const verdict = entry.phase === 'unconfirmed' ? judge(entry, found) : null
 
         if (verdict === 'saved') finish(scope, key, entry.op, found)
-        else if (verdict === 'changed')
-          move(scope, key, entry.op, { phase: 'changed', server: found })
+        else if (verdict === 'changed') leave(scope, key, entry.op, 'changed', found)
         else move(scope, key, entry.op, { server: found, since: read.at })
       }
     },

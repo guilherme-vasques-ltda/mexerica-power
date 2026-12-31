@@ -28,6 +28,9 @@ export type SaveMarkOf = {
   side: 'asked' | 'google'
   asked: GoogleCalendarEvent
   google: GoogleCalendarEvent
+  /** The change and the event it was made over, for the card to say everything asked. */
+  original: GoogleCalendarEvent
+  input: GoogleCalendarEventInput
 }
 
 export type ShownEvent = GoogleCalendarEvent & { save?: SaveMarkOf }
@@ -100,25 +103,41 @@ export function sameEvent(a: GoogleCalendarEvent, b: GoogleCalendarEvent) {
 }
 
 /**
- * What a reading of the event says about the change. The description is never read back: a newer
- * version tells it apart only when the change may have been written.
+ * The change as it applies to the event as it is now: guests others added stay, with the ones the
+ * person added and without the ones they removed.
+ */
+export function inputOver(
+  original: GoogleCalendarEvent,
+  input: GoogleCalendarEventInput,
+  current: GoogleCalendarEvent,
+): GoogleCalendarEventInput {
+  if (!input.attendees) return input
+  const before = otherGuests(original)
+  const wanted = input.attendees
+  const kept = otherGuests(current).filter(
+    (email) => !before.includes(email) || wanted.includes(email),
+  )
+  const added = wanted.filter((email) => !before.includes(email))
+
+  return { ...input, attendees: [...new Set([...kept, ...added])] }
+}
+
+/**
+ * What a reading of the event says about the change. The description is never read back, so a
+ * change of only the description is never read as saved.
  */
 export function judge(
   { original, input }: Pick<SaveEntry, 'original' | 'input'>,
   found: GoogleCalendarEvent | undefined,
-  mayBeWritten = true,
 ): 'saved' | 'original' | 'changed' | 'unknown' {
   if (!found) return 'unknown'
-  const asked = askedEvent(original, input)
 
-  if (sameEvent(asked, original)) {
+  if (sameEvent(askedEvent(original, input), original)) {
     if (!sameEvent(found, original)) return 'changed'
 
-    return mayBeWritten && found.version && original.version && found.version !== original.version
-      ? 'saved'
-      : 'original'
+    return found.version && found.version === original.version ? 'original' : 'unknown'
   }
-  if (sameEvent(found, asked)) return 'saved'
+  if (sameEvent(askedEvent(found, inputOver(original, input, found)), found)) return 'saved'
 
   return sameEvent(found, original) ? 'original' : 'changed'
 }
@@ -126,14 +145,18 @@ export function judge(
 export const sourceRead = (reading: CalendarReading, accountId: string | undefined) =>
   reading.sources.find(({ kind, id }) => kind === 'google' && id === accountId)?.read
 
-/** The event in a fresh answer of the server; undefined when it cannot tell. */
+/**
+ * The event in a fresh answer of the server; null when the whole calendar was read without it, and
+ * undefined when the answer cannot tell.
+ */
 export function foundIn(reading: GoogleCalendarEvents, event: GoogleCalendarEvent) {
   const source = reading.sources.find(({ kind, id }) => kind === 'google' && id === event.accountId)
 
   // A reason says nothing was read, even on a source the server calls partial.
   if (!source || source.status === 'unavailable' || source.reason) return undefined
+  const found = reading.events.find((item) => saveKey(item) === saveKey(event))
 
-  return reading.events.find((item) => saveKey(item) === saveKey(event))
+  return found ?? (source.status === 'complete' ? null : undefined)
 }
 
 /** The copies the grid shows for one change, given what this reading says of the event. */
@@ -150,10 +173,10 @@ function copies(entry: SaveEntry, reading: CalendarReading): ShownEvent[] | null
   }
   const asked = askedEvent(entry.original, entry.input)
   const google = (newer && read) || entry.server || entry.original
-  const { phase } = entry
+  const { phase, original, input } = entry
   const mark = (side: SaveMarkOf['side']): ShownEvent => ({
     ...(side === 'asked' ? asked : google),
-    save: { phase, side, asked, google },
+    save: { phase, side, asked, google, original, input },
   })
 
   if (phase === 'saving') return [mark('asked')]

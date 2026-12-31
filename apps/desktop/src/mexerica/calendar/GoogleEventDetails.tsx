@@ -10,6 +10,7 @@ import { useAgendas } from '../agendas/use-agendas'
 
 import { googleSpan } from './calendarGoogle'
 import { eventWhen } from './eventWhen'
+import { focusSaved } from './focusSaved'
 import { GoogleEventEditor } from './GoogleEventEditor'
 import { canChange, formOf, guestsNotice, warnsGuests } from './googleEventForm'
 import { GoogleEventGuests } from './GoogleEventGuests'
@@ -19,6 +20,7 @@ import { saveKey } from './savingState'
 import { useGoogleEventChanges } from './useGoogleCalendar'
 import { saveStore } from './useSaving'
 
+import type { GoogleCalendarEvent } from '../../../shared/mexerica/google-calendar'
 import type { GoogleOccurrence } from './calendarGoogle'
 
 function readOnlyReason(row: GoogleOccurrence) {
@@ -47,7 +49,9 @@ export function GoogleEventDetails({
   const google = save?.google ?? row.google
   const busy = save?.phase === 'saving' || save?.phase === 'checking'
   const scope = { teamId, userId }
-  const [editing, setEditing] = useState(false)
+  // The event as it was when the editor opened: a reading in between changes neither what the
+  // form compares with nor the version the change is made over.
+  const [editing, setEditing] = useState<GoogleCalendarEvent>()
   const [deleting, setDeleting] = useState(false)
   const { remove } = useGoogleEventChanges(teamId)
   const span = googleSpan(google)
@@ -55,19 +59,20 @@ export function GoogleEventDetails({
   const account = useAgendas(teamId).data?.accounts.find(({ id }) => id === google.accountId)
   const origin = [google.calendarName, account && (account.label || account.email)]
 
-  if (editing && !readOnly && !busy)
+  if (editing)
     return (
       <GoogleEventEditor
-        initial={formOf(google)}
-        saved={google}
+        initial={formOf(editing)}
+        saved={editing}
         accounts={[]}
         teamId={teamId}
         busy={false}
-        onCancel={() => setEditing(false)}
+        onCancel={() => setEditing(undefined)}
         onSave={(_ref, input) => {
           // The dialog closes at once; the grid shows the change while it is saved.
-          void saveStore.save(scope, google, input)
+          void saveStore.save(scope, editing, input)
           onDone()
+          focusSaved(saveKey(editing))
         }}
       />
     )
@@ -78,7 +83,7 @@ export function GoogleEventDetails({
         <time dateTime={span.start.toISOString()}>{eventWhen(google)}</time>
         {!google.allDay && <> · {zoneLabel(timeZone, span.start)}</>}
       </p>
-      {save && <SaveNotice save={save} scope={scope} onDone={onDone} />}
+      {save && <SaveNotice save={save} scope={scope} onDone={onDone} onRetry={focusSaved} />}
       {google.recurring && <p>{t('Repeats')}</p>}
       <p className="break-words">{origin.filter(Boolean).join(' · ')}</p>
       {!google.busyOnly && google.location && (
@@ -98,7 +103,7 @@ export function GoogleEventDetails({
           >
             {t('Delete')}
           </Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setEditing(true)}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setEditing(google)}>
             {t('Edit')}
           </Button>
         </div>

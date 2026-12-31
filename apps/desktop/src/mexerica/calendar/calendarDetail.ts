@@ -16,8 +16,8 @@ export function calendarDetail(
 
     if (listed) return listed
   }
-  // A change moved on while its card was open: the card stays on the same event.
-  if (isGoogleEvent(opened) && opened.google.save) {
+  // The event moved while its card was open, by a reading or a change: the card stays on it.
+  if (isGoogleEvent(opened)) {
     const key = saveKey(opened.google)
 
     return [...events.values()]

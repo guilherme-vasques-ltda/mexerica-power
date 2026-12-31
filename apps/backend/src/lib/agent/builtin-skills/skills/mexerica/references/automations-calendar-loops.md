@@ -392,7 +392,9 @@ Saving a change to an existing Google event closes the dialog at once. The event
 - **Not confirmed:** no answer came and reading the calendar did not show the change. Both the time on Google and the requested time stay on the calendar, so neither looks free. The app never sends the change again by itself.
 - **Changed elsewhere:** someone changed the event meanwhile. Google's version holds.
 
-Open the event to see the requested time, then choose **Try again** or **Discard**. **Try again** reads the calendar before sending anything, and asks before Google notifies guests. **Edit** and **Delete** wait while a change is being saved or checked. These signs last while the app stays open.
+**Changed elsewhere** and **Not confirmed** also show a notice. If the event was deleted or moved to another day on Google, the app says so and stops showing your change.
+
+Open the event to see everything you asked for, then choose **Try again** or **Discard**. **Try again** reads the calendar before sending anything, keeps guests that others added, and asks before Google notifies guests. A new description replaces the one on Google only when you choose **Try again**. **Edit** and **Delete** wait while a change is being saved or checked. These signs last while the app stays open.
 
 ## Use a time range in a new Google Calendar event
 

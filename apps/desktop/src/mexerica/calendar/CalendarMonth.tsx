@@ -15,6 +15,7 @@ import {
 } from './calendarData'
 import { monthLines } from './monthLines'
 import { SaveMark } from './SaveMark'
+import { saveKey } from './savingState'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -156,6 +157,7 @@ function MonthCell({
             return (
               <li key={key} className="min-w-0">
                 <BaseButton
+                  data-event-key={isGoogleEvent(row) ? saveKey(row.google) : undefined}
                   aria-label={label}
                   title={label}
                   onClick={() => (grouped ? openDay(date) : openOccurrence(row.key))}

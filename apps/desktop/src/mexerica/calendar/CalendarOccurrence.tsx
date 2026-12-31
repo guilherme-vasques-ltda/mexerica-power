@@ -17,6 +17,7 @@ import {
 } from './calendarData'
 import { BLOCK_HEIGHT } from './calendarPeriod'
 import { SaveMark } from './SaveMark'
+import { saveKey } from './savingState'
 import { StatusMark } from './StatusMark'
 
 import type { CalendarEvent } from './calendarData'
@@ -53,6 +54,7 @@ export function Occurrence({
       className="pointer-events-auto absolute inset-x-0.5 z-[1] rounded-md bg-surface-sheet @2xl:inset-x-[3px]"
     >
       <BaseButton
+        data-event-key={isGoogleEvent(row) ? saveKey(row.google) : undefined}
         aria-label={label}
         title={label}
         onClick={() => openOccurrence(row.key)}

@@ -53,9 +53,10 @@ const guest = {
   responseStatus: 'accepted',
 }
 let guests: (typeof guest)[] = []
-const shown = () => [{ ...event, attendees: guests }]
+let changes: Partial<typeof event> = {}
+const shown = () => [{ ...event, attendees: guests, ...changes }]
 const writes: { ref: { version?: string }; input: { start?: string } }[] = []
-let refuse = () => {}
+let refuse: (code?: string, status?: number) => void = () => {}
 let removed = false
 const api: Record<string, unknown> = {
   apiUrlSync: () => 'https://server.test',
@@ -88,13 +89,13 @@ const api: Record<string, unknown> = {
   ) =>
     new Promise((_resolve, reject) => {
       writes.push({ ref, input })
-      refuse = () =>
+      refuse = (code = 'google_calendar_forbidden', status = 403) =>
         reject(
           new Error(
             `__ATLAS_API_ERROR__${JSON.stringify({
               message: 'no',
-              code: 'google_calendar_forbidden',
-              details: { status: 403 },
+              code,
+              details: { status },
             })}`,
           ),
         )
@@ -112,7 +113,12 @@ mock.module('../../components/sidebar/agentSessions', () => ({
 }))
 mock.module('../../components/ui/toast', () => ({
   toastManager: { close: () => {} },
-  toast: { success: () => undefined, error: () => undefined, apiError: () => undefined },
+  toast: {
+    success: () => undefined,
+    error: () => undefined,
+    apiError: () => undefined,
+    info: () => undefined,
+  },
 }))
 
 const { createRoot } = await import('react-dom/client')
@@ -268,4 +274,115 @@ test('a removed account takes its change off the screen without the clean-up', a
   forget.mockRestore()
   await unmount()
   removed = false
+})
+
+const scope = (teamId: string) => ({ teamId, userId: 'ana' })
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 300)))
+const focused = () => dom.document.activeElement as unknown as HTMLElement
+
+test('a reading while the editor is open changes neither the form nor its version', async () => {
+  const unmount = await mount('frozen')
+
+  await press(block())
+  await press(button('Edit'))
+  await type(0, '14:00')
+  await type(1, '15:00')
+  changes = { version: 'v2', start: at(8), end: at(9), title: 'Review moved' }
+  await act(async () => void queryClient.invalidateQueries())
+  await pause()
+  assert.ok(dialog())
+  const before = writes.length
+
+  await press(button('Save'))
+  await settle()
+  assert.equal(writes.length, before + 1)
+  assert.equal(writes.at(-1)!.ref.version, 'v1')
+  assert.equal((writes.at(-1)!.input as { title?: string }).title, undefined)
+  changes = {}
+  await unmount()
+})
+
+test('the card says everything that was asked', async () => {
+  guests = [guest]
+  changes = { location: 'Room 1' } as never
+  await act(async () => void queryClient.invalidateQueries())
+  const unmount = await mount('asked')
+
+  await act(async () => {
+    void saveStore.save(
+      scope('asked'),
+      { ...shown()[0] },
+      {
+        title: 'Review, part two',
+        location: '',
+        attendees: ['caio@example.test'],
+        description: 'Bring the numbers',
+      },
+    )
+  })
+  await act(async () => refuse())
+  await pause()
+  await press(block('Not saved'))
+  const text = dialog()!.textContent ?? ''
+
+  for (const line of [
+    'Title: Review, part two',
+    'Location removed',
+    'Guests added: caio@example.test',
+    'Guests removed: bia@example.test',
+    'Description: Bring the numbers',
+    'Trying again replaces the description on Google.',
+  ])
+    assert.ok(text.includes(line), line)
+  await press(button('Discard'))
+  await unmount()
+  guests = []
+  changes = {}
+})
+
+test('after saving, the focus follows the event, or goes to the period title', async () => {
+  await act(async () => void queryClient.invalidateQueries())
+  const unmount = await mount('focus')
+
+  await moveToTwo()
+  await settle()
+  assert.match(focused().getAttribute('aria-label') ?? '', /Saving…/u)
+  await act(async () => refuse())
+  await pause()
+  saveStore.discard(scope('focus'), ['a', 'c', 'e'].join('\n'))
+  await pause()
+
+  await press(block())
+  await press(button('Edit'))
+  const native = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!
+
+  for (const field of dialog()!.querySelectorAll('input[type="date"]'))
+    await act(async () => {
+      native.set!.call(field, '2031-03-03')
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+  await press(button('Save'))
+  await settle()
+  assert.ok(focused().hasAttribute('data-period-title'))
+  await unmount()
+})
+
+test('the changed card does not say the change was lost', async () => {
+  await act(async () => void queryClient.invalidateQueries())
+  const unmount = await mount('elsewhere')
+
+  await moveToTwo()
+  changes = { version: 'v3', start: at(8), end: at(9) }
+  await act(async () => refuse('google_calendar_event_changed', 409))
+  await pause()
+  await press(block('Changed'))
+  const text = dialog()!.textContent ?? ''
+
+  assert.ok(
+    text.includes('This event changed somewhere else. The time on Google is the one that counts.'),
+  )
+  assert.ok(!text.includes('not saved'))
+  await press(button('Discard'))
+  changes = {}
+  await unmount()
 })
