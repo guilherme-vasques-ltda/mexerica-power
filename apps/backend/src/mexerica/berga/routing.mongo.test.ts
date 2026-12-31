@@ -243,7 +243,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () =>
     const task = await bot({ avatar: undefined, parentSessionId: b.sessionId })
     const again = () => checkBergaCeiling(scope, b, task.sessionId, { now })
 
-    await pickBergaRoute(scope, b, step, { key: 'r:0', now })
+    await pickBergaRoute(scope, b, { ...step, sessionId: task.sessionId }, { key: 'r:0', now })
     await again()
     await updateBergaRoutePolicy(scope, b.sessionId, {
       revision: 0,
