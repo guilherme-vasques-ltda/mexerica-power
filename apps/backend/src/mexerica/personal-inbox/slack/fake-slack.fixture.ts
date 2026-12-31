@@ -10,11 +10,19 @@ export type FakeChannel = {
   name: string
   private?: boolean
   sharedTeamIds?: string[]
+  /** Shared with another company. */
+  external?: boolean
   /** When set, only these users see it: what a guest or a private channel looks like. */
   only?: string[]
 }
 
-export type FakeMessage = { ts: string; thread_ts?: string; user: string; text: string }
+export type FakeMessage = {
+  ts: string
+  thread_ts?: string
+  user: string
+  text: string
+  metadata?: unknown
+}
 
 /** As Slack does it: the parent always first, then oldest to newest inside the bounds. */
 function page([parent, ...replies]: FakeMessage[], params: URLSearchParams) {
@@ -42,14 +50,19 @@ function newest(messages: FakeMessage[], params: URLSearchParams) {
   return { messages: inside.slice(0, limit), has_more: inside.length > limit }
 }
 
-export function fakeSlack() {
+export function fakeSlack(now: () => number = Date.now) {
   const tokens = new Map<string, { team: string; user: string }>()
   const channels = new Map<string, FakeChannel>()
   const threads = new Map<string, FakeMessage[]>()
   /** Top-level messages of each channel, oldest first. */
   const history = new Map<string, FakeMessage[]>()
   const calls: { method: string; user?: string }[] = []
-  /** Method to what it answers instead: an HTTP 429, a dead network or a Slack error. */
+  /** What was posted, as sent. */
+  const posted: URLSearchParams[] = []
+  /**
+   * Method to what it answers instead: an HTTP 429, a dead network or a Slack error. `lost`: a post
+   * is kept and the answer never arrives.
+   */
   const failing = new Map<string, string>()
   let issued = 0
 
@@ -69,9 +82,9 @@ export function fakeSlack() {
 
     if (failure === 'network') throw new Error('offline')
     if (failure === '429') return reply({}, 429, { 'retry-after': '30' })
-    if (failure) return no(failure)
+    if (failure && failure !== 'lost') return no(failure)
     if (method === 'oauth.v2.access') {
-      const [team, user] = params.get('code')!.split(':') as [string, string]
+      const [team, user, write] = params.get('code')!.split(':') as [string, string, string?]
       const token = `xoxp-${++issued}`
 
       tokens.set(token, { team, user })
@@ -82,7 +95,7 @@ export function fakeSlack() {
           id: user,
           access_token: token,
           token_type: 'user',
-          scope: 'channels:history,channels:read,users:read',
+          scope: `channels:history,channels:read,users:read${write ? ',chat:write' : ''}`,
         },
       })
     }
@@ -114,8 +127,29 @@ export function fakeSlack() {
           is_channel: true,
           is_private: channel.private === true,
           shared_team_ids: channel.sharedTeamIds,
+          is_ext_shared: channel.external === true,
         },
       })
+    }
+    if (method === 'chat.postMessage') {
+      const thread = threads.get(`${channelId}:${params.get('thread_ts')!}`)
+
+      if (!thread) return no('thread_not_found')
+      const metadata = params.get('metadata')
+
+      posted.push(params)
+      const ts = (now() / 1000).toFixed(6)
+
+      thread.push({
+        ts,
+        thread_ts: params.get('thread_ts')!,
+        user: holder.user,
+        text: params.get('text')!,
+        ...(metadata && { metadata: JSON.parse(metadata) as unknown }),
+      })
+      if (failure === 'lost') throw new Error('the answer was lost')
+
+      return ok({ ts })
     }
     if (method === 'chat.getPermalink') {
       const ts = params.get('message_ts')!.replace('.', '')
@@ -138,6 +172,7 @@ export function fakeSlack() {
     channels,
     threads,
     history,
+    posted,
     failing,
     tokens,
     count: (method: string) => calls.filter((call) => call.method === method).length,

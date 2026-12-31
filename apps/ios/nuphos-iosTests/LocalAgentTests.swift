@@ -19,7 +19,29 @@ enum LocalAgentTests {
         measuresWhatIsLeft()
         marksAWindowUsedUpOnlyAtTheLimit()
         saysWhenUsageResets()
+        showsTheFamilyTheModelDrawsOn()
         print("Local agents passed")
+    }
+
+    /// One model family running out does not stop the other, so it does not hide it either.
+    private static func showsTheFamilyTheModelDrawsOn() {
+        func quota(gemini: Int, others: Int, prefix: String = "3p-") -> RuntimeQuota {
+            let windows = [("gemini-5h", "Gemini · 5-hour", gemini), ("gemini-weekly", "Gemini · Weekly", 1),
+                           ("\(prefix)5h", "Claude & GPT · 5-hour", 2), ("\(prefix)weekly", "Claude & GPT · Weekly", others)]
+            let body: [String: Any] = ["runtimeId": "rt", "available": true,
+                                       "windows": windows.map { ["id": $0.0, "label": $0.1, "usedPercent": $0.2] }]
+            return try! JSONDecoder().decode(RuntimeQuota.self, from: JSONSerialization.data(withJSONObject: body))
+        }
+        func left(_ quota: RuntimeQuota) -> Int { quota.tightest?.leftPercent ?? -1 }
+        #expect(left(quota(gemini: 15, others: 100).withMostLeft) == 85)
+        #expect(left(quota(gemini: 38, others: 12).withMostLeft) == 88)
+        #expect(left(quota(gemini: 100, others: 100).withMostLeft) == 0)
+        let spent = quota(gemini: 15, others: 100)
+        #expect(left(spent.forModel("Gemini 4 Argon")) == 85)
+        for model in ["claude-sonnet-4-6", "gpt-oss-120b"] { #expect(left(spent.forModel(model)) == 0, "\(model)") }
+        for model in [nil, "", "default"] { #expect(left(spent.forModel(model)) == 0, "\(model ?? "nil")") }
+        let other = quota(gemini: 15, others: 100, prefix: "other-")
+        #expect(other.forModel("gemini-3-flash").windows.count == 4 && other.withMostLeft.windows.count == 4)
     }
 
     /// #6055: the answer to Ask owner lives on the session, so the rows that offer it,
