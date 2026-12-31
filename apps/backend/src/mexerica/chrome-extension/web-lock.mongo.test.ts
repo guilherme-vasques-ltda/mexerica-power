@@ -59,7 +59,7 @@ const appAsks = (webSearchAsks?: string[]) =>
     seenAt: Date.now(),
     status: { agents: {}, webSearchAsks } as unknown as LocalRuntimeStatus,
   })
-const send = (provider: OpenAbProvider) =>
+const send = (provider: OpenAbProvider, runtimeId: string = runtimeOf(provider)) =>
   runClaudeCodePreviewPrompt({
     teamId: team,
     conversationId: chat,
@@ -67,7 +67,7 @@ const send = (provider: OpenAbProvider) =>
     locale: 'pt-BR',
     message: '',
     text: 'my page',
-    endpoint: { ...endpoint, provider, runtimeId: runtimeOf(provider) },
+    endpoint: { ...endpoint, provider, runtimeId },
     signal: new AbortController().signal,
     onTextDelta: () => {},
   })
@@ -198,6 +198,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test.each([
       ['opencode', OPENCODE_OWN],
       ['hermes', 'anthropic/claude-opus-5-6'],
+      ['dsh', 'anthropic/claude-opus-5-6'],
+      ['grok', 'grok-4.7'],
     ] as const)('%s answers only where the app asks before its search', async (provider, model) => {
       state.model = model
       await on(provider, model)
@@ -213,6 +215,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await appAsks([provider])
       await send(provider)
       expect(prompted).toHaveLength(2)
+    })
+
+    test('MiniMax Code, and an AI on the cloud machine, are refused with no version to wait for', async () => {
+      const refusal =
+        'Esta conversa tem conteúdo do seu Chrome, e esta IA pode enviar buscas a outras empresas. Use o Claude Code ou o Codex aqui.'
+
+      await on('minimax')
+      await markChromeRead(chat)
+      const answer = await send('minimax').catch((error: Error) => error.message)
+
+      expect(answer).toBe(refusal)
+      expect(
+        await send('hermes', 'cloud').catch((error: Error) => error.message),
+      ).toBe(refusal)
+      expect(prompted).toHaveLength(0)
     })
 
     test('OpenCode with a model of another provider brings no search, and answers', async () => {
@@ -263,7 +280,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await asked(page('https://b.example/'))).toEqual({ answer: 'no', cards: 0 })
     })
 
-    test('the other AIs keep their own "Always", and their pages stop with the mark too', async () => {
+    test('"Always" for a site holds until the mark in the AIs that keep one of their own', async () => {
+      // Cursor gives the address in the title alone.
+      for (const [provider, ask] of [
+        ['grok', page],
+        ['cursor', (url: string) => ({ title: `Fetch ${url}`, kind: 'fetch' })],
+      ] as const) {
+        await agentConversations().updateOne(
+          { sessionId: chat },
+          { $unset: { mexericaOpensPages: '', mexericaChromeReadAt: '' } },
+        )
+        await on(provider)
+        expect(await asked(ask('https://a.example/1'), 'always')).toEqual({
+          answer: 'once',
+          cards: 1,
+        })
+        expect(await asked(ask('https://a.example/2'))).toEqual({ answer: 'once', cards: 0 })
+        expect(await asked(ask('https://b.example/'))).toEqual({ answer: 'once', cards: 1 })
+        await markChromeRead(chat)
+        expect(await asked(ask('https://a.example/2'))).toEqual({ answer: 'no', cards: 0 })
+      }
+    })
+
+    test('Claude Code keeps its own "Always", and its pages stop with the mark too', async () => {
       await on('claude-code')
       expect(await asked(page('https://a.example/'), 'always')).toEqual({
         answer: 'always',

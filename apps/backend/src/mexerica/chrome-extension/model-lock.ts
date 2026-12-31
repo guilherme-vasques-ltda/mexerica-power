@@ -14,8 +14,8 @@ import { AppError } from '@/lib/errors'
 import { SESSION_BUSY, SESSION_NOT_RUNNING } from '@/mexerica/bot-topics/model'
 import { wokenBy } from '@/mexerica/own-request/woken-by'
 
-import { chromeModelRefused, chromeSearchRefused } from './model-refusal'
-import { asksFirst, bringsSearch, runningModel, searchLoose } from './web-lock'
+import { chromeAiRefused, chromeModelRefused, chromeSearchRefused } from './model-refusal'
+import { asksFirst, bringsSearch, canAsk, runningModel, searchLoose } from './web-lock'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
@@ -263,14 +263,16 @@ export async function confirmChromeModel(
 ): Promise<void> {
   const { provider, runtimeId, picked, locale, restore } = turn
 
-  if (runsOwnModels(provider)) return
-  const options = await sessionOptions(client, sessionId, restore)
+  let model = picked
 
-  if (judgeModel(provider, options, picked) !== 'allowed') throw chromeModelRefused(locale)
-  const model = options?.find(({ kind }) => kind === 'model')?.currentValue || picked
+  if (!runsOwnModels(provider)) {
+    const options = await sessionOptions(client, sessionId, restore)
 
+    if (judgeModel(provider, options, picked) !== 'allowed') throw chromeModelRefused(locale)
+    model = options?.find(({ kind }) => kind === 'model')?.currentValue || picked
+  }
   if (bringsSearch(provider, model) && !(await asksFirst(provider, runtimeId)))
-    throw chromeSearchRefused(locale)
+    throw canAsk(provider, runtimeId) ? chromeSearchRefused(locale) : chromeAiRefused(locale)
 }
 
 /** For one short answer outside the reply, about what these conversations hold. */
