@@ -40,6 +40,10 @@ export const BN: Record<MessageKey, string> = {
   modelLabel: 'মডেল',
   runtimeAuto: 'ইঞ্জিন: স্বয়ংক্রিয়',
   modelAuto: 'মডেল: ডিফল্ট',
+  modelRefused:
+    'এই বিনামূল্যের মডেল AI উন্নত বা প্রশিক্ষণ দিতে আপনার ডেটা ব্যবহার করতে পারে। Chrome-এ Mexerica ব্যবহার করতে অন্য মডেল বেছে নিন।',
+  modelUnknown: 'এই কথোপকথনের মডেল নিশ্চিত করা যায়নি। একটি মডেল বেছে নিয়ে আবার পাঠান।',
+  modelChoose: 'মডেল বেছে নিন',
   prefsToggle: 'পছন্দ',
   composerPlaceholder: 'এই পেজ সম্পর্কে জিজ্ঞাসা করুন বা ব্রাউজারের কোনো জব বলুন…',
   send: 'পাঠান',
@@ -76,6 +80,7 @@ export const BN: Record<MessageKey, string> = {
     'X-এ উল্লেখের জন্য বাছাই করা এজেন্ট এই ওয়ার্কস্পেসে নেই। সেটিংসে অন্য এজেন্ট বেছে নিন।',
   xMentionDefaultAsk: 'এই পোস্ট এবং উপরের থ্রেডটির সারসংক্ষেপ ও বিশ্লেষণ দিন।',
   xMentionReceived: 'X থ্রেড Mexerica-তে পাঠানো হয়েছে',
+  noticeClose: 'বুঝেছি',
   xLinkLabel: 'আপনার X অ্যাকাউন্ট',
   xLinkDesc: '@mexericabot শুধুমাত্র এখানে যুক্ত করা X অ্যাকাউন্টের মেনশনেই উত্তর দেয়।',
   xLinkConnect: 'আমার X অ্যাকাউন্ট যুক্ত করুন',

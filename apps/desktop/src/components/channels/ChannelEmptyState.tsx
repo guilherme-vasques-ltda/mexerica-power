@@ -9,12 +9,15 @@ export function ChannelEmptyState({
   faces,
   title,
   bot,
+  start,
   banner,
   onOpenEarlier,
 }: {
   faces: ComponentProps<typeof ChatIcon>['faces']
   title: string
   bot: boolean
+  /** What the Bot still needs from its owner before it can answer. */
+  start?: ReactNode
   /** A line for the Bot's owner, in the intro's column, 16px under it (the gap and pt-1). */
   banner?: ReactNode
   /** Opens the Bot's own session, where the conversation it had before this chat still is. */
@@ -54,6 +57,7 @@ export function ChannelEmptyState({
           )}
         </div>
       )}
+      {start}
       {banner && <div className="w-full max-w-[480px] pt-1">{banner}</div>}
     </div>
   )

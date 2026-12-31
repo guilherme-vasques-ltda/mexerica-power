@@ -106,10 +106,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('addresses read outside, with Mon
     expect(await send(gil, 'WALLET_SEND_PAYMENT')).toBe('sent')
     expect(await send(gil, 'GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('destination_needs_approval')
     await allowDestinations(user, approvalKey(sessionId, 'share'), [gil])
+    expect(await send(gil, 'GOOGLEDRIVE_CREATE_PERMISSION')).toBe('sent')
+    expect(await send(gil, 'GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('destination_needs_approval')
+    await allowDestinations(user, approvalKey(sessionId, 'owner'), [gil])
     expect(await send(gil, 'GOOGLEDRIVE_TRANSFER_OWNERSHIP')).toBe('sent')
     expect(await send(gil, 'GMAIL_CREATE_FILTER')).toBe('destination_needs_approval')
     await allowDestinations(user, approvalKey(sessionId, 'forward'), [gil])
     expect(await send(gil, 'GMAIL_CREATE_FILTER')).toBe('sent')
+    expect(await send(gil, 'GMAIL_ADD_DELEGATE')).toBe('destination_needs_approval')
+    await allowDestinations(user, approvalKey(sessionId, 'mailbox'), [gil])
+    expect(await send(gil, 'GMAIL_ADD_DELEGATE')).toBe('sent')
+    expect(await send(gil, 'GOOGLECALENDAR_ACL_INSERT')).toBe('destination_needs_approval')
   })
 
   test('nothing is left once the account is erased', async () => {

@@ -40,6 +40,10 @@ export const HI: Record<MessageKey, string> = {
   modelLabel: 'मॉडल',
   runtimeAuto: 'इंजन: अपने आप',
   modelAuto: 'मॉडल: डिफ़ॉल्ट',
+  modelRefused:
+    'यह मुफ़्त मॉडल AI को बेहतर बनाने या प्रशिक्षित करने के लिए आपके डेटा का उपयोग कर सकता है। Chrome में Mexerica का उपयोग करने के लिए दूसरा मॉडल चुनें।',
+  modelUnknown: 'इस बातचीत के मॉडल की पुष्टि नहीं हो सकी। कोई मॉडल चुनें और फिर से भेजें।',
+  modelChoose: 'मॉडल चुनें',
   prefsToggle: 'पसंद',
   composerPlaceholder: 'इस पेज के बारे में पूछें या ब्राउज़र का काम बताएँ…',
   send: 'भेजें',
@@ -76,6 +80,7 @@ export const HI: Record<MessageKey, string> = {
     'X पर उल्लेख के लिए चुना गया एजेंट इस वर्कस्पेस में उपलब्ध नहीं है। सेटिंग में दूसरा एजेंट चुनें।',
   xMentionDefaultAsk: 'इस पोस्ट और ऊपर के थ्रेड का सारांश और विश्लेषण करें।',
   xMentionReceived: 'X थ्रेड Mexerica को भेज दिया गया',
+  noticeClose: 'समझ गया',
   xLinkLabel: 'आपका X खाता',
   xLinkDesc: '@mexericabot केवल उसी X खाते के मेंशन का जवाब देता है जिसे आप यहाँ जोड़ते हैं।',
   xLinkConnect: 'मेरा X खाता जोड़ें',

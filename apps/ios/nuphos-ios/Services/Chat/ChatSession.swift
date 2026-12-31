@@ -1353,7 +1353,10 @@ final class ChatSession {
     private func adoptTranscript(from detail: AgentConversationDetail, observedAt: TimeInterval) {
         serverTail = ServerTail(detail)
         // Mexerica: what this device kept is only words, so the server's messages replace it whole.
-        if fromDevice { rewound = true }
+        if fromDevice {
+            rewound = true
+            if detail.messages.isEmpty { messages = []; baseIndex = 0 }
+        }
         fromDevice = false
         followRewinds(detail)
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
@@ -1455,7 +1458,7 @@ final class ChatSession {
             // tail (hundreds of KB, decoded on the main thread) is read only
             // when the conversation moved or a run is live.
             guard let head = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId, tail: 1, displayed: false) else { continue }
-            let moved = (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail || rewound || rewinder.differs(from: head.rewinds)
+            let moved = fromDevice || (head.activeRun.map { $0.streamId != endedStreamId } ?? false) || ServerTail(head) != serverTail || rewound || rewinder.differs(from: head.rewinds)
             guard let detail = moved ? try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) : head else { continue }
             guard !Task.isCancelled else { return }
             receiveRuntime(detail.runtimeState, observedAt: observedAt)

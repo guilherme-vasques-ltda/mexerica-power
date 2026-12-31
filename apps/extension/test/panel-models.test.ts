@@ -461,8 +461,10 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
       send: opened.send,
     })
     expect(Date.now() - start).toBeLessThan(LIVE_MS / 2)
+    // The second one says which Agent answers, before the message goes out.
     expect(reads).toEqual([
       { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: false },
       { chat: 'berga', status: true, live: false },
     ])
   }, 20_000)
@@ -472,10 +474,11 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
     await openPanel()
     await waitFor((now) => now.modelOff === false)
     await ask('my-question')
-    // The status, the whole chat, then the end of the turn.
-    while (reads.length < 4) await Bun.sleep(20)
+    // Which Agent answers, the status, the whole chat, then the end of the turn.
+    while (reads.length < 5) await Bun.sleep(20)
     expect(reads).toEqual([
       { chat: 'berga', status: false, live: false },
+      { chat: 'berga', status: true, live: false },
       { chat: 'berga', status: true, live: false },
       { chat: 'berga', status: false, live: false },
       { chat: 'berga', status: true, live: false },
@@ -523,8 +526,10 @@ describe.skipIf(!chromePath)('the side panel while the model list loads', () => 
     await waitFor((now) => now.modelOff === false)
     reads = []
     await ask('my-question')
-    while (reads.length < 2) await Bun.sleep(20)
+    // Which Agent answers, read before the message goes out, asks no computer.
+    while (reads.length < 3) await Bun.sleep(20)
     expect(reads).toEqual([
+      { chat: 'berga', status: true, live: false },
       { chat: 'berga', status: true, live: true },
       { chat: 'berga', status: false, live: true },
     ])
