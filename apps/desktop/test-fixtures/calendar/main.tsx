@@ -4,6 +4,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
+import { freshnessApi } from './freshness'
+
 import type { AgentTrigger, AgentTriggerItem } from '../../src/api/agent-trigger-types'
 
 const params = new URLSearchParams(location.search)
@@ -173,6 +175,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
     conversations: [conversation('bot-1', 'Assistente da loja'), conversation('bot-2', 'Estoque')],
   }),
 }
+
+Object.assign(known, freshnessApi(params.get('freshness')))
 const api = new Proxy(known, {
   get: (target, key: string) =>
     key === 'clock'
