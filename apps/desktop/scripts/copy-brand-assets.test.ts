@@ -262,6 +262,7 @@ test('files outside the list are not copied', () => {
     'ilustracao-entrada.png',
     'mexeriquinha-feliz.png',
     'mexeriquinha-pensativo.png',
+    'mexeriquinha-pernas.webp',
     'mexeriquinha-preocupado.png',
   ])
 })

@@ -17,9 +17,12 @@ import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
 import { chromeStep } from './chrome-step.ts'
+import { deviceStatus } from './device-status.ts'
 import type { OpenDownload } from './open-download.ts'
 import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
+import { afterHeld, isHeld } from './step-held.ts'
+import type { Checks } from './step-held.ts'
 
 export type Binding = SessionOwner & { teamId: string }
 export function matches(owner: SessionOwner, other: SessionOwner | null) {
@@ -40,10 +43,9 @@ const isTurnId = (value: unknown): value is string =>
 const isMoment = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value)
 
-type Options = {
+type Options = Checks & {
   runtime: ReturnType<typeof createSkybergaRuntime>
   binding: () => Binding | null
-  current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
   pointer?: boolean
@@ -93,7 +95,13 @@ export function desktopRequest(options: Options) {
       !matches(grant, binding) ||
       !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
       !matches(grant, body.owner as SessionOwner) ||
-      (body.op !== 'steps-stop' && !options.current(grant))
+      (body.op !== 'steps-stop' &&
+        !options.current(grant) &&
+        !(
+          (body.op === 'steps-wait' || body.op === 'status') &&
+          isHeld(runtime.controller, grant) &&
+          options.usable?.(grant)
+        ))
     )
       return null
     switch (body.op) {
@@ -112,16 +120,7 @@ export function desktopRequest(options: Options) {
           true
         )
       case 'status':
-        return {
-          grant,
-          cloudConsent: options.cloudConsent(),
-          // `recipients`: a message only goes to who the Bot named. The server asks for both.
-          ...(options.steps && { steps: true, recipients: true, pointer: options.pointer ?? true }),
-          ...(options.hold && { countdown: true }),
-          ...(options.openDownload && { openDownload: true }),
-          ...(options.steps && options.showResult && { stepResult: 1 }),
-          ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
-        }
+        return deviceStatus(grant, options)
       case 'steps': {
         const steps = readWorkSteps(body.steps)
 
@@ -163,19 +162,16 @@ export function desktopRequest(options: Options) {
         return options.showResult({ grant, turnId, messageId, work }, options.steps)
       }
       // The grant changes at each pause, so the work itself is what is asked for.
-      case 'steps-wait': {
-        if (!options.steps || !isTurnId(body.work)) return null
-        const report = await options.steps.wait(
-          body.work,
-          until - performance.now(),
-          grant.sessionId,
+      case 'steps-wait':
+        return (
+          options.steps?.lookup(body, grant.sessionId, until, async (ms) => {
+            const end = performance.now() + ms
+
+            await back(ms)
+
+            return afterHeld(runtime.controller, grant.sessionId, end, options)
+          }) ?? null
         )
-
-        await back(until - performance.now())
-        const next = runtime.controller.grant()
-
-        return next && next.sessionId === grant.sessionId && options.current(next) ? report : null
-      }
       case 'steps-stop':
         options.steps?.drop({
           ...(isMoment(body.at) && { at: body.at }),

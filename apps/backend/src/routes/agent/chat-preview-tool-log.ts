@@ -61,6 +61,10 @@ export function createPreviewToolLog() {
 
       return errorText
     },
+    discard(toolCallId: string) {
+      states.delete(toolCallId)
+      steps.delete(toolCallId)
+    },
     list: (): PreviewToolStep[] => [...steps.values()],
   }
 }

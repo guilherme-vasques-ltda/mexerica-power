@@ -68,7 +68,7 @@ const PAYS = pattern(
 const TRASHES = pattern(
   `
   trash bin(?!\\p{L}) lixeir lixo reciclagem papelera basura corbeille poubelle cestino papierkorb sampah
-  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\sв\\sкорзин
+  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\s(?:[\\p{L}\\p{M}\\p{N}]+\\s){0,3}в\\sкорзин
   переміст\\p{L}*\\s(?:до|в|у)\\sкошик
   ट्रैश ট্র্যাশ ٹریش ردی\\sکی
   `,
@@ -94,6 +94,27 @@ const DENIES = new RegExp(
     'しない|せず|ません|なし|未読|하지 않|없이|ไม่|อย่า(?!ง)|不|未|勿|無法|无法',
   'u',
 )
+
+const denialPrefix = new RegExp(
+  `^(?:(?:do\\snot|ne\\spas|no|${either(NOT)})\\s+|不要|不|勿|ไม่|อย่า)`,
+  'u',
+)
+const denialSuffix = /^(?:しない|せず|ません|\s*하지 않)/u
+const saveActions = ['save', 'salvar', 'guardar', 'enregistrer', 'speichern', 'salva', '保存']
+const startsAction = (label: string, action: string) =>
+  label.startsWith(action) && !/^[\p{L}\p{M}\p{N}]/u.test(label.slice(action.length))
+
+export function negatesAction(label: string, action: string): boolean {
+  if (!action) return false
+  const affirmative = label.replace(denialPrefix, '')
+  const actions = saveActions.some((one) => startsAction(action, one)) ? saveActions : [action]
+
+  return actions.some(
+    (one) =>
+      (affirmative !== label && startsAction(affirmative, one)) ||
+      (label.startsWith(one) && denialSuffix.test(label.slice(one.length))),
+  )
+}
 
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),

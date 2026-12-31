@@ -33,6 +33,21 @@ O aplicativo inicia um processo local por processo hospedeiro. O filho usa o mod
 
 Para voltar ao modo textual, remova a variável e reinicie. Para atualizar o runtime ou o modelo, prepare outra pasta, troque a configuração e reinicie. A instalação anterior pode ser removida depois que seus processos tiverem parado. Desligar o recurso preserva as memórias e os vetores existentes.
 
+### Servidor de teste com Compose
+
+O arquivo opcional `deploy/mexerica/memory.compose.yml` seleciona uma imagem separada com Node e o modelo. A imagem normal continua em Alpine. Use um projeto de teste com banco e credenciais próprios. A compilação precisa de acesso aos registros de pacotes e ao modelo. Ela valida o codificador como usuário sem privilégios, sem rede. O modelo fica dentro da imagem, com acesso somente para leitura pelo serviço.
+
+Na pasta `deploy/compose` do ambiente de teste já configurado, inclua o arquivo extra em todas as operações. Em uma pilha que já usa outros arquivos, mantenha a lista atual e acrescente o de memória no final.
+
+```sh
+docker compose -f docker-compose.yml -f ../mexerica/memory.compose.yml build backend
+docker compose -f docker-compose.yml -f ../mexerica/memory.compose.yml up -d --no-deps backend
+```
+
+Para manter essa escolha nas recriações, configure a mesma lista em `COMPOSE_FILE` no ambiente de teste. No Linux, por exemplo, use `docker-compose.yml:../mexerica/memory.compose.yml` quando esses forem os únicos dois arquivos. Reiniciar o contêiner conserva a configuração. Depois de uma troca de versão, reconstrua a imagem e confira o estado de cada réplica. Se o processo do modelo cair, as consultas continuam por texto. A primeira consulta elegível após o intervalo de 30 segundos tenta iniciar o modelo novamente.
+
+Para voltar à imagem padrão, retire o arquivo extra da lista, reconstrua o backend e recrie somente esse serviço. O banco e os controles de memória permanecem no lugar. A busca local de projetos no Desktop tem configuração própria.
+
 ## Como saber se está funcionando
 
 Cada pessoa vê o estado em **Memórias e instruções › Pessoal › Preferências de memória › Saúde da memória**: funcionando, preparando, desligada neste servidor ou indisponível agora. O estado vem de `semantic.status` em `GET /agent/memory-settings` (`ready`, `loading`, `off` ou `failed`) e vale para o processo que respondeu. Com mais de uma réplica, cada uma tem o seu.
@@ -42,7 +57,7 @@ No log do servidor, `memory.semantic_unavailable` aparece uma vez por queda do p
 ## Como a consulta funciona
 
 1. A aplicação aplica os filtros do leitor e do turno. Consultas literais como identificadores, caminhos, expressões entre aspas e comandos seguem o caminho textual. A ausência do modelo, a inicialização, a fila cheia ou uma falha de inferência também permitem continuar por texto.
-2. O MongoDB procura palavras no conjunto permitido. Na busca híbrida de fatos e Playbooks, o ramo textual reduz coincidências apenas por palavras comuns em português e inglês. O ramo semântico considera, por coleção, até 1.024 registros elegíveis mais recentes, ou 128 no uso automático. O limite contém o custo de ler e comparar os vetores sem um servidor de busca adicional.
+2. O MongoDB procura palavras no conjunto permitido. Em fatos e Playbooks, a busca textual expande expressões antes de retirar palavras comuns em português e inglês. No caderno, se nenhum registro contém todas as palavras, a ferramenta pode tentar mais uma busca com termos da pergunta e equivalentes conhecidos. Ela só consulta o mesmo caderno autorizado e devolve até cinco itens. Essa segunda tentativa não muda o filtro manual da Central nem lê conversas anteriores. O ramo semântico considera, por coleção, até 1.024 registros elegíveis mais recentes, ou 128 no uso automático. O limite contém o custo de ler e comparar os vetores sem um servidor de busca adicional.
 3. Um registro sem vetor é indexado na própria consulta, até 12 por vez e 1.800 caracteres somados, ou dois e 450 caracteres no automático. Cada entrada contribui com até 450 caracteres. **Nas primeiras buscas após a ativação, a cobertura semântica é parcial.** Registros mais antigos que a janela continuam pesquisáveis por texto. Não há varredura de outras contas em segundo plano.
 4. A similaridade por cosseno precisa atingir 0,50 nas buscas explícitas, 0,60 no uso automático e 0,55 em métodos e arquivos de projeto. Depois do corte, a utilidade marcada, a presença no perfil e a data podem ajudar a ordenar os candidatos do MongoDB. O sistema combina posições por Reciprocal Rank Fusion. Cada lista contribui com `1 / (60 + posição)`, começando em zero. Empates favorecem o texto.
 5. O servidor confere novamente acesso e versão ao gravar um vetor e ao devolver os registros. A atualização condicional nunca recria uma linha que desapareceu. A fila aceita oito pedidos incluindo o que está em execução. Os prazos para o modelo são 160 ms no uso automático, 450 ms nas consultas explícitas, 350 ms em métodos e 500 ms no Desktop. Esses prazos não incluem todo o acesso ao banco ou ao disco.

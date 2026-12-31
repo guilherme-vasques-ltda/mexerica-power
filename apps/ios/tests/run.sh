@@ -7,6 +7,10 @@ source tests/support/suites.sh
 trap 'status=$?; finish_suites "$status" || status=1; rm -rf "$test_dir"; exit "$status"' EXIT
 swiftc -parse-as-library nuphos-ios/Mexerica/About/*.swift tests/MexericaAboutTests.swift -o "$test_dir/mexerica-about-tests"
 "$test_dir/mexerica-about-tests"
+# Code and data written in a message: the rule and the examples every app shares.
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/CodeDetect/{CodeShapes,JsonShape,MarkupShape,ShellShape,SqlShape,SourceShape,TableShape,CodeDetect,DataNode,Documents,CodeViews}.swift \
+  tests/CodeDetectTests.swift -o "$test_dir/code-detect-tests"
+"$test_dir/code-detect-tests" ../../packages/code-detect/src/cases.json
 # Suites that build against the app alone run in the nuphos-iosTests target (xcodebuild test).
 bash tests/analytics.sh
 bash tests/social-login.sh
@@ -374,7 +378,7 @@ chat_sources=(
   nuphos-ios/Mexerica/Notifications/NotifyOnCompletion.swift \
   nuphos-ios/Services/Chat/AgentChatAPI.swift \
   nuphos-ios/Models/SessionAccess.swift \
-  nuphos-ios/Services/LaunchCache.swift \
+  nuphos-ios/Services/LaunchCache.swift nuphos-ios/Mexerica/KeptChats/KeptChats.swift \
   nuphos-ios/Views/Home/ComposerAttachment.swift \
   nuphos-ios/Views/Chat/VideoFrame.swift \
   nuphos-ios/Services/Chat/TransferFiles.swift \

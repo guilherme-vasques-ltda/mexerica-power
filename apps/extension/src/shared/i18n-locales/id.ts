@@ -40,6 +40,10 @@ export const ID: Record<MessageKey, string> = {
   modelLabel: 'Model',
   runtimeAuto: 'Mesin: Otomatis',
   modelAuto: 'Model: Bawaan',
+  modelRefused:
+    'Model gratis ini dapat memakai data Anda untuk meningkatkan atau melatih AI. Untuk memakai Mexerica di Chrome, pilih model lain.',
+  modelUnknown: 'Model percakapan ini tidak dapat dipastikan. Pilih model lalu kirim lagi.',
+  modelChoose: 'Pilih model',
   prefsToggle: 'Preferensi',
   composerPlaceholder: 'Tanyakan tentang halaman ini atau minta pekerjaan di browser…',
   send: 'Kirim',
@@ -76,6 +80,7 @@ export const ID: Record<MessageKey, string> = {
     'Agen yang dipilih untuk sebutan di X tidak tersedia di ruang kerja ini. Pilih Agen lain di Pengaturan.',
   xMentionDefaultAsk: 'Ringkas dan analisis postingan ini beserta utas di atas.',
   xMentionReceived: 'Utas X dikirim ke Mexerica',
+  noticeClose: 'Mengerti',
   xLinkLabel: 'Akun X Anda',
   xLinkDesc:
     '@mexericabot hanya membalas di X untuk sebutan dari akun X yang Anda hubungkan di sini.',
@@ -145,6 +150,18 @@ export const ID: Record<MessageKey, string> = {
   optionsTitle: 'Pengaturan',
   optionsSubtitle: 'Atur cara kerja Mexerica di Chrome Anda.',
   diagnosticsTitle: 'Diagnostik teknis',
+  showAll: 'Tampilkan semua',
+  showLess: 'Tampilkan lebih sedikit',
+  copyCode: 'Salin',
+  codeCopied: 'Disalin',
+  viewCode: 'Kode',
+  viewVisualize: 'Tampilan',
+  showMore: 'Tampilkan lebih banyak',
+  emptyValue: 'Kosong',
+  itemsCount: '{n} item',
+  detectCodeLabel: 'Kode dalam pesan',
+  detectCodeDesc:
+    'Mengenali kode dan data dalam pesan lalu menampilkannya dengan indentasi di blok kode.',
   copyDiagnostics: 'Salin diagnostik',
   copied: 'Disalin!',
   save: 'Simpan perubahan',
@@ -180,6 +197,8 @@ export const ID: Record<MessageKey, string> = {
   onboardingFeat3Title: 'Kontrol aman di latar belakang',
   onboardingFeat3Desc:
     'Tab terpisah yang tidak mengganggu fokus Anda, dengan pengaman kata sandi dan kartu.',
+  onboardingXMentionsDesc:
+    'Saat Anda sudah masuk dan menyebut @mexericabot dalam balasan di X, ekstensi menyimpan balasan Anda dan hingga 12 postingan dari utas itu di komputer ini. Saat panel samping terbuka, semuanya dikirim ke server akun Anda, untuk Agen dan AI yang dipakainya. Mematikannya di sini atau keluar dari akun akan menghapus yang belum terkirim. Anda bisa mengubahnya nanti di Pengaturan.',
   onboardingReadyTitle: 'Semuanya siap!',
   onboardingReadyBody:
     'Akun Mexerica Anda sudah terhubung. Klik ikon Mexerica di bilah Chrome untuk membuka panel samping di situs mana pun.',

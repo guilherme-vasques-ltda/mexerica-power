@@ -3,9 +3,6 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
-import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
-import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
-import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
 import type { GeneralAccess } from './access'
 import type { ArchiveChange } from './archive-log'
@@ -20,8 +17,12 @@ import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
+import type { StoredReceipt } from '@/mexerica/bot-bridge/receipts'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
+import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
+import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
@@ -78,6 +79,7 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeLookupLimit?: string
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
@@ -200,6 +202,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
+  /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
+  mexericaChromeReadAt?: Date
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
@@ -348,6 +352,8 @@ export type AgentMessage = {
   publicSearchClaimed?: true
   publicSearchClaimedTurn?: string
   publicSearchPostConsumed?: true
+  /** Mexerica: server-side delivery evidence on the original external Bot request. */
+  externalBotReceipt?: StoredReceipt
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

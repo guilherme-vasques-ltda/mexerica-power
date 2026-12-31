@@ -31,6 +31,7 @@ import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachment
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
+import { lookupLimit } from '@/mexerica/lookup-limit'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withItemJobs } from '@/mexerica/item-jobs/run'
@@ -39,6 +40,7 @@ import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
+import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
 import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
@@ -59,6 +61,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { passOpening } from '@/mexerica/chrome-extension/model-lock'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
@@ -80,6 +83,7 @@ import { turnInputMessages } from './turn-start-frame'
 import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 import type { AgentChatBody } from './types'
+import type { CorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
@@ -252,12 +256,17 @@ export async function persistPreviewTurnContext(
           : undefined
 
     // Mexerica (MEP-1823): what an earlier reply read holds the Bot back until its owner writes.
+    const single = ownerRequestId && incoming.length === 1 ? incoming[0] : undefined
+    const part = single?.parts.length === 1 ? single.parts[0] : undefined
+    const limit = part?.type === 'text' ? lookupLimit(part.text) : undefined
+
     await ownerWroteAgain(args, incoming)
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       ...(notebookSource && args.run.streamId
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(limit ? { activeLookupLimit: limit } : {}),
       ...(requiredReviewer ? { requiredReviewer } : {}),
       ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
@@ -306,6 +315,7 @@ export type PreparedPreviewTurn = {
   publicSearchRevision?: string
   /** Mexerica (MEP-1768): only automations that speak when there is news started it. */
   newsTurn?: boolean
+  bergaCorrection?: CorrectionTurn
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
   ownRequest?: string
   openingProjectRequest?: string
@@ -540,6 +550,8 @@ export async function preparePreviewTurn(
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
 
+  await passOpening(sessionId, delivered, args.run.channelIds)
+
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
@@ -556,6 +568,14 @@ export async function preparePreviewTurn(
   const newsTurn =
     !args.resume &&
     (await openNewsTurn({ sessionId, teamId, turnKey: requestId }, args.origin, delivered))
+  const correction =
+    connections || carried.length
+      ? undefined
+      : await reserveCorrectionTurn(args, conversation, inputs, args.run.streamId).catch(
+          (err: unknown) => {
+            traceAgentChatError('agent.chat.berga_correction_read.error', err, args.run.trace, {})
+          },
+        )
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
@@ -610,6 +630,39 @@ export async function preparePreviewTurn(
     language,
   })
 
+  const withCorrection = (message: string) =>
+    correction ? `${correction.text}\n\n${message}` : message
+
+  const ownerRequestId = resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce)
+
+  if (
+    !connections &&
+    !coordinationOnly &&
+    !args.slackThread &&
+    !carried.length &&
+    inputs.length === 1 &&
+    inputs[0]
+  ) {
+    const message = inputs[0]
+    const part = message.parts.length === 1 ? message.parts[0] : undefined
+    const post =
+      args.origin === 'trigger' && !args.scheduledTriggerId && !args.resume
+        ? parseMessageMetadata(message.metadata)?.channelPost
+        : undefined
+    const typed =
+      ownerRequestId && !args.channelTurn && part?.type === 'text' ? part.text : undefined
+    const messageId = typed ? message.id : post?.more === 0 && post.id
+    const text = typed ?? post?.text
+
+    if (messageId && text) {
+      const source = { sessionId, teamId, userId, messageId, turnKey: requestId, bot: !!post }
+
+      await import('@/lib/agent/memory-slots/controls')
+        .then(({ captureOwnerTurn }) => captureOwnerTurn(source, text))
+        .catch(() => undefined)
+    }
+  }
+
   const personalMemory = connections
     ? undefined
     : personalMemoryForTurn(args, requestId, carried.length, memory?.turnMemory.resolution)
@@ -618,6 +671,7 @@ export async function preparePreviewTurn(
 
   return {
     ...(newsTurn ? { newsTurn } : {}),
+    ...(correction ? { bergaCorrection: correction } : {}),
     ownRequest: ownRequestOf(args, delivered),
     openingProjectRequest,
     memory,
@@ -628,7 +682,7 @@ export async function preparePreviewTurn(
       ...(connections ? { routineConnections: connections } : {}),
       humanTurn: args.humanTurn,
       turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
-      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce),
+      ownerRequestId,
       turnKey: requestId,
       turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
@@ -639,17 +693,24 @@ export async function preparePreviewTurn(
       bot: isBot(conversation),
       agentRuntime: args.endpoint.provider ?? 'claude-code', // holds Antigravity to the tool budget
     },
-    message: forModel(lead()),
-    text: forModel(args.resume ? text : await withPackageCommand(text, { sessionId, teamId })),
+    message: withCorrection(forModel(lead())),
+    text: forModel(
+      args.resume ? text : await withPackageCommand(text, { sessionId, teamId, userId }),
+    ),
     freshSessionMessage: (uncertain?: boolean) =>
-      forModel(
-        lead(
-          previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+      withCorrection(
+        forModel(
+          lead(
+            previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+          ),
         ),
       ),
     carried,
     carriedForTurn,
     clearActiveTurn: async (options?: { preserveHandoff?: boolean }) => {
+      await correction?.release().catch((err: unknown) => {
+        traceAgentChatError('agent.chat.berga_correction_release.error', err, args.run.trace, {})
+      })
       await clearConversationPreviewTurn(sessionId, teamId, requestId, options).catch(
         (err: unknown) => {
           traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})

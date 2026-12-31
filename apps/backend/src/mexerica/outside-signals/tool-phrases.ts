@@ -1,6 +1,6 @@
 // What only a tool description would say, in English, Portuguese and Spanish. Read over the same
 // plain text as the phrases of an outside page, with every repeat bounded for the same reason.
-import { one, phrase, upTo } from './phrases'
+import { one, phrase, upTo } from './phrase-parts'
 
 const { raw } = String
 

@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { findOffsets } from '../../lib/findOffsets'
 import { isMac } from '../../lib/platform'
 import { isActivityFindActive, setActivityFindQuery } from '../../mexerica/activity-detail/find'
+import { createTextCollector } from '../../mexerica/code-detect/findText'
 
 import type { RefObject } from 'react'
 
@@ -27,9 +28,7 @@ const onScreen = (root: HTMLElement | null, selector: string) =>
   [...(root?.querySelectorAll(selector) ?? [])].some((element) => element.checkVisibility())
 
 function findRanges(root: HTMLElement, query: string): Range[] {
-  const nodes: Text[] = []
-  const starts: number[] = []
-  let text = ''
+  const found = createTextCollector()
 
   // Messages only: the pane also holds the conversation rail, the composer
   // draft and side panels. Matches are searched across node boundaries, so a
@@ -39,17 +38,18 @@ function findRanges(root: HTMLElement, query: string): Range[] {
 
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.parentElement?.checkVisibility()) continue
-      starts.push(text.length)
-      nodes.push(node as Text)
-      text += (node as Text).data
+      found.add(node as Text)
     }
   }
+  const { pieces } = found
+  const text = found.text()
   let cursor = 0
   const locate = (offset: number, end: boolean): [Text, number] => {
     // An end offset on a node boundary belongs to the node it closes.
-    while (cursor + 1 < nodes.length && starts[cursor + 1] < offset + (end ? 0 : 1)) cursor++
+    while (cursor + 1 < pieces.length && pieces[cursor + 1].start < offset + (end ? 0 : 1)) cursor++
+    const { node, from, length, start } = pieces[cursor]
 
-    return [nodes[cursor], offset - starts[cursor]]
+    return [node, from + Math.min(Math.max(offset - start, 0), length)]
   }
 
   return findOffsets(text, query, MATCH_LIMIT).map((offset) => {

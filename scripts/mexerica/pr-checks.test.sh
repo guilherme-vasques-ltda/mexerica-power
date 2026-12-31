@@ -269,6 +269,14 @@ printf 'b\n' >apps/desktop/local-runtime/rtc-host/main.go
 git add . && git commit --quiet -s -m "rtc-host"
 areas_case "the Mac screen peer selects itself and Desktop" "backend=false desktop=true rtc_host=true "
 
+# The Desktop tests read these workflows, so a change to one alone has to run them.
+for flow in envio-desktop openab prova-atualizacao-windows voltar-feed-desktop; do
+  mkdir -p .github/workflows
+  printf 'b\n' >".github/workflows/mexerica-$flow.yml"
+  git add . && git commit --quiet -s -m "$flow"
+  areas_case "the $flow workflow selects Desktop" "backend=false desktop=true rtc_host=false "
+done
+
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
 
 # ---- last green commit of main ------------------------------------------------

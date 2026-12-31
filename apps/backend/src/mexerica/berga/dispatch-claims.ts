@@ -61,6 +61,9 @@ export async function claimStep(doc: BergaRequestDoc, step: StoredStep) {
     {
       ...activeDispatch(doc),
       ...claimable,
+      ...(step.method
+        ? { [stepField(step.index, 'methodResumeAt')]: step.methodResumeAt ?? { $exists: false } }
+        : {}),
       ...(step.status === 'starting' && !step.prepared
         ? { [stepField(step.index, 'prepared')]: { $ne: true } }
         : {}),

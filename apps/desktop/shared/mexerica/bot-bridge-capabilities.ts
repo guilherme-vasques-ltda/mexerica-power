@@ -12,13 +12,14 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
   )
 
   return {
-    providers: providers.length ? providers : [{ id: 'grok', wake: 'bell' }],
+    providers: Array.isArray(offer.providers) ? providers : [{ id: 'grok', wake: 'bell' }],
     agents: [...new Set(list<unknown>(offer.agents).filter(isAgentProvider))],
     privateAddress: [
       ...new Set(list<unknown>(offer.privateAddress).filter(isBridgeProvider)),
     ].filter((id) => providers.some((item) => item.id === id)),
     schedule: offer.schedule === true,
     ...(offer.delivery === 1 && { delivery: offer.delivery }),
+    ...(offer.requestReceipts === 1 && { requestReceipts: offer.requestReceipts }),
     ...(offer.personalCapy === 3 && { personalCapy: offer.personalCapy }),
     ...(offer.capyProjects === 1 && { capyProjects: offer.capyProjects }),
   }

@@ -680,6 +680,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     })
     expect(await list(room, owner)).toHaveLength(1)
   })
+  test('tool questions keep the audience, subject, requested detail and five-entry limit', async () => {
+    const question = { query: 'Qual é o prazo da feira Campo Novo?' }
+    const text = 'A entrega da feira Campo Novo termina em julho.'
+    const item = await add(room, owner, text)
+
+    await add(bot, owner, 'A entrega da feira Campo Novo termina em abril.')
+    await add(room, owner, 'A entrega da feira Campo Velho termina em junho.')
+    await add(room, owner, 'Rosa cuida da feira Campo Novo.')
+    const search = (await handlers(room)).notebook_search!
+
+    expect((await search(question)).structuredContent).toMatchObject({ items: [{ id: item.id }] })
+    await withNotebookEncoder(async () => {
+      expect((await search(question)).structuredContent).toMatchObject({ items: [{ id: item.id }] })
+    })
+    for (let n = 0; n < 6; n++) await add(room, owner, `${text} Lote ${n}`)
+    const result = (await search(question)).structuredContent as { items: Item[] }
+
+    expect(result.items).toHaveLength(5)
+    await addConversationParticipants(room, [newcomer])
+    expect((await search(question)).isError).toBe(true)
+    expect(
+      (await (await handlers(room)).notebook_search!(question)).structuredContent,
+    ).toMatchObject({ items: [] })
+  })
+
+  test('a private question finds a paraphrase without promoting an expired or forgotten entry', async () => {
+    const item = await add(bot, owner, 'Cópias de segurança toda segunda.')
+
+    await add(bot, owner, 'Segurança do prédio.')
+    const search = (await handlers()).notebook_search!
+    const question = { query: 'Quando fazemos backup?' }
+
+    expect((await search(question)).structuredContent).toMatchObject({ items: [{ id: item.id }] })
+    await entries().updateOne({ _id: item.id }, { $set: { expiresAt: new Date(0) } })
+    expect((await search(question)).structuredContent).toMatchObject({ items: [] })
+    await entries().updateOne(
+      { _id: item.id },
+      { $set: { expiresAt: null, forgottenAt: new Date() } },
+    )
+    expect((await search(question)).structuredContent).toMatchObject({ items: [] })
+  })
+
   test('hybrid channel lookup encodes only visible entries and forget removes the cached vector', async () => {
     const secret = 'Agenda confidencial do bot'
     const privateEntry = await add(bot, owner, secret)

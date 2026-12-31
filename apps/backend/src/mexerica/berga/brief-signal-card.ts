@@ -38,9 +38,16 @@ export async function signalDraft(
     filter = check?.filter
 
     if (check && signal.source === 'calendar') {
+      // An id-only calendar notice proves the time, not the meeting's subject.
+      const title = check.meetingTitle?.trim()
       const prep =
-        signal.kind === 'meeting' && signal.startsAt && deps.meetingPrep
-          ? await deps.meetingPrep(scope).catch(() => undefined)
+        title &&
+        check.status === 'ok' &&
+        signal.kind === 'meeting' &&
+        signal.startsAt &&
+        signal.startsAt > now &&
+        deps.meetingPrep
+          ? await deps.meetingPrep(scope, title).catch(() => undefined)
           : undefined
 
       draft = meetingDraft(signal, check, preferences, now, words, prep)

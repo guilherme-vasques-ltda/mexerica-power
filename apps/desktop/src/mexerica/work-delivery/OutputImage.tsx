@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { ImageLightbox } from '../../components/agent/panel/ImageLightbox'
+import { isSvgFile } from '../../components/agent/panel/transferDownloads'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -32,6 +33,7 @@ export function OutputImage({
   const active = useRef(false)
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
+  const svg = isSvgFile(fileName, contentType)
   const preview = useQuery(
     {
       queryKey: queryKeys.workImage(teamId, sessionId, groupId, fileId),
@@ -66,6 +68,11 @@ export function OutputImage({
   }, [url])
 
   const show = async () => {
+    if (svg) {
+      setOpen(true)
+
+      return
+    }
     const message = t('Image unavailable or expired.')
 
     try {
@@ -117,9 +124,13 @@ export function OutputImage({
       >
         {preview.isFetching ? t('Loading…') : t('View')}
       </Button>
-      {url && (
+      {(svg || url) && (
         <ImageLightbox
-          images={[{ url, fileName }]}
+          images={[
+            svg
+              ? { fileName, svg: { teamId, sessionId, groupId, fileId } }
+              : { fileName, url: url ?? '' },
+          ]}
           index={open ? 0 : null}
           onIndexChange={(index) => {
             if (index === null) close()

@@ -221,6 +221,39 @@ test('a new prefix or model does not accept the prepared result', async () => {
   }
 })
 
+test('an edited prefix cannot use a stale summary to make room around an unfinished tool call', async () => {
+  const context = create({ prepareSummary: 150_000 })
+  await context.prepare({ ...options, input: original })
+  context.observe(completed(150_000))
+  const prepared = await prepareOpenAiSummary(
+    context.preparation().source,
+    model,
+    key,
+    account.signal,
+    async () => result(),
+  )
+  assert.ok(prepared)
+  const pending = {
+    type: 'function_call',
+    call_id: 'call_pending',
+    name: 'fixture',
+    arguments: '{}',
+  }
+  const edited = [
+    system,
+    user('Use the corrected cover. ' + 'notes '.repeat(6000)),
+    original[2],
+    pending,
+  ]
+  const saved = structuredClone(edited)
+
+  await assert.rejects(
+    create({ window: 11_000, output: 1000, prepared }).prepare({ ...options, input: edited }),
+    /context budget exceeded/u,
+  )
+  assert.deepEqual(edited, saved)
+})
+
 test('skips media before looking up a key and rejects unexpected replay items', async () => {
   const prefix = { authority: 'fixture', length: 4, digest: 'fixture', key: 'fixture' }
   const media = { role: 'user', content: [{ type: 'input_file', file_id: 'fixture' }] }

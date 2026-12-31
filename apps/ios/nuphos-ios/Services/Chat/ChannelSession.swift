@@ -31,6 +31,9 @@ final class ChannelSession {
     /// posted while the chat was closed and show as if they had been there all along.
     var animatesArrivals: Bool { reads > 1 }
     private(set) var loadError: String?
+    /// Mexerica: on screen are only the words this device kept, and the server could not be read.
+    private(set) var showsOnlyWords = false
+    @ObservationIgnored private var cut = false
     private(set) var readOnly = false
     /// Posts shown at once, until the chat returns them under the same id.
     private(set) var sending: [ChannelPost] = []
@@ -263,7 +266,8 @@ final class ChannelSession {
                 events = []
                 agents = []
             }
-            if !loaded, !Task.isCancelled { loadError = error.localizedDescription; loaded = true }
+            if !loaded, !Task.isCancelled { loadError = KeptChats.unread(error); loaded = true }
+            if !Task.isCancelled { showsOnlyWords = !fresh && cut && loadError == nil }
         }
     }
 
@@ -300,6 +304,8 @@ final class ChannelSession {
         botId = detail.botId
         questionsBotId = detail.questionsBotId ?? detail.botId
         revision = detail.channelRevision
+        cut = detail.mexericaCut
+        showsOnlyWords = false
         loadError = nil
         loaded = true
     }
@@ -385,7 +391,7 @@ final class ChannelSession {
             "GET", "agent/conversations/\(channelId)/agents", query: [URLQueryItem(name: "teamId", value: teamId)], token: token,
             body: JSONValue?.none, timeout: 60)
         let agents = try JSONDecoder().decode(AgentsEnvelope.self, from: data).agents
-        LaunchCache.storeChat(data, as: agentsName(channelId), token: token)
+        if LaunchCache.hasChat(channelId, token: token) { LaunchCache.storeChat(data, as: agentsName(channelId), token: token) }
         return agents
     }
 

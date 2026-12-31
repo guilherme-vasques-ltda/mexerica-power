@@ -643,6 +643,7 @@ struct ChannelView: View {
     private var composer: some View {
         let scope = draftScope
         return VStack(spacing: 6) {
+            KeptChatNote(shown: channel.showsOnlyWords)
             TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,
@@ -1166,7 +1167,7 @@ private struct ChannelPostRow: View {
         VStack(alignment: .leading, spacing: 6) {
             if let reply = post.replyTo { quote(reply) }
             if !post.text.isEmpty {
-                AssistantMarkdown(text: SessionMention.named(post.text) { store.title(ofSession: $0) }, theme: AssistantMarkdown.bubbleTheme, keepsLineBreaks: true, selectionRequest: selectionRequest, onLink: onLink, resolveTransfer: channel.transferGroup, chips: chips)
+                AssistantMarkdown(text: SessionMention.named(post.text) { store.title(ofSession: $0) }, theme: AssistantMarkdown.bubbleTheme, keepsLineBreaks: true, selectionRequest: selectionRequest, onLink: onLink, resolveTransfer: channel.transferGroup, chips: chips, detectsCode: true)
             }
         }
             .padding(.horizontal, 14)

@@ -149,3 +149,72 @@ describe('a command posted in a chat', () => {
     expect(await postedCommands(OWNER, posts, broken)).toEqual(new Map())
   })
 })
+
+describe('a required package method', () => {
+  const target = { botId: 'bot-a', teamId: 'team-a', userId: 'ana' }
+  const ref = { packageId: 'inbox-kit', skill: 'read-inbox' }
+
+  test('pins the skill, checks exact accounts and distinguishes unknown connections from missing ones', async () => {
+    const { checkRequiredMethod } = await import('./required-method')
+    const installed = (await deps.store.read(OWNER))!
+    const required = {
+      ...ref,
+      packageId: installed.packageId,
+      accounts: [{ provider: 'gmail', account: 'Store' }],
+    }
+    const accounts = (id: string, label: string) =>
+      Promise.resolve([{ provider: 'gmail', id, labels: [label] }])
+
+    expect((await checkRequiredMethod(target, required, undefined, deps)).problem).toEqual({
+      kind: 'unavailable',
+    })
+    const wrong = { ...deps, methodAccounts: () => accounts('other-account', 'Personal') }
+
+    expect((await checkRequiredMethod(target, required, undefined, wrong)).problem).toEqual({
+      kind: 'connection_missing',
+      missing: ['gmail'],
+    })
+    const correct = { ...deps, methodAccounts: () => accounts('store-account', 'Store') }
+    const first = await checkRequiredMethod(target, required, undefined, correct)
+
+    expect(first.problem).toBeUndefined()
+    expect(first.pin).toMatchObject({ revision: 1, accounts: ['store-account'] })
+    const renamed = { ...deps, methodAccounts: () => accounts('old-store-account', 'Store') }
+
+    expect((await checkRequiredMethod(target, required, first.pin, renamed)).problem).toEqual({
+      kind: 'connection_missing',
+      missing: ['gmail'],
+    })
+    expect(
+      (await checkRequiredMethod({ ...target, userId: 'bia' }, required, first.pin, correct))
+        .problem,
+    ).toEqual({ kind: 'package_missing' })
+  })
+
+  test('rejects an updated revision, missing package and another Agent of the same owner', async () => {
+    const { checkRequiredMethod } = await import('./required-method')
+    const old = (await deps.store.read(OWNER))!
+    const required = { ...ref, packageId: old.packageId }
+    const available = {
+      ...deps,
+      methodAccounts: () => Promise.resolve([{ provider: 'gmail', id: 'mail', labels: [] }]),
+    }
+    const first = await checkRequiredMethod(target, required, undefined, available)
+
+    await deps.store.replace(OWNER, { ...old, revision: 2, version: '2.0.0' }, new Date())
+    expect(
+      (await checkRequiredMethod(target, required, first.pin, available)).problem,
+    ).toMatchObject({
+      kind: 'method_changed',
+      current: { revision: 2, packageVersion: '2.0.0' },
+    })
+    expect(
+      (await checkRequiredMethod({ ...target, botId: 'bot-b' }, required, first.pin, available))
+        .problem,
+    ).toEqual({ kind: 'package_missing' })
+    deps.rows.delete(OWNER.botId)
+    expect((await checkRequiredMethod(target, required, first.pin, available)).problem).toEqual({
+      kind: 'package_missing',
+    })
+  })
+})

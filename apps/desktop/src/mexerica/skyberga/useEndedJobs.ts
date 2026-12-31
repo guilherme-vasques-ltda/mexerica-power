@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
-import { unsure } from './bar-job.ts'
+import { goalsOf, unsure } from './bar-job.ts'
 
 import type { BarJob, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 
@@ -22,13 +22,13 @@ export function useEndedJobs(
 
   if (was.sessionId !== sessionId) now = fresh
   else if (was.name !== name) {
-    const goals = was.ended?.goals.filter(unsure)
+    const goals = was.ended && goalsOf(was.ended).filter(unsure)
 
     now = {
       ...fresh,
       kept:
         !was.closed && was.ended && goals?.length
-          ? [...was.kept, { ...was.ended, goals }]
+          ? [...was.kept, { ...was.ended, goals, half: undefined }]
           : was.kept,
     }
   }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { useFrameRestarts } from '../../../mexerica/svg-frame/frameRestarts'
 import { userIsActingOn } from '../visualize/userIsActingOn'
 
 import { ARTIFACT_FRAME_NAME } from './artifactFrameName'
@@ -118,6 +119,7 @@ export function ArtifactFrame({
 
   return (
     <iframe
+      key={useFrameRestarts()}
       ref={frame}
       onLoad={(event) => onReady?.(event.currentTarget)}
       name={ARTIFACT_FRAME_NAME}

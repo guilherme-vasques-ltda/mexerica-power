@@ -311,13 +311,13 @@ Enquanto o cartão espera, o overlay mostra o anel de pré-clique **parado** no 
 
 ### 5.3 Fim do cartão
 
-| Desfecho          | O que se vê                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.             |
-| Alvo mudou        | Linha “A tela mudou depois da aprovação. Nada foi feito.” + novo cartão, com nova contagem.  |
-| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                |
-| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue. |
-| Parar ou takeover | O cartão some; vale o estado novo.                                                           |
+| Desfecho          | O que se vê                                                                                                                                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aprovado          | O cartão vira uma linha “Aprovado. Conferindo o alvo…” e o HUD passa a `acting`.                                                                                                                                                              |
+| Alvo mudou        | Só quando um pedido de vários passos desiste: aviso “Não consegui continuar. Neste passo a janela não estava como eu esperava, então parei ali. Confira no app antes de pedir de novo.” Num passo avulso, a barra volta ao repouso sem aviso. |
+| Recusado          | Linha “Recusado. Nada foi feito.” O HUD vai a `paused_human`.                                                                                                                                                                                 |
+| Expirado          | Linha “A aprovação expirou. Nada foi feito.” + **Pedir de novo**. Nada pausa: o resto segue.                                                                                                                                                  |
+| Parar ou takeover | O cartão some; vale o estado novo.                                                                                                                                                                                                            |
 
 - O relógio que vale é o do processo principal (`expiresAt`). O cartão só desenha.
 - Pedido sem resposta: a barra mostra “Preciso de você” e que o passo não foi feito, até o próximo
@@ -530,6 +530,9 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
   - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
     sem pergunta.
   - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
+- Depois de confirmar, a barra e o cartão de resposta dizem **Enviando o recorte** enquanto ele sai.
+  Em seguida, o mesmo cartão diz **Pensando** até começar a receber a resposta. É o mesmo
+  indicador de progresso, sem um segundo aviso.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.
 - O recorte vive só na memória, por no máximo 60 s ou até o popup fechar. Nunca vai para disco nem
   para a auditoria.

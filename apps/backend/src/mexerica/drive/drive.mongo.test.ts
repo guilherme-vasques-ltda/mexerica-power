@@ -8,27 +8,26 @@ import { Hono } from 'hono'
 import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { preview } from '../wiki-source'
 import { agentMessages, agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { discordAgentThreads } from '@/lib/discord/store'
 import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { removeUserFromTeam } from '@/lib/identity/team-removal'
 import { signNuphosToken } from '@/lib/identity/token'
 import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
-import { discordAgentThreads } from '@/lib/discord/store'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 import { whatsappAgents } from '@/lib/whatsapp/store'
-import { requireAuth } from '@/middleware/auth'
 import { checkCorrection, correctionDocumentChecks } from '@/mexerica/research/correction'
 import { correctionAttempts, correctionStore } from '@/mexerica/research/correction-store'
 import { answered, researchDeps } from '@/mexerica/research/test-doubles'
+import { requireAuth } from '@/middleware/auth'
 
+import { headId } from '../bot-storage/connections'
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
-import { headId } from '../bot-storage/connections'
 import {
   storageConnectionHeads,
   storageConnections,
@@ -38,16 +37,17 @@ import {
   storageUsage,
 } from '../bot-storage/store'
 import { purgeExpiredTrash } from '../bot-storage/trash'
+import { mongoProjectStore, projects } from '../projects/store'
+import { preview } from '../wiki-source'
 
 import { DEFAULT_FOLDERS } from './default-folders'
 import { insertLink, publicLinks } from './public-link-store'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
-import { documents, sweepStagedDocuments } from './storage'
 import { watchDocuments } from './source-watch/documents'
 import { approveWatch, checkWatch, createWatch } from './source-watch/service'
 import { mongoSourceWatches, sourceWatches } from './source-watch/store'
+import { documents, sweepStagedDocuments } from './storage'
 import { driveToolModule } from './tools'
-import { mongoProjectStore, projects } from '../projects/store'
 import { internalBot, internalChannel } from './turn-audience'
 import { wikiSuggestions } from './wiki-suggestions'
 
@@ -440,6 +440,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     }
   })
 
+  test('published rules for one company can span pages without importing another company', async () => {
+    const pages = [
+      { title: 'Cedro', content: 'Exige revisão a partir de 500.' },
+      { title: 'Exceções', content: 'Na Cedro, só contratos anuais.' },
+      { title: 'Faia', content: 'Exige revisão acima de 500.' },
+    ]
+    const ids = []
+
+    for (const page of pages) {
+      const { id } = await create(editor, { scope: 'team', ...page })
+
+      await change(editor, id, 1, { action: 'publish' })
+      ids.push(id)
+    }
+    const search = (q: string) =>
+      json<{ items: DriveEntry[]; unread: number }>(
+        // Keep this test independent of the viewer’s per-minute Wiki search allowance.
+        call(owner, `${docs}?wiki=true&coverage=true&q=${q}`),
+      )
+    const found = await search('Cedro')
+
+    expect(found.unread).toBe(0)
+    expect(new Set(found.items.map(({ id }) => id))).toEqual(new Set(ids.slice(0, 2)))
+    expect((await search('Faia')).items.map(({ id }) => id)).toEqual(ids.slice(2))
+  })
+
   test('the first browser catalog read only returns existing personal and team documents', async () => {
     const browserDocs = `${base}/drive/browser/documents`
     const doc = {
@@ -775,7 +801,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     )
     const run = (q: string) =>
       json<{ items: DriveEntry[]; unread: number }>(
-        call(viewer, docs + '?wiki=true&coverage=true&q=' + q),
+        call(viewer, `${docs}?wiki=true&coverage=true&q=${q}`),
       )
     const titles = await run('Title')
 
@@ -848,7 +874,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const sessionId = crypto.randomUUID()
     const messageId = crypto.randomUUID()
     const who = { teamId: team, userId: editor }
-    const text = 'a'.repeat(499) + '🍊'
+    const text = `${'a'.repeat(499)}🍊`
 
     await conversation(sessionId, { generalAccess: 'view' })
     await agentMessages().insertOne({
@@ -910,10 +936,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
   test('drafts saved by an older server retain the last explicit links, including a removal', async () => {
     const guide = await create(editor, { title: 'Guide' })
     const target = await create(editor, { title: 'Policy' })
-    const wiki = guide.id + '?version=wiki'
+    const wiki = `${guide.id}?version=wiki`
 
     await change(editor, target.id, 1, { action: 'publish' })
-    const page = await read(viewer, target.id + '?version=wiki')
+    const page = await read(viewer, `${target.id}?version=wiki`)
     const refs = [{ id: target.id, revision: page.edition! }]
 
     await change(editor, guide.id, 1, { action: 'publish' })
@@ -926,7 +952,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await omit()
     expect((await read(editor, guide.id)).references).toEqual(refs)
     expect((await read(viewer, wiki)).references).toEqual([])
-    await rejects(call(viewer, docs + '/' + guide.id), 404, 'not_found')
+    await rejects(call(viewer, `${docs}/${guide.id}`), 404, 'not_found')
     await change(editor, guide.id, 3, { action: 'publish' })
     expect((await read(viewer, wiki)).references).toEqual(refs)
     await change(editor, guide.id, 3, { action: 'edit', ...fields, references: [] })
@@ -944,19 +970,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const b = await create(editor, { title: 'Returns' })
 
     await change(editor, b.id, 1, { action: 'publish' })
-    const page = await read(viewer, b.id + '?version=wiki')
+    const page = await read(viewer, `${b.id}?version=wiki`)
     const refs = [{ id: b.id, revision: page.edition! }]
 
-    expect(page.edition).not.toEqual((await read(owner, b.id + '?version=wiki')).withdrawKey)
+    expect(page.edition).not.toEqual((await read(owner, `${b.id}?version=wiki`)).withdrawKey)
     await change(editor, a.id, 1, { action: 'publish' })
     await change(editor, a.id, 1, { action: 'edit', ...fields, references: refs })
-    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    expect((await read(viewer, `${a.id}?version=wiki`)).references).toEqual([])
     await change(editor, a.id, 2, { action: 'publish' })
-    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual(refs)
+    expect((await read(viewer, `${a.id}?version=wiki`)).references).toEqual(refs)
     await change(editor, b.id, 1, { action: 'unpublish' })
-    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    expect((await read(viewer, `${a.id}?version=wiki`)).references).toEqual([])
     await change(editor, b.id, 1, { action: 'publish' })
-    const current = await read(viewer, b.id + '?version=wiki')
+    const current = await read(viewer, `${b.id}?version=wiki`)
 
     expect(current.edition).not.toBe(page.edition)
     const next = [{ id: b.id, revision: current.edition! }]
@@ -969,7 +995,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await change(editor, a.id, 2, edit('legacy text'))
     await change(editor, a.id, 3, { action: 'publish' })
     const coverage = await json<{ items: DriveEntry[]; unread: number }>(
-      call(viewer, docs + '?wiki=true&coverage=true&q=legacy'),
+      call(viewer, `${docs}?wiki=true&coverage=true&q=legacy`),
     )
 
     expect(coverage.items.map((doc) => doc.id)).toEqual([a.id])
@@ -1813,7 +1839,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       { $set: { archivedAt: new Date() } },
     )
     expect((await share(id, bots)).grants).toEqual(bots)
-    await rejects(call(viewer, docs + '/' + id), 404, 'not_found')
+    await rejects(call(viewer, `${docs}/${id}`), 404, 'not_found')
     const one = bots[0]!
 
     for (const grants of [[one, one], [{ ...one, role: 'editor' as const }]])

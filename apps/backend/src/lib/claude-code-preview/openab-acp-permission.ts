@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { RunHandoff } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { askedChanges } from '@/mexerica/file-approval/changes'
 import { personWaits } from '@/mexerica/turn-guards/acp-hooks'
@@ -183,6 +184,13 @@ export async function answerPermissionRequest(args: {
       const fields = {
         openab_session_id: request.sessionId,
         tool_call_id: request.toolCall.toolCallId,
+      }
+
+      // Closing this transport makes the runtime ask the server that adopts the turn.
+      if (err instanceof RunHandoff) {
+        logEvent('info', 'agent.openab_permission.handed_off', fields)
+
+        return
       }
 
       // A host that is away or hung up, as while it restarts, is expected: a warning (#3425).

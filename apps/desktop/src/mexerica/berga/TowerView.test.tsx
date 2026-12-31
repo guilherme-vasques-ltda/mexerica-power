@@ -420,6 +420,34 @@ test('the request detail shows the route and the owned Task report without dupli
   await act(() => view.root.unmount())
 })
 
+test('the request list and compact rail show what is active and what waits for an answer', async () => {
+  const base = tower.requests[0]
+  const steps = [
+    { botId: 'inbox', title: 'Read the contract', status: 'running' },
+    { botId: 'inbox', title: 'Check the totals', status: 'running' },
+    { botId: 'agenda', title: 'Choose the date', status: 'waiting' },
+    { botId: 'agenda', title: 'Book the meeting', status: 'pending' },
+  ]
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [{ ...base, steps }] } }
+      : serve(op)
+  const view = await render()
+  const row = () =>
+    [...view.container.querySelectorAll('[data-tower-row]')].find((entry) =>
+      entry.textContent?.includes('Contrato da Aurora'),
+    )
+
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.match(row()?.textContent ?? '', /0 of 4 steps/)
+  await view.click('Contrato da Aurora')
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.doesNotMatch(row()?.textContent ?? '', /0 of 4 steps/)
+  assert.ok(view.button('Open origin conversation'))
+  await act(() => view.root.unmount())
+})
+
 test('an open detail sits in the center, keeps the request rail clickable and returns with Back', async () => {
   const base = tower.requests[0]
 

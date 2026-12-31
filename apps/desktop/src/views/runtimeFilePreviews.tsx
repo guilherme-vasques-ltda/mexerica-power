@@ -26,6 +26,7 @@ export function RuntimeContentPreview({
   conversationId,
   teamId,
   view,
+  onStuck,
 }: {
   preview: Preview
   fileName: string
@@ -33,6 +34,8 @@ export function RuntimeContentPreview({
   conversationId?: string | null
   teamId: string
   view: ArtifactViewMode
+  /** Its page took too long to draw and was closed. */
+  onStuck: () => void
 }) {
   const citeRef = useRef<HTMLElement | null>(null)
   const draftKey = conversationId ? composerDraftKey(teamId, conversationId) : undefined
@@ -57,6 +60,7 @@ export function RuntimeContentPreview({
           html={preview.text}
           title={filePreviewTitle(fileName)}
           className="h-full w-full"
+          onStuck={onStuck}
         />
       </div>
     )

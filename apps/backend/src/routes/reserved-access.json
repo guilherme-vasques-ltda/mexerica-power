@@ -625,6 +625,8 @@
     "PATCH /teams/:teamId/berga/missed-requests",
     "GET /teams/:teamId/berga/capabilities",
     "POST /teams/:teamId/berga/chat",
+    "GET /teams/:teamId/berga/corrections/:sessionId",
+    "POST /teams/:teamId/berga/corrections/:sessionId",
     "GET /teams/:teamId/berga/delegation-guide",
     "DELETE /teams/:teamId/berga/delegation-guide/:scope",
     "PUT /teams/:teamId/berga/delegation-guide/:scope",

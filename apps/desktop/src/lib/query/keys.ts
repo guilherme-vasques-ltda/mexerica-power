@@ -22,6 +22,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
+  bergaCorrection: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'berga-correction', userId, sessionId] as const,
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
@@ -109,6 +111,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
   workAlbum: (teamId: string, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'work-album', userId, sessionId] as const,
+  svgFile: (teamId: string, groupId: string, fileId: string) =>
+    [...queryKeys.team(teamId), 'svg-file', groupId, fileId] as const,
   workImage: (
     teamId: string,
     sessionId: string,
@@ -161,6 +165,8 @@ export const queryKeys = {
     ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
+  bridgeReceipts: (teamId: string, userId: string, channelId: string, requestIds: string[]) =>
+    [...queryKeys.channel(teamId, channelId), 'bridge-receipts', userId, requestIds] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */
   postedFiles: (teamId: string, channelId: string | undefined, groupId: string) =>
     [...queryKeys.team(teamId), 'posted-files', channelId, groupId] as const,

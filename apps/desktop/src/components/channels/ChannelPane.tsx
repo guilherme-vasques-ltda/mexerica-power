@@ -21,6 +21,7 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
+import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
@@ -95,6 +96,7 @@ import { useSendingPosts } from './useSendingPosts'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
+import type { ExternalAsk } from '../../mexerica/bot-bridge/conversationLinks'
 import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
@@ -157,18 +159,13 @@ export function ChannelPane({
   }))
 
   // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
-  const [connectionPage, setConnectionPage] = useState<string>()
-  const [askedGrok, setAskedGrok] = useState<string>()
+  const [connectionPage, setConnectionPage] = useState<{ channelId: string; open: boolean }>()
+  const [lastExternalAsk, setLastExternalAsk] = useState<ExternalAsk>()
   const showConnection =
     bridgeBots.length > 0 &&
-    (connectionPage === channelId || freshCredential(channelId) !== undefined)
-  const grokWaiting = bridgeBots.some((item) =>
-    item.conversations.some(
-      (grant) =>
-        grant.channel === channelId &&
-        (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId)),
-    ),
-  )
+    (connectionPage?.channelId === channelId
+      ? connectionPage.open
+      : freshCredential(channelId) !== undefined)
 
   useConversationRead(channelId, visible)
   useReopenChatAtMark(channelId)
@@ -387,7 +384,7 @@ export function ChannelPane({
     try {
       await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
       externalRequest.current = undefined
-      setAskedGrok(channelId)
+      setLastExternalAsk({ channel: channelId, link: id })
       stickToBottom()
       refresh()
       void externalBots.refresh()
@@ -546,6 +543,9 @@ export function ChannelPane({
         : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
     [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
+  const onboardingConnector = bot && botOwned && (
+    <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+  )
 
   return (
     <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -567,7 +567,8 @@ export function ChannelPane({
               <ExternalBotContext
                 channel={channelId}
                 bots={bridgeBots}
-                onOpen={() => setConnectionPage(channelId)}
+                lastAsk={lastExternalAsk}
+                onOpen={() => setConnectionPage({ channelId, open: true })}
               />
             ) : (
               externalDirect && (
@@ -622,7 +623,7 @@ export function ChannelPane({
           onOpenChat={onOpenSession}
           onClose={() => {
             forgetFreshCredential(channelId)
-            setConnectionPage(undefined)
+            setConnectionPage({ channelId, open: false })
           }}
         />
       ) : (
@@ -634,7 +635,7 @@ export function ChannelPane({
               reply={latest?.metadata?.sender?.id === bot ? latest.id : undefined}
             />
           )}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div data-chat-pane="" className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="relative flex min-h-0 flex-1 flex-col">
               <div
                 ref={scrollRef}
@@ -650,6 +651,12 @@ export function ChannelPane({
                       faces={detail.faces}
                       title={title}
                       bot={Boolean(bot)}
+                      start={
+                        controls.modelSession &&
+                        controls.runtime?.value?.provider === 'opencode' && (
+                          <ChooseModelStart session={controls.modelSession} />
+                        )
+                      }
                       banner={questions.banner}
                       onOpenEarlier={
                         earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
@@ -680,6 +687,7 @@ export function ChannelPane({
                                 channelId={channelId}
                                 extraRows={timelineRows}
                                 fallbackBot={fallbackBot}
+                                external={externalBots}
                                 onReply={detail.readOnly ? undefined : handleReply}
                               />
                             </MotionChat.Provider>
@@ -766,13 +774,15 @@ export function ChannelPane({
                           wholeMessage={!replying.excerpt}
                           onCancel={() => setReplying(null)}
                         />
-                      ) : grokWaiting ? (
-                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
+                      ) : bridgeBots.length > 0 ? (
+                        <ExternalBotHint
+                          bots={bridgeBots}
+                          channel={channelId}
+                          lastAsk={lastExternalAsk}
+                          fallback={onboardingConnector}
+                        />
                       ) : (
-                        bot &&
-                        botOwned && (
-                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                        )
+                        onboardingConnector
                       )}
                     </>
                   }

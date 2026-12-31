@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">この会話を開くには接続が必要です。</string>
+    <string name="mexerica_kept_words_only">手順、画像、ファイルは、Mexericaが接続すると表示されます。</string>
+</resources>

@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
 import { handler } from '../../main/project-workspace-ipc.ts'
-import { requireUuid } from '../../project-workspaces/paths.ts'
+import { oidPattern, requireUuid } from '../../project-workspaces/paths.ts'
 import { assertWorkspaceAvailable } from '../../project-workspaces/service.ts'
 import { GithubGitError } from '../github-git/network.ts'
 
-import { publishOverview } from './preview.ts'
-import { publishStep } from './publish.ts'
+import { publishPreview, publishStep } from './publish.ts'
 
 const running = new Map<string, AbortController>()
 const STEPS = new Set(['commit', 'push', 'review'])
@@ -25,13 +24,13 @@ function plainError(error: unknown) {
 }
 
 export const projectPublishChannels = {
-  'project-workspaces:publish-overview': handler(
-    'project-workspaces:publish-overview',
-    async (ctx, { id }) => {
+  'project-workspaces:publish-preview': handler(
+    'project-workspaces:publish-preview',
+    async (ctx, input) => {
       try {
-        return await publishOverview(
+        return await publishPreview(
           { ...ctx, assertWorkspaceAvailable },
-          requireUuid(id),
+          requireUuid(input.id),
           ctx.account.signal,
         )
       } catch (error: unknown) {
@@ -44,7 +43,16 @@ export const projectPublishChannels = {
 
     if (
       !STEPS.has(input.step) ||
-      (input.message !== undefined && typeof input.message !== 'string')
+      (input.message !== undefined && typeof input.message !== 'string') ||
+      (input.selection !== undefined &&
+        (!input.selection ||
+          !['staged', 'all', 'saved'].includes(input.selection.scope) ||
+          typeof input.selection.token !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(input.selection.token))) ||
+      (input.expectedHead !== undefined &&
+        (typeof input.expectedHead !== 'string' || !oidPattern.test(input.expectedHead))) ||
+      (input.expectedTarget !== undefined &&
+        (typeof input.expectedTarget !== 'string' || input.expectedTarget.length > 140))
     )
       throw new Error('Invalid publish request')
     if (running.has(id)) throw new Error('Publish already running')

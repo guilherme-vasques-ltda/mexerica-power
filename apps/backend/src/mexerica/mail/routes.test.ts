@@ -78,6 +78,20 @@ describe('mail routes', () => {
     })
   })
 
+  test('say when an own reply can be linked to a project decision', () => {
+    const saved = process.env.MEXERICA_MAIL_FOLLOW_UPS
+
+    try {
+      process.env.MEXERICA_MAIL_FOLLOW_UPS = 'false'
+      expect(stateView(true).mail).not.toHaveProperty('ownReplyDecisionLinks')
+      process.env.MEXERICA_MAIL_FOLLOW_UPS = 'true'
+      expect(stateView(true).mail.ownReplyDecisionLinks).toBe(true)
+    } finally {
+      if (saved === undefined) delete process.env.MEXERICA_MAIL_FOLLOW_UPS
+      else process.env.MEXERICA_MAIL_FOLLOW_UPS = saved
+    }
+  })
+
   test('the provider\u2019s return needs no sign-in, tells nothing and opens the app', async () => {
     const app = createMailRoutes<AuthVariables>(
       { guards: [requireAuth, requireTeamMember()], person: requirePerson },
