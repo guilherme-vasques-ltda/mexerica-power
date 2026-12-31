@@ -248,3 +248,16 @@ export const comments: DeliverableComment[] = [
     detached: false,
   },
 ]
+
+export const project = {
+  id: PROJECT_ID,
+  name: 'Loja da Ana',
+  folder: 'Mexerica/loja-da-ana',
+  repos: [],
+  instructions: '',
+  visibility: 'team',
+  memberIds: [],
+  createdBy: 'demo',
+  canEdit: true,
+  revision: 1,
+}

@@ -26,6 +26,7 @@ import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
   mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
+  mexericaDeliverableShortcutsConfig,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
@@ -202,6 +203,7 @@ export const config = {
   mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
+  mexericaDeliverableShortcuts: mexericaDeliverableShortcutsConfig(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
   mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),
