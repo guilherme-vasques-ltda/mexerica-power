@@ -32,7 +32,9 @@ test('a failure of the Wikis proof does not print the address of the test server
   let printed = ''
 
   for (const stream of [child.stdout, child.stderr])
-    stream.on('data', (data: Buffer) => (printed += data.toString()))
+    stream.on('data', (data: Buffer) => {
+      printed += data.toString()
+    })
   const [code] = (await once(child, 'close')) as [number]
 
   assert.equal(code, 1)
