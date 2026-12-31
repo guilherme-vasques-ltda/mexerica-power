@@ -22,6 +22,7 @@ import {
   author,
   conversations,
   items,
+  project,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
 import { driveAnswer, shortcutAnswer } from './entregaveis-drive'
@@ -36,19 +37,6 @@ const subpage = params.get('page')
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
 document.documentElement.classList.add(theme)
-
-const project = {
-  id: PROJECT_ID,
-  name: 'Loja da Ana',
-  folder: 'Mexerica/loja-da-ana',
-  repos: [],
-  instructions: '',
-  visibility: 'team',
-  memberIds: [],
-  createdBy: 'demo',
-  canEdit: true,
-  revision: 1,
-}
 
 const failure = (status: number, code: string, message: string) => ({
   ok: false,
