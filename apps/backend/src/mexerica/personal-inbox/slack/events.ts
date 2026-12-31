@@ -7,22 +7,18 @@ import { logError } from '@/lib/observability'
 import { inboxAccounts } from '../store'
 import { markReconnect, withAccess } from '../tokens'
 
+import { applyMessage, readMessage } from './apply'
 import { forgetContexts } from './context'
-import { changeExcerpt, keepExcerpt } from './excerpts'
+import { changeExcerpt } from './excerpts'
 import { channelOf, sharedWith } from './lookups'
 import { memory } from './memory'
-import {
-  holdActivity,
-  recordActivity,
-  removeMessage,
-  slackReady,
-  slackThreads,
-  threadsWith,
-} from './store'
-import { mentionedIds, versionOf } from './text'
+import { addGap } from './recovery-store'
+import { removeMessage, slackReady, slackThreads, threadsWith } from './store'
+import { mentionedIds } from './text'
 
 import type { InboxAccountRow } from '../store'
 import type { InboxDeps } from '../types'
+import type { Message } from './apply'
 
 export type SlackEnvelope = {
   type?: unknown
@@ -30,6 +26,7 @@ export type SlackEnvelope = {
   team_id?: unknown
   event_id?: unknown
   event_time?: unknown
+  minute_rate_limited?: unknown
   is_ext_shared_channel?: unknown
   authorizations?: unknown
   event?: {
@@ -48,58 +45,33 @@ export type SlackEnvelope = {
   }
 }
 
-/** Kinds of message a person writes or reads as new; edits, deletions and notices are not. */
-const MESSAGES = new Set(['bot_message', 'file_share', 'me_message', 'thread_broadcast'])
-
 /** Deliveries already handled, by workspace and event id. */
 const handled = memory<true>(60 * 60_000, 10_000)
 
-type Message = {
+type Delivery = Message & {
   workspaceId: string
   /** Workspaces Slack delivered this for. */
   delivered: Set<string>
   shared: boolean
-  channelId: string
-  threadTs: string
-  ts: string
-  version: number
-  authorId?: string
-  bot: boolean
-  text: string
-  mentioned: string[]
 }
 
 const string = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
 
-function messageOf(envelope: SlackEnvelope): Message | null {
+function deliveryOf(envelope: SlackEnvelope): Delivery | null {
   const event = envelope.event
   const workspaceId = string(envelope.team_id)
   const channelId = string(event?.channel)
-  const ts = string(event?.ts)
-  const version = ts ? versionOf(ts) : null
-  const subtype = string(event?.subtype)
 
   if (!event || event.type !== 'message' || event.channel_type !== 'channel') return null
-  if (subtype !== undefined && !MESSAGES.has(subtype)) return null
-  if (!workspaceId || !channelId || !ts || version === null) return null
-  const text = string(event.text) ?? ''
-  const authorizations = Array.isArray(envelope.authorizations) ? envelope.authorizations : []
+  const message = workspaceId && channelId ? readMessage(event, channelId) : null
+
+  if (!workspaceId || !message) return null
 
   return {
+    ...message,
     workspaceId,
-    delivered: new Set([
-      workspaceId,
-      ...authorizations.flatMap((each) => string((each as { team_id?: unknown }).team_id) ?? []),
-    ]),
+    delivered: new Set(deliveredTo(envelope)),
     shared: envelope.is_ext_shared_channel === true,
-    channelId,
-    threadTs: string(event.thread_ts) ?? ts,
-    ts,
-    version,
-    authorId: string(event.user),
-    bot: subtype === 'bot_message' || event.bot_id !== undefined,
-    text,
-    mentioned: mentionedIds(text),
   }
 }
 
@@ -131,7 +103,7 @@ async function handleRevision(envelope: SlackEnvelope, now: number): Promise<boo
  * counts only when its own token sees this channel as shared by both. `unknown` when that could
  * not be asked now.
  */
-async function reaches(account: InboxAccountRow, message: Message, deps: InboxDeps) {
+async function reaches(account: InboxAccountRow, message: Delivery, deps: InboxDeps) {
   if (message.delivered.has(account.workspaceId)) return 'yes'
   if (!message.shared) return 'no'
   try {
@@ -147,8 +119,8 @@ async function reaches(account: InboxAccountRow, message: Message, deps: InboxDe
   }
 }
 
-async function handleMessage(message: Message, deps: InboxDeps): Promise<void> {
-  const { channelId, threadTs, ts, version, authorId, mentioned } = message
+async function handleMessage(message: Delivery, deps: InboxDeps): Promise<void> {
+  const { channelId, threadTs, mentioned } = message
   const followers = message.bot
     ? []
     : await slackThreads().find({ channelId, threadTs, following: true }).toArray()
@@ -168,21 +140,71 @@ async function handleMessage(message: Message, deps: InboxDeps): Promise<void> {
 
   for (const account of accounts) {
     // What the person wrote is nothing waiting on them.
-    if (account.externalUserId === authorId) continue
+    if (account.externalUserId === message.authorId) continue
     const reached = await reaches(account, message, deps)
 
     if (reached === 'no') continue
-    const mention = mentioned.includes(account.externalUserId)
-    const accountId = account._id.toHexString()
-    const activity = { channelId, threadTs, ts, version, authorId, mention, create: mention }
+    const followed = followers.some((row) => row.accountId === account._id.toHexString())
+    const heldFrom = reached === 'unknown' ? message.workspaceId : undefined
 
-    if (reached === 'unknown') {
-      await holdActivity(account, { ...activity, from: message.workspaceId }, now)
-    } else if (!(await recordActivity(account, activity, now))) {
-      continue
-    }
-    keepExcerpt(accountId, `${channelId}:${threadTs}`, ts, message.text, now)
+    await applyMessage(account, message, followed, now, heldFrom)
   }
+}
+
+/** Slack's ids of the workspaces a delivery was made for. */
+const deliveredTo = (envelope: SlackEnvelope) => [
+  ...new Set(
+    [
+      string(envelope.team_id),
+      ...(Array.isArray(envelope.authorizations) ? envelope.authorizations : []).map((each) =>
+        string((each as { team_id?: unknown }).team_id),
+      ),
+    ].filter((id) => id !== undefined),
+  ),
+]
+
+/** The accounts of these workspaces and, in a shared channel, whoever else the message concerns. */
+async function concerned(envelope: SlackEnvelope): Promise<string[]> {
+  const event = envelope.event
+  const channelId = string(event?.channel)
+  const threadTs = string(event?.thread_ts) ?? string(event?.ts)
+  const others = []
+
+  if (envelope.is_ext_shared_channel === true && channelId && threadTs) {
+    const followers = await slackThreads().find({ channelId, threadTs, following: true }).toArray()
+
+    others.push(
+      { externalUserId: { $in: mentionedIds(string(event?.text) ?? '') } },
+      { _id: { $in: followers.map((row) => new ObjectId(row.accountId)) } },
+    )
+  }
+  const accounts = await inboxAccounts()
+    .find({ source: 'slack', $or: [{ workspaceId: { $in: deliveredTo(envelope) } }, ...others] })
+    .toArray()
+
+  return accounts.map((account) => account._id.toHexString())
+}
+
+/** What could not be handled here is read back later like any other silence. */
+async function missed(envelope: SlackEnvelope, now: number): Promise<void> {
+  const at = typeof envelope.event_time === 'number' ? envelope.event_time * 1000 : now
+
+  await addGap(await concerned(envelope), {
+    from: new Date(at - 1000),
+    to: new Date(Math.max(now, at + 1000)),
+  })
+}
+
+/** Slack stopped delivering for a while, from the minute it says. */
+async function dropped(envelope: SlackEnvelope, now: number): Promise<void> {
+  const minute = envelope.minute_rate_limited
+  const from = typeof minute === 'number' ? minute * 1000 : now - 60_000
+
+  // Slack may drop more until that minute is over: read only after it, with some slack.
+  await addGap(await concerned(envelope), {
+    from: new Date(from),
+    to: new Date(Math.max(now, from + 90_000)),
+  })
 }
 
 /** The person took the authorization back, or the app left their workspace. */
@@ -222,14 +244,16 @@ export async function handleSlackDelivery(
   }
   try {
     await slackReady()
+    if (envelope.type === 'app_rate_limited') return await dropped(envelope, now)
     if (type === 'tokens_revoked' || type === 'app_uninstalled') return await handleEnded(envelope)
     if (type === 'message' && (await handleRevision(envelope, now))) return
-    const message = messageOf(envelope)
+    const message = deliveryOf(envelope)
 
     if (message) await handleMessage(message, deps)
   } catch (error) {
     // Left to be handled again if Slack delivers it again.
     if (key) handled.delete(key)
+    await missed(envelope, now).catch(() => undefined)
     throw error
   }
 }

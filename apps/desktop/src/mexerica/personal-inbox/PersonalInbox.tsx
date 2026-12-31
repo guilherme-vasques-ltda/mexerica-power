@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { noticeText, sourcesText } from './copy'
 import { InboxRow } from './InboxRow'
 import {
+  useAckGap,
   useInboxFollow,
   useInboxMark,
   useInboxReturn,
@@ -34,6 +35,7 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
   const read = usePersonalInbox(teamId)
   const mark = useInboxMark(teamId)
   const follow = useInboxFollow(teamId)
+  const ack = useAckGap(teamId)
   const start = useStartInbox(teamId)
   const [open, setOpen] = useState<string>()
   // The row leaving the list, and where the focus goes once it has: a row, or the title.
@@ -132,6 +134,16 @@ export function PersonalInbox({ teamId }: { teamId: string }) {
           className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-secondary"
         >
           <span className="min-w-0 flex-1">{noticeText(account)}</span>
+          {account.status === 'active' && account.gap && !account.gap.recovering && (
+            <Button
+              size="xs"
+              variant="secondary"
+              disabled={ack.isPending}
+              onClick={() => ack.mutate({ accountId: account.id, until: account.gap!.to })}
+            >
+              {t('Got it')}
+            </Button>
+          )}
           {account.status === 'reconnect' && (
             <Button
               size="xs"

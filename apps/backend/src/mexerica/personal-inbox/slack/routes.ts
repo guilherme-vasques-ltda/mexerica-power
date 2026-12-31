@@ -51,7 +51,7 @@ export function createSlackInboxEvents(
       }
       if (envelope?.type === 'url_verification')
         return c.text(typeof envelope.challenge === 'string' ? envelope.challenge : '')
-      if (envelope?.type === 'event_callback') {
+      if (envelope?.type === 'event_callback' || envelope?.type === 'app_rate_limited') {
         // Slack repeats a delivery that is not answered within seconds: answer, then work.
         const work = handleSlackDelivery(envelope, deps).catch((error: unknown) => {
           logError('mexerica.personal_inbox.slack.event', error)

@@ -1,4 +1,4 @@
-// Following the thread of an item, for the sources that have it.
+// What the person asks of one source: to follow a thread, and to put a seen notice away.
 import { ownedAccount } from './accounts'
 import { inboxUnavailable, requireProvider } from './availability'
 import { sourceFailure } from './list'
@@ -64,4 +64,12 @@ export async function followLink(
   const action = created ? 'read' : 'restore'
 
   await setMark(owner, { accountId, key: keyOf(accountId, ref), version, action }, deps.now?.())
+}
+
+export async function acknowledgeGap(owner: Owner, accountId: string, until: string) {
+  const row = await ownedAccount(owner, accountId)
+  const provider = requireProvider(row.source)
+
+  if (!provider.acknowledgeGap) throw inboxUnavailable()
+  await provider.acknowledgeGap(accountId, new Date(until))
 }
