@@ -109,7 +109,8 @@ export async function memoryQueryFallback(
   const text = await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
     routeId: selection.id,
     effort: selection.effort,
-    maxTokens: 256,
+    // Reasoning counts here too: with less, Muse on Low often ends before it answers.
+    maxTokens: 2048,
     zeroRetention: true,
     retry: { delaysMs: [] },
   })

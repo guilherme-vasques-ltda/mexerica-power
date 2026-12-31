@@ -77,7 +77,7 @@ test('the guarded fallback sends only the search phrase once and uses gateway re
     {
       routeId: muse.id,
       effort: 'low',
-      maxTokens: 256,
+      maxTokens: 2048,
       zeroRetention: true,
       retry: { delaysMs: [] },
     },
