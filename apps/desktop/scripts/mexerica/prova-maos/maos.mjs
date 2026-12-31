@@ -1,10 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Everyday mouse and keyboard, by the app's own session, guard, driver, executor and steps, on real
 // apps of a disposable Mac. No model runs here. How to run it: README.md in this folder.
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 import {
   AJUSTES,
+  C,
+  foco,
+  K,
+  textoNota,
   CHROME,
   EDITOR,
   FINDER,
@@ -27,7 +32,8 @@ import { casos, pedidos } from './casos.mjs'
 
 const D = process.env.LAB_SRC + '/apps/desktop/electron/main/'
 const { createDesktopSession } = await import(D + 'mexerica/skyberga/desktop-session.ts')
-const { liveDirectFor } = await import(D + 'mexerica/skyberga/live-actions.ts')
+const { liveDirectDeps } = await import(D + 'mexerica/skyberga/live-actions.ts')
+const { createBehind } = await import(D + 'mexerica/skyberga/behind.ts')
 const { createStepHands } = await import(D + 'mexerica/skyberga/step-hands.ts')
 const { createStepWork } = await import(D + 'mexerica/skyberga/step-work.ts')
 const { readWorkSteps } = await import(D + 'mexerica/skyberga/work-step.ts')
@@ -97,7 +103,6 @@ async function session(mode) {
   }
   return controller.grant()
 }
-const direct = liveDirectFor(core)
 const steps = createStepWork({
   work,
   hold,
@@ -105,14 +110,12 @@ const steps = createStepWork({
   ...createStepHands({
     allowAct: () => core.values().allowAct,
     appsAllowed: core.appsAllowed,
-    checkCapture: runtime.checkCapture,
     ...driver.reading,
     written: driver.written,
     focus: driver.focus,
     knownWindow: driver.surface,
-    metadata: driver.metadata,
     snapshot: driver.snapshot,
-    direct,
+    ...createBehind(core, liveDirectDeps(core)),
     submit: (i, t, only) => runtime.submit(i, t, only),
     finishTurn: (g, t) => runtime.finishTurn(g, t),
     signalFor: controller.signalFor.bind(controller),
@@ -295,90 +298,78 @@ async function conta(nome, antes, chamadas, valeu, palavra) {
 }
 const nomeia = (texto) => ({ action: 'type', role: 'AXTextField', text: texto })
 const temos = (f) => until(() => readdirSync(PASTA).some((x) => x.normalize('NFC') === f))
-const MESA = process.env.HOME + '/Desktop'
-const limpa = () => { for (const f of readdirSync(MESA)) rmSync(MESA + '/' + f, { recursive: true, force: true }) }
-const mesa = (abre) => async () => {
-  limpa()
-  writeFileSync(MESA + '/rascunho 1.txt', 'um')
-  writeFileSync(MESA + '/rascunho 2.txt', 'dois')
-  mkdirSync(MESA + '/Pagas', { recursive: true })
-  sh('/usr/bin/killall', 'Finder')
-  await wait(3000)
-  sh('/usr/bin/open', '-a', 'Finder')
-  await wait(1500)
-  if (abre) { sh('/usr/bin/open', MESA); await wait(1500) }
+
+const CALC = 'com.apple.calculator'
+const cheia = async () => {
+  await nota()
+  await session('act')
+  const id = 'arruma-' + ++turno
+  steps.start(controller.grant(), id, id, readWorkSteps([K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'cheia' }]))
+  await steps.wait(id, 30000)
+  if (!(await until(() => textoNota() === 'cheia'))) throw new Error('nota de antes: ' + textoNota())
 }
-const nos = async () => {
-  const g = controller.grant(), s = driver.surface()
-  const v = g && s && (await driver.snapshot({ grant: g, target: s }, AbortSignal.timeout(8000)).catch((e) => String(e)))
-  console.log('JANELA', JSON.stringify(s && { t: s.windowTitle, id: s.windowId, f: v?.windowFrame }))
-  console.log('NOS', JSON.stringify(v?.nodes?.filter((n) => /rascunho|Pagas/.test([n.label, n.title, n.description].join())).map((n) => [n.index, n.parent_index, n.role, n.frame])))
-  console.log(sh('/tmp/lab/mira', 'rascunho 2.txt'))
-}
-const na = (f) => until(() => readdirSync(MESA).some((x) => x.normalize('NFC') === f))
-const clica = [{ action: 'click', role: 'AXImage', label: 'rascunho 2.txt' }]
-for (const [nome, abre] of [['janela da Mesa', true], ['so a Mesa', false]]) {
-  const caso = 'renomear ' + nome
-  await conta(caso, mesa(abre), [
-    abre ? [{ action: 'keys', keys: 'cmd+shift+d' }] : [{ action: 'open_app', app: 'Finder' }],
-    clica,
-    [{ action: 'keys', keys: 'return' }],
-    [{ action: 'type', role: 'AXTextField', text: 'contrato.txt' }],
-    [{ action: 'keys', keys: 'return' }],
-  ], () => na('contrato.txt'), 'rascunho')
-  await nos()
-  await conta('mover ' + nome, mesa(abre), [
-    abre ? [{ action: 'keys', keys: 'cmd+shift+d' }] : [{ action: 'open_app', app: 'Finder' }],
-    [{ action: 'drag', role: 'AXImage', label: 'rascunho 2.txt', to_role: 'AXImage', to_label: 'Pagas' }],
-  ], () => until(() => existsSync(MESA + '/Pagas/rascunho 2.txt'), 6000), 'rascunho')
-  await nos()
-}
-await controller.shutdown()
-runtime.dispose()
-overlay.dispose()
-process.exit(0)
-const recado = async () => {
-  rmSync(PASTA, { recursive: true, force: true })
-  writeFileSync(DOCS + '/recado.txt', 'Reunião às 9h')
-  sh('/usr/bin/pkill', '-x', 'TextEdit')
-  await wait(800)
-  await frente(EDITOR)
-  await wait(1500)
-}
-const aberto = () => until(() => ver(EDITOR).some((n) => n.role === 'AXWindow' && String(n.title).includes('recado')))
-const abre = [{ action: 'keys', keys: 'cmd+o' }]
-for (const modo of ['1', '2', '3']) {
-  const pronto = async () => {
-    for (const chave of ['NSNavPanelFileListModeForOpenMode2', 'NSNavPanelFileLastListModeForOpenModeKey', 'NSNavPanelFileListModeForOpenMode']) {
-      sh('/usr/bin/defaults', 'write', 'com.apple.TextEdit', chave, '-int', modo)
-      sh('/usr/bin/defaults', 'write', '-g', chave, '-int', modo)
+const novas = () => readdirSync(PASTA).filter((f) => !['Destino', 'ação.txt', 'zebra.txt'].includes(f))
+const calc = async () => { await frente(CALC); await wait(800); olho('aperta', CALC, 'Limpar') }
+let sete
+const visor = () => JSON.stringify(ver(CALC).filter((n) => /StaticText|TextField|ScrollArea|TextArea/.test(n.role)).map((n) => n.value ?? n.desc))
+const cobertos = [
+  { nome: 'botao Notas', antes: cheia, passos: () => [C('AXButton', 'Nova nota')], app: 'Notas', valeu: () => until(() => textoNota() === '') },
+  { nome: 'menu Notas', antes: cheia, passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Nota' }], app: 'Notas', valeu: () => until(() => textoNota() === '') },
+  { nome: 'menu Finder', antes: () => pasta(), passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Pasta' }], app: 'Finder', valeu: () => until(() => novas().length === 1) },
+  { nome: 'botao Calculadora', antes: async () => { await calc(); const b = ver(CALC).filter((n) => n.role === 'AXButton'); sete = b.find((n) => [n.title, n.desc].some((x) => /^(7|sete)$/i.test(x ?? ''))); if (!sete) console.log('BOTOES', JSON.stringify(b)) }, passos: () => [C('AXButton', sete?.title ?? sete?.desc ?? '7'), C('AXButton', sete?.title ?? sete?.desc ?? '7')], app: 'Calculadora', valeu: () => until(() => visor().includes('77')) },
+  { nome: 'teclas trazem', antes: cheia, passos: () => [K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'depois' }], app: 'Notas', traz: true, valeu: () => until(() => textoNota() === 'depois') },
+  { nome: 'protegido', antes: () => frente(NOTAS), passos: () => [], app: 'Ajustes do Sistema', recusa: true, valeu: async () => true },
+]
+const placar = {}
+for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
+  for (const separado of [false, true])
+    for (const caso of cobertos) {
+      const nome = caso.nome + (separado ? ' em chamadas' : '')
+      try {
+        await caso.antes()
+        writeFileSync('/tmp/coberta.txt', 'texto da pessoa')
+        await frente(EDITOR, '/tmp/coberta.txt')
+        const janelas = sh('/tmp/lab/vigia', 'cobre', EDITOR)
+        const grant = await session('background')
+        await wait(500)
+        const antes = JSON.stringify(foco(EDITOR))
+        const vigia = spawn('/tmp/lab/vigia', ['olha'])
+        let visto = ''
+        vigia.stdout.on('data', (d) => (visto += d))
+        await wait(500)
+        const tudo = [{ action: 'switch_app', app: caso.app }, ...caso.passos()]
+        const chamadas = separado ? tudo.map((p) => [p]) : [tudo]
+        const turn = 'coberta-' + ++turno
+        const ditos = []
+        trail = []
+        let tela
+        for (const [n, passos] of chamadas.entries()) {
+          const lido = readWorkSteps(passos)
+          const ok = lido && steps.start(controller.grant() ?? grant, turn, turn + '-' + n, lido)
+          const rel = ok && (await steps.wait(turn + '-' + n, 45000))
+          tela = rel?.screen?.app
+          ditos.push((rel?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', ') || String(rel?.status ?? 'não começou'))
+        }
+        const valeu = await caso.valeu()
+        await wait(600)
+        vigia.kill()
+        const linhas = visto.trim().split('\n')
+        const parado = linhas.length === 1 && linhas[0].includes(EDITOR)
+        const mesmo = antes === JSON.stringify(foco(EDITOR))
+        const feito = ditos.join(' | ')
+        const ok = valeu && (caso.traz ? !parado : parado && mesmo) && (caso.recusa ? /protected_app/.test(feito) : !/failed|uncertain|não/.test(feito))
+        ;(placar[nome] ??= []).push(ok)
+        console.log(ok ? 'ok    ' : 'FALHA ', 'coberta', nome, r, '|', feito, '| valeu', valeu, 'parado', parado, 'mesmo foco', mesmo, 'tela', tela, '|', linhas.slice(0, 6).join(' // '))
+        if (!ok || r === 1) console.log('  JANELAS', janelas, 'TRILHA', trail.slice(-6).join(' ; ').slice(0, 700), 'NOTA', caso.app === 'Notas' ? textoNota() : caso.app === 'Calculadora' ? visor() : novas())
+        if (!ok) { writeFileSync(OUT + '/pede-coberta-' + nome.replaceAll(' ', '_') + '-' + r, ''); await wait(500) }
+      } catch (e) {
+        ;(placar[nome] ??= []).push(false)
+        console.log('FALHA  coberta', nome, r, String(e.stack).slice(0, 400))
+      }
     }
-    await recado()
-    writeFileSync(DOCS + '/outro.txt', 'outro')
-  }
-  const alvo = (action = 'click') => {
-    const s = ver(EDITOR)
-    return [{ action, role: s.some((n) => n.role === 'AXTextField' && [n.value, n.title, n.desc].includes('recado.txt')) ? 'AXTextField' : 'AXImage', label: 'recado.txt' }]
-  }
-  await conta('abrir dois cliques modo ' + modo, pronto, [abre, () => alvo('double_click')], aberto, 'recado')
-  await conta('abrir clique e botão modo ' + modo, pronto, [abre, () => alvo(), [{ action: 'click', role: 'AXButton', label: 'Abrir' }]], aberto, 'recado')
-  await conta('abrir clique e return modo ' + modo, pronto, [abre, () => alvo(), [{ action: 'keys', keys: 'return' }]], aberto, 'recado')
-}
-const novo = 'compras' + Date.now()
-await conta('menu Onde', async () => { await recado(); olho('esc') }, [
-  [{ action: 'keys', keys: 'cmd+n' }],
-  [{ action: 'type', role: 'AXTextArea', text: 'leite e pão' }],
-  [{ action: 'keys', keys: 'cmd+s' }],
-  [{ action: 'type', role: 'AXTextField', label: 'Salvar Como:', text: novo }],
-  [{ action: 'click', role: 'AXPopUpButton', label: 'Onde:' }],
-  [{ action: 'click', role: 'AXMenuItem', label: 'Mesa' }],
-  [],
-  [{ action: 'click', role: 'AXButton', label: 'Salvar', what: 'file', to: novo }],
-], () => until(() => readdirSync(process.env.HOME + '/Desktop').some((f) => f.startsWith(novo))), 'Mesa')
-await controller.shutdown()
-runtime.dispose()
-overlay.dispose()
-process.exit(0)
+for (const [nome, l] of Object.entries(placar)) console.log('COBERTA', nome, l.filter(Boolean).length, 'de', l.length)
+sh('/usr/bin/pkill', '-x', 'TextEdit')
+sh('/usr/bin/pkill', '-x', 'Calculator')
 for (let r = 1; r <= RODADAS; r++)
   for (const caso of casos) {
     if (so && !so.split(',').some((s) => (caso.app + ' ' + caso.nome).includes(s))) continue
