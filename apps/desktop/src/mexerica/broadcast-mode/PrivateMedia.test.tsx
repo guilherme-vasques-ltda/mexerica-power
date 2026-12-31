@@ -147,6 +147,24 @@ const { RuntimeContentPreview, RuntimeMediaPreview } =
 const { ReviewNotes } = await import('../prototypes/ReviewNotes')
 const { ReviewImage } = await import('../video-review/ReviewImage')
 
+const { BrowserFrame } = await import('../browser-live/BrowserFrame')
+
+const browserFrame = (session: string, id = 1) => {
+  const tab = { id, dockTab: 'page', origin: 'https://shop.example', profile: 'p', paused: false }
+
+  Object.assign(dom.api, {
+    browserLive: (request: { id: number }) =>
+      Promise.resolve({ tabs: [{ ...tab, id: request.id }], frame: PIXEL }),
+  })
+
+  return createElement(BrowserFrame, {
+    key: `${session}:${id}`,
+    session,
+    team: 'team',
+    tab: { ...tab, step: 'look' },
+  })
+}
+
 const file = (name: string, contentType: string) =>
   ({ id: `id-${name}`, fileName: name, contentType, downloadUrl: PIXEL }) as never
 const nothing = () => {}
@@ -159,6 +177,7 @@ const preview = (name: string, extra: object) =>
   })
 
 const AREAS: [string, () => ReactNode][] = [
+  ['agent browser frame', () => browserFrame('chat')],
   ['markdown image', () => createElement(MarkdownImage, { src: PIXEL, alt: 'secret-name' })],
   [
     'cited reply image',
@@ -472,6 +491,18 @@ for (const [name, area] of AREAS) {
     )
   })
 }
+
+test('a shown browser picture belongs to its conversation and tab', async () => {
+  const draw = await render(browserFrame('chat', 1))
+
+  await click(button('Show image')!)
+  assert.equal(shown(host().querySelector('img')), true)
+  for (const next of [browserFrame('other', 1), browserFrame('chat', 2)]) {
+    await draw(next)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    assert.equal(shown(host().querySelector('img')), false)
+  }
+})
 
 const thumb = (url: string) =>
   createElement(ImageAttachmentThumb, { key: url, url, fileName: 'secret-name' })

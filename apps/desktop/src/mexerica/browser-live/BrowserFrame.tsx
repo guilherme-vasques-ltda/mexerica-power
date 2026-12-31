@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import type { BrowserLiveTab as LiveTab } from '../../../shared/mexerica/browser-profiles'
 import type { BrowserScope } from './useBrowserLive'
@@ -100,12 +101,14 @@ function Picture({ session, team, tab }: FrameProps) {
     )
 
   return image ? (
-    <img
-      className="size-full object-contain"
-      src={image}
-      draggable={false}
-      alt={t('Page preview: {title}', { title: origin })}
-    />
+    <PrivateMedia itemKey={`browser:${team}:${session}:${id}`} className="block size-full">
+      <img
+        className="size-full object-contain"
+        src={image}
+        draggable={false}
+        alt={t('Page preview: {title}', { title: origin })}
+      />
+    </PrivateMedia>
   ) : (
     <span role="status">
       {image === null ? t('Image preview unavailable') : t('Loading preview…')}
