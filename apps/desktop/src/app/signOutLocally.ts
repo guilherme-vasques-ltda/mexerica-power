@@ -5,6 +5,7 @@ import { clearBroadcastTerms } from '../mexerica/broadcast-mode/broadcastTermsSt
 import { forgetKept } from '../mexerica/opening/kept'
 import { clearPhrases, PHRASES_KEY } from '../mexerica/phrase-complete/store'
 import { ANSWER_DRAFTS_KEY, clearAnswerDrafts } from '../mexerica/question-drafts/kept'
+import { clearUnsavedText } from '../mexerica/unsaved-text/kept'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
 
@@ -28,6 +29,7 @@ export function signOutLocally(everyAccount = false): () => void {
   clearPhrases()
   const restoreTerms = clearBroadcastTerms(everyAccount)
   const restoreOpening = forgetKept(everyAccount)
+  const restoreText = clearUnsavedText()
 
   setActiveTeam(null)
 
@@ -35,6 +37,7 @@ export function signOutLocally(everyAccount = false): () => void {
     for (const [key, value] of kept) if (value !== null) writeLocalStorage(key, value)
     restoreTerms()
     restoreOpening()
+    restoreText()
     setActiveTeam(team)
   }
 }

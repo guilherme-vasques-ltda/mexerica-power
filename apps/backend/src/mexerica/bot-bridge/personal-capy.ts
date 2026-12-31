@@ -19,7 +19,7 @@ import {
   capyEvent,
   capySubagentCursor,
 } from './personal-capy-schema'
-import { capyLost, capyView } from './personal-capy-view'
+import { captainGone, capyFailure, capyLost, capyView } from './personal-capy-view'
 import { member } from './store'
 
 import type { operation } from './operations'
@@ -75,19 +75,18 @@ export async function readPersonalCapy(
 
   if (!account) {
     if (op.kind === 'capy-captains' && !op.revision) return { connected: false as const }
-    throw capyLost()
+    throw capyLost('connection_changed')
   }
 
-  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.revision !== undefined && op.revision !== account.revision)
+    throw capyLost('connection_changed')
   if (op.kind === 'capy-captains' && op.pinned?.length && !op.revision) throw capyLost()
   const reauthorize = async () => {
-    if ((await authorize())?.revision !== account.revision) throw capyLost()
+    if ((await authorize())?.revision !== account.revision) throw capyLost('connection_changed')
   }
   const data = await capyRead(op, account.open(), get, send, reauthorize).catch(
     (error: unknown) => {
-      if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-        throw capyLost()
-      throw error
+      throw capyFailure(error)
     },
   )
 
@@ -124,8 +123,8 @@ async function capyRead(
   const id = opaque(op.captain)
   const path = `/threads/${id}` as const
   const requireTarget = async () => {
-    const current = thread.parse(await get(path, key))
-    const root = captain.parse(await get(`/captains/${id}`, key))
+    const current = thread.parse(await get(path, key).catch(captainGone))
+    const root = captain.parse(await get(`/captains/${id}`, key).catch(captainGone))
 
     if (
       current.id !== op.captain ||
@@ -135,7 +134,7 @@ async function capyRead(
       !live(root) ||
       !live(current)
     )
-      throw capyLost()
+      throw capyLost('captain_gone')
 
     return root
   }

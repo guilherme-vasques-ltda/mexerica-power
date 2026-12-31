@@ -340,6 +340,7 @@ export async function setAgentThreadArchived(
   if (
     !target ||
     target.botTopicOf ||
+    target.external ||
     target.userId !== actor.userId ||
     target.teamId !== actor.teamId
   ) {

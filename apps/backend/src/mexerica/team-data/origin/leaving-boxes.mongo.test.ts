@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
 
+import { ownerIsLeaving } from './account-teams'
 import { DAY, NOW, ago, col, count, reset, seedTeam, seedUser } from './fixtures'
 import { boxesDomain, runtimesDomain } from './machines'
 import { ORIGIN_DOMAINS, eraseOriginData } from './run'
@@ -159,6 +160,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the Boxes of an account being de
     expect([...running]).toEqual([first])
     expect(await count('agent_devices', { deviceId: first })).toBe(1)
   })
+
+  test('a team someone joined before a pause was tried again keeps its Boxes on', async () => {
+    const user = await person()
+    const mate = await person()
+    const team = await seedTeam(user)
+    const id = await seedBox(user, team, 'mine')
+
+    refusing.add(id)
+    await request(user)
+    await pauseLeaverBoxes(user.toHexString(), deps)
+    refusing.clear()
+    const theirs = await seedBox(mate, team, 'mate')
+
+    await col('teams').updateOne({ _id: team }, {
+      $push: { members: { userId: mate, role: 'EDITOR', joinedAt: NOW } },
+    } as never)
+    await pauseLeftBoxes(deps)
+
+    expect(running).toEqual(new Set([id, theirs]))
+    expect(await pending(user)).toBeUndefined()
+  })
+
+  test('the free Box cleanup leaves their team alone until its own erasure', async () => {
+    const user = await person()
+    const other = await person()
+    const team = (await seedTeam(user)).toHexString()
+    const elsewhere = (await seedTeam(other, undefined, [user])).toHexString()
+
+    expect(await ownerIsLeaving(team)).toBe(false)
+    await request(user, ago(30))
+    expect(await ownerIsLeaving(team)).toBe(true)
+    expect(await ownerIsLeaving(elsewhere)).toBe(false)
+
+    await erase(NOW)
+    await erase(later(29))
+    expect(await ownerIsLeaving(team)).toBe(true)
+  }, 20_000)
 
   test('when the account is due they pause again, and go only with the team 30 days later', async () => {
     const user = await person()
