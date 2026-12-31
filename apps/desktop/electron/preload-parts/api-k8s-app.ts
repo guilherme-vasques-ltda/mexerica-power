@@ -285,8 +285,8 @@ export const k8sAppApi = {
   selectLocalFolder: () => ipcRenderer.invoke('dialog:selectLocalFolder'),
   saveTextFile: (defaultPath: string, content: string) =>
     ipcRenderer.invoke('dialog:saveTextFile', { defaultPath, content }),
-  listLocalAgentSessions: (source: 'claude-code' | 'codex') =>
-    ipcRenderer.invoke('dialog:listLocalAgentSessions', source),
+  listLocalAgentSessions: (source: 'claude-code' | 'codex', limit?: number) =>
+    ipcRenderer.invoke('dialog:listLocalAgentSessions', source, limit),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   savePastedAttachments: (payload: {
     files: { name: string; type: string; bytes: ArrayBuffer }[]

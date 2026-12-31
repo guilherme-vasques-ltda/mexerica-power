@@ -155,7 +155,7 @@ async function teamServers(
   const rows = await teamMcpServers()
     .find({ teamId, _id: { $in: ids.map((id) => new ObjectId(id)) } })
     .toArray()
-  const allowed = await mayUseTeamMcp(teamId, userId)
+  const allowed = await mayUseTeamMcp({}, teamId, userId)
 
   return Promise.all(
     rows.map(async (row) => {

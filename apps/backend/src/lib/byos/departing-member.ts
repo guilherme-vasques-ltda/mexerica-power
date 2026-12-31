@@ -11,6 +11,7 @@ import { removeCalendlyOnDeparture } from '@/mexerica/calendly/departures'
 import { removeTodoistOnDeparture } from '@/mexerica/todoist/departures'
 import { removeLinearOnDeparture } from '@/mexerica/linear/departures'
 import { removeMailOnDeparture } from '@/mexerica/mail/departures'
+import { removePersonalInboxOnDeparture } from '@/mexerica/personal-inbox/departures'
 import { teamByosBindings } from '@/models'
 
 import type { BindingAccess } from '@/models'
@@ -29,6 +30,7 @@ export async function revokeDepartedMember(teamId: string, userId: string, by: D
   await removeTodoistOnDeparture(teamId, userId)
   await removeLinearOnDeparture(teamId, userId)
   await removeMailOnDeparture(teamId, userId)
+  await removePersonalInboxOnDeparture(teamId, userId)
 }
 
 /**

@@ -1,38 +1,29 @@
 // Workspace tool-credits wallet client over the MEXERICA_BILLING_URL boundary (MEP-834).
 // Keeps payment providers, plans, and pricing strictly outside the open-source repository.
 import { config } from '@/config'
-import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import {
+  BILLING_TIMEOUT_MS,
+  billingBaseUrl,
+  billingHeaders,
+  check,
+  settle,
+} from '@/mexerica/credits/client'
 
 import { meetingBots } from './bot-store'
 
 import type { MeetingBotRecord } from './bot-store'
 
-const BILLING_TIMEOUT_MS = 10_000
 const MIN_MEETING_CAP_SECONDS = 60
 
 export const MAX_SETTLEMENT_RETRIES = 10
 
-export function billingBaseUrl(): string | null {
-  const raw = config.box.billingUrl?.trim()
-
-  return raw ? stripTrailingSlashes(raw) : null
-}
+export { billingBaseUrl }
 
 /** True when an external billing service (`MEXERICA_BILLING_URL`) is configured; false on self-host. */
 export function isToolCreditsBillingEnabled(): boolean {
   return billingBaseUrl() !== null
-}
-
-function billingHeaders(authHeader?: string): Record<string, string> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const token = config.box.billingServiceToken?.trim()
-
-  if (authHeader) headers.Authorization = authHeader
-  else if (token) headers.Authorization = `Bearer ${token}`
-
-  return headers
 }
 
 function insufficientCreditsError(detail?: string): AppError {
@@ -65,52 +56,29 @@ export async function checkMeetingCreditsBeforeJoin(input: {
   const base = billingBaseUrl()
 
   if (!base) return { enforced: false, capSeconds: input.maxDurationSeconds }
-  const upstream = input.upstream ?? fetch
-  const url = `${base}/teams/${encodeURIComponent(input.teamId)}/tool-credits/check`
-  let response: Response
+  const result = await check({
+    teamId: input.teamId,
+    feature: 'meetings',
+    payload: {
+      userId: input.userId,
+      requestedSeconds: input.maxDurationSeconds,
+      ...(input.sttProvider ? { sttProvider: input.sttProvider } : {}),
+    },
+    upstream: input.upstream,
+  })
 
-  try {
-    response = await upstream(url, {
-      method: 'POST',
-      headers: billingHeaders(),
-      body: JSON.stringify({
-        feature: 'meetings',
-        userId: input.userId,
-        requestedSeconds: input.maxDurationSeconds,
-        ...(input.sttProvider ? { sttProvider: input.sttProvider } : {}),
-      }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(BILLING_TIMEOUT_MS),
-    })
-  } catch {
+  if (result.status === 'insufficient') throw insufficientCreditsError(result.message)
+  if (result.status === 'unavailable') {
     throw new AppError(
       503,
       'billing_unavailable',
       'Tool credits billing service is temporarily unavailable. Try again or connect your own Recall.ai account (BYOK).',
     )
   }
+  if (result.status === 'not_enforced')
+    return { enforced: false, capSeconds: input.maxDurationSeconds }
 
-  const payload = (await response.json().catch(() => null)) as {
-    allowed?: unknown
-    maxDurationSeconds?: unknown
-    balanceCredits?: unknown
-    error?: unknown
-    message?: unknown
-  } | null
-
-  if (response.status === 402 || payload?.allowed === false) {
-    const message = typeof payload?.message === 'string' ? payload.message : undefined
-
-    throw insufficientCreditsError(message)
-  }
-  if (!response.ok) {
-    throw new AppError(
-      503,
-      'billing_unavailable',
-      'Tool credits billing service rejected the pre-check. Try again or connect your own Recall.ai account (BYOK).',
-    )
-  }
-
+  const payload = result.payload
   const affordable =
     typeof payload?.maxDurationSeconds === 'number' && Number.isFinite(payload.maxDurationSeconds)
       ? Math.floor(payload.maxDurationSeconds)
@@ -177,62 +145,45 @@ export async function settleMeetingBotCredits(
 
   if (billableSeconds <= 0) return 'not_applicable'
   if (record.settlementStatus === 'settled') return 'settled'
-  const base = billingBaseUrl()
-
-  if (!base) return 'not_applicable'
   const idempotencyKey = `meeting-bot:${record.botId}`
 
-  try {
-    const response = await fetch(
-      `${base}/teams/${encodeURIComponent(record.teamId)}/tool-credits/settle`,
+  if (!billingBaseUrl()) return 'not_applicable'
+
+  const result = await settle({
+    teamId: record.teamId,
+    feature: 'meetings',
+    idempotencyKey,
+    units: { billableSeconds },
+    attributes: {
+      botId: record.botId,
+      userId: record.userId,
+      billableSeconds,
+      includesWaitingRoom: true,
+      joined: record.joined,
+      sttProvider: config.meetings.recall?.sttProvider ?? 'deepgram',
+      ttsChars: record.ttsChars ?? 0,
+      ttsCalls: record.ttsCalls ?? 0,
+      startedAt: (record.joiningAt ?? record.createdAt).toISOString(),
+      endedAt: (record.endedAt ?? new Date()).toISOString(),
+    },
+  })
+
+  if (result === 'settled') {
+    await meetingBots().updateOne(
+      { _id: record._id },
       {
-        method: 'POST',
-        headers: {
-          ...billingHeaders(),
-          'Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({
-          idempotencyKey,
-          feature: 'meetings',
-          botId: record.botId,
-          userId: record.userId,
-          billableSeconds,
-          includesWaitingRoom: true,
-          joined: record.joined,
-          sttProvider: config.meetings.recall?.sttProvider ?? 'deepgram',
-          ttsChars: record.ttsChars ?? 0,
-          ttsCalls: record.ttsCalls ?? 0,
-          startedAt: (record.joiningAt ?? record.createdAt).toISOString(),
-          endedAt: (record.endedAt ?? new Date()).toISOString(),
-        }),
-        redirect: 'error',
-        signal: AbortSignal.timeout(BILLING_TIMEOUT_MS),
+        $set: { settlementStatus: 'settled', settledAt: new Date() },
+        $inc: { settlementAttempts: 1 },
       },
     )
 
-    if (response.ok || response.status === 409) {
-      await meetingBots().updateOne(
-        { _id: record._id },
-        {
-          $set: { settlementStatus: 'settled', settledAt: new Date() },
-          $inc: { settlementAttempts: 1 },
-        },
-      )
-
-      return 'settled'
-    }
-    logEvent('warn', 'meeting_bot.settlement_failed', {
-      bot_id: record.botId,
-      team_id: record.teamId,
-      status: response.status,
-    })
-  } catch (error) {
-    logEvent('warn', 'meeting_bot.settlement_error', {
-      bot_id: record.botId,
-      team_id: record.teamId,
-      error_message: error instanceof Error ? error.message : String(error),
-    })
+    return 'settled'
   }
+
+  logEvent('warn', 'meeting_bot.settlement_failed', {
+    bot_id: record.botId,
+    team_id: record.teamId,
+  })
 
   await meetingBots().updateOne(
     { _id: record._id },

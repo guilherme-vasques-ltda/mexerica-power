@@ -32,6 +32,8 @@ let probeError: Error | undefined
 let loadError: Error | undefined
 /** Thrown by the next state check only. */
 let probeLost: Error | undefined
+/** Thrown by the client itself, before anything is sent. */
+let closedBeforePrompt: Error | undefined
 const noop = () => {}
 const replacement = {
   getSessionExecutionState: () => {
@@ -51,6 +53,12 @@ const replacement = {
   },
   prompt: async (_session: string, text: string, ...rest: unknown[]) => {
     expect(loaded).toBe(true)
+    if (closedBeforePrompt) {
+      const error = closedBeforePrompt
+
+      closedBeforePrompt = undefined
+      throw error
+    }
     calls.push('prompt')
     if (promptError) throw promptError
     prompted = [rest[6], text].filter(Boolean).join('\n\n')
@@ -67,7 +75,15 @@ let acquire: ReturnType<typeof spyOn>
 let retracted = false
 let workLost: string | null = null
 
+let revoked = false
+let revocationUnreadable = false
+
 useAgentDb({
+  isTurnRevoked: async () => {
+    if (revocationUnreadable) throw new Error('read failed')
+
+    return revoked
+  },
   getConversationPreviewAttachment: async () => attachment,
   markConversationWorkLost: async (_id: string, _team: string, reason: string) => {
     workLost = reason
@@ -112,6 +128,8 @@ useSessionExecutionState({
   },
 })
 beforeEach(() => {
+  revoked = false
+  revocationUnreadable = false
   retracted = false
   calls.length = 0
   loaded = false
@@ -148,6 +166,7 @@ const run = (systemPrompt?: string, signal = new AbortController().signal) =>
     locale: 'en-US',
     message: '',
     text: 'Continue',
+    turnKey: 'turn-1',
     systemPrompt,
     endpoint,
     signal,
@@ -186,6 +205,12 @@ for (const [name, lose] of [
       probeLost = new OpenAbConnectionLostError('moved')
     },
   ],
+  [
+    'the message was about to go',
+    () => {
+      closedBeforePrompt = new OpenAbConnectError('connection closed')
+    },
+  ],
 ] as const) {
   test(`a connection lost while ${name} starts the turn over once its computer is back`, async () => {
     const local = { userId: 'user', deviceId: `laptop-${name}` }
@@ -203,7 +228,7 @@ for (const [name, lose] of [
       })
 
     lose()
-    await expect(send()).rejects.toMatchObject({ code: 'runtime_offline' })
+    expect(agentHostAway(await send().catch((error: unknown) => error))).toBe(true)
     expect(calls).not.toContain('prompt')
 
     await runtimePresenceStore().claim('user', local.deviceId, 'conn', {
@@ -445,6 +470,33 @@ for (const failure of [
     expect(retracted).toBe(false)
   })
 }
+
+test('a turn whose sender lost the computer while it was being set up is never sent', async () => {
+  revoked = true
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(prompted).toBeUndefined()
+})
+
+test.each<[string, () => void]>([
+  [
+    'checking its state',
+    () => {
+      probeError = new Error('Runtime not found')
+    },
+  ],
+  ['connecting', () => acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))],
+])('a turn refused while %s after that is stopped, unsent', async (_step, fail) => {
+  revoked = true
+  fail()
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(calls).not.toContain('prompt')
+})
+
+test('when that cannot be read, a lost connection stays one to send again', async () => {
+  revocationUnreadable = true
+  acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))
+  await expect(run()).rejects.toMatchObject({ code: 'runtime_offline' })
+})
 
 test('an accepted prompt losing its transport is not treated as unsent', async () => {
   workLost = 'session_lost'

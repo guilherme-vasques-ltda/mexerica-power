@@ -8,6 +8,7 @@ import { canEditProject } from '@/mexerica/projects/access'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { workflowHasConfirmation } from './confirmation/source'
 import { saveWorkflowDraft } from './library'
 import {
   canDecideOnRun,
@@ -110,6 +111,10 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return c.json({
       library: 1,
+      // A start may carry a link only where the server says so (MEP-2636).
+      ...(config.mexericaWorkflowConfirmations && list.workflows.some(workflowHasConfirmation)
+        ? { confirmationFollow: 1 }
+        : {}),
       canEdit: canEditProject(doc, who.userId, who.role),
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
@@ -192,23 +197,18 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
-        c.req.valid('json')
 
       return c.json(
         await present(
           c,
+          // The body is strict: it holds only what a start accepts.
           await startRun(
             {
+              ...c.req.valid('json'),
               teamId: who.teamId,
               projectId,
               workflowId,
               startedBy: who.userId,
-              expectedRevision,
-              ...(input === undefined ? {} : { input }),
-              ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
-              automationRevision,
-              ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
           ),

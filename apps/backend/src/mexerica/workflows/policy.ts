@@ -86,6 +86,8 @@ export type ConfirmationStage = StageBase & {
   kind: 'confirmation_wait'
   triggerId: string
   event: string
+  /** What the creator has to do; only they read it. */
+  instruction?: string
 }
 export type NotifyStage = StageBase & { kind: 'notify'; message: string }
 /** Only a code of the server's closed list: it carries no command, target or text of a Bot. */

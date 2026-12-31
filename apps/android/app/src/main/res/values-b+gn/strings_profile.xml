@@ -42,7 +42,7 @@
     <string name="profile_retry">Eñeha’ã jey</string>
     <string name="profile_devices_sign_out_all">Esẽ opaite ambue tembipuru’ígui</string>
     <string name="profile_devices_sign_out_all_confirm">¿Resẽta opa ambue tembiporúgui?</string>
-    <string name="profile_devices_sign_out_all_body">Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey.</string>
+    <string name="profile_devices_sign_out_all_body">Opaite tembipuru ndaha’éiramo kóva tekotevẽta oike jey. App ojoajúva avei ojepe’áta, ko tembipurúpe avei. Ikatu embojoaju jey.</string>
     <string name="profile_devices_sign_out_device_body">Upe aparáto tekotevẽta oike jey.</string>
     <string name="profile_devices_this_device">Ko tembipuru</string>
     <string name="profile_devices_last_active_unknown">Ipaháva activo: ndojeikuaái</string>

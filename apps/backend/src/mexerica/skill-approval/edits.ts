@@ -48,8 +48,7 @@ export async function keepEdit(
   removeKeys: ReadonlySet<string>,
   waiting: HeldEdit | undefined,
   replaces = false,
-): Promise<{ edit: HeldEdit; saved: HeldObject[] }> {
-  const s3 = getSkillsStore({ scope })
+): Promise<{ edit: HeldEdit; saved: HeldObject[]; continued: boolean }> {
   const current =
     waiting && !replaces && sameSkillEtags(etagsOf(waiting.base), before) ? waiting : undefined
   const changed = new Map(current?.changed.map((file) => [file.key, file]))
@@ -62,7 +61,11 @@ export async function keepEdit(
       waiting.changed.map((file) => file.key),
     )
   for (const write of writes) {
-    const etag = await s3.putObject(keptKey(scope, write.key), write.body, write.contentType)
+    const etag = await getSkillsStore({ scope }).putObject(
+      keptKey(scope, write.key),
+      write.body,
+      write.contentType,
+    )
 
     changed.set(write.key, { key: write.key, size: write.body.byteLength, etag })
     removed.delete(write.key)
@@ -86,6 +89,7 @@ export async function keepEdit(
       removed: [...removed],
     },
     saved,
+    continued: Boolean(current),
   }
 }
 

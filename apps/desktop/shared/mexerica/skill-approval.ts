@@ -103,3 +103,48 @@ export function parseSkillApprovalQueue(value: unknown): SkillApprovalQueue {
     }),
   }
 }
+
+/** A change an Agent proposed in one conversation, still waiting for an administrator. */
+export type SkillProposal = {
+  name: string
+  byBot: boolean
+  requestedBy: string | null
+  requestedAt: string
+  /** The exact version compared; the queue approves only the same one. */
+  revision: string
+  /** `SKILL.md` as approved and as proposed; null when it cannot be shown whole. */
+  instructions: { current: string; proposed: string } | null
+  changes: SkillFileChange[]
+}
+
+export function parseSkillProposals(value: unknown): SkillProposal[] {
+  const list = record(value)?.proposals
+
+  return (Array.isArray(list) ? list : []).flatMap((item) => {
+    const entry = record(item)
+
+    if (typeof entry?.name !== 'string' || typeof entry.revision !== 'string') return []
+    const texts = record(entry.instructions)
+
+    return [
+      {
+        name: entry.name,
+        byBot: entry.byBot === true,
+        requestedBy: typeof entry.requestedBy === 'string' ? entry.requestedBy : null,
+        requestedAt: typeof entry.requestedAt === 'string' ? entry.requestedAt : '',
+        revision: entry.revision,
+        instructions:
+          typeof texts?.current === 'string' && typeof texts.proposed === 'string'
+            ? { current: texts.current, proposed: texts.proposed }
+            : null,
+        changes: (Array.isArray(entry.changes) ? entry.changes : []).flatMap((change) => {
+          const c = record(change)
+
+          return typeof c?.key === 'string' && isChange(c.change)
+            ? [{ key: c.key, change: c.change }]
+            : []
+        }),
+      },
+    ]
+  })
+}
