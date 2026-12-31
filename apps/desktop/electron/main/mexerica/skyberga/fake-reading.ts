@@ -4,6 +4,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import type { FakeWindow } from './fake-mac.ts'
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
+
 export const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 
 export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
