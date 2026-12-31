@@ -3,7 +3,6 @@ import { t } from '../../../i18n'
 import { toAbsoluteAtlasUrl } from '../../../lib/webBaseUrl'
 import { PlanRevealSection } from '../plan-tool/reveal'
 
-import { LoadingText } from './partChrome'
 import { Picks, SettingsRule } from './settingsLine'
 import { fill } from './timelineFill'
 import { Person, Rule, Runtime } from './timelineParts'
@@ -110,20 +109,6 @@ const FALLBACK_LINE = {
   quota: t('{from} was low on usage, so this task moved to {to}'),
   offline: t('{from} was unreachable, so this task moved to {to}'),
   failure: t('{from} failed a turn, so this task moved to {to}'),
-}
-
-/** The move in flight: rises in, then shimmers (thinking state) until the move's
- *  own event takes its place. */
-export function MovingSessionLine({ label }: { label: string }) {
-  return (
-    <PlanRevealSection revealKey={label}>
-      <div role="status">
-        <Rule>
-          <LoadingText>{t('Moving this task to {label}…', { label })}</LoadingText>
-        </Rule>
-      </div>
-    </PlanRevealSection>
-  )
 }
 
 /** Fork destinations are private to their creator, so only they get Open. */

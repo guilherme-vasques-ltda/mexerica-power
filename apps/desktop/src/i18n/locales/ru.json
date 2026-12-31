@@ -6859,7 +6859,6 @@
   "Moving camera": "Камера в движении",
   "Moving the files took too long. Try again.": "Перенос файлов занял слишком много времени. Попробуйте снова.",
   "Moving this conversation will give these teammates use of {computer}: {names}. Continue?": "Перемещение этого разговора позволит этим товарищам по команде использовать {computer}: {names}. Продолжать?",
-  "Moving this task to {label}…": "Переносим эту работу в {label}…",
   "Moving your files: {copied} of {total}": "Перемещение файлов: {copied} из {total}.",
   "Moving…": "Перемещение…",
   "Multiple changes happened at once (uncertain attribution)|director": "Несколько изменений произошли одновременно (причина не ясна)",

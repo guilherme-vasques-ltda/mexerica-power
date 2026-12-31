@@ -1,0 +1,254 @@
+// Mexerica (MEP-2769): the one way a conversation moves, whoever asked for it: the message box's
+// menu, the list of AIs, the pressure notice or the Agent's details.
+import { api } from '../../api'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n/index.ts'
+
+import { destinationRefusal } from './destination'
+import { fileMoveFailure } from './files'
+import { errorCode, moveFailureReason } from './moveFailure'
+import { movePlan } from './movePlan'
+import { moveKey, readMove, writeMove } from './moveStore'
+import { answeredInTime } from './services'
+
+import type { MoveDestinationCheck } from './destination'
+import type { MovePlan, MoveRequest, MoveState } from './moveStore'
+
+export const MOVE_RETRY_MS = 3_000
+
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+const sending = new Set<string>()
+
+const moveTitle = (bot: boolean) =>
+  bot ? t('Could not move this Bot') : t('Could not move this task')
+
+function stopRetrying(key: string) {
+  clearTimeout(timers.get(key))
+  timers.delete(key)
+}
+
+function fail(
+  key: string,
+  request: MoveRequest,
+  reason: string,
+  again?: MovePlan | 'check',
+  cause?: unknown,
+) {
+  stopRetrying(key)
+  if (request.surface === 'composer') {
+    writeMove(key, { step: 'failed', request, reason, again })
+
+    return
+  }
+  writeMove(key, undefined)
+  const files = cause
+    ? fileMoveFailure(cause, { label: request.from.name }, { label: request.to.name })
+    : undefined
+
+  if (cause && !files && errorCode(cause)) toast.apiError(moveTitle(request.bot), cause)
+  else toast.error(moveTitle(request.bot), files ?? reason)
+}
+
+async function check(request: MoveRequest) {
+  return (
+    api
+      .agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId)
+      // A backend without the check: nobody to list, as before.
+      .catch(() => null) as Promise<MoveDestinationCheck | null>
+  )
+}
+
+export async function startMove(request: MoveRequest) {
+  const key = moveKey(request.teamId, request.sessionId)
+  const current = readMove(key)?.step
+
+  if (current === 'checking' || current === 'waiting' || current === 'moving') return
+  writeMove(key, { step: 'checking', request })
+  const answer = await check(request)
+  const refusal = destinationRefusal({ label: request.to.name }, answer)
+
+  if (refusal) {
+    fail(key, request, refusal, 'check')
+
+    return
+  }
+  const { ask, plan, ...asking } = movePlan(request, answer)
+
+  if (ask) writeMove(key, { step: 'asking', request, plan, ...asking })
+  else await send(key, request, plan)
+}
+
+/** `stop`: no waiting for the response. `quiet`: a retry, which keeps the waiting notice. */
+async function send(
+  key: string,
+  request: MoveRequest,
+  plan: MovePlan,
+  { stop = false, quiet = false } = {},
+) {
+  if (sending.has(key)) return
+  sending.add(key)
+  stopRetrying(key)
+  if (!quiet) {
+    writeMove(key, { step: 'moving', request, plan })
+    request.setMoving(true)
+  }
+  const whenIdle = plan.waits && !stop
+  const options = {
+    ...(whenIdle ? { whenIdle: true as const } : {}),
+    ...(plan.undo ? { undo: true as const } : {}),
+  }
+
+  try {
+    const result = await api.agentMoveConversationRuntime(
+      request.sessionId,
+      request.teamId,
+      request.to.runtimeId,
+      plan.grant || undefined,
+      plan.carryFiles || undefined,
+      ...(plan.waits || plan.undo ? ([options] as const) : ([] as const)),
+    )
+
+    await request.moved(result)
+    if (request.surface === 'composer')
+      writeMove(key, { step: 'moved', request, canUndo: plan.waits && !plan.undo })
+    else writeMove(key, undefined)
+  } catch (cause) {
+    request.setMoving(false)
+    console.warn('[agent] conversation move failed', cause)
+    const cancelled = quiet && readMove(key)?.step !== 'waiting'
+
+    if (cancelled) return
+    if (whenIdle && errorCode(cause) === 'conversation_busy') {
+      writeMove(key, { step: 'waiting', request, plan })
+      timers.set(
+        key,
+        setTimeout(() => retryWaiting(key), MOVE_RETRY_MS),
+      )
+
+      return
+    }
+    const again = errorCode(cause) === 'runtime_undo_unavailable' ? undefined : plan
+
+    fail(key, request, moveFailureReason(cause, request.to.name), again, cause)
+  } finally {
+    sending.delete(key)
+  }
+}
+
+const inState = <S extends MoveState['step']>(key: string, step: S) => {
+  const state = readMove(key)
+
+  return state?.step === step ? (state as Extract<MoveState, { step: S }>) : undefined
+}
+
+/** A waiting move tries again, on its timer or once the response ends. */
+export function retryWaiting(key: string) {
+  const state = inState(key, 'waiting')
+
+  if (state) void send(key, state.request, state.plan, { quiet: true })
+}
+
+export function stopAndMove(key: string) {
+  const state = inState(key, 'waiting')
+
+  if (state && !sending.has(key)) void send(key, state.request, state.plan, { stop: true })
+}
+
+export async function confirmMove(key: string, stillHere: () => boolean = () => true) {
+  const state = inState(key, 'asking')
+
+  if (!state || state.confirming) return
+  const { request, plan, services } = state
+
+  // Mexerica (MEP-2644): the list the person read must still hold on the server.
+  if (services) {
+    let latest: MoveDestinationCheck
+
+    writeMove(key, { ...state, confirming: true, error: undefined })
+    try {
+      latest = await answeredInTime(
+        api.agentCheckConversationMove(request.sessionId, request.teamId, request.to.runtimeId),
+      )
+    } catch (cause) {
+      const held = inState(key, 'asking')
+
+      if (!held || !stillHere()) {
+        if (held) writeMove(key, { ...held, confirming: false })
+
+        return
+      }
+      writeMove(key, {
+        ...held,
+        confirming: false,
+        error: t('Check your connection and try again.'),
+      })
+      if (request.surface === 'details')
+        toast.apiError(moveTitle(request.bot), cause, {
+          fallback: t('Check your connection and try again.'),
+        })
+
+      return
+    }
+    const held = inState(key, 'asking')
+
+    // Cancelled, or the person went elsewhere meanwhile: nothing moves behind them.
+    if (!held) return
+    if (!stillHere()) {
+      writeMove(key, { ...held, confirming: false })
+
+      return
+    }
+    const refusal = destinationRefusal({ label: request.to.name }, latest)
+
+    if (refusal) {
+      fail(key, request, refusal, 'check')
+
+      return
+    }
+    if (latest.services && latest.services.revision !== services.revision) {
+      writeMove(key, { ...held, confirming: false, changed: true, services: latest.services })
+
+      return
+    }
+  }
+  await send(key, request, plan)
+}
+
+export function cancelMove(key: string) {
+  stopRetrying(key)
+  writeMove(key, undefined)
+}
+
+export function retryMove(key: string) {
+  const state = inState(key, 'failed')
+
+  if (!state?.again) return
+  writeMove(key, undefined)
+  if (state.again === 'check') void startMove(state.request)
+  else void send(key, state.request, state.again)
+}
+
+export function undoMove(key: string) {
+  const state = inState(key, 'moved')
+  const back = state?.request.from.runtimeId
+
+  if (!state?.canUndo || !back) return
+  const { request } = state
+
+  void send(
+    key,
+    {
+      ...request,
+      from: { runtimeId: request.to.runtimeId, name: request.to.name },
+      to: { runtimeId: back, name: request.from.name },
+    },
+    { waits: true, grant: false, carryFiles: false, undo: true },
+  )
+}
+
+/** The next message the person sends leaves the last move behind. */
+export function moveNoticeSeen(key: string) {
+  const step = readMove(key)?.step
+
+  if (step === 'moved' || step === 'failed') writeMove(key, undefined)
+}

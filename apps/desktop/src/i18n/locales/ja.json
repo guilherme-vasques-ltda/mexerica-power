@@ -6859,7 +6859,6 @@
   "Moving camera": "移動カメラ",
   "Moving the files took too long. Try again.": "ファイルの移動に時間がかかりすぎました。もう一度お試しください。",
   "Moving this conversation will give these teammates use of {computer}: {names}. Continue?": "この会話を移動すると、次のメンバーも {computer} を使えるようになります：{names}。続行しますか？",
-  "Moving this task to {label}…": "このジョブを {label} に移動中…",
   "Moving your files: {copied} of {total}": "ファイルを移動中: {total}件中{copied}件",
   "Moving…": "移動中…",
   "Multiple changes happened at once (uncertain attribution)|director": "複数の変更が同時に発生（因果関係が不確か）",

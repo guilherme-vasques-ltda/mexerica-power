@@ -6859,7 +6859,6 @@
   "Moving camera": "กล้องเคลื่อนที่",
   "Moving the files took too long. Try again.": "การย้ายไฟล์ใช้เวลานานเกินไป ลองอีกครั้ง",
   "Moving this conversation will give these teammates use of {computer}: {names}. Continue?": "การย้ายการสนทนานี้จะทำให้เพื่อนร่วมทีมเหล่านี้ใช้ {computer} ได้ด้วย: {names} ดำเนินการต่อไหม",
-  "Moving this task to {label}…": "กำลังย้ายภารกิจนี้ไปยัง {label}…",
   "Moving your files: {copied} of {total}": "กำลังย้ายไฟล์ของคุณ: {copied} จาก {total}",
   "Moving…": "กำลังย้าย…",
   "Multiple changes happened at once (uncertain attribution)|director": "มีการเปลี่ยนแปลงหลายอย่างพร้อมกัน (ระบุสาเหตุไม่แน่ชัด)",

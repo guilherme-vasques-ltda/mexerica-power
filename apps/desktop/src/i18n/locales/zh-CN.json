@@ -6859,7 +6859,6 @@
   "Moving camera": "移动镜头",
   "Moving the files took too long. Try again.": "移动文件耗时过长。请重试。",
   "Moving this conversation will give these teammates use of {computer}: {names}. Continue?": "移动这个对话会让以下队友也能使用 {computer}：{names}。要继续吗？",
-  "Moving this task to {label}…": "正在将此工作移至 {label}…",
   "Moving your files: {copied} of {total}": "正在移动文件：{copied}/{total}",
   "Moving…": "正在移动…",
   "Multiple changes happened at once (uncertain attribution)|director": "同时发生了多项变更（归因不确定）",

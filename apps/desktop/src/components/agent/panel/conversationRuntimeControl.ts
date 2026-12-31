@@ -1,32 +1,23 @@
-/* eslint-disable max-lines -- the carried files consent and notices (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { FolderInput } from 'lucide-react'
-import { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useSyncExternalStore } from 'react'
 
 import { api } from '../../../api'
-import { decideErrorToast } from '../../../api/errors'
 import { useAccountLabelledInstances } from '../../../hooks/useAccountLabelledInstances'
 import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { t } from '../../../i18n/index.ts'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices.ts'
-import { localAgentMoveWarning, moveNotice } from '../../../lib/localAgentSharing'
-import {
-  destinationNotice,
-  destinationRefusal,
-} from '../../../mexerica/conversation-move/destination'
 import { useTopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
-import { carryFilesPlan, fileMoveFailure } from '../../../mexerica/conversation-move/files'
-import { DestinationServicesList } from '../../../mexerica/conversation-move/DestinationServicesList'
-import { answeredInTime, servicesNeedReview } from '../../../mexerica/conversation-move/services'
-import { readCarryFilesSetting } from '../../../mexerica/conversation-move/preference'
+import { friendlyComputerName } from '../../../mexerica/computers/computer-name.ts'
+import { detailsConfirm, showingDetails } from '../../../mexerica/conversation-move/detailsConfirm'
+import { startMove } from '../../../mexerica/conversation-move/moveFlow'
+import { moveKey, readMove, subscribeMoves } from '../../../mexerica/conversation-move/moveStore'
 import { useCarriedFilesStatus } from '../../../mexerica/conversation-move/useCarriedFilesStatus'
 import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
-import type { MoveDestinationCheck } from '../../../mexerica/conversation-move/destination'
-import type { DestinationServices } from '../../../mexerica/conversation-move/services'
 import type { TopicRepick } from '../../../mexerica/bot-topics/useTopicRepick'
+import type { MoveRequest, MoveResult } from '../../../mexerica/conversation-move/moveStore'
 import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelViewCtx } from './ctx'
 import type { RuntimeControl } from './RuntimeSelector'
@@ -58,6 +49,7 @@ export function useConversationRuntimeControl(c: PanelViewCtx): {
       runtimeInstancesError: catalog.error,
       update,
       topicRepick,
+      surface: 'composer',
     }),
   }
 }
@@ -74,7 +66,9 @@ type RuntimeTab = Pick<
   | 'foreign'
   | 'timelineEvents'
   | 'botTopicOf'
->
+  | 'runtimeState'
+> &
+  Partial<Pick<NonNullable<PanelViewCtx['activeTab']>, 'streaming'>>
 type SessionRuntimeContext = Pick<
   PanelViewCtx,
   | 'teamId'
@@ -90,13 +84,12 @@ type SessionRuntimeContext = Pick<
   activeTab: RuntimeTab | null
   update: (patch: Partial<RuntimeTab>) => void
   topicRepick?: TopicRepick
+  surface?: MoveRequest['surface']
 }
 
-function confirmMoveLabel(carryFiles: boolean, withoutFiles: boolean): string {
-  if (carryFiles) return t('Move with files')
-  if (withoutFiles) return t('Move without files')
-
-  return t('Move')
+/** The computer an agent runs on, as a move names it. */
+function placeName(instance: RuntimeInstance): string {
+  return instance.local ? friendlyComputerName(instance.local.deviceLabel) : instance.label
 }
 
 /** Shared move flow for a Task and its Bot chat, including host-trust confirmation. */
@@ -113,9 +106,9 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     refreshHistory,
     update: setTab,
     topicRepick,
+    surface = 'details',
   } = c
   const sessionId = tab?.sessionId
-  const tabId = tab?.id
   const provider = tab?.agentRuntime
   const current = runtimeInstances.find((instance) => instance.id === tab?.runtimeId)
   // Only the Bot's engine picker can switch origins and retain the previous binding.
@@ -123,26 +116,34 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     provider === ENGINE ||
     current?.provider === ENGINE ||
     Boolean(tab?.runtimeId?.includes('_mexerica-engine_'))
-  const moving = Boolean(tab?.movingTo)
-  const moveInFlight = useRef(false)
-  const checkInFlight = useRef(false)
-  const runtimeLabel = tab?.runtimeLabel
   const { start: startCarriedFiles } = useCarriedFilesStatus()
+  const scope = moveKey(teamId ?? undefined, sessionId)
+  const state = useSyncExternalStore(
+    subscribeMoves,
+    () => readMove(scope),
+    () => readMove(scope),
+  )
+  const moving = Boolean(tab?.movingTo) || state?.step === 'waiting'
 
-  const move = useCallback(
-    async (runtimeId: string, grantComputerUse?: boolean, carryFiles?: boolean) => {
+  useLayoutEffect(() => {
+    if (surface === 'details') showingDetails(scope)
+  }, [scope, surface])
+
+  const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
+    if (!sessionId || !teamId || tab?.readOnly) return
+    // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
+    // owner can move it.
+    // Mexerica (MEP-1539): a Bot's topic never moves; an untouched one changes its connection
+    // on the topic itself.
+    const canMove = !tab?.foreign && !embedded && !tab?.botTopicOf
+
+    const onSelect: RuntimeControl['onSelect'] = async (runtimeId, access) => {
       const target = runtimeInstances.find((instance) => instance.id === runtimeId)
-      const bot = Boolean(sessionId && agentAvatarPick(sessionId))
+      const bot = Boolean(agentAvatarPick(sessionId))
 
-      if (embedded || target?.provider === ENGINE || moving || moveInFlight.current) return
-      if (!sessionId || !tabId || !teamId || !target) {
-        console.warn('[agent] conversation move skipped', {
-          sessionId,
-          tabId,
-          teamId,
-          runtimeId,
-          found: Boolean(target),
-        })
+      if (target?.provider === ENGINE || moving) return
+      if (!target) {
+        console.warn('[agent] conversation move skipped', { sessionId, teamId, runtimeId })
         toast.error(
           bot ? t('Could not move this Bot') : t('Could not move this task'),
           bot ? t('This Bot is not ready to move.') : t('This task is not ready to move.'),
@@ -150,19 +151,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
 
         return
       }
-      // The timeline shows a pending line from here until the move's own event
-      // replaces it, so the result needs no toast of its own.
-      moveInFlight.current = true
-      setTab({ movingTo: target.label })
-      try {
-        const result = await api.agentMoveConversationRuntime(
-          sessionId,
-          teamId,
-          runtimeId,
-          grantComputerUse,
-          carryFiles === true ? true : undefined,
-        )
-
+      const moved = async (result: MoveResult) => {
         // Read the event back now rather than on the next catch-up poll.
         const detail = await api
           .agentGetConversation(sessionId, teamId, { tail: 1 })
@@ -181,76 +170,30 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
           startCarriedFiles({
             sessionId,
             teamId,
-            targetName: target.label,
+            targetName: placeName(
+              runtimeInstances.find((instance) => instance.id === result.runtimeId) ?? target,
+            ),
             move: result.files,
           })
-      } catch (cause) {
-        setTab({ movingTo: undefined })
-        console.warn('[agent] conversation move failed', cause)
-        const stayedOn =
-          current?.local?.deviceLabel ?? current?.label ?? runtimeLabel ?? target.label
-        const filesFailure = fileMoveFailure(cause, { label: stayedOn }, target)
-
-        if (filesFailure) {
-          toast.error(
-            bot ? t('Could not move this Bot') : t('Could not move this task'),
-            filesFailure,
-          )
-        } else if (decideErrorToast(cause).action === 'show') {
-          toast.apiError(bot ? t('Could not move this Bot') : t('Could not move this task'), cause)
-        } else {
-          toast.error(
-            bot ? t('Could not move this Bot') : t('Could not move this task'),
-            t('The runtime did not accept the move. Check your connection and try again.'),
-          )
-        }
-      } finally {
-        moveInFlight.current = false
       }
-    },
-    [
-      current,
-      embedded,
-      moving,
-      refreshHistory,
-      runtimeInstances,
-      runtimeLabel,
-      sessionId,
-      setTab,
-      startCarriedFiles,
-      tabId,
-      teamId,
-    ],
-  )
 
-  // Explain host trust, and who would lose reply, before a move.
-  const [pendingMove, setPendingMove] = useState<{
-    target: RuntimeInstance
-    notice: string
-    docs: boolean
-    grant: boolean
-    carryFiles: boolean
-    withoutFiles: boolean
-    /** Where the answer was read: another conversation or team never confirms with it. */
-    scope: string
-    services?: DestinationServices
-    changed?: boolean
-  } | null>(null)
-  const scope = `${teamId ?? ''}:${sessionId ?? ''}`
-  const keepOpen = useRef(false)
-  const latestScope = useRef(scope)
-
-  useLayoutEffect(() => {
-    latestScope.current = scope
-  }, [scope])
-
-  const runtimeControl = useMemo<RuntimeControl | undefined>(() => {
-    if (!sessionId || !teamId || tab?.readOnly) return
-    // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
-    // owner can move it.
-    // Mexerica (MEP-1539): a Bot's topic never moves; an untouched one changes its connection
-    // on the topic itself.
-    const canMove = !tab?.foreign && !embedded && !tab?.botTopicOf
+      await startMove({
+        target: { instance: target, access, viewerId: c.currentUser?.id },
+        teamId,
+        sessionId,
+        surface,
+        bot,
+        from: {
+          runtimeId: tab?.runtimeId,
+          name: current ? placeName(current) : (tab?.runtimeLabel ?? placeName(target)),
+        },
+        to: { runtimeId, name: placeName(target) },
+        busy: tab?.runtimeState?.state === 'active' || Boolean(tab?.streaming),
+        setMoving: (on) => setTab({ movingTo: on ? placeName(target) : undefined }),
+        moved,
+      })
+    }
+    const confirm = canMove ? detailsConfirm(scope, state) : undefined
 
     return {
       teamId,
@@ -274,74 +217,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
           instance.id === topicRepick?.nativeRuntimeId,
       ),
       ...(topicRepick && { onSelect: (runtimeId: string) => topicRepick.moveTo(runtimeId) }),
-      ...(canMove && {
-        movable: true,
-        onSelect: async (runtimeId: string, access) => {
-          const target = runtimeInstances.find((instance) => instance.id === runtimeId)
-
-          if (
-            target?.provider === ENGINE ||
-            checkInFlight.current ||
-            moving ||
-            moveInFlight.current
-          )
-            return
-          if (!target) {
-            await move(runtimeId)
-
-            return
-          }
-          const hostTrust = localAgentMoveWarning(target, access, c.currentUser?.id)
-
-          checkInFlight.current = true
-          try {
-            const check = await api
-              .agentCheckConversationMove(sessionId, teamId, runtimeId)
-              // A backend without the check: nobody to list, as before.
-              .catch(() => null)
-            // Mexerica (MEP-1018): the destination's RAM limit and the project folder.
-            const refusal = destinationRefusal(target, check)
-
-            if (refusal) {
-              toast.error(t('Could not move this task'), refusal)
-
-              return
-            }
-            const filesPlan = carryFilesPlan(
-              check ? { ...check, label: target.label } : null,
-              readCarryFilesSetting(),
-            )
-            const notice =
-              [
-                moveNotice(target, hostTrust, check),
-                destinationNotice(target, check),
-                filesPlan.notice,
-              ]
-                .filter(Boolean)
-                .join(' ') || undefined
-
-            const services = (check as MoveDestinationCheck | null)?.services
-
-            if (!notice && !filesPlan.carry && !servicesNeedReview(services)) {
-              await move(runtimeId)
-
-              return
-            }
-            setPendingMove({
-              target,
-              notice: notice ?? '',
-              docs: hostTrust !== undefined,
-              grant: Boolean(check?.canGrant && check.losing.length > 0),
-              carryFiles: filesPlan.carry,
-              withoutFiles: filesPlan.withoutFiles,
-              scope,
-              ...(services ? { services } : {}),
-            })
-          } finally {
-            checkInFlight.current = false
-          }
-        },
-      }),
+      ...(canMove && { movable: true, onSelect }),
       selectDisabled: moving,
       quotas: runtimeQuotas,
       unavailable:
@@ -349,85 +225,21 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
       loading: runtimeInstancesLoading,
       error: runtimeInstancesError,
       onSettings: onOpenAgentSettings,
-      ...(canMove && pendingMove?.scope === scope
-        ? {
-            confirm: {
-              title: t('Move to {name}?', { name: pendingMove.target.label }),
-              description: pendingMove.notice,
-              ...(pendingMove.services
-                ? {
-                    details: createElement(DestinationServicesList, {
-                      target: pendingMove.target.label,
-                      services: pendingMove.services,
-                      changed: pendingMove.changed,
-                    }),
-                  }
-                : {}),
-              sharedComputerDocs: pendingMove.docs,
-              confirmLabel: confirmMoveLabel(pendingMove.carryFiles, pendingMove.withoutFiles),
-              ...(pendingMove.carryFiles
-                ? { icon: createElement(FolderInput, { className: 'h-4 w-4', strokeWidth: 2 }) }
-                : {}),
-              onConfirm: async () => {
-                // Mexerica (MEP-2644): the list the person read must still hold on the server.
-                if (pendingMove.services) {
-                  let latest: MoveDestinationCheck
-
-                  try {
-                    latest = await answeredInTime(
-                      api.agentCheckConversationMove(sessionId, teamId, pendingMove.target.id),
-                    )
-                  } catch (cause) {
-                    if (latestScope.current !== pendingMove.scope) return
-                    keepOpen.current = true
-                    toast.apiError(t('Could not move this task'), cause, {
-                      fallback: t('Check your connection and try again.'),
-                    })
-
-                    return
-                  }
-                  // The person went to another conversation meanwhile: nothing moves behind them.
-                  if (latestScope.current !== pendingMove.scope) return
-                  const refusal = destinationRefusal(pendingMove.target, latest)
-
-                  if (refusal) {
-                    setPendingMove(null)
-                    toast.error(t('Could not move this task'), refusal)
-
-                    return
-                  }
-                  if (
-                    latest.services &&
-                    latest.services.revision !== pendingMove.services.revision
-                  ) {
-                    keepOpen.current = true
-                    setPendingMove({ ...pendingMove, services: latest.services, changed: true })
-
-                    return
-                  }
-                }
-                setPendingMove(null)
-                void move(pendingMove.target.id, pendingMove.grant, pendingMove.carryFiles)
-              },
-              onCancel: () => {
-                // The dialog also closes itself after a confirmation, which a changed list outlives.
-                if (keepOpen.current) keepOpen.current = false
-                else setPendingMove(null)
-              },
-            },
-          }
-        : {}),
+      ...(confirm && { confirm }),
     }
   }, [
     current,
     embedded,
-    pendingMove,
     scope,
+    state,
+    surface,
     c.currentUser?.id,
-    move,
     moving,
     provider,
+    refreshHistory,
     sessionId,
+    setTab,
+    startCarriedFiles,
     tab,
     teamId,
     isTeamAdmin,
