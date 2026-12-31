@@ -5,13 +5,18 @@ import { t } from '../../i18n'
 import { ProjectForm } from './ProjectForm'
 import { ProjectPageFrame } from './PageFrame'
 import { useProjectPageHome } from './page-home'
-import { openProjectPage } from './project-page'
-import { useServerProject } from './queries'
+import { openProjectConversation, openProjectPage } from './project-page'
+import { useProjectsAreaEnabled, useServerProject } from './queries'
 
 /** The page Projects shows for settings/new or settings/<id>: a new project, or one to change. */
 export function ProjectPage({ teamId, projectId }: { teamId: string; projectId?: string }) {
   const { area, listed, onClose } = useProjectPageHome(teamId)
-  const created = listed ? (id: string) => openProjectPage(teamId, id) : onClose
+  const opens = useProjectsAreaEnabled(teamId)
+  const created = (id: string) => {
+    if (opens) openProjectConversation(teamId, id)
+    else if (listed) openProjectPage(teamId, id)
+    else onClose()
+  }
 
   if (!projectId) return <ProjectForm {...{ teamId, area, onClose }} onCreated={created} />
 
