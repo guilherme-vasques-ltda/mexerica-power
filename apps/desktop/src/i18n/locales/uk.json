@@ -8135,7 +8135,7 @@
   "Only part of {name} could be read, so the list may be missing items.": "Вдалося прочитати лише частину {name}, тому в списку може бракувати елементів.",
   "Only parts of the video were sent.": "Надіслано лише частини відео.",
   "Only paths that start with this one are allowed.": "Дозволено лише шляхи, що починаються з цього.",
-  "Only people added": "Додані лише люди",
+  "Only people added": "Лише додані люди",
   "Only people in the channel reply": "Відповідають лише учасники каналу",
   "Only people in the team can be allowed.": "Допускаються лише люди в команді.",
   "Only people someone in the channel adds": "Лише ті, кого додасть хтось із каналу",
