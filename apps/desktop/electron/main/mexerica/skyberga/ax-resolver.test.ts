@@ -712,6 +712,38 @@ test('structured cua-driver snapshots project frames and tokens without values, 
   )
 })
 
+test('an icon of the desktop held by nothing stays out of a Finder window, which is still read', () => {
+  const target = { appPid: snapshot.pid, windowId: snapshot.window_id }
+  const { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity } =
+    snapshot
+  const meta = { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity }
+  const at = { x: 0, y: 0, w: 10, h: 10 }
+  const read = (...loose: object[]) => {
+    const elements = [
+      { element_index: 0, role: 'AXWindow', depth: 0, frame: at },
+      { element_index: 1, role: 'AXButton', depth: 1, parent_index: 0, label: 'Back', frame: at },
+      ...loose,
+    ]
+    const payload = {
+      pid: target.appPid,
+      window_id: target.windowId,
+      snapshot_id: 's1',
+      total_element_count: elements.length,
+      elements,
+    }
+
+    return decodeDriverAx(payload, target, meta, snapshot.observedAt)?.nodes.map(
+      ({ index }) => index,
+    )
+  }
+  const icon = { element_index: 2, role: 'AXImage', depth: 2, label: 'note.txt', frame: at }
+  const inside = { element_index: 3, role: 'AXTextField', depth: 3, parent_index: 2, frame: at }
+
+  assert.deepEqual(read(icon, inside), [0, 1])
+  assert.equal(read({ ...icon, role: 'AXSecureTextField' }), undefined)
+  assert.equal(read(icon, { ...inside, subrole: 'AXSecureTextField' }), undefined)
+})
+
 test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, emails, addresses and dates', async () => {
   let cloud = 0
   let byok = 0
