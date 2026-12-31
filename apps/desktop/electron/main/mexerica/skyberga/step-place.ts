@@ -16,7 +16,7 @@ import {
   safariForm,
   settledPage,
 } from './step-retry.ts'
-import { otherTab, stillInTab } from './step-tab.ts'
+import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
 
@@ -60,7 +60,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
+  let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
@@ -154,10 +154,10 @@ export function createStepPlace({
       if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const isOpen = (sight: Sight) =>
-        !recipient ||
-        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
-        (recipient.name !== null && sight.names.includes(recipient.name))
+      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight.own)) =>
+        !asked ||
+        (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
+        (asked.name !== null && sight.names.includes(asked.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
       if (
@@ -198,7 +198,7 @@ export function createStepPlace({
         sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight)) return 'recipient'
+      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
 
       if (
