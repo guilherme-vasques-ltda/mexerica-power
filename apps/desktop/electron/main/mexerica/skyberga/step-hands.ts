@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 320] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -80,6 +80,28 @@ const plain = (text: string | undefined) =>
 
 export function createStepHands(deps: Deps) {
   const readBack = createReadBack(deps)
+  /** Whether the last address found the browser closed. */
+  let starting = false
+
+  /** Whether the site of an address already handed to the browser is in front. It opens nothing. */
+  async function arrives(url: string, grant: SkybergaGrant, signal: AbortSignal) {
+    const live = deps.signalFor(grant)
+
+    if (!live) return false
+    const either = AbortSignal.any([signal, live])
+    const wanted = new URL(url).origin
+    const seen = await watchFor(
+      async () => {
+        const state = await read(grant, either).catch(() => null)
+
+        return state && showsPage(state) && state.site === wanted ? true : null
+      },
+      either,
+      starting ? BROWSER_STARTS : APPEAR,
+    )
+
+    return seen === true
+  }
 
   async function read(grant: SkybergaGrant, signal: AbortSignal): Promise<AxSnapshot | null> {
     const admitted = deps.checkCapture(grant)
@@ -175,22 +197,13 @@ export function createStepHands(deps: Deps) {
     }
 
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
-    const closed = planned.action === 'open_url' && (await deps.browserClosed?.()) === true
+    if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
     const outcome = await deps.direct(action, grant, either, there)
 
     if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
-      const wanted = new URL(planned.url).origin
-      const opened = await watchFor(
-        async () => {
-          const state = await read(grant, either).catch(() => null)
-
-          return state && showsPage(state) && state.site === wanted ? true : null
-        },
-        either,
-        closed ? BROWSER_STARTS : APPEAR,
-      )
+      const opened = await arrives(planned.url, grant, signal)
 
       return { outcome: opened ? toolDone : refused('unconfirmed'), sent: true }
     }
@@ -210,6 +223,7 @@ export function createStepHands(deps: Deps) {
   return {
     readsBack: deps.readsBack,
     matchesDraft: readBack.matchesDraft,
+    arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
         grant.mode !== 'act' ||
