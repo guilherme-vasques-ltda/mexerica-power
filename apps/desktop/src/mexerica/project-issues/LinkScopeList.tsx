@@ -1,7 +1,7 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Box, Check, Users } from 'lucide-react'
+import { Box, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -80,7 +80,7 @@ export function LinkScopeList({
             <Radio.Root
               key={each.id}
               value={each.id}
-              className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-start outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus data-[checked]:bg-state-selected"
+              className="group flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-start outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus data-[checked]:bg-state-selected"
             >
               <Icon className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-main">
@@ -89,9 +89,12 @@ export function LinkScopeList({
                   <span className="ps-2 text-tertiary">{each.key}</span>
                 )}
               </span>
-              <Radio.Indicator>
-                <Check className="h-4 w-4 text-main" aria-hidden />
-              </Radio.Indicator>
+              <span
+                aria-hidden
+                className="grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px] border-current text-tertiary group-data-[checked]:border-action-primary"
+              >
+                <span className="h-2 w-2 rounded-full group-data-[checked]:bg-action-primary" />
+              </span>
             </Radio.Root>
           ))}
         </RadioGroup>

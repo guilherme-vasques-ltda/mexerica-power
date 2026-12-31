@@ -50,6 +50,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
           kind: scope.kind,
           id: 'id' in scope ? scope.id : null,
           name,
+          organization: 'Sample org',
           revision: 1,
           generation: expect.any(String),
           sync: { enabled: true, createIssue: true },

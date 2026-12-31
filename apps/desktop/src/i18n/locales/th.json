@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · {cpu}% ของ CPU หนึ่งคอร์",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name} — คลิกเพื่อเปลี่ยนชื่อ",
+  "{name}, in Linear": "{name} ใน Linear",
   "{name}, the group lead, is paused here.": "{name} ผู้นำกลุ่มหยุดชั่วคราวในกลุ่มนี้",
   "{name}, {count} Bots": "{name}, เอเจนต์ {count} ตัว",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec} ต้องใช้แพ็กเกจที่ใหญ่กว่า เลือกแพ็กเกจ",

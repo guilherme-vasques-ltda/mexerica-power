@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · {cpu} % eines CPU-Kerns",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name} – zum Umbenennen klicken",
+  "{name}, in Linear": "{name}, in Linear",
   "{name}, the group lead, is paused here.": "{name} leitet die Gruppe und pausiert hier.",
   "{name}, {count} Bots": "{name}, {count} Agenten",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}. Benötigt einen größeren Plan; Wähle einen Plan",

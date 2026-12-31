@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · CPU 1 コアあたり {cpu}%",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name} — クリックして名前を変更",
+  "{name}, in Linear": "{name}（Linear）",
   "{name}, the group lead, is paused here.": "グループリーダーの{name}はここでは一時停止中です。",
   "{name}, {count} Bots": "{name}、{count} 個のエージェント",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}、{spec}。より上位のプランが必要です。プランを選択してください",

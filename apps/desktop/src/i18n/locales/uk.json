@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · {cpu}% одного ядра ЦП",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name} — натисніть, щоб перейменувати",
+  "{name}, in Linear": "{name}, у Linear",
   "{name}, the group lead, is paused here.": "{name}, керівник групи, тут на паузі.",
   "{name}, {count} Bots": "{name}, Агентів: {count}",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}. Потрібен більший план; вибрати план",

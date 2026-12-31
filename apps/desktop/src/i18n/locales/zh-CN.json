@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · 单个 CPU 核心的 {cpu}%",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name}（点击重命名）",
+  "{name}, in Linear": "{name}（Linear）",
   "{name}, the group lead, is paused here.": "群组负责人 {name} 已在此群暂停。",
   "{name}, {count} Bots": "{name}，{count} 个智能体",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}，{spec}。需要更高的套餐，请选择套餐",

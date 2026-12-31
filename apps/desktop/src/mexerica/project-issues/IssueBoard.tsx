@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -147,7 +148,7 @@ function Card({ issue }: { issue: Issue }) {
 
 function SubList({ parentId }: { parentId: string }) {
   const { at, open } = useBoard()
-  const children = useQuery(childrenQuery(at, parentId), queryClient)
+  const children = useInfiniteQuery(childrenQuery(at, parentId), queryClient)
 
   if (!children.data)
     return (
@@ -158,21 +159,35 @@ function SubList({ parentId }: { parentId: string }) {
 
   return (
     <ul className="border-t border-line-control/60 pt-1">
-      {children.data.issues.map((child) => (
-        <li key={child.id}>
-          <button
-            type="button"
-            data-open={child.id}
-            onClick={() => open(child.id)}
-            className="flex min-h-7 w-full cursor-pointer items-center gap-2 text-start text-[12.5px] text-main outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+      {children.data.pages
+        .flatMap((page) => page.issues)
+        .map((child) => (
+          <li key={child.id}>
+            <button
+              type="button"
+              data-open={child.id}
+              onClick={() => open(child.id)}
+              className="flex min-h-7 w-full cursor-pointer items-center gap-2 text-start text-[12.5px] text-main outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+            >
+              <IssueStateMark issue={child} />
+              <span className="truncate" dir="auto">
+                {child.title}
+              </span>
+            </button>
+          </li>
+        ))}
+      {children.hasNextPage && (
+        <li>
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={children.isFetchingNextPage}
+            onClick={() => void children.fetchNextPage()}
           >
-            <IssueStateMark issue={child} />
-            <span className="truncate" dir="auto">
-              {child.title}
-            </span>
-          </button>
+            {t('Show more')}
+          </Button>
         </li>
-      ))}
+      )}
     </ul>
   )
 }

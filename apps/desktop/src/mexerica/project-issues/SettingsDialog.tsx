@@ -92,7 +92,14 @@ export function SettingsDialog({
         <div className="grid gap-1 text-[13px]">
           <div className="flex items-center gap-3 pb-1">
             <Link className="h-4 w-4 shrink-0 text-secondary" aria-hidden />
-            <p className="min-w-0 flex-1 truncate text-main">{name}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-main">{name}</p>
+              {state.link.organization && (
+                <p className="truncate text-[12.5px] text-secondary">
+                  {t('{name}, in Linear', { name: state.link.organization })}
+                </p>
+              )}
+            </div>
             {state.canEdit && (
               <Button variant="secondary" size="sm" onClick={onChange}>
                 {t('Change')}

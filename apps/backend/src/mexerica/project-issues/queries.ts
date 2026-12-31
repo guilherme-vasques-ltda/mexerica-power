@@ -39,15 +39,17 @@ const REF = `
 const ancestors = (levels: number): string =>
   levels > 1 ? `${REF} parent { ${ancestors(levels - 1)} }` : REF
 
+const NAMED_ORG = 'organization { id name }'
+
 export const ORGANIZATION_QUERY = 'query ProjectIssuesOrganization { organization { id name } }'
 
 export const TEAM_NAME_QUERY = `
-  query ProjectIssuesTeamName($id: String!) { ${ORG} team(id: $id) { ${TEAM} } }
+  query ProjectIssuesTeamName($id: String!) { ${NAMED_ORG} team(id: $id) { ${TEAM} } }
 `
 
 export const PROJECT_NAME_QUERY = `
   query ProjectIssuesProjectName($id: String!) {
-    ${ORG}
+    ${NAMED_ORG}
     project(id: $id) { id name teams(first: 50) { nodes { visibility } } }
   }
 `

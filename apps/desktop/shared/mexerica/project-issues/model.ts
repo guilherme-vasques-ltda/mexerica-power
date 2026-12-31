@@ -70,6 +70,8 @@ export type LinkState =
         kind: ScopeKind
         id: string | null
         name: string
+        /** Older servers leave it out. */
+        organization?: string
         revision: number
         generation: string
         sync: IssueSync

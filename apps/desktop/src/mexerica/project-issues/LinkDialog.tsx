@@ -7,11 +7,11 @@ import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { useIssueChange } from './actions'
+import { LinkAccountField } from './LinkAccountField'
 import { LinkScopeList } from './LinkScopeList'
 import { readOptions } from './options'
 import { issueKeys } from './queries'
@@ -47,7 +47,6 @@ export function LinkDialog({
   )
   const list = accounts.data?.accounts.filter((account) => account.status === 'active') ?? []
   const accountId = chosen ?? list[0]?.id
-  const account = list.find((each) => each.id === accountId)
   const ready = Boolean(accountId) && (kind === 'all' || Boolean(id))
 
   const submit = () =>
@@ -106,28 +105,14 @@ export function LinkDialog({
           </div>
         ) : (
           <div className="grid gap-3 text-[13px]">
-            <div className="grid gap-1">
-              <span className="font-semibold text-main">{t('Account')}</span>
-              <AppSelect
-                ariaLabel={t('Account')}
-                value={accountId ?? ''}
-                onValueChange={(value) => {
-                  setChosen(value)
-                  setId('')
-                }}
-                options={list.map((each) => ({
-                  value: each.id,
-                  label: [each.linearUser ?? each.name, each.organization?.name]
-                    .filter(Boolean)
-                    .join(' · '),
-                }))}
-              />
-              {account?.source === 'workspace' && (
-                <p className="text-[12px] text-tertiary">
-                  {t('This is the team account: it only reads. Changes need your own account.')}
-                </p>
-              )}
-            </div>
+            <LinkAccountField
+              accounts={list}
+              value={accountId ?? ''}
+              onChange={(value) => {
+                setChosen(value)
+                setId('')
+              }}
+            />
             <div className="grid gap-1.5">
               <span id="issue-scope" className="font-semibold text-main">
                 {t('What shows in this project')}

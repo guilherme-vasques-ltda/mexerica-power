@@ -46,6 +46,7 @@ function linkState(screen: string): LinkState {
       kind,
       id: kind === 'all' ? null : kind === 'team' ? SHOP.id : PROJECTS.reab.id,
       name: kind === 'team' ? SHOP.name : kind === 'project' ? PROJECTS.reab.name : 'Aurora',
+      organization: 'Aurora',
       revision: 1,
       generation: '90000000-0000-4000-8000-000000000001',
       sync: screen === 'off' ? { enabled: false, createIssue: false } : sync,

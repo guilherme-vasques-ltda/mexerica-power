@@ -27,14 +27,11 @@ function replaceEverywhere(at: Where, issue: Issue) {
     issues: page.issues.map((each) => (each.id === issue.id ? issue : each)),
   })
 
-  queryClient.setQueriesData<InfiniteData<IssuePage>>(
-    { queryKey: issueKeys.lists(at) },
-    (data) => data && { ...data, pages: data.pages.map(swap) },
-  )
-  queryClient.setQueriesData<IssuePage>(
-    { queryKey: issueKeys.children(at) },
-    (data) => data && swap(data),
-  )
+  for (const queryKey of [issueKeys.lists(at), issueKeys.children(at)])
+    queryClient.setQueriesData<InfiniteData<IssuePage>>(
+      { queryKey },
+      (data) => data && { ...data, pages: data.pages.map(swap) },
+    )
 }
 
 export function refreshIssues(at: Where) {

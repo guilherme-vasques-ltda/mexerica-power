@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
@@ -78,7 +79,7 @@ export function IssueRow({ issue, depth = 0 }: { issue: Issue; depth?: number })
 
 function SubRows({ parentId, depth }: { parentId: string; depth: number }) {
   const { at } = useBoard()
-  const children = useQuery(childrenQuery(at, parentId), queryClient)
+  const children = useInfiniteQuery(childrenQuery(at, parentId), queryClient)
 
   if (!children.data)
     return (
@@ -89,9 +90,21 @@ function SubRows({ parentId, depth }: { parentId: string; depth: number }) {
 
   return (
     <>
-      {children.data.issues.map((child) => (
-        <IssueRow key={child.id} issue={child} depth={depth} />
-      ))}
+      {children.data.pages.flatMap((page) =>
+        page.issues.map((child) => <IssueRow key={child.id} issue={child} depth={depth} />),
+      )}
+      {children.hasNextPage && (
+        <li className="ps-16">
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={children.isFetchingNextPage}
+            onClick={() => void children.fetchNextPage()}
+          >
+            {t('Show more')}
+          </Button>
+        </li>
+      )}
     </>
   )
 }

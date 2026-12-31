@@ -76,14 +76,17 @@ export const issuesQuery = (at: Where, filter: ListFilter) =>
   })
 
 export const childrenQuery = (at: Where, issueId: string) =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: [...issueKeys.children(at), issueId],
-    queryFn: () =>
+    queryFn: ({ pageParam }) =>
       issuesCall<IssuePage>(at.teamId, {
         kind: 'projectIssueChildren',
         projectId: at.projectId,
         issueId,
+        after: pageParam,
       }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
     ...live,
   })
 

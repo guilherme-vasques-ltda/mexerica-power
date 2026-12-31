@@ -35,10 +35,12 @@ async function describeScope(session: LinearSession, scope: IssueScope) {
       ORGANIZATION_QUERY,
     )
 
-    return { orgId: data.organization.id, name: data.organization.name }
+    const { id, name } = data.organization
+
+    return { orgId: id, name, organization: name }
   }
   const data = await session.read<{
-    organization: { id: string }
+    organization: { id: string; name: string }
     team?: ({ name: string; visibility?: string } & ProjectSeen) | null
     project?: ({ name: string } & ProjectSeen) | null
   }>(scope.kind === 'team' ? TEAM_NAME_QUERY : PROJECT_NAME_QUERY, { id: scope.id })
@@ -48,7 +50,7 @@ async function describeScope(session: LinearSession, scope: IssueScope) {
 
   if (!found || !shown) throw issueNotFound()
 
-  return { orgId: data.organization.id, name: found.name }
+  return { orgId: data.organization.id, name: found.name, organization: data.organization.name }
 }
 
 const ACCESS_OF: Partial<Record<string, LinkAccess>> = {
@@ -61,11 +63,11 @@ async function seen(owner: Owner, link: ProjectIssueLink, fetch?: LinearFetch) {
     const account = await viewerAccount(owner, link.orgId)
 
     if (!account) return { access: 'none' as const, name: null }
-    const { name } = await withSession(account, link.orgId, fetch, (session) =>
+    const { name, organization } = await withSession(account, link.orgId, fetch, (session) =>
       describeScope(session, link.scope),
     )
 
-    return { access: 'ok' as const, name, own: account.source !== 'workspace' }
+    return { access: 'ok' as const, name, organization, own: account.source !== 'workspace' }
   } catch (error) {
     if (!(error instanceof AppError) || !error.code.startsWith('linear_')) throw error
 
@@ -83,7 +85,7 @@ export async function readLink(
   const link = await findIssueLink(place.teamId, place.projectId)
 
   if (!link) return { linked: false, access: 'none' as LinkAccess, canEdit }
-  const { access, name, own } = await seen(owner, link, fetch)
+  const { access, name, organization, own } = await seen(owner, link, fetch)
 
   if (access !== 'ok') return { linked: true, access, canEdit }
   const consent = await consentFor({ ...place, userId: owner.userId }, link.generation)
@@ -98,6 +100,7 @@ export async function readLink(
       kind: link.scope.kind,
       id: link.scope.kind === 'all' ? null : link.scope.id,
       name,
+      organization,
       revision: link.revision,
       generation: link.generation,
       sync: link.sync,

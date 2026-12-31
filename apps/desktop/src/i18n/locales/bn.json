@@ -15421,6 +15421,7 @@
   "{name} · {cpu}% of one CPU core": "{name} · একটি CPU কোরের {cpu}%",
   "{name} · {when}": "{name} · {when}",
   "{name} — click to rename": "{name} — নাম পরিবর্তন করতে ক্লিক করুন",
+  "{name}, in Linear": "{name}, Linear-এ",
   "{name}, the group lead, is paused here.": "দলের নেতৃত্বে থাকা {name} এখানে বিরতিতে আছে।",
   "{name}, {count} Bots": "{name}, {count}টি এজেন্ট",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}। একটি বড় পরিকল্পনা প্রয়োজন; একটি পরিকল্পনা চয়ন করুন",
