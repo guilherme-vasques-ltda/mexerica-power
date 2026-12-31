@@ -235,6 +235,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "See whether an external Agent picked up your request and whether its reply was saved.",
+        "pt-BR": "Veja se o Agente externo retirou seu pedido e se a resposta foi salva.",
+        "pt-PT": "Veja se o Agente externo recolheu o seu pedido e se a resposta foi guardada.",
+        "es": "Consulta si el Agente externo recogió tu solicitud y si se guardó su respuesta.",
+        "es-AR": "Consultá si el Agente externo tomó tu pedido y si se guardó su respuesta.",
+        "fr": "Vérifiez si l’Agent externe a récupéré votre demande et si sa réponse a été enregistrée.",
+        "it": "Controlla se l’Agente esterno ha ritirato la richiesta e se la risposta è stata salvata.",
+        "de": "Sieh nach, ob der externe Agent deine Anfrage abgeholt hat und ob die Antwort gespeichert wurde.",
+        "pl": "Sprawdź, czy zewnętrzny Agent pobrał Twoje zgłoszenie i czy zapisano jego odpowiedź.",
+        "ru": "Проверьте, забрал ли внешний агент ваш запрос и сохранился ли его ответ.",
+        "uk": "Перевірте, чи отримав зовнішній агент ваш запит і чи збережено його відповідь.",
+        "id": "Lihat apakah Agen eksternal sudah mengambil permintaan Anda dan apakah jawabannya tersimpan.",
+        "ja": "外部エージェントが依頼を受け取ったか、回答が保存されたかを確認できます。",
+        "ko": "외부 에이전트가 요청을 가져갔는지, 응답이 저장되었는지 확인할 수 있습니다.",
+        "zh-CN": "查看外部智能体是否取走了你的请求，以及回复是否已保存。",
+        "zh-TW": "查看外部智慧體是否取走了你的請求，以及回覆是否已儲存。",
+        "th": "ดูว่าเอเจนต์ภายนอกรับคำขอของคุณแล้วหรือยัง และคำตอบถูกบันทึกหรือไม่",
+        "hi": "देखें कि बाहरी एजेंट ने आपका अनुरोध लिया है या नहीं और उसका जवाब सहेजा गया है या नहीं।",
+        "bn": "বাইরের এজেন্ট আপনার অনুরোধ নিয়েছে কি না এবং তার উত্তর সেভ হয়েছে কি না দেখুন।",
+        "ur": "دیکھیں کہ بیرونی ایجنٹ نے آپ کی درخواست لی ہے اور اس کا جواب محفوظ ہوا ہے یا نہیں۔",
+        "gn": "Ehecha pe Agente okapegua oguerahápa ne jerure ha oñeñongatúpa imbohovái."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",
@@ -830,6 +856,32 @@
         "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়। Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন।",
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔ Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi. Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Pointing with Skyberga is more reliable on Mac.",
+        "pt-BR": "Apontar com a Skyberga ficou mais confiável no Mac.",
+        "pt-PT": "Apontar com a Skyberga ficou mais fiável no Mac.",
+        "es": "Señalar con Skyberga es más fiable en el Mac.",
+        "es-AR": "Señalar con Skyberga es más confiable en la Mac.",
+        "fr": "Pointer avec Skyberga est plus fiable sur Mac.",
+        "it": "Indicare con Skyberga è più affidabile su Mac.",
+        "de": "Das Zeigen mit Skyberga ist auf dem Mac zuverlässiger.",
+        "pl": "Wskazywanie ze Skybergą jest na Macu bardziej niezawodne.",
+        "ru": "Указывать со Skyberga на Mac теперь надёжнее.",
+        "uk": "Вказувати зі Skyberga на Mac тепер надійніше.",
+        "id": "Menunjuk dengan Skyberga kini lebih andal di Mac.",
+        "ja": "Mac で Skyberga に指し示す操作がより安定しました。",
+        "ko": "Mac에서 Skyberga로 가리키기 기능이 더 안정적으로 작동합니다.",
+        "zh-CN": "在 Mac 上使用 Skyberga 指向内容时，操作更加稳定。",
+        "zh-TW": "在 Mac 上使用 Skyberga 指向內容時，操作更加穩定。",
+        "th": "การชี้ด้วย Skyberga บน Mac ทำงานได้เสถียรขึ้น",
+        "hi": "Mac पर Skyberga से कुछ दिखाना अब ज़्यादा भरोसेमंद है।",
+        "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন আরও নির্ভরযোগ্য।",
+        "ur": "Mac پر Skyberga سے دکھانا اب زیادہ قابل اعتماد ہے۔",
+        "gn": "Mac-pe, rehechauka porãve mba’e Skyberga ndive."
       }
     },
     {
@@ -1740,6 +1792,58 @@
         "bn": "**প্লাগইন** পৃষ্ঠায় **wacli** আপডেট করুন: অন্যদের শিডিউল করা বার্তা এখন দেখা যায় এবং Windows-এ আপনার ডেটা আরও সুরক্ষিত থাকে। wacli সিঙ্ক চালু থাকলে আপডেটের আগে বন্ধ করুন এবং পরে আবার চালু করুন।",
         "ur": "**پلگ انز** کے صفحے پر **wacli** کو اپ ڈیٹ کریں: دوسروں کے شیڈول کیے ہوئے پیغامات اب نظر آتے ہیں اور Windows پر آپ کا ڈیٹا زیادہ محفوظ ہے۔ اگر wacli کی مطابقت پذیری چل رہی ہو تو اپ ڈیٹ سے پہلے اسے روکیں اور بعد میں دوبارہ شروع کریں۔",
         "gn": "Embohekopyahu **wacli** rogue **Umi plugin rehegua**-pe: ko’ág̃a ojekuaa umi marandu ambue tapicha omboherakuã va’erã, ha ne mba’ekuaarã oñeñangareko porãve Windows-pe. wacli sincronización oikóramo, embopyta embohekopyahu mboyve ha emoñepyrũ jey upe rire."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When someone changes or deletes a project note you are editing, your text stays and you choose what to save. Deleting an **Only me** note now asks first.",
+        "pt-BR": "Quando alguém muda ou exclui uma nota do projeto que você está editando, seu texto fica e você escolhe o que salvar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "pt-PT": "Quando alguém altera ou elimina uma nota do projeto que está a editar, o seu texto fica e escolhe o que guardar. Apagar uma nota **Só eu** agora pede confirmação.",
+        "es": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y eliges qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "es-AR": "Cuando alguien cambia o elimina una nota del proyecto que estás editando, tu texto se conserva y elegís qué guardar. Eliminar una nota **Solo yo** ahora pide confirmación.",
+        "fr": "Quand quelqu’un modifie ou supprime une note de projet que vous modifiez, votre texte reste et vous choisissez quoi enregistrer. Supprimer une note **Moi uniquement** demande maintenant une confirmation.",
+        "it": "Quando qualcuno cambia o elimina una nota del progetto che stai modificando, il tuo testo resta e scegli cosa salvare. Eliminare una nota **Solo io** ora chiede conferma.",
+        "de": "Wenn jemand eine Projektnotiz ändert oder löscht, die du gerade bearbeitest, bleibt dein Text erhalten und du wählst, was gespeichert wird. Vor dem Löschen einer Notiz **Nur ich** wird jetzt nachgefragt.",
+        "pl": "Gdy ktoś zmieni lub usunie notatkę projektu, którą edytujesz, Twój tekst zostaje, a Ty wybierasz, co zapisać. Usunięcie notatki **Tylko ja** wymaga teraz potwierdzenia.",
+        "ru": "Если кто-то изменит или удалит заметку проекта, которую вы редактируете, ваш текст останется, и вы выберете, что сохранить. Удаление заметки **Только я** теперь требует подтверждения.",
+        "uk": "Якщо хтось змінить або видалить нотатку проєкту, яку ви редагуєте, ваш текст залишиться, і ви виберете, що зберегти. Видалення нотатки **Тільки я** тепер потребує підтвердження.",
+        "id": "Jika seseorang mengubah atau menghapus catatan proyek yang sedang Anda edit, teks Anda tetap ada dan Anda memilih apa yang disimpan. Menghapus catatan **Hanya saya** kini meminta konfirmasi.",
+        "ja": "編集中のプロジェクトのメモをほかの人が変更または削除しても、入力した文章は残り、何を保存するか選べます。**自分のみ**のメモを削除する前に、確認が表示されるようになりました。",
+        "ko": "편집 중인 프로젝트 메모를 다른 사람이 변경하거나 삭제해도 작성한 내용이 남고, 무엇을 저장할지 고를 수 있습니다. **나만** 메모를 삭제할 때는 이제 먼저 확인합니다.",
+        "zh-CN": "当他人更改或删除您正在编辑的项目笔记时，您的文字会保留，并由您选择保存哪些内容。删除**仅自己**笔记前，现在会先请您确认。",
+        "zh-TW": "當他人變更或刪除您正在編輯的專案筆記時，您的文字會保留，並由您選擇要儲存的內容。刪除**僅限自己**筆記前，現在會先請您確認。",
+        "th": "เมื่อมีคนเปลี่ยนหรือลบบันทึกของโปรเจกต์ที่คุณกำลังแก้ไข ข้อความของคุณจะยังอยู่และคุณเลือกได้ว่าจะบันทึกอะไร การลบบันทึก **เฉพาะฉัน** จะถามยืนยันก่อน",
+        "hi": "जब कोई प्रोजेक्ट का वह नोट बदलता या हटाता है जिसे आप संपादित कर रहे हैं, तो आपका लिखा बना रहता है और आप चुनते हैं कि क्या सहेजना है। **केवल मैं** नोट हटाने से पहले अब पुष्टि मांगी जाती है।",
+        "bn": "আপনি প্রকল্পের যে নোট সম্পাদনা করছেন, কেউ তা বদলালে বা মুছলেও আপনার লেখা থেকে যায় এবং কী সংরক্ষণ করবেন তা আপনি বেছে নেন। **শুধু আমি** নোট মোছার আগে এখন নিশ্চিত করতে বলা হয়।",
+        "ur": "جب کوئی پروجیکٹ کا وہ نوٹ بدلتا یا حذف کرتا ہے جس میں آپ ترمیم کر رہے ہیں تو آپ کا لکھا باقی رہتا ہے اور آپ چنتے ہیں کہ کیا محفوظ کرنا ہے۔ **صرف میں** نوٹ حذف کرنے سے پہلے اب تصدیق مانگی جاتی ہے۔",
+        "gn": "Oĩrõ omoambue térã ombogue peteĩ nota tembiaporãgua remoambuéva reína, ne moñe’ẽrã opyta ha reiporavo mba’épa reñongatu. Rembogue mboyve peteĩ nota **Che añoite**, ko’ág̃a oporandu raẽ."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "The first time you turn on **Full Access**, one line now tells you that an AI can also look for hidden orders in what your Agents read. It shows once and leads to **Hidden order check**.",
+        "pt-BR": "Na primeira vez que você liga o **Acesso total**, uma linha agora conta que uma IA também pode procurar ordens escondidas no que seus Agentes leem. Ela aparece uma vez só e leva à **Conferência de ordens escondidas**.",
+        "pt-PT": "Da primeira vez que liga o **Acesso total**, uma linha explica agora que uma IA também pode procurar ordens escondidas no que os seus Agentes leem. Aparece uma única vez e leva à **Verificação de ordens escondidas**.",
+        "es": "La primera vez que activas el **Acceso total**, una línea te cuenta ahora que una IA también puede buscar órdenes ocultas en lo que leen tus Agentes. Aparece una sola vez y lleva a la **Revisión de órdenes ocultas**.",
+        "es-AR": "La primera vez que activás el **Acceso total**, una línea te cuenta ahora que una IA también puede buscar órdenes ocultas en lo que leen tus Agentes. Aparece una sola vez y lleva a la **Revisión de órdenes ocultas**.",
+        "fr": "La première fois que vous activez l’**Accès complet**, une ligne vous indique maintenant qu’une IA peut aussi chercher des ordres cachés dans ce que lisent vos Agents. Elle s’affiche une seule fois et mène à **Vérification des ordres cachés**.",
+        "it": "La prima volta che attivi l’**Accesso completo**, una riga ora ti dice che un’IA può anche cercare ordini nascosti in ciò che leggono i tuoi Agenti. Appare una sola volta e porta a **Controllo degli ordini nascosti**.",
+        "de": "Wenn du **Voller Zugriff** zum ersten Mal einschaltest, sagt dir jetzt eine Zeile, dass eine KI auch nach versteckten Anweisungen in dem suchen kann, was deine Agenten lesen. Sie erscheint nur einmal und führt zu **Prüfung auf versteckte Anweisungen**.",
+        "pl": "Gdy pierwszy raz włączasz **Pełny dostęp**, jedna linijka mówi teraz, że AI może też szukać ukrytych poleceń w tym, co czytają Twoi Agenci. Pojawia się tylko raz i prowadzi do: **Wykrywanie ukrytych poleceń**.",
+        "ru": "Когда вы впервые включаете **Полный доступ**, одна строка теперь сообщает, что ИИ также может искать скрытые приказы в том, что читают ваши Агенты. Она появляется один раз и ведёт в раздел **Проверка на скрытые приказы**.",
+        "uk": "Коли ви вперше вмикаєте **Повний доступ**, один рядок тепер повідомляє, що ШІ також може шукати приховані накази в тому, що читають ваші Агенти. Він з’являється один раз і веде до розділу **Перевірка на приховані накази**.",
+        "id": "Saat pertama kali mengaktifkan **Akses Penuh**, satu baris kini memberi tahu bahwa AI juga dapat mencari perintah tersembunyi dalam apa yang dibaca Agen Anda. Baris itu muncul sekali saja dan membuka **Pemeriksaan perintah tersembunyi**.",
+        "ja": "**フルアクセス** を初めてオンにすると、エージェントが読む内容に隠された命令がないか AI に調べさせられることを、1 行でお知らせするようになりました。表示は一度だけで、**隠された命令の確認** を開けます。",
+        "ko": "**전체 권한**을 처음 켜면, 에이전트가 읽는 내용에 숨겨진 명령이 있는지 AI가 찾아볼 수도 있다고 이제 한 줄로 알려 줍니다. 한 번만 표시되며 **숨겨진 명령 확인**(으)로 이어집니다.",
+        "zh-CN": "首次开启 **完全访问** 时，现在会用一行文字告诉你：AI 还可以在智能体读到的内容中查找隐藏的命令。它只显示一次，并可打开**隐藏命令检查**。",
+        "zh-TW": "首次開啟 **完整存取** 時，現在會用一行文字告訴你：AI 還可以在智慧體讀到的內容中尋找隱藏的命令。它只顯示一次，並可開啟**隱藏命令檢查**。",
+        "th": "เมื่อเปิด **สิทธิ์เต็ม** ครั้งแรก จะมีข้อความหนึ่งบรรทัดบอกว่า AI ยังช่วยค้นหาคำสั่งที่ซ่อนอยู่ในสิ่งที่เอเจนต์ของคุณอ่านได้ด้วย ข้อความนี้แสดงเพียงครั้งเดียวและพาไปที่ **การตรวจหาคำสั่งที่ซ่อนอยู่**",
+        "hi": "जब आप पहली बार **पूर्ण प्रवेश** चालू करते हैं, तो अब एक पंक्ति बताती है कि AI आपके एजेंट जो पढ़ते हैं उसमें छिपे आदेश भी खोज सकता है। यह केवल एक बार दिखती है और **छिपे आदेशों की जाँच** खोलती है।",
+        "bn": "প্রথমবার **সম্পূর্ণ অ্যাক্সেস** চালু করলে এখন একটি লাইন জানায় যে আপনার এজেন্টরা যা পড়ে তাতে লুকানো আদেশ একটি AI-ও খুঁজে দেখতে পারে। এটি একবারই দেখা যায় এবং **লুকানো আদেশ যাচাই** খোলে।",
+        "ur": "پہلی بار **مکمل رسائی** آن کرنے پر اب ایک سطر بتاتی ہے کہ AI آپ کے ایجنٹس کے پڑھے ہوئے مواد میں چھپے ہوئے حکم بھی تلاش کر سکتا ہے۔ یہ صرف ایک بار نظر آتی ہے اور **چھپے ہوئے حکم کی جانچ** کھولتی ہے۔",
+        "gn": "Emyandy ypykuévo **Ojeikepaite**, peteĩ línea he’i ko’ág̃a peteĩ IA ikatuha avei oheka tembiapoukapy ñemi umi mba’e omoñe’ẽvape nde Agente-kuéra. Ojehecha peteĩ jey añoite ha ogueraha **Tembiapoukapy ñemi jehechajey**-pe."
       }
     }
   ]

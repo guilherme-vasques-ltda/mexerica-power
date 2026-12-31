@@ -26,6 +26,7 @@ const noteId = '00000000-0000-4000-8000-000000000002'
 let capabilities: Record<string, number> = { projects: 1, projectNotes: 1 }
 const calls: ProjectOperation[] = []
 const messages: string[] = []
+let elsewhere: 'changed' | 'forgotten' | 'moved' | undefined
 
 Object.assign(dom, {
   api: {
@@ -67,11 +68,12 @@ Object.assign(dom, {
                 structured: Boolean(capabilities.structured),
                 id: noteId,
                 kind: 'decision',
-                text: 'A API calcula o desconto.',
-                version: 2,
+                text:
+                  elsewhere === 'changed' ? 'O caixa dá o desconto.' : 'A API calcula o desconto.',
+                version: elsewhere ? 3 : 2,
                 canManage: true,
               },
-            ],
+            ].filter((item) => elsewhere !== 'forgotten' || item.id !== noteId),
           },
         }
 
@@ -113,6 +115,7 @@ afterEach(async () => {
   queryClient.clear()
   capabilities = { projects: 1, projectNotes: 1 }
   viewer = false
+  elsewhere = undefined
   calls.length = 0
   messages.length = 0
 })
@@ -199,6 +202,55 @@ test('a private note asks the same, and only while the note being edited was cha
   assert.match(asked(), /Discard changes\?This note has changes that are not saved yet\./)
   await press('Discard')
   assert.equal(written(), 'Só para mim.')
+})
+
+const readAgain = () => act(async () => queryClient.invalidateQueries())
+
+test('a note changed elsewhere while it is edited keeps the typed text and saves over the new version', async () => {
+  await render()
+  await press('Edit')
+  await write('A API calcula e arredonda.')
+  elsewhere = 'moved'
+  await readAgain()
+  assert.doesNotMatch(body.textContent, /changed elsewhere/)
+  elsewhere = 'changed'
+  await readAgain()
+  assert.equal(written(), 'A API calcula e arredonda.')
+  assert.match(body.textContent, /changed elsewhere.*Current version: O caixa dá o desconto\./)
+  await press('Save')
+  const op = calls.find((o) => o.kind === 'editNote')
+
+  assert.equal(op?.version, 3)
+  assert.equal(op?.note.text, 'A API calcula e arredonda.')
+  assert.doesNotMatch(body.textContent, /changed elsewhere/)
+})
+
+test('a note forgotten elsewhere while it is edited leaves the typed text to be added as a new one', async () => {
+  await render()
+  await press('Edit')
+  await write('A API calcula e arredonda.')
+  elsewhere = 'forgotten'
+  await readAgain()
+  assert.equal(written(), 'A API calcula e arredonda.')
+  assert.match(body.textContent, /This note was deleted elsewhere/)
+  await press('Add')
+  assert.ok(!calls.some((op) => op.kind === 'editNote'))
+  assert.equal(calls.find((op) => op.kind === 'addNote')?.note.text, 'A API calcula e arredonda.')
+  assert.equal(written(), '')
+})
+
+test('a private note is deleted for good only after the person confirms', async () => {
+  capabilities = { projects: 1, projectNotes: 1, sealedProjectNotes: 1 }
+  await render()
+  await press('Delete forever')
+  assert.match(asked(), /Delete this note\?Só para mim\..*cannot be undone/)
+  await press('Cancel')
+  assert.ok(!calls.some((op) => op.kind === ('dropPrivate' as string)))
+  await press('Delete forever')
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  await act(async () => (confirm as unknown as HTMLElement).click())
+  assert.ok(calls.some((op) => op.kind === ('dropPrivate' as string)))
 })
 
 test('with nothing written, a note opens to be edited at once', async () => {
