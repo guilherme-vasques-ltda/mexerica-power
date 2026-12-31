@@ -15,10 +15,12 @@ import { fileURLToPath } from 'node:url'
 import {
   SESSION_META,
   SPAWN_ENV_META,
+  agentEnv,
   nuphosToolsProblem,
   processTree,
   runShim,
 } from '../image/acp-shim.mjs'
+import { nuphosSessionHomeEnv } from '../image/session-home.mjs'
 
 // A native ACP agent stand-in: answers every request with what it was asked and
 // the env it runs under, so the test can see exactly what reached the agent.
@@ -2061,6 +2063,112 @@ test('an OpenCode session on a model somebody chose is never held', async () => 
       opencodeOn(current),
     )
   }
+})
+
+test('an OpenCode session waiting for a choice names no current model until one is picked', async () => {
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      const model = (reply) => reply.result.configOptions[0].currentValue
+      const set = (configId, value) =>
+        call('session/set_config_option', { sessionId: 'ses_1', configId, value })
+      await call('initialize', { protocolVersion: 1 })
+
+      assert.equal(model(await call('session/new', session('Be Nuphos.'))), '')
+      assert.equal(model(await set('mode', 'plan')), '')
+      assert.equal(model(await set('model', 'opencode/free-one')), 'opencode/free-one')
+      const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(answered.error, undefined)
+    },
+    opencodeOn('opencode/free-one'),
+  )
+})
+
+// An OpenCode stand-in that lists the models of its cache, or its built-in ones without it, as
+// OpenCode does until its download ends.
+const OPENCODE_WITH_CACHE = `
+const fs = require('node:fs')
+let models = ['opencode/built-in']
+try {
+  models = JSON.parse(fs.readFileSync(process.env.XDG_CACHE_HOME + '/opencode/models.json', 'utf8'))
+} catch {}
+let currentValue = 'opencode/built-in'
+const rl = require('node:readline').createInterface({ input: process.stdin })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/set_config_option') currentValue = m.params.value
+  const configOptions = [{ id: 'model', category: 'model', currentValue, options: models.map((value) => ({ value })) }]
+  const result = { sessionId: 'ses_1', configOptions }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+})
+`
+
+test('a new conversation answers on a chosen model that only the downloaded OpenCode list has', async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-model-list-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const cache = join(home, '.cache', 'opencode')
+  fs.mkdirSync(cache, { recursive: true })
+  fs.writeFileSync(
+    join(cache, 'models.json'),
+    JSON.stringify(['opencode/built-in', 'opencode/new-free']),
+  )
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const params = session('Be Nuphos.')
+      params._meta['ai.nuphos/runtimeDefaults'] = { model: 'opencode/new-free' }
+      const opened = await call('session/new', params)
+      const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(opened.result.configOptions[0].currentValue, 'opencode/new-free')
+      assert.equal(answered.error, undefined)
+    },
+    OPENCODE_WITH_CACHE,
+    undefined,
+    { runtimeEnv: { HOME: home } },
+  )
+})
+
+test('an OpenCode model list that cannot be shared never stops a conversation or leaves its home', async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-model-list-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const env = { HOME: home, PATH: process.env.PATH }
+  const context = (id) => ({ env: { NUPHOS_SESSION_ID: id } })
+  const cache = join(home, '.cache', 'opencode')
+  const list = join(cache, 'models.json')
+  fs.mkdirSync(cache, { recursive: true })
+  fs.symlinkSync(list, list)
+  assert.ok(agentEnv('opencode', context('unreadable'), env).HOME, 'an unreadable list')
+  fs.rmSync(list)
+  fs.writeFileSync(list, 'shared')
+
+  const outside = join(home, 'outside')
+  fs.mkdirSync(join(outside, 'opencode'), { recursive: true })
+  fs.writeFileSync(join(outside, 'opencode', 'models.json'), 'untouched')
+  fs.utimesSync(join(outside, 'opencode', 'models.json'), 1, 1)
+  for (const [id, block] of [
+    ['linked', (path) => fs.symlinkSync(outside, path)],
+    ['looped', (path) => fs.symlinkSync(path, path)],
+    ['file', (path) => fs.writeFileSync(path, '')],
+  ]) {
+    const session = nuphosSessionHomeEnv(context(id).env, env).HOME
+    block(join(session, '.cache'))
+    assert.equal(agentEnv('opencode', context(id), env).HOME, session, id)
+  }
+  assert.equal(fs.readFileSync(join(outside, 'opencode', 'models.json'), 'utf8'), 'untouched')
+
+  const planted = nuphosSessionHomeEnv(context('planted').env, env).HOME
+  const target = join(home, 'target')
+  fs.writeFileSync(target, 'untouched')
+  fs.mkdirSync(join(planted, '.cache', 'opencode'), { recursive: true })
+  const copied = join(planted, '.cache', 'opencode', 'models.json')
+  fs.symlinkSync(target, `${copied}.${process.pid}.tmp`)
+  agentEnv('opencode', context('planted'), env)
+  assert.equal(fs.readFileSync(target, 'utf8'), 'untouched')
+  assert.equal(fs.readFileSync(copied, 'utf8'), 'shared')
 })
 
 test('an opencode turn that answers is left alone', async () => {
