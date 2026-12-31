@@ -58,12 +58,16 @@ function inField(step: WorkStep): WorkStep {
 
 export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity | null) {
   let session = ''
+  let request = ''
   let open: SurfaceIdentity | null = null
-  /** A Return in Finder, outside a field, may be opening one. */
+  /** A Return in Finder, outside a field, may be opening one: held while what follows fits a field. */
   let asked = false
+  /** That field is waited for once, by the step right after the Return. */
+  let due = false
   const forget = () => {
     open = null
     asked = false
+    due = false
   }
 
   return {
@@ -71,10 +75,21 @@ export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity
      * Before the step at `index` runs: what is in a name field is rewritten as such, up to the Return
      * that closes it. False when the field a step was meant for is not there.
      */
-    async take(steps: WorkStep[], index: number, grant: SkybergaGrant, signal: AbortSignal) {
+    async take(
+      steps: WorkStep[],
+      index: number,
+      { grant, turnId }: { grant: SkybergaGrant; turnId: string },
+      signal: AbortSignal,
+    ) {
       if (session !== grant.sessionId) {
         session = grant.sessionId
         forget()
+      }
+      // A Return of an earlier request says nothing about this one.
+      if (request !== turnId) {
+        request = turnId
+        asked = false
+        due = false
       }
       const step = steps[index]!
 
@@ -83,7 +98,9 @@ export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity
 
         return true
       }
-      const until = performance.now() + (asked ? APPEARS_MS : 0)
+      const until = performance.now() + (due ? APPEARS_MS : 0)
+
+      due = false
       let now = field(grant)
 
       while (!now && performance.now() < until && !signal.aborted) {
@@ -107,7 +124,8 @@ export function createNameSteps(field: (grant: SkybergaGrant) => SurfaceIdentity
     /** A step went out to `bundleId`. */
     sent(step: WorkStep, bundleId: string | undefined) {
       if (step.name && closes(step)) open = null
-      asked = !step.name && returns(step.direct) && bundleId === 'com.apple.finder'
+      due = !step.name && returns(step.direct) && bundleId === 'com.apple.finder'
+      asked = due || (asked && !step.name && !closes(step))
     },
   }
 }

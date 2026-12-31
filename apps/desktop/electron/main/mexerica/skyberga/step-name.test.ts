@@ -134,6 +134,60 @@ test('a key meant for a name field that never opened does not reach the selected
   }
 })
 
+for (const move of ['cmd+a', 'left']) {
+  test(`no field opens: ${move} and then ⌘⌫ in one list stops before the erasing`, async () => {
+    const r = await finder({ opens: false })
+    const report = await r.run([key('return'), key(move), key('cmd+delete')])
+
+    assert.equal(report.status, 'failed')
+    assert.deepEqual(reasons(report), ['target_changed'])
+    assert.deepEqual(r.files, ['return', move])
+  })
+
+  test(`no field opens: ${move} and then ⌘⌫ in three calls stops before the erasing`, async () => {
+    const r = await finder({ opens: false })
+
+    await r.run([key('return')])
+    await r.run([key(move)])
+    const report = await r.run([key('cmd+delete')])
+
+    assert.equal(report.status, 'failed')
+    assert.deepEqual(reasons(report), ['target_changed'])
+    assert.deepEqual(r.files, ['return', move])
+  })
+}
+
+test('going to a folder, selecting all and copying is not held by the Return', async () => {
+  const r = await finder({ opens: false })
+  const keys = ['cmd+shift+g', 'return', 'cmd+a', 'cmd+c']
+  const report = await r.run(keys.map(key))
+
+  assert.equal(report.status, 'done')
+  assert.deepEqual(reasons(report), [])
+  assert.deepEqual(r.files, keys)
+})
+
+test('a Return asked for in an earlier request does not hold a later one', async () => {
+  for (const before of [['return'], ['return', 'cmd+a']]) {
+    const r = await finder({ opens: false })
+
+    await r.run(before.map(key))
+    const report = await r.run([key('cmd+delete')], 'next')
+
+    assert.equal(report.status, 'done')
+    assert.deepEqual(r.files, [...before, 'cmd+delete'])
+  }
+})
+
+test('a field that never opens is waited for once, not by every step', async () => {
+  const r = await finder({ opens: false })
+  const began = performance.now()
+  const report = await r.run([key('return'), ...Array.from({ length: 5 }, () => key('left'))])
+
+  assert.equal(report.status, 'done')
+  assert.ok(performance.now() - began < 3000)
+})
+
 test('a name field that closes in the middle keeps what is left off the file', async () => {
   const r = await finder({ closesOn: 'left' })
   const report = await r.run([key('return'), key('left'), key('cmd+delete')])

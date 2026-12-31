@@ -101,7 +101,7 @@ export function createStepWork(deps: Deps) {
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
       const bind = () => place.of(index, true)
-      const kept = await names.take(current.steps, index, current.grant, signal)
+      const kept = await names.take(current.steps, index, current, signal)
       const desktop = await bindDesktopShortcut(current.steps, index, bind, look)
       const step = shortcutAt(current.steps[index]!, bind)
       const began = performance.now()
