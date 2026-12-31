@@ -246,6 +246,9 @@ function withPersonRules(permission, agent, ours, theirs, prefixes) {
   // A pattern already used keeps its place; two stars match what one does.
   const add = (key, rule) => {
     if (!Object.keys(parts(rule)).length) return
+    // With no star to repeat, what is said later joins what was said before.
+    if (key in result && PATTERN.test(key) && !key.includes('*'))
+      return last(result, key, single(layered(result[key], rule)))
     let name = key
     while (name in result) name = name.replace('*', '**')
     if (name === key || PATTERN.test(key)) result[name] = single(parts(rule))
