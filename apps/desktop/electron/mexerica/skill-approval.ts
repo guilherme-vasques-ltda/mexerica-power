@@ -1,6 +1,7 @@
 import {
   parseSkillApprovalCapabilities,
   parseSkillApprovalQueue,
+  parseSkillProposals,
 } from '../../shared/mexerica/skill-approval.ts'
 import { call } from '../atlas/client'
 
@@ -17,12 +18,36 @@ async function readSkillApprovalCapabilities(teamId: string): Promise<SkillPolic
   }
 }
 
+/**
+ * What an Agent proposed in this conversation: none from an old server or without access. Any
+ * other failure is an error, so a card already shown stays.
+ */
+async function readSkillProposals(teamId: string, sessionId: string) {
+  const query = `?sessionId=${encodeURIComponent(sessionId)}`
+  let refused = false
+
+  try {
+    return parseSkillProposals(
+      await call('GET', `${base(teamId)}/proposals${query}`, undefined, {
+        onHttpError: (status) => {
+          refused = status === 403 || status === 404
+        },
+      }),
+    )
+  } catch (error) {
+    if (refused) return []
+    throw error
+  }
+}
+
 /** New team skill approval's IPC channels, spread into main.ts's (main-channels.ts). */
 export const skillApprovalChannels = {
   'mexerica:skillApprovalCapabilities': (_e: unknown, teamId: string) =>
     readSkillApprovalCapabilities(teamId),
   'mexerica:skillApprovalQueue': async (_e: unknown, teamId: string) =>
     parseSkillApprovalQueue(await call('GET', base(teamId))),
+  'mexerica:skillProposals': (_e: unknown, teamId: string, sessionId: string) =>
+    readSkillProposals(teamId, sessionId),
   'mexerica:skillApprovalPolicy': (_e: unknown, teamId: string, policy: SkillPolicy) =>
     call('PUT', `${base(teamId)}/policy`, { policy }, { retry: false }),
   'mexerica:skillApprovalDecide': (
