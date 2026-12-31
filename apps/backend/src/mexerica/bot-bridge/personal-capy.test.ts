@@ -455,3 +455,30 @@ test('a history message carries the sender key only for the person and only in t
     undefined,
   ])
 })
+
+test('one read keeps the sender key on the person’s message and the files on the Captain’s', async () => {
+  const clientKey = crypto.randomUUID()
+  const file = { fileId: 'file_fiction', name: 'colheita.pdf', sizeBytes: 12 }
+  const attachments = [{ file: { ...file, mediaType: 'application/pdf' } }]
+  const result = await capyRead({ ...history, files: true }, key, async (path) =>
+    path.includes('/messages?')
+      ? {
+          ...page,
+          items: [
+            { id: '0010000000000', source: 'user', text: 'Segue', clientKey, attachments },
+            { id: '0010000000001', source: 'assistant', text: '', clientKey, attachments },
+          ],
+        }
+      : captain,
+  )
+
+  expect('items' in result && result.items).toEqual([
+    { id: '0010000000000', source: 'user', text: 'Segue', clientKey },
+    {
+      id: '0010000000001',
+      source: 'assistant',
+      text: '',
+      files: [{ id: 'file_fiction', name: 'colheita.pdf', size: 12, type: 'application/pdf' }],
+    },
+  ])
+})

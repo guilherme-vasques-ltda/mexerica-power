@@ -60,4 +60,8 @@ export const message = z.object({
     .regex(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu)
     .optional()
     .catch(undefined),
+  // Read only when the app asks for files, and each entry on its own.
+  attachments: z.unknown().optional(),
+  references: z.unknown().optional(),
+  createdAt: z.unknown().optional(),
 })

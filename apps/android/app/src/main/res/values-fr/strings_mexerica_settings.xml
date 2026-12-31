@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">Vous</string>
+    <string name="mexerica_settings_agents">Vos Agents</string>
+    <string name="mexerica_settings_team">Équipe et appareils</string>
+    <string name="mexerica_settings_help">Aide</string>
+    <string name="mexerica_settings_security">Confidentialité et sécurité</string>
+    <string name="mexerica_settings_mode">Ce que montrent les Paramètres</string>
+    <string name="mexerica_settings_simple">Simple</string>
+    <string name="mexerica_settings_complete">Complet</string>
+    <string name="mexerica_settings_simple_hint">Seulement ce que la plupart des gens utilisent.</string>
+    <string name="mexerica_settings_complete_hint">Tout est visible. Rien ne change de place.</string>
+    <string name="mexerica_settings_more">Afficher plus d’options</string>
+</resources>

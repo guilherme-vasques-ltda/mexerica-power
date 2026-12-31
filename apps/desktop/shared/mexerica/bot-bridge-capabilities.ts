@@ -22,5 +22,6 @@ export function readCapabilities(value: unknown): BridgeCapabilities {
     ...(offer.requestReceipts === 1 && { requestReceipts: offer.requestReceipts }),
     ...(offer.personalCapy === 3 && { personalCapy: offer.personalCapy }),
     ...(offer.capyProjects === 1 && { capyProjects: offer.capyProjects }),
+    ...(offer.capyFiles === 1 && { capyFiles: offer.capyFiles }),
   }
 }

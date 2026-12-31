@@ -79,6 +79,7 @@ function fakeCapy() {
       capy.items.push({ id: `reply-${capy.items.length}`, source: 'assistant', text: 'All set' })
     },
     async bridge(_team: string, op: BridgeOp) {
+      if (op.kind === 'capabilities') return { personalCapy: 3, capyFiles: 1 }
       if (op.kind === 'capy-history') {
         capy.reads++
         if (capy.fails) throw capy.fails
@@ -283,6 +284,24 @@ test('a message that shows up late goes from received to in the conversation to 
     await open(captain)
     assert.doesNotMatch(text(), later)
     assert.doesNotMatch(text(), received)
+  })
+})
+
+test('messages with files are still told apart by key, and one with only files counts as later', () => {
+  return conversation('send-with-files', async ({ capy, type, send, refresh, text }) => {
+    const file = { id: 'file_example', name: 'harvest.pdf', size: 12, type: 'application/pdf' }
+
+    capy.loseAnswer = true
+    await type('Count the crates')
+    await send()
+    Object.assign(capy.items[0], { files: [file] })
+    await refresh()
+    assert.match(statusLine().textContent, inConversation)
+    capy.items.push({ id: 'files-only', source: 'assistant', text: '', files: [file] })
+    await refresh()
+    assert.match(text(), /harvest\.pdf/)
+    assert.match(statusLine().textContent, later)
+    assert.equal(capy.sends.length, 1)
   })
 })
 
