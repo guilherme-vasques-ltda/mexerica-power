@@ -21,6 +21,10 @@ No Desktop, **Buscar atualizações** no menu da conta abre um `Modal` de 440 px
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
 
+## Páginas e modos (iPhone, iPad e Android)
+
+A lista usa os mesmos títulos do Desktop: **Você**, **Seus Agentes**, **Equipe e aparelhos** e **Ajuda**, com **Excluir conta** separada no fim. **Segurança** e **Privacidade** são uma página só. **Simples** e **Completo** ficam no controle segmentado do sistema, no fim da lista (`Mexerica/Settings/SettingsMode.swift` e `mexerica/settings/SettingsMode.kt`). No Simples, os ajustes pouco usados de cada página ficam em **Mostrar mais opções**, no fim dela; a página aberta pela busca mostra tudo. **Minhas páginas** continua na lista do celular, porque é ali que se denuncia uma página.
+
 ## 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
 
 `mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado. Num texto muito longo, a parte ainda não verificada fica toda mascarada até a verificação chegar nela.

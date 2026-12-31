@@ -1405,6 +1405,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In a conversation with a Capy Captain, you can now save a file it delivered to your Drive, and see there where it came from.",
+        "pt-BR": "Na conversa com um Capitão do Capy, agora dá para salvar no seu Drive um arquivo que ele entregou e ver lá de onde veio.",
+        "pt-PT": "Na conversa com um Capitão do Capy, já pode guardar no seu Drive um ficheiro que ele entregou e ver aí de onde veio.",
+        "es": "En la conversación con un Capitán de Capy ya puedes guardar en tu Drive un archivo que te ha entregado y ver allí de dónde viene.",
+        "es-AR": "En la conversación con un Capitán de Capy ya podés guardar en tu Drive un archivo que te entregó y ver ahí de dónde viene.",
+        "fr": "Dans la conversation avec un Capitaine Capy, vous pouvez désormais enregistrer dans votre Drive un fichier qu’il a livré et y voir d’où il vient.",
+        "it": "Nella conversazione con un Capitano di Capy ora puoi salvare nel tuo Drive un file che ha consegnato e vedere lì da dove viene.",
+        "de": "Im Gespräch mit einem Capy-Kapitän kannst du jetzt eine gelieferte Datei in deinem Drive speichern und dort sehen, woher sie stammt.",
+        "pl": "W rozmowie z Kapitanem Capy możesz teraz zapisać dostarczony plik w swoim Drive i zobaczyć tam, skąd pochodzi.",
+        "ru": "В разговоре с капитаном Capy теперь можно сохранить присланный им файл в свой Drive и увидеть там, откуда он.",
+        "uk": "У розмові з капітаном Capy тепер можна зберегти надісланий ним файл у свій Drive і побачити там, звідки він.",
+        "id": "Dalam percakapan dengan Kapten Capy, kini Anda bisa menyimpan file yang dikirimnya ke Drive Anda, dan melihat di sana asalnya.",
+        "ja": "Capy のキャプテンとの会話で、届けられたファイルを自分の Drive に保存し、そこで出どころを確認できるようになりました。",
+        "ko": "Capy 캡틴과의 대화에서 전달받은 파일을 내 Drive에 저장하고, 거기에서 출처를 확인할 수 있습니다.",
+        "zh-CN": "在与 Capy 队长的对话中，现在可以把他交付的文件保存到你的 Drive，并在那里查看它的来源。",
+        "zh-TW": "在與 Capy 隊長的對話中，現在可以把他交付的檔案儲存到你的 Drive，並在那裡查看它的來源。",
+        "th": "ในการสนทนากับกัปตัน Capy ตอนนี้คุณบันทึกไฟล์ที่กัปตันส่งให้ลง Drive ของคุณได้ และดูได้ว่าไฟล์มาจากไหน",
+        "hi": "Capy कैप्टन के साथ बातचीत में अब आप उसकी दी हुई फ़ाइल अपने Drive में सेव कर सकते हैं और वहाँ देख सकते हैं कि वह कहाँ से आई।",
+        "bn": "Capy ক্যাপ্টেনের সঙ্গে কথোপকথনে তার দেওয়া ফাইল এখন আপনার Drive-এ সংরক্ষণ করতে পারবেন এবং সেখানে দেখতে পারবেন সেটি কোথা থেকে এসেছে।",
+        "ur": "Capy کیپٹن کے ساتھ گفتگو میں اب آپ اس کی دی ہوئی فائل اپنے Drive میں محفوظ کر سکتے ہیں اور وہاں دیکھ سکتے ہیں کہ وہ کہاں سے آئی۔",
+        "gn": "Capy Capitán ndive ñemongetápe ikatúma eñongatu nde Drive-pe marandurenda ome’ẽva ndéve ha ehecha upépe moõguipa ou."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Saving a new time for a Google event no longer holds the window: the calendar shows it at once and tells you if it could not be saved or confirmed.",
@@ -1454,6 +1480,32 @@
         "bn": "কম্পিউটারের **ক্যালেন্ডার** এখন দেখায় প্রতিটি ক্যালেন্ডার কখন পড়া হয়েছে, আর ফাঁকা সময় হয়তো ফাঁকা না হলে সতর্ক করে।",
         "ur": "کمپیوٹر پر **کیلنڈر** اب دکھاتا ہے کہ ہر کیلنڈر کب پڑھا گیا، اور خبردار کرتا ہے جب خالی وقت شاید فارغ نہ ہو۔",
         "gn": "**Arapapaha** mohendahápe ohechauka koʼág̃a araka’épa oñemoñeʼẽ peteĩteĩ, ha omomarandu peteĩ aravo nandi ikatúrõ ndaipóri gueteri."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In the Drive editor on the computer, the new Visual mode lets you edit task lists, lists and simple tables without writing Markdown.",
+        "pt-BR": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "pt-PT": "No editor do Drive no computador, o novo modo Visual permite editar listas de tarefas, listas e tabelas simples sem escrever Markdown.",
+        "es": "En el editor de Drive del ordenador, el nuevo modo Visual permite editar listas de tareas, listas y tablas sencillas sin escribir Markdown.",
+        "es-AR": "En el editor de Drive de la computadora, el nuevo modo Visual permite editar listas de tareas, listas y tablas simples sin escribir Markdown.",
+        "fr": "Dans l’éditeur du Drive sur ordinateur, le nouveau mode Visuel permet de modifier des listes de tâches, des listes et des tableaux simples sans écrire en Markdown.",
+        "it": "Nell’editor di Drive sul computer, la nuova modalità Visuale permette di modificare elenchi di attività, elenchi e tabelle semplici senza scrivere in Markdown.",
+        "de": "Im Drive-Editor auf dem Computer lassen sich im neuen Modus „Visuell“ Aufgabenlisten, Listen und einfache Tabellen bearbeiten, ohne Markdown zu schreiben.",
+        "pl": "W edytorze Dysku na komputerze nowy tryb Wizualny pozwala edytować listy zadań, listy i proste tabele bez pisania w Markdown.",
+        "ru": "В редакторе Диска на компьютере новый режим «Визуально» позволяет изменять списки задач, списки и простые таблицы, не набирая Markdown.",
+        "uk": "У редакторі Диска на комп’ютері новий режим «Візуально» дає змогу редагувати списки завдань, списки та прості таблиці без написання Markdown.",
+        "id": "Di editor Drive pada komputer, mode Visual yang baru memungkinkan Anda mengedit daftar tugas, daftar, dan tabel sederhana tanpa menulis Markdown.",
+        "ja": "パソコンの Drive エディタに「ビジュアル」モードが加わり、Markdown を書かずにタスクリスト、リスト、簡単な表を編集できます。",
+        "ko": "컴퓨터의 Drive 편집기에서 새 비주얼 모드를 사용하면 Markdown을 작성하지 않고 할 일 목록, 목록, 간단한 표를 편집할 수 있습니다.",
+        "zh-CN": "电脑端的云端硬盘编辑器新增“可视化”模式，无需编写 Markdown 即可编辑任务列表、列表和简单表格。",
+        "zh-TW": "電腦版的雲端硬碟編輯器新增「視覺化」模式，不用寫 Markdown 就能編輯任務清單、清單和簡單表格。",
+        "th": "ในตัวแก้ไขของ Drive บนคอมพิวเตอร์ โหมดแบบวิชวลใหม่ช่วยให้แก้ไขรายการงาน รายการ และตารางแบบง่ายได้โดยไม่ต้องเขียน Markdown",
+        "hi": "कंप्यूटर पर Drive के एडिटर में नए विज़ुअल मोड से Markdown लिखे बिना कार्य सूचियाँ, सूचियाँ और साधारण तालिकाएँ संपादित की जा सकती हैं।",
+        "bn": "কম্পিউটারে Drive-এর সম্পাদকে নতুন ভিজ্যুয়াল মোডে Markdown না লিখেই কাজের তালিকা, তালিকা ও সাধারণ টেবিল সম্পাদনা করা যায়।",
+        "ur": "کمپیوٹر پر Drive کے ایڈیٹر میں نئے بصری موڈ سے Markdown لکھے بغیر کاموں کی فہرستیں، فہرستیں اور سادہ جدولیں ترمیم کی جا سکتی ہیں۔",
+        "gn": "Drive moñeʼẽrã mbosakoʼihápe mohendahápe, modo Visual pyahu ohejáta embosakoʼi tembiapo lista, lista ha tabla simple ehai’ỹre Markdown."
       }
     },
     {
@@ -2936,6 +2988,32 @@
         "bn": "Mac থেকে রিমোট স্ক্রিন নিয়ন্ত্রণ করার সময় Command শর্টকাট ও Option অক্ষর এখন ঠিকভাবে পৌঁছায়।",
         "ur": "Mac سے ریموٹ اسکرین کنٹرول کرتے وقت Command شارٹ کٹس اور Option حروف اب درست پہنچتے ہیں۔",
         "gn": "Remaneja jave pantalla mombyrygua Mac guive, Command ñemboguata ha Option tai og̃uahẽ porã ko’ág̃a."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent whose AI ran out of credit now shows **Out of usage**, and messages are no longer retried when waiting would not help.",
+        "pt-BR": "Um Agente cuja IA ficou sem crédito agora mostra **Sem uso disponível**, e as mensagens não são mais repetidas quando esperar não adianta.",
+        "pt-PT": "Um Agente cuja IA ficou sem crédito mostra agora **Sem uso disponível**, e as mensagens já não são repetidas quando esperar não ajuda.",
+        "es": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "es-AR": "Un Agente cuya IA se quedó sin crédito ahora muestra **Sin uso disponible**, y los mensajes ya no se reintentan cuando esperar no ayuda.",
+        "fr": "Un Agent dont l’IA n’a plus de crédit affiche désormais **Quota épuisé**, et les messages ne sont plus renvoyés quand attendre ne sert à rien.",
+        "it": "Un Agente la cui IA ha finito il credito ora mostra **Quota esaurita**, e i messaggi non vengono più ritentati quando aspettare non serve.",
+        "de": "Ein Agent, dessen KI kein Guthaben mehr hat, zeigt jetzt **Kontingent aufgebraucht**, und Nachrichten werden nicht mehr wiederholt, wenn Warten nichts bringt.",
+        "pl": "Agent, którego AI nie ma już środków, pokazuje teraz **Limit wykorzystany**, a wiadomości nie są ponawiane, gdy czekanie nic nie da.",
+        "ru": "Агент, у ИИ которого закончились средства, теперь показывает **Лимит исчерпан**, а сообщения больше не отправляются повторно, если ждать бесполезно.",
+        "uk": "Агент, у ШІ якого закінчилися кошти, тепер показує **Ліміт вичерпано**, а повідомлення більше не надсилаються повторно, якщо чекати марно.",
+        "id": "Agen yang AI-nya kehabisan kredit kini menampilkan **Kuota habis**, dan pesan tidak lagi dicoba ulang bila menunggu tidak membantu.",
+        "ja": "AI のクレジットがなくなったエージェントに **使用量の上限** と表示されるようになり、待っても回復しない場合はメッセージを再試行しなくなりました。",
+        "ko": "AI 크레딧이 떨어진 에이전트에 이제 **사용량 소진**이 표시되며, 기다려도 소용없을 때는 메시지를 더 이상 다시 시도하지 않습니다.",
+        "zh-CN": "AI 额度耗尽的智能体现在会显示 **用量已用完**，等待无济于事时也不再重试消息。",
+        "zh-TW": "AI 額度耗盡的智慧體現在會顯示 **用量已用完**，等待無濟於事時也不再重試訊息。",
+        "th": "เอเจนต์ที่ AI หมดเครดิตจะแสดง **ใช้งานครบโควตา** และจะไม่ลองส่งข้อความซ้ำอีกเมื่อการรอไม่ช่วยอะไร",
+        "hi": "जिस एजेंट के AI का क्रेडिट खत्म हो गया है, वह अब **उपयोग सीमा समाप्त** दिखाता है, और जब इंतज़ार से फ़ायदा न हो तो संदेश दोबारा नहीं भेजे जाते।",
+        "bn": "যে এজেন্টের AI-এর ক্রেডিট শেষ, সে এখন **ব্যবহারের সীমা শেষ** দেখায়, আর অপেক্ষায় লাভ না হলে বার্তা আর বারবার পাঠানো হয় না।",
+        "ur": "جس ایجنٹ کی AI کا کریڈٹ ختم ہو جائے وہ اب **استعمال کی حد ختم** دکھاتا ہے، اور جب انتظار سے فائدہ نہ ہو تو پیغامات دوبارہ نہیں بھیجے جاتے۔",
+        "gn": "Peteĩ Agente IA icrédito opa vaʼekue ko’ág̃a ohechauka **Ojeporu’ỹre**, ha umi marandu noñeha’ãvéima jey ndaikatúi jave oipytyvõ ñeha’arõ."
       }
     }
   ]

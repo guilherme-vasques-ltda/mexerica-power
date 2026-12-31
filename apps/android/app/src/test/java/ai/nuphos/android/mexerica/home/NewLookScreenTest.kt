@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica.home
 
+import ai.nuphos.android.R
 import ai.nuphos.android.NuphosApplication
 import ai.nuphos.android.data.ConnectorApi
 import ai.nuphos.android.data.Http
@@ -14,6 +15,7 @@ import ai.nuphos.android.session.ConnectorsStore
 import ai.nuphos.android.session.IncomingShares
 import ai.nuphos.android.session.PlansStore
 import ai.nuphos.android.mexerica.settings.AppAppearance
+import ai.nuphos.android.mexerica.settings.SettingsMode
 import ai.nuphos.android.mexerica.settings.SettingsPage
 import ai.nuphos.android.mexerica.voice.LiveCallStripBody
 import ai.nuphos.android.ui.LocalAgentStore
@@ -54,6 +56,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -264,7 +267,7 @@ class NewLookScreenTest {
             CompositionLocalProvider(LocalAuthSession provides auth) {
                 ProfileContent(
                     canWithdraw = true, consentBusy = false, consentError = null, onDevices = {}, onTwoFactor = {}, onPrivacy = {}, onWithdraw = {}, onDeletion = {},
-                    voiceSettings = {}, onConnectors = {}, onVault = {}, onAbout = {}, page = opened, onPage = { opened = it },
+                    voiceSettings = {}, conversationSettings = {}, onConnectors = {}, onVault = {}, onAbout = {}, workspaceSettings = {}, page = opened, onPage = { opened = it },
                 )
             }
         }
@@ -277,6 +280,37 @@ class NewLookScreenTest {
         assertEquals(AppAppearance.Dark, AppAppearance.current(ApplicationProvider.getApplicationContext()))
         compose.onNodeWithTag("settings-language").assertExists()
         shot("ajustes-aparencia", dark)
+    }
+
+    @Test fun simpleHidesTheLessUsedSettingsAndTheSearchFindsThem() {
+        var opened: SettingsPage? by mutableStateOf(null)
+        var found by mutableStateOf(false)
+        val auth = signedIn(ApplicationProvider.getApplicationContext())
+        page(false) {
+            CompositionLocalProvider(LocalAuthSession provides auth) {
+                ProfileContent(
+                    canWithdraw = true, consentBusy = false, consentError = null, onDevices = {}, onTwoFactor = {}, onPrivacy = {}, onWithdraw = {}, onDeletion = {},
+                    voiceSettings = {}, onOutsideCheck = {}, page = opened, onPage = { opened = it }, whole = found, onFound = { found = it },
+                )
+            }
+        }
+        val check = ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.mexerica_outside_check_title)
+        compose.onNodeWithTag("settings-security").performScrollTo().performClick()
+        compose.onAllNodesWithText(check).assertCountEquals(0)
+        compose.onNodeWithTag("settings-more").performScrollTo().performClick()
+        compose.onNodeWithText(check).assertExists()
+
+        opened = null
+        compose.onNode(hasSetTextAction()).performTextInput(check)
+        compose.onNodeWithTag("settings-security").performClick()
+        compose.onNodeWithText(check).assertExists()
+
+        opened = null
+        SettingsMode.set(true)
+        found = false
+        compose.onNodeWithTag("settings-security").performScrollTo().performClick()
+        compose.onNodeWithText(check).assertExists()
+        SettingsMode.set(false)
     }
 
     @Test fun settingsLight() = settings(false)

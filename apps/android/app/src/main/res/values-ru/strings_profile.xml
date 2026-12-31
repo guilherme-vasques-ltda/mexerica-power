@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Отозвать</string>
     <string name="profile_group_accounts">Аккаунты</string>
     <string name="profile_group_app_icon">Значок приложения</string>
-    <string name="profile_group_privacy">Конфиденциальность</string>
     <string name="profile_withdraw_action">Отозвать согласие на ИИ</string>
     <string name="profile_ai_sharing_off">Обмен данными с ИИ выключен. Закройте Аккаунт, чтобы прочесть уведомление.</string>
     <string name="profile_edit_image_unreadable">Не удалось прочитать это изображение.</string>
