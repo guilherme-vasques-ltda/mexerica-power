@@ -2497,6 +2497,19 @@ for (const [next, between, rest] of [
     assert.deepEqual(mac.sent, [])
   })
 
+test('a twin tab brought in front gets no menu item from a list that sends nothing', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.tab = OTHER_TAB
+  const report = await all([{ action: 'menu', menu: 'Edit > Paste' }])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(
+    mac.acted.filter((what) => what.includes('Paste')),
+    [],
+  )
+})
+
 test('one field each call goes to the end on a page that changes its own address', async () => {
   const { all, mac, window } = await shownTab()
   let page = 2

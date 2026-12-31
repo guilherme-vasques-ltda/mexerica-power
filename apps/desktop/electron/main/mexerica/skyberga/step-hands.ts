@@ -158,7 +158,7 @@ export function createStepHands(deps: Deps) {
       return state !== null && placeOf(state) === place.content && !there.moved?.(state.tab)
     }
 
-    if (place?.content || step.direct.action === 'keys') there.moved = place?.binding?.moved
+    if (step.direct.action !== 'window_scroll') there.moved = place?.binding?.moved
     const outcome = await deps.direct(action, grant, either, there)
 
     if (
