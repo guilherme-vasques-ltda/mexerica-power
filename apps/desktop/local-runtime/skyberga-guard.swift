@@ -754,10 +754,7 @@ private func resolved(_ path: String) -> String {
     return "/" + parts.joined(separator: "/")
 }
 
-func pageTakesExecution(_ address: URL) -> Bool {
-    // With backslashes for slashes the address has no host yet; a browser reads them as slashes.
-    let url = address.host != nil ? address : URL(string: address.absoluteString.replacingOccurrences(
-        of: "%5C", with: "/", options: .caseInsensitive)) ?? address
+func pageTakesExecution(_ url: URL) -> Bool {
     guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
           let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
           let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
