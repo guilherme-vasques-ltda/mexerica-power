@@ -31,6 +31,7 @@ import {
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { savedAnswerToolModule } from '@/mexerica/saved-answers/tool'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
@@ -287,6 +288,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
         ),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
+  () => Promise.resolve(savedAnswerToolModule()),
 ]
 
 /**
@@ -325,6 +327,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
+            savedAnswerToolModule(),
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),
