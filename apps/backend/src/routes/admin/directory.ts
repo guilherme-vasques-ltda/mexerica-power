@@ -61,7 +61,7 @@ export function registerAdminDirectoryRoutes(adminRoutes: Hono<{ Variables: Admi
   // Support, after confirming who is asking: the user lost both their
   // authenticator and their recovery codes.
   adminRoutes.post('/directory/users/:id/mfa-reset', async (c) => {
-    const userId = c.req.param('id')
+    const userId = c.req.param('id').toLowerCase()
 
     if (!ObjectId.isValid(userId)) throw new AppError(404, 'not_found', 'User not found')
     const reset = await resetMfaForSupport(userId)
