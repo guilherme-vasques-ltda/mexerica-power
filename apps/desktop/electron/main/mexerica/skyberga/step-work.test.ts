@@ -2365,6 +2365,26 @@ test('a page opened by the request itself is filled with nothing sent', async ()
   assert.deepEqual(filled(mac.windows.Safari!), ['Ana', 'ana at lab'])
 })
 
+// What typing leaves around it cannot be told on a page whose end was never read.
+for (const [kind, steps, sent] of [
+  ['a form is not sent', form, []],
+  ['filling alone goes on', form.slice(0, 3), []],
+] as const)
+  test('on a page too long to read whole, ' + kind, async () => {
+    const { all, mac } = await rig()
+    const window = mac.windows.Safari!
+
+    window.cut = true
+    const report = await all([...steps])
+
+    assert.equal(report?.status, steps.length === form.length ? 'failed' : 'done')
+    assert.deepEqual(filled(window), [
+      'Ana',
+      steps.length === form.length ? undefined : 'ana at lab',
+    ])
+    assert.deepEqual(mac.sent, sent)
+  })
+
 test('a scroll that goes on is not stopped by a page that changes its own address', async () => {
   const { begin, work, window } = await shownTab()
   let pages = 0

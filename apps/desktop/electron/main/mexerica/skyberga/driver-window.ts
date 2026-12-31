@@ -7,6 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
+import { readArgs } from './driver-read.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
@@ -135,6 +136,7 @@ export function decodeDriverAx(
     pid: target.appPid,
     window_id: target.windowId,
     snapshot_id: snapshot,
+    ...(result.truncated === true && { cut: true as const }),
   }
 
   if (probe) readDisplayMessage(state, result, probe)
@@ -165,18 +167,9 @@ async function readDriverWindow(
   const before = { ...surface, windowFrame: { ...surface.windowFrame } }
   // The sample may be taken anywhere during the RPC. Its start bounds its maximum age.
   const startedAt = monotonicNow()
-  const result = await read(
-    'get_window_state',
-    {
-      pid: target.appPid,
-      window_id: target.windowId,
-      session,
-      tree_format: 'elements',
-      include_screenshot: false,
-      include_accessibility_tree: true,
-    },
-    signal,
-  )
+  // Pointing keeps the short read, whose age counts from its start.
+  const args = readArgs(target, session, !('expectedIdentity' in only))
+  const result = await read('get_window_state', args, signal)
   const after = await frontmost()
 
   return !signal.aborted &&

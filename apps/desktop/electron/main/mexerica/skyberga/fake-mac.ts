@@ -47,6 +47,8 @@ export type FakeWindow = {
   file?: number
   /** Nothing of it can be read, as the window where Finder edits a name. */
   unreadable?: true
+  /** The driver stopped before the end of it. */
+  cut?: true
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }

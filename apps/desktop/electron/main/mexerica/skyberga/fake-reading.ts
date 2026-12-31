@@ -20,6 +20,7 @@ export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
     windowTitle: window.title,
     site: window.site,
     ...(window.tab && { tab: window.tab }),
+    ...(window.cut && { cut: window.cut }),
     nodes: window.controls.map(({ label, title, value, inside, row, frame, ...facts }, index) => ({
       ...facts,
       index,
