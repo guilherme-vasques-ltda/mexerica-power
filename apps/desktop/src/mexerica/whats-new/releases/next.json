@@ -287,6 +287,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In a topic with an Agent, an open question can now be answered on its own card, which used to say it was no longer open.",
+        "pt-BR": "Num assunto com um Agente, a pergunta aberta agora pode ser respondida no próprio cartão, que antes dizia que ela não estava mais aberta.",
+        "pt-PT": "Num assunto com um Agente, a pergunta em aberto pode agora ser respondida no próprio cartão, que antes dizia que já não estava aberta.",
+        "es": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "es-AR": "En un tema con un Agente, la pregunta abierta ahora se puede responder en su propia tarjeta, que antes decía que ya no estaba abierta.",
+        "fr": "Dans un sujet avec un Agent, une question ouverte peut désormais recevoir sa réponse sur sa propre carte, qui indiquait auparavant qu’elle n’était plus ouverte.",
+        "it": "In un argomento con un Agente, ora si può rispondere a una domanda aperta dalla sua scheda, che prima diceva che non era più aperta.",
+        "de": "In einem Thema mit einem Agenten lässt sich eine offene Frage jetzt direkt auf ihrer Karte beantworten; vorher stand dort, sie sei nicht mehr offen.",
+        "pl": "W temacie z Agentem na otwarte pytanie można teraz odpowiedzieć na jego karcie, która wcześniej informowała, że pytanie nie jest już otwarte.",
+        "ru": "В теме с Агентом на открытый вопрос теперь можно ответить в его карточке: раньше там было написано, что вопрос уже закрыт.",
+        "uk": "У темі з Агентом на відкрите запитання тепер можна відповісти в його картці: раніше там було написано, що запитання вже закрите.",
+        "id": "Dalam topik bersama Agen, pertanyaan yang masih terbuka kini bisa dijawab langsung di kartunya, yang sebelumnya menyatakan pertanyaan itu sudah ditutup.",
+        "ja": "エージェントとのトピックで、未回答の質問にそのカードから回答できるようになりました。以前は、質問がすでに終了していると表示されていました。",
+        "ko": "에이전트와의 주제에서 열려 있는 질문에 이제 해당 카드에서 바로 답할 수 있습니다. 이전에는 질문이 더 이상 열려 있지 않다고 표시되었습니다.",
+        "zh-CN": "在与智能体的话题中，现在可以直接在卡片上回答待回答的问题；以前卡片会显示该问题已关闭。",
+        "zh-TW": "在與智慧體的主題中，現在可以直接在卡片上回答待回答的問題；以前卡片會顯示該問題已關閉。",
+        "th": "ในหัวข้อกับเอเจนต์ ตอนนี้ตอบคำถามที่ยังเปิดอยู่ได้จากการ์ดของคำถามนั้น ซึ่งก่อนหน้านี้แจ้งว่าคำถามปิดไปแล้ว",
+        "hi": "एजेंट के साथ किसी विषय में, खुले सवाल का जवाब अब उसी के कार्ड पर दिया जा सकता है। पहले कार्ड कहता था कि सवाल अब खुला नहीं है।",
+        "bn": "এজেন্টের সঙ্গে কোনো বিষয়ে খোলা প্রশ্নের উত্তর এখন তার কার্ডেই দেওয়া যায়। আগে কার্ডে লেখা থাকত যে প্রশ্নটি আর খোলা নেই।",
+        "ur": "ایجنٹ کے ساتھ کسی موضوع میں کھلے سوال کا جواب اب اسی کے کارڈ پر دیا جا سکتا ہے۔ پہلے کارڈ کہتا تھا کہ سوال اب کھلا نہیں ہے۔",
+        "gn": "Peteĩ tema Agente ndive, porandu ojepe’áva ikatúma eñembohovái itarhéta voi. Yma pe tarhéta he’i ndojepe’avéimaha."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Skyberga shows progress on long requests below the bar.",
