@@ -5,17 +5,8 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
-import {
-  checkItem,
-  columns,
-  itemValue,
-  pasteItems,
-  removeItem,
-  splitItem,
-  toggleTask,
-  withValue,
-  writeItem,
-} from './visualListSource'
+import { pasteItems, splitItem } from './visualListEdits'
+import { checkItem, columns, itemValue, toggleTask, withValue, writeItem } from './visualListSource'
 import { EditTextButton } from './VisualText'
 
 import type { VisualActions } from './useVisualDocument'
@@ -48,14 +39,17 @@ function rowActions({ id, index, actions }: Pick<Props, 'id' | 'index' | 'action
       field ? { id, field } : undefined,
     )
   const remove = () => {
-    const focus = { id, field: `i${String(Math.max(0, index - 1))}` }
+    const previous = Math.max(0, index - 1)
+    const focus = { id, field: `i${String(previous)}`, caret: 0 }
 
     actions.change(
       id,
       (current) => {
         const items = listOf(current)
 
-        return items && { items: removeItem(items, index) }
+        if (items && index) focus.caret = itemValue(items[previous]).length
+
+        return items && { remove: index }
       },
       focus,
     )

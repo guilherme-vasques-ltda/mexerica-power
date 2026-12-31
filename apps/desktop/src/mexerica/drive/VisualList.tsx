@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { VisualListItem } from './VisualListItem'
-import { columns, followingItem, safeItem } from './visualListSource'
+import { columns, followingItem } from './visualListSource'
 
 import type { VisualActions } from './useVisualDocument'
 import type { Block } from './visualDocument'
@@ -59,7 +59,7 @@ export function VisualList({
             item={item}
             index={index}
             level={depth[index] ?? 1}
-            safe={safeItem(item)}
+            safe={!item.asText}
             locked={locked}
             actions={actions}
           />

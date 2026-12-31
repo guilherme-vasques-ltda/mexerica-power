@@ -90,6 +90,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
+const { VisualEditor } = await import('./VisualEditor')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -457,4 +458,193 @@ test('an edit that would pass the limit is refused and nothing is lost', async (
   assert.equal(button('Save')!.disabled, true)
   await type(named('Item 1'), '')
   assert.equal(named('Item 1').value, '')
+})
+
+/** The visual mode alone, to lock it and to read the exact source it writes. */
+async function mount(content: string, locked = false) {
+  const edits: string[] = []
+  const handle: { current: { insert: (kind: 'table') => void } | null } = { current: null }
+
+  root = createRoot(container as unknown as HTMLElement)
+  const show = (value: string, lock: boolean) =>
+    act(async () =>
+      root.render(
+        <VisualEditor
+          ref={handle}
+          content={value}
+          locked={lock}
+          teamId="team"
+          onEdit={(next) => {
+            edits.push(next)
+            void show(next, lock)
+          }}
+        />,
+      ),
+    )
+
+  await show(content, locked)
+
+  return { edits, handle }
+}
+
+const textFields = () => all('[aria-label^="Text of block"]')
+
+test('text typed in a block stays after Escape and an edit of its list', async () => {
+  for (const edit of ['type', 'add'] as const) {
+    await open('- one\n- > quote\n- three')
+    await click('Edit text')
+    await type(named('Text of block 1'), '- one\n- > quote\n- three TYPED')
+    await press(named('Text of block 1'), 'Escape')
+    assert.equal(textFields().length, 0)
+    assert.equal((dom.document.activeElement as unknown as HTMLElement).dataset.field, 'edit')
+    assert.equal(named('Item 3').value, 'three TYPED')
+    if (edit === 'add') await click('Add item')
+    else await type(named('Item 1'), 'one!')
+    assert.match(await source(), /three TYPED/)
+    await act(async () => root.unmount())
+    dom.sessionStorage.clear()
+  }
+  await open('x')
+})
+
+test('Escape in a paragraph returns the focus to its button', async () => {
+  await open('words')
+  await click('Edit text')
+  await press(named('Text of block 1'), 'Escape')
+  assert.equal(textFields().length, 0)
+  assert.equal(focusedName(), 'Edit text')
+})
+
+test('Escape on a block turned into a list leaves the focus in it', async () => {
+  await open('words')
+  await click('Edit text')
+  await type(named('Text of block 1'), '- now a list')
+  await press(named('Text of block 1'), 'Escape')
+  assert.equal(focusedName(), 'Item 1')
+})
+
+test('an item keeps its field while typed in, whatever it starts with', async () => {
+  for (const typed of ['#1 client', '<3 you', '> q', '# h', '<div>', '```', '|x', '---', '===']) {
+    await open('- a\n- \n\nend')
+    const field = named('Item 2')
+
+    await focus(field)
+    for (let end = 1; end <= typed.length; end++) {
+      await type(field, typed.slice(0, end))
+      assert.equal(all('[aria-label="Item 2"]')[0], field, typed.slice(0, end))
+      assert.equal(dom.document.activeElement as unknown, field, typed)
+    }
+    await focus(named('Item 1'))
+    assert.equal(all('[aria-label="Item 2"]')[0], field, `left item: ${typed}`)
+    await focus(all<HTMLElement>('[aria-label="Document title"]')[0]!)
+    const text = ['> q', '# h', '<div>', '```'].includes(typed)
+
+    assert.equal(all('[aria-label="Item 2"]').length, text ? 0 : 1, typed)
+    await act(async () => root.unmount())
+    dom.sessionStorage.clear()
+  }
+  await open('x')
+})
+
+test('Backspace removes the item and puts the caret at the end of the one before', async () => {
+  await open('- alpha\n- \n- beta')
+  await press(named('Item 2'), 'Backspace')
+  const field = dom.document.activeElement as unknown as Field
+
+  assert.equal(field.value, 'alpha')
+  assert.equal(field.selectionStart, 5)
+})
+
+test('Backspace on a parent keeps its children as items', async () => {
+  await open('- \n    - one\n    - two')
+  await press(named('Item 1'), 'Backspace')
+  assert.equal(await source(), '- one\n- two')
+})
+
+test('Enter replaces the selected text with a new item', async () => {
+  await open('- abcdef')
+  const field = named('Item 1')
+
+  await act(async () => {
+    field.focus()
+    field.setSelectionRange(2, 4)
+    field.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
+    )
+  })
+  assert.equal(await source(), '- ab\n- ef')
+})
+
+test('Enter that confirms composed text is left to the input method', async () => {
+  await open('- a\n\n| h |\n| - |\n| 1 |\n| 2 |')
+  for (const name of ['Item 1', 'h, row 1']) {
+    const field = named(name)
+    const event = new dom.KeyboardEvent('keydown', {
+      key: 'Enter',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+
+    await act(async () => {
+      field.focus()
+      field.dispatchEvent(event as unknown as Event)
+    })
+    assert.equal(dom.document.activeElement as unknown, field)
+    assert.equal(event.defaultPrevented, false)
+  }
+  assert.equal(all('[aria-label^="Item "]').length, 1)
+})
+
+test('a locked document takes no change and no insert', async () => {
+  const { edits, handle } = await mount('- a\n\n| h |\n| - |\n| 1 |', true)
+
+  await type(named('Item 1'), 'b')
+  await type(named('h, row 1'), '2')
+  assert.deepEqual(edits, [])
+  await act(async () => handle.current!.insert('table'))
+  assert.equal(all('table').length, 1)
+  assert.deepEqual(edits, [])
+})
+
+test('a text block keeps CRLF line breaks', async () => {
+  const { edits } = await mount('one\r\ntwo\r\n\r\nend\r\n')
+
+  await click('Edit text')
+  await type(named('Text of block 1'), 'ONE\ntwo\nthree')
+  assert.equal(edits.at(-1), 'ONE\r\ntwo\r\nthree\r\n\r\nend\r\n')
+})
+
+test('blocks move only after the pointer is released', async () => {
+  await mount('words\n\n- a')
+  await click('Edit text')
+  const pointer = (name: string) =>
+    act(async () => {
+      dom.window.dispatchEvent(new dom.Event(name))
+      await new Promise((done) => setTimeout(done, 5))
+    })
+
+  await pointer('pointerdown')
+  await focus(named('Item 1'))
+  assert.equal(textFields().length, 1)
+  await pointer('pointerup')
+  assert.equal(textFields().length, 0)
+})
+
+test('a block that holds only definitions shows its source', async () => {
+  const definitions = '[ref]: https://example.com\n[^1]: a note\n    more of it'
+
+  await open(`see [it][ref]\n\n${definitions}`)
+  assert.equal(all('pre')[0]?.textContent, definitions)
+})
+
+test('nested items are indented on the side the text starts', async () => {
+  await open('- a\n    - b')
+  const style = named('Item 2, level 2').closest('li')!.getAttribute('style')
+
+  assert.match(style!, /margin-inline-start: 2\.5rem/)
 })

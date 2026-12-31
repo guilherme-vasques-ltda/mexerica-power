@@ -19,7 +19,12 @@ export type VisualHandle = { insert: (kind: Insert) => void }
 
 const inserts = () =>
   [
-    { kind: 'tasks', label: t('Checklist'), start: t('Add a checklist'), icon: <ListChecks /> },
+    {
+      kind: 'tasks',
+      label: t('Checklist|document'),
+      start: t('Add a checklist'),
+      icon: <ListChecks />,
+    },
     { kind: 'bullets', label: t('Bullet list'), start: t('Add a list'), icon: <List /> },
     { kind: 'table', label: t('Table'), start: t('Add a table'), icon: <Table2 /> },
     { kind: 'text', label: t('Text'), start: t('Add text'), icon: <Type /> },

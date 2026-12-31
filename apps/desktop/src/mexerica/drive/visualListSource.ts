@@ -9,10 +9,26 @@ export type Item = {
   boxSpace: string
   content: string
   lines: Line[]
+  /** Set on reading only, so a field being typed in stays until its block is read again. */
+  asText?: true
 }
 
 const BREAK = /^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
-const UNSAFE = /^(?:```|~~~|[#>|<]|={3,}[ \t]*$|-{3,}[ \t]*$)/
+// A fence, a heading or a quote; then an HTML tag or comment.
+const OPENS_BLOCK = /^(?:```[^`]*$|~~~|#{1,6}(?:[ \t]|$)|>)/
+const OPENS_HTML = /^<(?:[!?]|\/?[a-z][a-z\d-]*(?:[ \t/>]|$))/i
+// Under a line of text, this makes it a heading.
+const UNDERLINE = /^(?:=+|-+)[ \t]*$/
+
+const opensBlock = (text: string) =>
+  OPENS_BLOCK.test(text) || OPENS_HTML.test(text) || BREAK.test(text)
+
+/** The line under a table's header, such as "--|--". */
+function isDivider(text: string) {
+  const cells = text.trim().replace(/^\|/, '').replace(/\|$/, '').split('|')
+
+  return /[|:]/.test(text) && cells.every((cell) => /^:?-+:?$/.test(cell.trim()))
+}
 
 export function columns(indent: string) {
   let width = 0
@@ -25,7 +41,7 @@ export function columns(indent: string) {
 const lead = (text: string) => /^[ \t]*/.exec(text)?.[0] ?? ''
 
 /** What a line starts with, one part after the other. */
-function readLine(line: string) {
+export function readLine(line: string) {
   let rest = line
   const take = (part: string) => {
     rest = rest.slice(part.length)
@@ -61,12 +77,29 @@ export function parseItem({ before, text }: { before: string; text: string }): I
   // A line break left after the last line belongs to the item as an empty line.
   if (eol) lines.push({ eol, indent: '', text: '' })
 
-  return { before, ...parts, lines }
+  const item: Item = { before, ...parts, lines }
+
+  return safeItem(item) ? item : { ...item, asText: true }
 }
 
 export function safeItem(item: Item) {
-  return !UNSAFE.test(item.content) && item.lines.every((line) => !UNSAFE.test(line.text))
+  return (
+    !opensBlock(item.content) &&
+    item.lines.every(({ text }) => !opensBlock(text) && !UNDERLINE.test(text) && !isDivider(text))
+  )
 }
+
+// Typed text that would be read as a rule or an underline is written with a backslash before it.
+function isRule(text: string, marker?: string) {
+  const bare = text.replace(/^\\+/, '')
+
+  return BREAK.test(bare) || (marker ? BREAK.test(`${marker} ${bare}`) : UNDERLINE.test(bare))
+}
+
+const escapeRule = (text: string, marker?: string) => (isRule(text, marker) ? `\\${text}` : text)
+
+export const unescapeRule = (text: string, marker?: string) =>
+  text.startsWith('\\') && isRule(text, marker) ? text.slice(1) : text
 
 export function writeItem(item: Item) {
   const { indent, marker, box, content } = item
@@ -82,7 +115,10 @@ export const writeList = (items: Item[]) =>
 
 /** The text of an item as its field shows it. */
 export const itemValue = (item: Item) =>
-  [item.content, ...item.lines.map((line) => line.text)].join('\n')
+  [
+    unescapeRule(item.content, item.marker),
+    ...item.lines.map((line) => unescapeRule(line.text)),
+  ].join('\n')
 
 export function withValue(item: Item, value: string, eol: string): Item {
   const [content = '', ...rest] = value.split(/\r?\n/)
@@ -90,15 +126,17 @@ export function withValue(item: Item, value: string, eol: string): Item {
   const lines = rest.map((text, index) => ({
     eol: item.lines[index]?.eol ?? eol,
     indent: item.lines[index]?.indent ?? item.lines[0]?.indent ?? hang,
-    text,
+    text: escapeRule(text),
   }))
 
-  return { ...item, content, lines }
+  return { ...item, content: escapeRule(content, item.marker), lines }
 }
 
 export function toggleTask(item: Item): Item {
+  const content = escapeRule(unescapeRule(item.content, item.marker), item.marker)
+
   return item.box
-    ? { ...item, box: '', boxSpace: '' }
+    ? { ...item, content, box: '', boxSpace: '' }
     : { ...item, box: '[ ]', boxSpace: ' ', space: item.space || ' ' }
 }
 
@@ -124,96 +162,5 @@ export function followingItem(item: Item, eol: string, content = ''): Item {
     boxSpace: item.box ? ' ' : '',
     content,
     lines: [],
-  }
-}
-
-/** Enter at `caret`: what is after it moves to a new item. At the end, the new item goes after the
- *  nested ones, so they keep their parent. */
-export function splitItem(items: Item[], index: number, caret: number, eol: string) {
-  const item = items[index]
-
-  if (!item) return { items, focus: index }
-  const value = itemValue(item)
-  const tail = value.slice(caret)
-  const head = withValue(item, value.slice(0, caret), eol)
-  const next = withValue(followingItem(item, eol), tail, eol)
-  let at = index + 1
-
-  if (!tail)
-    while (at < items.length && columns(items[at]?.indent ?? '') > columns(item.indent)) at += 1
-
-  return {
-    items: [
-      ...items.slice(0, index),
-      head,
-      ...items.slice(index + 1, at),
-      next,
-      ...items.slice(at),
-    ],
-    focus: at,
-  }
-}
-
-export function removeItem(items: Item[], index: number) {
-  const next = items.filter((_, at) => at !== index)
-
-  // The first item of a block has nothing before it.
-  if (index === 0 && next[0]) next[0] = { ...next[0], before: '' }
-
-  return next
-}
-
-/** Pasted lines become items. Returns null when the paste is plain text for the field itself. */
-export function pasteItems(
-  items: Item[],
-  index: number,
-  [start, end]: [number, number],
-  pasted: string,
-  eol: string,
-) {
-  const item = items[index]
-
-  if (!item) return null
-  const value = itemValue(item)
-  const before = value.slice(0, start)
-  const lines = pasted
-    .split(/\r\n|\r|\n/)
-    // A paste that starts with a line break, after some text, starts a new item.
-    .filter((line, at) => line.trim() || (!at && before))
-    .map((text) => ({ ...readLine(text), text }))
-  const [first, ...rest] = lines
-  const marked = Boolean(first?.marker || first?.box)
-
-  // Plain words in one line go in the field as usual.
-  if (!first || (!/[\r\n]/.test(pasted) && (value !== '' || !marked))) return null
-  const base = Math.min(...lines.filter((line) => line.text).map((line) => columns(line.indent)))
-  const tail = value.slice(end)
-  const words = marked ? first.content : first.text
-  const head = withValue(item, before + (before ? words : words.trimStart()), eol)
-
-  if (!value && first.box) Object.assign(head, { box: first.box, boxSpace: ' ', space: ' ' })
-  let previous = head
-  const added = rest.map((line) => {
-    const next = followingItem(previous, eol, line.content)
-
-    next.indent = item.indent + ' '.repeat(columns(line.indent) - base)
-    // A number goes on from the list's own numbering; any other marker is taken as pasted.
-    const numbered = /^\d/.test(line.marker) && /^\d/.test(previous.marker)
-
-    if (line.marker && !numbered) next.marker = line.marker
-    if (line.box) Object.assign(next, { box: line.box, boxSpace: ' ' })
-    previous = next
-
-    return next
-  })
-  const last = added.at(-1) ?? head
-  const caret = itemValue(last).length
-  const joined = withValue(last, itemValue(last) + tail, eol)
-  const all = added.length ? [head, ...added.slice(0, -1), joined] : [joined]
-
-  return {
-    items: [...items.slice(0, index), ...all, ...items.slice(index + 1)],
-    focus: index + all.length - 1,
-    caret,
   }
 }

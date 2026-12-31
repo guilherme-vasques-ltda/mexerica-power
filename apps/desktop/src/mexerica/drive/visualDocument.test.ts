@@ -2,13 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { changeBlock, insertBlock, readDocument, writeDocument } from './visualDocument.ts'
+import { pasteItems, removeItem, splitItem } from './visualListEdits.ts'
 import {
   checkItem,
   itemValue,
   parseItem,
-  pasteItems,
-  removeItem,
-  splitItem,
   toggleTask,
   withValue,
   writeItem,
@@ -290,4 +288,86 @@ test('random documents: reading changes nothing, and editing one block changes o
     }
   }
   assert.ok(edits > 4000, String(edits))
+})
+
+test('removing a parent moves what is nested under it out to its place', () => {
+  const removed = (text: string, index: number) => writeList(removeItem(items(text), index))
+
+  assert.equal(removed('- parent\n    - one\n    - two', 0), '- one\n- two')
+  assert.equal(removed('- parent\n\t- child\n\t\t- grandchild', 0), '- child\n    - grandchild')
+  assert.equal(removed('- a\n    - b\n        - c\n- d', 1), '- a\n    - c\n- d')
+  assert.equal(removed('- parent\n    - child\n      more', 0), '- child\n  more')
+})
+
+test('removing a parent reaches the items a blank line keeps in the next block', () => {
+  const remove = (source: string, block: number, index: number) => {
+    const document = readDocument(source)
+
+    return changeBlock(document, document.blocks[block]!.id, { remove: index }).source
+  }
+
+  assert.equal(remove('- parent\n\n    - child\n\n- z', 0, 0), '- child\n\n- z')
+  assert.equal(remove('- a\n- parent\n\n    - child\n- z', 0, 1), '- a\n\n- child\n- z')
+  assert.equal(remove('- a\n\n- z', 0, 0), '- z')
+})
+
+test('removing the first of a nested numbered list keeps its number for the next', () => {
+  const list = items('- a\n  1. b\n  2. c')
+
+  assert.equal(writeList(removeItem(list, 1)), '- a\n  1. c')
+})
+
+test('splitting and pasting keep nested items under their parent', () => {
+  // "10." is wider than "9.", so what was nested under it has to move too.
+  assert.equal(
+    writeList(splitItem(items('9. ab\n   - child'), 0, 1, '\n').items),
+    '9. a\n10. b\n    - child',
+  )
+  assert.equal(
+    writeList(splitItem(items('-    ab\n        - child'), 0, 1, '\n').items),
+    '-    a\n-    b\n        - child',
+  )
+  const pasted = pasteItems(items('- a\n    - child\n- z'), 0, [1, 1], 'b\nc', '\n')
+
+  assert.equal(writeList(pasted!.items), '- ab\n    - child\n- c\n- z')
+  assert.equal(pasted!.focus, 2)
+})
+
+test('a rule typed in an item is escaped in the source and shown as typed', () => {
+  const [item] = items('- a')
+
+  for (const typed of ['--', '---', '***', '___', '\\---', 'b\n---', 'b\n===', 'b\n-']) {
+    const written = withValue(item!, typed, '\n')
+
+    assert.equal(itemValue(written), typed)
+    const [read] = items(writeItem(written))
+
+    assert.equal(itemValue(read!), typed, typed)
+    assert.equal(read!.asText, undefined, typed)
+  }
+  assert.equal(writeItem(withValue(item!, '---', '\n')), '- \\---')
+  assert.equal(writeItem(toggleTask(items('- [ ] ---')[0]!)), '- \\---')
+})
+
+test('only what Markdown reads as a block makes an item text only', () => {
+  const asText = (content: string) => Boolean(items(`- ${content}`)[0]!.asText)
+
+  for (const plain of ['#1 client', '<3 you', '|x', '---x', '=== done', '===', '<https://a.com>'])
+    assert.equal(asText(plain), false, plain)
+  for (const block of ['```js', '~~~', '# title', '#', '> quote', '>5', '<div>', '</p>', '<!-- x'])
+    assert.equal(asText(block), true, block)
+  assert.equal(items('- a | b\n  --|--')[0]!.asText, true)
+  assert.equal(items('- a\n  ===')[0]!.asText, true)
+})
+
+test('a row that would read as something else keeps its outer pipe', () => {
+  for (const cell of ['<3 items', '<div>', '# x', '> x', '- x', '1. x', '```']) {
+    const written = writeTable(setCell(table('a | b\n--|--\n1 | 2'), 0, 0, cell))
+
+    assert.equal(written, `a | b\n--|--\n| ${cell} | 2`)
+    assert.equal(table(written).rows[0]!.cells[0], cell)
+    const header = writeTable(setCell(table('a | b\n--|--\n1 | 2'), -1, 0, cell))
+
+    assert.equal(table(header).header.cells[0], cell)
+  }
 })

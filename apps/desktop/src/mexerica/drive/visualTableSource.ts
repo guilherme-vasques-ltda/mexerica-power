@@ -91,7 +91,7 @@ function writeRow(table: Table, row: Row) {
   const cells = table.header.cells.map((_, at) => escapeCell(row.cells[at] ?? ''))
   const first = cells[0] ?? ''
   // Without its outer pipe, such a line would be read as something else.
-  const lead = table.lead || !first || /^(?:[-*+#>]|\d{1,9}[.)]|```|~~~)/.test(first)
+  const lead = table.lead || !first || /^(?:[-*+#<>]|\d{1,9}[.)]|```|~~~)/.test(first)
   const trail = table.trail || !cells.at(-1) || cells.length === 1
 
   return `${table.indent}${lead ? '| ' : ''}${cells.join(' | ')}${trail ? ' |' : ''}`

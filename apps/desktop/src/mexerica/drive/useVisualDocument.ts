@@ -38,7 +38,8 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
     const block = root.current?.querySelector(`[data-block="${String(target.id)}"]`)
     const selector = target.field ? `[data-field="${target.field}"]` : '[data-field]'
     const field = block
-      ? block.querySelector<HTMLElement>(selector)
+      ? (block.querySelector<HTMLElement>(selector) ??
+        block.querySelector<HTMLElement>('[data-field]'))
       : root.current?.querySelector<HTMLElement>('[data-start]')
 
     field?.focus()
@@ -94,8 +95,23 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
       // The block went away with its last item: its neighbour takes the focus.
       const kept = blocks.some((item) => item.id === id)
 
-      wanted.current = kept ? focus : { id: (blocks[at - 1] ?? blocks[at])?.id ?? -1 }
+      wanted.current = kept ? focus : nearby(blocks, at)
     }
+
+    // Text written as text gets its fields again.
+    function settle() {
+      const next = readDocument(current.current.source, current.current)
+
+      current.current = next
+      setState(next)
+
+      return next
+    }
+
+    /** The neighbour of a block that is no longer there takes the focus. */
+    const nearby = (blocks: Block[], at: number) => ({
+      id: (blocks[at - 1] ?? blocks[at])?.id ?? -1,
+    })
 
     function edit(id: number) {
       wanted.current = { id, field: 'text' }
@@ -103,7 +119,12 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
     }
 
     function close(id: number) {
-      wanted.current = { id, field: 'edit' }
+      const at = current.current.blocks.findIndex((item) => item.id === id)
+      const { blocks } = settle()
+
+      wanted.current = blocks.some((item) => item.id === id)
+        ? { id, field: 'edit' }
+        : nearby(blocks, at)
       setEditing(null)
     }
 
@@ -111,10 +132,7 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
       const run = () => {
         leaving.current = null
         setEditing((open) => (open === id ? null : open))
-        const next = readDocument(current.current.source, current.current)
-
-        current.current = next
-        setState(next)
+        settle()
       }
 
       leaving.current = run
@@ -123,7 +141,9 @@ export function useVisualDocument({ content, locked, onEdit }: Input) {
 
     function insert(kind: Insert) {
       if (input.current.locked) return
-      leaving.current?.()
+      leaving.current = null
+      setEditing(null)
+      settle()
       const { document, id } = insertBlock(current.current, kind, focused.current)
 
       if (!apply(document)) return

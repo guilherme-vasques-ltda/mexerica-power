@@ -61,6 +61,12 @@ export function EditTextButton({
   )
 }
 
+// Link and footnote definitions, with their following lines, show nothing when rendered.
+const DEFINITION = /^ {0,3}\[[^\]\n]+\]:/
+const onlyDefinitions = (text: string) =>
+  DEFINITION.test(text) &&
+  text.split(/\r?\n/).every((line) => DEFINITION.test(line) || /^(?:[ \t]| {0,3}["'(])/.test(line))
+
 /** A block shown as the preview shows it. */
 export function VisualText({ block, source, locked, teamId, actions }: Props & { source: string }) {
   const id = useId()
@@ -77,9 +83,15 @@ export function VisualText({ block, source, locked, teamId, actions }: Props & {
           </p>
         )}
         <div id={id} className="selectable min-w-0 overflow-x-auto">
-          <MessageResponse disableRawHtml teamId={teamId}>
-            {source}
-          </MessageResponse>
+          {onlyDefinitions(block.text) ? (
+            <pre className="whitespace-pre-wrap font-mono text-sm leading-6 text-secondary">
+              {block.text}
+            </pre>
+          ) : (
+            <MessageResponse disableRawHtml teamId={teamId}>
+              {source}
+            </MessageResponse>
+          )}
         </div>
       </div>
       <EditTextButton id={block.id} locked={locked} actions={actions} describedBy={id} />

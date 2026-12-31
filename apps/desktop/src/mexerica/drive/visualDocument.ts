@@ -1,4 +1,5 @@
 import { listItems, splitBlocks } from './markdownBlocks.ts'
+import { removeItem } from './visualListEdits.ts'
 import { columns, parseItem, writeList } from './visualListSource.ts'
 import { parseTable, writeTable } from './visualTableSource.ts'
 
@@ -83,15 +84,49 @@ export function writeDocument({ blocks, tail }: VisualDocument) {
 
 export const lineEnd = (text: string) => (text.includes('\r\n') ? '\r\n' : '\n')
 
-export type Change = { items: Item[] } | { table: Table } | { text: string }
+export type Change = { items: Item[] } | { remove: number } | { table: Table } | { text: string }
+
+type ListBlock = Extract<Block, { kind: 'list' }>
+
+/** Removes an item. What is nested under it may go on in the next blocks, after a blank line. */
+function removeFrom(blocks: Block[], at: number, index: number) {
+  const run: ListBlock[] = []
+
+  for (let next = blocks[at]; next?.kind === 'list'; next = blocks[at + run.length]) run.push(next)
+  const rest = removeItem(
+    run.flatMap((block) => block.items),
+    index,
+  )
+  const lists: Item[][] = []
+
+  // The first item of each block has nothing before it.
+  for (const item of rest)
+    if (item.before && lists.length) lists.at(-1)!.push(item)
+    else lists.push([item])
+  const gone = run.length - lists.length
+  const written = run.slice(gone).map((block, which) => {
+    const items = lists[which]!
+    const same =
+      items.length === block.items.length && items.every((item, i) => item === block.items[i])
+
+    return same ? block : { ...block, touched: true, items, text: writeList(items) }
+  })
+
+  return [...blocks.slice(0, at), ...written, ...blocks.slice(at + run.length)]
+}
 
 /** Rewrites one block; every other block, separator and the tail stay as they are. */
 export function changeBlock(document: VisualDocument, id: number, change: Change): VisualDocument {
-  const blocks = document.blocks.flatMap((block): Block[] => {
+  const at = document.blocks.findIndex((block) => block.id === id)
+  const removing = 'remove' in change && document.blocks[at]?.kind === 'list'
+  const source = removing ? removeFrom(document.blocks, at, change.remove) : document.blocks
+  const blocks = source.flatMap((block): Block[] => {
     if (block.id !== id) return [block]
     const written = { ...block, touched: true }
 
-    if ('text' in change) return [{ ...written, text: change.text }]
+    // What the text holds is only known once it is read again: nothing read before is kept.
+    if ('text' in change)
+      return [{ id, before: block.before, text: change.text, touched: true, kind: 'other' }]
     if ('table' in change && written.kind === 'table')
       return [{ ...written, table: change.table, text: writeTable(change.table) }]
     if ('items' in change && written.kind === 'list')
@@ -104,7 +139,6 @@ export function changeBlock(document: VisualDocument, id: number, change: Change
 
   // A removed block leaves the wider of its two separators.
   if (blocks.length < document.blocks.length) {
-    const at = document.blocks.findIndex((block) => block.id === id)
     const gone = document.blocks[at]
     const next = blocks[at]
 
