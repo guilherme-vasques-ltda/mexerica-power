@@ -2183,6 +2183,32 @@
         "ur": "Mac پر جب صفحے کے اردگرد صرف براؤزر بدلا ہو تو Skyberga اب Safari کا فارم بھرنے سے پہلے کم رکتی ہے۔",
         "gn": "Mac-pe, navegador añoite iñambuérõ página jerére, Skyberga sa’ive opyta ko’ág̃a omyenyhẽ mboyve formulario Safari-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, Skyberga now checks which browser tab it is in before filling in and sending a form.",
+        "pt-BR": "No Mac, a Skyberga agora confere em qual aba do navegador está antes de preencher e enviar um formulário.",
+        "pt-PT": "No Mac, a Skyberga passa a confirmar em que separador do navegador está antes de preencher e enviar um formulário.",
+        "es": "En Mac, Skyberga ya comprueba en qué pestaña del navegador está antes de rellenar y enviar un formulario.",
+        "es-AR": "En Mac, Skyberga ahora verifica en qué pestaña del navegador está antes de completar y enviar un formulario.",
+        "fr": "Sur Mac, Skyberga vérifie désormais dans quel onglet du navigateur il se trouve avant de remplir et d’envoyer un formulaire.",
+        "it": "Su Mac, Skyberga ora controlla in quale scheda del browser si trova prima di compilare e inviare un modulo.",
+        "de": "Auf dem Mac prüft Skyberga jetzt, in welchem Browser-Tab sie ist, bevor sie ein Formular ausfüllt und absendet.",
+        "pl": "Na Macu Skyberga sprawdza teraz, w której karcie przeglądarki jest, zanim wypełni i wyśle formularz.",
+        "ru": "На Mac Skyberga теперь проверяет, в какой вкладке браузера она находится, прежде чем заполнить и отправить форму.",
+        "uk": "На Mac Skyberga тепер перевіряє, у якій вкладці браузера вона перебуває, перш ніж заповнити й надіслати форму.",
+        "id": "Di Mac, Skyberga kini memeriksa di tab peramban mana ia berada sebelum mengisi dan mengirim formulir.",
+        "ja": "Macで、Skybergaはフォームを入力して送信する前に、ブラウザのどのタブにいるかを確認するようになりました。",
+        "ko": "Mac에서 이제 Skyberga는 양식을 작성해 보내기 전에 브라우저의 어느 탭에 있는지 확인합니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在会在填写并发送表单前确认自己在浏览器的哪个标签页。",
+        "zh-TW": "在 Mac 上，Skyberga 現在會在填寫並送出表單前確認自己位於瀏覽器的哪個分頁。",
+        "th": "บน Mac ตอนนี้ Skyberga จะตรวจสอบว่าอยู่ในแท็บใดของเบราว์เซอร์ก่อนกรอกและส่งแบบฟอร์ม",
+        "hi": "Mac पर, Skyberga अब फ़ॉर्म भरने और भेजने से पहले जाँचती है कि वह ब्राउज़र के किस टैब में है।",
+        "bn": "Mac-এ Skyberga এখন ফর্ম পূরণ ও পাঠানোর আগে যাচাই করে যে সে ব্রাউজারের কোন ট্যাবে আছে।",
+        "ur": "Mac پر Skyberga اب فارم بھرنے اور بھیجنے سے پہلے دیکھتی ہے کہ وہ براؤزر کے کس ٹیب میں ہے۔",
+        "gn": "Mac-pe, Skyberga ohesa’ỹijo ko’ág̃a mba’e navegador pestaña-pe oĩ omyenyhẽ ha omondo mboyve formulario."
+      }
     }
   ]
 }
