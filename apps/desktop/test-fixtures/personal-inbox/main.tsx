@@ -1,4 +1,4 @@
-// ?scene=full|empty|partial|reconnect|down|two|slack|restarted, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// ?scene=full|empty|partial|reconnect|down|two|slack|readonly|late|restarted|gap|recovering, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
 // Every person, task and message here is invented.
 import { createRoot } from 'react-dom/client'
 
@@ -94,8 +94,17 @@ const threads = [
   }),
   thread(3, { title: 'Pode confirmar o horário?', place: '#loja', read: true }),
 ]
+const lacking = (recovering: boolean, truncated: boolean) => ({
+  ...slack,
+  coverage: 'partial' as const,
+  gap: { from: ago(60 * 27), to: ago(35), recovering, truncated },
+})
 const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
   slack: { accounts: [slack], items: threads },
+  readonly: { accounts: [slack], items: threads },
+  late: { accounts: [slack], items: threads },
+  recovering: { accounts: [lacking(true, false)], items: threads },
+  gap: { accounts: [lacking(false, true)], items: threads },
   // What a restart of the server leaves: the channel and the person, with no excerpt.
   restarted: {
     accounts: [{ ...slack, coverage: 'partial' }],
@@ -116,11 +125,17 @@ const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
 }
 let inbox: PersonalInbox = {
   sources: [
-    { source: 'slack', available: true, canReply: false, followsLinks: true },
+    { source: 'slack', available: true, canReply: true, followsLinks: true },
     { source: 'asana', available: true, canReply: false },
   ],
   ...(scenes[scene] ?? scenes.full!),
 }
+
+if (params.get('accounts') === '2')
+  inbox = {
+    ...inbox,
+    accounts: [slack, account('s2', 'slack', 'ana.prado · Moinho Azul Distribuidora')],
+  }
 const { applyMark } = await import('../../src/mexerica/personal-inbox/view')
 const known: Record<string, unknown> = {
   mexericaPersonalInboxList: async () => {
@@ -143,10 +158,25 @@ const known: Record<string, unknown> = {
     }
   },
   mexericaPersonalInboxFollowLink: async () => ({ error: 'personal_inbox_link_private' }),
+  mexericaPersonalInboxAckGap: async () => undefined,
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
     partial: false,
+    // ?scene=slack can reply; readonly has not allowed it yet; late never answers.
+    ...(['slack', 'readonly', 'late'].includes(scene) && {
+      reply: {
+        as: 'ana · Padaria Sol',
+        place: '#entregas',
+        person: 'Marina Lopes',
+        shared: true,
+        allowed: scene !== 'readonly',
+      },
+    }),
   }),
+  mexericaPersonalInboxReply: async () => ({ state: scene === 'late' ? 'unknown' : 'sent' }),
+  mexericaPersonalInboxCheckReply: async () => ({ state: 'unknown', canResolve: true }),
+  mexericaPersonalInboxResolveReply: async (_t: string, _o: string, sent: boolean) =>
+    sent ? { state: 'sent' } : { state: 'failed', reason: 'not_found' },
   mexericaPersonalInboxStart: async () => undefined,
   mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),
   agentListChannelMentions: async () => ({ mentions: [] }),

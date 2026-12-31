@@ -56,6 +56,7 @@ export function Composer(props: ComposerProps) {
     replies,
     queued,
     aboveStatus,
+    hint,
   } = props
   const {
     streaming,
@@ -169,8 +170,7 @@ export function Composer(props: ComposerProps) {
                 <ReadOnlyConversationNotice
                   activitySource={activitySource}
                   slackThread={slackThread}
-                  action={readOnlyNotice?.action}
-                  secondary={readOnlyNotice?.secondary}
+                  {...readOnlyNotice}
                 />
               ) : (
                 <ComposerEditor
@@ -206,6 +206,7 @@ export function Composer(props: ComposerProps) {
             }
             tools={
               <>
+                {!readOnly && hint}
                 {runtimeControl && (
                   <ComposerPlan
                     {...{ control: runtimeControl, picker, open: agentMenuOpen }}
@@ -233,10 +234,8 @@ export function Composer(props: ComposerProps) {
             }
             send={
               <ComposerSendControls
-                runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
-                canSendNow={canSendNow}
-                {...{ executing, hero, readOnly, slackThread }}
+                {...{ executing, hero, readOnly, slackThread, runtimeCanCancel, canSendNow }}
                 hasQueueablePayload={hasPayload}
                 preparing={pastes.waiting}
                 sendDisabled={sendDisabled}

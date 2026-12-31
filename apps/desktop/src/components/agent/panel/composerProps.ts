@@ -29,8 +29,8 @@ export type ComposerProps = {
   queueWhileAwaitingApproval?: boolean
   executing?: boolean
   readOnly?: boolean
-  /** While `readOnly`: the viewer's way on, beside the read-only copy. */
-  readOnlyNotice?: ViewOnlyNotice
+  /** While `readOnly`: why, and the viewer's way on, beside the read-only copy. */
+  readOnlyNotice?: Partial<ViewOnlyNotice> & { reason?: string }
   activitySource?: AgentConversation['activitySource']
   slackThread?: AgentSlackThread | null
   credentialSelector?: CredentialSelectorControl
@@ -76,5 +76,7 @@ export type ComposerProps = {
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
   planControl?: ReactNode
+  /** Beside the attach button: in a channel, who will answer what is being written. */
+  hint?: ReactNode
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>

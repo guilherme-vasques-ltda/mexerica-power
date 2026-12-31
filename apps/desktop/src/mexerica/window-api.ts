@@ -19,6 +19,7 @@ import type {
 import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ChannelsWindowApi } from '../../shared/mexerica/channels'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
 import type { QuickQuestionWindowApi } from '../../shared/mexerica/quick-question'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
@@ -219,6 +220,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ChannelsWindowApi &
   ChatSummaryWindowApi &
   QuickQuestionWindowApi &
   ReplySuggestionsWindowApi &

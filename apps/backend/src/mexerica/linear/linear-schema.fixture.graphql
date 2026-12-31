@@ -129,6 +129,9 @@ type Mutation {
   issueRemoveLabel(id: String!, labelId: String!): IssuePayload!
   issueUpdate(id: String!, input: IssueUpdateInput!): IssuePayload!
   projectUpdateCreate(input: ProjectUpdateCreateInput!): ProjectUpdatePayload!
+  commentUpdate(id: String!, input: CommentUpdateInput!): CommentPayload!
+  reactionCreate(input: ReactionCreateInput!): ReactionPayload!
+  reactionDelete(id: String!): DeletePayload!
 }
 
 scalar String
@@ -142,6 +145,7 @@ type Comment {
   user: User
   issue: Issue
   parent: Comment
+  reactions: [Reaction!]!
 }
 
 scalar DateTime
@@ -1817,6 +1821,7 @@ type Issue {
     orderBy: PaginationOrderBy
   ): IssueRelationConnection!
   sortOrder: Float!
+  subIssueSortOrder: Float
 }
 
 type AttachmentConnection {
@@ -2508,4 +2513,29 @@ type IssueHistory {
   toState: WorkflowState
   toTitle: String
   updatedDescription: Boolean
+}
+
+type Reaction {
+  emoji: String!
+  id: ID!
+  user: User
+}
+
+type ReactionPayload {
+  reaction: Reaction!
+  success: Boolean!
+}
+
+type DeletePayload {
+  success: Boolean!
+}
+
+input ReactionCreateInput {
+  commentId: String
+  emoji: String!
+  id: String
+}
+
+input CommentUpdateInput {
+  body: String
 }

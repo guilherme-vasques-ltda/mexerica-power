@@ -1,4 +1,5 @@
-// The person's own Slack account, read only: a user token with user scopes and no bot.
+// The person's own Slack account: a user token with user scopes and no bot. It reads, and writes
+// only for who allowed replies.
 import { config } from '@/config'
 
 import { InboxError } from '../types'
@@ -9,6 +10,9 @@ import { forgetExcerpts } from './excerpts'
 import { forgetLookups, personOf } from './lookups'
 import { followFromLink } from './follow-link'
 import { listThreads, threadOf } from './read'
+import { acknowledgeGap, slackRecovery } from './recovery-store'
+import { SLACK_WRITE_SCOPE, slackReplies } from './reply'
+import { unwant } from './sweep-store'
 import { followThread, slackReady, slackThreads } from './store'
 
 import type { InboxDeps, InboxGrant, InboxProvider } from '../types'
@@ -47,11 +51,12 @@ function grantFrom(token: TokenFields, scopes: string[], deps: InboxDeps): Inbox
 export const slackInboxProvider: InboxProvider = {
   source: 'slack',
   available: () => !!(app().clientId && app().clientSecret && app().signingSecret),
-  canReply: () => false,
-  authorizeUrl: ({ redirectUri, state }) =>
+  canReply: () => true,
+  replies: slackReplies,
+  authorizeUrl: ({ redirectUri, state, write }) =>
     `https://slack.com/oauth/v2/authorize?${new URLSearchParams({
       client_id: app().clientId ?? '',
-      user_scope: SLACK_INBOX_SCOPES.join(','),
+      user_scope: [...SLACK_INBOX_SCOPES, ...(write ? [SLACK_WRITE_SCOPE] : [])].join(','),
       redirect_uri: redirectUri,
       state,
     }).toString()}`,
@@ -127,8 +132,12 @@ export const slackInboxProvider: InboxProvider = {
     }
   },
 
+  acknowledgeGap,
+
   async forget(accountId) {
     await slackThreads().deleteMany({ accountId })
+    await slackRecovery().deleteMany({ accountId })
+    await unwant([accountId])
     forgetExcerpts(accountId)
     forgetLookups(accountId)
     forgetContexts(accountId)
