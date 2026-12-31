@@ -1,13 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a reading of one window of the small Mac in fake-mac.ts says, as the driver would.
+import { readDisplayMessage } from './step-draft.ts'
+
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { FakeWindow } from './fake-mac.ts'
+import type { FakeMac, FakeWindow } from './fake-mac.ts'
 
 const frame = { x: 0, y: 0, width: 800, height: 600 }
 
 export const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 
-export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
+export function fakeReading(window: FakeWindow, id: string, whole = false): AxSnapshot {
+  const { short = window.controls.length } = window
+  const controls = whole ? window.controls : window.controls.slice(0, short)
+  const cut = whole ? window.cut : (window.cut || short < window.controls.length) && 'start'
+
   return {
     snapshot_id: id,
     observedAt: performance.now(),
@@ -20,7 +26,8 @@ export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
     windowTitle: window.title,
     site: window.site,
     ...(window.tab && { tab: window.tab }),
-    nodes: window.controls.map(({ label, title, value, inside, row, frame, ...facts }, index) => ({
+    ...(cut && { cut }),
+    nodes: controls.map(({ label, title, value, inside, row, frame, ...facts }, index) => ({
       ...facts,
       index,
       parent_index: inside ?? null,
@@ -32,4 +39,16 @@ export function fakeReading(window: FakeWindow, id: string): AxSnapshot {
       element_token: id + ':' + String(index),
     })),
   }
+}
+
+type Asked = { id: string; whole: boolean; probe?: Parameters<typeof readDisplayMessage>[2] }
+
+/** One reading asked of that Mac, counted when it is a whole one, with the message looked for. */
+export function fakeRead(mac: FakeMac, window: FakeWindow, { id, whole, probe }: Asked) {
+  if (whole) mac.whole++
+  const state = fakeReading(window, id, whole)
+
+  if (probe && mac.displayed) readDisplayMessage(state, { observations: mac.displayed() }, probe)
+
+  return state
 }

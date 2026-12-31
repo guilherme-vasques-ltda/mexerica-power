@@ -268,6 +268,7 @@ export async function previewSessionAccess(
       : await selectedConversationMcpServers({
           conversationId,
           teamId,
+          actorUserId: userId,
           agentRuntime: options?.agentRuntime,
           turnKey: options?.turnKey,
           ...(options?.humanTurn && userId === conversationOwnerUserId

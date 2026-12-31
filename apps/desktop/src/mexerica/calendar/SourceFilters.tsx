@@ -7,7 +7,9 @@ import { t } from '../../i18n'
 import { eventDotClasses } from '../../views/triggers/calendar/model'
 
 import { sourceName } from './calendarData'
+import { freshnessText } from './freshnessText'
 
+import type { FreshSource } from './calendarFreshness'
 import type { CalendarLayer, CalendarSource, CalendarSourceKind } from './calendarSources'
 
 const layerIcons = {
@@ -41,6 +43,8 @@ export function SourceFilters({
   layers,
   hiddenLayers,
   onLayers,
+  freshness,
+  now,
 }: {
   sources: CalendarSource[]
   hidden: ReadonlySet<string>
@@ -48,6 +52,8 @@ export function SourceFilters({
   layers: LayerOption[]
   hiddenLayers: ReadonlySet<CalendarLayer>
   onLayers: (hidden: Set<CalendarLayer>) => void
+  freshness?: ReadonlyMap<string, FreshSource>
+  now: Date
 }) {
   function toggleLayer(layer: CalendarLayer, shown: boolean) {
     const next = new Set(hiddenLayers)
@@ -133,6 +139,8 @@ export function SourceFilters({
             {rows.map((source) => {
               const shown = !hidden.has(source.key)
               const name = sourceName(source)
+              const read = freshness?.get(source.key)
+              const line = read && freshnessText(read, now)
 
               return (
                 <label
@@ -149,13 +157,15 @@ export function SourceFilters({
                       !shown && 'opacity-40',
                     )}
                   />
-                  <span
-                    className={clsx(
-                      'min-w-0 flex-1 truncate',
-                      shown ? 'text-primary' : 'text-tertiary',
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={clsx('truncate', shown ? 'text-primary' : 'text-tertiary')}>
+                      {name}
+                    </span>
+                    {line && (
+                      <span title={line.title} className="text-[11px] leading-4 text-tertiary">
+                        {line.text}
+                      </span>
                     )}
-                  >
-                    {name}
                   </span>
                   <span
                     aria-label={t('Scheduled items: {count}', { count: source.count })}

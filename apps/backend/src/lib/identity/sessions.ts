@@ -66,7 +66,12 @@ export function isSessionToken(token: string): boolean {
   return token.startsWith(SESSION_TOKEN_PREFIX)
 }
 
-export async function createUserSession(userId: string, client: SessionClient = {}) {
+/** `signedInAt`: when the sign-in was checked, which "sign out everywhere" is compared with. */
+export async function createUserSession(
+  userId: string,
+  client: SessionClient = {},
+  signedInAt = new Date(),
+) {
   const token = `${SESSION_TOKEN_PREFIX}${generateOpaqueToken()}`
   const now = new Date()
   const _id = new ObjectId()
@@ -75,7 +80,7 @@ export async function createUserSession(userId: string, client: SessionClient = 
     _id,
     secretHash: hashToken(token),
     userId,
-    createdAt: now,
+    createdAt: signedInAt,
     lastUsedAt: now,
     expiresAt: new Date(now.getTime() + IDLE_MS),
     ...(client.ip ? { ip: client.ip } : {}),

@@ -6,14 +6,7 @@ import { AppSelect } from '../../components/ui/select'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { useTheme } from '../../hooks/useTheme'
 import { LOCALES, locale, t } from '../../i18n'
-import { AppIconPicker } from '../../mexerica/AppIconPicker'
 import { changeLanguage } from '../../mexerica/settings/language'
-import { ComposerSendKeyPreference } from '../../mexerica/settings/ComposerSendKeyPreference'
-import { MentionModelsPreference } from '../../mexerica/settings/MentionModelsPreference'
-import { MobileSimulatorPreference } from '../../mexerica/settings/MobileSimulatorPreference'
-import { SidebarCountersPreference } from '../../mexerica/settings/SidebarCountersPreference'
-import { ReturnReminderPreference } from '../../mexerica/return-reminder/ReturnReminderPreference'
-import { WhereYouLeftOffPreference } from '../../mexerica/settings/WhereYouLeftOffPreference'
 import { StylePicker } from '../../mexerica/theme/StylePicker'
 import { AuditLogView } from '../AuditLogView'
 import { TeamMembersView } from '../TeamMembersView'
@@ -128,13 +121,6 @@ export function AppearanceSection({
         </Field>
       </div>
       {children}
-      <SidebarCountersPreference />
-      <WhereYouLeftOffPreference />
-      <ReturnReminderPreference />
-      <MentionModelsPreference />
-      <ComposerSendKeyPreference />
-      <MobileSimulatorPreference />
-      <AppIconPicker />
     </div>
   )
 }

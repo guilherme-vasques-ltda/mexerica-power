@@ -93,8 +93,9 @@ export function clockLabel(
   at: Date | number | string,
   options?: Parameters<typeof formatClock>[3],
   format: ClockFormat = current.format,
+  locale = displayLocale,
 ): string {
-  return formatClock(at, displayLocale, { ...current, format }, options)
+  return formatClock(at, locale, { ...current, format }, options)
 }
 
 export function clockExample(format: ClockFormat): string {

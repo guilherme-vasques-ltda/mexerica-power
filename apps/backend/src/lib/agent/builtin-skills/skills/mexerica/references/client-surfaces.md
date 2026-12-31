@@ -139,7 +139,7 @@ Mark a reply or a whole conversation as unread to come back to it later: see **M
 
 ### Do not disturb, with an end
 
-In **Settings › Appearance › Notices and focus**, the first line, **Do not disturb**, pauses your alerts, on the computer and on your phones, for **1 hour**, **2 hours**, **until 8 in the morning** or **until you turn it off**. On the phone it is in **Settings → Notifications**, under the same name: tap **Pause alerts** and choose. While paused it shows when alerts come back and a **Resume alerts now** button; they come back on their own at that time.
+In **Settings › Notices and focus**, the first line, **Do not disturb**, pauses your alerts, on the computer and on your phones, for **1 hour**, **2 hours**, **until 8 in the morning** or **until you turn it off**. On the phone it is in **Settings → Notifications**, under the same name: tap **Pause alerts** and choose. While paused it shows when alerts come back and a **Resume alerts now** button; they come back on their own at that time.
 
 - **What still alerts you:** an Agent that needs your answer, approval or plan review, and alerts about your account or computer security (such as a phone taking control of the screen). Everything else stays quiet: finished and failed jobs, mentions, bookings, a computer shared with you and skill pack updates. Berga does not interrupt either.
 - **Nothing is lost:** alerts held back stay in the Inbox and in the conversation, still count as unread, and are not sent again when the pause ends.

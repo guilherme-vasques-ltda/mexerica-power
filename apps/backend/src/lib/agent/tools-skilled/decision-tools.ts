@@ -8,6 +8,7 @@ import {
   decisionFilesSchema,
   withDecisionFiles,
 } from '@/mexerica/decision-files'
+import { optionDetailsField, sameOptionDetailsField } from '@/mexerica/option-images/fields'
 import { vaultDestination, VAULT_SECRET_DESCRIPTION } from '@/mexerica/vault-secret-card'
 import { PERSONAL_CREDENTIAL_PROVIDERS } from '@/models/personal-credentials'
 
@@ -207,6 +208,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
           options: optionsField.optional(),
           multiSelect: multiSelectField.optional(),
           questions: questionsField.optional(),
+          optionDetails: optionDetailsField.optional(),
           ...decisionFilesSchema(filesField.optional()),
           providers: z
             .array(PROVIDER_ITEM)
@@ -283,6 +285,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         options: optionsField.optional(),
         multiSelect: multiSelectField.optional(),
         questions: questionsField.optional(),
+        optionDetails: sameOptionDetailsField.optional(),
       }),
     })
     userDecisionTools.withdraw_user_decision = tool({

@@ -17,6 +17,9 @@
 mod automation;
 pub use automation::{observe_runtime_reply, SessionAutomation};
 
+#[path = "session_detach.rs"]
+mod session_detach;
+
 #[path = "computer_wait.rs"]
 pub(crate) mod computer_wait;
 pub use computer_wait::PendingDeliveries;
@@ -759,6 +762,8 @@ pub enum ReplyChunk {
     Error(String, Option<Value>),
     /// Agent finished responding, with the inner runtime's terminal reason.
     Done(Option<crate::adapters::acp_schema::StopReason>),
+    /// The client let go of the session; answered once everything before it was sent.
+    Detached(oneshot::Sender<()>),
 }
 
 /// One active turn's reply sink plus the originating `GatewayEvent` id used to fence
@@ -2879,6 +2884,7 @@ async fn handle_acp_connection(
                     | "_openab/agent/config_options"
                     | "_openab/session/steer"
                     | "_openab/session/state"
+                    | "_openab/session/detach"
                     | "_openab/runtime/state"
                     | "_openab/runtime/reclaim_idle"
                     | "_openab/runtime/login"
@@ -3760,6 +3766,20 @@ async fn handle_acp_connection(
                     };
                     let _ = out_tx.send(serde_json::to_string(&response).unwrap());
                 });
+            }
+            "_openab/session/detach" => {
+                let session_id = req.params.as_ref().and_then(|p| p["sessionId"].as_str());
+                let resp = if !initialized {
+                    JsonRpcResponse::error(id, -32002, "Not initialized")
+                } else if !scope.owns_session(session_id) {
+                    JsonRpcResponse::error(id, -32003, FOREIGN_SESSION)
+                } else if let Some(channel) = session_id.and_then(derive_channel_id) {
+                    session_detach::detach_session(&state, &channel, &connection_id).await;
+                    JsonRpcResponse::success(id, json!({}))
+                } else {
+                    JsonRpcResponse::error(id, -32602, "Invalid sessionId")
+                };
+                let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
             }
             "_openab/session/state" => {
                 if !initialized {
@@ -5145,6 +5165,7 @@ async fn handle_session_prompt(
     let mut stop_reason = crate::adapters::acp_schema::StopReason::EndTurn;
     let mut timed_out = false;
     let mut agent_error: Option<(String, Option<Value>)> = None;
+    let mut detached: Option<oneshot::Sender<()>> = None;
 
     loop {
         tokio::select! {
@@ -5208,6 +5229,11 @@ async fn handle_session_prompt(
                             stop_reason = reason;
                         }
                         break;
+                    }
+                    Ok(Some(ReplyChunk::Detached(drained))) => detached = Some(drained),
+                    Ok(None) if detached.is_some() => {
+                        release_prompt(sessions, &session_id).await;
+                        return;
                     }
                     Ok(None) => {
                         agent_error = Some((
@@ -9712,6 +9738,108 @@ mod acp_ws_integration {
                 break;
             }
         }
+    }
+
+    /// A server that is about to stop lets go of the session first. Its connection is still open,
+    /// yet what the agent says from then on is the next server's.
+    #[tokio::test]
+    async fn an_answer_that_ends_while_its_server_leaves_reaches_the_next_one() {
+        let (events, mut dispatched) = tokio::sync::broadcast::channel(16);
+        let mut state = crate::AppState::test_default(events);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: None,
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: None,
+            console: None,
+        });
+        let registry = new_reply_registry();
+        state.acp_reply_registry = Some(registry.clone());
+        let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let provider_busy = busy.clone();
+        state.acp_session_snapshot = Some(Arc::new(move |_| {
+            let busy = provider_busy.load(Ordering::SeqCst);
+            Box::pin(async move {
+                json!({"epoch": "provider", "revision": u64::from(busy), "state": if busy { "active" } else { "idle" }})
+            })
+        }));
+        let state = Arc::new(state);
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let initialize = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"protocolVersion":1}});
+        let (mut a, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut a, initialize.clone()).await;
+        let _ = recv(&mut a).await;
+        send(&mut a, json!({"jsonrpc":"2.0", "id":2, "method":"session/new", "params":{"cwd":"/w","mcpServers":[]}})).await;
+        let session_id = loop {
+            let f = recv(&mut a).await;
+            if f.get("id") == Some(&json!(2)) {
+                break f["result"]["sessionId"].as_str().unwrap().to_string();
+            }
+        };
+        let channel = derive_channel_id(&session_id).unwrap();
+        send(&mut a, json!({"jsonrpc":"2.0", "id":3, "method":"session/prompt", "params":{"sessionId":session_id,"prompt":[{"type":"text","text":"Work"}]}})).await;
+        let event = tokio::time::timeout(std::time::Duration::from_secs(10), dispatched.recv());
+        let event: Value = serde_json::from_str(&event.await.unwrap().unwrap()).unwrap();
+        state
+            .acp_session_automation
+            .configure(&channel, vec![], None);
+        busy.store(true, Ordering::SeqCst);
+        let say = |text: &str| -> GatewayReply {
+            let update = json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
+            serde_json::from_value(json!({
+                "schema": "openab.gateway.reply.v1",
+                "reply_to": event["event_id"],
+                "platform": "acp",
+                "channel": {"id": channel, "thread_id": null},
+                "content": {"type": "text", "text": update.to_string()},
+                "command": "agent_update",
+            }))
+            .unwrap()
+        };
+        let text = |frame: &Value| {
+            frame["params"]["update"]["content"]["text"]
+                .as_str()
+                .map(str::to_owned)
+        };
+
+        assert!(!keep_missed_reply(&state, &say("Before.")));
+        handle_reply(&say("Before."), &registry).await;
+        send(&mut a, json!({"jsonrpc":"2.0", "id":4, "method":"_openab/session/detach", "params":{"sessionId":session_id}})).await;
+        let mut heard = vec![];
+        loop {
+            let frame = recv(&mut a).await;
+            assert_ne!(frame.get("id"), Some(&json!(3)), "the turn goes on: {frame}");
+            if frame.get("id") == Some(&json!(4)) {
+                assert!(frame["error"].is_null(), "{frame}");
+                break;
+            }
+            heard.extend(text(&frame));
+        }
+        assert_eq!(heard, ["Before."]);
+        assert!(keep_missed_reply(&state, &say("The answer.")));
+
+        let (mut b, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut b, initialize).await;
+        let _ = recv(&mut b).await;
+        send(&mut b, json!({"jsonrpc":"2.0", "id":2, "method":"session/resume", "params":{"sessionId":session_id,"cwd":"/w","mcpServers":[]}})).await;
+        let state_first = recv(&mut b).await;
+        assert_eq!(state_first["params"]["update"]["snapshot"]["state"], "active");
+        assert_eq!(text(&recv(&mut b).await).as_deref(), Some("The answer."));
+        drop(a);
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(registry.lock().unwrap().contains_key(&channel), "the old one took it away");
     }
 
     /// A session's runtime_state goes to the connection that holds it now, not to every
