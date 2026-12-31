@@ -320,6 +320,7 @@ const cobertos = [
   { nome: 'teclas trazem', antes: cheia, passos: () => [K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'depois' }], app: 'Notas', traz: true, valeu: () => until(() => textoNota() === 'depois') },
   { nome: 'protegido', antes: () => frente(NOTAS), passos: () => [], app: 'Ajustes do Sistema', recusa: true, valeu: async () => true },
 ]
+const focoDe = (id) => JSON.stringify(Object.entries(foco(id) ?? {}).sort())
 const placar = {}
 for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
   for (const separado of [false, true])
@@ -332,7 +333,7 @@ for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
         const janelas = sh('/tmp/lab/vigia', 'cobre', EDITOR)
         const grant = await session('background')
         await wait(500)
-        const antes = JSON.stringify(foco(EDITOR))
+        const antes = focoDe(EDITOR)
         const vigia = spawn('/tmp/lab/vigia', ['olha'])
         let visto = ''
         vigia.stdout.on('data', (d) => (visto += d))
@@ -355,7 +356,7 @@ for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
         vigia.kill()
         const linhas = visto.trim().split('\n')
         const parado = linhas.length === 1 && linhas[0].includes(EDITOR)
-        const mesmo = antes === JSON.stringify(foco(EDITOR))
+        const mesmo = antes === focoDe(EDITOR)
         const feito = ditos.join(' | ')
         const ok = valeu && (caso.traz ? !parado : parado && mesmo) && (caso.recusa ? /protected_app/.test(feito) : !/failed|uncertain|não/.test(feito))
         ;(placar[nome] ??= []).push(ok)
@@ -367,6 +368,24 @@ for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
         console.log('FALHA  coberta', nome, r, String(e.stack).slice(0, 400))
       }
     }
+for (const atras of [false, true])
+  for (let r = 1; r <= 3; r++) {
+    await calc()
+    if (atras) { await frente(EDITOR, '/tmp/coberta.txt'); sh('/tmp/lab/vigia', 'cobre', EDITOR) }
+    await session('background')
+    const id = 'esc-' + ++turno
+    const antes = visor()
+    trail = []
+    const lista = [{ action: 'switch_app', app: 'Calculadora' }, ...Array.from({ length: 10 }, () => C('AXButton', sete?.title ?? sete?.desc ?? '7'))]
+    steps.start(controller.grant(), id, id, readWorkSteps(lista))
+    await wait(2500)
+    olho('esc'); await wait(120); olho('esc')
+    const rel = await steps.wait(id, 6000)
+    const logo = visor()
+    await wait(3000)
+    const estado = controller.grant() ? 'viva' : 'encerrada'
+    console.log('ESC', atras ? 'coberta' : 'na frente', r, rel?.status, 'sessao', estado, 'feitos', rel?.steps?.length, 'antes', antes, 'logo', logo, 'depois', visor(), 'parou', logo === visor(), trail.slice(-3).join(' ; ').slice(0, 300))
+  }
 for (const [nome, l] of Object.entries(placar)) console.log('COBERTA', nome, l.filter(Boolean).length, 'de', l.length)
 sh('/usr/bin/pkill', '-x', 'TextEdit')
 sh('/usr/bin/pkill', '-x', 'Calculator')
