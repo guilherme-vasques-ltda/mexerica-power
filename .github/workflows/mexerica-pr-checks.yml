@@ -484,7 +484,7 @@ jobs:
         run: |
           out=build/local-runtime/linux-x64
           bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm --external @napi-rs/keyring --outfile "$out/host.mjs"
-          (env -u NUPHOS_AGENT_HOME node "$out/host.mjs" 2>&1 || true) | tee /dev/stderr | grep -qF 'NUPHOS_AGENT_HOME is not set'
+          (env -u NUPHOS_AGENT_HOME node "$out/host.mjs" 2>&1 || true) | tee /dev/stderr | grep -F 'NUPHOS_AGENT_HOME is not set'
           node scripts/mexerica/openab-acp.mjs "$out/openab"
 
   # The one check to require on main. It passes only when changes, dco, format
