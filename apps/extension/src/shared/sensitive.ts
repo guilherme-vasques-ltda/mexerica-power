@@ -142,7 +142,7 @@ const KEY_SHAPES: [RegExp, string][] = [
   ],
   [/\beyJ[\w-]{8,}\.[\w-]+(?:\.[\w-]*)*/g, MASK],
   [
-    /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bA[KS]IA[A-Z\d]{12,}|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|(?<!\d)\d{6,}:[\w-]{30,}/g,
+    /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{20,}|\bgithub_pat_\w{20,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bA[KS]IA[A-Z\d]{12,}|\bAIza[\w-]{20,}|\bxai-[\w-]{20,}|\bAQ\.[\w-]{20,}|\bya29\.[\w-]{10,}|(?<!\d)\d{6,}:[\w-]{30,}/g,
     MASK,
   ],
   // The password of an address of any kind, such as a database.
