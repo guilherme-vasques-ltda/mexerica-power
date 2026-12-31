@@ -246,6 +246,39 @@ test('a server runtime image lists its OpenCode on a first start, like a Box', a
   assert.deepEqual(listed(await start()), ['claude-code', 'codex', 'opencode'])
 })
 
+/** The harness's bundle with Pi's adapter in it. */
+const withPi = (deps: LocalRuntimeControllerDeps): LocalRuntimeControllerDeps => ({
+  ...deps,
+  bundle: () => {
+    const bundle = deps.bundle()
+    const adapter = bundle?.adapters.codex
+
+    return bundle && adapter ? { ...bundle, adapters: { ...bundle.adapters, pi: adapter } } : bundle
+  },
+})
+
+test('a server lists its signed-out Pi once, also where a list was already kept', async (t) => {
+  const { start, listed, reported, root } = box(t, true, withPi)
+  const file = path.join(root, 'users', 'alice', 'agents.json')
+
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, '{"agents":["opencode"]}')
+  const controller = await start()
+
+  assert.deepEqual(listed(controller), ['opencode', 'pi'])
+  assert.deepEqual(reported(controller), ['opencode', 'pi'])
+  assert.equal(controller.status().agents.pi?.cli.loggedIn, false)
+  await controller.instanceRequest({ method: 'remove', provider: 'pi' })
+  await controller.shutdown()
+  assert.deepEqual(listed(await start()), ['opencode'])
+})
+
+test('a person’s computer does not list a Pi nobody signed in', async (t) => {
+  const { start, listed } = box(t, false, withPi)
+
+  assert.deepEqual(listed(await start()), ['claude-code', 'codex'])
+})
+
 test('a Box does not list again the agents it removed before the upgrade', async (t) => {
   const { start, listed, root, owner, claudeLogin } = box(t, true)
 

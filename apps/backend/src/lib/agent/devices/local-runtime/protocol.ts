@@ -158,6 +158,8 @@ export const localRuntimeStatusSchema = z.object({
   secureFileWrite: z.boolean().optional(),
   /** Mexerica: the AIs whose own web search asks the server before it goes out. */
   webSearchAsks: z.array(z.string().max(50)).max(50).optional().catch(undefined),
+  /** Mexerica: its own agents that can answer through IA do Mexerica with the turn's permission. */
+  mexericaAiAgents: z.array(z.string().max(50)).max(50).optional().catch(undefined),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
