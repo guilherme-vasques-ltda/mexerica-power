@@ -9,6 +9,7 @@ import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
+import { heldTab, shownAfter } from './step-tab.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { workLookup } from './step-lookup.ts'
@@ -43,6 +44,7 @@ type Job = RecordOfWork & {
   finished: Promise<void>
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
+  held?: string
 }
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
 
@@ -212,6 +214,7 @@ export function createStepWork(deps: Deps) {
         const { outcome, sent, savedOnDesktop, tab } = await run(step)
 
         if (sent) attempted.add(step, target)
+        if (sent) current.held = heldTab(step, tab, current.held, previous?.tab)
         if (sent && !step.ends) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep(drafts, step)
@@ -307,12 +310,8 @@ export function createStepWork(deps: Deps) {
         watchMs: !ending && current.steps.length ? STEP_WATCH_MS : 0,
       }))
 
-    if (sight) {
-      const { screen, window, content, tab } = sight
-
-      current.report.screen = screen
-      shown = { turnId: current.turnId, place: { window, content, form: safariForm(sight), tab } }
-    }
+    if (sight) current.report.screen = sight.screen
+    if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 

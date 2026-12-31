@@ -246,7 +246,7 @@ export function createStepPlace({
         }
       }
 
-      return place && (feeds(index) ? place : { ...place, content: null })
+      return place && (feeds(index) ? place : { ...place, content: null, exact: false })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.

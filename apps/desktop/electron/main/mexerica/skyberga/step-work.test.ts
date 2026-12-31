@@ -2441,6 +2441,74 @@ test('a twin tab brought in front while paused is not sent from, by a helper tha
   assert.deepEqual(mac.sent, [])
 })
 
+const scroll = { action: 'window_scroll', direction: 'down' }
+
+test('an address that changes by itself between calls does not stop them', async () => {
+  const { all, mac, window } = await shownTab()
+  const steps = [
+    scroll,
+    { action: 'menu', menu: 'View > Reload' },
+    { action: 'keys', keys: 'cmd+t' },
+    { action: 'click', role: 'AXButton', label: 'Next' },
+    type('Name', 'Ana'),
+  ]
+  let page = 2
+
+  window.controls.push({ role: 'AXButton', label: 'Next' })
+  for (let again = 0; again < 5; again++)
+    for (const step of steps) {
+      window.tab = '100:0/helper:1:' + String(++page)
+      assert.equal((await all([step]))?.status, 'done', JSON.stringify(step))
+    }
+  assert.deepEqual(mac.sent, [])
+})
+
+/** The person brings the twin tab in front as the name is written. */
+async function switchedWhileTyping() {
+  const session = await shownTab()
+  const { window } = session
+  let name: string | undefined
+
+  Object.defineProperty(window.controls[0]!, 'value', {
+    get: () => name,
+    set: (value: string) => {
+      name = value
+      window.tab = OTHER_TAB
+    },
+  })
+  assert.equal((await session.all([form[1]!]))?.status, 'done')
+
+  return session
+}
+
+for (const [next, between, rest] of [
+  ['another field', [], [form[2]!]],
+  ['the rest of the form and its send', [], [form[2]!, form[3]!]],
+  ['another field after a scroll', [scroll], [form[2]!]],
+] as const)
+  test(`a twin tab brought in front while typing stops ${next} in the next call`, async () => {
+    const { all, mac, window } = await switchedWhileTyping()
+
+    for (const step of between) assert.equal((await all([step]))?.status, 'done')
+    const report = await all([...rest])
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(window.controls[1]!.value, undefined)
+    assert.deepEqual(mac.sent, [])
+  })
+
+test('one field each call goes to the end on a page that changes its own address', async () => {
+  const { all, mac, window } = await shownTab()
+  let page = 2
+
+  mac.prepared = (action) => {
+    if (action === 'type_text') window.tab = '100:0/helper:1:' + String(++page)
+  }
+  for (const step of [form[1]!, scroll, form[2]!])
+    assert.equal((await all([step]))?.status, 'done', JSON.stringify(step))
+  assert.deepEqual(filled(window), ['Ana', 'ana at lab'])
+})
+
 test('work stopped by a window that changed says so, not that something was not found', async () => {
   const { all, mac, controller } = await rig()
   const { controls } = mac.windows.Safari!

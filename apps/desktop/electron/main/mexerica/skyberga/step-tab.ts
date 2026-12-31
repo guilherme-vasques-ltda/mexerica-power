@@ -4,6 +4,8 @@
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { StepBinding } from './step-draft.ts'
 import type { SkybergaStepWork } from './step-work.ts'
+import type { Sight } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
 
 /**
  * Another tab, and with `exact` also another address in the same one, told by the one helper that
@@ -63,7 +65,26 @@ export async function inTab<P extends Tabbed & { content: string | null }, R>(
 
 /** A step that only fills is held to its tab as it acts. Once refused, it looks before trying again. */
 export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbed | null>) {
-  return place?.tab && otherTab(place.tab, (await look())?.tab, place.exact) ? 'changed' : 'here'
+  return place?.tab && otherTab(place.tab, (await look())?.tab) ? 'changed' : 'here'
+}
+
+/**
+ * The tab the next call goes on from, after a step went out: the one that was typed in, also after
+ * a scroll, which asks about no tab. After anything else it is the one in front.
+ */
+export function heldTab({ step, direct }: WorkStep, at?: string, held?: string, shown?: string) {
+  if (step?.action === 'type_text') return at
+
+  return direct?.action === 'window_scroll' ? (held ?? shown) : undefined
+}
+
+/** What the steps leave on screen, for the next call to go on from. */
+export function shownAfter(
+  { window, content, tab }: Sight,
+  { turnId, held }: { turnId: string; held?: string },
+  form: string | null,
+) {
+  return { turnId, place: { window, content, form, tab: otherTab(held, tab) ? held : tab } }
 }
 
 /** The next request of a turn may come this much later and still be told it is in the same tab. */
