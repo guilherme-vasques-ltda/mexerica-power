@@ -35,6 +35,7 @@ import {
 import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
+import { agentHostAway } from './openab-acp-connect'
 import { pendingTurnDefaults } from './own-session-config'
 import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
@@ -58,6 +59,7 @@ import {
 } from './team-openab-runtime'
 import { renewTurnCredentials } from './turn-credential-renewal'
 import { probeFailure } from './turn-diagnostics'
+import { cameBack } from '@/mexerica/calm-shutdown/moving'
 
 import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
@@ -89,20 +91,30 @@ export {
 
 /** One active turn per OpenAB session. `unsent` means the agent never received it. */
 export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
-  let sent = false
-  const turn = promptTurn(args, () => {
-    sent = true
-  }).catch((error: unknown) => {
-    if (!sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError)
-      throw new AppError(
-        409,
-        'runtime_offline',
-        'The connection closed before the agent received the message.',
-        undefined,
-        { cause: error },
-      )
+  const pass = { opened: false, sent: false }
+  const unreceived = (error: unknown) =>
+    !pass.sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError
+  const again = async (error: unknown) => {
+    // Its computer went to another server meanwhile: nothing reached the agent, so it starts over.
+    const away = unreceived(error) || (!pass.sent && agentHostAway(error))
+
+    if (away && !cancels(args.signal) && (await cameBack(args.endpoint.local)))
+      return promptTurn(args, pass, pass.opened)
     throw error
-  })
+  }
+  const turn = promptTurn(args, pass)
+    .catch(again)
+    .catch((error: unknown) => {
+      if (unreceived(error))
+        throw new AppError(
+          409,
+          'runtime_offline',
+          'The connection closed before the agent received the message.',
+          undefined,
+          { cause: error },
+        )
+      throw error
+    })
 
   return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn)
 }
@@ -110,7 +122,7 @@ export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
 /** `reopened`: an earlier pass of this turn made the session and lost its connection. */
 async function promptTurn(
   args: PromptTurnArgs,
-  sending: () => void,
+  pass: { opened: boolean; sent: boolean },
   reopened = false,
 ): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
@@ -154,6 +166,7 @@ async function promptTurn(
       args.runtime,
       (made) => {
         fresh = true
+        pass.opened = true
         created = made
       },
       args.conversationOwnerUserId ?? args.userId,
@@ -305,7 +318,7 @@ async function promptTurn(
     if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
       renewal?.stop()
 
-      return await promptTurn(args, sending, true)
+      return await promptTurn(args, pass, true)
     }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
@@ -382,7 +395,7 @@ async function promptTurn(
       prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
       if (activeTurn.cancelled || (args.beforePrompt && !(await args.beforePrompt())))
         return { stopReason: 'cancelled', unsent: true }
-      sending()
+      pass.sent = true
       ready = true
     } finally {
       if (!ready) await restoreNotices(session, putBack)
