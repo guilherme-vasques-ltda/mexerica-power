@@ -210,6 +210,8 @@ async function conversation(
   }
 }
 
+const statusLine = () =>
+  dom.document.querySelector('[role="status"][tabindex="-1"]') as unknown as HTMLElement
 const unconfirmed = /Could not confirm what happened to this message\./
 const inConversation = /Your message is in the conversation\./
 const later = /There is a later message in the conversation\./
@@ -263,14 +265,14 @@ test('a message that shows up late goes from received to in the conversation to 
     await send()
     assert.match(text(), /Queued/)
     assert.doesNotMatch(text(), inConversation)
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     await open(null)
     await open(captain)
-    assert.match(text(), /Capy received your message\. It is not in the conversation yet\./)
+    assert.match(text(), /Capy received your message\./)
     capy.land()
     await refresh()
     assert.match(text(), inConversation)
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     capy.reply()
     await refresh()
     assert.match(text(), later)
@@ -286,7 +288,7 @@ test('fast reading stops on rate_limited, on an older page and after two minutes
   await conversation('team-pace', async ({ capy, type, send, refresh, click, every }) => {
     await type('Check stock')
     await send()
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     const read = capy.reads
 
     await act(async () => {
@@ -301,7 +303,7 @@ test('fast reading stops on rate_limited, on an older page and after two minutes
     await click('Load older messages')
     assert.equal(every(), 15_000)
     await click('Latest')
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     const real = Date.now
 
     Date.now = () => real() + 120_001
@@ -312,7 +314,7 @@ test('fast reading stops on rate_limited, on an older page and after two minutes
       Date.now = real
     }
     await refresh()
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     capy.fails = apiError('bridge_temporary', 'rate_limited')
     await refresh()
     assert.equal(every(), 15_000)
@@ -425,19 +427,69 @@ test('an older server: dismissing rows sends nothing, stops the fast reads and k
     const dismiss = () => click('', 'Dismiss')
 
     assert.equal(rows().length, 2)
-    assert.equal(every(), 3000)
+    assert.equal(every(), 5000)
     await dismiss()
     assert.equal(rows().length, 1)
     assert.doesNotMatch(text(), /First question/)
-    assert.equal(dom.document.activeElement?.textContent, 'Try again')
+    // Never on a button that sends: a second press would post a message.
+    assert.equal(dom.document.activeElement, statusLine())
+    for (const button of rows()[0]!.querySelectorAll('button')) {
+      await act(async () => {
+        button.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, detail: 2 }) as never)
+      })
+    }
+    assert.equal(rows().length, 1)
+    assert.equal(capy.sends.length, 2)
     await dismiss()
     assert.equal(rows().length, 0)
-    assert.equal(dom.document.activeElement, dom.document.querySelector('textarea'))
+    assert.equal(dom.document.activeElement, statusLine())
     assert.equal(every(), 15_000)
     assert.equal(box(), '')
     assert.equal(capy.sends.length, 2)
     assert.equal(capy.accepted.size, 2)
   })
+})
+
+test('the status line follows the newest send only, and says so once when a row retry fails', async () => {
+  await conversation('team-newest', async ({ capy, type, send, click, refresh, text }) => {
+    await type('First question')
+    await send()
+    await refresh()
+    assert.match(statusLine().textContent, inConversation)
+    capy.fails = new Error('Network timeout')
+    await type('Second question')
+    await send()
+    assert.equal(statusLine().textContent, '', 'the alert speaks for the message in the box')
+    await type('Third thought')
+    assert.equal(statusLine().textContent, '', 'editing announces nothing')
+    let release = () => {}
+
+    capy.wait = new Promise((resolve) => {
+      release = resolve
+    })
+    await click('Try again')
+    assert.equal(dom.document.activeElement, statusLine())
+    assert.equal(statusLine().textContent, 'Sending…')
+    await act(async () => {
+      release()
+    })
+    await refresh()
+    assert.match(statusLine().textContent, unconfirmed)
+    assert.doesNotMatch(text(), inConversation)
+  })
+})
+
+test('a refused read goes back to the slow pace at once', async () => {
+  for (const reason of ['key_refused', 'no_access', 'connection_changed']) {
+    await conversation(`team-${reason}`, async ({ capy, type, send, refresh, every }) => {
+      await type('Check stock')
+      await send()
+      assert.equal(every(), 5000)
+      capy.fails = apiError('agent_unauthorized', reason)
+      await refresh()
+      assert.equal(every(), 15_000, reason)
+    })
+  }
 })
 
 test('mount, focus, reconnect, polling and reopening never send an uncertain message', async () => {

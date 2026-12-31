@@ -1659,7 +1659,7 @@
   "Capy Captains": "Capy 隊長",
   "Capy project or Captain": "Capy 專案或隊長",
   "Capy project: {name}": "Capy 專案：{name}",
-  "Capy received your message. It is not in the conversation yet.": "Capy 已收到您的訊息。它還沒有出現在對話中。",
+  "Capy received your message.": "Capy 已收到您的訊息。",
   "Capy: last read {when}. Trying again soon.": "Capy：上次讀取於 {when}。稍後會重試。",
   "Capy: showing the last read. Trying again soon.": "Capy：正在顯示上次讀取的內容。稍後會重試。",
   "Card categories": "卡片類別",

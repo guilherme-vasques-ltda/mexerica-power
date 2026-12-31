@@ -1659,7 +1659,7 @@
   "Capy Captains": "Capitães do Capy",
   "Capy project or Captain": "Projeto ou Capitão do Capy",
   "Capy project: {name}": "Projeto do Capy: {name}",
-  "Capy received your message. It is not in the conversation yet.": "O Capy recebeu a sua mensagem. Ainda não está na conversa.",
+  "Capy received your message.": "O Capy recebeu a sua mensagem.",
   "Capy: last read {when}. Trying again soon.": "Capy: última leitura {when}. Tentamos de novo em seguida.",
   "Capy: showing the last read. Trying again soon.": "Capy: mostrando a última leitura. Tentamos de novo em seguida.",
   "Card categories": "Categorias de cartões",

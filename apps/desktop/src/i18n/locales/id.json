@@ -1659,7 +1659,7 @@
   "Capy Captains": "Kapten Capy",
   "Capy project or Captain": "Proyek atau Kapten Capy",
   "Capy project: {name}": "Proyek Capy: {name}",
-  "Capy received your message. It is not in the conversation yet.": "Capy sudah menerima pesan Anda. Pesan itu belum ada di percakapan.",
+  "Capy received your message.": "Capy sudah menerima pesan Anda.",
   "Capy: last read {when}. Trying again soon.": "Capy: terakhir dibaca {when}. Segera dicoba lagi.",
   "Capy: showing the last read. Trying again soon.": "Capy: menampilkan bacaan terakhir. Segera dicoba lagi.",
   "Card categories": "Kategori kartu",

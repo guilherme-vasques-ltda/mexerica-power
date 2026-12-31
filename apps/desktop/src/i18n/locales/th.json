@@ -1659,7 +1659,7 @@
   "Capy Captains": "กัปตัน Capy",
   "Capy project or Captain": "โปรเจกต์หรือกัปตันของ Capy",
   "Capy project: {name}": "โปรเจกต์ Capy: {name}",
-  "Capy received your message. It is not in the conversation yet.": "Capy ได้รับข้อความของคุณแล้ว แต่ยังไม่อยู่ในการสนทนา",
+  "Capy received your message.": "Capy ได้รับข้อความของคุณแล้ว",
   "Capy: last read {when}. Trying again soon.": "Capy: อ่านล่าสุด {when} จะลองอีกครั้งเร็ว ๆ นี้",
   "Capy: showing the last read. Trying again soon.": "Capy: กำลังแสดงข้อมูลที่อ่านล่าสุด จะลองอีกครั้งเร็ว ๆ นี้",
   "Card categories": "หมวดหมู่การ์ด",

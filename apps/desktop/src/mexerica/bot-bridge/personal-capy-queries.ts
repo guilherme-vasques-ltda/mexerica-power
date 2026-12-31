@@ -145,8 +145,8 @@ export function useCapy<T>(
       staleTime: 0,
       refetchInterval: ({ state }) =>
         op.kind !== 'capabilities' || (state.status === 'error' && temporaryFailure(state.error))
-          ? fast?.()
-            ? 3000
+          ? state.status !== 'error' && fast?.()
+            ? 5000
             : 15_000
           : false,
       refetchOnWindowFocus: 'always',

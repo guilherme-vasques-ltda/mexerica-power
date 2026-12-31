@@ -1659,7 +1659,7 @@
   "Capy Captains": "Capy のキャプテン",
   "Capy project or Captain": "Capy のプロジェクトまたはキャプテン",
   "Capy project: {name}": "Capy のプロジェクト: {name}",
-  "Capy received your message. It is not in the conversation yet.": "Capy がメッセージを受け取りました。まだ会話には表示されていません。",
+  "Capy received your message.": "Capy がメッセージを受け取りました。",
   "Capy: last read {when}. Trying again soon.": "Capy: 最終読み込み {when}。まもなく再試行します。",
   "Capy: showing the last read. Trying again soon.": "Capy: 前回の読み込みを表示中。まもなく再試行します。",
   "Card categories": "カードのカテゴリ",

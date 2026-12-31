@@ -39,6 +39,8 @@ export type Attempt = {
   receipt?: string
   seen?: 'in_conversation' | 'later_reply'
   slow?: boolean
+  /** Retried from the list, where only the status line can say that it failed. */
+  fromRow?: boolean
 }
 export type Delivery = 'sending' | 'received' | 'in_conversation' | 'later_reply' | 'unknown'
 type Item = { id: string; source: 'user' | 'assistant'; clientKey?: string }
@@ -48,7 +50,13 @@ const FAST_FOR_MS = 120_000
 const none: readonly Attempt[] = []
 const attempts = new Map<string, readonly Attempt[]>()
 
+const newest = new Map<string, string>()
+
 export const readAttempts = (id: string) => attempts.get(id) ?? none
+
+/** The last send, or nothing once it was dismissed or settled: never an older one instead. */
+export const newestAttempt = (id: string) =>
+  readAttempts(id).find((item) => item.clientKey === newest.get(id))
 
 const positionOf = (attempt: Attempt, items: readonly Item[]) =>
   items.findIndex(
@@ -88,8 +96,10 @@ function updateAttempt(id: string, clientKey: string, update: Partial<Attempt>) 
 }
 
 /** One request with this key; the receipt id, unless it failed or the connection changed. */
-async function deliver(id: string, text: string, clientKey: string, send: Send) {
-  const attempt: Attempt = { clientKey, text, state: 'sending', sentAt: Date.now() }
+async function deliver(id: string, text: string, clientKey: string, send: Send, fromRow?: boolean) {
+  const attempt: Attempt = { clientKey, text, state: 'sending', sentAt: Date.now(), fromRow }
+
+  newest.set(id, clientKey)
 
   saveAttempts(id, [...readAttempts(id).filter((item) => item.clientKey !== clientKey), attempt])
   try {
@@ -176,7 +186,7 @@ export async function resend(id: string, clientKey: string, send: Send) {
 
   return readDraft(id).clientKey === clientKey
     ? sendDraft(id, send)
-    : deliver(id, attempt.text, clientKey, send)
+    : deliver(id, attempt.text, clientKey, send, true)
 }
 
 export function selectedCaptains(scope: string) {
@@ -220,6 +230,7 @@ export async function duringCapyConnectionChange<T>(call: () => Promise<T>) {
 
     drafts.clear()
     attempts.clear()
+    newest.clear()
     selection = { scope: '', ids: empty }
     opened = { scope: '', id: '' }
 

@@ -8,21 +8,21 @@ import { t } from '../../i18n'
 import {
   deliveryOf,
   dismissAttempt,
+  newestAttempt,
   readAttempts,
   subscribeCapyConnection,
 } from './personal-capy-session'
 
 import type { History } from './personal-capy-queries'
 import type { Delivery } from './personal-capy-session'
+import type { MouseEvent } from 'react'
 
 function deliveryText(delivery: Delivery, queued: boolean) {
   switch (delivery) {
     case 'sending':
       return t('Sending…')
     case 'received':
-      return queued
-        ? `${t('Queued')} · Capy`
-        : t('Capy received your message. It is not in the conversation yet.')
+      return queued ? `${t('Queued')} · Capy` : t('Capy received your message.')
     case 'in_conversation':
       return t('Your message is in the conversation.')
     case 'later_reply':
@@ -47,22 +47,24 @@ export function CapyAttempts({
   retry: (clientKey: string, form: Element | null) => void
 }) {
   const attempts = useSyncExternalStore(subscribeCapyConnection, () => readAttempts(id))
-  const newest = attempts.findLast((item) => deliveryOf(item, items) !== 'unknown')
+  const newest = newestAttempt(id)
+  const delivery = newest && deliveryOf(newest, items)
+  // For the message still in the box, the alert under it already says it could not be confirmed.
+  const said =
+    delivery && (delivery !== 'unknown' || newest.fromRow)
+      ? deliveryText(delivery, queued !== undefined && newest.receipt === queued)
+      : ''
   const open = attempts.filter(
     (item) => item.clientKey !== draftKey && deliveryOf(item, items) === 'unknown',
   )
 
   const status = useRef<HTMLParagraphElement>(null)
-  // The row goes away with its button: focus moves to a neighbour, else back to the message box.
-  const dismiss = (clientKey: string, button: HTMLElement) => {
-    const row = button.closest('[data-capy-attempt]')
-    const near = [row?.nextElementSibling, row?.previousElementSibling].find((element) =>
-      element?.matches('[data-capy-attempt]'),
-    )
-    const box = button.closest('form')?.querySelector('textarea')
-
-    ;(near?.querySelector('button') ?? (box?.disabled ? status.current : box))?.focus()
-    dismissAttempt(id, clientKey)
+  // The row goes away with its button. Focus never lands on a button that sends, and the second
+  // click of a double click is ignored because the next row has moved under the pointer.
+  const act = (event: MouseEvent, run: () => void) => {
+    if (event.detail > 1) return
+    status.current?.focus()
+    run()
   }
 
   return (
@@ -79,7 +81,11 @@ export function CapyAttempts({
             type="button"
             size="xs"
             variant="secondary"
-            onClick={(event) => retry(attempt.clientKey, event.currentTarget.form)}
+            onClick={(event) => {
+              const { form } = event.currentTarget
+
+              act(event, () => retry(attempt.clientKey, form))
+            }}
           >
             {t('Try again')}
           </Button>
@@ -87,17 +93,13 @@ export function CapyAttempts({
             type="button"
             label={t('Dismiss')}
             icon={<X aria-hidden />}
-            onClick={(event) => dismiss(attempt.clientKey, event.currentTarget)}
+            onClick={(event) => act(event, () => dismissAttempt(id, attempt.clientKey))}
           />
         </div>
       ))}
       {/* Kept in the page so a change is announced once, and a poll that changes nothing is not. */}
       <p ref={status} tabIndex={-1} role="status" className="text-[12px] text-secondary">
-        {newest &&
-          deliveryText(
-            deliveryOf(newest, items),
-            queued !== undefined && newest.receipt === queued,
-          )}
+        {said}
       </p>
     </>
   )

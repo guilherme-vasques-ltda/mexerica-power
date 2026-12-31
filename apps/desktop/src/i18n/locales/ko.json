@@ -1659,7 +1659,7 @@
   "Capy Captains": "Capy 캡틴",
   "Capy project or Captain": "Capy 프로젝트 또는 캡틴",
   "Capy project: {name}": "Capy 프로젝트: {name}",
-  "Capy received your message. It is not in the conversation yet.": "Capy가 메시지를 받았습니다. 아직 대화에는 없습니다.",
+  "Capy received your message.": "Capy가 메시지를 받았습니다.",
   "Capy: last read {when}. Trying again soon.": "Capy: 마지막으로 읽은 시각 {when}. 곧 다시 시도합니다.",
   "Capy: showing the last read. Trying again soon.": "Capy: 마지막으로 읽은 내용을 표시 중입니다. 곧 다시 시도합니다.",
   "Card categories": "카드 카테고리",
