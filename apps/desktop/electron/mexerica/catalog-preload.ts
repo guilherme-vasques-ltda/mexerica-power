@@ -22,7 +22,12 @@ import type {
   TodoistResolve,
   TodoistSyncChoice,
 } from '../../shared/mexerica/todoist'
-import type { InboxMark, InboxSource } from '../../shared/mexerica/personal-inbox'
+import type {
+  InboxMark,
+  InboxReplyRequest,
+  InboxSignInAgain,
+  InboxSource,
+} from '../../shared/mexerica/personal-inbox'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -177,8 +182,14 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
   mexericaPersonalInboxList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:personalInboxList', teamId),
-  mexericaPersonalInboxStart: (teamId: string, source: InboxSource) =>
-    ipcRenderer.invoke('mexerica:personalInboxStart', teamId, source),
+  mexericaPersonalInboxStart: (teamId: string, source: InboxSource, again?: InboxSignInAgain) =>
+    ipcRenderer.invoke('mexerica:personalInboxStart', teamId, source, again),
+  mexericaPersonalInboxReply: (teamId: string, accountId: string, reply: InboxReplyRequest) =>
+    ipcRenderer.invoke('mexerica:personalInboxReply', teamId, accountId, reply),
+  mexericaPersonalInboxCheckReply: (teamId: string, operationId: string) =>
+    ipcRenderer.invoke('mexerica:personalInboxCheckReply', teamId, operationId),
+  mexericaPersonalInboxResolveReply: (teamId: string, operationId: string, sent: boolean) =>
+    ipcRenderer.invoke('mexerica:personalInboxResolveReply', teamId, operationId, sent),
   mexericaPersonalInboxDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:personalInboxDisconnect', teamId, accountId),
   mexericaPersonalInboxMark: (teamId: string, mark: InboxMark) =>

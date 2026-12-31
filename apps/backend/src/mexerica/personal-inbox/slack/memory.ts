@@ -19,6 +19,10 @@ export function memory<T>(ttlMs: number, max: number) {
     delete(key: string) {
       kept.delete(key)
     },
+    /** Changes in place what is kept under every key that starts with this. */
+    change(prefix: string, work: (value: T) => T) {
+      for (const [key, entry] of kept) if (key.startsWith(prefix)) entry.value = work(entry.value)
+    },
     /** Drops every key that starts with this. */
     forget(prefix: string) {
       for (const key of kept.keys()) if (key.startsWith(prefix)) kept.delete(key)
