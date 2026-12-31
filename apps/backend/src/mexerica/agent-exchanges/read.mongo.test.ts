@@ -30,15 +30,18 @@ async function conversation(title: string, extra: Record<string, unknown> = {}) 
   return sessionId
 }
 
-const store = (sessionId: string, message: Record<string, unknown>) =>
-  agentMessages().insertOne({
+function store(sessionId: string, message: Record<string, unknown>) {
+  index += 1
+
+  return agentMessages().insertOne({
     sessionId,
     userId: scope.userId,
-    index: (index += 1),
+    index,
     createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)),
     updatedAt: new Date(),
     ...message,
   } as never)
+}
 
 const received = (at: string, from: string, messageId: string, text: string, minute: number) =>
   store(at, {
