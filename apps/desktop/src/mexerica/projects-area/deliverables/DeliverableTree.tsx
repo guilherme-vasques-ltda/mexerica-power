@@ -118,10 +118,14 @@ function DeliverableRow({
           <Icon className="size-4 shrink-0 text-secondary" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-medium text-main">{item.title}</span>
-            <span className="mt-1 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-[12px] text-tertiary">
+            <span
+              className={`mt-1 flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-[12px] text-tertiary${
+                showFolder ? ' h-5 flex-wrap' : ''
+              }`}
+            >
               {showFolder && (
                 <>
-                  {when && <span className="shrink-0">{when}</span>}
+                  {when && <span className="max-w-full truncate">{when}</span>}
                   <span className="max-w-48 shrink-0 truncate">{folderLabel(item.folder)}</span>
                 </>
               )}
