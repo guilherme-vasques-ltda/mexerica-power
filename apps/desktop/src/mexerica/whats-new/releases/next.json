@@ -55,6 +55,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "The Control tower now says why each step runs on that AI and how much of its plan was used. A step held by a spend limit shows as not started, and you can change the limit or start it anyway.",
+        "pt-BR": "A Torre de controle agora diz por que cada etapa roda naquela IA e quanto do plano dela já foi usado. Uma etapa segurada por um teto de gasto aparece como não começada, e você pode mudar o teto ou começar mesmo assim.",
+        "pt-PT": "A Torre de controlo diz agora porque é que cada etapa corre nessa IA e quanto do plano já foi usado. Uma etapa retida por um limite de gastos aparece como não iniciada, e pode mudar o limite ou começar mesmo assim.",
+        "es": "La Torre de control ahora dice por qué cada etapa se ejecuta en esa IA y cuánto de su plan ya se usó. Una etapa retenida por un límite de gasto aparece como no empezada, y puedes cambiar el límite o empezarla de todos modos.",
+        "es-AR": "La Torre de control ahora dice por qué cada etapa corre en esa IA y cuánto de su plan ya se usó. Una etapa retenida por un límite de gasto aparece como no empezada, y podés cambiar el límite o empezarla igual.",
+        "fr": "La Tour de contrôle indique désormais pourquoi chaque étape s’exécute sur cette IA et quelle part de son forfait est utilisée. Une étape retenue par une limite de dépenses s’affiche comme non commencée : vous pouvez changer la limite ou la commencer quand même.",
+        "it": "La Torre di controllo ora dice perché ogni passaggio usa quell’IA e quanto del suo piano è già stato usato. Un passaggio fermato da un limite di spesa risulta non iniziato: puoi cambiare il limite o avviarlo comunque.",
+        "de": "Der Kontrollturm sagt jetzt, warum jeder Schritt auf dieser KI läuft und wie viel ihres Tarifs verbraucht ist. Ein Schritt, den ein Ausgabenlimit aufhält, gilt als nicht begonnen, und du kannst das Limit ändern oder ihn trotzdem starten.",
+        "pl": "Wieża kontrolna mówi teraz, dlaczego dany krok działa na tej AI i ile jej planu zużyto. Krok wstrzymany przez limit wydatków jest oznaczony jako nierozpoczęty, a Ty możesz zmienić limit albo mimo to go zacząć.",
+        "ru": "Центр управления теперь говорит, почему шаг работает на этом ИИ и сколько его тарифа израсходовано. Шаг, который удержал лимит расходов, отмечен как не начатый: можно изменить лимит или всё равно начать.",
+        "uk": "Центр керування тепер пояснює, чому крок працює на цьому ШІ і скільки його тарифу використано. Крок, який стримав ліміт витрат, позначено як не розпочатий: можна змінити ліміт або все одно почати.",
+        "id": "Menara kontrol kini menjelaskan mengapa tiap langkah berjalan di AI itu dan berapa paketnya yang sudah terpakai. Langkah yang tertahan batas pengeluaran tampil sebagai belum dimulai, dan Anda bisa mengubah batasnya atau tetap memulainya.",
+        "ja": "コントロールタワーで、各ステップがその AI で動く理由とプランの使用量が分かるようになりました。支出上限で止まったステップは未開始と表示され、上限を変更するか、そのまま開始できます。",
+        "ko": "이제 관제탑에서 각 단계가 그 AI에서 실행되는 이유와 요금제 사용량을 알려 줍니다. 지출 한도로 멈춘 단계는 시작 안 됨으로 표시되며, 한도를 바꾸거나 그대로 시작할 수 있습니다.",
+        "zh-CN": "控制塔现在会说明每个步骤为何使用该 AI，以及其套餐已用多少。因支出上限而暂停的步骤会显示为未开始，您可以更改上限，或仍然开始。",
+        "zh-TW": "控制塔現在會說明每個步驟為何使用該 AI，以及其方案已用多少。因支出上限而暫停的步驟會顯示為未開始，您可以變更上限，或仍然開始。",
+        "th": "หอควบคุมบอกแล้วว่าทำไมแต่ละขั้นตอนใช้ AI นั้น และใช้แพ็กเกจไปเท่าไร ขั้นตอนที่ถูกพักเพราะวงเงินใช้จ่ายจะแสดงว่ายังไม่เริ่ม และคุณเปลี่ยนวงเงินหรือเริ่มต่อไปได้เลย",
+        "hi": "कंट्रोल टावर अब बताता है कि हर चरण उस AI पर क्यों चलता है और उसके प्लान का कितना हिस्सा उपयोग हुआ। खर्च सीमा से रुका चरण शुरू नहीं हुआ दिखता है, और आप सीमा बदल सकते हैं या उसे फिर भी शुरू कर सकते हैं।",
+        "bn": "কন্ট্রোল টাওয়ার এখন জানায় প্রতিটি ধাপ কেন ওই AI-তে চলে এবং তার প্ল্যানের কতটা ব্যবহৃত হয়েছে। খরচের সীমায় আটকে থাকা ধাপ শুরু হয়নি বলে দেখায়, আর আপনি সীমা বদলাতে বা তবুও শুরু করতে পারেন।",
+        "ur": "کنٹرول ٹاور اب بتاتا ہے کہ ہر مرحلہ اس AI پر کیوں چلتا ہے اور اس کے پلان کا کتنا حصہ استعمال ہوا۔ خرچ کی حد سے رکا مرحلہ شروع نہیں ہوا دکھائی دیتا ہے، اور آپ حد تبدیل کر سکتے ہیں یا اسے پھر بھی شروع کر سکتے ہیں۔",
+        "gn": "Torre de control he’i ko’ág̃a mba’érepa peteĩteĩ omba’apo upe IA-pe ha mboýpa ojeporúma iplan-gui. Pe tembiapo ojokóva límite de gasto ojehechauka noñepyrũiha, ha ikatu remoambue límite térã reñepyrũ jepe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
         "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
         "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
@@ -336,6 +362,32 @@
         "bn": "বাইরের এজেন্ট আপনার অনুরোধ নিয়েছে কি না এবং তার উত্তর সেভ হয়েছে কি না দেখুন।",
         "ur": "دیکھیں کہ بیرونی ایجنٹ نے آپ کی درخواست لی ہے اور اس کا جواب محفوظ ہوا ہے یا نہیں۔",
         "gn": "Ehecha pe Agente okapegua oguerahápa ne jerure ha oñeñongatúpa imbohovái."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** lets you send a sample question and see the reply arrive.",
+        "pt-BR": "Na página da conexão com o Grok, o Muse ou o Dots, use **Testar pergunta e resposta** para enviar uma pergunta de exemplo e ver a resposta chegar.",
+        "pt-PT": "Na página da ligação ao Grok, ao Muse ou ao Dots, use **Testar pergunta e resposta** para enviar uma pergunta de exemplo e ver a resposta chegar.",
+        "es": "En la página de conexión de Grok, Muse o Dots, usa **Probar una pregunta y su respuesta** para enviar una pregunta de ejemplo y ver llegar la respuesta.",
+        "es-AR": "En la página de conexión de Grok, Muse o Dots, usá **Probar una pregunta y su respuesta** para enviar una pregunta de ejemplo y ver llegar la respuesta.",
+        "fr": "Sur la page de connexion de Grok, Muse ou Dots, **Tester une question et sa réponse** permet d’envoyer une question d’exemple et de voir la réponse arriver.",
+        "it": "Nella pagina di connessione di Grok, Muse o Dots, usa **Prova una domanda e la sua risposta** per inviare una domanda di esempio e veder arrivare la risposta.",
+        "de": "Auf der Verbindungsseite von Grok, Muse oder Dots kannst du mit **Eine Frage und ihre Antwort testen** eine Beispielfrage senden und sehen, wie die Antwort ankommt.",
+        "pl": "Na stronie połączenia z Grok, Muse lub Dots użyj **Sprawdź pytanie i odpowiedź**, aby wysłać przykładowe pytanie i zobaczyć, jak dociera odpowiedź.",
+        "ru": "На странице подключения Grok, Muse или Dots пункт **Проверить вопрос и ответ** позволяет отправить пример вопроса и увидеть, как придёт ответ.",
+        "uk": "На сторінці з’єднання з Grok, Muse або Dots пункт **Перевірити запитання й відповідь** дає змогу надіслати приклад запитання й побачити, як надійде відповідь.",
+        "id": "Di halaman koneksi Grok, Muse, atau Dots, gunakan **Uji pertanyaan dan jawabannya** untuk mengirim contoh pertanyaan dan melihat jawabannya tiba.",
+        "ja": "Grok、Muse、Dots の接続ページの **質問と回答をテスト** で、質問の例を送って回答が届くのを確認できます。",
+        "ko": "Grok, Muse 또는 Dots 연결 페이지의 **질문과 답변 테스트**에서 예시 질문을 보내고 답변이 오는지 확인할 수 있습니다.",
+        "zh-CN": "在 Grok、Muse 或 Dots 的连接页面，使用**测试提问与回复**发送一个示例问题，并看到回复送达。",
+        "zh-TW": "在 Grok、Muse 或 Dots 的連線頁面，使用**測試提問與回覆**傳送一個範例問題，並看到回覆送達。",
+        "th": "ในหน้าการเชื่อมต่อของ Grok, Muse หรือ Dots ใช้ **ทดสอบคำถามและคำตอบ** เพื่อส่งคำถามตัวอย่างและดูคำตอบมาถึง",
+        "hi": "Grok, Muse या Dots के कनेक्शन पेज पर **सवाल और उसका जवाब जाँचें** से एक नमूना सवाल भेजें और जवाब आते देखें।",
+        "bn": "Grok, Muse বা Dots-এর সংযোগ পৃষ্ঠায় **প্রশ্ন ও উত্তর পরীক্ষা করুন** দিয়ে একটি নমুনা প্রশ্ন পাঠান এবং উত্তর আসতে দেখুন।",
+        "ur": "Grok، Muse یا Dots کے کنکشن کے صفحے پر **سوال اور اس کا جواب آزمائیں** سے ایک نمونہ سوال بھیجیں اور جواب آتے دیکھیں۔",
+        "gn": "Grok, Muse térã Dots joaju kuatiaroguépe, eipuru **Eha’ã porandu ha mbohovái** emondo hag̃ua peteĩ porandu techapyrã ha ehecha hag̃ua og̃uahẽvo mbohovái."
       }
     },
     {
@@ -2234,6 +2286,32 @@
         "bn": "শেয়ার করা Mac স্ক্রিন দ্রুত দেখা যায়, ধীর ইন্টারনেটের সঙ্গে মানিয়ে নেয় এবং সংযোগ বিচ্ছিন্নতা থেকে ভালোভাবে সেরে ওঠে।",
         "ur": "شیئر کی گئی Mac اسکرین جلدی نظر آتی ہے، سست انٹرنیٹ کے مطابق ڈھلتی ہے اور کنکشن کی رکاوٹوں سے بہتر سنبھلتی ہے۔",
         "gn": "Mac pantalla ojekuaaukáva ojehechave pyaʼe, oñemohenda Internet mbeguépe ha oñemyatyrõ porãve oñekytĩramo joaju."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **Memories and instructions › Personal › Preferences**, two options that start off: **Save automatically** keeps preferences you state in private conversations, and **Dreaming** suggests changes to your personal memories every night. You decide on each suggestion.",
+        "pt-BR": "Em **Memórias e instruções › Pessoal › Preferências**, há duas opções que começam desligadas: **Salvar automaticamente** guarda preferências que você diz em conversas privadas, e **Dreaming (revisão noturna)** sugere mudanças nas suas memórias pessoais toda noite. Você decide cada sugestão.",
+        "pt-PT": "Em **Memórias e instruções › Pessoal › Preferências**, há duas opções que começam desligadas: **Guardar automaticamente** guarda preferências que indica em conversas privadas, e **Dreaming (revisão noturna)** sugere alterações às suas memórias pessoais todas as noites. Decide cada sugestão.",
+        "es": "En **Memorias e instrucciones › Personal › Preferencias** hay dos opciones que empiezan desactivadas: **Guardar automáticamente** guarda preferencias que dices en conversaciones privadas, y **Revisión nocturna** sugiere cambios en tus memorias personales cada noche. Tú decides cada sugerencia.",
+        "es-AR": "En **Memorias e instrucciones › Personal › Preferencias** hay dos opciones que empiezan desactivadas: **Guardar automáticamente** guarda preferencias que decís en conversaciones privadas, y **Revisión nocturna** sugiere cambios en tus memorias personales cada noche. Vos decidís cada sugerencia.",
+        "fr": "Dans **Mémoires et instructions › Personnel › Préférences**, deux options sont désactivées au départ : **Enregistrer automatiquement** garde les préférences que vous exprimez en conversation privée, et **Révision nocturne** propose chaque nuit des changements à vos mémoires personnelles. Vous décidez pour chaque suggestion.",
+        "it": "In **Memorie e istruzioni › Personale › Preferenze** ci sono due opzioni, disattivate all’inizio: **Salva automaticamente** conserva le preferenze che esprimi nelle conversazioni private, e **Revisione notturna** suggerisce ogni notte modifiche alle tue memorie personali. Decidi tu su ogni suggerimento.",
+        "de": "Unter **Erinnerungen und Anweisungen › Persönlich › Präferenzen** gibt es zwei Optionen, die zunächst ausgeschaltet sind: **Automatisch speichern** merkt sich Vorlieben, die du in privaten Unterhaltungen nennst, und **Nächtliche Prüfung** schlägt jede Nacht Änderungen an deinen persönlichen Erinnerungen vor. Du entscheidest über jeden Vorschlag.",
+        "pl": "W **Pamięć i instrukcje › Osobiste › Preferencje** są dwie opcje, na początku wyłączone: **Zapisuj automatycznie** zachowuje preferencje podane w prywatnych rozmowach, a **Nocny przegląd** co noc proponuje zmiany w Twoich osobistych wspomnieniach. O każdej propozycji decydujesz Ty.",
+        "ru": "В **Память и инструкции › Персональный › Предпочтения** есть две функции, изначально выключенные: **Сохранять автоматически** запоминает предпочтения, которые вы называете в личных беседах, а **Ночная проверка** каждую ночь предлагает изменения в вашей личной памяти. Решение по каждому предложению за вами.",
+        "uk": "У **Пам’ять та інструкції › Особисті › Уподобання** є дві функції, спочатку вимкнені: **Зберігати автоматично** запам’ятовує вподобання, які ви називаєте в приватних розмовах, а **Нічна перевірка** щоночі пропонує зміни у ваших особистих спогадах. Рішення щодо кожної пропозиції за вами.",
+        "id": "Di **Memori dan instruksi › Pribadi › Preferensi**, ada dua opsi yang awalnya nonaktif: **Simpan otomatis** menyimpan preferensi yang Anda sebutkan dalam percakapan pribadi, dan **Tinjauan malam** menyarankan perubahan pada memori pribadi Anda setiap malam. Anda yang memutuskan setiap saran.",
+        "ja": "**メモリと指示 › 個人 › 環境設定** に、最初はオフの設定が 2 つあります。**自動保存** は個人の会話で伝えた好みを保存し、**夜間レビュー** は個人のメモリへの変更を毎晩提案します。提案ごとにあなたが決めます。",
+        "ko": "**메모리 및 지침 › 개인 › 환경설정**에 처음에는 꺼져 있는 두 가지 옵션이 있습니다. **자동 저장**은 비공개 대화에서 말한 선호를 저장하고, **야간 검토**는 매일 밤 개인 메모리의 변경을 제안합니다. 각 제안은 직접 결정합니다.",
+        "zh-CN": "在 **记忆和指令 › 个人 › 偏好设置** 中有两个默认关闭的选项：**自动保存**会保存你在私人对话中说出的偏好，**夜间回顾**每晚会对你的个人记忆提出修改建议。每条建议都由你决定。",
+        "zh-TW": "在 **記憶與指令 › 個人 › 偏好設定** 中有兩個預設關閉的選項：**自動儲存**會儲存你在私人對話中說出的偏好，**夜間回顧**每晚會對你的個人記憶提出修改建議。每則建議都由你決定。",
+        "th": "ใน **ความทรงจำและคำสั่ง › ส่วนตัว › การตั้งค่า** มีสองตัวเลือกที่ปิดไว้ตั้งแต่แรก: **บันทึกอัตโนมัติ** เก็บความชอบที่คุณบอกในการสนทนาส่วนตัว และ **การตรวจสอบทุกคืน** เสนอการเปลี่ยนแปลงความทรงจำส่วนตัวของคุณทุกคืน คุณเป็นผู้ตัดสินใจทุกข้อเสนอ",
+        "hi": "**यादें और निर्देश › निजी › प्राथमिकताएँ** में दो विकल्प हैं, जो शुरू में बंद रहते हैं: **अपने आप सहेजें** निजी बातचीत में बताई आपकी पसंद सहेजता है, और **रात की समीक्षा** हर रात आपकी निजी यादों में बदलाव सुझाती है। हर सुझाव पर फ़ैसला आपका है।",
+        "bn": "**স্মৃতি ও নির্দেশনা › ব্যক্তিগত › পছন্দসমূহ**-এ দুটি বিকল্প আছে, যা শুরুতে বন্ধ থাকে: **স্বয়ংক্রিয়ভাবে সংরক্ষণ করুন** ব্যক্তিগত কথোপকথনে বলা আপনার পছন্দ রাখে, আর **রাতের পর্যালোচনা** প্রতি রাতে আপনার ব্যক্তিগত স্মৃতিতে পরিবর্তনের পরামর্শ দেয়। প্রতিটি পরামর্শে সিদ্ধান্ত আপনার।",
+        "ur": "**یادداشتیں اور ہدایات › ذاتی › ترجیحات** میں دو اختیارات ہیں جو شروع میں بند ہوتے ہیں: **خود بخود محفوظ کریں** نجی گفتگو میں بتائی گئی آپ کی پسند محفوظ کرتا ہے، اور **رات کا جائزہ** ہر رات آپ کی ذاتی یادداشتوں میں تبدیلیاں تجویز کرتا ہے۔ ہر تجویز کا فیصلہ آپ کا ہے۔",
+        "gn": "**Mandu’a ha tembiapoukapy › Personal › Umi mba’e ojeiporavóva**-pe oĩ mokõi mbaʼe oñepyrũva mbogue: **Eñongatu ijeheguiete** oñongatu umi mbaʼe reipotáva ereva ñemongeta ñemiguápe, ha **Ñehesa’ỹijo pyharegua** káda pyhare oikuaveʼẽ moambue ne manduʼa personal-pe. Nde rehechakuaa peteĩteĩva."
       }
     },
     {

@@ -35,11 +35,12 @@ async function expire(doc: BergaRequestDoc) {
       await endRepeat(doc, step, 'time')
       continue
     }
+    const neverStarted = step.status === 'pending' || Boolean(step.ceilingWait && !step.startedAt)
     const shouldStop = step.prepared && (isLive(step) || isAwaitingOutcome(step))
     const unconfirmed = shouldStop ? await stopTask(doc, step) : undefined
 
     await setStep(doc, step, [step.status], {
-      status: step.status === 'pending' ? 'skipped' : 'failed',
+      status: neverStarted ? 'skipped' : 'failed',
       reason: unconfirmed ? `${reason} ${unconfirmed}` : reason,
     })
   }
@@ -50,9 +51,10 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep, inline = false) 
   if (await endIfOverdue(doc, step)) return true
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
+  const atCeiling = step.status === 'waiting' && step.ceilingWait
 
   if (
-    (step.status === 'pending' || step.methodWait) &&
+    (step.status === 'pending' || step.methodWait || atCeiling) &&
     after.some((dep) => !isSatisfied(dep) && isSettled(dep))
   )
     return setStep(doc, step, [step.status], {
@@ -60,6 +62,7 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep, inline = false) 
       reason: 'A step it depends on did not finish.',
     })
   if (step.methodWait) return stopHeldMethod(doc, step)
+  if (atCeiling) return false
   if (waiting && after.every(isSatisfied)) return startStep(doc, step, inline)
   if (
     step.status === 'running' ||
@@ -79,7 +82,11 @@ async function checkPausedSteps(doc: BergaRequestDoc, inline = false) {
   for (const step of doc.steps) {
     if (step.repeat && step.status !== 'pending' && step.status !== 'starting') {
       changed = (await moveStep(doc, step, inline)) || changed
-    } else if (step.method && (step.status === 'running' || step.status === 'waiting')) {
+    } else if (
+      step.method &&
+      !step.ceilingWait &&
+      (step.status === 'running' || step.status === 'waiting')
+    ) {
       if (step.methodWait) changed = (await stopHeldMethod(doc, step)) || changed
       else
         changed = (await holdMethod(doc, step, await checkStepMethod(doc, step), inline)) || changed

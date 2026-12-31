@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
+import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
 
 export type BindingShareDefault = 'private' | 'team'
 
@@ -54,6 +55,8 @@ export type AuthenticatedIdentity = {
   user: NuphosUser
   cacheHit: boolean
   provider: 'nuphos'
+  /** What the account accepted, from the read that authenticated it. */
+  legalConsent?: StoredLegalConsent
   /** Set when the token is a sign-in session rather than an agent-run JWT. */
   sessionId?: string
   /** A JWT minted for an agent run, not a sign-in. */

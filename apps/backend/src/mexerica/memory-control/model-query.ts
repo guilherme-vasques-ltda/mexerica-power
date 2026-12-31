@@ -5,6 +5,7 @@ import { skipAutomaticRecall } from '../memory-guidance'
 
 import { sensitiveText } from './evidence'
 import { memoryModelOptions, selectMemoryModel } from './model-config'
+import { searchMayLeave } from './query-source'
 import { allows, preferences } from './settings'
 
 import type { Owner } from './settings'
@@ -94,7 +95,12 @@ export async function memoryQueryFallback(
   turnKey: string,
   query: string,
   allowed: () => Promise<boolean>,
-  deps = { catalog: memoryModelOptions, saved: preferences, complete: completeViaMexericaAi },
+  deps = {
+    catalog: memoryModelOptions,
+    saved: preferences,
+    mayLeave: searchMayLeave,
+    complete: completeViaMexericaAi,
+  },
 ) {
   if (!canNarrow(query)) return
   const catalog = await deps.catalog(owner.userId)
@@ -105,6 +111,7 @@ export async function memoryQueryFallback(
 
   if (!selection || !allows(prefs, conversationId) || (await redactSecrets(query)).matches.length)
     return
+  if (!(await deps.mayLeave(owner, conversationId, query))) return
   if (!(await allowed()) || !claim(JSON.stringify([owner, conversationId, turnKey]))) return
   const text = await deps.complete(owner, system, query, AbortSignal.timeout(2500), {
     routeId: selection.id,

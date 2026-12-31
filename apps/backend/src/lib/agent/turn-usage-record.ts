@@ -33,6 +33,8 @@ export type RuntimeTurnUsage = {
   turnSource?: string
   runtimeId?: string
   deviceId?: string
+  /** Whether the account's plan paid the turn; read when it is recorded. */
+  accountPlan?: boolean
   /** The fire that produced this turn, when it was a Trigger that did. */
   trigger?: ConversationTriggerRun
 }
@@ -45,7 +47,8 @@ export type RuntimeTurnUsage = {
  * swallowed; every promise here has its rejection handled.
  */
 export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
-  void writeRuntimeTurnUsage(turn)
+  void withAccountPlan(turn)
+    .then(writeRuntimeTurnUsage)
     .then(() => noteUsageRecorded(turn))
     .catch((error: unknown) => {
       logError('agent.turn_usage.record_failed', error, {
@@ -54,6 +57,13 @@ export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
         ...(turn.trigger ? { trigger_id: turn.trigger.id } : {}),
       })
     })
+}
+
+async function withAccountPlan(turn: RuntimeTurnUsage): Promise<RuntimeTurnUsage> {
+  if (!turn.runtimeId) return turn
+  const plan = await import('@/mexerica/account-plan')
+
+  return { ...turn, accountPlan: await plan.accountPlan(turn.runtimeId).catch(() => undefined) }
 }
 
 /** The write itself, so a test can await what the turn path must not. */
@@ -237,6 +247,7 @@ function turnUsageRows(
       turnSource: turn.turnSource,
       runtimeId: turn.runtimeId,
       deviceId: turn.deviceId,
+      accountPlan: modelCall ? undefined : turn.accountPlan,
     }),
   })
   const prompt = pickTokens(tokens, [
