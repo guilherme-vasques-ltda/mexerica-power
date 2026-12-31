@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "Todos os computadores conectados e o que seus Agentes podem fazer em cada um.",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "Nenhum provedor conectado respondeu. Veja os avisos de erro acima ou tente de novo.",
   "Every day": "Todos os dias",
-  "Every device except this one will need to sign in again.": "Todos os dispositivos, exceto este, precisarão entrar de novo.",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "Todos os dispositivos, exceto este, precisarão entrar de novo. Os apps conectados também são desconectados, inclusive neste dispositivo. Você pode conectar de novo.",
   "Every device loses it. This cannot be undone.": "Todos os dispositivos vão perder isso. Não é possível desfazer.",
   "Every executor": "Todos os executores",
   "Every hour": "A cada hora",

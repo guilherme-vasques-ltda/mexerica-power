@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "คอมพิวเตอร์ทุกเครื่องที่เชื่อมต่อ และสิ่งที่เอเจนต์ของคุณทำได้ในแต่ละเครื่อง",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "ผู้ให้บริการที่เชื่อมต่อทั้งหมดไม่ตอบสนอง ตรวจสอบป้ายข้อผิดพลาดด้านบน หรือลองอีกครั้ง",
   "Every day": "ทุกวัน",
-  "Every device except this one will need to sign in again.": "อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "อุปกรณ์ทุกเครื่องยกเว้นเครื่องนี้จะต้องลงชื่อเข้าใช้อีกครั้ง แอปที่เชื่อมต่อจะถูกตัดการเชื่อมต่อด้วย รวมถึงในอุปกรณ์เครื่องนี้ คุณเชื่อมต่อใหม่ได้",
   "Every device loses it. This cannot be undone.": "ทุกอุปกรณ์จะสูญเสียรายการนี้ และไม่สามารถย้อนกลับได้",
   "Every executor": "ผู้ดำเนินการทั้งหมด",
   "Every hour": "ทุกชั่วโมง",

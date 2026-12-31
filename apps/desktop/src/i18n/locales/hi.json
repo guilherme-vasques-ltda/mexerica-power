@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "सभी जुड़े कंप्यूटर और हर एक पर आपके एजेंट क्या कर सकते हैं।",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "प्रत्येक कनेक्टेड प्रदाता प्रतिक्रिया देने में विफल रहा। उपरोक्त त्रुटि चिप्स की जाँच करें, या पुनः प्रयास करें।",
   "Every day": "हर दिन",
-  "Every device except this one will need to sign in again.": "इसे छोड़कर प्रत्येक डिवाइस को दोबारा साइन इन करना होगा।",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "इसे छोड़कर प्रत्येक डिवाइस को दोबारा साइन इन करना होगा। कनेक्ट किए गए ऐप भी डिस्कनेक्ट हो जाएंगे, इस डिवाइस पर भी। आप उन्हें फिर से कनेक्ट कर सकते हैं।",
   "Every device loses it. This cannot be undone.": "प्रत्येक उपकरण इसे खो देता है। इसे असंपादित नहीं किया जा सकता है।",
   "Every executor": "प्रत्येक निष्पादक",
   "Every hour": "हर घंटे",

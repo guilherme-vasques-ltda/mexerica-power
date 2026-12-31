@@ -4540,7 +4540,7 @@
   "Every connected computer and what your Bots can do on each one.": "所有已連線的電腦，以及智慧體在每台上能做的事。",
   "Every connected provider failed to respond. Check the error chips above, or retry.": "所有已連接的供應商都沒有回應。請查看上方的錯誤標籤，或重試。",
   "Every day": "每天",
-  "Every device except this one will need to sign in again.": "除了這台裝置以外，所有裝置都需要重新登入。",
+  "Every device except this one will need to sign in again. Connected apps are also disconnected, including on this device. You can connect them again.": "除了這台裝置以外，所有裝置都需要重新登入。已連接的 App 也會中斷連接，包括這台裝置上的 App。你可以重新連接。",
   "Every device loses it. This cannot be undone.": "所有裝置都會失去它，此動作無法復原。",
   "Every executor": "所有執行者",
   "Every hour": "每小時",

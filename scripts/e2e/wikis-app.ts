@@ -4,8 +4,9 @@
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { parseArgs } from 'node:util'
+import { inspect, parseArgs } from 'node:util'
 
+import { answering, hide } from './wikis-address.ts'
 import { close, openApp, profile, until } from './wikis-app-open.ts'
 
 import type { Account, Open } from './wikis-app-open.ts'
@@ -30,6 +31,10 @@ const server = values.servidor!.replace(/\/$/u, '')
 const out = resolve(values.saida)
 
 mkdirSync(out, { recursive: true })
+process.on('uncaughtException', (error) => {
+  console.error(hide(server, inspect(error)))
+  process.exit(1)
+})
 
 const open = (account: Account) => openApp(executable, server, out, account)
 
@@ -42,7 +47,8 @@ const UNSAVED = 'Frase que ninguém salvou antes de fechar.'
 const started = Date.now()
 
 function say(text: string) {
-  const line = `${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s ${text}`
+  const seconds = String(Math.round((Date.now() - started) / 1000)).padStart(4)
+  const line = hide(server, `${seconds}s ${text}`)
 
   console.log(line)
   appendFileSync(join(out, 'passos.log'), `${line}\n`)
@@ -137,6 +143,7 @@ const editor = (page: Page) => page.getByLabel('Markdown', { exact: true }).last
 const see = (page: Page, text: string) =>
   page.getByText(text).filter({ visible: true }).first().waitFor({ timeout: 90_000 })
 
+await answering(server)
 const company = await ask<{ teamId: string; a: string; b: string }>('empresa')
 const a = await open({ name: 'a', email: company.a, root: profile(), port: 19311 })
 const b = await open({ name: 'b', email: company.b, root: profile(), port: 19312 })
