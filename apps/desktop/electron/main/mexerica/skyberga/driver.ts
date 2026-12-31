@@ -7,6 +7,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
+import { tabOf } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import {
   createDriverWindowObserver,
@@ -164,6 +165,7 @@ export function desktopDriver(
     return {
       child: job.child,
       eventTag: job.eventTag,
+      tab: tabOf(sample),
       async write() {
         result = await job.send()
 

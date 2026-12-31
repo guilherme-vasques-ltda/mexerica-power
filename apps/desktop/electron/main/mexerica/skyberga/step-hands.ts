@@ -9,17 +9,20 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { pauseFor, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
+import { inTab } from './step-tab.ts'
+import type { InTab } from './step-tab.ts'
 import { placeOf, sightOf } from './window-view.ts'
 import { finishSave } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
+import { opens } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
-import type { Place } from './step-place.ts'
+import type { Place, Shown } from './step-place.ts'
 import type { DraftCheck, MessageProbe, StepBinding } from './step-draft.ts'
 import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
@@ -30,7 +33,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type StepResult = Awaited<ReturnType<typeof finishSave>>
+type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string }
 type Deps = {
   allowAct: () => boolean
   appsAllowed: () => boolean
@@ -86,7 +89,7 @@ export function createStepHands(deps: Deps) {
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
-    place: Place | null,
+    place: InTab<Shown> | null,
   ): Promise<StepResult> {
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
@@ -123,7 +126,7 @@ export function createStepHands(deps: Deps) {
         onLocked: () => {
           locked = true
         },
-        ...(place?.content && { place: place.content }),
+        ...place?.binding,
         ...(place?.draft && ends === 'send' && { draft: place.draft }),
       })
 
@@ -141,7 +144,7 @@ export function createStepHands(deps: Deps) {
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
-    place: Place | null,
+    place: InTab<Shown> | null,
   ): Promise<StepResult> {
     const planned = directOf(step)
 
@@ -155,7 +158,7 @@ export function createStepHands(deps: Deps) {
       planned.action === 'keys' && step.ends === 'send' && place?.draft
         ? { ...planned, draft: place.draft }
         : planned
-    const outcome = await deps.direct(action, grant, either, async (surface) => {
+    const there: StillThere = async (surface) => {
       // What was meant for a name field goes out only while that field is what is in front.
       if (step.name && !deps.focus(surface)?.nameField) return false
       if (!place) return true
@@ -163,17 +166,13 @@ export function createStepHands(deps: Deps) {
       if (!place.content) return true
       const state = await read(grant, either).catch(() => null)
 
-      return state !== null && placeOf(state) === place.content
-    })
+      return state !== null && placeOf(state) === place.content && !there.moved?.(state.tab)
+    }
 
-    if (
-      either.aborted &&
-      !outcome.ok &&
-      outcome.reason === 'unconfirmed' &&
-      action.action !== 'open_app' &&
-      action.action !== 'switch_app' &&
-      action.action !== 'open_url'
-    )
+    if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
+    const outcome = await deps.direct(action, grant, either, there)
+
+    if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
     if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
       const wanted = new URL(planned.url).origin
@@ -291,15 +290,15 @@ export function createStepHands(deps: Deps) {
       return now.kind === 'allowed' && sameSurface(now.surface, sight.window) ? sight : null
     },
     async run(...args: Parameters<typeof perform>): Promise<StepResult> {
-      const [step, grant, , signal, place] = args
+      const [step, grant, turnId, signal, place] = args
 
       if (grant.mode === 'show') return { outcome: refused('show_mode'), sent: false }
       if (!deps.allowAct()) return { outcome: refused('actions_disabled'), sent: false }
       if (!deps.appsAllowed()) return { outcome: refused('apps_off'), sent: false }
-      if (!step.saveAs) return perform(...args)
-      if (!place) return { outcome: refused('target_changed'), sent: false }
+      const send = () => inTab(place, (held) => perform(step, grant, turnId, signal, held))
 
-      const send = () => perform(...args)
+      if (!step.saveAs) return send()
+      if (!place) return { outcome: refused('target_changed'), sent: false }
       const front = () => deps.checkCapture(grant)
 
       return finishSave(step.saveAs, place.window, send, front, deps.written, signal)

@@ -6,9 +6,17 @@ import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import {
+  goesOnIn,
+  openedOrigin,
+  reader,
+  refreshedForm,
+  safariForm,
+  settledPage,
+} from './step-retry.ts'
+import { otherTab, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, needsPlace } from './work-step.ts'
+import { editsDraft, goesOut, needsPlace, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -17,12 +25,13 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
 
 type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: Place | null
+  shown: Shown | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
@@ -34,11 +43,6 @@ type Deps = {
   wait: () => Promise<boolean>
 }
 
-/** A conversation just asked for, or a window still being drawn, may take this long to be read. */
-const OPENS_MS = 3000
-
-export const opens = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
@@ -54,7 +58,7 @@ export function createStepPlace({
   appears,
   wait,
 }: Deps) {
-  let place = shown && { ...shown }
+  let place: Shown | null = shown && { ...shown, exact: !!shown.tab && shown.exact !== false }
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
   let unsettled = place === null
   /** What typing leaves as it is, since the first text of a send still to come. */
@@ -80,16 +84,7 @@ export function createStepPlace({
     return form && sameWindow(front, from) && !!from.site && front.site === from.site
   }
 
-  /** Reads again while the window cannot be read, or does not show yet what it should. */
-  async function read(ready: (sight: Sight) => boolean = () => true) {
-    const until = performance.now() + OPENS_MS
-    let sight = await look()
-
-    while (!(sight && ready(sight)) && performance.now() < until && (await wait()))
-      sight = await look()
-
-    return sight
-  }
+  const read = reader(look, wait)
 
   return {
     /** Typing left this step with no known place: what is open now may be somewhere else. */
@@ -118,7 +113,7 @@ export function createStepPlace({
 
         if (!sight) return 'unreadable'
         if (!goesOnIn(sight, step, steps[index - 1], place)) return 'changed'
-        place = { window: sight.window, content: null }
+        place = { window: sight.window, content: null, tab: place?.tab, exact: place?.exact }
 
         return 'here'
       }
@@ -166,7 +161,7 @@ export function createStepPlace({
         if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
-      if (!paused && !feeds(index)) return 'here'
+      if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
@@ -208,9 +203,9 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
+      if (otherTab(place.tab, sight.tab, place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
-        if (paused || !retrying) return 'changed'
-        sight = await refreshedForm(firstForm, sight, look)
+        sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
       if (!isOpen(sight)) return 'recipient'
@@ -234,12 +229,13 @@ export function createStepPlace({
           ? { name: recipient.name, before: sight.sentItems }
           : null
       place.content = sight.content
+      place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
       return sight.scrollTo?.(step) ?? 'here'
     },
     /** The only place where this step may land. */
-    of(index: number, bind = false): Place | null {
+    of(index: number, bind = false): Shown | null {
       if (bind) {
         place ??= atWindow(here())
         if (place?.content && !place.draft) {
@@ -250,9 +246,11 @@ export function createStepPlace({
         }
       }
 
-      return place && (feeds(index) ? place : { ...place, content: null })
+      return place && (feeds(index) ? place : { ...place, content: null, exact: false })
     },
-    written(step: WorkStep, confirmed: boolean) {
+    written(step: WorkStep, confirmed: boolean, tab?: string) {
+      // Something was done on the page: from here on it may change its own address.
+      if (place) Object.assign(place, { exact: false, tab: place.tab ?? tab })
       if (place && (isDraft(step) || (!confirmed && editsDraft(step))))
         pending.set(app(place.window), {
           ...place,
@@ -299,6 +297,8 @@ export function createStepPlace({
       if (opens(step)) place = atWindow(here())
       else if (place) {
         place.content = null
+        place.form = null
+        place.exact = false
         const linked = feeds(index)
 
         if (!unsettled && confirmed && (linked || isDraft(step))) {
@@ -308,6 +308,7 @@ export function createStepPlace({
           if (
             sight &&
             sameSurface(sight.window, place.window) &&
+            !otherTab(place.tab, sight.tab) &&
             (!linked || sight.around === around)
           ) {
             place.content = sight.content
@@ -321,6 +322,7 @@ export function createStepPlace({
       }
       if (unsettled) {
         around = null
+        if (step.direct?.action !== 'window_scroll') delete place?.tab
         if (place) delete place.draft
       }
     },

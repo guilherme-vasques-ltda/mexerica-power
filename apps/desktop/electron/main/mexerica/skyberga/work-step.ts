@@ -67,6 +67,8 @@ export const returns = (direct: LiveDirectStep | null) =>
 
 export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
 
+export const opens = ({ direct }: WorkStep) =>
+  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))

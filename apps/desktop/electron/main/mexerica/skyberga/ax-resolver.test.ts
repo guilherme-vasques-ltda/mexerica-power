@@ -937,6 +937,27 @@ test('an identical title at a different origin is not the same reading or dispat
   assert.equal(await observer({ target, grant }, signal()), null)
 })
 
+test('the tab number comes with the reading, and a tab changed during it gives up', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const metadata = { ...snapshot, startTime: '100:0', stepTab: 'helper:1:1' }
+  let during = 'helper:1:1'
+  const observer = createDriverWindowObserver(
+    async () => {
+      metadata.stepTab = during
+
+      return { pid: 31, window_id: 12, snapshot_id: 'fresh', elements: [], total_element_count: 0 }
+    },
+    () => ({ ...metadata }),
+  )
+
+  assert.equal((await observer({ target, grant }, signal()))?.tab, '100:0/helper:1:1')
+  // The same page on another address is still this window, told with the address it has now.
+  during = 'helper:1:2'
+  assert.equal((await observer({ target, grant }, signal()))?.tab, '100:0/helper:1:2')
+  during = 'helper:2:2'
+  assert.equal(await observer({ target, grant }, signal()), null)
+})
+
 test('C.1 deeper overlapping elements in independent AX branches cause pointing to abstain', () => {
   const resolver = createAxResolver(async () => {
     throw new Error('pointing is local')
