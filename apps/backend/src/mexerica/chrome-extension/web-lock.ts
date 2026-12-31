@@ -175,7 +175,10 @@ export async function webRefusal(sessionId: string, freeSearch = false): Promise
  */
 export async function markGoogleRead(sessionId: string, service: string): Promise<void> {
   if (!/^(?:gmail|google)/iu.test(service)) return
-  await agentConversations().updateOne({ sessionId }, { $min: { mexericaGoogleReadAt: new Date() } })
+  await agentConversations().updateOne(
+    { sessionId },
+    { $min: { mexericaGoogleReadAt: new Date() } },
+  )
 }
 
 const SEARCHES = new Set(['web_search', 'web_fetch', 'social_search', 'research_search'])

@@ -3093,6 +3093,32 @@
         "ur": "آپ کے Chrome کے مواد والی گفتگو میں OpenCode کے اپنے ماڈل، Hermes، Grok Build اور DeepSeek Harness اب تلاشیں یا صفحات کے پتے دوسری کمپنیوں کو بھیجے بغیر جواب دیتے ہیں۔",
         "gn": "Peteĩ ñomongeta oguerekóva mba'e nde Chrome-gui, OpenCode modelo imba'eteéva, Hermes, Grok Build ha DeepSeek Harness ombohovái ko'ág̃a omondo'ỹre jeheka ni kuatiarogue renda ambue empresa-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation where an Agent read your Gmail, Google Drive or Google Calendar, the free web searches that come with OpenCode and Hermes are now off.",
+        "pt-BR": "Em uma conversa em que um Agente leu seu Gmail, Google Drive ou Google Agenda, as buscas gratuitas na internet que vêm com o OpenCode e o Hermes agora ficam desligadas.",
+        "pt-PT": "Numa conversa em que um Agente leu o seu Gmail, Google Drive ou Google Calendar, as pesquisas gratuitas na internet que vêm com o OpenCode e o Hermes ficam agora desligadas.",
+        "es": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que incluyen OpenCode y Hermes ahora quedan desactivadas.",
+        "es-AR": "En una conversación en la que un Agente leyó tu Gmail, Google Drive o Google Calendar, las búsquedas gratuitas en internet que traen OpenCode y Hermes ahora quedan desactivadas.",
+        "fr": "Dans une conversation où un Agent a lu votre Gmail, Google Drive ou Google Agenda, les recherches web gratuites fournies avec OpenCode et Hermes sont désormais désactivées.",
+        "it": "In una conversazione in cui un Agente ha letto Gmail, Google Drive o Google Calendar, le ricerche web gratuite incluse in OpenCode e Hermes ora sono disattivate.",
+        "de": "In einer Unterhaltung, in der ein Agent dein Gmail, Google Drive oder deinen Google Kalender gelesen hat, sind die kostenlosen Websuchen von OpenCode und Hermes jetzt ausgeschaltet.",
+        "pl": "W rozmowie, w której Agent odczytał Twój Gmail, Dysk Google lub Kalendarz Google, darmowe wyszukiwania w internecie dostępne w OpenCode i Hermes są teraz wyłączone.",
+        "ru": "В разговоре, где Агент прочитал ваши Gmail, Google Диск или Google Календарь, бесплатный поиск в интернете, встроенный в OpenCode и Hermes, теперь отключён.",
+        "uk": "У розмові, де Агент прочитав ваші Gmail, Google Диск або Google Календар, безкоштовний пошук в інтернеті, вбудований в OpenCode і Hermes, тепер вимкнено.",
+        "id": "Dalam percakapan ketika Agen membaca Gmail, Google Drive, atau Google Kalender Anda, pencarian web gratis bawaan OpenCode dan Hermes kini dimatikan.",
+        "ja": "エージェントがあなたの Gmail、Google ドライブ、Google カレンダーを読んだ会話では、OpenCode と Hermes に付属する無料のウェブ検索がオフになりました。",
+        "ko": "에이전트가 내 Gmail, Google Drive 또는 Google Calendar를 읽은 대화에서는 이제 OpenCode와 Hermes에 포함된 무료 웹 검색이 꺼집니다.",
+        "zh-CN": "在智能体读取过你的 Gmail、Google 云端硬盘或 Google 日历的对话中，OpenCode 和 Hermes 自带的免费网页搜索现在会关闭。",
+        "zh-TW": "在智慧體讀取過你的 Gmail、Google 雲端硬碟或 Google 日曆的對話中，OpenCode 和 Hermes 內建的免費網頁搜尋現在會關閉。",
+        "th": "ในการสนทนาที่เอเจนต์อ่าน Gmail, Google ไดรฟ์ หรือ Google ปฏิทินของคุณ การค้นหาเว็บฟรีที่มากับ OpenCode และ Hermes จะถูกปิดแล้ว",
+        "hi": "जिस बातचीत में किसी एजेंट ने आपका Gmail, Google Drive या Google Calendar पढ़ा है, उसमें OpenCode और Hermes के साथ आने वाली मुफ़्त वेब खोजें अब बंद रहती हैं।",
+        "bn": "যে কথোপকথনে কোনো এজেন্ট আপনার Gmail, Google Drive বা Google Calendar পড়েছে, সেখানে OpenCode ও Hermes-এর সঙ্গে আসা বিনামূল্যের ওয়েব অনুসন্ধান এখন বন্ধ থাকে।",
+        "ur": "جس گفتگو میں کسی ایجنٹ نے آپ کا Gmail، Google Drive یا Google Calendar پڑھا ہو، اس میں OpenCode اور Hermes کے ساتھ آنے والی مفت ویب تلاشیں اب بند رہتی ہیں۔",
+        "gn": "Peteĩ ñomongeta peteĩ Agente omoñe'ẽhápe nde Gmail, Google Drive térã Google Calendar, umi jeheka reigua internet-pe oúva OpenCode ha Hermes ndive oñembogue ko'ág̃a."
+      }
     }
   ]
 }

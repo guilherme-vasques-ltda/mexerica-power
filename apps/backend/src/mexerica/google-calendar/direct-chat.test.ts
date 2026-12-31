@@ -154,7 +154,9 @@ describe('the calendar tools', () => {
         direct: deps(),
         membership: async () => 0,
         calendar: {},
-        markRead: async (...mark) => void marked.push(mark),
+        markRead: async (...mark) => {
+          marked.push(mark)
+        },
       },
       'calendar_events',
       async () => ({ events: [] }),

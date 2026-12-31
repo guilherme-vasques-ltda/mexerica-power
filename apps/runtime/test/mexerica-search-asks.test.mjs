@@ -67,6 +67,7 @@ test('Hermes runs the hook before its search and page reader, and stops without 
   assert.match(config, /^ {4}- matcher: web_search\|web_extract$/mu)
   assert.match(config, /^ {6}fail_closed: true$/mu)
   assert.match(config, /search-asks\.mjs/u)
+  assert.match(config, /^web:\n {2}keyless_rescue: false$/mu)
   assert.doesNotMatch(profile(t, { NUPHOS_SESSION_ID: 'c1' }), /^hooks/mu)
 })
 
