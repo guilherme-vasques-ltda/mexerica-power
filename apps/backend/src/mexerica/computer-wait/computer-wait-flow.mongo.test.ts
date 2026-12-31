@@ -2,7 +2,10 @@
 // order shared by every replica, the runtime's answer for an attempt whose acknowledgement was
 // lost, promotion of an ordinary queued send, files kept for a held send, and a first message
 // that opens its conversation by waiting. Runs when TEST_MONGODB_URI is set.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
 import * as pendingMessages from '@/lib/agent/pending-messages'
@@ -31,6 +34,7 @@ import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { projects } from '@/mexerica/projects/store'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 import { cancelQueuedComputerWait, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
 
@@ -54,6 +58,7 @@ import {
   recoverAbandonedComputerWait,
 } from './queries'
 import { promotionOriginalOf } from './rules'
+import { createComputerWaitRoutes } from './routes'
 import { configureComputerWaitReceipts, reconcileComputerWait } from './receipts'
 import { nextQueueSequence } from './sequence'
 import * as storeModule from './store'
@@ -73,6 +78,8 @@ import {
 
 import type { ReceiptState } from './receipts'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { ProjectDoc } from '@/mexerica/projects/schema'
+import type { AuthVariables } from '@/middleware/auth'
 import type { UIMessage } from 'ai'
 
 const owner = new ObjectId().toHexString()
@@ -574,6 +581,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     expect(again.waitId).toBe(reply.waitId)
     await clearPendingUserMessages(owner, newSession)
+  })
+
+  test('a first message keeps its project and its list of connections while it waits', async () => {
+    const sessionId = randomUUID()
+    const projectId = randomUUID()
+    const app = new Hono<{ Variables: AuthVariables }>()
+
+    app.use(async (c, next) => {
+      c.set('userId', owner)
+      c.set('sessionId', 'signed-in-app')
+      await next()
+    })
+    app.route(
+      '/',
+      createComputerWaitRoutes(() => true),
+    )
+    await projects().insertOne({
+      _id: projectId,
+      teamId,
+      createdBy: owner,
+      visibility: 'private',
+      memberIds: [],
+    } as unknown as ProjectDoc)
+    try {
+      const response = await app.request(`/conversations/${sessionId}/computer-waits`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: sessionId,
+          teamId,
+          runtimeId,
+          messages: [
+            { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'No projeto' }] },
+          ],
+          computerWait: { intentId: 'p1' },
+          mexericaProjectId: projectId,
+          credentialAccess: { githubInstallationIds: [] },
+        }),
+      })
+
+      expect(response.status).toBe(202)
+      const opened = await getConversationBySessionId(sessionId)
+
+      expect(opened?.mexericaProjectId).toBe(projectId)
+      expect(opened?.credentialAccess?.githubInstallationIds).toEqual([])
+    } finally {
+      await projects().deleteOne({ _id: projectId })
+      await clearPendingUserMessages(owner, sessionId)
+    }
   })
 
   test('files: only the sender’s finished uploads are held, kept past their day, then released', async () => {
