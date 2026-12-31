@@ -20,7 +20,8 @@ const MAX_SENT_BYTES: usize = 1024 * 1024;
 #[derive(Default)]
 pub struct MissedOutput(Mutex<HashMap<String, Output>>);
 
-/// The last update a client got, and which numbering it belongs to.
+/// The last update a client got, and which numbering it belongs to. Empty from one that held the
+/// session and got nothing yet.
 pub struct Received {
     pub run: String,
     pub n: u64,
@@ -30,8 +31,8 @@ impl Received {
     pub fn from_resume(params: Option<&Value>) -> Option<Self> {
         let received = params?.pointer("/_meta/ai.mexerica~1outputReceived")?;
         Some(Self {
-            run: received["run"].as_str()?.into(),
-            n: received["n"].as_u64()?,
+            run: received["run"].as_str().unwrap_or_default().into(),
+            n: received["n"].as_u64().unwrap_or_default(),
         })
     }
 }
@@ -192,9 +193,10 @@ impl MissedOutput {
     ) -> Vec<String> {
         self.with(channel, |output| {
             output.settle();
-            let received = received.filter(|received| received.run == output.run);
             let after = match received {
-                Some(received) => received.n.max(output.others),
+                Some(received) if received.run == output.run => received.n.max(output.others),
+                // It held the session, and nothing said since then arrived.
+                Some(_) => output.others,
                 None => {
                     let missed = output.updates.iter().find(|update| update.missed);
                     output.others = missed.map_or(output.n, |update| update.n - 1);
@@ -327,12 +329,12 @@ mod tests {
         assert_eq!(frames.last().unwrap()["update"]["n"], 7);
         assert_eq!(frames.len(), 2);
 
-        // A number of another process says nothing about this one's.
-        let other = Received {
-            run: "other".into(),
-            n: 1,
-        };
-        assert!(output.take("acp_a", "sess_a", Some(&other)).is_empty());
+        // One that held the session and got nothing hears all that was said since it took it.
+        let nothing =
+            Received::from_resume(Some(&json!({"_meta": {"ai.mexerica/outputReceived": {}}})));
+        let frames = parse(output.take("acp_a", "sess_a", nothing.as_ref()));
+        assert_eq!(frames.last().unwrap()["update"]["n"], 7);
+        assert_eq!(frames.len(), 2);
     }
 
     #[test]
