@@ -1,7 +1,7 @@
 // Saving a new time through the real calendar page and card, with Google simulated.
 import assert from 'node:assert/strict'
 
-import { afterAll, mock, test } from 'bun:test'
+import { afterAll, mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -46,8 +46,17 @@ const event = {
   htmlLink: null,
   version: 'v1',
 }
+const guest = {
+  email: 'bia@example.test',
+  self: false,
+  organizer: false,
+  responseStatus: 'accepted',
+}
+let guests: (typeof guest)[] = []
+const shown = () => [{ ...event, attendees: guests }]
 const writes: { ref: { version?: string }; input: { start?: string } }[] = []
 let refuse = () => {}
+let removed = false
 const api: Record<string, unknown> = {
   apiUrlSync: () => 'https://server.test',
   agentListTriggers: async () => [],
@@ -55,19 +64,21 @@ const api: Record<string, unknown> = {
     google: { available: true },
     feeds: { available: false },
     feedList: [],
-    accounts: [
-      {
-        id: 'a',
-        email: 'ana@example.test',
-        label: 'Work',
-        status: 'active',
-        hiddenCalendarIds: [],
-        createdAt: at(0),
-      },
-    ],
+    accounts: removed
+      ? []
+      : [
+          {
+            id: 'a',
+            email: 'ana@example.test',
+            label: 'Work',
+            status: 'active',
+            hiddenCalendarIds: [],
+            createdAt: at(0),
+          },
+        ],
   }),
   mexericaGoogleCalendarEvents: async () => ({
-    events: [event],
+    events: shown(),
     sources: [{ kind: 'google', id: 'a', name: 'Work', status: 'complete' }],
   }),
   mexericaGoogleCalendarUpdateEvent: (
@@ -107,6 +118,7 @@ mock.module('../../components/ui/toast', () => ({
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { AutomationCalendarView } = await import('./AutomationCalendarView')
+const { saveStore } = await import('./useSaving')
 
 const pause = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
 const buttons = () => [...dom.document.querySelectorAll('button')]
@@ -141,7 +153,7 @@ afterAll(async () => {
   await dom.happyDOM.close()
 })
 
-test('the dialog closes on save, the block says so, and a refusal can be recovered', async () => {
+async function mount(teamId: string) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -153,7 +165,7 @@ test('the dialog closes on save, the block says so, and a refusal can be recover
         QueryClientProvider,
         { client: queryClient },
         createElement(AutomationCalendarView, {
-          teamId: 'team',
+          teamId,
           userId: 'ana',
           onOpenConversation: () => undefined,
         }),
@@ -161,15 +173,36 @@ test('the dialog closes on save, the block says so, and a refusal can be recover
     ),
   )
   await pause()
+
+  return async () => {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+}
+
+async function moveToTwo() {
   await press(block())
   await press(button('Edit'))
   await type(0, '14:00')
   await type(1, '15:00')
   await press(button('Save'))
+  // With guests, the existing notice confirms first.
+  if (dom.document.querySelector('[role="alertdialog"]'))
+    await press(
+      [...dom.document.querySelectorAll('[role="alertdialog"] button')].find(
+        (node) => node.textContent === 'Save',
+      ) as unknown as { click: () => void },
+    )
   // The dialog leaves with its exit transition, without waiting for Google.
   await act(async () => new Promise((resolve) => setTimeout(resolve, 300)))
 
   assert.ok(!dialog())
+}
+
+test('the dialog closes on save, the block says so, and a refusal can be recovered', async () => {
+  const unmount = await mount('team')
+
+  await moveToTwo()
   assert.equal(writes.length, 1)
   assert.equal(writes[0].ref.version, 'v1')
   assert.ok(block('Saving…'))
@@ -188,5 +221,51 @@ test('the dialog closes on save, the block says so, and a refusal can be recover
   await press(button('Discard'))
   assert.ok(!block('Not saved'))
   assert.ok(block())
-  await act(async () => root.unmount())
+  await unmount()
+})
+
+const confirmations = () => dom.document.querySelectorAll('[role="alertdialog"]')
+
+test('Try again that notifies guests asks the existing confirmation, once', async () => {
+  guests = [guest]
+  await queryClient.invalidateQueries()
+  const unmount = await mount('guests')
+
+  await moveToTwo()
+  await act(async () => refuse())
+  await pause()
+  await press(block('Not saved'))
+  const before = writes.length
+
+  await press(button('Try again'))
+  assert.equal(writes.length, before)
+  assert.equal(confirmations().length, 1)
+  assert.match(confirmations()[0].textContent ?? '', /Save and notify the guests\?/u)
+  await press(
+    [...confirmations()[0].querySelectorAll('button')].find(
+      (node) => node.textContent === 'Save',
+    ) as unknown as { click: () => void },
+  )
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 300)))
+  assert.equal(writes.length, before + 1)
+  assert.equal(confirmations().length, 0)
+  await unmount()
+  guests = []
+})
+
+test('a removed account takes its change off the screen without the clean-up', async () => {
+  const unmount = await mount('removed')
+  // The effect that forgets the change is held, so only what the screen draws counts.
+  const forget = spyOn(saveStore, 'keepAccounts').mockImplementation(() => {})
+
+  await moveToTwo()
+  assert.ok(block('Saving…'))
+  removed = true
+  await act(async () => void queryClient.invalidateQueries())
+  await pause()
+  assert.equal(saveStore.entries({ teamId: 'removed', userId: 'ana' }).size, 1)
+  assert.ok(!block())
+  forget.mockRestore()
+  await unmount()
+  removed = false
 })

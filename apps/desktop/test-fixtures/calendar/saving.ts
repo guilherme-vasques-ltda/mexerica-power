@@ -1,5 +1,5 @@
 // Made-up Google event for the states of saving a new time (MEP-2661), with Google simulated:
-// ?saving=ok|slow|refused|timeout|changed
+// ?saving=ok|slow|refused|timeout|changed, and &allday for a whole-day event.
 const at = (hour: number) => {
   const day = new Date()
 
@@ -20,7 +20,9 @@ const answered = (status: number, code: string) =>
     })}`,
   )
 
-export function savingDemo(scenario: string | null) {
+const dayText = (date: string) => new Date(date).toLocaleDateString('en-CA')
+
+export function savingDemo(scenario: string | null, allDay: boolean) {
   let event = {
     id: 'review',
     source: 'google' as const,
@@ -28,9 +30,9 @@ export function savingDemo(scenario: string | null) {
     calendarId: 'team',
     calendarName: 'Equipe de produto',
     title: 'Revisão do pedido',
-    start: at(10),
-    end: at(11),
-    allDay: false,
+    start: allDay ? dayText(at(10)) : at(10),
+    end: allDay ? dayText(at(34)) : at(11),
+    allDay,
     location: 'Sala Tangerina',
     attendees: [],
     recurring: false,

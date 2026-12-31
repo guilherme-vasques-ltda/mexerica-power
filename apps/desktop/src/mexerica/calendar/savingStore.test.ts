@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { mergeReading } from './calendarFreshness.ts'
 import { googleOccurrences } from './calendarGoogle.ts'
 import { saveKey, nextMoment, withSaves } from './savingState.ts'
 import { createSaveStore } from './savingStore.ts'
@@ -49,11 +50,14 @@ const answer = (
 })
 
 /** A reading on screen that started now. */
-const reading = (events: GoogleCalendarEvent[], state = 'complete'): CalendarReading => ({
-  events,
-  sources: [{ kind: 'google', id: 'a', state }],
-  startedAt: nextMoment(),
-})
+const reading = (events: GoogleCalendarEvent[], status = 'complete'): CalendarReading => {
+  const read =
+    status === 'complete' || status === 'partial'
+      ? { at: nextMoment(), complete: status === 'complete' }
+      : undefined
+
+  return { events, sources: [{ kind: 'google', id: 'a', read }] }
+}
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
@@ -449,4 +453,89 @@ test('another team, another person and a removed account never see the change', 
   store.keepAccounts(scope, new Set())
   assert.equal(entry(), undefined)
   assert.ok(timers.every((timer) => timer.off))
+})
+
+/** Readings of one window as the screen keeps them: a failed one carries the last good events. */
+function window() {
+  let kept: ReturnType<typeof mergeReading> | undefined
+
+  return (fresh: GoogleCalendarEvents) => (kept = mergeReading(kept, fresh, nextMoment()))
+}
+const failed = answer([], 'unavailable')
+const theirs = moved({ start: '2030-05-02T12:00:00Z', version: 'v3' })
+
+test('a kept reading is as old as its read: a failure never brings the saved time back', async () => {
+  const { store, shown } = setup()
+  const read = window()
+
+  await store.save(scope, event(), move)
+  assert.equal(shown(read(answer([theirs])))[0].start, theirs.start)
+  const stale = read(failed)
+
+  assert.equal(stale.sources[0].state, 'stale')
+  assert.deepEqual(
+    shown(stale).map((item) => item.start),
+    [theirs.start],
+  )
+
+  // Kept from before the change, it is still old.
+  const other = setup()
+  const early = window()
+
+  early(answer([event()]))
+  await other.store.save(scope, event(), move)
+  assert.equal(other.shown(early(failed))[0].start, move.start)
+
+  // A complete read without the event, carried by a failure, does not show it again.
+  const gone = window()
+
+  gone(answer([]))
+  assert.deepEqual(store.entries(scope).get(key)?.phase, 'saved')
+  assert.deepEqual(shown(gone(failed)), [])
+})
+
+test('the newest version seen holds in a window that was never read', async () => {
+  const { store, shown } = setup()
+
+  await store.save(scope, event(), move)
+  store.observe(scope, window()(answer([theirs])))
+  assert.equal(shown(window()(failed))[0].start, theirs.start)
+})
+
+test('a kept reading settles what had no answer only with what it read after', async () => {
+  const { store, server, tick, entry } = setup()
+  const early = window()
+  const before = early(answer([moved()]))
+
+  server.write = () => Promise.reject(silence())
+  await store.save(scope, event(), move)
+  await tick()
+  await tick()
+  store.observe(scope, before)
+  store.observe(scope, early(failed))
+  assert.equal(entry()?.phase, 'unconfirmed')
+  const later = window()
+
+  later(answer([moved()]))
+  store.observe(scope, later(failed))
+  assert.equal(entry()?.phase, 'saved')
+})
+
+test('a calendar with a reason was not read, even when the server calls it partial', async () => {
+  const { store, server, writes, said, tick, entry } = setup()
+  const unread: GoogleCalendarEvents = {
+    events: [moved()],
+    sources: [{ kind: 'google', id: 'a', name: 'Work', status: 'partial', reason: 'rate_limited' }],
+  }
+
+  server.write = () => Promise.reject(silence())
+  server.read = async () => unread
+  await store.save(scope, event(), move)
+  await tick()
+  await tick()
+  assert.equal(entry()?.phase, 'unconfirmed')
+  await store.retry(scope, key)
+  assert.equal(entry()?.phase, 'unconfirmed')
+  assert.equal(writes.length, 1)
+  assert.deepEqual(said, ['unread'])
 })

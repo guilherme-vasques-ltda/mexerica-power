@@ -180,7 +180,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
 if (params.has('freshness')) Object.assign(known, freshnessApi(params.get('freshness')))
 if (params.has('google')) Object.assign(known, googleDemo())
-if (params.has('saving')) Object.assign(known, savingDemo(params.get('saving')))
+if (params.has('saving'))
+  Object.assign(known, savingDemo(params.get('saving'), params.has('allday')))
 const api = new Proxy(known, {
   get: (target, key: string) =>
     key === 'clock'
