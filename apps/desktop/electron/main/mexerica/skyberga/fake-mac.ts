@@ -223,6 +223,7 @@ export async function fakeSession(
     const id = 'read-' + String(++reads)
 
     readings.set(id, window)
+
     return fakeRead(mac, window, { id, whole, probe })
   })
   const act = async (what: string, effect: () => void) => {
