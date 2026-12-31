@@ -13,6 +13,7 @@ import { checkTurnTokens } from '@/mexerica/loops/advance'
 import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
 import { WITHHELD_SUMMARY } from './after-read'
+import { MAX_CONFIRMATION_LINK } from './confirmation/model'
 import { getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT, STAGE_REPORT_TOOL } from './policy'
 import { presentProof, visibleReceipts } from './proof'
@@ -42,6 +43,7 @@ const startSchema = z.object({
   workflowId: z.string().min(1).max(40),
   expectedRevision: z.number().int().positive().optional(),
   input: z.string().max(MAX_INPUT).optional(),
+  confirmationLink: z.string().max(MAX_CONFIRMATION_LINK).optional(),
 })
 
 const definitions = [
@@ -57,7 +59,8 @@ const definitions = [
     name: START_TOOL,
     description:
       'Start an enabled workflow from its own conversation. Pass the revision from workflow_list as expectedRevision. ' +
-      'If the version changed, show the current steps and ask again before starting. Never retry a changed version automatically.',
+      'If the version changed, show the current steps and ask again before starting. Never retry a changed version automatically. ' +
+      'When the workflow waits for a confirmation and the person gave the https link where they act on this request, pass it as confirmationLink; never guess or build one.',
     inputSchema: toolInputJsonSchema(startSchema),
   },
 ] as const
@@ -158,6 +161,9 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
         if (!workflow) return toolError('Workflow not found.')
         if (workflow.sessionId !== ctx.sessionId)
           return toolError('This conversation cannot start this workflow.')
+        // Text that reaches an unattended turn must not choose where the person is sent to act.
+        if (data.data.confirmationLink && !ctx.turnHuman)
+          return toolError('Ask the owner to give the link in their own message.')
         const run = await startRun({
           teamId: ctx.teamId,
           projectId,
@@ -166,6 +172,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           startedBy: owner(ctx),
           ...(await askMark(ctx)),
           ...(data.data.input === undefined ? {} : { input: data.data.input }),
+          ...(data.data.confirmationLink ? { confirmationLink: data.data.confirmationLink } : {}),
         })
 
         return toolResult(workflowRunView(run, ctx.userId))

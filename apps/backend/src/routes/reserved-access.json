@@ -24,6 +24,7 @@
     "GET /agent/triggers/:triggerId/items/:itemId/quote",
     "GET /teams/:teamId/agent-triggers/:triggerId/items/:itemId/quote",
     "GET /teams/:teamId/browser-tabs/:sessionId",
+    "GET /teams/:teamId/mexerica-projects/confirmation-waits/:sessionId",
     "POST /teams/:teamId/browser-tabs/:sessionId",
     "DELETE /teams/:teamId/browser-tabs/:sessionId/:tab",
     "POST /teams/:teamId/browser-tabs/:sessionId/:tab/focus",
