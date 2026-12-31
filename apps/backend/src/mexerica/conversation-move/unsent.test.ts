@@ -54,7 +54,10 @@ describe('unsentChanges', () => {
   })
 
   test('says why it does not know', async () => {
-    const unknown = (reason: string) => ({ state: 'unknown', reason })
+    const unknown = (reason: 'failed' | 'offline' | 'unsupported') => ({
+      state: 'unknown' as const,
+      reason,
+    })
 
     expect(await read({ status: async () => null })).toEqual(unknown('offline'))
     expect(await read({ status: async () => ({}) as LocalRuntimeStatus })).toEqual(

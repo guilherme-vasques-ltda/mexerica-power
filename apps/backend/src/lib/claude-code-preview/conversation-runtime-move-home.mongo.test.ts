@@ -215,4 +215,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the home a move leaves (#5047)',
     await move(sessionId, runA)
     expect(await queued(sessionId)).toEqual([[claude, 0]])
   })
+
+  test('a move, its undo and the move again are each reclaimed once at archive', async () => {
+    const sessionId = await conversation(runA)
+
+    await move(sessionId, runB)
+    await move(sessionId, runA, { undo: true })
+    expect((await row(sessionId))?.sessionHomeEpoch).toBeUndefined()
+    expect(await queued(sessionId)).toEqual([[runB, 1]])
+
+    await move(sessionId, runB)
+    // A new home, not the one the undo left behind.
+    expect((await row(sessionId))?.sessionHomeEpoch).toBe(2)
+    await setConversationArchived(sessionId, true, { source: 'user' })
+    // The archive's set union keeps no particular order.
+    const queue = (await queued(sessionId))?.map(([runtimeId, epoch]) => `${runtimeId} ${epoch}`)
+    const left = [`${runA} 0`, `${runB} 1`, `${runB} 2`]
+
+    expect(queue).toHaveLength(left.length)
+    expect(new Set(queue)).toEqual(new Set(left))
+    expect(await reclaimPendingArchiveHome(sessionId)).toBe(true)
+    expect(jobs).toHaveLength(left.length)
+    expect(new Set(jobs.map((job) => `${job.runtimeId} ${job.epoch}`))).toEqual(new Set(left))
+  })
 })

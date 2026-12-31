@@ -136,6 +136,8 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       carryFiles: z.boolean().optional(),
       // Waits for the response in progress instead of stopping it: busy refuses the move.
       whenIdle: z.boolean().optional(),
+      // Undoes the last move: `runtimeId` is where it came from.
+      undo: z.boolean().optional(),
     })
     .strict()
     .parse(await c.req.json())
@@ -160,10 +162,13 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       { userIds: gap.needing },
     )
   // Mexerica (MEP-1018): the project folder goes along where the destination has it.
-  const workspace = await movedWorkspace(conversation, body.runtimeId, userId)
+  // An undo gives back the folder it had, so the destination is not asked.
+  const workspace = body.undo
+    ? undefined
+    : await movedWorkspace(conversation, body.runtimeId, userId)
   // Mexerica (MEP-1353): a projectless conversation may carry its own files; project folders
   // keep following MEP-1018 alone. Old apps never send carryFiles.
-  const carriesFiles = body.carryFiles === true && !conversation.mexericaProjectId
+  const carriesFiles = body.carryFiles === true && !body.undo && !conversation.mexericaProjectId
   let staged: Awaited<ReturnType<typeof stageConversationMoveFiles>> | undefined
 
   if (carriesFiles)
@@ -171,6 +176,7 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
     workspace,
     whenIdle: body.whenIdle,
+    undo: body.undo,
     ...(carriesFiles
       ? {
           beforeCommit: async () => {

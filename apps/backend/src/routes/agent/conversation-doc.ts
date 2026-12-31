@@ -21,6 +21,7 @@ export function serializeConversationDoc(
   const {
     _id,
     runtimeOperation: _runtimeOperation,
+    runtimeMigration: _runtimeMigration,
     mexericaTaskPlan: _mexericaTaskPlan,
     mexericaChromeAsks: _mexericaChromeAsks,
     mexericaChromeStops: _mexericaChromeStops,

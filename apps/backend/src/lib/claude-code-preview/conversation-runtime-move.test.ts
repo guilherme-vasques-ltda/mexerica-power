@@ -111,7 +111,7 @@ installQueuedTurnStarter(async (userId, sessionId) => {
 // suite's real queue, and each release would start it again.
 afterAll(() => installQueuedTurnStarter(null))
 const developmentRuntimeEndpoint = () => ({
-  runtimeId: 'new',
+  runtimeId: target.id,
   url: 'wss://new/acp',
   authKey: 'private',
 })
@@ -267,6 +267,39 @@ test('a move that waits goes ahead once the conversation is free', async () => {
   expect(stopped).toEqual([])
   expect(conversation.runtimeId).toBe('new')
 })
+test('undo gives back the folder, the home and the choices the move replaced', async () => {
+  const workspace = { kind: 'folder' as const, path: '/srv/site', runtimeId: 'old' }
+
+  Object.assign(conversation, { sessionHomeEpoch: 3, workspace })
+  await moveConversationRuntime({ ...conversation }, 'new', 'owner')
+  expect(conversation.sessionHomeEpoch).toBe(4)
+  target = { ...target, id: 'old', label: 'Old runtime' }
+  await moveConversationRuntime({ ...conversation }, 'old', 'owner', { undo: true })
+  expect(conversation).toMatchObject({
+    runtimeId: 'old',
+    sessionHomeEpoch: 3,
+    workspace,
+    initialSessionConfig: { effort: 'high' },
+  })
+  expect(conversation.archiveHomePendingEpochs).toEqual([
+    { epoch: 4, runtimeId: 'new', provider: 'claude-code' },
+  ])
+})
+
+test('undo only goes back to where the last move came from', async () => {
+  await expect(
+    moveConversationRuntime({ ...conversation }, 'new', 'owner', { undo: true }),
+  ).rejects.toMatchObject({ status: 409, code: 'runtime_undo_unavailable' })
+  await moveConversationRuntime({ ...conversation }, 'new', 'owner')
+  target = { ...target, id: 'third' }
+  const before = structuredClone({ ...conversation })
+
+  await expect(
+    moveConversationRuntime({ ...conversation }, 'third', 'owner', { undo: true }),
+  ).rejects.toMatchObject({ code: 'runtime_undo_unavailable' })
+  expect(conversation).toEqual(before)
+})
+
 test('a message queued behind a turn a failed move stopped runs as soon as the move lets go', async () => {
   const claimed = new Promise<string>((resolve) => {
     queuedClaim = resolve

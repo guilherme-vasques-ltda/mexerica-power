@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { conversationSettings, updateConversationSettings } from '@/lib/agent/db/settings-history'
-import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { fallbackModelPick } from '@/mexerica/ai-fallback/equivalent-models'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
+import { runtimeMoveUpdate, undoableMove } from '@/mexerica/conversation-move/move-update'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 
 import { sessionsByConversation } from './agent-chat-registry'
@@ -43,6 +43,8 @@ export async function moveConversationRuntime(
     workspace?: NonNullable<AgentConversation['workspace']>
     /** Never stops a turn: a busy conversation refuses the move and nothing changes. */
     whenIdle?: boolean
+    /** Mexerica (MEP-2769): goes back to what the last move left, when `targetId` is where it left from. */
+    undo?: boolean
     /** Mexerica (MEP-1353): runs once the session claim and lock are held, before the move commits. */
     beforeCommit?: () => Promise<void>
   } = {},
@@ -57,13 +59,13 @@ export async function moveConversationRuntime(
   const provider = runtimeProvider(conversation.agentRuntime)
 
   assertGeneralRuntime(provider, conversation.runtimeId, targetId)
-  const sourceUrl = conversation.claudeCodePreview?.runtimeUrl
   const target = await requireRuntimeInstance(teamId, targetId, userId)
 
   // Only the conversation history moves: it reaches a freshly created inner
   // session as the plain-text preamble previewHistoryPreamble builds from the
   // stored transcript, so Claude Code ↔ Codex is just another move. Files stay
   // behind, since every conversation on a runtime shares its /workspace.
+  if (options.undo) undoableMove(conversation, target.id)
   if (conversation.runtimeId === target.id)
     return { runtimeId: target.id, runtimeLabel: target.label, agentRuntime: target.provider }
   // Mexerica (MEP-1018): no move, by a person, a Task or a fallback, onto a machine above its RAM limit.
@@ -150,18 +152,17 @@ export async function moveConversationRuntime(
           ({ kept }) => kept,
           () => (sameProvider ? (saved ?? {}) : undefined),
         )
-    const from = parseLocalRuntimeId(conversation.runtimeId ?? '')
-    const to = parseLocalRuntimeId(target.id)
-    // Every agent on one computer works in the same home, so a move between them leaves none.
-    const sameComputer =
-      from !== undefined && from.userId === to?.userId && from.deviceId === to.deviceId
-    // The folder it works in is there too. A person's move names it; a fallback or a Bot does not.
-    const placed = latest?.workspace
-    const workspace =
-      options.workspace ??
-      (sameComputer && placed && placed.runtimeId === conversation.runtimeId
-        ? { ...placed, runtimeId: target.id }
-        : undefined)
+    const { update, revived } = runtimeMoveUpdate({
+      latest,
+      conversation,
+      target,
+      userId,
+      provider,
+      saved,
+      pick,
+      workspace: options.workspace,
+      undo: options.undo,
+    })
     const by: SettingsChangeBy = {
       ...(options.by ??
         (options.reason
@@ -181,51 +182,7 @@ export async function moveConversationRuntime(
         'runtimeOperation.token': token,
         'runtimeOperation.expiresAt': { $gt: new Date() },
       },
-      {
-        $set: {
-          ...(pick ? { initialSessionConfig: pick } : {}),
-          ...(workspace ? { workspace } : {}),
-          runtimeId: target.id,
-          runtimeLabel: target.label,
-          agentRuntime: target.provider,
-          runtimeMigration: {
-            fromRuntimeId: conversation.runtimeId,
-            toRuntimeId: target.id,
-            movedAt: new Date(),
-            movedBy: userId,
-          },
-        },
-        ...(sourceUrl ? { $addToSet: { previousRuntimeUrls: sourceUrl } } : {}),
-        // The destination starts a new home generation; the one left behind stays
-        // queued on its runtime until the conversation is archived.
-        ...(sameComputer
-          ? {}
-          : {
-              $inc: { sessionHomeEpoch: 1 },
-              $push: {
-                archiveHomePendingEpochs: {
-                  epoch: latest?.sessionHomeEpoch ?? 0,
-                  runtimeId: conversation.runtimeId ?? null,
-                  provider,
-                },
-              },
-            }),
-        // A move leaves the conversation exactly where a brand-new one starts:
-        // no session anywhere. It used to mint `openabSessionId: randomUUID()`
-        // with forceNew, but that id is not in the runtime's namespace, and
-        // every path that reads the attachment before the next prompt handed it
-        // to the runtime and got "Invalid sessionId" — a 500 on /agent/chat and
-        // on model-config. Clearing it means the first prompt creates the
-        // session. Same-provider choices seed that session; another provider
-        // starts from its own choices instead of inheriting incompatible ids.
-        $unset: {
-          runtimeOperation: '',
-          claudeCodePreviewContext: '',
-          claudeCodePreview: '',
-          pendingUnsignedSteers: '',
-          ...(pick ? {} : { initialSessionConfig: '' }),
-        },
-      },
+      update,
       by,
     )
 
@@ -234,6 +191,12 @@ export async function moveConversationRuntime(
         409,
         'runtime_move_conflict',
         'The conversation changed before the move completed. Refresh and retry.',
+      )
+    // Not on an archived one: the archive queued that home again, to reclaim it.
+    if (revived)
+      await agentConversations().updateOne(
+        { sessionId: conversation.sessionId, teamId, archivedAt: { $exists: false } },
+        { $pull: { archiveHomePendingEpochs: revived } },
       )
     closeMovedSession(teamId, conversation.sessionId)
   } finally {
