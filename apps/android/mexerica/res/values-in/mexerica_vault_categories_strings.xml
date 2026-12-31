@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Kata sandi</string>
+    <string name="mexerica_vault_keys">Kunci akses</string>
+    <string name="mexerica_vault_documents">Dokumen</string>
+    <string name="mexerica_vault_personal">Data pribadi</string>
+    <string name="mexerica_vault_notes">Catatan</string>
+    <string name="mexerica_vault_passwords_hint">Untuk situs web, aplikasi, atau perangkat</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub, dan layanan lain</string>
+    <string name="mexerica_vault_documents_hint">PDF atau foto, dengan tanggal kedaluwarsa</string>
+    <string name="mexerica_vault_personal_hint">Nama, alamat, dan telepon</string>
+    <string name="mexerica_vault_notes_hint">Teks pribadi apa pun</string>
+    <string name="mexerica_vault_all">Semua</string>
+    <string name="mexerica_vault_add">Tambahkan</string>
+    <string name="mexerica_vault_search">Cari di Vault</string>
+    <string name="mexerica_vault_choose">Apa yang ingin Anda simpan?</string>
+    <string name="mexerica_vault_app_or_device">Aplikasi atau perangkat</string>
+    <string name="mexerica_vault_for_agents">Untuk Agen Anda</string>
+    <string name="mexerica_vault_for_programs">Untuk program dan terminal</string>
+    <string name="mexerica_vault_used_by_programs">Digunakan oleh program</string>
+    <string name="mexerica_vault_security">Perangkat dan keamanan</string>
+    <string name="mexerica_vault_security_waiting">Ada yang memerlukan Anda di sini.</string>
+    <string name="mexerica_vault_security_hint">Perangkat yang membuka Vault Anda, dan kata sandinya.</string>
+</resources>

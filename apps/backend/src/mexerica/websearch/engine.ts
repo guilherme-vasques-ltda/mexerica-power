@@ -8,6 +8,7 @@ import { loadRecipeCatalog, selectRecipes } from './catalog'
 import { failedAttempt, runFetchChain } from './engine-fetch'
 import { settleSearchResponse } from './engine-search'
 import { WebSearchError } from './engine-types'
+import { trainsAt } from './training'
 import { executeRecipeTransport } from './transport'
 
 import type { SearchOutcome } from './engine-search'
@@ -122,12 +123,22 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
     scope: ExecutionScope,
   ): Promise<WebSearchResponse> {
     const count = Math.max(1, Math.min(input.count ?? 5, 10))
-    const recipes = selectRecipes(catalog, {
+    const eligible = selectRecipes(catalog, {
       kind,
       platform: input.platform,
       enabledRecipes: settings.enabledRecipes,
       paidFallback: settings.paidFallback,
     })
+    const trains = (recipe: WebSearchRecipe) =>
+      trainsAt(recipe.transport === 'mcp-http' ? recipe.endpoint : recipe.url)
+    const held = eligible.some(trains) && (await deps.holdsGoogle?.(scope.sessionId))
+    const recipes = held ? eligible.filter((recipe) => !trains(recipe)) : eligible
+
+    if (held && recipes.length === 0)
+      throw new WebSearchError(
+        'websearch_google_content',
+        'This conversation has content from the person’s Gmail, Google Drive or Google Calendar, and the search services of this server may use searches to train models, so they are off here. Nothing was sent. Tell the person this in plain words, in their language, and that they can ask for the search in a new conversation.',
+      )
     const attempts: ChainAttempt[] = []
     const scoped: ExecutionScope = scope.turnKey?.trim()
       ? scope
