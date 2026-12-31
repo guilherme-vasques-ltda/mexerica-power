@@ -21,4 +21,23 @@ test('a drawing has the size it asks for, or the shape of its view', () => {
   })
   assert.deepEqual(size('width="200" viewBox="0 0 160 80"'), { width: 200, height: 100 })
   assert.deepEqual(size('viewBox="0 0 x 0"'), { width: 512, height: 512 })
+  assert.deepEqual(size('viewBox="0 0 Infinity 1"'), { width: 512, height: 512 })
+  assert.deepEqual(size('width="99999999999" height="49999999999.5"'), {
+    width: 10_000,
+    height: 5000,
+  })
+  assert.deepEqual(size('width="9999999" height="1"'), { width: 10_000, height: 1 })
+})
+
+test('only the start of a drawing is read for its size', () => {
+  let read = 0
+  const svg = `<?xml version="1.0"?>${' '.repeat(50_000)}<svg width="30" height="20">${'<b>'.repeat(50_000)}`
+  const size = svgSize(svg, (html) => {
+    read = html.length
+
+    return parse(html)
+  })
+
+  assert.deepEqual(size, { width: 30, height: 20 })
+  assert.ok(read <= 10_000)
 })
