@@ -48,6 +48,10 @@
       "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_PROJECT_WIKI": {
+      "reason": "The server side of the project Wiki. Waits for its page in the app and a trial on real projects.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_PUBLICATION_REVIEW": {
       "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
       "decideBy": "2027-01-31"
