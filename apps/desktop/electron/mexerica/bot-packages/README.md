@@ -52,6 +52,12 @@ Com `CONTABILIDADE_BRASIL_ENABLED`, o catálogo mostra o Conta. A própria busca
 
 Use `/demo` para conferir os três exemplos de `skills/conferir/demo.md`. O servidor oferece `conferir_conta` apenas ao pacote e aos seus trabalhos. A ferramenta recebe os totais mensais em centavos e devolve os cálculos sem consultar sistemas. Em um servidor sem a ferramenta, o guia explica a conferência manual. A revisão independente usa trabalhos sob demanda quando disponíveis. Rotinas só preparam rascunhos. A gravação de memória exige a participação do dono.
 
+## Gestão Tributária BR
+
+Com `MEXERICA_FISCAL_BR_ENABLED`, procure **Fiscal Brasil** nos Agentes completos. Instale sem conectar contas e teste `/inicio` e `/guia`. O roteiro da primeira conversa e o guia ficam em `skills/empresa-br/`. O guia lista os comandos. Mantenha a lista alinhada com o manifesto ao atualizar o pacote.
+
+As referências têm data de pesquisa. Revise a vigência por competência e marque a data de cada revisão. Os exemplos de cálculo são fictícios. Os scripts são texto para uso opcional em ambiente privado e não rodam na instalação. As seis rotinas chegam desligadas e pedem apenas resumos. A instrução não limita as ferramentas da automação. Use um Agente privado por empresa; não grave fichas nas memórias pessoais ou da equipe.
+
 ## Atualização
 
 A versão nova troca skills e comandos e atualiza instruções e notas que a pessoa não mudou. O que ela editou ou apagou fica como está. Rotina nova chega desligada; as que já existem não mudam. Nome, rosto, conversas e memória do Bot não são tocados.

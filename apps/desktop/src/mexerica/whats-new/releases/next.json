@@ -1665,6 +1665,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In **Complete Agents** on Desktop, search for **Fiscal Brasil** to find **Gestão Tributária BR**. It helps you prepare questions about Brazilian taxes for your accountant or lawyer.",
+        "pt-BR": "Em **Agentes completos** no Desktop, busque **Fiscal Brasil** para encontrar o **Gestão Tributária BR**. Ele ajuda a preparar dúvidas sobre tributos para seu contador ou advogado.",
+        "pt-PT": "Em **Agentes completos** no Desktop, pesquise **Fiscal Brasil** para encontrar o **Gestão Tributária BR**. Ajuda a preparar questões sobre impostos brasileiros para o seu contabilista ou advogado.",
+        "es": "En **Agentes completos** para escritorio, busca **Fiscal Brasil** para encontrar **Gestão Tributária BR**. Te ayuda a preparar preguntas sobre impuestos brasileños para tu contador o abogado.",
+        "es-AR": "En **Agentes completos** para escritorio, buscá **Fiscal Brasil** para encontrar **Gestão Tributária BR**. Te ayuda a preparar preguntas sobre impuestos brasileños para tu contador o abogado.",
+        "fr": "Dans **Agents complets** sur ordinateur, recherchez **Fiscal Brasil** pour trouver **Gestão Tributária BR**. Il vous aide à préparer vos questions sur la fiscalité brésilienne pour votre comptable ou votre avocat.",
+        "it": "Negli **Agenti completi** dell’app per computer, cerca **Fiscal Brasil** per trovare **Gestão Tributária BR**. Ti aiuta a preparare domande sulle imposte brasiliane per il tuo commercialista o avvocato.",
+        "de": "Suche in der Desktop-App unter **Vollständige Agenten** nach **Fiscal Brasil**, um **Gestão Tributária BR** zu finden. Der Agent hilft dir, Fragen zu brasilianischen Steuern für deine Steuerberatung oder Anwaltskanzlei vorzubereiten.",
+        "pl": "W aplikacji komputerowej wyszukaj **Fiscal Brasil** w sekcji **Kompletni agenci**, aby znaleźć **Gestão Tributária BR**. Pomoże Ci przygotować pytania o brazylijskie podatki dla księgowego lub prawnika.",
+        "ru": "В приложении для компьютера найдите **Fiscal Brasil** в разделе **Готовые агенты**. Агент **Gestão Tributária BR** поможет подготовить вопросы о налогах Бразилии для бухгалтера или юриста.",
+        "uk": "У програмі для комп’ютера знайдіть **Fiscal Brasil** у розділі **Готові агенти**. Агент **Gestão Tributária BR** допоможе підготувати запитання про податки Бразилії для бухгалтера чи юриста.",
+        "id": "Di **Agen lengkap** pada aplikasi desktop, cari **Fiscal Brasil** untuk menemukan **Gestão Tributária BR**. Agen ini membantu Anda menyiapkan pertanyaan tentang pajak Brasil untuk akuntan atau pengacara.",
+        "ja": "デスクトップの **完全版エージェント** で **Fiscal Brasil** を検索すると、**Gestão Tributária BR** が見つかります。ブラジルの税金について会計士や弁護士に相談する質問を整理できます。",
+        "ko": "데스크톱의 **완성형 에이전트**에서 **Fiscal Brasil**을 검색해 **Gestão Tributária BR**을 찾으세요. 브라질 세금에 관해 회계사나 변호사에게 물어볼 내용을 정리할 수 있습니다.",
+        "zh-CN": "在桌面端的**完整智能体**中搜索 **Fiscal Brasil**，即可找到 **Gestão Tributária BR**。它能帮你整理有关巴西税务的问题，供你咨询会计师或律师。",
+        "zh-TW": "在桌面應用程式的**完整智慧體**中搜尋 **Fiscal Brasil**，即可找到 **Gestão Tributária BR**。它可以幫你整理巴西稅務問題，方便向會計師或律師諮詢。",
+        "th": "ใน **เอเจนต์ครบชุด** บนเดสก์ท็อป ให้ค้นหา **Fiscal Brasil** เพื่อพบ **Gestão Tributária BR** เอเจนต์นี้ช่วยเตรียมคำถามเรื่องภาษีบราซิลไว้ปรึกษานักบัญชีหรือทนายความ",
+        "hi": "डेस्कटॉप पर **पूर्ण एजेंट** में **Fiscal Brasil** खोजकर **Gestão Tributária BR** ढूँढें। यह ब्राज़ील के करों पर अपने लेखाकार या वकील से पूछने के लिए सवाल तैयार करने में मदद करता है।",
+        "bn": "ডেস্কটপে **সম্পূর্ণ এজেন্ট** থেকে **Fiscal Brasil** খুঁজে **Gestão Tributária BR** পাবেন। এটি ব্রাজিলের কর নিয়ে আপনার হিসাবরক্ষক বা আইনজীবীকে করার প্রশ্ন তৈরি করতে সাহায্য করে।",
+        "ur": "ڈیسک ٹاپ پر **مکمل ایجنٹس** میں **Fiscal Brasil** تلاش کریں۔ **Gestão Tributária BR** برازیل کے ٹیکسوں کے بارے میں اپنے اکاؤنٹنٹ یا وکیل سے پوچھنے کے لیے سوالات تیار کرنے میں مدد دیتا ہے۔",
+        "gn": "Desktop-pe, **Agente hekopáva** ryepýpe, eheka **Fiscal Brasil** rejuhu hag̃ua **Gestão Tributária BR**. Nepytyvõ rembosako’i hag̃ua porandu Brasil impuesto rehegua ne contador térã abogado-pe g̃uarã."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "A very complex drawing made by an Agent no longer freezes the app when you open the conversation. If it would take too long to draw, its code shows instead.",
