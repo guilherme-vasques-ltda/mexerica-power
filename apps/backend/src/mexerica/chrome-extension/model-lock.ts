@@ -6,7 +6,7 @@ import {
   runsOwnModels,
 } from '../../../../../packages/model-policy/src/model-policy.ts'
 
-import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages, liveAttachment } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { parseSessionConfigOptions } from '@/lib/claude-code-preview/session-config-options'
@@ -77,6 +77,42 @@ export async function passChrome(to: string, from: readonly Source[]): Promise<v
   if (await anyMarked(from, to)) await markChromeRead(to)
 }
 
+/** Every session brought from a computer numbers its messages this way (local-session-transcript.ts). */
+const BROUGHT_ID = /^imported-\d+$/u
+/** Enough to know the source: a copy starts where it does. */
+const COPIED_IDS = 20
+
+/**
+ * Whether messages being copied come from a conversation with the mark, as in a fork or an edited
+ * message. The apps do not say what they copy, and the messages keep their ids.
+ */
+export async function copiesChrome(
+  teamId: string | undefined,
+  messageIds: readonly string[],
+): Promise<boolean> {
+  const copied = messageIds.filter((id) => !BROUGHT_ID.test(id)).slice(0, COPIED_IDS)
+
+  if (!copied.length) return false
+  const marked = await agentConversations()
+    .find(
+      { teamId, mexericaChromeReadAt: { $exists: true } },
+      { projection: { _id: 0, sessionId: 1, userId: 1 } },
+    )
+    .toArray()
+
+  if (!marked.length) return false
+  const found = await agentMessages().findOne(
+    {
+      userId: { $in: [...new Set(marked.map(({ userId }) => userId))] },
+      sessionId: { $in: marked.map(({ sessionId }) => sessionId) },
+      messageId: { $in: copied },
+    },
+    { projection: { _id: 1 } },
+  )
+
+  return Boolean(found)
+}
+
 /** Conversations an Agent with the mark is opening now, before they are stored. */
 const opening = new Set<string>()
 
@@ -88,7 +124,20 @@ type Incoming = {
   metadata?: unknown
   speaksIn?: string
   answers?: { channelId?: string }
+  parts?: readonly unknown[]
+  renderedText?: string
 }
+
+/** The extension writes a page the person attached, or a post on X, inside the message itself. */
+const ATTACHED_PAGE = '<untrusted_browser_page>'
+
+const bringsPage = ({ parts = [], renderedText = '' }: Incoming): boolean =>
+  renderedText.includes(ATTACHED_PAGE) ||
+  parts.some((part) => {
+    const text = (part as { text?: unknown } | null)?.text
+
+    return typeof text === 'string' && text.includes(ATTACHED_PAGE)
+  })
 
 /** The conversations these messages bring content from. A person's own message names none. */
 export const sourcesOf = (messages: readonly Incoming[]): Source[] =>
@@ -115,7 +164,7 @@ export async function passOpening(
   messages: readonly Incoming[],
   channelIds: readonly string[] = [],
 ): Promise<void> {
-  if (opening.delete(sessionId)) await markChromeRead(sessionId)
+  if (opening.delete(sessionId) || messages.some(bringsPage)) await markChromeRead(sessionId)
   await passChrome(sessionId, [...sourcesOf(messages), ...channelIds])
 }
 
