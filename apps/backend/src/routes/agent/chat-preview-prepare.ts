@@ -44,7 +44,10 @@ import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
 import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
-import { unsupportedRoutineRuntime } from '@/mexerica/bot-packages/routine-runtime'
+import {
+  runsPackageRoutines,
+  unsupportedRoutineRuntime,
+} from '@/mexerica/bot-packages/routine-runtime'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -374,7 +377,7 @@ export async function preparePreviewTurn(
       'This routine decision is no longer available.',
     )
 
-  if (connections && (args.endpoint.provider !== 'claude-code' || args.resume))
+  if (connections && (!runsPackageRoutines(args.endpoint) || args.resume))
     throw unsupportedRoutineRuntime(args.locale)
 
   // Server-generated cryptographic nonce per execution (never client X-Request-Id; MEP-900).

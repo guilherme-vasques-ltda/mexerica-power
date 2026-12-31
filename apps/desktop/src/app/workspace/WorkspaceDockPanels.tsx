@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../i18n'
 import { comboText } from '../../lib/platform'
+import { onReveal } from '../../mexerica/voice/live-call/scopes'
 
 import { cycleFocusRegion, moveFocusWithDock } from './dockFocus'
 import { usePageWindow } from './pageWindow'
@@ -74,6 +75,14 @@ export function WorkspaceDockPanels({ ws, user }: { ws: WorkspaceController; use
   useEffect(() => {
     if (!dockOpen) setWorkspaceDockExpanded(false)
   }, [dockOpen, setWorkspaceDockExpanded])
+
+  useEffect(
+    () =>
+      onReveal((sessionId) => {
+        if (ws.workspaceStore.getState().sessionId === sessionId) setWorkspaceDockExpanded(false)
+      }),
+    [ws.workspaceStore, setWorkspaceDockExpanded],
+  )
 
   // ⌘J opens or closes the dock, taking the caret along. ⇧⌘↩ expands or
   // restores it; from closed it opens straight to expanded.
