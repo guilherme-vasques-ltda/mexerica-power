@@ -601,23 +601,41 @@ test('month, day and a closed sidebar warn all the same', async () => {
   }
 })
 
-test('a read more than ten minutes old is out of date while it is read again', async () => {
-  await mount()
-  const readAt = (at: string) => ({
-    events: [],
-    sources: [source('ana', 'complete', { readAt: at }), source('work')],
-  })
+/** An answer that arrived `minutes` ago by this computer's clock. */
+const answeredAgo = async (minutes: number, value: GoogleCalendarEvents) => {
+  const real = Date.now
 
-  await answer(readAt(hoursAgo(5 / 60)))
+  Date.now = () => real() - minutes * 60_000
+  try {
+    await answer(value)
+  } finally {
+    Date.now = real
+  }
+}
+const nothing = () => ({ events: [], sources: [source('ana'), source('work')] })
+
+test('an answer more than ten minutes old is out of date while it is read again', async () => {
+  await mount()
+  await answeredAgo(9, nothing())
   await readAgain()
   assert.equal(notice(), '', 'the usual refresh does not warn')
-  await answer(readAt(hoursAgo(3)))
+  await answeredAgo(11, nothing())
   await readAgain()
-  assert.match(notice(), /Not fully read: Home\./u)
-  assert.match(page(), /Not updated · last read 3 hr\. ago/u)
+  assert.match(notice(), /Not fully read: Home and Office\./u)
+  assert.match(page(), /Not updated · last read/u)
   assert.equal(emptyClaim(), false)
-  await answer(readAt(hoursAgo(0)))
+  await answer(nothing())
   assert.equal(notice(), '')
+})
+
+test('a server clock behind this one brings no lasting warning', async () => {
+  await mount()
+  await answer({
+    events: [],
+    sources: [source('ana', 'complete', { readAt: hoursAgo(3) }), source('work')],
+  })
+  assert.equal(notice(), '')
+  assert.match(page(), /Updated 3 hr\. ago/u)
 })
 
 test('Try again keeps its place and the focus until the answer', async () => {
@@ -636,4 +654,81 @@ test('Try again keeps its place and the focus until the answer', async () => {
   await pause()
   assert.equal(button.isConnected, false)
   assert.equal(dom.document.activeElement?.tagName, 'H2')
+})
+
+const withNew = (others: GoogleCalendarEvents['events'] = []) => ({
+  events: [...others, event('Lesson', 'new', 7)],
+  sources: [source('ana'), source('work'), { ...source('new'), name: 'School' }],
+})
+
+test('a calendar the list does not have yet is never taken for free time', async () => {
+  await mount()
+  await answer(good())
+  await press('ArrowRight')
+  let go = () => {}
+
+  gate = new Promise((resolve) => {
+    go = resolve
+  })
+  await answer(withNew())
+  assert.doesNotMatch(page(), /Lesson/u)
+  assert.equal(reading(), true)
+  assert.equal(emptyClaim(), false)
+
+  listing = 'fails'
+  await act(async () => go())
+  await pause()
+  assert.match(page(), /Could not load your calendars/u)
+  assert.equal(emptyClaim(), false)
+
+  gate = undefined
+  listing = 'ok'
+  accounts = [...accounts, account('new', 'School')]
+  await click('Try again')
+  await pause()
+  assert.match(page(), /Lesson/u)
+  assert.doesNotMatch(page(), /Could not load your calendars/u)
+})
+
+test('a removed account still in an answer is asked about once more', async () => {
+  await mount()
+  accounts = [accounts[1]!]
+  await listOnly()
+  await answer(good())
+  assert.doesNotMatch(page(), /Dentist/u)
+  assert.equal(asked.length, 2)
+
+  // The answer keeps naming it: the line stays, and nothing loops.
+  await answer(good())
+  await pause()
+  assert.equal(asked.length, 2)
+  assert.equal(reading(), true)
+  await readAgain()
+  await answer(workOnly)
+  assert.equal(reading(), false)
+})
+
+test('Try again’s warning stays with the period it was asked on', async () => {
+  await mount()
+  await answer({ events: [], sources: [source('ana', 'partial'), source('work')] })
+  await click('Try again')
+  await press('ArrowRight')
+  await answer(good())
+  assert.equal(notice(), '')
+  assert.equal(retryButton(), undefined)
+})
+
+test('an account read while the list says to reconnect has the list read again, once', async () => {
+  accounts = [{ ...accounts[0]!, status: 'reconnect' }, accounts[1]!]
+  await mount()
+  const before = lists
+
+  // Signed in again somewhere else.
+  accounts = [account('ana', 'Home'), accounts[1]!]
+  await answer(good())
+  await pause()
+  assert.equal(lists, before + 1)
+  assert.equal(asked.length, 1)
+  assert.match(page(), /Dentist/u)
+  assert.doesNotMatch(page(), /Connect again/u)
 })
