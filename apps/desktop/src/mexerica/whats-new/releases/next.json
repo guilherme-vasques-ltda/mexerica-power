@@ -3251,6 +3251,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "New complete Agent: **Instapera** delivers the finished Instagram piece and draws carousel screens as images on your computer, with your photos and logo.",
+        "pt-BR": "Novo Agente completo: a **Instapera** entrega a peça de Instagram pronta e desenha as telas do carrossel em imagem no seu computador, com suas fotos e seu logo.",
+        "pt-PT": "Novo Agente completo: a **Instapera** entrega a peça de Instagram pronta e desenha os ecrãs do carrossel em imagem no seu computador, com as suas fotos e o seu logótipo.",
+        "es": "Nuevo Agente completo: **Instapera** entrega la pieza de Instagram lista y dibuja las pantallas del carrusel como imágenes en tu ordenador, con tus fotos y tu logotipo.",
+        "es-AR": "Nuevo Agente completo: **Instapera** entrega la pieza de Instagram lista y dibuja las pantallas del carrusel como imágenes en tu computadora, con tus fotos y tu logo.",
+        "fr": "Nouvel Agent complet : **Instapera** livre le contenu Instagram prêt et dessine les écrans du carrousel en images sur votre ordinateur, avec vos photos et votre logo.",
+        "it": "Nuovo Agente completo: **Instapera** consegna il contenuto Instagram pronto e disegna le schermate del carosello come immagini sul tuo computer, con le tue foto e il tuo logo.",
+        "de": "Neuer vollständiger Agent: **Instapera** liefert den fertigen Instagram-Beitrag und zeichnet die Karussell-Seiten als Bilder auf deinem Computer, mit deinen Fotos und deinem Logo.",
+        "pl": "Nowy kompletny Agent: **Instapera** przygotowuje gotowy materiał na Instagram i rysuje ekrany karuzeli jako obrazy na twoim komputerze, z twoimi zdjęciami i logo.",
+        "ru": "Новый готовый Агент: **Instapera** отдаёт готовый материал для Instagram и рисует экраны карусели картинками на вашем компьютере, с вашими фото и логотипом.",
+        "uk": "Новий готовий Агент: **Instapera** віддає готовий матеріал для Instagram і малює екрани каруселі зображеннями на вашому комп’ютері, з вашими фото та логотипом.",
+        "id": "Agen lengkap baru: **Instapera** menyerahkan konten Instagram siap pakai dan menggambar layar carousel sebagai gambar di komputer Anda, dengan foto dan logo Anda.",
+        "ja": "新しい完成版エージェント **Instapera** は、仕上がった Instagram 向けコンテンツを用意し、あなたの写真とロゴを使ってカルーセルの各画面をパソコン上で画像にします。",
+        "ko": "새로운 완성형 에이전트 **Instapera**가 완성된 Instagram 콘텐츠를 만들고, 내 사진과 로고를 넣은 캐러셀 화면을 컴퓨터에서 이미지로 그립니다.",
+        "zh-CN": "新增完整智能体：**Instapera** 交付可直接使用的 Instagram 内容，并在你的电脑上用你的照片和徽标把轮播页面画成图片。",
+        "zh-TW": "新增完整智慧體：**Instapera** 交付可直接使用的 Instagram 內容，並在你的電腦上用你的照片和標誌把輪播頁面畫成圖片。",
+        "th": "เอเจนต์สำเร็จรูปใหม่ **Instapera** ส่งชิ้นงาน Instagram ที่พร้อมใช้ และวาดหน้าสไลด์เป็นรูปภาพบนคอมพิวเตอร์ของคุณ พร้อมรูปถ่ายและโลโก้ของคุณ",
+        "hi": "नया पूरा एजेंट: **Instapera** तैयार Instagram सामग्री देता है और आपकी तस्वीरों व लोगो के साथ कैरोसेल की स्क्रीन आपके कंप्यूटर पर तस्वीरों के रूप में बनाता है।",
+        "bn": "নতুন সম্পূর্ণ এজেন্ট: **Instapera** তৈরি Instagram কনটেন্ট দেয় এবং আপনার ছবি ও লোগো দিয়ে ক্যারোসেলের স্ক্রিনগুলো আপনার কম্পিউটারে ছবি হিসেবে আঁকে।",
+        "ur": "نیا مکمل ایجنٹ: **Instapera** تیار Instagram مواد دیتا ہے اور آپ کی تصاویر اور لوگو کے ساتھ کیروسل کی اسکرینیں آپ کے کمپیوٹر پر تصاویر کی صورت میں بناتا ہے۔",
+        "gn": "Agente pyahu kompletopyre: **Instapera** ome’ẽ Instagram-pe g̃uarã tembiapo oĩmbáva ha oha’ãnga carrusel pantalla-kuéra ta’ãngaramo nde mohendahápe, ne ta’ãnga ha nde logo reheve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In a conversation with content from your Chrome, OpenCode’s own models, Hermes, Grok Build and DeepSeek Harness now answer without sending searches or page addresses to other companies.",

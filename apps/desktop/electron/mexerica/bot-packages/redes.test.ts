@@ -19,6 +19,11 @@ const agents = [
     commands: ['marca', 'ideia', 'post', 'sequencia', 'responder', 'revisar'],
     routine: { key: 'comentarios-do-dia', name: 'Comentários do dia' },
   },
+  {
+    id: 'instapera',
+    commands: ['marca', 'ideia', 'carrossel', 'reel', 'legenda', 'capa', 'espalhar'],
+    routine: { key: 'ideias-da-semana', name: 'Ideias da semana' },
+  },
 ]
 const bundle = (id: string) => unzipSync(botPackageBundle(id)!)
 

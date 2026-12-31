@@ -19,6 +19,9 @@ import gravatangaManifest from './packages/gravatanga/manifest.json' with { type
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
+import instaperaCard from './packages/instapera/card.json' with { type: 'json' }
+import instaperaFiles from './packages/instapera/files.json' with { type: 'json' }
+import instaperaManifest from './packages/instapera/manifest.json' with { type: 'json' }
 import gamesCard from './packages/mexerica-games/card.json' with { type: 'json' }
 import gamesFiles from './packages/mexerica-games/files.json' with { type: 'json' }
 import gamesManifest from './packages/mexerica-games/manifest.json' with { type: 'json' }
@@ -54,6 +57,7 @@ const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
   { manifest: gravatangaManifest, card: gravatangaCard, files: gravatangaFiles },
   { manifest: xuxuManifest, card: xuxuCard, files: xuxuFiles },
+  { manifest: instaperaManifest, card: instaperaCard, files: instaperaFiles },
   ...(CONTABILIDADE_BRASIL_ENABLED
     ? [{ manifest: contaManifest, card: contaCard, files: contaFiles }]
     : []),

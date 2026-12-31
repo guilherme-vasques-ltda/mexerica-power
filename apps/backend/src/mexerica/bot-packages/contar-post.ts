@@ -77,10 +77,13 @@ function onX(post: string) {
 const NETWORKS = {
   x: { limit: 280, length: onX },
   linkedin: { limit: 3_000, length: (post: string) => post.length },
+  // Meta's limit for a caption, which it does not say how it counts; same units as above:
+  // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
+  instagram: { limit: 2_200, length: (post: string) => post.length },
 }
 
 /** The packages that get the tool. */
-export const SOCIAL_PACKAGES: ReadonlySet<string> = new Set(['gravatanga', 'xuxu'])
+export const SOCIAL_PACKAGES: ReadonlySet<string> = new Set(['gravatanga', 'xuxu', 'instapera'])
 
 const input = z.strictObject({
   rede: z.enum(Object.keys(NETWORKS) as [keyof typeof NETWORKS]),

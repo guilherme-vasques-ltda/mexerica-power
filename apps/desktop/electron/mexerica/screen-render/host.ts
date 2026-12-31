@@ -5,7 +5,6 @@ import path from 'node:path'
 import { app } from 'electron'
 
 import { embeddedFonts } from './fonts.ts'
-import { renderScreen } from './render.ts'
 import { ScreenRenderStream } from './stream.ts'
 
 import type { Draw } from './stream.ts'
@@ -28,6 +27,9 @@ const draw: Draw = async (screen) => {
     fonts = undefined
     throw error
   })
+
+  // Loaded on the first screen: the tunnel is wired up where Electron's windows are not there.
+  const { renderScreen } = await import('./render.ts')
 
   return renderScreen(screen, await fonts)
 }

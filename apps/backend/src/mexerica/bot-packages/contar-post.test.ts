@@ -77,7 +77,7 @@ describe('contar_post', () => {
 
   test('refuses anything but a known network and 1 to 10 texts, without echoing them', () => {
     for (const args of [
-      { rede: 'instagram', posts: ['private'] },
+      { rede: 'mastodon', posts: ['private'] },
       { rede: 'x', posts: [] },
       { rede: 'x', posts: Array.from({ length: 11 }, () => 'private') },
       { rede: 'x', posts: ['private'.repeat(2000)] },
@@ -114,4 +114,11 @@ describe('contar_post', () => {
     expect(other.handlers({ ...ctx, sessionId: 'bot-b' })).not.toHaveProperty('contar_post')
     expect(JSON.stringify(other.definitions)).not.toContain('contar_post')
   })
+})
+
+test('counts an Instagram caption against 2,200', () => {
+  const result = contarPost({ rede: 'instagram', posts: ['a'.repeat(2_201)] })
+  const { text } = result.content[0] as { text: string }
+
+  expect(JSON.parse(text)).toMatchObject({ posts: [{ tamanho: 2_201, limite: 2_200, passa: 1 }] })
 })
