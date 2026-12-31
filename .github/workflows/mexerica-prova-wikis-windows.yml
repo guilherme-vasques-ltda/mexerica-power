@@ -132,7 +132,9 @@ jobs:
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "endereco-$GITHUB_RUN_ATTEMPT" --dir endereco 2>/dev/null && break
             sleep 10
           done
-          echo "SERVIDOR=$(tr -d '\r\n' < endereco/endereco.txt)" >> "$GITHUB_ENV"
+          endereco=$(tr -d '\r\n' < endereco/endereco.txt)
+          echo "::add-mask::$endereco" # later steps print their variables in the public log
+          echo "SERVIDOR=$endereco" >> "$GITHUB_ENV"
       - name: Go through the two Wikis
         shell: bash
         run: node scripts/e2e/wikis-app.ts --app "$APP" --servidor "$SERVIDOR" --saida prova/telas
