@@ -22,10 +22,10 @@ test('a snapshot too large to keep whole still says what the session is doing', 
 
   expect(parsed).toMatchObject({ state: 'active', revision: 3, phase: 'working', actions })
   expect(parsed.requests).toMatchObject([
-    { waitId: 'w', kind: 'permission', toolCall: { title: 'run' } },
+    { waitId: 'w', kind: 'permission', toolCall: { title: '' } },
   ])
   expect(parsed.requests![0]!.toolCall!.input).toEqual({
-    truncated: `input: ${'x'.repeat(1_993)}… [truncated]`,
+    truncated: `run\ninput: ${'x'.repeat(1_993)}… [truncated]`,
   })
   expect(parsed.tools).toEqual([])
   expect(parsed.cutFrom).toBeGreaterThan(1_800_000)
@@ -198,4 +198,55 @@ test('the largest shortened snapshot stays under the limit', () => {
   })
 
   expect(JSON.stringify(parsed).length).toBeLessThan(512 * 1024)
+})
+
+// The app's own rule. Named at run time, since the app is typed for a browser.
+const RULE = '../../../../desktop/src/mexerica/approvals/what-it-asks.ts'
+const { saysWhatItAsks, whatItAsks } = (await import(RULE)) as {
+  whatItAsks: (asked: object) => object
+  saysWhatItAsks: (asks: object) => boolean
+}
+
+const risk = { reasons: ['hidden_instruction', 'asks_for_secret'], description: 'd'.repeat(4_000) }
+/** One request beside others that alone pass the limit, as the card's own code reads it. */
+const beside = (toolCall: Record<string, unknown>) =>
+  parseSessionExecutionState({
+    epoch: 'runtime',
+    revision: 1,
+    state: 'active',
+    requests: [
+      { waitId: 'w', kind: 'permission', createdAt: 1, toolCall },
+      ...Array.from({ length: 17 }, (_, i) => ({
+        waitId: `c${i}`,
+        kind: 'client-tool',
+        createdAt: 1,
+        clientTool: { toolName: 'port_forward_start', streamId: 's', input: 'x'.repeat(32_000) },
+      })),
+    ],
+  }).requests![0]!.toolCall!
+
+test.each<[string, Record<string, unknown>]>([
+  ['a long body', { title: 'Send email', input: { to: 'a@example.com', body: 'b'.repeat(20_000) } }],
+  ['a long body already cut', { title: 'Send email', input: `${'b'.repeat(8_000)}…` }],
+  ['a long command', { title: 'Run a command', input: { command: 'c'.repeat(5_000) } }],
+  ['a long title', { title: 'Delete '.repeat(100), input: { id: 1 } }],
+])('nobody is offered to approve a request cut for %s', (_what, toolCall) => {
+  const shown = beside(toolCall)
+
+  expect(saysWhatItAsks(whatItAsks(shown))).toBe(false)
+  expect(JSON.stringify(shown.input)).toContain(String(toolCall.title).slice(0, 100))
+})
+
+test('a request that did not have to be cut can still be approved', () => {
+  expect(saysWhatItAsks(whatItAsks(beside({ title: 'Send email', input: { to: 'a' } })))).toBe(true)
+})
+
+test('a shortened request keeps the warning about its tool', () => {
+  for (const input of [{ id: 1 }, { body: 'b'.repeat(20_000) }]) {
+    const kept = (beside({ title: 'Send email', input, risk }) as { risk?: typeof risk }).risk!
+
+    expect(kept.reasons).toEqual(risk.reasons)
+    expect(kept.description).toStartWith('ddd')
+    expect(kept.description.length).toBeLessThan(300)
+  }
 })

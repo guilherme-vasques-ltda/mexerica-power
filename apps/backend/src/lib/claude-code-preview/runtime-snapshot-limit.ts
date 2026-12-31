@@ -40,19 +40,49 @@ function startOf(value: unknown, limit = MAX_KEPT_TEXT) {
 const asText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value)
 
-// A person approves by what they see. A long input is shown from its start, its
-// shortest fields first, so a long body does not hide the command or the path.
-function keptInput(input: unknown) {
-  if (input === undefined) return input
+// Every field of an input, its shortest first, so a long body does not hide the
+// command or the path.
+function inputText(input: unknown) {
+  if (input === undefined) return ''
   const fields: [string, unknown][] =
     input && typeof input === 'object' ? Object.entries(input) : [['input', input]]
-  const text = fields
+
+  return fields
     .map(([name, value]) => [name, asText(value)] as const)
     .sort(([, a], [, b]) => a.length - b.length)
     .map(([name, value]) => `${name}: ${value}`)
     .join('\n')
+}
 
-  return text.length <= MAX_KEPT_INPUT ? input : { truncated: startOf(text, MAX_KEPT_INPUT) }
+// Why the server warns about the tool, which a cut must not take away.
+function keptRisk(risk: unknown) {
+  const { reasons, description } = (risk ?? {}) as { reasons?: unknown; description?: unknown }
+
+  if (!Array.isArray(reasons)) return {}
+
+  return {
+    risk: {
+      reasons: reasons.slice(0, MAX_KEPT_REQUESTS).map(short),
+      ...(typeof description === 'string' ? { description: startOf(description) } : {}),
+    },
+  }
+}
+
+// A person approves by what they see. A card offers Approve only for a call it
+// can name, so one that had to be cut has no title: it goes on the first line of
+// what is left.
+function keptCall({ title, input, risk }: Record<string, unknown>) {
+  const text = inputText(input)
+  const shownTitle = startOf(title, MAX_KEPT_TITLE)
+
+  if (shownTitle === title && text.length <= MAX_KEPT_INPUT)
+    return { title, input, ...keptRisk(risk) }
+
+  return {
+    title: '',
+    input: { truncated: [shownTitle, startOf(text, MAX_KEPT_INPUT)].filter(Boolean).join('\n') },
+    ...keptRisk(risk),
+  }
 }
 
 // A client runs the call from this, so its input is whole or left out, never cut.
@@ -68,7 +98,6 @@ function keptRequest(value: unknown) {
     string,
     unknown
   >
-  const call = toolCall as { title?: unknown; input?: unknown } | undefined
 
   return {
     waitId: short(waitId),
@@ -77,14 +106,7 @@ function keptRequest(value: unknown) {
     ref: short(ref),
     createdAt: Number(createdAt) || 0,
     ...(clientTool ? { clientTool: keptClientTool(clientTool) } : {}),
-    ...(call
-      ? {
-          toolCall: {
-            title: startOf(call.title, MAX_KEPT_TITLE),
-            input: keptInput(call.input),
-          },
-        }
-      : {}),
+    ...(toolCall ? { toolCall: keptCall(toolCall as Record<string, unknown>) } : {}),
   }
 }
 
