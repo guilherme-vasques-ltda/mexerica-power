@@ -26,10 +26,20 @@ Every command goes through `run.mjs`, beside this file. Never call `ffmpeg-skill
    - `ffmpeg: false`: FFmpeg is installed apart. Offer the command and wait for a yes: `brew install ffmpeg` on a Mac, `winget install Gyan.FFmpeg` on Windows, the system's package manager on Linux. If it asks for a password, the person types it.
    - `speech: false`: captions, choosing moments by what is said and taking out hesitations need the speech model (250 MB, Whisper small, Apache 2.0). Ask, then run `node "SKILL_FOLDER/run.mjs" speech`. Never fetch another model. Everything else works without it.
 
+## Captions: read them before they go on the picture
+
+Speech recognition writes words that sound alike ("certão" for "sertão") and does not mark them. Always in this order:
+
+1. `ffmpeg-skill edit talk.mp4 -o talk.srt` writes what is said.
+2. Read every line. Fix what the sentence makes plain, keep the times as they are, and save it in the same folder as `talk-fixed.srt`. Do not guess names or numbers: list them for the person.
+3. `ffmpeg-skill edit talk.mp4 -o talk-reels.mp4 --captions talk-fixed.srt ...` puts it on the picture. The times follow the cuts.
+
+`make short` listens by itself: correct it with `--fix HEARD=RIGHT`, once for each word. `edit` has no `--fix`.
+
 ## Before you hand it over
 
 - Look at a few moments of the result with `look`: is the face whole, does the title cover it, can the captions be read?
-- Speech recognition gets names, numbers and joined words wrong. Read the captions, fix what is plainly wrong with `--fix HEARD=RIGHT` or a corrected SRT, and list what the person should check.
+- Say which words you corrected in the captions and which ones the person should check.
 - Hesitations in Portuguese may stay in. Say so instead of promising they are gone.
 - Do not cut a sentence so that it says something else. For the best moments of a long video, show the list with times first and let the person choose, unless they asked you to choose.
 - Say what was cut, how long the result is and what you did not check. You see still pictures and measurements; ask the person to watch it once.
