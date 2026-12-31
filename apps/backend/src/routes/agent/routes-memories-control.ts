@@ -4,6 +4,8 @@ import { z } from 'zod'
 import {
   checks,
   controls,
+  memoryModelOptions,
+  memoryModelSelection,
   preferences,
   semanticStatus,
   shelfLife,
@@ -34,6 +36,7 @@ const patch = z
     captureEnabled: z.boolean().optional(),
     dreamingEnabled: z.boolean().optional(),
     dreamingTimeZone: z.string().min(1).max(64).refine(validTimeZone).optional(),
+    memoryModel: memoryModelSelection.nullable().optional(),
     ignoreSource: toggle.optional(),
     temporaryTask: toggle.optional(),
   })
@@ -105,18 +108,34 @@ async function body<T>(c: Request, schema: z.ZodType<T>) {
 
 agent.get('/memory-settings', async (c) => {
   const account = await owner(c)
-  const [saved, counts] = await Promise.all([preferences(account), checks(account)])
+  const [saved, counts, memoryModels] = await Promise.all([
+    preferences(account),
+    checks(account),
+    memoryModelOptions(account.userId),
+  ])
 
   return c.json({
     ...saved,
+    memoryModels,
     semantic: { status: semanticStatus() },
     shelfLife: shelfLife(),
     checks: counts,
   })
 })
-agent.put('/memory-settings', async (c) =>
-  c.json(await updatePreferences(await owner(c), await body(c, patch))),
-)
+agent.put('/memory-settings', async (c) => {
+  const account = await owner(c)
+  const choice = await body(c, patch)
+
+  if (choice.memoryModel) {
+    const { routeId, effort } = choice.memoryModel
+    const models = await memoryModelOptions(account.userId)
+
+    if (!models.some(({ id, efforts }) => id === routeId && efforts.includes(effort)))
+      throw new AppError(400, 'invalid_request', 'Memory model is unavailable')
+  }
+
+  return c.json(await updatePreferences(account, choice))
+})
 agent.get('/memories/:memoryId/history', async (c) => {
   c.header('Cache-Control', 'no-store')
 

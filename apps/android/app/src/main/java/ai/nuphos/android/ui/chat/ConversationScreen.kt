@@ -726,10 +726,10 @@ internal fun ChatRowView(
                     reportable = reports && !row.streaming,
                 ) { selecting ->
                     CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
-                        MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting)
+                        MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting, detectCode = true)
                     }
                 } else CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
-                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank())
+                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank(), detectCode = true)
                 }
             }
             closing?.let { BotStickerView(it.sticker) }
@@ -1450,11 +1450,8 @@ internal fun TimestampLabel(date: java.time.Instant) {
 /** iOS `UserBubble` (ConversationView.swift:609-672): `Theme.bubble` (sunken), radius 18, 16 by 12 inside. */
 @Composable
 internal fun UserMessageBubble(text: String, selectable: Boolean = true, refs: AttachmentRefState? = null) {
-    var expanded by remember(text) { mutableStateOf(false) }
-    val preview = remember(text) { MessagePreview.head(text) }
-    val folded = preview != null && !expanded
-    val chips = if (refs == null) emptyMap() else attachmentChips(refs, MaterialTheme.colorScheme.surface)
-    fun words(shown: String) = refs?.annotate(shown) ?: AnnotatedString(shown)
+    val finds = ai.nuphos.android.mexerica.codedetect.DetectCodePreference.on
+    val parts = remember(text, finds) { ai.nuphos.android.mexerica.codedetect.shownParts(text, finds) }
     Surface(
         modifier = Modifier.padding(start = 56.dp).widthIn(max = 640.dp).testTag("user-bubble"),
         shape = RoundedCornerShape(18.dp),
@@ -1462,20 +1459,33 @@ internal fun UserMessageBubble(text: String, selectable: Boolean = true, refs: A
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Selection must never copy an abbreviated preview as the full message.
-            if (folded) Text(words(preview.orEmpty()), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
-            else if (selectable) SelectionContainer(Modifier.testTag("user-selectable")) { Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips) }
-            else Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
-            // iOS: a plain button, footnote (13) medium in the muted colour, no larger than its words.
-            if (preview != null) Text(
-                if (expanded) stringResource(R.string.chat_show_less) else stringResource(R.string.chat_show_more),
-                style = IosText.footnote.copy(fontWeight = FontWeight.Medium),
-                color = LocalMuted.current,
-                modifier = Modifier.testTag("user-bubble-toggle")
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded },
-            )
+            parts.forEach { part ->
+                if (part.language == null) UserMessageWords(part.text, selectable, refs)
+                else ai.nuphos.android.mexerica.codedetect.DetectedCodeBlock(part.text, part.language)
+            }
         }
     }
+}
+
+@Composable
+private fun UserMessageWords(text: String, selectable: Boolean, refs: AttachmentRefState?) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    val preview = remember(text) { MessagePreview.head(text) }
+    val folded = preview != null && !expanded
+    val chips = if (refs == null) emptyMap() else attachmentChips(refs, MaterialTheme.colorScheme.surface)
+    fun words(shown: String) = refs?.annotate(shown) ?: AnnotatedString(shown)
+    // Selection must never copy an abbreviated preview as the full message.
+    if (folded) Text(words(preview.orEmpty()), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
+    else if (selectable) SelectionContainer(Modifier.testTag("user-selectable")) { Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips) }
+    else Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
+    // iOS: a plain button, footnote (13) medium in the muted colour, no larger than its words.
+    if (preview != null) Text(
+        if (expanded) stringResource(R.string.chat_show_less) else stringResource(R.string.chat_show_more),
+        style = IosText.footnote.copy(fontWeight = FontWeight.Medium),
+        color = LocalMuted.current,
+        modifier = Modifier.testTag("user-bubble-toggle")
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded },
+    )
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

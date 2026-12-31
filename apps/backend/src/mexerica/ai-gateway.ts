@@ -133,6 +133,7 @@ export type ForwardInput = {
   caller: AiCaller
   body: unknown
   signal?: AbortSignal
+  effort?: string
   fetch?: typeof fetch
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
@@ -169,7 +170,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
   const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
-    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools),
+    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools, input.effort),
     { enabled: settings.stablePrefix, hosted },
   )
   const {

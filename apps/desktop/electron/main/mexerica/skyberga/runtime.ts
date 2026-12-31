@@ -11,6 +11,7 @@ import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
 import { isWindowInput, keyOf } from './live-keys.ts'
+import { unreadName } from './step-name.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import { tabOf } from './step-tab.ts'
@@ -548,7 +549,7 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via) {
+    if (typeof result === 'object' && result.evidence.via && !unreadName(input, result)) {
       record(true)
       await release()
       clearPrevious()

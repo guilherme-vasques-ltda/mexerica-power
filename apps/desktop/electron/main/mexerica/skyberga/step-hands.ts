@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -14,8 +15,11 @@ import { placeOf, sightOf } from './window-view.ts'
 import { finishSave } from './save-sheet.ts'
 import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
+import { directOf, nameFieldOf } from './step-name.ts'
+import { opens } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep, StillThere } from './live-actions.ts'
 import type { CaptureAdmission, SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import type { Place, Shown } from './step-place.ts'
@@ -42,6 +46,8 @@ type Deps = {
     signal: AbortSignal,
   ) => Promise<boolean>
   knownWindow?: (target: WindowAddress) => StepWindow | null
+  /** The control that takes the next key, as the fixed lock reads it. */
+  focus: (target: WindowAddress) => AxFacts | null
   metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
   snapshot: (
     read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
@@ -140,16 +146,21 @@ export function createStepHands(deps: Deps) {
     signal: AbortSignal,
     place: InTab<Shown> | null,
   ): Promise<StepResult> {
-    if (!step.direct) return control(step, grant, turnId, signal, place)
+    const planned = directOf(step)
+
+    if (!planned)
+      return control(step as Extract<WorkStep, { direct: null }>, grant, turnId, signal, place)
     const live = deps.signalFor(grant)
 
     if (!live) return { outcome: refused('live_paused'), sent: false }
     const either = AbortSignal.any([signal, live])
     const action =
-      step.direct.action === 'keys' && step.ends === 'send' && place?.draft
-        ? { ...step.direct, draft: place.draft }
-        : step.direct
+      planned.action === 'keys' && step.ends === 'send' && place?.draft
+        ? { ...planned, draft: place.draft }
+        : planned
     const there: StillThere = async (surface) => {
+      // What was meant for a name field goes out only while that field is what is in front.
+      if (step.name && !deps.focus(surface)?.nameField) return false
       if (!place) return true
       if (!sameSurface(surface, place.window)) return false
       if (!place.content) return true
@@ -158,18 +169,13 @@ export function createStepHands(deps: Deps) {
       return state !== null && placeOf(state) === place.content && !there.moved?.(state.tab)
     }
 
-    if (step.direct.action !== 'window_scroll') there.moved = place?.binding?.moved
+    if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
     const outcome = await deps.direct(action, grant, either, there)
 
-    if (
-      either.aborted &&
-      !outcome.ok &&
-      outcome.reason === 'unconfirmed' &&
-      (action.action === 'keys' || action.action === 'menu' || action.action === 'window_scroll')
-    )
+    if (either.aborted && !outcome.ok && outcome.reason === 'unconfirmed' && !opens(step))
       return { outcome: refused('cancelled'), sent: true }
-    if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
-      const wanted = new URL(step.direct.url).origin
+    if (planned.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
+      const wanted = new URL(planned.url).origin
       const opened = await watchFor(
         async () => {
           const state = await read(grant, either).catch(() => null)
@@ -235,6 +241,7 @@ export function createStepHands(deps: Deps) {
 
       return !either.aborted && outcome.ok
     },
+    nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),
     /** The window in front, when it may be worked on. */
     here(grant: SkybergaGrant): SurfaceIdentity | null {
       const admitted = deps.checkCapture(grant)

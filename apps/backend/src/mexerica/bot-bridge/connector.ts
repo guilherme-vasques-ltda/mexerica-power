@@ -66,12 +66,13 @@ export async function connector(
         : item.kind === 'direct'),
   )
 
-  const availableRooms = () => (room ? [] : pendingRooms(scope, binding))
+  const availableRooms = () => (room ? Promise.resolve<string[]>([]) : pendingRooms(scope, binding))
 
   if (!grant)
     return room
       ? undefined
       : {
+          rooms: availableRooms,
           pull: () => null,
           reply: () => 'rejected',
           checkIn: async () =>
@@ -88,6 +89,7 @@ export async function connector(
     $expr: { $and: [activeClock, turnActive(id, grant.epoch)] },
   })
   const inbox = {
+    rooms: availableRooms,
     async pull() {
       return (await claimInbox(scope, binding, grant, 1))[0] ?? null
     },
@@ -209,7 +211,9 @@ export function checkInView(
       'A request may return after an interruption. Reuse its answer. Never repeat an outside action.',
       'Answer each request with return_directed_reply using its request_id and the same room_id if present. Keep conversations separate.',
       ...(rooms.length
-        ? ['For each pending_rooms entry, call check_in with that room_id separately.']
+        ? [
+            'For each pending_rooms entry, call check_in with that room_id separately, even if waiting is empty.',
+          ]
         : []),
     ],
     waiting: waiting.map(({ id, question }) => ({

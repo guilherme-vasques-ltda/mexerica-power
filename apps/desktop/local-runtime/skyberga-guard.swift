@@ -1149,6 +1149,15 @@ if arguments.first == "--surface" {
     exit(0)
 }
 
+/// Finder edits a name in a window of its own and then answers that no window has the focus. Only
+/// that answer, from Finder by its process, with a plain text field of that process inside the front
+/// window, is read as that field. Mirrors `isNameField` in skyberga-executor.swift.
+private func isNameField(bundle: String?, windowStatus: AXError, samePid: Bool, role: String?,
+                         plain: Bool, secureInput: Bool, field: CGRect?, window: CGRect) -> Bool {
+    bundle == "com.apple.finder" && windowStatus == .noValue && samePid && role == "AXTextField" &&
+        plain && !secureInput && field.map { window.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and
 // names only, never AXValue; a secure field is reported by role alone. "control" is a focused
 // control; "none" only when AX answers that nothing is focused (kAXErrorNoValue) or that the
@@ -1212,24 +1221,44 @@ if arguments.first == "--focus" {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
-    guard windowStatus == .success else { try failed(windowStatus) }
-    guard let focusedWindow = element(windowValue), near(frame(focusedWindow), window) else { exit(1) }
-    let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
-    let control: AXUIElement?
-    switch controlStatus {
-    case .success:
-        guard let value = element(controlValue) else { try failed(.failure) }
-        control = CFEqual(value, focusedWindow) ? nil : value
-    case .noValue:
-        control = nil
-    default:
-        try failed(controlStatus)
+    /// The field where Finder edits a name, or nil.
+    func nameField() -> AXUIElement? {
+        guard windowStatus == .noValue, let item = element(read(app, kAXFocusedUIElementAttribute)) else { return nil }
+        var owner: pid_t = 0
+        // A subrole that cannot be read is not the absence of one.
+        let (subrole, _) = copy(item, kAXSubroleAttribute)
+        return isNameField(bundle: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+                           windowStatus: windowStatus,
+                           samePid: AXUIElementGetPid(item, &owner) == .success && owner == pid,
+                           role: read(item, kAXRoleAttribute) as? String,
+                           plain: subrole == .noValue || subrole == .attributeUnsupported,
+                           secureInput: IsSecureEventInputEnabled(), field: frame(item),
+                           window: window) ? item : nil
     }
-    let item = control ?? focusedWindow
+    let named = nameField()
+    let focusedWindow = element(windowValue)
+    let control: AXUIElement?
+    if let named {
+        control = named
+    } else {
+        guard windowStatus == .success else { try failed(windowStatus) }
+        guard let focusedWindow, near(frame(focusedWindow), window) else { exit(1) }
+        let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
+        switch controlStatus {
+        case .success:
+            guard let value = element(controlValue) else { try failed(.failure) }
+            control = CFEqual(value, focusedWindow) ? nil : value
+        case .noValue:
+            control = nil
+        default:
+            try failed(controlStatus)
+        }
+    }
+    guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(container(item)), window) else { exit(1) }
+          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1241,6 +1270,7 @@ if arguments.first == "--focus" {
                      caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
+        if named != nil { result["nameField"] = true }
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
@@ -1249,6 +1279,22 @@ if arguments.first == "--focus" {
 }
 
 if CommandLine.arguments.dropFirst().first == "--self-test" {
+    let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
+    let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
+    func names(_ bundle: String? = "com.apple.finder", _ status: AXError = .noValue, samePid: Bool = true,
+               role: String? = "AXTextField", plain: Bool = true, secureInput: Bool = false,
+               field: CGRect? = inside) -> Bool {
+        isNameField(bundle: bundle, windowStatus: status, samePid: samePid, role: role, plain: plain,
+                    secureInput: secureInput, field: field, window: editor)
+    }
+    precondition(names())
+    precondition(!names("com.apple.TextEdit") && !names(nil) && !names(samePid: false))
+    for status in [AXError.success, .cannotComplete, .failure, .apiDisabled, .invalidUIElement, .attributeUnsupported] {
+        precondition(!names("com.apple.finder", status))
+    }
+    precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
+    precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
+    precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")

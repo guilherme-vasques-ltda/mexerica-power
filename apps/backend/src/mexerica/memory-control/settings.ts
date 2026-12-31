@@ -13,6 +13,8 @@ import { allows } from './review-policy'
 import type { ReviewRestrictions } from './review-policy'
 import type { ClientSession, ObjectId } from 'mongodb'
 
+import type { MemoryModelSelection } from './model-config'
+
 export { allows } from './review-policy'
 
 export type Owner = { userId: string; teamId: string }
@@ -22,6 +24,7 @@ export type Preferences = ReviewRestrictions & {
   captureEnabled?: boolean
   dreamingEnabled?: boolean
   dreamingTimeZone?: string
+  memoryModel?: MemoryModelSelection | null
   lastDreamingReview?: {
     day: string
     reviewedAt: Date
@@ -47,7 +50,12 @@ type Toggle = { id: string; enabled: boolean }
 export type PreferencePatch = Partial<
   Pick<
     Preferences,
-    'paused' | 'reviewEnabled' | 'captureEnabled' | 'dreamingEnabled' | 'dreamingTimeZone'
+    | 'paused'
+    | 'reviewEnabled'
+    | 'captureEnabled'
+    | 'dreamingEnabled'
+    | 'dreamingTimeZone'
+    | 'memoryModel'
   >
 > & {
   revision: number
@@ -74,6 +82,7 @@ export async function preferences(
     dreamingEnabled: row?.dreamingEnabled === true,
     dreamingTimeZone: row?.dreamingTimeZone ?? 'UTC',
     lastDreamingReview: row?.lastDreamingReview,
+    ...(row?.memoryModel === undefined ? {} : { memoryModel: row.memoryModel }),
     ignoredSources: row?.ignoredSources ?? [],
     temporaryTasks: row?.temporaryTasks ?? [],
   }
@@ -141,6 +150,12 @@ async function toggle(owner: Owner, list: string[], change?: Toggle) {
 export function stale(): never {
   throw new AppError(409, 'conflict', 'The memory or preferences changed. Reload and retry.')
 }
+function memoryModelPatch(input: PreferencePatch, before: Preferences) {
+  const model = input.memoryModel === undefined ? before.memoryModel : input.memoryModel
+
+  return model === undefined ? {} : { memoryModel: model }
+}
+
 export async function updatePreferences(owner: Owner, input: PreferencePatch) {
   const before = await preferences(owner, undefined, true)
 
@@ -152,6 +167,7 @@ export async function updatePreferences(owner: Owner, input: PreferencePatch) {
     captureEnabled: input.captureEnabled ?? before.captureEnabled,
     dreamingEnabled: input.dreamingEnabled ?? before.dreamingEnabled,
     dreamingTimeZone: input.dreamingTimeZone ?? before.dreamingTimeZone,
+    ...memoryModelPatch(input, before),
     ignoredSources: await toggle(owner, before.ignoredSources, input.ignoreSource),
     temporaryTasks: await toggle(owner, before.temporaryTasks, input.temporaryTask),
   }

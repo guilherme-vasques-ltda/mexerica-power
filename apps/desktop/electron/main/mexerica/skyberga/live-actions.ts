@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- Every lock of a key or a scroll is read here, in order. */
+/* eslint max-lines: ["error", 340] -- Every lock of a key or a scroll is read here, in order. */
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
@@ -10,7 +10,7 @@ import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 import { ordinaryWebDestination } from './browser-page.ts'
 import { appOpenLocked, axLock, confirmReason } from './confirm-policy.ts'
 import { validateInstantUrl } from './instant.ts'
-import { isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
+import { fitsNameInput, isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
@@ -82,7 +82,7 @@ export function createLiveDirect(deps: Deps) {
   const ready = (grant: SkybergaGrant, signal: AbortSignal) =>
     !signal.aborted && deps.current(grant) && grant.mode !== 'show'
 
-  function lockedPlace(surface: Surface, bundleId: string) {
+  function lockedPlace(surface: Surface, bundleId: string, input: WindowInput) {
     const place = { appName: surface.appName, bundleId, windowTitle: surface.windowTitle }
 
     if (confirmReason(place)) return true
@@ -91,7 +91,10 @@ export function createLiveDirect(deps: Deps) {
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
     const focus = deps.focus(surface)
 
-    return !focus || Boolean(axLock(focus, place))
+    if (!focus || axLock(focus, place)) return true
+
+    // A name field takes only what edits or commits a name; the rest stays locked there.
+    return !!focus.nameField && !fitsNameInput(input)
   }
 
   async function frontWindow(
@@ -138,7 +141,7 @@ export function createLiveDirect(deps: Deps) {
 
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
       return 'target_changed'
-    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return 'locked'
+    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId, input)) return 'locked'
     if (
       input.action === 'menu' &&
       confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })
@@ -157,6 +160,8 @@ export function createLiveDirect(deps: Deps) {
 
     if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
     if (outcome === 'unknown') return 'failed'
+    // The helper read the field back before it said so.
+    if (input.action === 'name_text') return 'done'
     const seen = await watchFor(async () => {
       const front = deps.surface()
 
@@ -271,6 +276,8 @@ export function createLiveDirect(deps: Deps) {
       case 'menu':
         if (!isMenuPath(step.menu)) return 'invalid_request'
 
+        return frontWindow(grant, step, signal, there)
+      case 'name_text':
         return frontWindow(grant, step, signal, there)
       case 'window_scroll':
         return frontWindow(grant, step, signal, there)

@@ -19,7 +19,15 @@ type Request = {
   windowId: number
   mode: SessionMode
   action:
-    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
+    | 'click'
+    | 'type_text'
+    | 'scroll'
+    | 'paste'
+    | 'keys'
+    | 'live_keys'
+    | 'window_scroll'
+    | 'menu'
+    | 'name_text'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck

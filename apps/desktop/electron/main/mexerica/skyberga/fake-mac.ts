@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 420] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 440] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -45,6 +45,8 @@ export type FakeWindow = {
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
+  /** Nothing of it can be read, as the window where Finder edits a name. */
+  unreadable?: true
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
@@ -52,6 +54,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
   focusRole?: () => string
+  /** Whether the window in front is the field where Finder edits a name. */
+  nameField?: () => boolean
   windows: Record<string, FakeWindow>
   /** The app in front, or null for the empty desk. */
   front: string | null
@@ -193,7 +197,7 @@ export async function fakeSession(
     mac.spent.read += performance.now() - start
     const window = mac.front === null ? null : mac.windows[mac.front]
 
-    if (!window) return null
+    if (!window || window.unreadable) return null
     if (mac.blind > 0) {
       mac.blind--
 
@@ -317,6 +321,10 @@ export async function fakeSession(
 
     return win ? { name: win.app, bundleId: win.bundle, sensitive: false, ownApp: false } : null
   }
+  const focus = () =>
+    mac.nameField?.()
+      ? { role: 'AXTextField', nameField: true as const }
+      : { role: mac.focusRole?.() ?? 'AXTextArea' }
   const direct = createLiveDirect({
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
@@ -325,7 +333,7 @@ export async function fakeSession(
     checkKey: () => ({ kind: 'allowed' }),
     waited: (signal) => controller.sharedInput.waited(signal),
     surface,
-    focus: () => ({ role: mac.focusRole?.() ?? 'AXTextArea' }),
+    focus,
     page: () => null,
     trace: async () => JSON.stringify(mac.front && mac.windows[mac.front]),
     written: async ({ windowId }) => {
@@ -339,7 +347,12 @@ export async function fakeSession(
       if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
         return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]
-      const typed = 'menu' in input ? input.menu : 'keys' in input && input.keys
+      const typed =
+        'menu' in input
+          ? input.menu
+          : 'text' in input && input.action === 'name_text'
+            ? 'name:' + input.text
+            : 'keys' in input && input.keys
       const what = typed || 'scroll'
 
       await act((window?.app ?? '') + ':' + what, () => window?.key?.(mac, what))
@@ -364,6 +377,7 @@ export async function fakeSession(
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
+    focus,
     checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,

@@ -247,6 +247,8 @@ If the server administrator blocks the bridge for your team, its invitations and
 
 ## Grok Bot (external Agent)
 
+Copy the current manual check-in or routine instructions from the Desktop. An existing routine keeps its old instructions until you edit it in Grok: in Desktop, open **Grok said no, or is not answering?**, choose **Copy instruction** and replace the routine's text. On an updated server, the connector also tells a routine with old instructions that private groups have messages waiting. Grok decides whether to follow it, so replacing the text is still the surest way. The updated instructions tell the agent to check each authorized pending room even when the private chat is empty and answer in the original room.
+
 - **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).
 - **Connect:** **Conversations → + → Connect external Agent**. A private chat named "Grok" (then "Grok 2"…) opens on the **Connection with Grok** page, with numbered steps: open Grok (**Open Grok here** opens it in a window of the app, only to make setup easier; or **Open in browser**), go to **Connect apps → Add a custom connector**, name it "Mexerica", choose **Remote HTTPS** and paste the address (**Copy address**), under **Headers** type `Authorization` and paste the value (**Copy value**, shown only right after connecting).
 - **First check-in:** Save the connector and choose **Copy manual check-in** in step 4. Paste the instruction into Grok and check that Grok has checked this conversation before setting up the routine.

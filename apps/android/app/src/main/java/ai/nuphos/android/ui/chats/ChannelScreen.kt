@@ -1251,13 +1251,13 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                                 Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (reply != null) ReplyQuote(reply) { onQuote(reply) }
                                     if (!segment.table && segment.text.isNotEmpty()) {
-                                        MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips)
+                                        MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips, detectCode = true)
                                     }
                                 }
                             }
                         }
                         if (segment.table) Box(Modifier.bleedEnd(48.dp)) {
-                            MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips)
+                            MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips, detectCode = true)
                         }
                     }
                 }

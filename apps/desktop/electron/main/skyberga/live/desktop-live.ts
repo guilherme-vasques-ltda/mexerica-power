@@ -134,6 +134,7 @@ export function registerDesktopLive(
       checkDraft: driver.checkDraft,
       written: driver.written,
       knownWindow: driver.surface,
+      focus: driver.focus,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
       direct,
