@@ -9,12 +9,13 @@ import { externalLinks, privateAppTask } from '../internal-audience'
 
 import { buildExcerpt } from './autopilot-excerpt'
 import { inspectActiveRuns, inspectQueueState } from './autopilot-live-state'
-import { liveOwnerSpan } from './autopilot-owner-span'
+import { liveSpanDeps } from './autopilot-owner-span'
 import { autopilotProposalId, existingAutopilotIds } from './autopilot-store'
 import { clip } from './history-parts'
 
 import type { ExcerptLine, InterruptedReason } from './autopilot-excerpt'
 import type { LiveState } from './autopilot-live-state'
+import type { SpanDeps } from './autopilot-owner-span'
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
@@ -48,10 +49,8 @@ export type GateDeps = {
   activeRuns: (rows: { userId: string; sessionId: string }[]) => Promise<LiveState[]>
   queueState: (userId: string, sessionId: string) => Promise<LiveState>
   readRecentMessages: (userId: string, sessionId: string) => Promise<AgentMessage[]>
-  /** Everything since the owner's last message, that message included; null when not found or too long. */
-  readOwnerSpan: (userId: string, sessionId: string) => Promise<AgentMessage[] | null>
   existingIds: (scope: Scope, ids: string[], now: Date) => Promise<Set<string>>
-}
+} & SpanDeps
 
 async function liveRecentMessages(userId: string, sessionId: string): Promise<AgentMessage[]> {
   const docs = await agentMessages()
@@ -100,7 +99,7 @@ export const defaultGateDeps: GateDeps = {
   activeRuns: (rows) => inspectActiveRuns(rows),
   queueState: (userId, sessionId) => inspectQueueState(userId, sessionId),
   readRecentMessages: liveRecentMessages,
-  readOwnerSpan: liveOwnerSpan,
+  ...liveSpanDeps,
   existingIds: existingAutopilotIds,
 }
 

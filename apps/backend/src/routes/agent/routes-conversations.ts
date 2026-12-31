@@ -30,6 +30,7 @@ import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { onceEach } from '@/mexerica/request-reads/reads'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
@@ -261,7 +262,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
-    ...(await viewerActionFields(result.conversation, viewer.id)),
+    ...(await viewerActionFields(result.conversation, viewer.id, fromSignedInApp(c))),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,
