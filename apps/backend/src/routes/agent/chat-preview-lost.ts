@@ -2,12 +2,13 @@
 import { requeueUnsent } from './chat-preview-run'
 
 import type { PreviewChatTurnArgs, queuedHandOff } from './chat-preview-run'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
 export async function reportLostPrompt(
   args: PreviewChatTurnArgs,
   handOff: Pick<ReturnType<typeof queuedHandOff>, 'take'>,
-  prompt: { id: string; sentAt: Date; carried: PendingUserMessage[] },
+  prompt: Pick<LostPrompt, 'id' | 'sentAt' | 'sentTo'> & { carried: PendingUserMessage[] },
 ): Promise<void> {
   if (!args.onPromptLost) return
   // The send leaves the queue now, so putting it back later makes the only copy. One its sender took
@@ -18,6 +19,7 @@ export async function reportLostPrompt(
   args.onPromptLost({
     id: prompt.id,
     sentAt: prompt.sentAt,
+    sentTo: prompt.sentTo,
     putBack: async () =>
       (await requeueUnsent(turn, prompt.carried, [], false, undefined, true)) || theirs,
   })

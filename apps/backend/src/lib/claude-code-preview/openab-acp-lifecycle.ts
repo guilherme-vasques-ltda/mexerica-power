@@ -154,9 +154,9 @@ export abstract class OpenAbAcpLifecycle {
   closeSession(sessionId: string): Promise<Record<string, unknown>> {
     return this.call('session/close', { sessionId })
   }
-  /** True once, for a prompt the runtime took and can now never hand its agent. */
-  async reclaimPrompt(sessionId: string, promptId: string): Promise<boolean> {
-    const params = { sessionId, promptId }
+  /** True once, for a prompt the runtime can now never hand its agent, or never got (`sentTo`). */
+  async reclaimPrompt(sessionId: string, promptId: string, sentTo?: string): Promise<boolean> {
+    const params = { sessionId, promptId, ...(sentTo ? { instance: sentTo } : {}) }
 
     return (await this.call('_openab/session/reclaim_prompt', params)).undelivered === true
   }

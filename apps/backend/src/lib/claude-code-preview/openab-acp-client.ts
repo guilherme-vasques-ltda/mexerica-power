@@ -52,6 +52,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   supportsComputerWait = false
   /** Mexerica: the runtime holds a prompt to `dev.openab/requiredModel`. */
   supportsRequiredModel = false
+  private promptInstance: string | undefined
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -98,6 +99,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
     this.supportsRequiredModel = capabilities?._meta?.['dev.openab/requiredModel'] === true
+    const instance = capabilities?._meta?.['ai.mexerica/promptInstance']
+
+    this.promptInstance = typeof instance === 'string' ? instance : undefined
 
     return result
   }
@@ -478,7 +482,13 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     if ([...this.pending.values()].some((call) => call.accepted === false)) this.retire()
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer)
-      pending.reject(new OpenAbConnectionLostError(event?.reason, pending.accepted === true))
+      pending.reject(
+        new OpenAbConnectionLostError(
+          event?.reason,
+          pending.accepted === true,
+          this.promptInstance,
+        ),
+      )
     }
     this.pending.clear()
     // Observers hear nothing: a lost transport is not the end of the agent's

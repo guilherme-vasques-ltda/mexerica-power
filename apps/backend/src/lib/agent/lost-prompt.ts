@@ -11,6 +11,8 @@ export const NEVER_DELIVERED = 'was not sent: the runtime restarted before the a
 export type LostPrompt = {
   id: string
   sentAt: Date
+  /** The runtime process it was written to, which can say it never arrived. */
+  sentTo?: string
   /** True when that leaves nothing to tell its sender. */
   putBack: () => Promise<boolean>
 }
@@ -25,7 +27,10 @@ export async function reclaimLostPrompt(
   sessionId: string,
   lost: LostPrompt | undefined,
 ): Promise<'undelivered' | 'stopped' | 'taken'> {
-  if (!lost || !(await client.reclaimPrompt(openabSessionId, lost.id).catch(() => false)))
+  if (
+    !lost ||
+    !(await client.reclaimPrompt(openabSessionId, lost.id, lost.sentTo).catch(() => false))
+  )
     return 'taken'
   try {
     return (await conversationStoppedSince(sessionId, lost.sentAt)) ? 'stopped' : 'undelivered'

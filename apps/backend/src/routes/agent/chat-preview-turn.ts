@@ -80,6 +80,7 @@ import {
   handedOff,
   lostToReattach,
   lostToRevocation,
+  lostUnanswered,
   stopWhenRevoked,
 } from './chat-preview-handoff'
 import { reportLostPrompt } from './chat-preview-lost'
@@ -598,23 +599,28 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (!isolated && lostToReattach(err, state.signal)) {
+    const unanswered = !compact && !wait && lostUnanswered(err, state.signal)
+
+    if (!isolated && (unanswered || lostToReattach(err, state.signal))) {
+      const told = unanswered || args.endpoint.local
+
       lost.abort(new RunHandoff('connection lost'))
       if (!wait || receipt.accepted) await execution.handOff()
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
-        onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
+        onLocalDisconnect: told ? state.emit : undefined,
       })
       // A held send has its own receipt (computer-wait).
       if (!compact && !wait)
         await reportLostPrompt(args, handOff, {
           id: executionId,
           sentAt: new Date(startedAt),
+          ...(err instanceof OpenAbConnectionLostError ? { sentTo: err.sentTo } : {}),
           carried: prepared.carried,
         })
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
-      if (args.endpoint.local) return 'local-connection-lost'
+      if (told) return 'local-connection-lost'
 
       return ranToolCount(toolLog.list()) ? 'connection-lost-after-tools' : 'connection-lost'
     }
