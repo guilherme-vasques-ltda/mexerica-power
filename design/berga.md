@@ -72,7 +72,7 @@ Antes de confirmar, o formulário mostra o horário da próxima conferência com
 
 O cartão da decisão no chat privado do Berga usa a mesma folha e tipografia dos compromissos. Mostra projeto, audiência, assunto e condições. A folha de prévia reúne **Antes** e **Depois** em cada linha. **Manter** é a escolha inicial de uma condição omitida. O botão laranja confirma a revisão. **Histórico** mantém as versões anteriores recolhidas até a pessoa abrir. Um cartão substituído oferece **Ver decisão atual**. O gomo cítrico marca a decisão.
 
-Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. O prazo acertado no e-mail continua como referência até a pessoa alterá-lo. O link para a Wiki abre a decisão em separado.
+No computador, **Vincular decisão** está disponível para respostas próprias e esperadas quando o servidor oferece o vínculo. Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. Para resposta própria, a indicação só aparece se a conferência do e-mail deixou o pedido em aberto. O prazo acertado no e-mail continua como referência até a pessoa alterá-lo. O link para a Wiki abre a decisão em separado e some se a pessoa perder acesso ao projeto.
 
 Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
 
