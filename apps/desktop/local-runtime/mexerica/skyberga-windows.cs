@@ -340,8 +340,11 @@ static class Windows {
   static string Decoded(string path) {
     if (Regex.IsMatch(path, "%(?![0-9A-Fa-f]{2})")) return path;
     try {
-      return Regex.Replace(path, "(?:%[0-9A-Fa-f]{2})+", run => new UTF8Encoding(false, true).GetString(
-        Enumerable.Range(0, run.Length / 3).Select(at => Convert.ToByte(run.Value.Substring(at * 3 + 1, 2), 16)).ToArray()));
+      return Regex.Replace(path, "(?:%[0-9A-Fa-f]{2})+", run => {
+        var text = run.Value; // Value copies the whole run on each read.
+        return new UTF8Encoding(false, true).GetString(
+          Enumerable.Range(0, text.Length / 3).Select(at => Convert.ToByte(text.Substring(at * 3 + 1, 2), 16)).ToArray());
+      });
     } catch (ArgumentException) { return path; }
   }
 
