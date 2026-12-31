@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import { renderConclusion } from './paint'
 import { CONCLUSION_LIMIT, hasPrivateDetail } from './selection'
@@ -119,11 +120,15 @@ export function ConclusionImageDialog({
           {privateDetail && <span>{t('Remove links, email addresses or keys to continue.')}</span>}
         </div>
         {current && (
-          <img
-            alt={t('Preview')}
-            src={current.url}
-            className="w-full rounded-lg border border-line-control"
-          />
+          <div>
+            <PrivateMedia itemKey={current.url} className="block">
+              <img
+                alt={t('Preview')}
+                src={current.url}
+                className="w-full rounded-lg border border-line-control"
+              />
+            </PrivateMedia>
+          </div>
         )}
         {canRender && !current && !failed && <p role="status">{t('Loading…')}</p>}
         {canRender && !current && failed && (

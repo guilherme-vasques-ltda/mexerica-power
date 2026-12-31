@@ -60,6 +60,7 @@ class AccountParityFixtureDeviceTest {
     @Volatile private var failStatus = false
     @Volatile private var ambiguousSubmission = false
     @Volatile private var receipt: String? = null
+    private val profileEdits = java.util.concurrent.atomic.AtomicInteger()
     @Volatile private var validDeletionBody = false
     @Volatile private var validEmailBody = false
     @Volatile private var heldPath: String? = null
@@ -119,8 +120,12 @@ class AccountParityFixtureDeviceTest {
                     path == "/auth/me" && request.method == "GET" -> if (rejectRestoredToken) { status = 401; "{}" } else currentUser()
                     path == "/auth/me" && request.method == "PATCH" -> {
                         val fields = body()
-                        if (fields.keys != setOf("name", "username", "avatarURL")) unexpected += read
-                        if (fields["username"]?.jsonPrimitive?.content == "occupied_fixture") {
+                        // Signing in also saves the phone's language; only the rest edits the profile.
+                        val language = fields.keys == setOf("language")
+                        if (!language) profileEdits.incrementAndGet()
+                        if (!language && fields.keys != setOf("name", "username", "avatarURL")) unexpected += read
+                        if (language) currentUser()
+                        else if (fields["username"]?.jsonPrimitive?.content == "occupied_fixture") {
                             status = 409
                             """{"error":{"message":"Username conflict"}}"""
                         } else {
@@ -128,6 +133,8 @@ class AccountParityFixtureDeviceTest {
                             currentUser()
                         }
                     }
+                    // As a server without the Terms: this class is about the account and the AI notice.
+                    path == "/auth/legal-consent" && request.method == "GET" -> { status = 404; "{}" }
                     path == "/auth/ai-consent" && request.method == "GET" -> when (consentReadMode) {
                         "error" -> { status = 503; "{}" }
                         "unsupported" -> """{"version":"2099-01-01","accepted":true}"""
@@ -185,6 +192,9 @@ class AccountParityFixtureDeviceTest {
                     request.method == "GET" && path.endsWith("/file-transfers/downloads") -> """{"groups":[]}"""
                     request.method == "GET" && path == "/agent/conversations" -> """{"conversations":[]}"""
                     request.method == "GET" && path == "/agent/plans" -> """{"plans":[]}"""
+                    // What this server does not offer: a 404 leaves each one off, as on an older server.
+                    request.method == "GET" && (path.endsWith("/capabilities") || path == "/mexerica-silence" ||
+                        path.matches(Regex("/teams/[a-f0-9]{24}/(notice|agent-changes)|/mexerica-mail/v1/[a-f0-9]{24}/state"))) -> { status = 404; "{}" }
                     // The onboarding check Home makes for a teamless account, when a run leaves its entry on.
                     request.method == "GET" && path == "/invitations" -> """{"invitations":[]}"""
                     else -> { unexpected += read; status = 599; "{}" }
@@ -270,7 +280,21 @@ class AccountParityFixtureDeviceTest {
         screenshot("consent")
         assertEquals("Home loaded teams before explicit agreement", 0, count("GET", "/teams"))
         tap("Not now — manage my account")
-        awaitText("Signed-in devices")
+        awaitTag("account-sheet-title")
+    }
+    private fun awaitTag(tag: String) = compose.waitUntil(8_000) {
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    }
+    /** Home's way to withdraw: Areas, Settings, then its security page. */
+    private fun withdrawFromHome() {
+        awaitTag("home-tab-areas")
+        compose.onNodeWithTag("home-tab-areas").performClick()
+        awaitTag("account-settings")
+        compose.onNodeWithTag("account-settings").performScrollTo().performClick()
+        awaitTag("settings-security")
+        compose.onNodeWithTag("settings-security").performScrollTo().performClick()
+        tap(app.getString(R.string.profile_withdraw_action))
+        compose.onNodeWithText(app.getString(R.string.profile_withdraw_confirm)).performClick()
     }
     /**
      * Leaves Account with its own close button. A system Back goes to whichever window the system has focused,
@@ -363,9 +387,7 @@ class AccountParityFixtureDeviceTest {
         assertEquals("Recreation changed the bound draft", text, auth.composerDrafts.bind(requireNotNull(auth.user).id, "aaaaaaaaaaaaaaaaaaaaaaaa", destination)!!.text)
         compose.onNodeWithContentDescription(app.getString(R.string.composer_ask_nuphos)).assertTextEquals(text)
         compose.onNodeWithTag("new-task-cancel").performClick()
-        compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).performClick()
-        tap(app.getString(R.string.profile_withdraw_action))
-        compose.onNodeWithText(app.getString(R.string.profile_withdraw_confirm)).performClick()
+        withdrawFromHome()
         awaitText(app.getString(R.string.profile_consent_title))
         assertEquals("", lease.text)
         assertFalse(lease.write("late private text"))
@@ -500,7 +522,7 @@ class AccountParityFixtureDeviceTest {
         // Sending needs the draft's team to be the selected one.
         runBlocking(Dispatchers.Main) { agent.loadTeams() }
         compose.waitUntil(8_000) { agent.selectedTeam?.id == "aaaaaaaaaaaaaaaaaaaaaaaa" }
-        fun input() = compose.onNodeWithContentDescription("Ask Nuphos anything")
+        fun input() = compose.onNodeWithContentDescription(app.getString(R.string.composer_ask_nuphos))
         input().performTextReplacement("  unsent\n ")
         compose.onNodeWithContentDescription("Send").performClick()
         input().assertTextEquals("  unsent\n ")
@@ -533,7 +555,7 @@ class AccountParityFixtureDeviceTest {
         screenshot("edit-profile")
         enter("Name", "Cancelled fixture name")
         tapAction("Cancel")
-        assertEquals("Cancel sent a profile mutation", 0, count("PATCH", "/auth/me"))
+        assertEquals("Cancel sent a profile mutation", 0, profileEdits.get())
         editProfile()
         enter("Username", "occupied_fixture")
         tapAction("Save")
@@ -548,18 +570,15 @@ class AccountParityFixtureDeviceTest {
         compose.waitUntil(8_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
         compose.onAllNodesWithText("Updated fixture name").onFirst().assertIsDisplayed()
         assertEquals("Profile save initialized teams before agreement", 0, count("GET", "/teams"))
-        assertEquals("Expected one conflict and one successful profile save", 2, count("PATCH", "/auth/me"))
+        assertEquals("Expected one conflict and one successful profile save", 2, profileEdits.get())
         closeAccount()
-        compose.waitUntil(8_000) { compose.onAllNodesWithText("Signed-in devices").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("account-sheet-title").fetchSemanticsNodes().isEmpty() }
         awaitText("Agree and continue")
         tap("Agree and continue")
         compose.waitUntil(8_000) { count("GET", "/teams") > 0 }
-        compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription(app.getString(R.string.home_toolbar_account)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-        compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).performClick()
-        tap("Withdraw AI sharing consent")
-        compose.onNodeWithText("Withdraw").performClick()
+        withdrawFromHome()
         awaitText("Before you use AI agents")
-        compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).assertDoesNotExist()
+        compose.onNodeWithTag("home-tab-areas").assertDoesNotExist()
         screenshot("withdrawn")
         assertFalse("Withdrawal left local AI access enabled", app.authSession.aiAllowed)
         assertEquals("Consent did not require explicit agree and withdraw", 2, count("PUT", "/auth/ai-consent"))
@@ -599,7 +618,7 @@ class AccountParityFixtureDeviceTest {
         compose.onNodeWithText("Request permanent deletion").assertIsEnabled()
         tap("Request permanent deletion")
         awaitText("Request received")
-        compose.onNodeWithText("Complete by: 2026-11-04T00:00:00Z").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.profile_deletion_complete_by, "2026-11-04T00:00:00Z")).performScrollTo().assertIsDisplayed()
         screenshot("deletion-receipt")
         assertTrue("Deletion body did not contain exactly one verification credential", validDeletionBody)
         assertEquals(1, submits())
@@ -694,13 +713,13 @@ class AccountParityFixtureDeviceTest {
         compose.onNodeWithText("Agree and continue").assertDoesNotExist()
         assertEquals("Failed consent read initialized teams", 0, count("GET", "/teams"))
         tap("Manage my account")
-        awaitText("Signed-in devices")
+        awaitTag("account-sheet-title")
         assertNotNull("Consent error removed authenticated account access", app.authSession.user)
         closeAccount()
-        compose.waitUntil(8_000) { compose.onAllNodesWithText("Signed-in devices").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(8_000) { compose.onAllNodesWithTag("account-sheet-title").fetchSemanticsNodes().isEmpty() }
         consentReadMode = "unsupported"
         tap("Retry loading consent")
-        awaitText("This privacy notice has changed. Please update Nuphos before using AI.")
+        awaitText(app.getString(R.string.shell_auth_privacy_notice_changed))
         compose.onNodeWithText("Agree and continue").assertDoesNotExist()
         assertFalse("Unsupported version granted AI access", app.authSession.aiAllowed)
         consentReadMode = "valid"
@@ -709,11 +728,11 @@ class AccountParityFixtureDeviceTest {
         compose.onNodeWithText("Agree and continue").performScrollTo().assertIsEnabled()
         rejectConsentWrite = true
         tap("Agree and continue")
-        awaitText("Synthetic consent rejection")
+        awaitText(ai.nuphos.android.mexerica.ServerErrorText.httpMessage(503, "Synthetic consent rejection", null))
         assertFalse("Rejected consent write granted AI access", app.authSession.aiAllowed)
         assertEquals("Rejected consent write initialized teams", 0, count("GET", "/teams"))
         assertEquals("Rejected consent write was retried automatically", 1, count("PUT", "/auth/ai-consent"))
-        compose.onNodeWithContentDescription(app.getString(R.string.home_toolbar_account)).assertDoesNotExist()
+        compose.onNodeWithTag("home-tab-areas").assertDoesNotExist()
     }
 
     @Test fun oldSameAccountConsentReadCannotUndoNewerRevocation() {

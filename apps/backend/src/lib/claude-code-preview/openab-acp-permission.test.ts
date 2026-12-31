@@ -97,3 +97,27 @@ test.each([
   })
   expect(seen).toEqual([expected])
 })
+
+test('the page reader of CodeBuddy, which gives no kind, is asked about as one', async () => {
+  const kinds: unknown[] = []
+  const ask = (call: object) =>
+    answerPermissionRequest({
+      params: { sessionId: 's', toolCall: { toolCallId: 't', ...call }, options: [] },
+      targets: [
+        {
+          sessionId: 's',
+          onPermissionRequest: (request) => {
+            kinds.push(request.toolCall.kind)
+
+            return Promise.resolve({ outcome: { outcome: 'cancelled' } })
+          },
+        },
+      ],
+      send: () => {},
+    })
+
+  await ask({ _meta: { 'codebuddy.ai/toolName': 'WebFetch' } })
+  await ask({ _meta: { 'codebuddy.ai/toolName': 'Bash' } })
+  await ask({ kind: 'execute', _meta: { 'codebuddy.ai/toolName': 'WebFetch' } })
+  expect(kinds).toEqual(['fetch', undefined, 'execute'])
+})
