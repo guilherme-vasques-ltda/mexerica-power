@@ -258,9 +258,11 @@ async function slowClick(options: {
   mark?: boolean
   similar?: boolean
   frontTitle?: string
-  checks?: Pick<
-    Parameters<typeof createActionRunner>[0],
-    'admit' | 'review' | 'monotonicNow' | 'front' | 'look'
+  checks?: Partial<
+    Pick<
+      Parameters<typeof createActionRunner>[0],
+      'admit' | 'review' | 'monotonicNow' | 'front' | 'look'
+    >
   >
 }) {
   let reads = 0
@@ -335,13 +337,24 @@ test('a position with little time left is written when the title check asks the 
   let clock = 10_000
   let checking = false
   const notes = { windowId: target.windowId, windowTitle: 'Notes' }
-  const startedLook = () => (clock += STARTED_LOOK_MS)
+  const startedLook = () => {
+    clock += STARTED_LOOK_MS
+  }
   const { result, writes } = await slowClick({
     agesMs: [800],
     checks: {
       monotonicNow: () => clock,
-      front: () => ((checking = true), startedLook(), notes),
-      look: async () => ((checking = true), notes),
+      front: () => {
+        checking = true
+        startedLook()
+
+        return notes
+      },
+      look: async () => {
+        checking = true
+
+        return notes
+      },
       // The direct permission right after the title check always starts a helper of its own.
       admit: () => {
         if (checking) startedLook()

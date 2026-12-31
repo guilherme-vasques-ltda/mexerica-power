@@ -1767,16 +1767,13 @@ export class SkybergaSessionController {
           { action, overlay: target },
           observed.geometryExpiresAt,
         )
-      if (stopped()) return false
-      const checked = await review()
+      const checked = stopped() ? undefined : await review()
 
       if (stopped() || !allowed(checked)) return false
-      const there = job.place === undefined ? true : await observed.still?.(signal)
-
-      // The window was asked about, so what may have changed meanwhile is checked again.
-      if (!allowed(checked)) return false
-      if (there === false || job.moved?.(observed.tab?.())) {
-        rejection = 'target_changed'
+      const changed = job.place !== undefined && (await observed.still?.(signal)) === false
+      // The window was asked about, so what stopped or changed meanwhile is checked again.
+      if (!allowed(checked) || changed || job.moved?.(observed.tab?.())) {
+        rejection ??= 'target_changed'
 
         return false
       }
