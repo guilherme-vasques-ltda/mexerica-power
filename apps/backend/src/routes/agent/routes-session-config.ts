@@ -7,6 +7,7 @@ import { conversationSessionConfig } from '@/lib/claude-code-preview/session-con
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
 import { assertModel, limitedOptions } from '@/mexerica/ios-model-limits/guard'
+import { pickSessionConfig } from '@/mexerica/model-config/late-pick'
 import { savedConfigView } from '@/mexerica/model-config/saved-config'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -85,10 +86,9 @@ sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) =>
   return c.json(
     await limitedOptions(
       c,
-      await conversationSessionConfig(
+      await pickSessionConfig(
         conversation,
         { configId: body.configId, value: body.value },
-        c.get('userId'),
         {
           actorId: c.get('userId'),
           via: 'picker',
