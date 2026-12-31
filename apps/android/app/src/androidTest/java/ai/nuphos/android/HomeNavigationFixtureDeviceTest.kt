@@ -958,6 +958,12 @@ class HomeNavigationFixtureDeviceTest {
             compose.onAllNodes(hasText(app.getString(title)) and !hasTestTag("home-tab-$route")).assertCountEquals(1)
             shot("no-team-$route")
         }
+        // Areas needs no workspace: Settings and Sign out stay within reach, as on iOS.
+        select("areas")
+        compose.onNodeWithTag("home.no-team").assertDoesNotExist()
+        compose.onNodeWithTag("account-settings").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("account-sign-out").performScrollTo().assertIsDisplayed()
+        shot("no-team-areas")
         noWrites()
     }
 
