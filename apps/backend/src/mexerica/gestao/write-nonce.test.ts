@@ -13,6 +13,7 @@ const ordinary = [
   '/v1/tickets/status',
   '/v1/tickets/notify',
   '/v1/stock/add',
+  '/v1/stock/address',
   '/v1/stock/change',
   '/v1/stock/enroll',
 ]

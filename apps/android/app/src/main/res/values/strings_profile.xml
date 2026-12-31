@@ -91,7 +91,6 @@
     <string name="profile_withdraw_confirm">Withdraw</string>
     <string name="profile_group_accounts">Accounts</string>
     <string name="profile_group_app_icon">App icon</string>
-    <string name="profile_group_privacy">Privacy</string>
     <string name="profile_withdraw_action">Withdraw AI sharing consent</string>
     <string name="profile_ai_sharing_off">AI data sharing is off. Close Account to read the notice.</string>
     <string name="profile_edit_image_unreadable">This image could not be read.</string>

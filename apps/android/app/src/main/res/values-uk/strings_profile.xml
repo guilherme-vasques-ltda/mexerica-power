@@ -84,7 +84,6 @@
     <string name="profile_withdraw_confirm">Відкликати</string>
     <string name="profile_group_accounts">Облікові записи</string>
     <string name="profile_group_app_icon">Значок програми</string>
-    <string name="profile_group_privacy">Конфіденційність</string>
     <string name="profile_withdraw_action">Відкликати згоду на ШІ</string>
     <string name="profile_ai_sharing_off">Обмін даними із ШІ вимкнено. Закрийте Обліковий запис, щоб прочитати повідомлення.</string>
     <string name="profile_edit_image_unreadable">Не вдалося прочитати це зображення.</string>

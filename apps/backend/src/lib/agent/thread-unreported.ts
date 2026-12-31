@@ -22,6 +22,7 @@ export type StartTurn = (
     targetSessionId: string
     messageId: string
     locale: string
+    speaksIn?: string
   },
   target: AgentConversation,
   renderedText: string,
