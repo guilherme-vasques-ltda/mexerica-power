@@ -8,6 +8,8 @@ import { isImageCardPart } from '../../../mexerica/images/contract'
 import { falBatchId } from '../../../mexerica/images/fal-batch'
 import { FalBatchToolPart } from '../../../mexerica/images/FalBatchCard'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
+import { readDeliverableCard } from '../../../mexerica/projects-area/deliverables/deliverableCard'
+import { DeliverableCard } from '../../../mexerica/projects-area/deliverables/DeliverableCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
 import { readResearchSources } from '../../../mexerica/research/sources'
 import { SpaceCard } from '../../../mexerica/specialists/SpaceCard'
@@ -86,6 +88,9 @@ export function renderCardToolPart(
   const space = readSpaceCard(part)
 
   if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />
+  const deliverable = readDeliverableCard(part)
+
+  if (deliverable && teamId) return <DeliverableCard key={key} teamId={teamId} {...deliverable} />
   if (isDecisionCardPart(part)) {
     return <DecisionToolPart key={key} part={part} now={now} teamId={teamId} canReply={canReply} />
   }

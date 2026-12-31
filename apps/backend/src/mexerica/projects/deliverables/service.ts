@@ -59,6 +59,7 @@ export function view(doc: DeliverableSummary, canManage: boolean) {
     revision: doc.revision,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
+    textChangedAt: (doc.textChangedAt ?? doc.updatedAt).toISOString(),
     canManage,
   }
 }
@@ -122,6 +123,7 @@ export async function createDeliverable(
     revision: 1,
     createdAt: now,
     updatedAt: now,
+    textChangedAt: now,
   }
 
   const inserted = await deps.store.insert(doc, quote)
@@ -175,13 +177,18 @@ export async function updateDeliverable(
     })
   )
     throw badLink()
+  if (before.revision !== expectedRevision) throw changed()
+  const now = deps.now()
+  const textChanged = (['title', 'content', 'link'] as const).some(
+    (key) => changes[key] !== undefined && changes[key] !== before[key],
+  )
   const saved = await deps.store.update(
     actor.teamId,
     projectId,
     id,
     expectedRevision,
-    changes,
-    deps.now(),
+    { ...changes, textChangedAt: textChanged ? now : (before.textChangedAt ?? before.updatedAt) },
+    now,
     sourceOf(actor, bot),
   )
 

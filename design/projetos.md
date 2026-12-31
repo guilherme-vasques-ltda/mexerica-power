@@ -74,6 +74,12 @@ Ao atualizar o painel, o campo conserva o rascunho quando o arquivo e a compara�
 
 Na vista de quadro do projeto ou grupo, **Baixar HTML** guarda uma cópia estática das colunas e dos trabalhos filtrados. O botão fica desativado se não houver trabalhos.
 
+## Atalho no Drive
+
+Na página do entregável, **Adicionar atalho ao Drive** é um botão secundário sm com o ícone `FolderSymlink`, junto de **Histórico de versões**. Com o atalho criado, ele vira **Remover atalho**. Um toast confirma, sem pedir confirmação. Na conversa, o entregável que o Agente criou ou alterou aparece em um cartão (`DeliverableCard.tsx`) com ícone do tipo, título lido na hora com o acesso de quem vê, versão, o mesmo botão e **Abrir**. Sem acesso, o cartão diz só "Entregável" e "Indisponível".
+
+No Drive pessoal, na primeira pasta, os atalhos ficam em uma lista própria acima dos arquivos, com o título "Atalhos para entregáveis" (`drive/DriveShortcuts.tsx`). O ícone do tipo leva a marca de atalho em `action.primary`. A linha mostra projeto, pasta, tipo, versão e data, e abre o original. O X remove só o atalho. Sem acesso ou com o original excluído, a linha diz "Original indisponível", sem título, projeto nem motivo. Sem atalhos, a seção não aparece.
+
 ## Aprovar e entregar uma versão
 
 No histórico, quem tem permissão para alterar o entregável pode selecionar também a versão atual. O texto completo vem antes das diferenças. “Aprovar esta versão” registra a pessoa e a data ao lado daquela versão. “Revogar” desfaz o aceite. “Pronto” continua mostrando apenas o andamento. Uma restauração cria uma nova versão sem aceite.

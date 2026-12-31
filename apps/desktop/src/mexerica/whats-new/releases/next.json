@@ -809,6 +809,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Add a shortcut to a project deliverable in your **Drive**. It always opens the current original and disappears from view if you lose access.",
+        "pt-BR": "Adicione ao seu **Drive** um atalho para um entregável do projeto. Ele abre sempre o original atual e para de mostrar os dados se você perder o acesso.",
+        "pt-PT": "Adicione ao seu **Drive** um atalho para um entregável do projeto. Abre sempre o original atual e deixa de mostrar os dados se perder o acesso.",
+        "es": "Añade a tu **Drive** un acceso directo a un entregable del proyecto. Siempre abre el original actual y deja de mostrar los datos si pierdes el acceso.",
+        "es-AR": "Agregá a tu **Drive** un acceso directo a un entregable del proyecto. Siempre abre el original actual y deja de mostrar los datos si perdés el acceso.",
+        "fr": "Ajoutez à votre **Drive** un raccourci vers un livrable du projet. Il ouvre toujours l’original actuel et n’affiche plus rien si vous perdez l’accès.",
+        "it": "Aggiungi al tuo **Drive** un collegamento a un elaborato del progetto. Apre sempre l’originale attuale e non mostra più i dati se perdi l’accesso.",
+        "de": "Füge deinem **Drive** eine Verknüpfung zu einem Projektergebnis hinzu. Sie öffnet immer das aktuelle Original und zeigt nichts mehr an, wenn du den Zugriff verlierst.",
+        "pl": "Dodaj do swojego **Drive** skrót do rezultatu projektu. Zawsze otwiera aktualny oryginał i przestaje pokazywać dane, gdy stracisz dostęp.",
+        "ru": "Добавьте в свой **Drive** ярлык результата проекта. Он всегда открывает текущий оригинал и перестаёт показывать данные, если вы потеряете доступ.",
+        "uk": "Додайте до свого **Drive** ярлик результату проєкту. Він завжди відкриває поточний оригінал і перестає показувати дані, якщо ви втратите доступ.",
+        "id": "Tambahkan pintasan ke hasil kerja proyek di **Drive** Anda. Pintasan selalu membuka dokumen asli terkini dan berhenti menampilkan data jika Anda kehilangan akses.",
+        "ja": "プロジェクトの成果物へのショートカットを自分の**Drive**に追加できます。常に最新の元データを開き、アクセス権を失うと内容は表示されなくなります。",
+        "ko": "프로젝트 산출물의 바로가기를 내 **Drive**에 추가하세요. 항상 현재 원본을 열며, 접근 권한을 잃으면 내용이 더 이상 표시되지 않습니다.",
+        "zh-CN": "可在你的 **Drive** 中添加项目交付物的快捷方式。它始终打开当前原件，若你失去访问权限，就不再显示其内容。",
+        "zh-TW": "可在你的 **Drive** 中新增專案交付物的捷徑。它一律開啟目前的原件，若你失去存取權，就不再顯示其內容。",
+        "th": "เพิ่มทางลัดไปยังผลงานของโปรเจกต์ใน **Drive** ของคุณ ทางลัดจะเปิดต้นฉบับปัจจุบันเสมอ และหยุดแสดงข้อมูลหากคุณไม่มีสิทธิ์เข้าถึงแล้ว",
+        "hi": "अपने **Drive** में प्रोजेक्ट के किसी डिलीवरेबल का शॉर्टकट जोड़ें। यह हमेशा मौजूदा मूल खोलता है और पहुँच हटने पर जानकारी दिखाना बंद कर देता है।",
+        "bn": "আপনার **Drive**-এ প্রকল্পের কোনো ডেলিভারেবলের শর্টকাট যোগ করুন। এটি সবসময় বর্তমান মূলটি খোলে, আর প্রবেশাধিকার হারালে তথ্য দেখানো বন্ধ করে।",
+        "ur": "اپنی **Drive** میں پروجیکٹ کے کسی ڈیلیوریبل کا شارٹ کٹ شامل کریں۔ یہ ہمیشہ موجودہ اصل کھولتا ہے، اور رسائی ختم ہونے پر معلومات دکھانا بند کر دیتا ہے۔",
+        "gn": "Embojuaju nde **Drive**-pe mbykyha peteĩ proyecto rembiapokuépe g̃uarã. Akóinte oipe’a pe original ko’ag̃agua ha ndohechaukavéima mba’eve reperdérõ acceso."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Choose a passage from your own correction to a specialist and share it privately with Berga.",
         "pt-BR": "Escolha um trecho da sua correção ao especialista e compartilhe em privado com o Berga.",
         "pt-PT": "Escolha um trecho da sua correção ao especialista e partilhe-o em privado com o Berga.",

@@ -24,6 +24,7 @@ import {
   items,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
+import { CARD_PART, driveAnswer, shortcutAnswer } from './entregaveis-drive'
 import { historyAnswer } from './entregaveis-history'
 
 const now = '2026-12-19T18:30:00.000Z'
@@ -56,6 +57,7 @@ const failure = (status: number, code: string, message: string) => ({
 })
 
 const api = {
+  mexericaDrive: driveAnswer,
   mexericaProjects: async (_teamId: string, raw: ProjectOperation) => {
     if (raw.kind === 'capabilities')
       return {
@@ -69,6 +71,8 @@ const api = {
           deliverables: screen === 'noserver' ? 0 : 1,
           deliverableComments: params.has('nocomments') ? 0 : 1,
           deliverableHistory: params.has('nohistory') ? 0 : 1,
+          deliverableApprovals: params.has('nohistory') ? 0 : 1,
+          deliverableShortcuts: params.has('noshortcuts') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -152,6 +156,9 @@ const api = {
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented
+    const shortcut = shortcutAnswer(op)
+
+    if (shortcut) return shortcut
     const history = historyAnswer(op, screen)
 
     if (history) return history
@@ -198,6 +205,11 @@ const { DeliverablesPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
+const { DriveView } = await import('../../src/mexerica/drive/DriveView')
+const { DeliverableCard } =
+  await import('../../src/mexerica/projects-area/deliverables/DeliverableCard')
+const { readDeliverableCard } =
+  await import('../../src/mexerica/projects-area/deliverables/deliverableCard')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 const { DeliverableHistoryPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverableHistory')
@@ -256,6 +268,20 @@ export function Demo() {
           />
         ) : subpage === 'trash' ? (
           <DeliverableTrashPage teamId={TEAM} projectId={PROJECT_ID} />
+        ) : screen === 'drive' ? (
+          <DriveView
+            teamId={TEAM}
+            userId="demo"
+            page="team.drive"
+            documentId=""
+            rail
+            onNavigate={() => undefined}
+            onOpenConversation={() => undefined}
+          />
+        ) : screen === 'card' ? (
+          <div className="p-6">
+            <DeliverableCard teamId={TEAM} {...readDeliverableCard(CARD_PART)!} />
+          </div>
         ) : screen === 'task' ? (
           <ProjectsPage
             teamId={TEAM}
