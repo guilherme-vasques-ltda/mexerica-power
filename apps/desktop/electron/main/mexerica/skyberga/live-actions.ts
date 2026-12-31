@@ -63,7 +63,7 @@ type Deps = {
 }
 
 /** Whether this is still the window a key or a scroll was meant for. */
-export type StillThere = (surface: Surface) => Promise<boolean>
+export type StillThere = ((surface: Surface) => Promise<boolean>) & import('./step-tab.ts').TabWatch
 
 /** An app or a browser that was closed takes seconds to show its first window. */
 const OPEN_WATCH = { watchMs: 10_000, pollMs: 250 }
@@ -114,6 +114,7 @@ export function createLiveDirect(deps: Deps) {
       appPid: surface.appPid,
       windowId: surface.windowId,
       surfaceIdentity: surface.identity,
+      moved: there?.moved,
     }
 
     // Only the waiting ends: cutting a reading short stops the reader and pauses Live.

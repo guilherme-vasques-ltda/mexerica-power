@@ -56,6 +56,8 @@ export function atomicDriverCall(
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
   eventTag?: number
+  /** The tab in front when this was prepared, later than the reading of the control. */
+  tab?: string
   write: (stillAllowed: () => boolean) => Promise<unknown>
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
   discard: () => void
@@ -103,6 +105,7 @@ export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
   /** The window as it was read to choose the control, to compare with after the step. */
   const traces = new WeakMap<ActionIntent, string>()
+  const preparedIn = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
   const pending = new WeakMap<AbortSignal, { id: string; target: AxTarget }>()
@@ -152,7 +155,7 @@ export function createActionRunner(options: Options) {
       elementToken: ax.token,
       redactedSummary,
       place: () => placeOf(state),
-      tab: () => state.tab,
+      tab: () => preparedIn.get(updated) ?? state.tab,
       still: () => stillThere(state, options.front?.()),
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
@@ -306,6 +309,7 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
+      if (prepared.tab) preparedIn.set(intent, prepared.tab)
       const canWrite = () => fresh() && marked && (!visual || visual())
 
       if (!canWrite()) {

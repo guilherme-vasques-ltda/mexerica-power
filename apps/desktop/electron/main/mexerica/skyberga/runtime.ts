@@ -13,6 +13,7 @@ import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts
 import { isWindowInput, keyOf } from './live-keys.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
+import { tabOf } from './step-tab.ts'
 
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
@@ -482,7 +483,7 @@ export function createSkybergaRuntime(options: Options) {
   async function quickInput(
     grant: SkybergaGrant,
     input: WindowInput,
-    target: PointWindow,
+    target: PointWindow & import('./step-tab.ts').TabWatch,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
@@ -494,6 +495,8 @@ export function createSkybergaRuntime(options: Options) {
 
       return (
         !signal.aborted &&
+        // A step's key asks about its tab with every look, the last one right before the key.
+        !target.moved?.(tabOf(seen)) &&
         (keys ? checkKey(grant, keys, target, seen) : checkCapture(grant, seen)).kind === 'allowed'
       )
     }

@@ -2216,6 +2216,42 @@ for (const send of ['click', 'enter'])
     assert.deepEqual(mac.sent, [])
   })
 
+test('a twin tab brought in front while the focus is waited for gets no key', async () => {
+  const { all, mac, window } = await shownTab()
+
+  window.key = () => void mac.sent.push('entered')
+  mac.focusRole = () => {
+    window.tab = OTHER_TAB
+
+    return 'AXTextArea'
+  }
+  const enter = { action: 'keys', keys: 'enter', ends: 'send', what: 'form' }
+
+  const report = await all([...form.slice(1, -1), enter])
+
+  assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+  assert.deepEqual(mac.sent, [])
+})
+
+for (const action of ['typed into', 'clicked'])
+  test('a twin tab brought in front after the control was read is not ' + action, async () => {
+    const { all, hold, mac, window } = await shownTab()
+    let counted = false
+
+    hold.subscribe((value) => {
+      if (value) counted = true
+    })
+    mac.marking = () => {
+      if (counted || action === 'typed into') window.tab = OTHER_TAB
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    if (action === 'typed into') assert.equal(window.controls[1]!.value, undefined)
+    assert.deepEqual(mac.sent, [])
+  })
+
 test('a page that changes its own address as it is filled is filled to the end', async () => {
   const { all, mac, window } = await shownTab()
 

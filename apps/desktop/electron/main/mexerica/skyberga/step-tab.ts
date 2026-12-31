@@ -28,6 +28,13 @@ export function otherTab(shown: string | undefined, now: string | undefined, exa
   )
 }
 
+/** The tab a look at the front window saw: `started/helper:element:address`. */
+export const tabOf = (seen: { startTime?: string; stepTab?: string } | null | undefined) =>
+  seen?.stepTab && seen.startTime ? `${seen.startTime}/${seen.stepTab}` : undefined
+
+/** What goes along with a key or a click, to ask again about the tab right before it. */
+export type TabWatch = { moved?: (tab: string | undefined) => boolean }
+
 /** Whether a reading's tab is another than the one a place was taken in. */
 export const movedFrom =
   ({ tab, exact }: { tab?: string; exact?: boolean }) =>

@@ -79,6 +79,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   appearing?: () => number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
+  /** Called after the control of an action was read, before the action is prepared. */
+  marking?: () => void
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -218,7 +220,7 @@ export async function fakeSession(
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
     snapshot,
-    highlight: async () => () => true,
+    highlight: async () => (mac.marking?.(), () => true),
     describeSensitiveAction: () => 'Type in the window',
     prepare: async (intent, call, _signal, _expires, _control, draft) => {
       // One window can show another conversation: the click lands on what the last reading saw.
@@ -232,6 +234,7 @@ export async function fakeSession(
 
       return {
         child: {} as ChildProcessWithoutNullStreams,
+        tab: window.tab,
         write: async () => {
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
 
@@ -326,7 +329,9 @@ export async function fakeSession(
 
       return file === undefined ? null : 'note:' + String(file)
     },
-    sendWindow: async (_grant, input) => {
+    sendWindow: async (_grant, input, { moved }) => {
+      // As the runtime does with its last look before a key.
+      if (moved?.(mac.front === null ? undefined : mac.windows[mac.front]?.tab)) return 'refused'
       if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
         return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]

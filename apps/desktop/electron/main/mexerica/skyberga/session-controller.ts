@@ -1768,7 +1768,10 @@ export class SkybergaSessionController {
           observed.geometryExpiresAt,
         )
       if (stopped() || !allowed(await review())) return false
-      if (job.place !== undefined && observed.still?.() === false) {
+      if (
+        (job.place !== undefined && observed.still?.() === false) ||
+        job.moved?.(observed.tab?.())
+      ) {
         rejection = 'target_changed'
 
         return false

@@ -7,7 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
-import { otherTab } from './step-tab.ts'
+import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
@@ -117,7 +117,7 @@ export function decodeDriverAx(
   }
   const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
     metadata
-  const tab = metadata.stepTab && metadata.startTime && `${metadata.startTime}/${metadata.stepTab}`
+  const tab = tabOf(metadata)
 
   const state = {
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),

@@ -148,14 +148,17 @@ export function createStepHands(deps: Deps) {
       step.direct.action === 'keys' && step.ends === 'send' && place?.draft
         ? { ...step.direct, draft: place.draft }
         : step.direct
-    const outcome = await deps.direct(action, grant, either, async (surface) => {
+    const there: StillThere = async (surface) => {
       if (!place) return true
       if (!sameSurface(surface, place.window)) return false
       if (!place.content) return true
       const state = await read(grant, either).catch(() => null)
 
       return state !== null && placeOf(state) === place.content && !movedFrom(place)(state.tab)
-    })
+    }
+
+    if (place?.content) there.moved = movedFrom(place)
+    const outcome = await deps.direct(action, grant, either, there)
 
     if (
       either.aborted &&
