@@ -9,7 +9,7 @@ import { textFingerprint } from './step-draft.ts'
 import { keepTabs } from './step-tab-kept.ts'
 import { readWorkSteps } from './work-step.ts'
 
-import type { FakeMac } from './fake-mac.ts'
+import type { FakeMac, FakeWindow } from './fake-mac.ts'
 import type { Hold } from './hold.ts'
 import type { StepReport, WorkReport } from './step-work.ts'
 
@@ -2626,6 +2626,47 @@ for (const [other, tab] of [
       assert.deepEqual(textIn(window), [undefined, undefined])
       assert.deepEqual(mac.sent, [])
     })
+
+// The turn made once more starts from a reading of its own, which has to be of what was shown.
+for (const [other, change] of [
+  [
+    'with other text',
+    (window: FakeWindow) => {
+      window.controls.at(-2)!.label = 'Another item'
+    },
+  ],
+  [
+    'in another tab',
+    (window: FakeWindow) => {
+      window.tab = OTHER_TAB
+    },
+  ],
+  [
+    'in another window',
+    (window: FakeWindow) => {
+      window.id++
+    },
+  ],
+] as const)
+  test('a long page read ' + other + ' as its turn is made again gets nothing typed', async () => {
+    const { all, mac, window, reload } = await longBrowsed()
+    let shortReads: number | undefined
+
+    mac.reading = (whole) => {
+      if (whole) {
+        reload.label = 'Stop loading'
+        shortReads ??= 0
+        // The second short read after the first whole one opens the turn made again.
+      } else if (shortReads !== undefined && ++shortReads === 2) change(window)
+    }
+
+    const report = await all(form.slice(1))
+
+    assert.equal(report?.steps.at(-1)?.reason, 'target_changed')
+    assert.equal(mac.whole, 1)
+    assert.deepEqual(textIn(window), [undefined, undefined])
+    assert.deepEqual(mac.sent, [])
+  })
 
 // A notice of the browser brings buttons of its own: that is more than a renamed one.
 for (const when of ['before the first step', 'while it is read whole'])
