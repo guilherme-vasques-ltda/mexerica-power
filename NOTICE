@@ -849,6 +849,13 @@ the Composio catalog, through one route the Bot's permissions guard:
 
 - apps/backend/src/routes/teams/conversation-api-routes.ts
 
+Inherited files modified for databases limited to a list of people, when they
+are used in a conversation:
+
+- apps/backend/src/lib/agent/builtin-skills/skills/nuphos-database/SKILL.md
+- apps/backend/src/routes/database-connections/root.ts
+- apps/backend/src/routes/database-connections/shared.ts
+
 Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/ios/nuphos-ios/NubieOnboarding.json cannot carry a notice; its asset catalogs under *.xcassets are replaced art):
 
 - apps/ios/BotAvatars/BotAvatars.swift
