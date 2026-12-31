@@ -763,7 +763,7 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
-                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true, detectsCode: true,
                                       onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
@@ -779,7 +779,7 @@ struct ConversationView: View {
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true, detectsCode: true,
                                   onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
@@ -890,8 +890,7 @@ struct UserBubble: View {
     var transfers: [TransferUpload] = []
     var session: ChatSession?
 
-    @State private var expanded = false
-    @Environment(\.transcriptReadingInteraction) private var readingInteraction
+    @AppStorage(DetectCodePreference.key) private var findsCode = true
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
@@ -926,19 +925,13 @@ struct UserBubble: View {
                 }
             }
             if !text.isEmpty {
-                let preview = MessagePreview.head(of: text)
-                let folded = preview != nil && !expanded
                 VStack(alignment: .leading, spacing: 8) {
-                    // Folded, a selection would copy the preview instead of the message.
-                    PlainMessageText(text: folded ? preview ?? text : text, selectable: !folded)
-                    if preview != nil {
-                        Button(expanded ? "Show less" : "Show more") {
-                            // Like a step disclosure: a reading interaction,
-                            // applied in one layout rather than animated.
-                            disclose(readingInteraction) { expanded.toggle() }
+                    ForEach(Array(MessageParts.shown(text, finds: findsCode).enumerated()), id: \.offset) { _, part in
+                        if let language = part.language {
+                            DetectedCodeBlock(code: part.text, language: language)
+                        } else {
+                            UserWords(text: part.text)
                         }
-                        .font(Theme.Text.label.weight(.medium))
-                        .foregroundStyle(Theme.muted)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -948,6 +941,30 @@ struct UserBubble: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.leading, 56)
+    }
+}
+
+/// What the person wrote, folded to its head when long.
+private struct UserWords: View {
+    let text: String
+
+    @State private var expanded = false
+    @Environment(\.transcriptReadingInteraction) private var readingInteraction
+
+    var body: some View {
+        let preview = MessagePreview.head(of: text)
+        let folded = preview != nil && !expanded
+        // Folded, a selection would copy the preview instead of the message.
+        PlainMessageText(text: folded ? preview ?? text : text, selectable: !folded)
+        if preview != nil {
+            Button(expanded ? "Show less" : "Show more") {
+                // Like a step disclosure: a reading interaction,
+                // applied in one layout rather than animated.
+                disclose(readingInteraction) { expanded.toggle() }
+            }
+            .font(Theme.Text.label.weight(.medium))
+            .foregroundStyle(Theme.muted)
+        }
     }
 }
 

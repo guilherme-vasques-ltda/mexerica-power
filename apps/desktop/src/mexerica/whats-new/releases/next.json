@@ -2263,6 +2263,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, Skyberga can now rename a file in Finder: it edits the name and confirms it with Return.",
+        "pt-BR": "No Mac, a Skyberga agora consegue renomear um arquivo no Finder: ela edita o nome e confirma com Return.",
+        "pt-PT": "No Mac, a Skyberga já consegue mudar o nome de um ficheiro no Finder: edita o nome e confirma com Return.",
+        "es": "En el Mac, Skyberga ya puede renombrar un archivo en el Finder: edita el nombre y lo confirma con Retorno.",
+        "es-AR": "En la Mac, Skyberga ya puede cambiarle el nombre a un archivo en el Finder: edita el nombre y lo confirma con Retorno.",
+        "fr": "Sur Mac, Skyberga peut désormais renommer un fichier dans le Finder : elle modifie le nom et le valide avec la touche Retour.",
+        "de": "Auf dem Mac kann Skyberga jetzt eine Datei im Finder umbenennen: Sie bearbeitet den Namen und bestätigt ihn mit der Eingabetaste.",
+        "it": "Su Mac, Skyberga ora può rinominare un file nel Finder: modifica il nome e lo conferma con Invio.",
+        "ru": "На Mac Skyberga теперь может переименовать файл в Finder: она правит имя и подтверждает его клавишей Return.",
+        "uk": "На Mac Skyberga тепер може перейменувати файл у Finder: вона редагує назву й підтверджує її клавішею Return.",
+        "pl": "Na Macu Skyberga może teraz zmienić nazwę pliku w Finderze: edytuje nazwę i zatwierdza ją klawiszem Return.",
+        "id": "Di Mac, Skyberga kini bisa mengganti nama file di Finder: Skyberga mengedit nama lalu mengonfirmasinya dengan Return.",
+        "ja": "Macで、SkybergaがFinderのファイル名を変更できるようになりました。名前を編集して、Returnキーで確定します。",
+        "ko": "이제 Mac에서 Skyberga가 Finder의 파일 이름을 바꿀 수 있습니다. 이름을 편집하고 Return 키로 확정합니다.",
+        "zh-CN": "在 Mac 上，Skyberga 现在可以在访达中重命名文件：编辑名称后按 Return 键确认。",
+        "zh-TW": "在 Mac 上，Skyberga 現在可以在 Finder 中重新命名檔案：編輯名稱後按 Return 鍵確認。",
+        "th": "บน Mac ตอนนี้ Skyberga เปลี่ยนชื่อไฟล์ใน Finder ได้แล้ว โดยแก้ไขชื่อแล้วยืนยันด้วยปุ่ม Return",
+        "hi": "Mac पर Skyberga अब Finder में फ़ाइल का नाम बदल सकती है: वह नाम में बदलाव करके Return से उसकी पुष्टि करती है।",
+        "bn": "Mac-এ Skyberga এখন Finder-এ ফাইলের নাম বদলাতে পারে: নামটি সম্পাদনা করে Return দিয়ে নিশ্চিত করে।",
+        "ur": "Mac پر Skyberga اب Finder میں فائل کا نام بدل سکتی ہے: وہ نام میں ترمیم کر کے Return سے اس کی تصدیق کرتی ہے۔",
+        "gn": "Mac-pe, Skyberga ikatúma omoambue marandurenda réra Finder-pe: omyatyrõ téra ha omoneĩ Return rupive."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On the connection page for Grok, Muse or Dots, **Test a question and its reply** lets you send a sample question and see the reply arrive.",
