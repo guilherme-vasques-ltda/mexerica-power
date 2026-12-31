@@ -1,6 +1,7 @@
 // How a plan goes from asked to approved. Each step is one conditional write, so two clicks, or two
 // servers, approve a plan once.
 import { agentConversations } from '@/lib/agent/db'
+import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { closeMovedSession } from '@/lib/claude-code-preview/conversation-runtime-move'
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
@@ -80,7 +81,7 @@ export async function approvePlan(
   const pick = conversation.claudeCodePreview
     ? storedPick(conversation.claudeCodePreview, conversation.agentRuntime)
     : undefined
-  const { modifiedCount } = await agentConversations().updateOne(
+  const { matchedCount } = await updateConversationSettings(
     {
       sessionId,
       teamId,
@@ -96,9 +97,10 @@ export async function approvePlan(
       },
       $unset: { claudeCodePreview: '', claudeCodePreviewContext: '' },
     },
+    { actorId: userId, via: 'session_start' },
   )
 
-  if (!modifiedCount) throw settled()
+  if (!matchedCount) throw settled()
   closeMovedSession(teamId, sessionId)
 }
 
