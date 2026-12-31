@@ -2132,6 +2132,21 @@ test('an OpenCode session waiting for a choice names no current model until one 
   )
 })
 
+test('a session that belongs to no conversation, as the model list read, still names OpenCode’s own default', async () => {
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const opened = await call('session/new', { cwd: process.cwd(), mcpServers: [] })
+      const refused = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(opened.result.configOptions[0].currentValue, 'opencode/free-one')
+      assert.match(refused.error?.message ?? '', /No model chosen/u)
+    },
+    opencodeOn('opencode/free-one'),
+  )
+})
+
 // An OpenCode stand-in that lists the models of its cache, or its built-in ones without it, as
 // OpenCode does until its download ends.
 const OPENCODE_WITH_CACHE = `
