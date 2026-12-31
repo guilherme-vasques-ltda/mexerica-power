@@ -208,6 +208,7 @@ export function createDesktopSession(state: PanelState) {
     review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
     front: surfaces.sightSurface,
+    look: surfaces.sight,
     resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,

@@ -35,7 +35,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string }
+type StepResult = Awaited<ReturnType<typeof finishSave>> & { tab?: string; another?: true }
 type Deps = ReadBackDeps & {
   written?: ReturnType<typeof fileMark>
   knownWindow?: (target: WindowAddress) => StepWindow | null
