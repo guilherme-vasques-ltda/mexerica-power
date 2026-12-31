@@ -5,7 +5,6 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { buildOwnerIdentityLine } from '@/mexerica/memory-guidance'
-import { refuseOwnerLockedTarget } from '@/mexerica/memory-control/unattended-guard'
 import { reservedMemoryGate } from '@/mexerica/reserved-bots/memory'
 
 import { playbookToItem } from './records-api'
@@ -145,18 +144,6 @@ export function createSaveMemoryTool(deps: {
         }
       }),
     execute: async (input) => {
-      // What the owner wrote or approved is never replaced by a Bot (MEP-716).
-      const locked =
-        input.supersedes && ObjectId.isValid(input.supersedes)
-          ? refuseOwnerLockedTarget(
-              await agentMemories().findOne(
-                { _id: new ObjectId(input.supersedes), ownerUserId: userId },
-                { projection: { origin: 1 } },
-              ),
-            )
-          : null
-
-      if (locked) return locked
       // Mexerica (MEP-1574): a reserved Bot keeps what it learns to itself; sharing is the owner's call.
       const reserved = await reservedMemoryGate({ userId, conversationId, input })
 
@@ -288,15 +275,18 @@ export function createSaveMemoryTool(deps: {
       // Supersede landed (both the new-insert and identical-existing paths
       // tombstone the old record) — unless the "new" IS the old record, in
       // which case nothing was corrected.
-      if (input.supersedes && result.memoryId !== input.supersedes) {
-        onMemorySuperseded?.(input.supersedes, recordScope)
-      }
+      const previousId = input.supersedes?.toLowerCase()
+      const retired = previousId && result.memoryId !== previousId
+
+      if (retired) onMemorySuperseded?.(previousId, recordScope)
       if (result.existing) {
         return {
           ok: true,
           scope: recordScope,
           memoryId: result.memoryId,
-          message: 'An identical memory is already saved — nothing new was written.',
+          message: retired
+            ? 'Replaced the outdated memory with an existing one.'
+            : 'An identical memory is already saved — nothing new was written.',
         }
       }
       const now = new Date().toISOString()

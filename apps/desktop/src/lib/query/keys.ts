@@ -111,6 +111,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
   workAlbum: (teamId: string, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'work-album', userId, sessionId] as const,
+  svgFile: (teamId: string, groupId: string, fileId: string) =>
+    [...queryKeys.team(teamId), 'svg-file', groupId, fileId] as const,
   workImage: (
     teamId: string,
     sessionId: string,

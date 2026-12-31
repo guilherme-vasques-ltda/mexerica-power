@@ -1,19 +1,19 @@
 import { describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { useDb } from '@/lib/test/doubles/db'
 
 // The memory tools as a turn gets them (MEP-716).
 const inserts: unknown[] = []
-let storedOrigin: string | undefined = 'human'
+const target = { _id: new ObjectId(), ownerUserId: 'u', text: 'old' }
+let storedOrigin = 'human'
 
 useDb({
   db: () =>
     ({
       collection: (name: string) => ({
-        findOne: async () =>
-          name === 'agent_memories' && storedOrigin
-            ? { _id: 'x', origin: storedOrigin, ownerUserId: 'u', text: 'old' }
-            : null,
+        findOne: async (query: { _id?: ObjectId }) =>
+          name === 'agent_memories' && target._id.equals(query._id) ? target : null,
         insertOne: async (doc: unknown) => {
           inserts.push(doc)
 
@@ -21,7 +21,9 @@ useDb({
         },
         updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
         find: () => ({
-          toArray: async () => [],
+          // The store checks the origin on the visible revision inside the write transaction.
+          toArray: async () =>
+            name === 'agent_memories' ? [{ ...target, origin: storedOrigin }] : [],
           sort: () => ({ limit: () => ({ toArray: async () => [] }) }),
         }),
         countDocuments: async () => 0,
@@ -257,23 +259,26 @@ describe('the owner’s own post in their private chat with a Bot counts as thei
 })
 
 describe('save_memory never replaces what the owner wrote', () => {
-  test('superseding an owner memory is refused before anything is written', async () => {
-    storedOrigin = 'human'
-    inserts.length = 0
-    const tool = createSaveMemoryTool({ userId: 'u', teamId: 't', conversationId: 'c' })
-    const result = (await tool.execute!(
-      {
-        ...save,
-        label: 'x',
-        tags: [],
-        type: 'fact',
-        supersedes: '6a0000000000000000000001',
-      } as never,
-      {} as never,
-    )) as { ok: boolean; error?: string }
+  test.each(['human', 'review'])(
+    'superseding a %s memory is refused by the store',
+    async (origin) => {
+      storedOrigin = origin
+      inserts.length = 0
+      const tool = createSaveMemoryTool({ userId: 'u', teamId: 't', conversationId: 'c' })
+      const result = (await tool.execute!(
+        {
+          ...save,
+          label: 'x',
+          tags: [],
+          type: 'fact',
+          supersedes: target._id.toHexString(),
+        } as never,
+        {} as never,
+      )) as { ok: boolean; error?: string }
 
-    expect(result.ok).toBe(false)
-    expect(result.error).toMatch(/owner/i)
-    expect(inserts).toEqual([])
-  })
+      expect(result.ok).toBe(false)
+      expect(result.error).toMatch(/owner/i)
+      expect(inserts).toEqual([])
+    },
+  )
 })

@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
-import { collectQuotes, verifiedQuotes } from '@/mexerica/memory-control/evidence'
+import { nightlyEvidence } from '@/mexerica/memory-control/dreaming'
+import { collectReviewQuotes, verifiedReviewQuotes } from '@/mexerica/memory-control/evidence'
 import { preferences, settings } from '@/mexerica/memory-control/settings'
 
 import { revise } from './governance'
@@ -29,7 +30,7 @@ export const personal = ({ userId, teamId }: Owner) => ({
 
 export type ReviewDeps = {
   agentMemories: typeof agentMemories
-  collectQuotes: typeof collectQuotes
+  collectQuotes: typeof collectReviewQuotes
   getTeamMembership: typeof getTeamMembership
   inMemoryPool: typeof inMemoryPool
   now: () => Date
@@ -37,12 +38,12 @@ export type ReviewDeps = {
   queue: typeof queue
   revise: typeof revise
   settings: typeof settings
-  verifiedQuotes: typeof verifiedQuotes
+  verifiedQuotes: typeof verifiedReviewQuotes
 }
 
 export const defaultReviewDeps: ReviewDeps = {
   agentMemories,
-  collectQuotes,
+  collectQuotes: collectReviewQuotes,
   getTeamMembership,
   inMemoryPool,
   now: () => new Date(),
@@ -50,7 +51,7 @@ export const defaultReviewDeps: ReviewDeps = {
   queue,
   revise,
   settings,
-  verifiedQuotes,
+  verifiedQuotes: verifiedReviewQuotes,
 }
 
 type ReconcileContext = {
@@ -60,6 +61,7 @@ type ReconcileContext = {
   quotes: Quote[]
   rows: AgentMemoryRecord[]
   session: ClientSession
+  since?: Date
 }
 
 async function verifyOther(ctx: ReconcileContext, otherId: string): Promise<boolean> {
@@ -88,25 +90,18 @@ async function clearPendingForRow(
   revision?: number,
 ): Promise<void> {
   const { deps, owner, session } = ctx
-  const filter =
+  const targets =
     revision === undefined
-      ? { $or: [{ memoryId }, { otherId: memoryId }] }
-      : {
-          $or: [
-            { memoryId, revision },
-            { otherId: memoryId, otherRevision: revision },
-          ],
-        }
+      ? [{ memoryId }, { otherId: memoryId }]
+      : [
+          { memoryId, revision },
+          { otherId: memoryId, otherRevision: revision },
+        ]
+  const filter = { $or: targets }
 
-  await deps.queue().deleteMany(
-    {
-      userId: owner.userId,
-      teamId: owner.teamId,
-      state: 'pending',
-      ...filter,
-    },
-    { session },
-  )
+  const scope = { userId: owner.userId, teamId: owner.teamId }
+
+  await deps.queue().deleteMany({ ...scope, state: 'pending', ...filter }, { session })
 }
 
 /** A closed item with the same key, or the same kind and evidence, stays closed. */
@@ -127,16 +122,13 @@ export async function wasClosed(
   )
 }
 
-async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Promise<void> {
-  const { deps, now, owner, quotes, rows, session } = ctx
+export async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord) {
+  const { deps, now, owner, quotes, rows, session, since } = ctx
   const memoryId = row._id.toHexString()
   const rowRevision = row.revision ?? 0
   const live = await deps.agentMemories().findOne(
     {
-      ownerUserId: owner.userId,
-      teamId: owner.teamId,
-      scope: 'personal' as const,
-      restrictedToSessionId: { $exists: false },
+      ...personal(owner),
       _id: row._id,
     },
     {
@@ -169,6 +161,7 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
   }
   const item = propose(row, rows, quotes, now)
 
+  if (since && !nightlyEvidence(item, quotes, since)) return
   if (!item) {
     if (row.origin === 'human') {
       await clearPendingForRow(ctx, memoryId, rowRevision)
@@ -214,7 +207,7 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
     },
     { session },
   )
-  await deps.queue().updateOne(
+  const inserted = await deps.queue().updateOne(
     { _id },
     {
       $setOnInsert: {
@@ -227,6 +220,8 @@ async function reconcileRow(ctx: ReconcileContext, row: AgentMemoryRecord): Prom
     },
     { upsert: true, session },
   )
+
+  return inserted.upsertedCount
 }
 
 /** One bounded page per pass, ordered on a stable key. The cursor wraps so
@@ -282,8 +277,15 @@ export async function scanWithDeps(
         reviewSeq: account.reviewSeq ?? { $exists: false },
       },
       nextCursor
-        ? { $set: { cursor: nextCursor, reviewedAt: now }, $inc: { reviewSeq: 1 } }
-        : { $set: { reviewedAt: now }, $unset: { cursor: '' }, $inc: { reviewSeq: 1 } },
+        ? {
+            $set: { cursor: nextCursor, reviewedAt: now },
+            $inc: { reviewSeq: 1 },
+          }
+        : {
+            $set: { reviewedAt: now },
+            $unset: { cursor: '' },
+            $inc: { reviewSeq: 1 },
+          },
       { session },
     )
 

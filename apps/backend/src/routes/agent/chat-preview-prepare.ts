@@ -31,6 +31,7 @@ import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachment
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
+import { lookupLimit } from '@/mexerica/lookup-limit'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withItemJobs } from '@/mexerica/item-jobs/run'
@@ -60,6 +61,7 @@ import { nativeChatGrant } from '@/mexerica/engine/topic-turn'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { passOpening } from '@/mexerica/chrome-extension/model-lock'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
@@ -254,12 +256,17 @@ export async function persistPreviewTurnContext(
           : undefined
 
     // Mexerica (MEP-1823): what an earlier reply read holds the Bot back until its owner writes.
+    const single = ownerRequestId && incoming.length === 1 ? incoming[0] : undefined
+    const part = single?.parts.length === 1 ? single.parts[0] : undefined
+    const limit = part?.type === 'text' ? lookupLimit(part.text) : undefined
+
     await ownerWroteAgain(args, incoming)
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       ...(notebookSource && args.run.streamId
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(limit ? { activeLookupLimit: limit } : {}),
       ...(requiredReviewer ? { requiredReviewer } : {}),
       ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
@@ -543,6 +550,8 @@ export async function preparePreviewTurn(
     traceAgentChatError('agent.chat.chrome_ask.error', err, args.run.trace, {})
   })
 
+  await passOpening(sessionId, delivered, args.run.channelIds)
+
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
@@ -623,6 +632,37 @@ export async function preparePreviewTurn(
 
   const withCorrection = (message: string) =>
     correction ? `${correction.text}\n\n${message}` : message
+
+  const ownerRequestId = resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce)
+
+  if (
+    !connections &&
+    !coordinationOnly &&
+    !args.slackThread &&
+    !carried.length &&
+    inputs.length === 1 &&
+    inputs[0]
+  ) {
+    const message = inputs[0]
+    const part = message.parts.length === 1 ? message.parts[0] : undefined
+    const post =
+      args.origin === 'trigger' && !args.scheduledTriggerId && !args.resume
+        ? parseMessageMetadata(message.metadata)?.channelPost
+        : undefined
+    const typed =
+      ownerRequestId && !args.channelTurn && part?.type === 'text' ? part.text : undefined
+    const messageId = typed ? message.id : post?.more === 0 && post.id
+    const text = typed ?? post?.text
+
+    if (messageId && text) {
+      const source = { sessionId, teamId, userId, messageId, turnKey: requestId, bot: !!post }
+
+      await import('@/lib/agent/memory-slots/controls')
+        .then(({ captureOwnerTurn }) => captureOwnerTurn(source, text))
+        .catch(() => undefined)
+    }
+  }
+
   const personalMemory = connections
     ? undefined
     : personalMemoryForTurn(args, requestId, carried.length, memory?.turnMemory.resolution)
@@ -642,7 +682,7 @@ export async function preparePreviewTurn(
       ...(connections ? { routineConnections: connections } : {}),
       humanTurn: args.humanTurn,
       turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
-      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce),
+      ownerRequestId,
       turnKey: requestId,
       turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),

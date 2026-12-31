@@ -319,6 +319,44 @@
       ]
     }
   ],
+  "table": [
+    {
+      "name": "CSV with a header",
+      "text": "nome,cidade,pedidos\nAna,Recife,12\nBia,\"Rio, RJ\",7\nCaio,Natal,31",
+      "parts": [
+        {
+          "language": "csv",
+          "shown": "nome,cidade,pedidos\nAna,Recife,12\nBia,\"Rio, RJ\",7\nCaio,Natal,31"
+        }
+      ]
+    },
+    {
+      "name": "CSV with semicolons after a sentence",
+      "text": "Segue a lista:\nproduto;preço;estoque\nCafé;12,90;40\nPão;8,50;12\n\nConfere?",
+      "parts": [
+        {
+          "text": "Segue a lista:\n"
+        },
+        {
+          "language": "csv",
+          "shown": "produto;preço;estoque\nCafé;12,90;40\nPão;8,50;12"
+        },
+        {
+          "text": "\n\nConfere?"
+        }
+      ]
+    },
+    {
+      "name": "rows pasted from a spreadsheet",
+      "text": "Item\tValor\nAluguel\t1.200,00\nLuz\t180,40\nÁgua\t95,10",
+      "parts": [
+        {
+          "language": "tsv",
+          "shown": "Item\tValor\nAluguel\t1.200,00\nLuz\t180,40\nÁgua\t95,10"
+        }
+      ]
+    }
+  ],
   "plain": [
     "Oi, tudo bem? Me chama às 10h.",
     "Custa R$ 1.234,56 ou $ 50 por mês.",
@@ -380,5 +418,14 @@
     "ВНИМАНИЕ: {имя}",
     "价格：{价格} 元",
     "السعر: {price}"
+  ],
+  "plainTable": [
+    "Ana, Bia, Caio\nDuda, Edu, Fê\nGil, Hugo, Ivo",
+    "arroz,feijão,ovo\nleite,pão,queijo\nsuco,água,chá",
+    "10,5,3\n8,4,2\n7,1,0",
+    "Oi,tudo bem?\nPreciso de 3,5 kg\nObrigado,Ana",
+    "nome,cidade,pedidos\nAna,Recife,12",
+    "Nome\tJoão\nCidade\tNatal\nBairro\tCentro",
+    "Sim,claro;depois vejo\nOk,combinado;até 10\nValeu,abraço;até 12"
   ]
 }

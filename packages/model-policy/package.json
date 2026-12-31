@@ -1,0 +1,11 @@
+{
+  "name": "@mexerica/model-policy",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Which models may answer what came from the person's Chrome, decided the same way in the extension and on the server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/model-policy.ts"
+  }
+}

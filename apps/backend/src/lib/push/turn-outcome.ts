@@ -105,7 +105,8 @@ function scanFrames(frames: readonly string[]): FrameScan {
     } else if (type === 'error') {
       scan.errorText = stringField(payload, 'errorText') ?? 'The agent stopped with an error.'
     } else if (type === 'turn-interrupted' && payload.code === NO_REPLY_CODE) {
-      scan.errorText = NO_REPLY_CAUSE
+      scan.errorText =
+        (payload.fix === 'choose_model' && stringField(payload, 'message')) || NO_REPLY_CAUSE
     } else if (type === 'turn-interrupted' && payload.code === REPLY_CUT_CODE) {
       scan.errorText = PAUSE_CAUSES['output-budget']
     } else if (type === 'atlas-turn-complete' || type === 'atlas-turn-paused') {

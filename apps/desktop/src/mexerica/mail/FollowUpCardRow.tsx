@@ -24,7 +24,7 @@ import { mailKeys } from './keys'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
-import type { MailScope } from './client'
+import type { FollowUpList, MailScope } from './client'
 import type { FollowUpCardAction } from './FollowUpActions'
 
 const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
@@ -62,13 +62,17 @@ export function FollowUpCardRow({
   const deadlineId = useId()
   const [detail, setDetail] = useState<{
     message?: Message
-    version: string
-    state: FollowUpCard['state']
+    checked: FollowUpCard
+    listed: FollowUpCard
   }>()
-  const currentDetail = detail?.version === version && detail.state === item.state
+  const currentDetail = detail?.checked.version === version && detail.checked.state === item.state
 
   if (detail && !currentDetail) setDetail(undefined)
   const source = currentDetail ? detail.message : undefined
+  const checkedItem =
+    currentDetail && (detail.listed === item || !detail.checked.linkedDecision)
+      ? detail.checked
+      : item
   const [pending, setPending] = useState<FollowUpCardAction>()
   const [reviewedCheck, setReviewedCheck] = useState<string>()
   const [draft, setDraft] = useState<string>()
@@ -121,15 +125,32 @@ export function FollowUpCardRow({
           setDraft(
             result.state === 'pending' ? draftFor({ ...item, state: result.state }) : undefined,
           )
+          const decision = {
+            linkedDecision: result.linkedDecision,
+            decisionNeedsReview: result.decisionNeedsReview,
+          }
+
+          queryClient.setQueryData<FollowUpList>(mailKeys.reminders(scope), (list) => {
+            if (!list) return
+
+            return {
+              ...list,
+              items: list.items.map((card) =>
+                card === item || (!decision.linkedDecision && card.version === version)
+                  ? { ...card, ...decision }
+                  : card,
+              ),
+            }
+          })
           setReviewedCheck(result.reviewedCheck)
-          setDetail({ message: result.source, version, state: item.state })
+          setDetail({ message: result.source, checked: { ...item, ...decision }, listed: item })
 
           return
         }
         setDraft(draftFor(item))
         const message = await client.message(accountId, messageId, false)
 
-        setDetail({ message, version, state: item.state })
+        setDetail({ message, checked: item, listed: item })
 
         return
       }
@@ -173,7 +194,7 @@ export function FollowUpCardRow({
 
   return (
     <>
-      <FollowUpTiming item={item} now={now} deadlineId={deadlineId} teamId={scope.teamId}>
+      <FollowUpTiming item={checkedItem} now={now} deadlineId={deadlineId} teamId={scope.teamId}>
         <div className="min-w-0 space-y-0.5">
           <Button
             ref={opener}
@@ -259,7 +280,7 @@ export function FollowUpCardRow({
       {source && (
         <FollowUpMessage
           source={source}
-          item={item}
+          item={checkedItem}
           scope={scope}
           managed={managed}
           reviewedCheck={reviewedCheck}

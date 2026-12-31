@@ -3,6 +3,7 @@ import { indentJson, scanJson } from './json.ts'
 import { indentMarkup, scanMarkup } from './markup.ts'
 import { commandLines } from './shell.ts'
 import { breakSql, sqlLines } from './sql.ts'
+import { csvLines, tsvLines } from './table.ts'
 
 import type { LineScan } from './blocks.ts'
 
@@ -15,7 +16,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/
 // Lists, quotes, headings, tables and indented blocks belong to Markdown.
 const MARKDOWN = /^(?: {4}|\t| {0,3}(?:[-*+]\s|\d{1,9}[.)]\s|>|#{1,6}\s|\|))/
 const BRACKET = /[{[]/g
-const ANY_CODE = /[{[<]|[;:=(]|^(?:\$ |[a-z][\w-]* )/m
+const ANY_CODE = /[{[<]|[;:=(\t]|,\S|^(?:\$ |[a-z][\w-]* )/m
 
 /** JSON inside the line, from `at`: whole values with named fields, set apart from the words around. */
 function jsonAt(text: string, at: number, lineStart: number): { found?: Found; next: number } {
@@ -23,7 +24,7 @@ function jsonAt(text: string, at: number, lineStart: number): { found?: Found; n
 
   if (scan.status === 'unfinished') return { next: text.length }
   if (scan.status === 'invalid') return { next: Math.max(scan.end, at + 1) }
-  const before = at === lineStart ? ' ' : text[at - 1]
+  const before = at === lineStart ? ' ' : text.charAt(at - 1)
   // `field={…}` counts; the query of a web address does not.
   const word =
     text
@@ -44,6 +45,8 @@ const READERS: [string, Reader][] = [
   ['bash', commandLines],
   ['sql', sqlLines],
   ['yaml', yamlLines],
+  ['csv', csvLines],
+  ['tsv', tsvLines],
   ['', sourceLines],
 ]
 
@@ -63,16 +66,18 @@ function find(text: string, streaming: boolean): Found[] {
     starts.push(at)
     at += line.length + 1
   }
+  const startOf = (i: number) => starts[i] ?? text.length
+  const lineOf = (i: number) => lines[i] ?? ''
   const lineAt = (offset: number, from: number) => {
     let i = from
 
-    while (i + 1 < lines.length && starts[i + 1] <= offset) i++
+    while (i + 1 < lines.length && startOf(i + 1) <= offset) i++
 
     return i
   }
   const blockAt = (from: number) => {
     for (const [r, [language, read]] of READERS.entries()) {
-      if (from < readFrom[r]) continue
+      if (from < (readFrom[r] ?? 0)) continue
       const { count, next } = read(lines, from)
 
       readFrom[r] = next
@@ -98,7 +103,7 @@ function find(text: string, streaming: boolean): Found[] {
   }
 
   for (let i = 0, column = 0; i < lines.length; i++, column = 0) {
-    const line = lines[i]
+    const line = lineOf(i)
     const marker = FENCE.exec(line)?.[1] ?? ''
 
     if (fence) {
@@ -111,7 +116,7 @@ function find(text: string, streaming: boolean): Found[] {
     }
     if (line.split('$$').length % 2 === 0) math = !math
     if (math || !line.trim() || MARKDOWN.test(line)) continue
-    const start = starts[i]
+    const start = startOf(i)
 
     if (line[0] === '<' && start >= markupFrom) {
       const { end, language } = scanMarkup(text, start)
@@ -120,7 +125,7 @@ function find(text: string, streaming: boolean): Found[] {
       if (language) {
         add({ start, end, language })
         i = lineAt(end, i)
-        column = end - starts[i]
+        column = end - startOf(i)
       }
     }
     if (column === 0 && /^[^\s{[]/.test(line)) {
@@ -130,7 +135,7 @@ function find(text: string, streaming: boolean): Found[] {
         const last = i + block.count - 1
 
         if (unsettled(last + 1)) break
-        add({ start, end: starts[last] + lines[last].length, language: block.language })
+        add({ start, end: startOf(last) + lineOf(last).length, language: block.language })
         i = last
         continue
       }
@@ -142,14 +147,14 @@ function find(text: string, streaming: boolean): Found[] {
     let ticksTo = 0
 
     for (;;) {
-      BRACKET.lastIndex = Math.max(column, jsonFrom - starts[i])
-      const open = BRACKET.exec(lines[i])?.index
+      BRACKET.lastIndex = Math.max(column, jsonFrom - startOf(i))
+      const open = BRACKET.exec(lineOf(i))?.index
 
       if (open === undefined) break
-      for (; ticksTo < open; ticksTo++) if (lines[i][ticksTo] === '`') ticks = !ticks
+      for (; ticksTo < open; ticksTo++) if (lineOf(i).charAt(ticksTo) === '`') ticks = !ticks
       column = open + 1
       if (ticks) continue
-      const { found: json, next } = jsonAt(text, starts[i] + open, starts[i])
+      const { found: json, next } = jsonAt(text, startOf(i) + open, startOf(i))
       const at = i
 
       jsonFrom = next
@@ -159,7 +164,7 @@ function find(text: string, streaming: boolean): Found[] {
       if (i === at) continue
       column = 0
       ticks = false
-      ticksTo = json.end - starts[i]
+      ticksTo = json.end - startOf(i)
     }
   }
 

@@ -4,6 +4,7 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
 import { assertDelegatedModels } from './delegation-model'
@@ -236,6 +237,8 @@ export async function deliverBergaReport(
   const step = doc?.steps.find((candidate) => candidate.sessionId === child.sessionId)
 
   if (!doc || step?.key !== key || step.botId !== parent.sessionId) return false
+  // The answer, and the steps that follow, carry what this one reported.
+  await passChrome(doc.originSessionId, [child.sessionId])
   const changed = await ingestReport(doc, step, {
     id: report._id,
     status: report.status,

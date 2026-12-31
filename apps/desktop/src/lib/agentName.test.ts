@@ -8,6 +8,7 @@ import {
   isThisComputer,
   listedAgents,
   newChatAgent,
+  pausedBoxAgent,
   unavailable,
   usable,
 } from './agentName.ts'
@@ -134,6 +135,34 @@ test('new chats pick: last used, then Claude Code here, other agents here, any o
   assert.equal(newChatAgent([offline, cloud], 'local_u1_studio', me)?.id, 'rt-1')
   assert.equal(newChatAgent(all, 'deleted-id', me)?.id, 'local_u1_mac')
   assert.equal(newChatAgent([], 'rt-1', me), undefined)
+})
+
+test('a paused Box starts a new chat when it was picked, or when nothing else is on', () => {
+  const box = {
+    ...studio,
+    id: 'local_u1_box',
+    status: 'active' as const,
+    local: {
+      ...studio.local,
+      deviceId: 'box',
+      online: false,
+      signedIn: true,
+      box: { provider: 'instabox' as const },
+    },
+  }
+  const other = { ...box, id: 'local_u1_box2' }
+  const cloud = { ...managed, status: 'active' as const }
+  const mac = { ...box, id: 'local_u1_away', local: { ...box.local, box: undefined } }
+  const signedOut = { ...box, local: { ...box.local, signedIn: false } }
+
+  assert.equal(pausedBoxAgent([box, other], other.id)?.id, other.id)
+  assert.equal(pausedBoxAgent([cloud, box], box.id)?.id, box.id)
+  assert.equal(pausedBoxAgent([box], undefined)?.id, box.id)
+  // What is on is used before waking a Box nobody picked.
+  assert.equal(pausedBoxAgent([cloud, box], undefined), undefined)
+  // Someone's own computer does not wake, and a signed-out agent could not answer.
+  assert.equal(pausedBoxAgent([mac], mac.id), undefined)
+  assert.equal(pausedBoxAgent([signedOut], signedOut.id), undefined)
 })
 
 test('the agent connected from the home composer is picked as soon as it lists', () => {

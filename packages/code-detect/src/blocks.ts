@@ -5,7 +5,8 @@ const KEY = /^(\s*)((?:- )?)("[^"]+"|[A-Za-z_][\w./-]*):(?:\s+(\S.*))?$/
 
 /** How many lines from `from` are one YAML document, if any. It needs a value nested under a key. */
 export function yamlLines(lines: string[], from: number): LineScan {
-  if (!/^(?:---\s*$|[a-z_][\w./-]*:(?:\s|$))/.test(lines[from])) return { count: 0, next: from + 1 }
+  if (!/^(?:---\s*$|[a-z_][\w./-]*:(?:\s|$))/.test(lines[from] ?? ''))
+    return { count: 0, next: from + 1 }
   let keys = 0
   let filled = 0
   let nested = false
@@ -13,14 +14,14 @@ export function yamlLines(lines: string[], from: number): LineScan {
   let end = from
 
   for (let i = from; i < lines.length; i++) {
-    const line = lines[i]
+    const line = lines[i] ?? ''
 
     if (!line.trim()) continue
     const key = KEY.exec(line)
     const indent = line.length - line.trimStart().length
 
     if (key) {
-      if (indent === 0 && !key[2] && !/^[a-z_"]/.test(key[3])) break
+      if (indent === 0 && !key[2] && !/^[a-z_"]/.test(key[3] ?? '')) break
       keys++
       if (parent >= 0 && (indent > parent || key[2]) && key[4]) nested = true
       if (!key[4]) parent = indent
@@ -98,7 +99,7 @@ export function sourceLines(lines: string[], from: number): LineScan {
   let end = from
 
   for (let i = from; i < lines.length; i++) {
-    const raw = lines[i]
+    const raw = lines[i] ?? ''
     const line = raw.trim()
 
     if (!line) continue

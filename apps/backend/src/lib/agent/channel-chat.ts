@@ -12,6 +12,7 @@ import {
   withReplyRecipient,
 } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
+import { passChrome, sourcesOf } from '@/mexerica/chrome-extension/model-lock'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { currentGroupBotPause, groupBotWakeVersion } from '@/mexerica/group-bot-pause/state'
 import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
@@ -83,6 +84,8 @@ export async function postChannelMessage(
   const duplicate = await hasChannelPost(channel.sessionId, channel.userId, input.id)
   const metadata = duplicate ? input.metadata : await recipientsForPost(channel, input)
   const post = { ...input, metadata }
+
+  await passChrome(channel.sessionId, sourcesOf([post]))
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
   const topicReply =
     !post.publicSearch &&

@@ -63,7 +63,7 @@ export type Surface = SurfaceIdentity & {
   pageTimedOut?: boolean
   /** The helper proved this run of the app is Apple's Notes or TextEdit: its titles are the person's words. */
   noteApp?: boolean
-  /** When its app started, and the helper's number for the tab in it: only `crop-tab.ts` reads these. */
+  /** When its app started, and the helper's number for the tab in it, for crops. */
   startTime?: string
   tab?: string
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'

@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Wiki search without an index of words (MEP-427): titles, then the published text read live.
+import { ticketCodes } from '../memory-question'
 import { singularPortuguese } from '../portuguese-terms'
 
 import { readContent } from './storage'
@@ -19,14 +21,40 @@ export function words(text: string) {
   return new Set(tokens.map((word) => singularPortuguese(word) ?? word))
 }
 
+// Don't assemble a reference from the year of a different policy and a project
+// code in the title. Keep the normal all-words rule for the rest of the query.
+export function wikiMatcher(query: string) {
+  const required = [...words(query)]
+  const codes = ticketCodes(query, true)
+
+  return (text: string) => {
+    if (!required.length) return false
+    if (codes) {
+      const found = ticketCodes(text, true)
+
+      if (!found || !codes.every((code) => found.includes(code))) return false
+    }
+    const found = words(text)
+
+    return required.every((word) => found.has(word))
+  }
+}
+
 /** How often one person or bot may read published text in a minute; past it, titles only. */
 const LIVE_PER_MINUTE = 10
 const recent = new Map<string, number[]>()
+let nextSweep = 0
 
 export function allowLive(who: string, now = Date.now()) {
   const kept = (recent.get(who) ?? []).filter((at) => now - at < 60_000)
 
-  if (recent.size > 10_000) recent.clear()
+  // Preserve every live caller's window even when the map is full.
+  if (recent.size >= 10_000 && now >= nextSweep) {
+    nextSweep = now + 1_000
+    for (const [key, times] of recent)
+      if (times.every((time) => now - time >= 60_000)) recent.delete(key)
+  }
+  if (recent.size >= 10_000 && !recent.has(who)) return false
   if (kept.length >= LIVE_PER_MINUTE) {
     recent.set(who, kept)
 
@@ -83,13 +111,8 @@ export async function wikiMatches(
   query: string,
   coverage: Coverage = { unread: 0 },
 ) {
-  const wanted = [...words(query)]
+  const has = wikiMatcher(query)
   const live = allowLive(`${actor.teamId}:${actor.botId ?? actor.userId}`)
-  const has = (text: string) => {
-    const found = words(text)
-
-    return wanted.every((word) => found.has(word))
-  }
   const titled = new Set(rows.filter((row) => has(row.published!.title)).map((row) => row._id))
   const rest = rows
     .filter((row) => !titled.has(row._id))

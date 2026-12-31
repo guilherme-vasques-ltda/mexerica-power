@@ -31,7 +31,7 @@ function outline(sql: string): string {
   let depth = 0
 
   for (let i = 0; i < sql.length; i++) {
-    const char = sql[i]
+    const char = sql.charAt(i)
 
     if (char === "'") {
       const end = sql.indexOf("'", i + 1)
@@ -63,8 +63,8 @@ function isStatement(sql: string): boolean {
   const parts = /^(SELECT|select) (.+?) from (.+)$/i.exec(flat)
 
   // A sentence starts with "Select"; a query is all in capitals or all in small letters.
-  if (!parts || !/^(?:SELECT|select)$/.test(parts[1])) return false
-  const [, , list, tables] = parts
+  if (!parts || !/^(?:SELECT|select)$/.test(parts[1] ?? '')) return false
+  const [, , list = '', tables = ''] = parts
 
   return (
     list.split(',').every((item) => ITEM.test(item)) &&
@@ -75,12 +75,12 @@ function isStatement(sql: string): boolean {
 
 /** How many lines from `from` are one SQL statement, if any. */
 export function sqlLines(lines: string[], from: number): LineScan {
-  if (!START.test(lines[from])) return { count: 0, next: from + 1 }
+  if (!START.test(lines[from] ?? '')) return { count: 0, next: from + 1 }
   let end = from
   let depth = 0
 
   for (; end < lines.length; end++) {
-    const line = lines[end]
+    const line = lines[end] ?? ''
     const before = lines[end - 1] ?? ''
 
     if (!line.trim()) break
@@ -106,7 +106,7 @@ export function breakSql(sql: string): string {
   let depth = 0
 
   for (let i = 0; i < sql.length; i++) {
-    const char = sql[i]
+    const char = sql.charAt(i)
 
     if (char === "'" || char === '"' || char === '`') {
       const end = sql.indexOf(char, i + 1)

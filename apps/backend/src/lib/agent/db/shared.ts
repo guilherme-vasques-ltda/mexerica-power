@@ -79,6 +79,7 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeLookupLimit?: string
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
@@ -201,6 +202,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
   /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
   mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
+  /** Mexerica: when it first read, or was given, content of the person's Chrome (chrome-extension/model-lock.ts). */
+  mexericaChromeReadAt?: Date
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date

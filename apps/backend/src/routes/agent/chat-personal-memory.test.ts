@@ -205,3 +205,21 @@ test('a delayed failed read cannot release a notice after a scope or consent cha
     expect(await failureNotice()).toBeUndefined()
   }
 })
+
+test('no profile, eligibility read or encoder work for closed tasks and exclusive sources', () => {
+  const { resolution, calls } = fixture()
+
+  for (const text of [
+    'Use somente as Notas para procurar o número do pedido.',
+    'Traduza para português: A small step.',
+    'O total do contrato é R$ 1.200. Quanto dá a metade?',
+    'Só neste recado coloque um emoji e use exatamente duas palavras.',
+    'Não consulte minhas memórias. Quem faz a revisão?',
+  ]) {
+    const next = structuredClone(args)
+
+    next.messages[0]!.parts = [{ type: 'text', text }]
+    expect(personalMemoryForTurn(next, 'req', 0, resolution)).toBeUndefined()
+  }
+  expect(calls).toEqual([])
+})

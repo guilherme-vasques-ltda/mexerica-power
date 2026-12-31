@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Find, add and update contacts in People (MEP-983, MEPO-487): one contact per person, never two.
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+
+import { AUTO_TAG } from '../memory-control/capture-rule'
+import { canonicalReviewText } from '../memory-control/review-policy'
 
 import {
   MAX_LOG,
@@ -9,9 +13,9 @@ import {
   operation as personOperation,
 } from '../personal-people/model'
 
-import { opId, page, saved, SUGGESTED, suggestion, valid } from './run-shared'
 import { findPeople, personView } from './run-people-find'
-import { emailsOf, phonesOf, sameDetails, similarNames } from './same-person'
+import { opId, page, saved, SUGGESTED, suggestion, valid } from './run-shared'
+import { contactMatcher, emailsOf, phonesOf, similarNames } from './same-person'
 
 import type { Change, From, Run } from './run-shared'
 import type { Fields as PersonFields } from '../personal-people/model'
@@ -21,15 +25,19 @@ export const PEOPLE_RUN = {
   async personal_person_create(owner, data, store, from) {
     const { people } = await store.people.snapshot(owner)
     const candidate = data as { name: string; contact?: string; notes?: string }
-    const same = sameDetails(candidate, people)
+    const matches = contactMatcher(candidate.contact ?? '')
+    const same = matches ? people.filter(matches) : []
     const similar = data.distinct === true ? [] : similarNames(candidate, people)
 
-    if (same || similar.length)
+    if (same.length || similar.length)
       return {
         refused:
-          'This person may already be in People. Update the existing contact with personal_person_update instead of adding a new one; for a similar name that is someone else, call again with distinct true.',
-        existing: (same ? [same] : similar).slice(0, 5).map(personView),
+          'Check which person this is before using personal_person_update. For a similar name with different contact details, use distinct true only after confirmation.',
+        existing: (same.length ? same : similar).slice(0, 5).map(personView),
       }
+    if (!matches)
+      return { refused: 'Ask for an e-mail address or phone number before adding a contact.' }
+
     const id = randomUUID()
     const fields = {
       name: data.name,
@@ -74,9 +82,24 @@ export const PEOPLE_RUN = {
     if (!person)
       throw new AppError(404, 'not_found', 'No contact with this id. Find it again first.')
     const { id, rev, createdRev: _creation, ...before } = person
-    const log = data.addNote
-      ? [...(before.log ?? []), logLine(data.addNote as string, from)].slice(-MAX_LOG)
-      : before.log
+    const sameAppend =
+      typeof data.addNote === 'string' &&
+      from?.sessionId &&
+      !from.approved &&
+      before.log?.some(
+        (line) =>
+          line.sessionId === from.sessionId &&
+          line.text.startsWith(AUTO_TAG + ' · ') &&
+          canonicalReviewText(line.text.split(' · ').at(-1) ?? '') ===
+            canonicalReviewText(String(data.addNote)),
+      )
+
+    if (sameAppend && Object.keys(data).every((field) => field === 'id' || field === 'addNote'))
+      return { existing: { area: 'people', id, open: page(owner, 'people') } }
+    const log =
+      data.addNote && !sameAppend
+        ? [...(before.log ?? []), logLine(data.addNote as string, from)].slice(-MAX_LOG)
+        : before.log
     const asked = {
       ...(data.name !== undefined ? { name: data.name as string } : {}),
       ...(data.relation !== undefined ? { relation: data.relation as string } : {}),

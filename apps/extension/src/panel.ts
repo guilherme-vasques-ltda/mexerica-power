@@ -3,10 +3,11 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { setDetectCode } from './mexerica/detected-code'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
 import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
-import { modelAllowed } from './mexerica/model-policy'
+import { modelAllowed } from '../../../packages/model-policy/src/model-policy'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
@@ -297,6 +298,13 @@ function sendPanelInitToBg(): void {
   })
 }
 
+/** The background restarts on its own: what cannot wait for the next try connects again now. */
+function ensureBgPort(): void {
+  if (bgPortConnected) return
+  connectBgPort()
+  sendPanelInitToBg()
+}
+
 /** Calls whose model is being confirmed; a stop reaches them here, before the background knows them. */
 const checkingCalls = new Set<string>()
 /** A read that hangs must not hold the steps of the other conversations. */
@@ -341,14 +349,12 @@ const bridge = new ExtensionServerBridge(linkId, {
 
       return
     }
-    if (!bgPortConnected) {
-      connectBgPort()
-      sendPanelInitToBg()
-    }
+    ensureBgPort()
     postBg({ type: 'execute-call', call })
   },
   onCancel: (callId) => {
     checkingCalls.delete(callId)
+    ensureBgPort()
     postBg({ type: 'cancel-call', callId })
   },
   onStatus: (status) => {
@@ -2761,6 +2767,7 @@ function refreshChatArea(): void {
   const list = document.getElementById('chat-list')
 
   if (!list) return
+  setDetectCode(settings.detectCode)
   renderMessagesList({
     container: list,
     messages,

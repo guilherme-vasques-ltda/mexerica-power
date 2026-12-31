@@ -42,6 +42,8 @@ export type WorkStep = (
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
+  /** It types in, edits or commits a name being edited in Finder. */
+  name?: true
   /** Scrolls on until the person pauses it or the page ends. */
   keepsGoing: boolean
 }
@@ -60,11 +62,13 @@ function placeOf(direct: LiveDirectStep): string | null {
 export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =>
   !!saveAs || (direct?.action === 'keys' && savesWith(direct.keys))
 
-const returns = (direct: LiveDirectStep | null) =>
+export const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
 export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
 
+export const opens = ({ direct }: WorkStep) =>
+  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))

@@ -16,6 +16,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
+import { otherTab, tabOf } from './step-tab.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -56,9 +57,19 @@ export function atomicDriverCall(
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
   eventTag?: number
+  /** The tab in front when this was prepared, later than the reading of the control. */
+  tab?: string
   write: (stillAllowed: () => boolean) => Promise<unknown>
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
   discard: () => void
+}
+/** The window in front, with the helper's numbers for its tab when it has them. */
+type Front = {
+  windowId: number
+  windowTitle?: string
+  pages?: unknown
+  startTime?: string
+  stepTab?: string
 }
 type Options = {
   current: (grant: SkybergaGrant) => boolean
@@ -67,7 +78,9 @@ type Options = {
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
-  front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
+  front?: () => Front | null
+  /** The same window from the helper already running, for the look right before the write. */
+  look?: (signal: AbortSignal) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -103,6 +116,7 @@ export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
   /** The window as it was read to choose the control, to compare with after the step. */
   const traces = new WeakMap<ActionIntent, string>()
+  const preparedIn = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
   const pending = new WeakMap<AbortSignal, { id: string; target: AxTarget }>()
@@ -152,7 +166,20 @@ export function createActionRunner(options: Options) {
       elementToken: ax.token,
       redactedSummary,
       place: () => placeOf(state),
-      still: () => stillThere(state, options.front?.()),
+      tab: () => preparedIn.get(updated) ?? state.tab,
+      still: (signal, moved) => {
+        const same = (front: Front | null | undefined) => {
+          // This look answers beside the preparation's, never in its place. A new address alone
+          // is the page's own doing, and the preparation already compared it.
+          const tab = tabOf(front)
+          const before = preparedIn.get(updated) ?? state.tab
+          const another = !before || otherTab(before, tab)
+
+          return stillThere(state, front) && !(another && moved?.(tab))
+        }
+
+        return options.look ? options.look(signal).then(same) : same(options.front?.())
+      },
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
         ax.lock ??
@@ -305,6 +332,7 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
+      if (prepared.tab) preparedIn.set(intent, prepared.tab)
       const canWrite = () => fresh() && marked && (!visual || visual())
 
       if (!canWrite()) {
