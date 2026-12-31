@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "items": [
     {
       "kind": "new",
@@ -649,6 +649,32 @@
         "bn": "কম্পিউটারের অ্যাপে OpenCode ব্যবহার করলে এজেন্ট এখন আর শুধু উত্তর দেওয়ার জন্য আপনার অনুমোদন চাইতে থামে না। যে কাজে আপনার অনুমোদন দরকার, তা এখনও চাওয়া হয়।",
         "ur": "کمپیوٹر کی ایپ میں OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
         "gn": "Aplicación computadora-pe g̃uarãme, OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "**OpenCode**: a new Agent now shows a model only after you choose it.",
+        "pt-BR": "**OpenCode**: um Agente novo agora só mostra um modelo depois que você o escolhe.",
+        "pt-PT": "**OpenCode**: um Agente novo agora só mostra um modelo depois de o escolher.",
+        "es": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo eliges.",
+        "es-AR": "**OpenCode**: un Agente nuevo ahora solo muestra un modelo después de que lo elegís.",
+        "fr": "**OpenCode** : un nouvel Agent n’affiche désormais un modèle qu’une fois que vous l’avez choisi.",
+        "it": "**OpenCode**: un nuovo Agente ora mostra un modello solo dopo che lo hai scelto.",
+        "de": "**OpenCode**: Ein neuer Agent zeigt jetzt erst dann ein Modell an, wenn du es gewählt hast.",
+        "pl": "**OpenCode**: nowy Agent pokazuje teraz model dopiero po jego wybraniu.",
+        "ru": "**OpenCode**: новый Агент теперь показывает модель только после того, как вы её выберете.",
+        "uk": "**OpenCode**: новий Агент тепер показує модель лише після того, як ви її виберете.",
+        "id": "**OpenCode**: Agen baru kini hanya menampilkan model setelah Anda memilihnya.",
+        "ja": "**OpenCode**: 新しいエージェントには、選択したモデルだけが表示されるようになりました。",
+        "ko": "**OpenCode**: 이제 새 에이전트에는 직접 선택한 모델만 표시됩니다.",
+        "zh-CN": "**OpenCode**：新智能体现在只在您选择模型后才显示模型。",
+        "zh-TW": "**OpenCode**：新智慧體現在只在您選擇模型後才顯示模型。",
+        "th": "**OpenCode**: ตอนนี้เอเจนต์ใหม่จะแสดงโมเดลหลังจากที่คุณเลือกแล้วเท่านั้น",
+        "hi": "**OpenCode**: नया एजेंट अब मॉडल तभी दिखाता है जब आप उसे चुन लेते हैं।",
+        "bn": "**OpenCode**: নতুন এজেন্ট এখন আপনি মডেল বেছে নেওয়ার পরেই তা দেখায়।",
+        "ur": "**OpenCode**: نیا ایجنٹ اب ماڈل صرف تب دکھاتا ہے جب آپ اسے چن لیں۔",
+        "gn": "**OpenCode**: Agente pyahu ohechauka ko’ág̃a peteĩ modelo reiporavo rire añoite."
       }
     },
     {
