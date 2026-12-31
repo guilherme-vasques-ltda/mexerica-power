@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { dropUnsavedText, keepUnsavedText, readUnsavedText } from '../unsaved-text/kept.ts'
+
 import type { DriveDoc, DriveGrant, DriveInput } from './contract'
 
 export type Draft = Pick<DriveDoc, 'title' | 'folder' | 'content' | 'template'>
@@ -63,7 +65,9 @@ export function openWork(head: DriveDoc, key?: string): Work {
 
   if (!key) return clean
   try {
-    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? 'null') as {
+    // This window's own text first, then the one left when the app closed.
+    const saved = (JSON.parse(window.sessionStorage.getItem(key) ?? 'null') ??
+      readUnsavedText(key)) as {
       draft: Draft
       version: number
       conflict: boolean
@@ -95,17 +99,14 @@ export function openWork(head: DriveDoc, key?: string): Work {
 }
 
 export function backUp(key: string, work: Work) {
+  const text = { draft: work.draft, version: work.head.version, conflict: work.conflict }
+  const clean = sameDraft(work.draft, work.head)
+
+  if (clean) dropUnsavedText(key)
+  else keepUnsavedText(key, text)
   try {
-    if (sameDraft(work.draft, work.head)) window.sessionStorage.removeItem(key)
-    else
-      window.sessionStorage.setItem(
-        key,
-        JSON.stringify({
-          draft: work.draft,
-          version: work.head.version,
-          conflict: work.conflict,
-        }),
-      )
+    if (clean) window.sessionStorage.removeItem(key)
+    else window.sessionStorage.setItem(key, JSON.stringify(text))
   } catch {
     // Explicit close and beforeunload still guard unsaved work without storage.
   }
