@@ -112,21 +112,6 @@ function Overview({
 
   return (
     <div className="project-home-stack">
-      {project.repos.length > 0 && (
-        <section>
-          <h3>{t('Repositories')}</h3>
-          <ul className="project-home-repos">
-            {project.repos.map((repo) => (
-              <li key={repo.fullName}>
-                <strong>{repo.fullName}</strong>
-                <span>
-                  {repo.useWithBots === false ? t('Linked, but not used by Bots') : repo.branch}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {project.instructions.trim() && (
         <section>
           <h3>{t('Project instructions')}</h3>

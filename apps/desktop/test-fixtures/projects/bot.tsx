@@ -6,6 +6,7 @@ import { PanelRight } from 'lucide-react'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { driveFolderAnswer, libraryAnswers } from './bot-library'
 import { liveStates, tasksOnly } from './data'
 
 const params = new URLSearchParams(location.search)
@@ -35,6 +36,7 @@ const project = (id: string, fields: object) => ({
 let projects = [
   project(AURORA, {
     name: 'Loja Aurora',
+    driveFolder: 'Projetos/Loja Aurora',
     repos: [
       { fullName: 'exemplo-ltda/loja-web', branch: 'main', useWithBots: true },
       { fullName: 'exemplo-ltda/loja-api', branch: 'main', useWithBots: true },
@@ -135,17 +137,27 @@ const known: Record<string, (...args: never[]) => unknown> = {
         item.id === op.projectId ? { ...item, rules: op.rules ?? [] } : item,
       )
     const answers: Record<string, unknown> = {
-      capabilities: { projects: 1, projectsArea: 1, projectBot: 1, projectRules: 1 },
+      capabilities: {
+        projects: 1,
+        projectsArea: 1,
+        projectBot: 1,
+        projectRules: 1,
+        projectFolders: 1,
+        projectDriveFolder: 1,
+        deliverables: 1,
+      },
       list: { projects },
       area: { groups: [], placements: [] },
       openBot: bots[op.projectId ?? ''],
+      ...libraryAnswers(projects.find((item) => item.id === op.projectId)),
       saveRules: projects.find((item) => item.id === op.projectId),
     }
 
     return { ok: true, value: answers[op.kind] ?? null }
   },
+  mexericaDrive: driveFolderAnswer,
   mexericaPlugins: () => ({ destinations: [], plans: [], providers: [], features: [] }),
-  agentListConversations: () => ({ conversations: tasks, nextCursor: null }),
+  agentListConversations: () => ({ conversations: [...tasks, linked], nextCursor: null }),
   agentGetConversation: (sessionId: string) => conversation(sessionId),
   agentListQueue: () => ({ messages: [], held: false }),
   agentGetSessionConfig: () => ({ status: 'ready', options: [] }),
@@ -197,7 +209,15 @@ const { ProjectsPage } = await import('../../src/mexerica/projects-area/Projects
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 if (params.has('classico')) document.documentElement.dataset.mexericaStyle = 'classic'
-queryClient.setQueryData(queryKeys.agentSessions('demo'), tasks as never)
+const linked = {
+  ...conversation('bot-teo'),
+  title: 'Téo',
+  kind: 'channel',
+  avatar: '05-rembrandt',
+  mexericaProjectId: AURORA,
+}
+
+queryClient.setQueryData(queryKeys.agentSessions('demo'), [...tasks, linked] as never)
 publishRuntimeStates(liveStates)
 
 export function Demo() {

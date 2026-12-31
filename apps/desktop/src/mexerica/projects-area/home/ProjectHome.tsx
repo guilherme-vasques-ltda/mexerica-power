@@ -1,4 +1,4 @@
-// A project opens on the chat of its own Bot (MEP-1974), with its Trabalhos and its context beside
+// A project opens on the chat of its own Bot (MEP-1974), with the project's sections beside
 // it. In a narrow window each is a screen of its own, and Back goes up one step at a time. Beside
 // each other, the chat's Back is the chat's own: from a Trabalho to the Bot, from the Bot to Projects.
 import { useQuery } from '@tanstack/react-query'
@@ -11,14 +11,17 @@ import { IconButton } from '../../../components/ui/icon-button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
-import { ProjectError } from '../../projects/client'
 import { openProjectPage } from '../../projects/project-page'
 import { projectBotQuery } from '../../projects/queries'
 
 import { placeAbove, placeWithin, projectGroupsFilter, projectPlaceFilter } from './address'
+import { BotPending } from './BotPending'
 import { Chat } from './Chat'
 import { ContextPanel } from './ContextPanel'
+import { LibraryPanel } from './LibraryPanel'
+import { MembersPanel } from './MembersPanel'
 import { ProjectRuleReceipt } from './RequestRules'
+import { SECTIONS } from './sections'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
@@ -27,6 +30,7 @@ import type { ServerProject } from '../../projects/contract'
 import type { AreaTask } from '../model'
 import type { ProjectPlace } from './address'
 import type { ProjectChatHost } from './Chat'
+import type { SectionId } from './sections'
 import type { ReactNode } from 'react'
 
 type Props = {
@@ -64,7 +68,7 @@ export function ProjectHome(props: Props) {
   const workId = place.screen === 'work' ? place.sessionId : undefined
   // The chat alone, or a Trabalho's chat, takes the narrow window; a list takes it otherwise.
   const front = place.screen === 'chat' || workId ? 'chat' : 'side'
-  const side = place.screen === 'context' ? 'context' : 'work'
+  const side: SectionId = place.screen === 'chat' ? 'work' : place.screen
   // Stays open behind the tasks, so what is being written there is not lost.
   const [context, keepContext] = useState(place.screen === 'context' ? place : undefined)
 
@@ -92,29 +96,26 @@ export function ProjectHome(props: Props) {
             icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
             onClick={() => above && go(above)}
           />
-          <div className="projects-switch" role="group" aria-label={t('Project sections')}>
-            <button
-              type="button"
-              aria-pressed={side === 'work'}
-              onClick={() => side !== 'work' && go({ screen: 'work' })}
-            >
-              {t('Tasks')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={side === 'context'}
-              onClick={() =>
-                side !== 'context' && go(context ?? { screen: 'context', tab: 'overview' })
-              }
-            >
-              {t('Context')}
-            </button>
-          </div>
+          <h2>{t('In this project')}</h2>
         </header>
         <p className="project-home-narrow project-home-name">
           <ProjectIcon project={project} className="size-3 shrink-0" />
           <span>{project.name}</span>
         </p>
+        <div className="project-home-tabs">
+          <div className="projects-switch" role="group" aria-label={t('Project sections')}>
+            {SECTIONS.map(({ id, label, place: first }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={side === id}
+                onClick={() => side !== id && go(id === 'context' && context ? context : first)}
+              >
+                {label()}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="project-home-panel" hidden={side !== 'work'}>
           <WorkPanel
             teamId={teamId}
@@ -143,6 +144,15 @@ export function ProjectHome(props: Props) {
               onGo={(tab, ruleId) => go({ screen: 'context', tab, ...(ruleId ? { ruleId } : {}) })}
             />
           </div>
+        )}
+        {side === 'library' && <LibraryPanel teamId={teamId} project={project} />}
+        {side === 'members' && (
+          <MembersPanel
+            teamId={teamId}
+            project={project}
+            bot={opened.data}
+            onOpenConversation={props.onOpenConversation}
+          />
         )}
       </aside>
     </div>
@@ -252,43 +262,5 @@ function ProjectChat({
         )}
       </div>
     </>
-  )
-}
-
-function BotPending({
-  error,
-  retry,
-  host,
-}: {
-  error: unknown
-  retry: () => void
-  host: ProjectChatHost
-}) {
-  if (!error)
-    return (
-      <p className="project-home-empty" role="status">
-        {t('Loading…')}
-      </p>
-    )
-  const needsAi = error instanceof ProjectError && error.code === 'project_bot_runtime_required'
-
-  return (
-    <div className="project-home-empty" role="alert">
-      <p>
-        {needsAi
-          ? t('This project’s Bot needs an AI. Connect one to this team and open it again.')
-          : t('Could not open this project’s Bot.')}
-      </p>
-      <div className="flex justify-center gap-2">
-        {needsAi && host.onOpenSettingsSection && (
-          <Button size="sm" onClick={() => host.onOpenSettingsSection?.('workspace.computers')}>
-            {t('Open settings')}
-          </Button>
-        )}
-        <Button size="sm" variant="secondary" onClick={retry}>
-          {t('Try again')}
-        </Button>
-      </div>
-    </div>
   )
 }

@@ -3613,6 +3613,32 @@
         "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
         "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Inside a project, the panel beside the chat now has **Library**, with repositories, folders and deliverables, and **Members**, with its Agents and who sees it.",
+        "pt-BR": "Dentro do projeto, o painel ao lado da conversa agora tem **Biblioteca**, com repositórios, pastas e entregáveis, e **Membros**, com os Agentes e quem vê.",
+        "pt-PT": "Dentro do projeto, o painel ao lado da conversa tem agora **Biblioteca**, com repositórios, pastas e entregáveis, e **Membros**, com os Agentes e quem vê.",
+        "es": "Dentro de un proyecto, el panel junto a la conversación ahora tiene **Biblioteca**, con repositorios, carpetas y entregables, y **Miembros**, con los Agentes y quién lo ve.",
+        "es-AR": "Dentro de un proyecto, el panel junto a la conversación ahora tiene **Biblioteca**, con repositorios, carpetas y entregables, y **Miembros**, con los Agentes y quién lo ve.",
+        "fr": "Dans un projet, le panneau à côté de la conversation propose désormais **Bibliothèque**, avec les dépôts, dossiers et livrables, et **Membres**, avec les Agents et qui le voit.",
+        "it": "In un progetto, il pannello accanto alla conversazione ora ha **Libreria**, con repository, cartelle ed elaborati, e **Membri**, con gli Agenti e chi lo vede.",
+        "de": "In einem Projekt hat der Bereich neben der Unterhaltung jetzt **Bibliothek** mit Repositorys, Ordnern und Ergebnissen sowie **Mitglieder** mit den Agenten und wer es sieht.",
+        "pl": "W projekcie panel obok rozmowy ma teraz sekcję **Biblioteka** z repozytoriami, folderami i rezultatami oraz **Członkowie** z Agentami i osobami, które go widzą.",
+        "ru": "В проекте на панели рядом с разговором теперь есть **Библиотека** с репозиториями, папками и результатами и **Члены** с Агентами и теми, кто видит проект.",
+        "uk": "У проєкті на панелі поруч із розмовою тепер є **Бібліотека** з репозиторіями, теками й результатами та **Члени** з Агентами й тими, хто бачить проєкт.",
+        "id": "Di dalam proyek, panel di samping percakapan kini memiliki **Pustaka**, berisi repositori, folder, dan hasil kerja, serta **Anggota**, berisi Agen dan siapa yang melihatnya.",
+        "ja": "プロジェクト内で会話の横のパネルに、リポジトリ・フォルダー・成果物をまとめた**ライブラリ**と、エージェントと表示できる人を示す**メンバー**が加わりました。",
+        "ko": "프로젝트에서 대화 옆 패널에 저장소, 폴더, 산출물이 있는 **라이브러리**와 에이전트 및 볼 수 있는 사람이 있는 **멤버**가 추가되었습니다.",
+        "zh-CN": "在项目中，对话旁的面板现在有**资料库**（仓库、文件夹和交付物）和**成员**（智能体以及谁能看到）。",
+        "zh-TW": "在專案中，對話旁的面板現在有**資料庫**（儲存庫、資料夾和交付物）和**成員**（智慧體以及誰能看到）。",
+        "th": "ในโปรเจกต์ แผงข้างบทสนทนามี **คลัง** ที่รวมรีโพซิทอรี โฟลเดอร์ และผลงาน กับ **สมาชิก** ที่แสดงเอเจนต์และคนที่เห็นโปรเจกต์แล้ว",
+        "hi": "प्रोजेक्ट में बातचीत के बगल के पैनल में अब रिपॉज़िटरी, फ़ोल्डर और डिलीवरेबल वाली **लाइब्रेरी** और एजेंट व देखने वालों वाला **सदस्य** भाग है।",
+        "bn": "প্রকল্পের ভেতরে কথোপকথনের পাশের প্যানেলে এখন রিপোজিটরি, ফোল্ডার ও ডেলিভারেবলসহ **লাইব্রেরি** এবং এজেন্ট ও কে দেখে তা নিয়ে **সদস্যরা** আছে।",
+        "ur": "پروجیکٹ میں گفتگو کے ساتھ والے پینل میں اب ریپوزٹریز، فولڈرز اور ڈیلیوریبلز کے ساتھ **لائبریری** اور ایجنٹوں اور دیکھنے والوں کے ساتھ **ممبران** ہے۔",
+        "gn": "Proyecto ryepýpe, panel ñemongeta ykepegua oguereko ko’ág̃a **Biblioteca**, repositorio, carpeta ha tembiapokue reheve, ha **Miembro-kuéra**, Agente-kuéra ha máva ohecha."
+      }
     }
   ]
 }

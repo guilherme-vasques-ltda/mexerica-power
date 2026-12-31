@@ -684,3 +684,39 @@ test('a project whose repositories are all turned off still says so', async () =
     projects = kept
   }
 })
+
+test('the panel has a section for the library and one for the members, each with its address', async () => {
+  const view = await open(P)
+
+  try {
+    await view.click('Library')
+    assert.equal(view.at(), `${P}/library`)
+    assert.match(view.text(), /Repositories.*acme\/site.*main/)
+    await view.click('Members')
+    assert.equal(view.at(), `${P}/members`)
+    assert.match(view.text(), /Tina.*Answers every message.*Ana.*Created the project/)
+    assert.doesNotMatch(view.text(), /acme\/site/)
+    assert.deepEqual(view.chats(), [`bot-of-${P}`], 'the chat stays beside them')
+    await view.click('Back', '.project-home-side')
+    assert.equal(view.at(), P)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a rule being written stays when the person looks at the library', async () => {
+  const view = await open(`${P}/context/rules/new`)
+
+  try {
+    await view.write('.project-home-side textarea', 'Ask before deleting.')
+    await view.click('Library')
+    await view.click('Context')
+    assert.equal(view.at(), `${P}/context/rules/new`)
+    assert.equal(
+      view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
+      'Ask before deleting.',
+    )
+  } finally {
+    await view.close()
+  }
+})

@@ -18,9 +18,9 @@ export const WORK_GROUPS: WorkGroup[] = [
 
 export const workGroupLabel = (group: WorkGroup) =>
   ({
-    waiting: t('Waiting for you|task'),
+    waiting: t('Waiting for you'),
     failed: t('Something went wrong|task'),
-    working: t('Doing'),
+    working: t('Running'),
     review: t('To review'),
     stopped: t('Stopped|task'),
     ready: t('Done|task'),

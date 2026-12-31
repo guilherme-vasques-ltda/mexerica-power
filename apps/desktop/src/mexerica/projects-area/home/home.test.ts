@@ -32,6 +32,8 @@ test('every place in a project has an address that leads back to it', () => {
     { screen: 'context', tab: 'wiki' },
     { screen: 'context', tab: 'rules' },
     { screen: 'context', tab: 'rules', ruleId: 'new' },
+    { screen: 'library' },
+    { screen: 'members' },
   ]
 
   for (const place of places)
