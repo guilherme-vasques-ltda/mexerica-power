@@ -150,7 +150,8 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
       throw new AppError(403, 'forbidden', 'You are not a member of this team')
     }
 
-    c.set('teamId', teamIdParam)
+    // Team data is stored and matched under the lowercase id.
+    c.set('teamId', teamIdParam.toLowerCase())
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
     await next()
