@@ -22,6 +22,9 @@ export const SILENCE_MS = 4 * 60_000
 /** How long the notice of a finished recovery stays if nobody puts it away. */
 export const NOTICE_MS = 24 * 60 * 60_000
 
+/** Read past both ends: Slack's clock is not this one, and a repeat changes nothing. */
+export const MARGIN_MS = 60_000
+
 export type Interval = { from: Date; to: Date }
 
 export type SweepPlan = Interval & {
@@ -41,6 +44,8 @@ export type RecoveryRow = Owner & {
   /** Intervals not planned yet. */
   gaps: Interval[]
   plan?: SweepPlan
+  /** How many times it was planned. */
+  planned?: number
   /** The last time a call with its token worked: the token held at least until then. */
   provenAt?: Date
   /** When the token was last asked about. */
@@ -146,17 +151,20 @@ export async function beat(now: number, accountId?: string): Promise<void> {
 
 /** Marks finished the recoveries nothing is left to read for. */
 export async function noteFinished(now: number) {
-  const waiting = await slackSweeps().distinct('need')
+  // Read before the queue, so that one planned again in between is left open.
+  const open = await slackRecovery()
+    .find({ gaps: { $size: 0 }, plan: { $exists: true }, 'plan.finishedAt': { $exists: false } })
+    .project<Pick<RecoveryRow, 'accountId' | 'planned'>>({ accountId: 1, planned: 1 })
+    .toArray()
+  const waiting = new Set(await slackSweeps().distinct('need'))
 
-  await slackRecovery().updateMany(
-    {
-      accountId: { $nin: waiting },
-      gaps: { $size: 0 },
-      plan: { $exists: true },
-      'plan.finishedAt': { $exists: false },
-    },
-    { $set: { 'plan.finishedAt': new Date(now) } },
-  )
+  for (const { accountId, planned } of open) {
+    if (waiting.has(accountId)) continue
+    await slackRecovery().updateOne(
+      { accountId, planned, gaps: { $size: 0 }, 'plan.finishedAt': { $exists: false } },
+      { $set: { 'plan.finishedAt': new Date(now) } },
+    )
+  }
 }
 
 /** Proofs are written at most this often for an account. */
@@ -178,6 +186,10 @@ export const markBroken = (accountIds: string[]) =>
 
 export const addGap = (accountIds: string[], gap: Interval) =>
   slackRecovery().updateMany({ accountId: { $in: accountIds } }, { $push: { gaps: gap } })
+
+/** An interval handed back to be read again, never an empty one. */
+export const giveBack = (accountIds: string[], from: number, to: number) =>
+  addGap(accountIds, { from: new Date(from - MARGIN_MS), to: new Date(to + MARGIN_MS) })
 
 export type GapNotice = { from: string; to: string; recovering: boolean; truncated: boolean }
 

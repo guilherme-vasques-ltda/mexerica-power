@@ -7,7 +7,7 @@ import { InboxError } from '../types'
 import { applyMessage, concerns, readMessage } from './apply'
 import { eachInParallel } from './each'
 import { channelOf } from './lookups'
-import { addGap } from './recovery-store'
+import { giveBack } from './recovery-store'
 
 import type { InboxAccountRow } from '../store'
 import type { InboxDeps } from '../types'
@@ -54,7 +54,7 @@ async function give(
   if (current.status !== 'active' || (!heldFrom && current.generation !== generation)) {
     const at = theirs.map((each) => each.version / 1000)
 
-    await addGap([id], { from: new Date(Math.min(...at)), to: new Date(Math.max(...at)) })
+    await giveBack([id], Math.min(...at), Math.max(...at))
 
     return
   }
@@ -63,6 +63,7 @@ async function give(
   }
 }
 
+/** The accounts the page could not be written for. */
 export async function applyPage(
   channelId: string,
   raw: RawMessage[],
@@ -74,7 +75,16 @@ export async function applyPage(
   const messages = raw.flatMap((each) => readMessage(each, channelId) ?? [])
   const followed = new Set(following.map((row) => `${row.accountId}:${row.threadTs}`))
 
+  const missed: string[] = []
+
   await eachInParallel(accounts, (account) =>
-    give(account, messages, channelId, account._id.equals(reader._id), followed, deps),
+    give(account, messages, channelId, account._id.equals(reader._id), followed, deps).catch(
+      (error: unknown) => {
+        missed.push(account._id.toHexString())
+        throw error
+      },
+    ),
   )
+
+  return missed
 }
