@@ -989,6 +989,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "With **Full Access** on, the Agent now asks you before sending something to an e-mail address it only found in a text written by someone else. Approve it once and that address does not ask again.",
+        "pt-BR": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo a um endereço de e-mail que ele só achou em um texto de outra pessoa. Aprove uma vez e esse endereço não pergunta de novo.",
+        "pt-PT": "Com o **Acesso total** ligado, o Agente agora pergunta antes de enviar algo para um endereço de e-mail que só encontrou num texto de outra pessoa. Aprove uma vez e esse endereço não volta a perguntar.",
+        "es": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Apruébala una vez y no vuelve a preguntar.",
+        "es-AR": "Con el **Acceso total** activado, el Agente ahora te pregunta antes de enviar algo a una dirección de correo que solo encontró en un texto de otra persona. Aprobala una vez y no vuelve a preguntar.",
+        "fr": "Avec l’**Accès complet** activé, l’Agent vous demande maintenant avant d’envoyer quelque chose à une adresse e-mail trouvée seulement dans un texte écrit par quelqu’un d’autre. Approuvez-la une fois et il ne redemande plus.",
+        "it": "Con l’**Accesso completo** attivo, l’Agente ora ti chiede prima di inviare qualcosa a un indirizzo e-mail trovato solo in un testo scritto da altri. Approvalo una volta e non lo chiede più.",
+        "de": "Mit **Voller Zugriff** fragt dich der Agent jetzt, bevor er etwas an eine E-Mail-Adresse sendet, die er nur in einem fremden Text gefunden hat. Genehmige sie einmal, dann fragt er nicht mehr danach.",
+        "pl": "Przy włączonym **Pełnym dostępie** Agent pyta teraz, zanim wyśle coś na adres e-mail znaleziony tylko w cudzym tekście. Zatwierdź go raz, a więcej o niego nie zapyta.",
+        "ru": "При включённом **Полном доступе** Агент теперь спрашивает, прежде чем отправить что-то на адрес, который нашёл только в чужом тексте. Одобрите его один раз, и больше он не спросит.",
+        "uk": "З увімкненим **Повним доступом** Агент тепер питає, перш ніж надіслати щось на адресу, яку знайшов лише в чужому тексті. Схваліть її один раз, і більше він не питатиме.",
+        "id": "Saat **Akses Penuh** aktif, Agen kini bertanya sebelum mengirim sesuatu ke alamat email yang hanya ditemukannya dalam teks orang lain. Setujui sekali dan alamat itu tidak ditanyakan lagi.",
+        "ja": "**フルアクセス** がオンのとき、ほかの人が書いた文章だけで見つけたメールアドレスに何かを送る前に、エージェントが確認するようになりました。一度承認すれば、そのアドレスは再び確認されません。",
+        "ko": "**전체 권한**이 켜져 있을 때, 다른 사람이 쓴 글에서만 찾은 이메일 주소로 무언가를 보내기 전에 에이전트가 이제 먼저 묻습니다. 한 번 승인하면 그 주소는 다시 묻지 않습니다.",
+        "zh-CN": "开启 **完全访问** 后，如果某个邮箱地址只出现在别人写的内容里，智能体在向它发送之前会先问你。批准一次后，该地址不再询问。",
+        "zh-TW": "開啟 **完整存取** 後，如果某個電子郵件地址只出現在別人寫的內容裡，智慧體在傳送給它之前會先問你。核准一次後，該地址不再詢問。",
+        "th": "เมื่อเปิด **สิทธิ์เต็ม** เอเจนต์จะถามคุณก่อนส่งสิ่งใดไปยังอีเมลที่พบในข้อความของคนอื่นเท่านั้น อนุมัติครั้งเดียวแล้วจะไม่ถามถึงที่อยู่นั้นอีก",
+        "hi": "**पूर्ण प्रवेश** चालू होने पर, एजेंट अब ऐसे ईमेल पते पर कुछ भेजने से पहले आपसे पूछता है जो उसे केवल किसी और के लिखे पाठ में मिला हो। एक बार मंज़ूरी दें और वह पता दोबारा नहीं पूछा जाता।",
+        "bn": "**সম্পূর্ণ অ্যাক্সেস** চালু থাকলে, শুধু অন্য কারও লেখায় পাওয়া ইমেইল ঠিকানায় কিছু পাঠানোর আগে এজেন্ট এখন আপনাকে জিজ্ঞাসা করে। একবার অনুমোদন দিলে সেই ঠিকানা নিয়ে আর জিজ্ঞাসা করে না।",
+        "ur": "**مکمل رسائی** آن ہونے پر، ایجنٹ اب کسی ایسے ای میل پتے پر کچھ بھیجنے سے پہلے آپ سے پوچھتا ہے جو اسے صرف کسی اور کی تحریر میں ملا ہو۔ ایک بار منظوری دیں تو اس پتے کے بارے میں دوبارہ نہیں پوچھتا۔",
+        "gn": "**Ojeikepaite** hendýramo, Agente ko’ág̃a oporandu ndéve omondo mboyve oimeraẽ mba’e peteĩ correo-pe ojuhúva ambue tapicha ohaivaʼekuépe añoite. Emoneĩ peteĩ jey ha noporanduvéima upévare."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",

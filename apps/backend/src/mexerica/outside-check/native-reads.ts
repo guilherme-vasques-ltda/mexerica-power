@@ -25,7 +25,8 @@ export function watchNativeReads(
       const known = (outsideSignals?.length ?? 0) > 0
 
       const one = check
-        .suspicious(textsOf(rawOutput), known)
+        .noteAddresses(rawOutput, 'page')
+        .then(() => check.suspicious(textsOf(rawOutput), known))
         .then((found) => {
           // What the detector found is already on the call.
           if (found && !known) warn({ ...update, outsideSignals: ['model_check'] })
