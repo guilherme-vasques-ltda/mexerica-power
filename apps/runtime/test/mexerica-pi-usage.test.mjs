@@ -80,6 +80,7 @@ const chunk = (text, _meta) => ({
     },
   },
 })
+const notice = (text) => chunk(text, { piAcp: { notice: true } })
 const notify = (text) => chunk(text, { piAcp: { notify: { level: 'info' } } })
 
 test("pi-acp's own notices are no part of the answer, and the rest of it is", () => {
@@ -92,7 +93,7 @@ test("pi-acp's own notices are no part of the answer, and the rest of it is", ()
     'Pi editor UI request is not supported in ACP yet; cancelling it.',
     'New version available: v1.13.0 (installed v1.12.0). Run: `npm i -g pi`',
   ])
-    assert.equal(piNotice(chunk(text)), undefined, text)
+    assert.equal(piNotice(notice(text)), undefined, text)
   for (const message of [
     chunk('Retry finished, resuming. I tried again.'),
     chunk('Retrying the build'),
@@ -101,7 +102,7 @@ test("pi-acp's own notices are no part of the answer, and the rest of it is", ()
   ])
     assert.equal(piNotice(message), message)
   const { update } = piNotice(
-    chunk('Retrying (attempt 1/3, waiting 2s)...'),
+    notice('Retrying (attempt 1/3, waiting 2s)...'),
     () => 'overloaded',
   ).params
   assert.deepEqual(update, {
@@ -116,6 +117,21 @@ test("pi-acp's own notices are no part of the answer, and the rest of it is", ()
       },
     },
   })
+})
+
+test('an answer that says the words of a notice stays whole', () => {
+  for (const text of [
+    'Retry finished, resuming.',
+    'Retrying...',
+    'Compaction completed.\nTokens before: 9',
+  ]) {
+    const message = chunk(text)
+    assert.equal(
+      piNotice(message, () => 'overloaded'),
+      message,
+      text,
+    )
+  }
 })
 
 test('a summary shows as the step the other agents show', () => {
@@ -152,16 +168,17 @@ const { appendFileSync, mkdirSync } = require('node:fs')
 const dir = process.env.PI_CODING_AGENT_DIR + '/sessions/--w--'
 mkdirSync(dir, { recursive: true })
 const write = (message) => console.log(JSON.stringify({ jsonrpc: '2.0', ...message }))
-const say = (text) => write({ method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } } } })
+const say = (text, _meta) => write({ method: 'session/update', params: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text }, _meta } } })
+const notice = { piAcp: { notice: true } }
 require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
   const { id, method, params } = JSON.parse(line)
   if (id === undefined) return
   if (method !== 'session/prompt') return write({ id, result: { sessionId: 's' } })
   const text = params.prompt.at(-1).text
   if (text === '/compact') return write({ id, error: { code: -32603, message: 'Internal error', data: { details: 'pi compact failed: Already compacted' } } })
-  say('Retrying (attempt 1/3, waiting 2s)...')
+  say('Retrying (attempt 1/3, waiting 2s)...', notice)
   say('hello')
-  say('Retry finished, resuming.')
+  say('Retry finished, resuming.', notice)
   for (const input of text.split(',').map(Number))
     appendFileSync(dir + '/1_s.jsonl', JSON.stringify({ type: 'message', message: { role: 'assistant', provider: 'own', model: 'big', stopReason: 'stop', usage: { input, output: 1, cacheRead: 0, cacheWrite: 0 } } }) + '\\n')
   write({ id, result: { stopReason: 'end_turn' } })
