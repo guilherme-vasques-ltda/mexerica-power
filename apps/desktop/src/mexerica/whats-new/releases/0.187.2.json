@@ -1,0 +1,57 @@
+{
+  "date": "2027-01-01",
+  "items": [
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On a new computer, your AI now connects as soon as you accept the Terms, without reopening the app.",
+        "pt-BR": "Num computador novo, a sua IA agora conecta assim que você aceita os Termos, sem precisar reabrir o app.",
+        "pt-PT": "Num computador novo, a sua IA liga-se agora assim que aceita os Termos, sem ter de reabrir a aplicação.",
+        "es": "En un ordenador nuevo, tu IA ahora se conecta en cuanto aceptas los Términos, sin volver a abrir la aplicación.",
+        "es-AR": "En una computadora nueva, tu IA ahora se conecta apenas aceptás los Términos, sin volver a abrir la aplicación.",
+        "fr": "Sur un nouvel ordinateur, votre IA se connecte désormais dès que vous acceptez les Conditions, sans rouvrir l’application.",
+        "it": "Su un computer nuovo, la tua IA ora si collega appena accetti i Termini, senza riaprire l’app.",
+        "de": "Auf einem neuen Computer verbindet sich deine KI jetzt, sobald du die Nutzungsbedingungen akzeptierst, ohne die App neu zu öffnen.",
+        "pl": "Na nowym komputerze Twoja AI łączy się teraz od razu po zaakceptowaniu Regulaminu, bez ponownego otwierania aplikacji.",
+        "ru": "На новом компьютере ваш ИИ теперь подключается сразу после принятия Условий, без повторного открытия приложения.",
+        "uk": "На новому комп’ютері ваш ШІ тепер під’єднується одразу після прийняття Умов, без повторного відкриття застосунку.",
+        "id": "Di komputer baru, AI Anda kini terhubung begitu Anda menyetujui Ketentuan, tanpa membuka ulang aplikasi.",
+        "ja": "新しいコンピューターで、利用規約に同意するとすぐに AI がつながるようになりました。アプリを開き直す必要はありません。",
+        "ko": "새 컴퓨터에서 이제 약관에 동의하면 앱을 다시 열지 않아도 AI가 바로 연결됩니다.",
+        "zh-CN": "在新电脑上，您接受条款后 AI 会立即连接，无需重新打开应用。",
+        "zh-TW": "在新電腦上，您接受條款後 AI 會立即連線，無需重新開啟應用程式。",
+        "th": "บนคอมพิวเตอร์เครื่องใหม่ AI ของคุณจะเชื่อมต่อทันทีที่คุณยอมรับข้อกำหนด โดยไม่ต้องเปิดแอปใหม่",
+        "hi": "नए कंप्यूटर पर, शर्तें स्वीकार करते ही अब आपका AI जुड़ जाता है, ऐप दोबारा खोले बिना।",
+        "bn": "নতুন কম্পিউটারে, আপনি শর্তাবলি মেনে নিলেই এখন আপনার AI সংযুক্ত হয়, অ্যাপ আবার খুলতে হয় না।",
+        "ur": "نئے کمپیوٹر پر، شرائط قبول کرتے ہی اب آپ کا AI جڑ جاتا ہے، ایپ دوبارہ کھولے بغیر۔",
+        "gn": "Peteĩ ordenador pyahúpe, nde IA oñembojoaju ko'ág̃a remoneĩ vove umi Término, reipe'a jey'ỹre aplicación."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, **Hermes** no longer stops answering after its first conversation.",
+        "pt-BR": "No Windows, o **Hermes** não para mais de responder depois da primeira conversa.",
+        "pt-PT": "No Windows, o **Hermes** já não deixa de responder depois da primeira conversa.",
+        "es": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "es-AR": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "fr": "Sous Windows, **Hermes** ne cesse plus de répondre après sa première conversation.",
+        "it": "Su Windows, **Hermes** non smette più di rispondere dopo la prima conversazione.",
+        "de": "Unter Windows hört **Hermes** nach der ersten Unterhaltung nicht mehr auf zu antworten.",
+        "pl": "W systemie Windows **Hermes** nie przestaje już odpowiadać po pierwszej rozmowie.",
+        "ru": "В Windows **Hermes** больше не перестаёт отвечать после первого разговора.",
+        "uk": "У Windows **Hermes** більше не перестає відповідати після першої розмови.",
+        "id": "Di Windows, **Hermes** tidak lagi berhenti menjawab setelah percakapan pertamanya.",
+        "ja": "Windows で、**Hermes** が最初の会話のあとに応答しなくなる問題を直しました。",
+        "ko": "Windows에서 **Hermes**가 첫 대화 이후 더 이상 응답을 멈추지 않습니다.",
+        "zh-CN": "在 Windows 上，**Hermes** 不会再在第一次对话后停止回答。",
+        "zh-TW": "在 Windows 上，**Hermes** 不會再在第一次對話後停止回答。",
+        "th": "บน Windows **Hermes** จะไม่หยุดตอบหลังการสนทนาแรกอีกต่อไป",
+        "hi": "Windows पर, **Hermes** अब पहली बातचीत के बाद जवाब देना बंद नहीं करता।",
+        "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
+        "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
+        "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
+      }
+    }
+  ]
+}
