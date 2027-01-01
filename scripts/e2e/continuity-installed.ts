@@ -8,7 +8,7 @@ import { must } from './binding-access-scenarios.ts'
 import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { launch, openAgent, post, reload, shot, quit, signIn, type } from './pi-installed-app.ts'
 import { startMoveAi } from './pi-installed-move-ai.ts'
-import { connect, number, pressMove } from './pi-installed-move-app.ts'
+import { connect, number, offers, pressMove } from './pi-installed-move-app.ts'
 import { KEY } from './pi-installed-move-checks.ts'
 import { report } from './pi-installed-report.ts'
 import { endStores, startServer } from './pi-installed-server.ts'
@@ -140,10 +140,9 @@ try {
     dispatched('bot_documents_create', { title, content: `${title} draft` })
 
   const agent = await newAgent('Continuity Agent')
+  /** The window loaded again and the conversation opened from what the server keeps. */
   const reopen = async () => {
-    await quit(app!, executable)
-    app = await launch(executable, stack.email, root)
-    page = app.page
+    await reload(page)
     await openAgent(page, 'Continuity Agent')
   }
   const saved = async () =>
@@ -226,6 +225,15 @@ try {
   }
   const count = (list: boolean[]) => list.filter(Boolean).length
 
+  await quit(app, executable)
+  app = await launch(executable, stack.email, root)
+  page = app.page
+  await openAgent(page, 'Continuity Agent')
+  const way = onPi ? 'Go back to the built-in AI' : 'Switch to Pi'
+
+  await page.getByRole('button', { name: 'Agent details', exact: true }).first().click()
+  note(`after quitting and opening the app, "${way}" offered: ${String(await offers(page, way))}`)
+  await shot(page, 'after-app-restart')
   await check('a long correction stays whole after changing AI, 10 of 10', async () =>
     must(count(long) === 10, `${String(count(long))} of 10`),
   )
