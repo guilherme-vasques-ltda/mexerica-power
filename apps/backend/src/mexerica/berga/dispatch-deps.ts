@@ -120,14 +120,15 @@ export const botActor = (doc: BergaRequestDoc, botId: string): ThreadActor => ({
 
 /** On what a request sends: where it was asked, and whether a report in it is not only the owner's (own-request/mark.ts). */
 export async function requestMarks(doc: BergaRequestDoc) {
-  const report = await taskReports().findOne(
-    { sessionId: { $in: doc.steps.map((step) => step.sessionId) }, askedByOthers: true },
-    { projection: { _id: 1 } },
-  )
+  const sessionId = { $in: doc.steps.map((step) => step.sessionId) }
+  const marked = (mark: 'askedByOthers' | 'agentWritten') =>
+    taskReports().findOne({ sessionId, [mark]: true }, { projection: { _id: 1 } })
+  const [others, written] = await Promise.all([marked('askedByOthers'), marked('agentWritten')])
 
   return {
     askedFrom: { sessionId: doc.originSessionId, at: doc.createdAt.toISOString() },
-    ...(report ? { askedByOthers: true as const } : {}),
+    ...(others ? { askedByOthers: true as const } : {}),
+    ...(written ? { agentWritten: true as const } : {}),
   }
 }
 
