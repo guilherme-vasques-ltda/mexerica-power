@@ -1,12 +1,13 @@
-// What an Agent that came from the built-in AI is told of the turns its new Pi session gets no
-// whole copy of. The built-in AI was sent all of them on every message, so without this the Agent
-// would seem to forget the day it moves. Short messages stay whole; long ones keep their beginning.
+// What an Agent that moved between the built-in AI and Pi is told of the turns its new session gets no
+// whole copy of. The one it left had all of them, so without this the Agent would seem to forget the
+// day it moves. Short messages stay whole; long ones keep their beginning.
 import {
   fullyCarriedHistoryStart,
   historyLine,
 } from '@/lib/claude-code-preview/preview-history-preamble'
 
 import { wakeOf } from './chat-answers'
+import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { UIMessage } from 'ai'
@@ -16,7 +17,9 @@ const BUDGET_CHARS = 32_000
 const LEAST_CHARS = 200
 const FENCE = '</channel-message>'
 const NOTE =
-  'Turns before the recent ones, oldest first. Where a text ends in "…", only its beginning is here: read the rest with read_conversation on this conversation.'
+  'Turns before the recent ones, oldest first. Where a text ends in "…", only its beginning is here'
+/** The built-in AI has no such tool. */
+const REST = ': read the rest with read_conversation on this conversation'
 
 type Post = { index: number; sender: { name: string; fromOwner?: true } | null; text: string }
 
@@ -82,7 +85,9 @@ export function earlierTurns(
   agent: Pick<AgentConversation, 'agentRuntime' | 'mexericaPiMove'> | null | undefined,
   prior: UIMessage[],
 ): string | null {
-  if (agent?.agentRuntime !== 'pi' || !agent.mexericaPiMove) return null
+  const runtime = agent?.mexericaPiMove && agent.agentRuntime
+
+  if (runtime !== 'pi' && runtime !== ENGINE) return null
   const left = prior
     .slice(0, fullyCarriedHistoryStart(prior))
     .filter(({ role }) => role === 'user' || role === 'assistant')
@@ -98,5 +103,5 @@ export function earlierTurns(
     lines.unshift(line)
   }
 
-  return lines.length ? `${NOTE}\n${lines.join('\n')}` : null
+  return lines.length ? `${NOTE}${runtime === 'pi' ? REST : ''}.\n${lines.join('\n')}` : null
 }
