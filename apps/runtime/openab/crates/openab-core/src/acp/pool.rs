@@ -1804,6 +1804,10 @@ fn read_prev_meta_snapshot_blocking(meta_path: &Path) -> std::io::Result<(bool, 
     }
 }
 
+fn stopped_while_starting() -> anyhow::Error {
+    anyhow!("Stopped before the agent started")
+}
+
 fn collect_fresh_markers(
     unclaimed_fresh_sids: &HashMap<String, Option<String>>,
     persisted: &HashMap<String, String>,
@@ -5691,10 +5695,12 @@ impl SessionPool {
         restore_only: bool,
     ) -> Result<SessionGuard, SessionStartError> {
         const MAX_RECONCILE_RETRIES: usize = 4;
+        let began = std::time::Instant::now();
         for _ in 0..=MAX_RECONCILE_RETRIES {
             if let Some(guard) = self
                 .get_or_restore_once(
                     thread_id,
+                    began,
                     working_dir_override,
                     mcp_servers,
                     session_meta,
@@ -5711,6 +5717,7 @@ impl SessionPool {
     async fn get_or_restore_once(
         &self,
         thread_id: &str,
+        began: std::time::Instant,
         working_dir_override: Option<&str>,
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
@@ -6324,17 +6331,20 @@ impl SessionPool {
         let mut new_conn = match spare {
             Some(conn) => conn,
             None => {
-                spawn_initialized(
-                    &AgentCommand {
-                        command: &self.config.command,
-                        args: &self.config.args,
-                        working_dir: &effective_workdir,
-                        env: &spawn_env,
-                        inherit_env: &self.config.inherit_env,
-                    },
-                    &LOCKED_STATE_RETRY_DELAYS,
+                let agent = AgentCommand {
+                    command: &self.config.command,
+                    args: &self.config.args,
+                    working_dir: &effective_workdir,
+                    env: &spawn_env,
+                    inherit_env: &self.config.inherit_env,
+                };
+                self.unless_stopped(
+                    thread_id,
+                    began,
+                    spawn_initialized(&agent, &LOCKED_STATE_RETRY_DELAYS),
                 )
-                .await?
+                .await
+                .ok_or_else(stopped_while_starting)??
             }
         };
 
@@ -6383,15 +6393,17 @@ impl SessionPool {
                     {
                         tokio::time::sleep(*delay).await;
                     }
-                    match new_conn
-                        .session_load(
-                            sid,
-                            &effective_workdir,
-                            &session_mcp_servers,
-                            session_meta.as_ref(),
-                        )
-                        .await
-                    {
+                    let load = new_conn.session_load(
+                        sid,
+                        &effective_workdir,
+                        &session_mcp_servers,
+                        session_meta.as_ref(),
+                    );
+                    let Some(loaded) = self.unless_stopped(thread_id, began, load).await else {
+                        drop_connection_blocking(new_conn).await;
+                        return Err(stopped_while_starting().into());
+                    };
+                    match loaded {
                         Ok(()) => {
                             info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
                             resumed = true;
@@ -6439,15 +6451,17 @@ impl SessionPool {
                     }
                 }
             } else {
-                match new_conn
-                    .session_load(
-                        sid,
-                        &effective_workdir,
-                        &session_mcp_servers,
-                        session_meta.as_ref(),
-                    )
-                    .await
-                {
+                let load = new_conn.session_load(
+                    sid,
+                    &effective_workdir,
+                    &session_mcp_servers,
+                    session_meta.as_ref(),
+                );
+                let Some(loaded) = self.unless_stopped(thread_id, began, load).await else {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(stopped_while_starting().into());
+                };
+                match loaded {
                     Ok(()) => {
                         info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
                         resumed = true;
@@ -6474,16 +6488,21 @@ impl SessionPool {
                 drop_connection_blocking(new_conn).await;
                 return Err(anyhow!("Agent does not support restoring the saved session").into());
             }
-            if let Err(e) = new_conn
-                .session_new(
-                    &effective_workdir,
-                    &session_mcp_servers,
-                    session_meta.as_ref(),
-                )
-                .await
-            {
-                drop_connection_blocking(new_conn).await;
-                return Err(e.into());
+            let new = new_conn.session_new(
+                &effective_workdir,
+                &session_mcp_servers,
+                session_meta.as_ref(),
+            );
+            match self.unless_stopped(thread_id, began, new).await {
+                Some(Ok(_)) => {}
+                Some(Err(e)) => {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(e.into());
+                }
+                None => {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(stopped_while_starting().into());
+                }
             }
 
             // Surface the reset banner both for restored sessions and for stale
@@ -7380,6 +7399,25 @@ impl SessionPool {
         };
         let mut conn = conn.lock().await;
         conn.get_usage().await
+    }
+
+    /// Runs one step of starting an agent, dropping it if Stop is asked after `began`: `None`.
+    /// The agent has no session to cancel yet, so its process has to end instead.
+    async fn unless_stopped<T>(
+        &self,
+        thread_id: &str,
+        began: std::time::Instant,
+        step: impl std::future::Future<Output = T>,
+    ) -> Option<T> {
+        let stopped = async {
+            while !self.stopped_since(thread_id, began).await {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+        };
+        tokio::select! {
+            output = step => Some(output),
+            () = stopped => None,
+        }
     }
 
     /// Cancel the current in-flight operation for a session.
@@ -18162,6 +18200,50 @@ for raw in sys.stdin:
         drop(g2);
 
         restarted.shutdown().await;
+    }
+
+    /// An agent that is still starting has no session to cancel: Stop ends its process instead.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stop_ends_an_agent_that_is_still_initializing() {
+        let dir = tempfile::tempdir().unwrap();
+        let asked = dir.path().join("asked");
+        let pool = std::sync::Arc::new(super::SessionPool::new(
+            crate::config::AgentConfig {
+                command: "/bin/sh".into(),
+                // Reads `initialize` and never answers it.
+                args: vec!["-c".into(), "read line; echo $$ > asked; read line".into()],
+                working_dir: dir.path().display().to_string(),
+                ..Default::default()
+            },
+            1,
+            60,
+            HashMap::new(),
+        ));
+        let key = "acp:stopped-while-initializing";
+
+        let (started, ()) = tokio::join!(
+            tokio::time::timeout(
+                std::time::Duration::from_secs(20),
+                pool.get_or_create(key, None, &[], None),
+            ),
+            async {
+                while std::fs::read_to_string(&asked).map_or(true, |pid| pid.trim().is_empty()) {
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+                assert!(pool.cancel_session(key).await.is_err());
+            }
+        );
+
+        assert!(started.expect("Stop should end the start").is_err());
+        let pid: i32 = std::fs::read_to_string(&asked).unwrap().trim().parse().unwrap();
+        for _ in 0..100 {
+            if unsafe { libc::kill(pid, 0) } != 0 {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("the agent that was starting is still running");
     }
 
     /// Reproduces Important #1 (R30): when `session_meta.json` is overwritten

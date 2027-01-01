@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">Прочитайте розмову</string>
     <string name="mx_tool_update_self">Оновити цього Агента</string>
     <string name="mx_tool_create_bot">Створити Агента</string>
+    <string name="mx_tool_send_attachments">Надіслати вкладення</string>
     <string name="mx_tool_transcribe_media">Транскрибувати аудіо або відео</string>
     <string name="mx_tool_translate_text">Перекласти текст</string>
     <string name="mx_tool_render_ui">Показати візуальний блок</string>
