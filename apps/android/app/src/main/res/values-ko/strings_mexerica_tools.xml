@@ -12,4 +12,5 @@
     <string name="mx_step_naming_this_task">이 작업 이름 짓는 중</string>
     <string name="mx_tool_failed">%1$s 실패</string>
     <string name="mx_tool_method_propose">작업 방식 제안</string>
+    <string name="mx_tool_read_bot_package">자체 지침 읽기</string>
 </resources>

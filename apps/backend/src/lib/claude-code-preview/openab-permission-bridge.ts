@@ -7,6 +7,7 @@ import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profil
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { readsOwnPackage } from '@/mexerica/bot-packages/own-read'
 import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
@@ -309,6 +310,7 @@ export async function handleOpenAbPermissionRequest(
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
+  const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
 
   const refusal = guard.refusal ?? outward?.advice
 
@@ -321,7 +323,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(effectiveBypass || skyberga === 'allow' ? {} : { revealed: true }),
+    ...(effectiveBypass || skyberga === 'allow' || ownPackage ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined && !changes ? {} : { rawInput: shownInput }),
   })
 
@@ -349,6 +351,7 @@ export async function handleOpenAbPermissionRequest(
   if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
   if (skyberga === 'allow')
     return allow('skyberga_session', 'The person opened Skyberga in this conversation.')
+  if (ownPackage) return allow('own_package', 'The Bot only read its own package.')
   if (
     !mustAsk &&
     unattended.headless &&
