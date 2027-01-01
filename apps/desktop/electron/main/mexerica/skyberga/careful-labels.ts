@@ -20,7 +20,7 @@ const SENDS = pattern(
   (?:confirmar|finalizar|concluir)\\s(?:a\\s|o\\s)?(?:reserva|agendamento|inscrição|pedido)
   reservar(?!\\p{L}) agendar(?!\\p{L}) solicitar(?!\\p{L}) candidatar réserver(?!\\p{L}) reservieren prenota(?!\\p{L}) zarezerwuj забронир заброню
   sign\\sup(?!\\p{L}) register(?!\\p{L}) subscribe(?!\\p{L}) join(?!\\p{L}) enrol{1,2}(?!\\p{L}) rsvp create\\s(?:an\\s|my\\s)?account
-  inscrever cadastrar(?!\\p{L}) cadastre-se registrar(?!\\p{L}) registre-se participar(?!\\p{L}) criar\\s(?:uma\\s|minha\\s)?conta
+  inscrever cadastrar(?!\\p{L}) cadastre-se registrar-se registre-se participar(?!\\p{L}) criar\\s(?:uma\\s|minha\\s)?conta
   (?:fazer|enviar)\\s(?:a\\s|minha\\s)?inscrição confirmar\\s(?:a\\s|minha\\s)?presença
   inscribir registrarse(?!\\p{L}) registrarme crear\\s(?:una\\s|mi\\s)?cuenta s['’]inscrire créer\\s(?:un\\s|mon\\s)?compte
   registrieren(?!\\p{L}) konto\\serstellen iscriviti iscriversi registrati(?!\\p{L}) crea\\saccount zarejestruj zapisz\\ssię
