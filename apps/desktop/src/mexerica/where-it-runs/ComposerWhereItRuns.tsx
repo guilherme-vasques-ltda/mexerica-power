@@ -75,7 +75,7 @@ export function ComposerWhereItRuns({
       {menuAnchor && (
         <BergaMenuEntry
           id="computer"
-          label={t('Runs on {name}', { name: current.name })}
+          label={t('Change computer')}
           hint={statusOf(control)?.label}
           icon={<Monitor aria-hidden className="size-3.5" />}
           onSelect={() => change(true)}

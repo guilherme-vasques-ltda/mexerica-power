@@ -157,6 +157,19 @@ export function WorkspaceAgentPane({
   const [titlebarRef, { compact, tight }] = useTitlebarFit()
 
   const mayRename = currentHeading.canRename === true
+  const tower = berga && (
+    <TowerSidePanel
+      teamId={teamId}
+      userId={user.id}
+      summaryOpen={summaryOpen}
+      onOpenConversation={handleSessionChange}
+      onOpenAdjustment={
+        paneInFront && !workspaceExpanded && !ws.settingsOpen
+          ? ws.openConversationWithDraft
+          : undefined
+      }
+    />
+  )
 
   return (
     <main
@@ -171,7 +184,15 @@ export function WorkspaceAgentPane({
         ws.mainPageOpen || !foreground ? 'hidden' : 'flex',
       )}
     >
-      <div className="workspace-session-body flex min-h-0 w-full flex-1 flex-col">
+      <div
+        className={clsx(
+          'workspace-session-body min-h-0 w-full flex-1',
+          // Berga's new screen: the tower's column runs the full height, beside the header.
+          oneMenu
+            ? 'grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_minmax(0,1fr)]'
+            : 'flex flex-col',
+        )}
+      >
         <div
           ref={titlebarRef}
           className={clsx(
@@ -344,7 +365,12 @@ export function WorkspaceAgentPane({
           rootRef={transcriptRef}
           active={paneInFront && !workspaceExpanded}
         />
-        <HeaderEdge className="@container relative flex min-h-0 min-w-0 flex-1">
+        <HeaderEdge
+          className={clsx(
+            '@container relative flex min-h-0 min-w-0 flex-1',
+            oneMenu && 'col-start-1 row-start-3',
+          )}
+        >
           <div ref={transcriptRef} className="flex min-h-0 min-w-0 flex-1">
             <BergaScreenContext.Provider value={oneMenu}>
               <ProjectCommandsDock.Provider value={project.openCommands}>
@@ -390,19 +416,7 @@ export function WorkspaceAgentPane({
               foreground={paneInFront && !workspaceExpanded && !ws.settingsOpen}
             />
           )}
-          {berga && (
-            <TowerSidePanel
-              teamId={teamId}
-              userId={user.id}
-              summaryOpen={summaryOpen}
-              onOpenConversation={handleSessionChange}
-              onOpenAdjustment={
-                paneInFront && !workspaceExpanded && !ws.settingsOpen
-                  ? ws.openConversationWithDraft
-                  : undefined
-              }
-            />
-          )}
+          {!oneMenu && tower}
           {savedSessionId && (
             <ChatSummaryPanel
               key={savedSessionId}
@@ -419,6 +433,7 @@ export function WorkspaceAgentPane({
             />
           )}
         </HeaderEdge>
+        {oneMenu && tower}
       </div>
     </main>
   )
