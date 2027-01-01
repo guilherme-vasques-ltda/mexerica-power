@@ -23,6 +23,7 @@ import { coordinationPreferences } from '@/mexerica/agent-prompt/mexerica-role'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
+import { searchLockLine } from '@/mexerica/chrome-extension/web-lock'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
 import { clientTimeBlockFor } from '@/mexerica/language-prompt'
@@ -258,6 +259,7 @@ export async function withPageContext(
     !args.coordinationOnly &&
       args.provider !== 'mexerica-engine' &&
       (await chromeExtTurnLine(args)),
+    await searchLockLine(args),
     !args.coordinationOnly && args.provider !== 'mexerica-engine' && (await skybergaTurnLine(args)),
     args.teamId && args.sessionId && (await turnPending(args.teamId, args.sessionId)),
   ]
