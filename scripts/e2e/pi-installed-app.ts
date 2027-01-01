@@ -1,7 +1,7 @@
 // Mexerica: what pi-installed.ts does with the installed app: its screen and its processes.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -132,10 +132,13 @@ export async function signIn({ page, email }: Open) {
   await home.waitFor({ timeout: 90_000 })
 }
 
+let openedAt = Date.now()
+
 export async function openAgent(page: Page, title: string) {
   await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
   await page.getByRole('textbox', { name: 'Message' }).waitFor()
+  openedAt = Date.now()
 }
 
 export async function type(page: Page, text: string) {
@@ -143,11 +146,20 @@ export async function type(page: Page, text: string) {
 
   await box.click()
   await page.keyboard.insertText(text)
+  const open = Date.now() - openedAt
+
   await page.keyboard.press('Enter')
   // A chat still opening can ignore Enter: as a person would, press it again while the text is there.
   for (let i = 0; i < 10; i++) {
     await sleep(1500)
     if (!(await box.first().textContent())?.includes(text.slice(0, 20))) return
+    const version = await page.evaluate(
+      () => /Mexerica\w*\/([\d.]+)/u.exec(navigator.userAgent)?.[1],
+    )
+    const line = `Enter ${String(i + 2)} on ${String(version)}: the first was pressed ${String(open)} ms after the chat opened, for ${text.slice(0, 20)}`
+
+    console.log(line)
+    appendFileSync(join(artifacts, 'second-enter.log'), `${line}\n`)
     await page.keyboard.press('Enter')
   }
   throw new Error('the message stayed in its box')
