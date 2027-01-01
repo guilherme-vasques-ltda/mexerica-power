@@ -38,6 +38,8 @@ export const PROVIDER_SHAPES: { kind: string; pattern: RegExp; group?: number }[
   { kind: 'databricks', pattern: /\bdapi[A-Fa-f0-9]{32}(?![A-Fa-f0-9])(?:-\d)?/dg },
   { kind: 'docker', pattern: /\bdckr_pat_[\w-]{27,}/dg },
   { kind: 'cloudflare', pattern: /\bcf(?:k|ut|at)_[A-Za-z0-9]{40}[0-9a-f]{8}(?![A-Za-z0-9])/dg },
+  { kind: 'xai', pattern: /\bxai-(?:token-)?[A-Za-z0-9]{32,}/dg },
+  { kind: 'google-api-key', pattern: /\bAQ\.Ab[\w-]{30,}/dg },
   { kind: 'tailscale', pattern: /\btskey-[a-z]{2,20}-\w{8,40}-\w{16,}/dg },
 ]
 
@@ -79,4 +81,7 @@ export const PROVIDER_STARTS = [
   'cfut_',
   'cfat_',
   'tskey-',
+  'xai-',
+  'AQ.',
+  'AQ.Ab',
 ]

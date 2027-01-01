@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from './agent-chat-runtime'
-import { agentHostAway } from './openab-acp-connect'
+import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
 import { OpenAbConnectionLostError, OpenAbRpcError } from './openab-acp-errors'
 import { classifyPreviewInterruption } from './preview-transcript'
 import { OpenAbTimeoutError, RuntimeStateProbeError, turnDiagnostics } from './turn-diagnostics'
@@ -20,6 +21,7 @@ const endpoint = {
   provider: 'claude-code' as const,
 }
 const attachment = { openabSessionId: 'session', runtimeUrl: endpoint.url }
+let stored: typeof attachment | null = attachment
 const calls: string[] = []
 let sendAllowed = true
 let phase: string | undefined
@@ -28,6 +30,13 @@ let loaded = false
 let prompted: string | undefined
 let promptError: Error | undefined
 let probeError: Error | undefined
+let loadError: Error | undefined
+/** Thrown by the next state check only. */
+let probeLost: Error | undefined
+/** Thrown by the client itself, before anything is sent. */
+let closedBeforePrompt: Error | undefined
+/** Answered to the next prompt only: the computer no longer has the conversation. */
+let handedBack: Error | undefined
 const noop = () => {}
 const replacement = {
   getSessionExecutionState: () => {
@@ -35,13 +44,37 @@ const replacement = {
   },
   loadSession: async () => {
     calls.push('load')
+    if (loadError) {
+      const error = loadError
+
+      loadError = undefined
+      throw error
+    }
     loaded = true
 
     return { alive: true }
   },
+  createSession: async () => {
+    calls.push('create')
+    loaded = true
+
+    return { sessionId: 'session' }
+  },
   prompt: async (_session: string, text: string, ...rest: unknown[]) => {
     expect(loaded).toBe(true)
+    if (closedBeforePrompt) {
+      const error = closedBeforePrompt
+
+      closedBeforePrompt = undefined
+      throw error
+    }
     calls.push('prompt')
+    if (handedBack) {
+      const error = handedBack
+
+      handedBack = undefined
+      throw error
+    }
     if (promptError) throw promptError
     prompted = [rest[6], text].filter(Boolean).join('\n\n')
 
@@ -54,14 +87,35 @@ const replacement = {
 } as unknown as TeamPreviewClient
 let acquire: ReturnType<typeof spyOn>
 
+let retracted = false
 let workLost: string | null = null
 
+let revoked = false
+let revocationUnreadable = false
+
 useAgentDb({
-  getConversationPreviewAttachment: async () => attachment,
+  isTurnRevoked: async () => {
+    if (revocationUnreadable) throw new Error('read failed')
+
+    return revoked
+  },
+  getConversationPreviewAttachment: async () => stored,
+  setConversationPreviewAttachment: async (_id: string, _team: string, value) => {
+    stored = value
+  },
   markConversationWorkLost: async (_id: string, _team: string, reason: string) => {
     workLost = reason
   },
-  consumeConversationRetracted: async () => false,
+  consumeConversationRetracted: async () => {
+    const pending = retracted
+
+    retracted = false
+
+    return pending
+  },
+  markConversationRetracted: async () => {
+    retracted = true
+  },
   consumeConversationWorkLost: async () => {
     const pending = workLost
 
@@ -73,9 +127,15 @@ useAgentDb({
 useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useSessionExecutionState({
   probeExecutionState: async (conversation) => {
-    expect(conversation.claudeCodePreview).toEqual(attachment)
+    expect(conversation.claudeCodePreview).toMatchObject(attachment)
     calls.push('observe-control')
     if (probeError) throw probeError
+    if (probeLost) {
+      const error = probeLost
+
+      probeLost = undefined
+      throw error
+    }
 
     return {
       schemaVersion: 2,
@@ -86,11 +146,18 @@ useSessionExecutionState({
   },
 })
 beforeEach(() => {
+  stored = attachment
+  revoked = false
+  revocationUnreadable = false
+  retracted = false
   calls.length = 0
   loaded = false
   prompted = undefined
   promptError = undefined
+  handedBack = undefined
   probeError = undefined
+  loadError = undefined
+  probeLost = undefined
   sendAllowed = true
   phase = undefined
   phaseAfterLoad = undefined
@@ -119,13 +186,14 @@ const run = (systemPrompt?: string, signal = new AbortController().signal) =>
     locale: 'en-US',
     message: '',
     text: 'Continue',
+    turnKey: 'turn-1',
     systemPrompt,
     endpoint,
     signal,
     onTextDelta: noop,
   })
 
-const runFresh = () =>
+const runFresh = (beforePrompt?: () => Promise<boolean>, stopDuringHistory?: AbortController) =>
   runClaudeCodePreviewPrompt({
     teamId: 'team',
     conversationId: 'conversation',
@@ -133,12 +201,66 @@ const runFresh = () =>
     locale: 'en-US',
     message: '',
     text: 'Continue',
-    freshSessionMessage: (uncertain?: boolean) =>
-      `${uncertain ? 'contact was lost' : 'your background work is gone'}\n\nContinue`,
+    beforePrompt,
+    freshSessionMessage: (uncertain?: boolean) => {
+      stopDuringHistory?.abort()
+
+      return `${uncertain ? 'contact was lost' : 'your background work is gone'}\n\nContinue`
+    },
     endpoint,
-    signal: new AbortController().signal,
+    signal: stopDuringHistory?.signal ?? new AbortController().signal,
     onTextDelta: noop,
   })
+
+for (const [name, lose] of [
+  [
+    'resuming the session',
+    () => {
+      loadError = new OpenAbConnectionLostError('moved')
+    },
+  ],
+  [
+    'asking for its state',
+    () => {
+      probeLost = new OpenAbConnectionLostError('moved')
+    },
+  ],
+  [
+    'the message was about to go',
+    () => {
+      closedBeforePrompt = new OpenAbConnectError('connection closed')
+    },
+  ],
+] as const) {
+  test(`a connection lost while ${name} starts the turn over once its computer is back`, async () => {
+    const local = { userId: 'user', deviceId: `laptop-${name}` }
+    const send = () =>
+      runClaudeCodePreviewPrompt({
+        teamId: 'team',
+        conversationId: 'conversation',
+        userId: 'user',
+        locale: 'en-US',
+        message: '',
+        text: 'Continue',
+        endpoint: { ...endpoint, local },
+        signal: new AbortController().signal,
+        onTextDelta: noop,
+      })
+
+    lose()
+    expect(agentHostAway(await send().catch((error: unknown) => error))).toBe(true)
+    expect(calls).not.toContain('prompt')
+
+    await runtimePresenceStore().claim('user', local.deviceId, 'conn', {
+      conn: 'conn',
+      seenAt: Date.now(),
+      status: { agents: {} },
+    })
+    lose()
+    expect(await send()).toEqual({ stopReason: 'end_turn' })
+    expect(calls.filter((call) => call === 'prompt')).toHaveLength(1)
+  })
+}
 
 test('observes through control before attaching a replacement prompt socket', async () => {
   expect(await run()).toEqual({ stopReason: 'end_turn' })
@@ -203,6 +325,25 @@ test('a reattach that lost the inner agent reports it on the very next prompt', 
   expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
   expect(prompted).toContain('your background work is gone')
   expect(session!.innerSessionLost).toBe(false)
+})
+
+const HISTORY_GONE = new OpenAbRpcError('ACP error -32012', -32603, {
+  code: -32012,
+  message: 'The agent no longer has this conversation',
+})
+
+test('a prompt handed back because the computer lost the conversation goes again with its history', async () => {
+  handedBack = HISTORY_GONE
+  expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+  expect(calls.filter((call) => call === 'prompt')).toHaveLength(2)
+  expect(prompted).toContain('your background work is gone')
+  expect(workLost).toBeNull()
+})
+
+test('a prompt handed back again fails instead of going round', async () => {
+  promptError = HISTORY_GONE
+  await expect(runFresh()).rejects.toBe(HISTORY_GONE)
+  expect(calls.filter((call) => call === 'prompt')).toHaveLength(2)
 })
 
 test('an ordinary turn prompts the message itself', async () => {
@@ -320,12 +461,12 @@ for (const [name, error, diagnostics] of [
 
 test('an agent host the probe finds away fails the turn as away, which the queue waits out', async () => {
   const { AppError } = await import('@/lib/errors')
-  const { OpenAbConnectError } = await import('./openab-acp-connect')
 
   for (const away of [
     new AppError(409, 'runtime_offline', 'The computer running this agent is offline.'),
     new OpenAbConnectError('OpenAB ACP connection failed'),
   ]) {
+    retracted = false
     calls.length = 0
     probeError = away
     expect(await run().catch((cause: unknown) => cause)).toBe(away)
@@ -349,4 +490,123 @@ test('a disconnect before the prompt can be retried without sending twice', asyn
   expect(calls).not.toContain('prompt')
   await run()
   expect(calls.filter((entry) => entry === 'prompt')).toHaveLength(1)
+})
+
+for (const failure of [
+  new OpenAbConnectError('connection closed'),
+  new OpenAbRpcError('Session busy', -32001),
+]) {
+  test(`resending preserves both pending notices after ${failure.message}`, async () => {
+    workLost = 'unreachable'
+    retracted = true
+    promptError = failure
+    await expect(runFresh()).rejects.toThrow()
+    promptError = undefined
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(prompted).toContain('contact was lost')
+    expect(prompted).toContain('Disregard that message')
+    expect(workLost).toBeNull()
+    expect(retracted).toBe(false)
+  })
+}
+
+test('a turn whose sender lost the computer while it was being set up is never sent', async () => {
+  revoked = true
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(prompted).toBeUndefined()
+})
+
+test.each<[string, () => void]>([
+  [
+    'checking its state',
+    () => {
+      probeError = new Error('Runtime not found')
+    },
+  ],
+  ['connecting', () => acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))],
+])('a turn refused while %s after that is stopped, unsent', async (_step, fail) => {
+  revoked = true
+  fail()
+  expect(await run()).toEqual({ stopReason: 'cancelled', unsent: true })
+  expect(calls).not.toContain('prompt')
+})
+
+test('when that cannot be read, a lost connection stays one to send again', async () => {
+  revocationUnreadable = true
+  acquire.mockRejectedValueOnce(new OpenAbConnectionLostError('Gone'))
+  await expect(run()).rejects.toMatchObject({ code: 'runtime_offline' })
+})
+
+for (const [step, lose] of [
+  [
+    'checking its state',
+    () => {
+      probeError = new OpenAbConnectionLostError('moved')
+    },
+  ],
+  [
+    'connecting to prompt it',
+    () =>
+      acquire
+        .mockResolvedValueOnce(replacement)
+        .mockRejectedValueOnce(new OpenAbConnectionLostError('moved')),
+  ],
+] as const) {
+  test(`a new session lost while ${step} still gets the history on the resend`, async () => {
+    stored = null
+    retracted = true
+    sessionsByConversation.delete('team:conversation')
+    lose()
+    expect(agentHostAway(await runFresh().catch((cause: unknown) => cause))).toBe(true)
+    probeError = undefined
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(calls.filter((call) => call === 'create')).toHaveLength(1)
+    expect(prompted).toContain('your background work is gone')
+    // It never saw the message taken back, so it is not told to disregard one.
+    expect(prompted).not.toContain('Disregard that message')
+  })
+}
+
+test('an accepted prompt losing its transport is not treated as unsent', async () => {
+  workLost = 'session_lost'
+  retracted = true
+  promptError = new OpenAbConnectionLostError('closed', true)
+  await expect(runFresh()).rejects.toBe(promptError)
+  expect(agentHostAway(promptError)).toBe(false)
+  expect(workLost).toBeNull()
+  expect(retracted).toBe(false)
+})
+
+for (const step of ['refused', 'failed'] as const) {
+  test(`a final check that ${step} before sending keeps both notices for the next turn`, async () => {
+    workLost = 'unreachable'
+    retracted = true
+    const result = runFresh(async () => {
+      if (step === 'failed') throw new Error('access check failed')
+
+      return false
+    })
+
+    if (step === 'failed') await expect(result).rejects.toThrow('access check failed')
+    else expect(await result).toMatchObject({ stopReason: 'cancelled', unsent: true })
+    expect(calls).not.toContain('prompt')
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(prompted).toContain('contact was lost')
+    expect(prompted).toContain('Disregard that message')
+    expect(workLost).toBeNull()
+    expect(retracted).toBe(false)
+  })
+}
+
+test('cancelling during history preparation keeps both notices without taking the queued message', async () => {
+  workLost = 'unreachable'
+  retracted = true
+  const result = await runFresh(async () => {
+    throw new Error('should not deliver')
+  }, new AbortController())
+
+  expect(result).toMatchObject({ stopReason: 'cancelled', unsent: true })
+  expect(calls).not.toContain('prompt')
+  expect(workLost).toBe('unreachable')
+  expect(retracted).toBe(true)
 })

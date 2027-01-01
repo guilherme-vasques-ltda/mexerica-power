@@ -18,6 +18,7 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { assertNotBlocked } from '@/mexerica/account-standing'
 import { compactionTurnKey } from '@/mexerica/auto-compaction/active-turn'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
+import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
@@ -70,9 +71,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   await assertNotBlocked(userId, conversationOwnerUserId)
   const source = params.source ?? 'agent.trigger'
+  const recovery = params.recoveryAccount
   const channelDefaults = source === 'discord.agent' || source === 'slack.agent'
   const fullAccessDefault =
-    source !== 'agent.resource' && (channelDefaults || (params.origin ?? 'user') !== 'user')
+    !recovery &&
+    source !== 'agent.resource' &&
+    (channelDefaults || (params.origin ?? 'user') !== 'user')
   // A resource turn that runs as someone other than the owner was started by that person: the
   // button of a paused turn (MEP-1574), or an answer to a question. It acts as them, as a message
   // of theirs would.
@@ -105,9 +109,11 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
+  if (recovery) await assertRecoveryAccount(recovery, stored)
+
   const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation =
-    publicSearch || compact || topicQuestion
+    publicSearch || compact || topicQuestion || recovery
       ? stored
       : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
@@ -118,6 +124,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     ...(params.runtimeId ? { runtimeId: params.runtimeId } : {}),
   })
 
+  if (recovery && chatRuntime.runtimeId !== recovery.runtimeId)
+    throw new AppError(
+      409,
+      'routine_reconnect_closed',
+      'This routine decision is no longer available.',
+    )
   if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
     throw publicSearchUnavailable()
 
@@ -281,6 +293,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
       automationId: params.automationId,
+      packageRoutineId: params.packageRoutineId,
+      ...(recovery ? { routineRecovery: recovery } : {}),
       rehearsal: params.rehearsal,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
@@ -305,6 +319,8 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       locale,
       endpoint: chatRuntime.endpoint,
       onRunHandoff: attachFrameSink,
+      ...(params.onPromptLost ? { onPromptLost: params.onPromptLost } : {}),
+      ...(params.onCutAfterActing ? { onCutAfterActing: params.onCutAfterActing } : {}),
       onTurnUsage: (report) => {
         recordRuntimeTurnUsage({
           sessionId,
@@ -323,6 +339,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...(params.turnContext ? { turnContext: params.turnContext } : {}),
       ...(params.clientResendsRefusal ? { clientResendsRefusal: true } : {}),
       ...(params.waitsOutUsage ? { waitsOutUsage: true } : {}),
+      ...(params.startedBy ? { startedBy: params.startedBy } : {}),
       ...(slackThread && {
         slackThread: {
           teamId: slackThread.slackWorkspaceId,

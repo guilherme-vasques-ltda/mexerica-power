@@ -32,6 +32,8 @@ export type EngineUpdatesState = {
   /** When the app last looked for the engines, as an ISO date. */
   scannedAt?: string
   engines: EngineUpdateEntry[]
+  /** The programs in use from Homebrew's folders on a Mac, which the app does not update. */
+  homebrew?: string[]
 }
 
 export const EMPTY_ENGINE_UPDATES: EngineUpdatesState = {

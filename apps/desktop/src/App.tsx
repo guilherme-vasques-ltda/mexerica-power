@@ -1,14 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import {
-  Suspense,
-  lazy,
-  use,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { Suspense, lazy, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { api, onSessionRejected } from './api'
 import {
@@ -28,15 +19,12 @@ import { StepUpPrompt } from './components/StepUpPrompt'
 import { toast } from './components/ui/toast'
 import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
-import { identifyUser, track } from './lib/analytics'
+import { UsageDataQuestion } from './mexerica/usage-data/UsageDataQuestion'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
+import { UpdatesDialogHost } from './mexerica/desktop-updates/UpdatesDialogHost'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
-import {
-  WorkListMemory,
-  createWorkListMemory,
-} from './mexerica/projects-area/home/work-list-memory'
 import { showLocalLanguageNotice } from './mexerica/settings/language'
 import { WhatsNewHost } from './mexerica/whats-new/WhatsNewHost'
 import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
@@ -88,8 +76,6 @@ function SignedInApp() {
   // Signing in to one more account, over the workspace.
   const adding = useSyncExternalStore(subscribeAddAccount, addAccountRequest)
   const signedIn = auth.status === 'authenticated'
-  const accountId = signedIn ? auth.user.id : undefined
-  const workLists = useMemo(() => (accountId ? createWorkListMemory() : null), [accountId])
 
   useRestartProbe(adding === null)
   const switching = Boolean(adding?.switching && signedIn)
@@ -132,7 +118,6 @@ function SignedInApp() {
     if (!signedIn) return
 
     return api.onAuthUserUpdated((user) => {
-      identifyUser(user)
       setAuth((prev) =>
         prev.status === 'authenticated' ? { status: 'authenticated', user } : prev,
       )
@@ -153,7 +138,7 @@ function SignedInApp() {
       // back, instead of showing a sign-in screen the next launch would skip.
       // A rejected session leaves anyway.
       if (!rejected && auth.status === 'authenticated') {
-        undo(auth.user)
+        undo()
         toast.apiError(t('Could not log out'), e)
 
         return
@@ -176,12 +161,7 @@ function SignedInApp() {
             }
           : undefined
       }
-      onLogin={(user, method, mfa) => {
-        // Who signed in first, so the event is theirs and not the last account's.
-        // Its team is none: the workspace behind Add account is the previous
-        // account's, and the scope stays as it is for what follows.
-        identifyUser(user)
-        track('login', { method, mfa, team_id: null })
+      onLogin={(user) => {
         cancelAddAccount()
         // Signed in over another account: every window reloads as this one.
         if (!signedIn) void enterAs(user).then(setAuth)
@@ -203,17 +183,14 @@ function SignedInApp() {
       <div className="contents" inert={adding !== null}>
         <PanelErrorBoundary panel="workspace" resetKey={auth.user.id}>
           <LegalConsentGate userId={auth.user.id} onLogout={() => void logout()}>
-            <WorkListMemory value={workLists}>
-              <LazyWorkspace
-                user={auth.user}
-                onUserUpdated={(user) => {
-                  identifyUser(user)
-                  setAuth({ status: 'authenticated', user })
-                }}
-                onLogout={() => logout()}
-              />
-            </WorkListMemory>
+            <LazyWorkspace
+              user={auth.user}
+              onUserUpdated={(user) => setAuth({ status: 'authenticated', user })}
+              onLogout={() => logout()}
+            />
             <TerminalKeyQuestion active={adding === null} />
+            <UsageDataQuestion active={adding === null} />
+            <UpdatesDialogHost key={auth.user.id} />
             <PanelErrorBoundary panel="whats-new" variant="silent" resetKey={auth.user.id}>
               <WhatsNewHost userId={auth.user.id} />
             </PanelErrorBoundary>

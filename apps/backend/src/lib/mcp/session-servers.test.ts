@@ -10,7 +10,10 @@ import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-listing'
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { useObservability } from '@/lib/test/doubles/observability'
+
+import { selectedConversationMcpServers } from '@/mexerica/mcp-discovery/selected-servers'
 
 import { ANTIGRAVITY_NUPHOS_RESERVE, appendMcpServerNotices } from './declaration-budget'
 import {
@@ -19,15 +22,25 @@ import {
   mcpMessageFromHttp,
   toolsOf,
 } from './remote-declaration'
-import {
-  assembleConversationMcpServers,
-  customMcpLogFields,
-  selectedConversationMcpServers,
-} from './session-servers'
+import { assembleConversationMcpServers, customMcpLogFields } from './session-servers'
 
 import type { TeamMcpServer } from './team-servers'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type * as dbActual from '@/lib/db'
+
+const roles = new Map<string, string>()
+
+beforeEach(() => {
+  roles.clear()
+  roles.set('owner', 'ADMINISTRATOR')
+})
+useIdentity({
+  getTeamMembership: (userId: string, teamId: string) => {
+    const role = teamId === 'team-1' ? roles.get(userId) : undefined
+
+    return Promise.resolve((role ? { role } : null) as never)
+  },
+})
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'b'.repeat(64)
 
@@ -360,6 +373,127 @@ describe('assembleConversationMcpServers', () => {
   })
 })
 
+test('a renewed tool list yields one notice in each affected conversation, with no call replay', async () => {
+  const previous = config.byos.outbound.allowPrivateHosts
+  let down = true
+  let revokeOnList = false
+  const sessions = ['affected-1', 'affected-2', 'unaffected', 'revoked']
+  const methods: string[] = []
+  const server = createServer((req, res) => {
+    let raw = ''
+
+    req.setEncoding('utf8')
+    req.on('data', (chunk: string) => {
+      raw += chunk
+    })
+    req.on('end', () => {
+      const { id, method } = JSON.parse(raw) as { id: number; method: string }
+
+      methods.push(method)
+      if (req.url === '/calendar' && down) {
+        res.writeHead(503).end()
+
+        return
+      }
+      if (revokeOnList && method === 'tools/list' && req.url === '/calendar') {
+        const revoked = tables
+          .get('agent_conversations')
+          ?.find(({ sessionId }) => sessionId === 'revoked')
+
+        if (revoked) revoked.credentialAccess = { mcpServerIds: [tasks._id.toHexString()] }
+        revokeOnList = false
+      }
+      if (method === 'notifications/initialized') {
+        res.writeHead(202).end()
+
+        return
+      }
+      const result =
+        method === 'initialize'
+          ? { protocolVersion: '2025-03-26', capabilities: { tools: {} } }
+          : { tools: [{ name: 'lookup', inputSchema: { type: 'object' } }] }
+
+      res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ jsonrpc: '2.0', id, result }))
+    })
+  })
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as { port: number }
+  const calendar = stored({
+    _id: new ObjectId(),
+    name: 'Calendar',
+    url: `http://127.0.0.1:${port}/calendar`,
+  })
+  const tasks = stored({
+    _id: new ObjectId(),
+    name: 'Tasks',
+    url: `http://127.0.0.1:${port}/tasks`,
+  })
+  const chosen = [calendar, tasks].map(({ _id }) => _id.toHexString())
+
+  config.byos.outbound.allowPrivateHosts = true
+  tables.set('team_mcp_servers', [calendar, tasks])
+  tables.set(
+    'agent_conversations',
+    sessions.map((sessionId) => ({
+      sessionId,
+      userId: 'owner',
+      teamId: 'team-1',
+      credentialAccess: { mcpServerIds: chosen },
+    })),
+  )
+  const turn = (sessionId: string, number: number) =>
+    previewSessionAccess(sessionId, 'team-1', 'owner', 'owner', {
+      backendUrl: 'https://backend.example',
+      agentRuntime: 'antigravity',
+      humanTurn: true,
+      turnKey: `turn-${number}`,
+      catalog: {
+        coreBytes: 1_000,
+        turn: {
+          turnId: `turn-${number}`,
+          live: async () => true,
+          revisions: async () => new Map(),
+          dispatch: () => {
+            throw new Error('The recovery check cannot dispatch an action.')
+          },
+        },
+      },
+    })
+
+  try {
+    for (const session of [...sessions.slice(0, 2), 'revoked']) {
+      const result = await turn(session, 1)
+
+      expect(result.mcpServers.map(({ name }) => name)).toContain('Tasks')
+      expect(result.mcpServers.map(({ name }) => name)).not.toContain('Calendar')
+      expect(result.notices.join(' ')).toContain('HTTP 503')
+    }
+    down = false
+    const unaffected = await turn('unaffected', 2)
+
+    expect(unaffected.mcpServers.map(({ name }) => name)).toContain('Calendar')
+    expect(unaffected.notices).toEqual([])
+    for (const session of sessions.slice(0, 2)) {
+      const result = await turn(session, 2)
+
+      expect(result.mcpServers.map(({ name }) => name)).toContain('Calendar')
+      expect(result.notices).toEqual([expect.stringContaining('"Calendar" are available again')])
+      expect((await turn(session, 3)).notices).toEqual([])
+    }
+    revokeOnList = true
+    expect((await turn('revoked', 2)).notices).toEqual([])
+    expect((await turn('revoked', 3)).mcpServers.map(({ name }) => name)).not.toContain('Calendar')
+    expect(methods).toContain('tools/list')
+    expect(methods).not.toContain('tools/call')
+  } finally {
+    config.byos.outbound.allowPrivateHosts = previous
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+})
+
 describe('selectedConversationMcpServers', () => {
   test('a conversation gets only its selected server, and a task uses its parent', async () => {
     const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
@@ -417,6 +551,46 @@ describe('selectedConversationMcpServers', () => {
     expect(JSON.stringify(logs)).not.toContain(SECRET)
     expect(JSON.stringify(logs)).not.toContain(UNSELECTED)
     expect(JSON.stringify(logs)).not.toContain(OTHER_TEAM)
+  })
+
+  test('a server is left out, with a notice, unless its owner writes and administers the team', async () => {
+    const chosen = stored({ _id: new ObjectId(), name: 'Homelab' })
+
+    tables.set('team_mcp_servers', [chosen])
+    tables.set('agent_conversations', [
+      {
+        sessionId: 'conv-1',
+        userId: 'owner',
+        teamId: 'team-1',
+        credentialAccess: { mcpServerIds: [chosen._id.toHexString()] },
+      },
+      { sessionId: 'task-1', userId: 'owner', teamId: 'team-1', parentSessionId: 'conv-1' },
+    ])
+    const names = async (conversationId: string, actorUserId?: string) => {
+      const { servers, notices } = await selectedConversationMcpServers({
+        conversationId,
+        teamId: 'team-1',
+        agentRuntime: 'codex',
+        ...(actorUserId ? { actorUserId } : {}),
+      })
+
+      if (!servers.length)
+        expect(notices.join()).toContain(
+          actorUserId ? 'only the owner of this conversation' : 'is not a team administrator now',
+        )
+
+      return servers.map((server) => server.name)
+    }
+
+    roles.set('admin', 'ADMINISTRATOR').set('editor', 'EDITOR')
+    // Their calls are refused, so the Agent is not offered the server.
+    for (const id of ['admin', 'editor']) expect(await names('conv-1', id)).toEqual([])
+    expect(await names('conv-1')).toEqual(['Homelab'])
+    roles.set('owner', 'EDITOR')
+    for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual([])
+    // The choice is kept: it comes back with the role.
+    roles.set('owner', 'ADMINISTRATOR')
+    for (const id of ['conv-1', 'task-1']) expect(await names(id)).toEqual(['Homelab'])
   })
 
   test('previewSessionAccess appends the selected server beside the Nuphos servers', async () => {

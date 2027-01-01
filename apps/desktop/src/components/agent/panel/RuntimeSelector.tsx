@@ -2,17 +2,19 @@
 
 import { Plus, Settings2 } from 'lucide-react'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useAgentUpdates } from '../../../hooks/useAgentUpdates'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
 import { agentName } from '../../../lib/agentName'
 import { useConnectAiCard } from '../../../mexerica/connect-ai/state'
+import { useSteadyOrder } from '../../../mexerica/steady-order/useSteadyOrder'
 import { agentProvider } from '../../../types/runtime'
 import { useAgentDevices } from '../../../views/settings/useAgentDevices'
 import { ConfirmDialog } from '../../ConfirmDialog'
 import { SharedComputerLearnMore } from '../../SharedComputerLearnMore'
-import { Menu, MenuContent, MenuItem, MenuSeparator } from '../../ui/menu'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow } from '../summary/ChatSummaryRows'
 
 import { AgentProviderIcon } from './icons'
@@ -24,7 +26,7 @@ import { usePickerFixes } from './usePickerFixes'
 
 import type { AgentDevice } from '../../../api/device-types'
 import type { RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export type RuntimeControl = {
   /** Lets the selector ask each agent whether an update is available. */
@@ -59,6 +61,8 @@ export type RuntimeControl = {
   }
   /** The composer only reports on the agent; it is picked elsewhere, as a Bot's in its details. */
   statusOnly?: boolean
+  /** Mexerica (MEP-2769): an open conversation its owner can move, from the message box's menu. */
+  movable?: boolean
   loading?: boolean
   error?: string | null
   onSettings?: () => void
@@ -70,10 +74,11 @@ export type RuntimeControl = {
   confirm?: {
     title: string
     description: string
+    details?: ReactNode
     sharedComputerDocs?: boolean
     confirmLabel: string
     icon?: ReactNode
-    onConfirm: () => void
+    onConfirm: () => void | Promise<void>
     onCancel: () => void
   }
 }
@@ -101,6 +106,7 @@ export function RuntimeSelector({
   rowFooter,
   asField,
   inComposer,
+  anchor,
 }: RuntimeControl & {
   /** Lets the composer open the list, e.g. from the agent-status banner. */
   menuOpen?: boolean
@@ -116,6 +122,8 @@ export function RuntimeSelector({
   /** A full-width form field, boxed like the other inputs of a dialog, instead of a composer chip. Its list opens below. */
   asField?: boolean
   inComposer?: boolean
+  /** Mexerica (MEP-2769): another button stands for the list, which opens on it with no chip of its own. */
+  anchor?: RefObject<HTMLElement | null>
 }) {
   const owner = useThisComputer()
   const selected = value?.id ? options.find((instance) => instance.id === value.id) : undefined
@@ -130,7 +138,7 @@ export function RuntimeSelector({
     enabled: open && Boolean(teamId),
     teamId,
   })
-  const groups = selectorBoxes(options, devices.list?.devices)
+  const groups = useSteadyOrder(selectorBoxes(options, devices.list?.devices), open)
   const label = value
     ? agentName(selected ?? { ...(value.id ? { id: value.id } : {}), label: value.label }, owner)
     : loading
@@ -158,6 +166,7 @@ export function RuntimeSelector({
           description={
             <>
               {confirm.description} {confirm.sharedComputerDocs && <SharedComputerLearnMore />}
+              {confirm.details}
             </>
           }
           confirmLabel={confirm.confirmLabel}
@@ -167,7 +176,10 @@ export function RuntimeSelector({
         />
       )}
       <Menu open={open} onOpenChange={setOpen}>
-        {asRow ? (
+        {anchor ? (
+          // The menu library ties the computers' submenus to the list through its trigger.
+          createPortal(<MenuTrigger hidden tabIndex={-1} aria-hidden />, document.body)
+        ) : asRow ? (
           <SummaryMenuRow
             aria-label={t('Runtime: {label}', { label })}
             title={title}
@@ -204,6 +216,8 @@ export function RuntimeSelector({
           />
         )}
         <MenuContent
+          anchor={anchor}
+          finalFocus={anchor}
           side={asRow || asField ? 'bottom' : 'top'}
           align={asField ? 'start' : 'end'}
           className={asField ? 'w-[var(--anchor-width)] min-w-72' : 'w-72'}

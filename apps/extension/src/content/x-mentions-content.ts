@@ -15,7 +15,8 @@ import type { XCapturedPost, XMentionPayload } from '../shared/x-mentions'
   if (globalObj.__mexericaXMentionsInstalled) return
   globalObj.__mexericaXMentionsInstalled = true
 
-  let enabled = true
+  /** Off until the extension says the person is signed in and wants it. */
+  let enabled = false
   let handles: string[] = [...DEFAULT_X_HANDLES]
   let lastCaptureKey = ''
   let lastCaptureAt = 0

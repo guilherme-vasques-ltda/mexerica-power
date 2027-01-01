@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 
 import { api } from '../../api'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { queryClient } from '../../lib/query/client'
 import { runtimeAllows } from '../../lib/runtimeExecution'
 
 import { NO_QUEUE_CAPABILITIES } from './contract'
@@ -34,6 +35,14 @@ export function useQueueCapabilities(): QueueCapabilities {
   }, [capabilities])
 
   return capabilities
+}
+
+/** Whether the server is retiring Mexerica Engine; read on screens that may have no provider. */
+export function useEngineRemoval(): boolean {
+  const user = useCurrentUser()
+  const { data } = useQuery(queueCapabilitiesQuery(user?.id), queryClient)
+
+  return data?.engineRemoval === true
 }
 
 /** The composer's Send steers into the running turn, unless the server queues sends first. */

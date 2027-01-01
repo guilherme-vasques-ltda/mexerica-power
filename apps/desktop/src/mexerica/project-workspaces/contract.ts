@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PublishPreview, PublishSelection } from '../../../shared/mexerica/worktree-publish.ts'
 import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
+import type { WorkspaceSetRemoval } from '../../../shared/mexerica/workspace-set-removal.ts'
 
 export type {
   ChangedFileStatus,
@@ -33,6 +35,8 @@ export type WorktreeRecord = {
   pullUrl?: string
   pullNumber?: number
   setId?: string
+  /** Made to write a plan in: it holds what the person has not saved, so it is never published. */
+  forPlan?: boolean
 }
 
 export type WorkspaceSetRecord = {
@@ -143,12 +147,20 @@ export type WorkspaceRequests = {
   'project-workspaces:set-status': { input: { id: string }; result: WorkspaceSetStatus }
   'project-workspaces:set-action': {
     input: { id: string; action: 'complete' | 'discard' }
-    result: boolean
+    result: WorkspaceSetRemoval
   }
   'project-workspaces:create': {
-    input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string }
+    input: {
+      projectId: string
+      sessionId: string
+      runtimeId: string
+      branchSlug: string
+      snapshot?: boolean
+    }
     result: WorktreeRecord
   }
+  /** Removes the copy a plan was made in, once the conversation works in the project itself. */
+  'project-workspaces:plan-done': { input: { sessionId: string }; result: boolean }
   'project-workspaces:fork': {
     input: { sourceSessionId: string; sessionId: string; runtimeId: string }
     result: WorktreeRecord | null
@@ -169,8 +181,16 @@ export type WorkspaceRequests = {
     result: TaskChanges
   }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
+  'project-workspaces:publish-preview': { input: { id: string }; result: PublishPreview }
   'project-workspaces:publish': {
-    input: { id: string; step: WorktreePublishStep; message?: string }
+    input: {
+      id: string
+      step: WorktreePublishStep
+      message?: string
+      selection?: PublishSelection
+      expectedHead?: string
+      expectedTarget?: string
+    }
     result: { sha?: string | null; pullUrl?: string; pullNumber?: number }
   }
   'project-workspaces:publish-cancel': { input: { id: string }; result: boolean }

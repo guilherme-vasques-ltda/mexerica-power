@@ -13,6 +13,7 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 import { skillApprovalQueueKey as queueKey } from './query-keys'
 import { WaitingSkills } from './WaitingSkills'
 
+import type { AskedSkill } from './asked'
 import type { SkillApprovalQueue, SkillPolicy } from './contract'
 import type { TeamMember } from '../../types'
 
@@ -47,11 +48,14 @@ export function SkillApprovalPage({
   teamId,
   offered,
   queue,
+  initial,
   members,
   onClose,
   onChanged,
   onView,
 }: {
+  /** The skill and version to show first, as asked from a conversation. */
+  initial?: AskedSkill
   teamId: string
   offered: SkillPolicy[]
   queue: QueueState
@@ -90,7 +94,9 @@ export function SkillApprovalPage({
               {t('Waiting for approval')}
             </h2>
             <WaitingSkills
+              key={initial ? `${initial.name}:${initial.revision}` : 'queue'}
               teamId={teamId}
+              initial={initial}
               queue={data}
               members={members}
               onView={onView}

@@ -39,12 +39,13 @@ export type ConversationTimelineEvent = { at: Date; actorId: string } & (
       /**
        * A channel post woke an agent that could not reply; actorId is 'system'. Moving the agent
        * wakes it there again; clients are not sent it. `context_too_long`: a reconnect does not
-       * wake it there, as every turn would fail the same. Older events also carry what a removed
+       * wake it there, as every turn would fail the same. `usage_limit`: an allowance no reset gives
+       * back is spent, which the Bot's presence says. Older events also carry what a removed
        * line showed (agentName, other causes, reason, resetsAt, verifyUrl), and may lack agentId.
        */
       kind: 'agent_reply_failed'
       agentId?: string
-      cause?: 'context_too_long'
+      cause?: 'context_too_long' | 'usage_limit'
       /** Mexerica: a FailureReason code (mexerica/reply-failure); an older event's is free text. */
       reason?: string
     }

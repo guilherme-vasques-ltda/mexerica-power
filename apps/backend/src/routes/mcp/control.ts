@@ -14,6 +14,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { queueToken, sentBy } from '@/mexerica/queue-sender'
 import { storedMessageBody } from '@/mexerica/stored-message-text'
 import { mcpMayReach } from '@/routes/mcp/reserved'
 import { queued, takeOwnQueued } from '@/routes/agent/routes-conversation-queue'
@@ -128,7 +129,7 @@ export async function nuphosListQueue(
     queued: (await queued(conversation)).map((message) => ({
       queued_id: message.id,
       text: storedMessageBody(message.renderedText, message.metadata),
-      mine: (message.actorUserId ?? owner) === ctx.userId,
+      mine: sentBy(message, owner, ctx.userId, queueToken(ctx)),
       received_at: new Date(message.receivedAt).toISOString(),
     })),
   })
@@ -144,7 +145,7 @@ export async function nuphosRemoveQueued(
   if (isError(conversation)) return conversation
   if (!queuedId) return toolError('`queued_id` is required. See nuphos_list_queue.')
   try {
-    const message = await takeOwnQueued(conversation, ctx.userId, queuedId)
+    const message = await takeOwnQueued(conversation, ctx.userId, queuedId, queueToken(ctx))
 
     // What waited behind it may run now.
     if (message.computerWait) computerWaitEnded(conversation.userId, conversation.sessionId)
@@ -172,8 +173,16 @@ function parseCursor(value: string): { streamId: string; after: string } | null 
  * Without Redis (one replica, as a self-hosted compose stack runs) the run's
  * frames are only in this process: an entry id is the frame's position.
  */
-function localFramesAfter(owner: string, streamId: string, after: string, count: number) {
-  const run = [...agentRuns.values()].find((r) => r.userId === owner && r.streamId === streamId)
+function localFramesAfter(
+  owner: string,
+  sessionId: string,
+  streamId: string,
+  after: string,
+  count: number,
+) {
+  const run = [...agentRuns.values()].find(
+    (r) => r.userId === owner && r.sessionId === sessionId && r.streamId === streamId,
+  )
   const start = after === '-' ? 0 : Number(after)
 
   if (!run || !Number.isInteger(start) || start < 0) return []
@@ -213,8 +222,13 @@ export async function nuphosEvents(
   if (!active) return toolResult({ ...base, events: [], cursor: raw || null })
   const after = cursor && !ended ? cursor.after : '-'
   const entries =
-    (await readAgentRunFramesAfter(owner, active.streamId, after, EVENTS_PAGE)) ??
-    localFramesAfter(owner, active.streamId, after, EVENTS_PAGE)
+    (await readAgentRunFramesAfter(
+      owner,
+      conversation.sessionId,
+      active.streamId,
+      after,
+      EVENTS_PAGE,
+    )) ?? localFramesAfter(owner, conversation.sessionId, active.streamId, after, EVENTS_PAGE)
 
   return toolResult({
     ...base,

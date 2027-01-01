@@ -1,11 +1,15 @@
 import { MessagesSquare } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
+import { ChatColumn } from '../../components/agent/panel/ChatColumn'
 import { EmptyState } from '../../components/EmptyState'
 import { t } from '../../i18n'
 
+import { useCapyRefused } from './personal-capy-health'
 import { useCapy } from './personal-capy-queries'
 import { openedCaptain, subscribeCapyConnection } from './personal-capy-session'
+import { reasonText } from './personal-capy-text'
+import { CapyConnection } from './PersonalCapyConnection'
 import { CapyHistory } from './PersonalCapyDetails'
 import { ConversationSkeleton, QueryState } from './PersonalCapyStates'
 import { useChosenCaptains, usePersonalCapyScope } from './usePersonalCapy'
@@ -28,24 +32,45 @@ const choose = () => (
     description={t('Choose a Captain in the sidebar.')}
   />
 )
-const noAccess = () => (
+const notice = (text: string) => (
   <Notice>
-    <p role="status">{t('No access')}</p>
+    <p role="status">{text}</p>
   </Notice>
 )
 
 /** The conversation with the Captain chosen in the sidebar, as a Bot's chat fills the main area. */
 export function CapyCaptainPage({ teamId }: { teamId: string }) {
-  const { scope, capability, supported, changing } = usePersonalCapyScope(teamId, true)
+  const offer = usePersonalCapyScope(teamId, true)
+  const refused = useCapyRefused(offer.scope)
+  const withdrawn = offer.capability.isSuccess && !offer.supported
 
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <Conversation {...offer} />
+      {/* The one key form of this page: reads going back to pending never remount it. */}
+      {offer.scope && refused && !offer.changing && !withdrawn && (
+        <ChatColumn className="shrink-0 pb-3 text-[13px]">
+          <CapyConnection scope={offer.scope} connected={false} autoFocus={false} />
+        </ChatColumn>
+      )}
+    </div>
+  )
+}
+
+function Conversation({
+  scope,
+  capability,
+  supported,
+  changing,
+}: ReturnType<typeof usePersonalCapyScope>) {
   if (!scope || changing || capability.isPending) return <ConversationSkeleton />
   if (capability.isError)
     return (
       <Notice>
-        <QueryState query={capability} server />
+        <QueryState query={capability} scope={scope} op={{ kind: 'capabilities' }} server />
       </Notice>
     )
-  if (!supported) return noAccess()
+  if (!supported) return notice(t('No access'))
 
   return (
     <Connected
@@ -62,7 +87,7 @@ function Connected({ scope }: { scope: Scope }) {
   if (!catalog.isSuccess)
     return (
       <Notice>
-        <QueryState query={catalog} />
+        <QueryState query={catalog} scope={scope} op={{ kind: 'capy-captains' }} />
       </Notice>
     )
   if (!catalog.data.connected) return choose()
@@ -85,12 +110,16 @@ function Chosen({ scope, revision }: { scope: Scope; revision: string }) {
         revision={revision}
       />
     )
-  if (pins.isSuccess) return noAccess()
+  if (pins.isSuccess) return notice(reasonText('captain_gone'))
   if (pins.isPending) return <ConversationSkeleton />
 
   return (
     <Notice>
-      <QueryState query={pins} />
+      <QueryState
+        query={pins}
+        scope={scope}
+        op={{ kind: 'capy-captains', pinned: [...ids], revision }}
+      />
     </Notice>
   )
 }

@@ -29,23 +29,39 @@ struct ChannelAgent: Decodable, Equatable, Identifiable, Sendable {
         let mode: String
     }
 
-    /// The two labels survive a text-only draft, including two Bots with the same name and owner.
-    func mentionLabel(reference: Bool) -> String {
-        let identity = (title.isEmpty ? sessionId : title) + " (" + mentionOwner + " · " + String(sessionId.suffix(6)) + ")"
+    /// The name an `@` calls it by.
+    var mentionName: String { title.isEmpty ? sessionId : title }
+
+    private var fullIdentity: String { mentionName + " (" + mentionOwner + " · " + String(sessionId.suffix(6)) + ")" }
+
+    /// The bare name while no other agent of the chat has it; else its owner tells them apart,
+    /// and the code too when the owner is the same. The two labels survive a text-only draft.
+    func mentionLabel(reference: Bool, among agents: [ChannelAgent]) -> String {
+        let namesakes = agents.filter { $0.sessionId != sessionId && $0.mentionName == mentionName }
+        let identity = namesakes.isEmpty ? mentionName
+            : namesakes.contains { $0.mentionOwner == mentionOwner } ? fullIdentity
+            : mentionName + " (" + mentionOwner + ")"
         return reference ? "“\(identity)”" : "@\(identity)"
     }
 
-    static func mentions(in text: String, agents: [ChannelAgent], picks: [String: Mention]) -> [String: Mention] {
-        var selected = picks.filter { text.contains($0.key) }
+    /// The picks still in `text`, and the agents a restored draft names. An `@` counts only as a
+    /// whole name, longest first. A bare quoted name is ordinary writing, so only a pick makes it a
+    /// citation. `taken`: names picked for a person or a link, which an agent's bare name leaves alone.
+    static func mentions(in text: String, agents: [ChannelAgent], picks: [String: Mention], taken: [String] = []) -> [String: Mention] {
+        var known: [String: Mention] = [:]
         for bot in agents where bot.supportsMentions {
             for reference in [true, false] {
-                let label = bot.mentionLabel(reference: reference)
-                if selected[label] == nil, text.contains(label) {
-                    selected[label] = Mention(id: bot.sessionId, mode: reference ? "reference" : "wake")
+                let full = reference ? "“\(bot.fullIdentity)”" : "@\(bot.fullIdentity)"
+                for label in [bot.mentionLabel(reference: reference, among: agents), full] {
+                    if label == "“\(bot.mentionName)”" || (label == "@\(bot.mentionName)" && taken.contains(bot.mentionName)) { continue }
+                    known[label] = Mention(id: bot.sessionId, mode: reference ? "reference" : "wake")
                 }
             }
         }
-        return selected
+        known.merge(picks) { _, picked in picked }
+        let calls = known.keys.filter { $0.hasPrefix("@") }.map { ComposerMention(id: $0, name: String($0.dropFirst())) }
+        let called = Set(SessionMention.mentioned(in: text, picked: calls, others: agents.map(\.mentionName) + taken).map(\.id))
+        return known.filter { $0.key.hasPrefix("@") ? called.contains($0.key) : text.contains($0.key) }
     }
     var id: String { sessionId }
 
@@ -90,6 +106,7 @@ struct BotPresence: Codable, Hashable, Sendable {
 
     private var why: String? {
         switch reason {
+        case "agent_unavailable": String(localized: "The computer is connected, but the tool is unavailable.")
         case "computer_offline": String(localized: "The computer this Bot runs on is asleep or disconnected.")
         case "sign_in_required": String(localized: "This Bot is signed out on its computer.")
         case "usage_limit": String(localized: "This Bot ran out of usage.")
@@ -256,6 +273,8 @@ enum ChannelItem: Equatable, Sendable {
     case typing([ChannelAgent], fallback: Bool = false)
     /// In a Bot's chat: a question the Bot or an agent under it waits on (#1848).
     case question(BotQuestion)
+    /// In a Bot's chat: a tool call the Bot's turn waits on.
+    case approval(ChatApproval)
     /// In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it.
     case card(ToolCard)
 }
@@ -271,7 +290,8 @@ extension ChannelPost {
     static func items(posts: [ChannelPost], events: [AgentConversationDetail.TimelineEvent],
                       typing: [ChannelAgent], questions: [BotQuestion] = [],
                       cards: [(at: Date, card: ToolCard)] = [],
-                      fallback: ChannelAgent? = nil, replyFailures: Bool = false) -> [(id: String, item: ChannelItem)] {
+                      fallback: ChannelAgent? = nil, replyFailures: Bool = false,
+                      approvals: [ChatApproval] = []) -> [(id: String, item: ChannelItem)] {
         var rows: [(at: Date, id: String, item: ChannelItem)] = []
         var previous: Date?
         for (index, post) in posts.enumerated() {
@@ -305,6 +325,9 @@ extension ChannelPost {
         for question in questions {
             let at = question.request.askedAt.flatMap(NuphosAPI.parseDate) ?? .distantPast
             rows.append((at: at, id: "question.\(question.id)", item: ChannelItem.question(question)))
+        }
+        for approval in approvals {
+            rows.append((at: Date(timeIntervalSince1970: approval.askedAt / 1000), id: "approval.\(approval.id)", item: ChannelItem.approval(approval)))
         }
         for (at, card) in cards { rows.append((at: at, id: "card.\(card.id)", item: ChannelItem.card(card))) }
         // Stable: posts keep their order where their times tie.

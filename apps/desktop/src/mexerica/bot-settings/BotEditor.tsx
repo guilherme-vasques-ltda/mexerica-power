@@ -6,6 +6,8 @@ import { BotTriggers, AdvancedPage, GeneralPage } from '../../components/agent/E
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { BotRoleField } from '../channels/BotRoleField'
+import { InstructionCompareOffer } from '../instruction-compare/CompareOffer'
 import { useLeaveGuard } from '../settings-link/leaveGuard'
 
 import { BotCommandsSection } from './BotCommandsSection'
@@ -13,6 +15,7 @@ import { BotMemorySection } from './BotMemorySection'
 import { botSkillsAndCopy } from './editorOptions'
 import { BOT_TABS } from './route'
 import { SectionFold } from './section-fold'
+import { TeammatesMcpField } from './TeammatesMcpField'
 import { useBotDraft } from './useBotDraft'
 
 import type { AgentConversation } from '../../api/agent-types'
@@ -113,7 +116,18 @@ export function BotEditor({
           photo={draft.photo}
           isPublic={draft.isPublic}
           onPublicChange={(isPublic) => draft.edit({ isPublic })}
+          role={
+            draft.role !== undefined && (
+              <BotRoleField value={draft.role} onChange={(role) => draft.edit({ role })} />
+            )
+          }
         />
+        {draft.teammatesMcp !== undefined && (
+          <TeammatesMcpField
+            checked={draft.teammatesMcp}
+            onChange={(teammatesMcp) => draft.edit({ teammatesMcp })}
+          />
+        )}
       </DraftForm>
     ),
     connections: null,
@@ -132,6 +146,14 @@ export function BotEditor({
             onInstructionsRestored={(text) => void draft.restored(text)}
           />
         </DraftForm>
+        <InstructionCompareOffer
+          teamId={teamId}
+          sessionId={bot}
+          name={draft.name}
+          saved={draft.instructionSaves > 0 && !draft.instructionsDirty}
+          saves={draft.instructionSaves}
+          onRestored={(text) => void draft.restored(text)}
+        />
         <SectionFold value="open">
           <BotMemorySection teamId={teamId} bot={bot} />
         </SectionFold>

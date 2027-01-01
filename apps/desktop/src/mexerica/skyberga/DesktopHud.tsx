@@ -10,7 +10,11 @@ import { sky } from './copy.ts'
 import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
+import { SaveButton, SavedCard } from './saved/SavedCard'
+import { SavedNames } from './saved/SavedNames'
+import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
+import { useResultLease } from './useStepResult.ts'
 
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
@@ -89,6 +93,7 @@ export function DesktopHud() {
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
   const [reply, setReply] = useState<PanelReply | null>(null)
+  const result = useResultLease(conversationId ?? undefined)
   // Until main says so, a pause is not known to have reached everything.
   const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
@@ -106,18 +111,23 @@ export function DesktopHud() {
       off?.()
     }
   }, [bridge])
+  const { state: saved, send: sendSaved } = useSaved(bridge?.api.saved)
+  const card = saved?.card ?? null
+  const canSave = saved?.on === true && saved.now !== null && card === null
+  const answered = reply?.status === 'done' && reply.text !== ''
   const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
   const bar = useMemo(
     () => ({
       update,
       onProof,
+      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
       onPoint:
         pcPanel && !(isWindows && update.point)
           ? undefined
           : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
-    [bridge, update, onProof],
+    [bridge, update, onProof, saved, sendSaved, answered],
   )
 
   useEffect(() => {
@@ -172,7 +182,24 @@ export function DesktopHud() {
           theme="inherit"
           useDictation={useDictation}
           onContentSize={resizeContent}
-          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
+          result={result}
+          reply={
+            card ? (
+              <SavedCard
+                card={card}
+                send={sendSaved}
+                onEdit={() => host.request({ type: 'settings', part: 'saved' })}
+              />
+            ) : (
+              reply && (
+                <HudReply
+                  reply={reply}
+                  onClose={() => setReply(null)}
+                  action={canSave && <SaveButton send={sendSaved} />}
+                />
+              )
+            )
+          }
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

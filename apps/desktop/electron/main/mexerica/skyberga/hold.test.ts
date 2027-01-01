@@ -3,15 +3,13 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { setImmediate as next } from 'node:timers/promises'
-import { createHold, HOLD_MS } from './hold.ts'
-import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 
-import type { Hold } from './hold.ts'
+import { answerOf } from './answer-words.ts'
+import { ANSWER_MS, createHold } from './hold.ts'
 import { isBarUpdate, isPanelRequest } from './host-wire.ts'
-import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-jumpClock()
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+import type { Hold, HoldFor } from './hold.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 const grant: SkybergaGrant = {
   userId: 'u',
@@ -21,139 +19,123 @@ const grant: SkybergaGrant = {
   generation: 1,
   mode: 'act',
 }
-const send = { kind: 'send', count: 1, what: 'message', to: 'Bia' } as const
+const go = { grant, lookAgain: false }
+const send: HoldFor = { kind: 'send', what: 'message', to: 'Ana' }
 
-function rig(ms = HOLD_MS, show = 5000) {
+function rig(lookAgain = false) {
   const hold = createHold(
     { subscribe: () => () => {} },
-    { checkpoint: async () => ({ grant, lookAgain: false }) },
-    ms,
-    show,
-  )
-  const begin = (signal = new AbortController().signal) => hold.wait(grant, send, signal)
-  const acknowledge = ({ id, check }: Hold) => hold.shown(id, check)
-
-  return { begin, acknowledge, ...hold }
-}
-
-test('the full three seconds start at first paint and need a new reply at the end', async () => {
-  const r = rig()
-  const seen: Hold[] = []
-  let last = 0
-  const off = r.subscribe((value) => {
-    if (!value) return
-    seen.push(value)
-    if (seen.length === 1) return
-    last = performance.now()
-    r.acknowledge(value)
-  })
-  const result = r.begin()
-
-  await sleep(75)
-  const first = performance.now()
-
-  r.acknowledge(seen[0]!)
-  assert.deepEqual(await result, { grant, lookAgain: false })
-  assert.ok(last - first >= 3000)
-  assert.deepEqual([...new Set(seen.map((value) => value.seconds))], [3, 2, 1])
-  assert.equal(new Set(seen.map((value) => value.id)).size, 1)
-  assert.equal(new Set(seen.map((value) => value.check)).size, seen.length)
-  assert.equal(r.current(), null)
-  off()
-})
-
-test('no bar, no paint, a hung bar and a missing final answer are not user cancellations', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
-  t.mock.method(performance, 'now', () => Date.now())
-  const r = rig(45, 80)
-
-  assert.equal(await r.begin(), 'notice_unavailable')
-  const seen: Hold[] = []
-  const off = r.subscribe((value) => {
-    if (value) seen.push(value)
-  })
-
-  const unpainted = r.begin()
-
-  await next()
-  t.mock.timers.tick(80)
-  assert.equal(await unpainted, 'notice_unavailable')
-  const late = r.begin()
-
-  await next()
-  const old = r.current()!
-
-  r.acknowledge(old)
-  t.mock.timers.tick(65)
-  assert.equal(r.current()?.id, old.id)
-  assert.notEqual(r.current()?.check, old.check)
-  r.acknowledge(old)
-  t.mock.timers.tick(535)
-  assert.equal(await late, 'notice_unavailable')
-  assert.ok(seen.length >= 3)
-  off()
-  const long = rig()
-
-  long.subscribe((value) => {
-    if (value && value.id !== old.id) long.shown(value.id, old.check)
-  })
-  const hung = long.begin()
-
-  await next()
-  long.acknowledge(long.current()!)
-  t.mock.timers.tick(200)
-  t.mock.timers.tick(400)
-  assert.equal(await hung, 'notice_unavailable')
-})
-
-test('a pause between the window check and the queued countdown asks for a new look first', async () => {
-  const hold = createHold(
-    { subscribe: () => () => {} },
-    { checkpoint: async () => ({ grant: { ...grant, generation: 2 }, lookAgain: true }) },
+    { checkpoint: async () => ({ grant, lookAgain }) },
   )
   const seen: Hold[] = []
 
   hold.subscribe((value) => {
-    if (!value) return
-    seen.push(value)
-    hold.cancel(value.id)
+    if (value) seen.push(value)
   })
 
-  assert.equal(await hold.wait(grant, send, new AbortController().signal), 'interrupted')
-  assert.deepEqual(seen, [])
+  return {
+    hold,
+    seen,
+    async ask(what = send, painted = true) {
+      const answer = hold.wait(grant, what, new AbortController().signal)
+
+      await next()
+      const now = hold.current()!
+
+      if (painted) hold.shown(now.id, now.check)
+
+      return { answer, now }
+    },
+  }
+}
+
+test('only a yes to this question, once it was seen, goes on', async () => {
+  const r = rig()
+  const first = await r.ask(send, false)
+
+  r.hold.accept(first.now.id)
+  assert.equal(r.hold.answer('sim'), 'answered')
+  assert.equal(r.hold.current(), first.now, 'a yes to what nobody saw is no yes')
+  r.hold.shown(first.now.id, randomUUID())
+  r.hold.accept(first.now.id)
+  assert.equal(r.hold.current(), first.now)
+  r.hold.cancel(first.now.id)
+  assert.equal(await first.answer, 'cancelled')
+  const second = await r.ask()
+
+  r.hold.accept(first.now.id)
+  assert.equal(r.hold.current(), second.now, 'an old yes answers nothing new')
+  r.hold.accept(second.now.id)
+  assert.deepEqual(await second.answer, go)
+  assert.equal(r.seen.length, 2)
 })
 
-test('only Cancel for this notice wins, even when the displayed second has changed', async () => {
-  const r = rig(300)
-  const off = r.subscribe(() => {})
-  const old = r.begin()
+test('no answer is a no, and a question nobody could see is told apart', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const r = rig()
+  const silent = await r.ask()
 
-  await sleep(10)
-  const first = r.current()!
+  t.mock.timers.tick(ANSWER_MS - 1)
+  assert.ok(r.hold.current())
+  t.mock.timers.tick(1)
+  assert.equal(await silent.answer, 'cancelled')
+  const unseen = await r.ask(send, false)
 
-  r.cancel(first.id)
-  assert.equal(await old, 'cancelled')
-  const next = r.begin()
+  t.mock.timers.tick(5000)
+  assert.equal(await unseen.answer, 'notice_unavailable')
+  const alone = createHold({ subscribe: () => () => {} }, { checkpoint: async () => go })
 
-  await sleep(10)
-  const second = r.current()!
-
-  r.cancel(first.id)
-  r.acknowledge(first)
-  r.unavailable(first.id)
-  assert.equal(r.current(), second)
-  r.acknowledge(second)
-  await sleep(225)
-  assert.notEqual(r.current()?.check, second.check)
-  r.cancel(second.id)
-  assert.equal(await next, 'cancelled')
-  off()
+  assert.equal(
+    await alone.wait(grant, send, new AbortController().signal),
+    'notice_unavailable',
+    'with no bar nothing goes',
+  )
 })
 
-test('the bar wire accepts just the proof, not another action or body text', () => {
+test('what is said answers it, and anything else is a no and the next request', async () => {
+  const r = rig()
+
+  for (const [said, kind, how, outcome] of [
+    ['Sim', 'send', 'answered', go],
+    ['Skyberga, pode enviar.', 'send', 'answered', go],
+    ['não', 'send', 'answered', 'cancelled'],
+    ['sim, mas para a Bia', 'send', 'change', 'cancelled'],
+    ['pode apagar', 'send', 'change', 'cancelled'],
+    ['pode apagar', 'delete', 'answered', go],
+    ['só 30 reais', 'pay', 'change', 'cancelled'],
+  ] as const) {
+    const { answer } = await r.ask({ ...send, kind })
+
+    assert.equal(r.hold.answer(said), how, said)
+    assert.deepEqual(await answer, outcome, said)
+    assert.equal(r.hold.takeChange(), how === 'change' ? kind : null)
+    assert.equal(r.hold.takeChange(), null, 'told once')
+  }
+  assert.equal(r.hold.answer('sim'), null, 'with nothing asked it is an ordinary request')
+})
+
+test('yes and no are understood in every language of the app', () => {
+  for (const yes of 'yes sim sí si oui sì ja tak да так ya はい 네 是 ใช่ हाँ হ্যাঁ ہاں heẽ'.split(
+    ' ',
+  ))
+    assert.equal(answerOf(yes, 'send'), 'yes', yes)
+  for (const no of 'no não non nein nie нет ні tidak いいえ 아니요 不 ไม่ नहीं না نہیں nahániri'.split(
+    ' ',
+  ))
+    assert.equal(answerOf(no, 'send'), 'no', no)
+})
+
+test('a pause before it is shown asks for a new look first', async () => {
+  const r = rig(true)
+
+  assert.equal(await r.hold.wait(grant, send, new AbortController().signal), 'interrupted')
+  assert.deepEqual(r.seen, [])
+})
+
+test('the bar wire takes the question and its answers, and no other text', () => {
   const id = randomUUID()
   const check = randomUUID()
-  const ending = { ...send, id, check, endsAt: Date.now() + HOLD_MS, seconds: 3 }
+  const ending = { ...send, id, check }
   const frame = {
     step: null,
     needs: null,
@@ -169,7 +151,8 @@ test('the bar wire accepts just the proof, not another action or body text', () 
   }
   const proof = { type: 'holdShown', id, check, x: 140, y: 80 }
 
-  assert.equal(isBarUpdate(frame), true)
+  for (const kind of ['send', 'delete', 'pay'])
+    assert.equal(isBarUpdate({ ...frame, ending: { ...ending, kind } }), true)
   assert.equal(isBarUpdate({ ...frame, missed: 'yes' }), false)
   assert.equal(isBarUpdate({ ...frame, halt: 'paused' }), false)
   assert.equal(isBarUpdate({ ...frame, live: 'needs' }), true)
@@ -190,14 +173,10 @@ test('the bar wire accepts just the proof, not another action or body text', () 
     { text: 'a message' },
   ])
     assert.equal(isBarUpdate({ ...frame, job: { ...job, ...other } }), false)
+  for (const type of ['holdYes', 'holdCancel', 'holdHidden'])
+    assert.equal(isPanelRequest({ type, id }), true)
   assert.equal(isPanelRequest(proof), true)
-  assert.equal(isPanelRequest({ type: 'holdCancel', id }), true)
-  assert.equal(isPanelRequest({ type: 'holdHidden', id }), true)
   for (const other of [
-    { count: 0 },
-    { count: 21 },
-    { seconds: 4 },
-    { seconds: 1.1 },
     { kind: 'keys' },
     { to: 'Bia\nOther' },
     { to: 'A\u202eB' },
@@ -217,5 +196,5 @@ test('the bar wire accepts just the proof, not another action or body text', () 
     { text: 'no' },
   ])
     assert.equal(isPanelRequest({ ...proof, ...other }), false)
-  assert.equal(isPanelRequest({ type: 'holdCancel', id, check }), false)
+  assert.equal(isPanelRequest({ type: 'holdYes', id, check }), false)
 })

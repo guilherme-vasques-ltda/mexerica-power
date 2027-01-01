@@ -58,7 +58,7 @@ function confirmation(version: number) {
 
 function status(session: Session, wiki: boolean) {
   if (wiki) return t('Team Wiki')
-  if (session.pending === 'edit') return t('Saving…')
+  if (session.pending === 'edit' || session.pending === 'join') return t('Saving…')
   if (session.head.archived) return t('Archived')
   if (!session.editable) return t('Read only')
   if (session.failed) return t('Save failed')
@@ -197,7 +197,7 @@ export function EditorActions({
         ask={ask}
       />
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
-      {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
+      {panel === 'history' && !wiki && <History {...shared} teamId={teamId} />}
       {panel === 'share' && canShare && <Sharing {...shared} teamId={teamId} />}
       {dialog && !stale && copy && (
         <ConfirmDialog
@@ -249,7 +249,7 @@ function DocumentMenu({
           {t('Export Markdown (.md)')}
         </MenuItem>
         <MenuItem
-          disabled={busy || (dirty && !session.conflict)}
+          disabled={busy || (dirty && !session.conflict && !session.failed)}
           icon={<Copy className="size-4" />}
           onClick={session.duplicate}
         >

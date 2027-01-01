@@ -6,6 +6,7 @@ import { strToU8, zipSync } from 'fflate'
 
 import { bind, packProject, openProject } from './media/project.ts'
 import { parseProduction, readProduction, productionRequest, materials } from './production.ts'
+import { productionDraft } from './productionDraft.ts'
 
 import type { AgentPersistedMessage } from '../../api/agent-types'
 
@@ -42,6 +43,25 @@ test('shipped proposal is editable only for the installed sender and finished po
     null,
   )
   assert.equal(readProduction(message, 'bot', text.slice(0, -2)), null)
+})
+test('a request for a general project folds and keeps what the person added', () => {
+  const scene = base.cenas[0].id
+  const request = productionRequest('editar', base, scene)
+  const view = productionDraft(request + '\nMais devagar.')
+
+  assert.equal(view?.header, request)
+  assert.equal(view?.scene, scene)
+  assert.equal(view?.description, 'Mais devagar.')
+  assert.equal(productionDraft(productionRequest('voz', base, scene))?.command, 'voz')
+  for (const other of [
+    request + ' mais texto',
+    'Veja: ' + request,
+    request.slice(0, -1),
+    request.replace('preview-only', 'execute'),
+    productionRequest('editar', base, 'outra'),
+    '/editar {"a":1,"b":"preview-only"}',
+  ])
+    assert.equal(productionDraft(other), undefined)
 })
 test('reject invalid timelines, unknown sources, missing numeric values and long media', () => {
   for (const input of [

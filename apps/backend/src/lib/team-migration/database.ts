@@ -21,7 +21,7 @@ import { serializeDashboard } from '@/routes/dashboards/serialize'
 import { portableSchemas } from './format'
 import type { MigrationPart } from './format'
 import { personalDashboardIds } from './personal-dashboards'
-import { accountEventTriggerExclusion, placeTriggerExclusion, writeReconnectReport } from './report'
+import { triggerExclusion, writeReconnectReport } from './report'
 
 import type { createMigrationArchive } from './archive'
 import type { Exclusion } from './report'
@@ -59,7 +59,7 @@ async function writeIdentity(
     sourceTeamId: teamId,
     name: team.name,
     allowedEmailDomains: team.allowedEmailDomains ?? [],
-    agentRuntime: team.agentRuntime,
+    agentRuntime: team.agentRuntime ?? undefined, // Some imports stored null.
     homeLayout: home
       ? {
           team: home.layout.team,
@@ -210,9 +210,9 @@ export async function writeDatabase(
       { targetSessionId: row.sessionId },
       { session },
     )) {
-      // It watches a member's own connection in this team, which does not move with it.
-      if (trigger.triggerType === 'composio') exclusions.push(accountEventTriggerExclusion(trigger))
-      else if (trigger.triggerType === 'place') exclusions.push(placeTriggerExclusion(trigger))
+      const excluded = triggerExclusion(trigger)
+
+      if (excluded) exclusions.push(excluded)
       else triggers.write(portableSchemas.trigger.parse(trigger))
     }
   }

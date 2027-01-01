@@ -55,12 +55,16 @@ class NuphosApplication : Application() {
         sendUsageData = privacyPreferences.getBoolean("sendUsageData", true)
         botAvatarsEnabled = appearancePreferences.getBoolean("botAvatars", true)
         ai.nuphos.android.mexerica.clock.ClockPreference.install(this, appearancePreferences)
+        ai.nuphos.android.mexerica.codedetect.DetectCodePreference.install(appearancePreferences)
+        ai.nuphos.android.mexerica.settings.SettingsMode.install(appearancePreferences)
         ai.nuphos.android.model.Words.context = this
         ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         ai.nuphos.android.session.LaunchChats.cache(this).dropPartialWrites()
+        ai.nuphos.android.mexerica.keptchats.KeptChats.eraseWholeChats(this)
         getSharedPreferences("nuphos.backend", MODE_PRIVATE).getString("origin", null)?.let {
             runCatching { ai.nuphos.android.data.BackendOrigin.select(it) }
         }
+        ai.nuphos.android.data.dropAttachmentCopies(cacheDir, filesDir)
         // Text drafts live in memory only, like iOS; delete the file earlier versions saved them in.
         deleteSharedPreferences(ai.nuphos.android.session.ComposerDrafts.LEGACY_PREFERENCES)
         shareDraftStore = ai.nuphos.android.data.ShareDraftStore(java.io.File(noBackupFilesDir, "share-drafts-v1"))
@@ -86,6 +90,7 @@ class NuphosApplication : Application() {
             ai.nuphos.android.widget.BotWidgets.clear(this)
             // Downloaded attachments must not outlive the account that could read them.
             cacheDir.listFiles { file -> file.name.startsWith("transfer-") }?.forEach { it.deleteRecursively() }
+            ai.nuphos.android.mexerica.localcopies.LocalCopies.erase(filesDir, cacheDir)
             ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         ai.nuphos.android.session.LaunchChats.cache(this).dropPartialWrites()
         }

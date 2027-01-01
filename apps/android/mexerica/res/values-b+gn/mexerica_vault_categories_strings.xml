@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Ñe’ẽñemi-kuéra</string>
+    <string name="mexerica_vault_keys">Umi llave jeike rehegua</string>
+    <string name="mexerica_vault_documents">Kuatiakuéra</string>
+    <string name="mexerica_vault_personal">Dato personal-kuéra</string>
+    <string name="mexerica_vault_notes">Notas rehegua</string>
+    <string name="mexerica_vault_passwords_hint">Peteĩ sitio web, app térã dispositivo-pe g̃uarã</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub ha ambue servicio-kuéra</string>
+    <string name="mexerica_vault_documents_hint">Peteĩ PDF térã ta’anga, ijopyha ára reheve</string>
+    <string name="mexerica_vault_personal_hint">Téra, dirección ha teléfono</string>
+    <string name="mexerica_vault_notes_hint">Oimeraẽ moñe’ẽrã ñemigua</string>
+    <string name="mexerica_vault_all">Opavave</string>
+    <string name="mexerica_vault_add">Oñemoĩve</string>
+    <string name="mexerica_vault_search">Eheka Bóveda-pe</string>
+    <string name="mexerica_vault_choose">Mba’épa reñongatuse?</string>
+    <string name="mexerica_vault_app_or_device">App térã dispositivo</string>
+    <string name="mexerica_vault_for_agents">Nde Agente-kuérape g̃uarã</string>
+    <string name="mexerica_vault_for_programs">Programa-kuéra ha terminal-pe g̃uarã</string>
+    <string name="mexerica_vault_used_by_programs">Programa-kuéra oipuru</string>
+    <string name="mexerica_vault_security">Dispositivo-kuéra ha seguridad</string>
+    <string name="mexerica_vault_security_waiting">Oĩ mba’e ko’ápe nde rekotevẽva.</string>
+    <string name="mexerica_vault_security_hint">Mba’e dispositivo-kuérapa oipe’a nde Bóveda, ha iñe’ẽñemi.</string>
+</resources>

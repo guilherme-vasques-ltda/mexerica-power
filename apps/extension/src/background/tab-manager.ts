@@ -24,6 +24,7 @@ const GROUP_COLORS: chrome.tabGroups.ColorEnum[] = [
 
 const SESSION_STORAGE_KEY = 'mexerica.managedTabBuckets'
 const PERSON_TABS_KEY = 'mexerica.personTabs'
+const DEBUGGER_LINKS_KEY = 'mexerica.debuggerLinksToRelease'
 
 type SessionBucket = {
   color: chrome.tabGroups.ColorEnum
@@ -62,6 +63,30 @@ let hydrated = false
 let hydratePromise: Promise<void> | null = null
 let lastWrite = Promise.resolve()
 
+/** This worker's own links, so a storage failure never keeps a known tab from being let go. */
+let workerLinks: DebuggerLink[] = []
+/** Links a conversation let go of, which storage may still list after a failed write. */
+const letGo = new Set<string>()
+
+function sessionStorageArea() {
+  const store = chrome.storage.session
+
+  if (!store) throw new Error('Chrome session storage is unavailable.')
+
+  return store
+}
+
+function queueSessionWrite<T>(write: () => Promise<T>): Promise<T> {
+  const next = lastWrite.then(write)
+
+  lastWrite = next.then(
+    () => {},
+    () => {},
+  )
+
+  return next
+}
+
 async function writeBuckets(change?: { tabId: number; value?: PersonTab }): Promise<void> {
   const payload: Record<string, PersistedBucket> = {}
 
@@ -83,9 +108,7 @@ async function writeBuckets(change?: { tabId: number; value?: PersonTab }): Prom
     if (change.value) held[change.tabId] = change.value
     else delete held[change.tabId]
   }
-  const store = chrome.storage.session
-
-  if (!store) throw new Error('Chrome session storage is unavailable.')
+  const store = sessionStorageArea()
   const pages = new Map(closingPages)
 
   for (const [id, { sessionKey }] of Object.entries(held)) {
@@ -144,11 +167,91 @@ function release(tabId: number): void {
 }
 
 function persistBuckets(change?: { tabId: number; value?: PersonTab }): Promise<void> {
-  const next = lastWrite.then(() => writeBuckets(change))
-
-  lastWrite = next.catch(() => {})
+  const next = queueSessionWrite(() => writeBuckets(change))
 
   return change ? next : lastWrite
+}
+
+type DebuggerLink = [tabId: number, sessionKey: string]
+
+async function readDebuggerLinks(store: chrome.storage.StorageArea): Promise<DebuggerLink[]> {
+  const links = (await store.get(DEBUGGER_LINKS_KEY))[DEBUGGER_LINKS_KEY]
+
+  return Array.isArray(links)
+    ? links.filter(
+        (link): link is DebuggerLink =>
+          Array.isArray(link) &&
+          link.length === 2 &&
+          Number.isSafeInteger(link[0]) &&
+          link[0] > 0 &&
+          typeof link[1] === 'string' &&
+          link[1].length > 0,
+      )
+    : []
+}
+
+async function knownDebuggerLinks(): Promise<DebuggerLink[]> {
+  const stored = await (async () => readDebuggerLinks(sessionStorageArea()))().catch(() => {
+    recordDiag('warn', 'Chrome could not read which tabs to let go of.')
+
+    return []
+  })
+
+  return [...stored, ...workerLinks].filter(([id, key]) => !letGo.has(`${id} ${key}`))
+}
+
+async function dropDebuggerLinks(dropped: (link: DebuggerLink) => boolean): Promise<void> {
+  workerLinks = workerLinks.filter((link) => !dropped(link))
+  const store = sessionStorageArea()
+  const links = await readDebuggerLinks(store)
+  const kept = links.filter((link) => !dropped(link))
+
+  if (kept.length !== links.length) await store.set({ [DEBUGGER_LINKS_KEY]: kept })
+}
+
+export function rememberDebuggerLink(tabId: number, sessionKey: string): Promise<void> {
+  const same = ([id, key]: DebuggerLink) => id === tabId && key === sessionKey
+
+  return queueSessionWrite(async () => {
+    const store = sessionStorageArea()
+    const links = await readDebuggerLinks(store)
+
+    if (!links.some(same)) {
+      await store.set({ [DEBUGGER_LINKS_KEY]: [...links, [tabId, sessionKey]] })
+    }
+    letGo.delete(`${tabId} ${sessionKey}`)
+    if (!workerLinks.some(same)) workerLinks.push([tabId, sessionKey])
+  })
+}
+
+export function debuggerTabsToRelease(sessionKey?: string): Promise<number[]> {
+  return queueSessionWrite(async () => [
+    ...new Set(
+      (await knownDebuggerLinks())
+        .filter(([, key]) => sessionKey === undefined || key === sessionKey)
+        .map(([tabId]) => tabId),
+    ),
+  ])
+}
+
+export function canReleaseDebugger(tabId: number, sessionKey?: string): Promise<boolean> {
+  if (sessionKey === undefined) return Promise.resolve(true)
+
+  return queueSessionWrite(async () => {
+    const links = await knownDebuggerLinks()
+
+    if (!links.some(([id, key]) => id === tabId && key !== sessionKey)) return true
+    letGo.add(`${tabId} ${sessionKey}`)
+    await dropDebuggerLinks(([id, key]) => id === tabId && key === sessionKey).catch(() => {
+      recordDiag('warn', 'Chrome could not update which tabs to let go of.')
+    })
+
+    return false
+  })
+}
+
+export function forgetDebuggerLinks(tabId: number): Promise<void> {
+  return queueSessionWrite(() => dropDebuggerLinks(([id]) => id === tabId))
 }
 
 export function personHasTab(tabId: number): boolean {
@@ -215,9 +318,7 @@ async function lookupTab(tabId: number): Promise<chrome.tabs.Tab | null> {
 }
 
 async function restoreTabManager(): Promise<void> {
-  const store = chrome.storage.session
-
-  if (!store) throw new Error('Chrome session storage is unavailable.')
+  const store = sessionStorageArea()
   const raw = await store.get([SESSION_STORAGE_KEY, PERSON_TABS_KEY])
   const saved = raw[SESSION_STORAGE_KEY] as Record<string, PersistedBucket> | undefined
   const held = raw[PERSON_TABS_KEY] as Record<number, PersonTab> | undefined
@@ -338,6 +439,7 @@ export function installTabManagerListeners(onChange?: (sessionKey: string) => vo
       .catch(() => {})
   })
   chrome.tabs.onRemoved.addListener((tabId, info) => {
+    void forgetDebuggerLinks(tabId).catch(() => {})
     const owner = tabOwner.get(tabId)
 
     const heldBy = personTabs.get(tabId)?.sessionKey
@@ -357,6 +459,7 @@ export function installTabManagerListeners(onChange?: (sessionKey: string) => vo
     if (heldBy && heldBy !== owner) onChange?.(heldBy)
   })
   chrome.tabs.onReplaced.addListener((tabId, previousId) => {
+    void forgetDebuggerLinks(previousId).catch(() => {})
     if (hydrated) return moveHold(previousId, tabId)
     replacedEarly.set(previousId, tabId)
     void ensureTabManagerHydrated().catch(() => {})

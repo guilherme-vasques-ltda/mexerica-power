@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { notesAnswer } from './berga/answered'
 import { pluginsBrandText } from './brand'
 import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
@@ -21,6 +22,7 @@ import { restrictedCatalogTool } from './composio-restricted-tools'
 import { decideConnectionAction, policyGrantsAny } from './connection-policy'
 import { resolveLanguage } from './error-copy'
 import { boundedCatalogMailResult } from './mail-catalog-result'
+import { serviceWarning } from './outside-check/service-reply'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -71,7 +73,7 @@ function chatConnectServices(
 export function createComposioActionRoutes(
   flags: Flags = config.byos,
   deps: {
-    resolveBot?: (authorization: string) => Promise<CatalogBot>
+    resolveBot?: (authorization: string, path?: string) => Promise<CatalogBot>
     actions?: ReturnType<typeof createCatalogActions>
     catalog?: Pick<ReturnType<typeof createComposioCatalog>, 'listActions'>
     services?: Pick<ReturnType<typeof createComposioCatalog>, 'listServices'>
@@ -104,7 +106,7 @@ export function createComposioActionRoutes(
           'Connecting from the chat is not available',
         )
       }
-      const bot = await resolveBot(c.req.header('Authorization') ?? '')
+      const bot = await resolveBot(c.req.header('Authorization') ?? '', c.req.path)
 
       if (bot.teamId !== c.req.param('teamId')) {
         throw new AppError(403, 'forbidden', 'This conversation token is not valid for this team')
@@ -255,7 +257,7 @@ export function createComposioActionRoutes(
     })
   })
 
-  app.post('/execute', zv('json', executeBody), async (c) => {
+  app.post('/execute', notesAnswer, zv('json', executeBody), async (c) => {
     const bot = c.get('catalogBot')
     const body = c.req.valid('json')
 
@@ -280,12 +282,14 @@ export function createComposioActionRoutes(
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
       : boundedCatalogMailResult(done)
+    const warning = bot.claims ? await serviceWarning(result, bot.claims, done.action.slug) : {}
 
     return c.json({
       connection: await named(bot, done.connection),
       action: done.action.slug,
       effects: done.effects,
       ...result,
+      ...warning,
       ...(diagnostic ? { connectorDiagnostic: diagnostic } : {}),
     })
   })

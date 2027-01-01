@@ -14,6 +14,7 @@ for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
   navigator: dom.navigator,
+  localStorage: dom.localStorage,
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
@@ -148,6 +149,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
 const { leaveStorageAccount } = await import('../../app/accountStorage')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -177,6 +179,7 @@ async function render(input = doc, wiki = false) {
 afterEach(async () => {
   await act(async () => root.unmount())
   dom.sessionStorage.clear()
+  dom.localStorage.clear()
   actions.length = 0
   latest = doc
   reads = 0
@@ -257,6 +260,24 @@ test('conflicts retain the draft on reload and require explicit confirmation to 
   assert.ok(actions.every(({ action }) => !('automatic' in action)))
   assert.equal(dom.sessionStorage.length, 0)
 })
+
+for (const lost of [{ archived: true }, { canEdit: false }])
+  test(`text left in a document now ${JSON.stringify(lost)} is shown and can be discarded`, async () => {
+    await open({ ...doc, scope: 'group', ref: 'g' })
+    await type('mine')
+    await act(async () => root.unmount())
+    latest = { ...doc, scope: 'group', ref: 'g', ...lost }
+    await open(latest)
+    assert.equal(container.querySelector('article')?.textContent, 'mine')
+    await click('Check latest version')
+    assert.equal(button('Duplicate to my Drive').disabled, false)
+    assert.equal(Boolean(button('Save my version')), false)
+    await click('Discard draft')
+    await click('Confirm')
+    assert.equal(container.querySelector('article')?.textContent, doc.content)
+    assert.equal(dom.sessionStorage.length, 0)
+    assert.equal(actions.length, 0)
+  })
 
 test('publishing confirms the team audience and only publishes the current saved revision', async () => {
   const { content, ...metadata } = doc
@@ -364,7 +385,40 @@ test('manual saves never set automatic', async () => {
   assert.ok(!('automatic' in actions[0].action))
 })
 
-test('closing the window with an unsaved document is refused and says why', async () => {
+test('text not saved is there after the app closes, until it is saved', async () => {
+  const quit = async () => {
+    await act(async () => root.unmount())
+    dom.sessionStorage.clear()
+  }
+
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('mine')
+  await quit()
+  await open({ ...doc, scope: 'team' })
+  assert.equal(body().value, 'mine')
+  write = async () => ({ ...doc, scope: 'team', version: 2, content: 'mine' })
+  await click('Save')
+  await quit()
+  await open({ ...doc, scope: 'team', version: 2, content: 'theirs' })
+  assert.equal(body().value, 'theirs')
+})
+
+test('text left when the app closed is a conflict if the document changed since', async () => {
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('mine')
+  await act(async () => root.unmount())
+  dom.sessionStorage.clear()
+  latest = { ...doc, scope: 'team', version: 2, content: 'theirs' }
+  await open(latest)
+  assert.equal(body().value, 'mine')
+  assert.equal(button('Save').disabled, true)
+  await click('Check latest version')
+  assert.match(container.textContent, /theirs/)
+})
+
+test('closing the window is refused, and says why, only while the text is kept nowhere', async () => {
   const close = () => {
     const event = new dom.Event('beforeunload', { cancelable: true })
 
@@ -374,6 +428,15 @@ test('closing the window with an unsaved document is refused and says why', asyn
   }
 
   infos.length = 0
+  claimUnsavedText('owner')
+  await open()
+  await type('kept on this computer')
+  assert.equal(close(), false)
+  assert.deepEqual(infos, [])
+  await act(async () => root.unmount())
+  dom.sessionStorage.clear()
+  // With nowhere to keep it, closing would lose it.
+  dom.localStorage.clear()
   await open()
   assert.equal(close(), false)
   await type('unsaved')
@@ -493,7 +556,7 @@ test('a group whose owner left explains why it is read-only and its payer moves 
 
   latest = { ...left, payerLeft: undefined, canEdit: true, sequence: 8 }
   await open({ ...left, canMove: true })
-  assert.match(container.textContent, /owner of this group left the team/)
+  assert.match(container.textContent, /owner of this channel left the team/)
   assert.equal(container.querySelector('textarea'), null)
   await click('Move to my place')
   assert.deepEqual(moves, [{ sequence: 7, confirm: false }])
@@ -510,7 +573,7 @@ test('old copies are dropped only after confirmation, and old servers show no mo
   await act(async () => root.unmount())
   moveEnabled = false
   await open({ ...doc, canMove: true, leftovers: 2, payerLeft: true, canEdit: false })
-  assert.match(container.textContent, /owner of this group left the team/)
+  assert.match(container.textContent, /owner of this channel left the team/)
   assert.equal(button('Delete old copies'), undefined)
   assert.equal(button('Move to my place'), undefined)
 })

@@ -12,6 +12,7 @@ import { canDecideOnRun } from './management'
 import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
+import { recover } from './recovery'
 import {
   cancelRun,
   createWorkflow,
@@ -514,7 +515,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(paused?.pendingEffectKey).toBeUndefined()
     expect(wakes).toEqual([firstKey])
 
-    await resumeRun(teamA, id, later(63), userA)
+    await expect(resumeRun(teamA, id, later(63), userA)).rejects.toMatchObject({
+      code: 'workflow_repeat_check_required',
+    })
+    await recover(
+      teamA,
+      id,
+      userA,
+      { choice: 'retry', version: paused!.version, checked: true },
+      later(63),
+    )
     await sweepWorkflows(later(64))
     const newKey = `${id}:step:0:r1`
 

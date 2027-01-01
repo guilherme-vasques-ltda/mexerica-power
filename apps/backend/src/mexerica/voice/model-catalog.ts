@@ -31,6 +31,7 @@ export type VoiceModel = {
   accountVoices?: true
   audioFormats?: readonly string[]
   languages?: readonly string[]
+  maxSeconds?: number
   voiceLanguages?: Readonly<Record<string, readonly string[]>>
   maxChars?: number
   availableUntil?: string

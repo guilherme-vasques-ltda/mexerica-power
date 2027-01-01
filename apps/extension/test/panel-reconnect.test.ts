@@ -41,6 +41,7 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
   let panelPage = ''
   const chats: string[] = []
   let answerChat: () => Response | Promise<Response> = () => new Response(null, { status: 500 })
+  let handedOn: object | undefined
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -99,6 +100,11 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       return new Response(PAGES[pathname], { headers: { 'content-type': 'text/html' } })
     }
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
+    if (pathname.endsWith('/agent-runtimes')) return json({ runtimes: [] })
+    if (handedOn && /^\/agent\/conversations\/[^/]+$/.test(pathname)) return json(handedOn)
+    if (pathname === '/agent/conversations/s') {
+      return json({ runtimeId: 'r', agentRuntime: 'claude-code', messages: [] })
+    }
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
       const stream = new ReadableStream<string>({
@@ -250,9 +256,48 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     expect(JSON.stringify(refused)).not.toContain('-text')
   }, 20_000)
 
+  test('an answer that goes on in another server still shows when this one leaves', async () => {
+    const stream = (...frames: object[]) =>
+      new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''), {
+        headers: { ...CORS, 'content-type': 'text/event-stream' },
+      })
+    const question = { id: 'q1', role: 'user', parts: [{ type: 'text', text: 'long work' }] }
+
+    chats.length = 0
+    answerChat = () => {
+      handedOn = { messages: [question], activeRun: { streamId: 'next-server' } }
+      answerChat = () => {
+        handedOn = undefined
+
+        return stream(
+          { type: 'text-start' },
+          { type: 'text-delta', delta: 'late answer' },
+          { type: 'atlas-turn-complete' },
+          { type: 'atlas-stream-done' },
+        )
+      }
+
+      return stream(
+        { type: 'atlas-turn-paused', reason: 'shutdown' },
+        { type: 'atlas-stream-done' },
+      )
+    }
+    await pressSend('long work')
+    while (chats.length < 2) await Bun.sleep(20)
+    await Bun.sleep(300)
+    expect(JSON.parse(chats[1]!)).toMatchObject({ resume: true, streamId: 'next-server' })
+    expect(
+      await inExtension<string>(
+        `return document.getElementById('chat-list').textContent`,
+        panelPage,
+      ),
+    ).toContain('late answer')
+    expect(await banner()).not.toContain('shutdown')
+  }, 20_000)
+
   const mentionKey = 'mexerica.xMentionPending'
   const saveMention = (id: string) =>
-    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', payload: {
+    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', account: '${server.url.origin} u1', payload: {
       replyText: '${id}', ask: 'ask-${id}', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: 1,
     } }] })`)
   const mentions = () =>
@@ -313,5 +358,27 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     await Bun.sleep(500)
     expect(chats).toHaveLength(1)
     expect(await mentions()).toEqual(['m2'])
+  }, 20_000)
+
+  /** Whether the extension still has its debugger on the tab. */
+  const debugging = () =>
+    inExtension<boolean>(`
+      return (await chrome.debugger.sendCommand({ tabId: ${panelTab} }, 'Runtime.evaluate', { expression: '1' })
+        .catch(() => null)) !== null;`)
+  const letsGo = async () => {
+    const until = Date.now() + 3000
+
+    while ((await debugging()) && Date.now() < until) await Bun.sleep(20)
+
+    return !(await debugging())
+  }
+
+  test('Stop on the Desktop lets go of the tab after the background restarts', async () => {
+    expect(await call('devtools')).toMatchObject({ ok: true })
+    expect(await debugging()).toBe(true)
+    await restartBackground()
+    // All the server sends is the call it cuts, which the new background never received.
+    events!.enqueue(`data: ${JSON.stringify({ type: 'cancel', callId: crypto.randomUUID() })}\n\n`)
+    expect(await letsGo()).toBe(true)
   }, 20_000)
 })

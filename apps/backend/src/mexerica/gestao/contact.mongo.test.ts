@@ -36,6 +36,8 @@ const { setupEmailOtpIndexes, consumeEmailOtp } = await import('@/lib/email-otp'
 const { grantOperator, gestaoOperators } = await import('./operators')
 const { emailChange } = await import('./email-change')
 const { users } = await import('@/lib/identity/shared')
+const { gestaoAudit } = await import('./audit')
+const { teamInvitations } = await import('@/models')
 
 function makeKey() {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
@@ -181,11 +183,24 @@ describe.skipIf(!mongoEnabled)(
     afterAll(async () => {
       await accounts().deleteMany({ _id: { $in: [owner, person] } })
       await gestaoOperators().deleteMany({ userId: { $in: [operatorID, id] } })
+      await gestaoAudit().deleteMany({ 'target.id': id })
       await db()
         .collection('mexerica_gestao_confirmations')
         .deleteMany({ operatorUserId: operatorID })
       await closeDb()
     })
+    async function expectOneCompletion(action: string, secrets: string[]) {
+      const rows = await gestaoAudit().find({ action, 'target.id': id }).toArray()
+
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({
+        operatorId: null,
+        role: null,
+        target: { kind: 'account', id },
+        outcome: 'allowed',
+      })
+      for (const secret of secrets) expect(JSON.stringify(rows)).not.toContain(secret)
+    }
     async function prepare(action: string, value = '', targetEmail = email) {
       const { app, entries } = entry()
       const payload = { id, email: targetEmail, action, value }
@@ -394,6 +409,7 @@ describe.skipIf(!mongoEnabled)(
       const user = await users().findOne({ _id: person })
 
       expect(await Bun.password.verify(fields.password, user!.passwordHash!)).toBe(true)
+      await expectOneCompletion('people.password-changed', [email, fields.code, fields.password])
     })
 
     test('an undelivered second code leaves no valid pair', async () => {
@@ -425,10 +441,40 @@ describe.skipIf(!mongoEnabled)(
         newCode: challengeCode(other),
       }
 
-      expect((await submit('/', { ...fields, to: operatorMail })).status).toBe(400)
-      expect((await submit('/', fields)).status).toBe(200)
-      expect((await submit('/', fields)).status).toBe(400)
-      expect((await users().findOne({ _id: person }))?.email).toBe(other)
+      const invitation = (inviteeEmail: string) => ({
+        _id: new ObjectId(),
+        teamId: new ObjectId(),
+        inviterId: owner,
+        invitedAt: NOW,
+        inviteeEmail,
+      })
+      const invitations = [
+        invitation(email),
+        { ...invitation(email), acceptedAt: NOW },
+        invitation(other),
+        invitation(operatorMail),
+      ]
+      const ours = { _id: { $in: invitations.map((row) => row._id) } }
+
+      await teamInvitations().insertMany(invitations)
+      try {
+        expect((await submit('/', { ...fields, to: operatorMail })).status).toBe(400)
+        expect(await teamInvitations().countDocuments(ours)).toBe(4)
+        expect((await submit('/', fields)).status).toBe(200)
+        expect((await submit('/', fields)).status).toBe(400)
+        expect((await users().findOne({ _id: person }))?.email).toBe(other)
+        const left = await teamInvitations().find(ours).toArray()
+
+        expect(new Set(left.map((row) => row.inviteeEmail))).toEqual(new Set([other, operatorMail]))
+        await expectOneCompletion('people.email-changed', [
+          email,
+          other,
+          fields.oldCode,
+          fields.newCode,
+        ])
+      } finally {
+        await teamInvitations().deleteMany(ours)
+      }
     })
   },
 )

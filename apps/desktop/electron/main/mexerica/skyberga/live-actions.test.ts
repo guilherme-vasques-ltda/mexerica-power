@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
+
 import { createLiveDirect } from './live-actions.ts'
 
 import { readFocus } from './confirm-policy.ts'
@@ -68,6 +70,13 @@ const installed: Record<string, ResolvedQuickApp> = {
     sensitive: false,
     ownApp: false,
   },
+  journal: {
+    name: 'Journal',
+    bundleName: 'Vault',
+    bundleId: 'com.example.diary',
+    sensitive: false,
+    ownApp: false,
+  },
   plain: { name: 'Plain', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
   paypal: { name: 'PayPal', bundleId: 'com.paypal.PayPal', sensitive: false, ownApp: false },
 }
@@ -102,6 +111,7 @@ function rig(
   }
   const run = createLiveDirect({
     platform: 'darwin',
+    moveFile: async () => assert.fail('no file is moved here'),
     current: () => true,
     checkCapture: () =>
       options.admission ?? {
@@ -244,6 +254,30 @@ test('protected apps are refused, whether in front or asked to open', async () =
     'protected_app',
   )
   assert.equal(r.opened.length, 0)
+})
+
+test('Live opens only ordinary web destinations', async (t) => {
+  registerOwnOrigins(() => ['https://private.example.test'])
+  t.after(() => registerOwnOrigins(() => []))
+  const r = rig()
+
+  assert.equal(await r.run({ action: 'open_url', url: 'https://public.example.test/' }), 'done')
+  for (const url of [
+    'https://private.example.test/',
+    'https://bank.example.test/',
+    'https://vault.bitwarden.com/',
+    'https://www.paypal.com/',
+  ])
+    assert.equal(await r.run({ action: 'open_url', url }), 'locked')
+  assert.equal(r.urls.length, 1)
+})
+
+test('Live checks the alternate bundle name before opening or switching', async () => {
+  const r = rig({ running: ['com.example.diary'] })
+
+  assert.equal(await r.run({ action: 'open_app', app: 'Journal' }), 'locked')
+  assert.equal(await r.run({ action: 'switch_app', app: 'com.example.diary' }), 'locked')
+  assert.deepEqual(r.opened, [])
 })
 
 test('secure input sends nothing: the gate pauses and the executor refusal is never done', async () => {
@@ -474,4 +508,37 @@ test('a step whose result never shows on the screen is not reported as done', as
   )
   assert.equal(r.sent.length, 2, 'each one was sent once and never repeated')
   assert.equal(r.opened.length + r.urls.length, 2)
+})
+
+test('a key that only moves the cursor is confirmed by the cursor, and one that sends is not', async () => {
+  const pressed = async (keys: string, cursors: string[]) => {
+    const r: ReturnType<typeof rig> = rig({
+      nothingSeen: true,
+      focus: () => ({ role: 'AXTextArea', cursor: cursors[r.sent.length ? 1 : 0] }),
+    })
+
+    return r.run({ action: 'keys', keys })
+  }
+
+  for (const keys of [
+    'right',
+    'shift+down',
+    'cmd+a',
+    'cmd+down',
+    'pagedown',
+    'delete',
+    'opt+backspace',
+  ])
+    assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'done', keys)
+  assert.equal(await pressed('right', ['40:0:40', '40:0:40']), 'unconfirmed')
+  for (const keys of ['return', 'space', 'cmd+v', 'cmd+delete', 'cmd+backspace'])
+    assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'unconfirmed', keys)
+})
+
+test('the cursor of the helper is numbers only', () => {
+  const read = (cursor: string) =>
+    readFocus(JSON.stringify({ focus: 'control', role: 'AXTextArea', cursor }))
+
+  assert.deepEqual(read('4:0:40'), { role: 'AXTextArea', cursor: '4:0:40' })
+  assert.equal(read('hello'), null)
 })

@@ -75,6 +75,7 @@
     <string name="chats_presence_usage">Nieużywany</string>
     <string name="chats_presence_unavailable">Niedostępne</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">Komputer jest połączony, ale narzędzie jest niedostępne.</string>
     <string name="chats_presence_why_computer">Komputer, na którym działa Agent, jest uśpiony lub odłączony.</string>
     <string name="chats_presence_why_sign_in">Ten Agent jest wylogowany na swoim komputerze.</string>
     <string name="chats_presence_why_usage">Temu Agentowi skończył się limit użycia.</string>

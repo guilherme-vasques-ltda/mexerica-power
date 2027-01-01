@@ -182,6 +182,8 @@ pub struct AppState {
     pub acp: Option<adapters::acp_server::AcpConfig>,
     pub acp_session_snapshot: Option<AcpSessionSnapshot>,
     pub acp_session_cancel: Option<AcpSessionCancel>,
+    /// Stops the background tasks a session's earlier turns left running.
+    pub acp_session_stop_background: Option<AcpSessionCancel>,
     pub acp_session_steer: Option<AcpSessionSteer>,
     pub acp_session_credentials: Option<AcpSessionCredentials>,
     pub acp_session_inventory: Option<AcpSessionInventory>,
@@ -190,10 +192,13 @@ pub struct AppState {
     pub acp_pause_hibernation: Option<AcpPauseHibernation>,
     pub acp_session_automation: adapters::acp_server::SessionAutomation,
     pub acp_session_operations: Arc<adapters::session_operations::SessionOperations>,
+    /// Set only where this process delivers prompts to the agent itself.
+    pub acp_undelivered_prompts: Option<Arc<adapters::undelivered_prompts::UndeliveredPrompts>>,
     pub acp_session_states: adapters::session_snapshot::SessionSnapshots,
     pub acp_session_requests: adapters::session_requests::SessionRequests,
     pub acp_wait_deliveries: Arc<adapters::acp_server::PendingDeliveries>,
     pub acp_resume_fences: adapters::acp_server::ResumeFences,
+    pub acp_missed_output: adapters::missed_output::MissedOutput,
     pub acp_reply_registry: Option<adapters::acp_server::AcpReplyRegistry>,
     pub acp_tunnel_registry: Option<adapters::acp_server::AcpTunnelRegistry>,
     #[cfg(feature = "lineworks")]
@@ -277,6 +282,7 @@ impl AppState {
             acp: None,
             acp_session_snapshot: None,
             acp_session_cancel: None,
+            acp_session_stop_background: None,
             acp_session_steer: None,
             acp_session_credentials: None,
             acp_session_inventory: None,
@@ -285,10 +291,12 @@ impl AppState {
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
+            acp_undelivered_prompts: None,
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
             acp_resume_fences: Default::default(),
+            acp_missed_output: Default::default(),
             acp_reply_registry: None,
             acp_tunnel_registry: None,
             acp_pool_cancel: None,
@@ -423,6 +431,7 @@ impl AppState {
             acp,
             acp_session_snapshot: None,
             acp_session_cancel: None,
+            acp_session_stop_background: None,
             acp_session_steer: None,
             acp_session_credentials: None,
             acp_session_inventory: None,
@@ -431,10 +440,12 @@ impl AppState {
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
+            acp_undelivered_prompts: None,
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
             acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
+            acp_missed_output: Default::default(),
             acp_reply_registry,
             acp_tunnel_registry,
             acp_pool_cancel: None,
@@ -1061,6 +1072,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp,
         acp_session_snapshot: None,
         acp_session_cancel: None,
+        acp_session_stop_background: None,
         acp_session_steer: None,
         acp_session_credentials: None,
         acp_session_inventory: None,
@@ -1069,10 +1081,12 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_pause_hibernation: None,
         acp_session_automation: Default::default(),
         acp_session_operations: Default::default(),
+        acp_undelivered_prompts: None,
         acp_session_states: Default::default(),
         acp_session_requests: Default::default(),
         acp_wait_deliveries: Default::default(),
         acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
+        acp_missed_output: Default::default(),
         acp_reply_registry,
         acp_tunnel_registry,
         acp_pool_cancel: None,
@@ -1332,13 +1346,24 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
                             }
                             "acp" => {
                                 if let Some(ref registry) = state_for_recv.acp_reply_registry {
+                                    adapters::acp_server::record_turn_end(
+                                        &state_for_recv.acp_session_operations,
+                                        &reply,
+                                        None,
+                                    );
                                     adapters::acp_server::publish_runtime_snapshot(
                                         &state_for_recv,
                                         &reply.channel.id,
                                     )
                                     .await;
                                     if let Some(accepted) =
-                                        adapters::acp_server::handle_reply(&reply, registry).await
+                                        adapters::acp_server::handle_reply_with_error(
+                                            &reply,
+                                            registry,
+                                            None,
+                                            Some(&state_for_recv.acp_missed_output),
+                                        )
+                                        .await
                                     {
                                         adapters::acp_server::observe_runtime_reply(
                                             &state_for_recv,

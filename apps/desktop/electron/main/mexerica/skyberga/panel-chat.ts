@@ -36,7 +36,14 @@ type Options = {
   /** A stopped turn holds the next one for this long at most. */
   stopWaitMs?: number
 }
-type Request = { place: ChatPlace; text: string; crops: CropPart[] }
+/** A message the app writes by itself: what comes of it is for the app, and the panel says nothing. */
+export type HelpTurn = {
+  messageId: string
+  ended: Promise<'done' | 'failed'>
+  stop: () => void
+}
+type Quiet = { messageId: string; over: (how: 'done' | 'failed') => void }
+type Request = { place: ChatPlace; text: string; crops: CropPart[]; quiet?: Quiet }
 type Running = Request & { streamId: string; ended: Promise<void> }
 
 const FAILED = new Set(['error', 'chat-unconfirmed', 'topic-send-refused', 'aborted'])
@@ -65,7 +72,7 @@ export function createPanelChat(options: Options) {
   }
 
   function run(request: Request) {
-    const { place, text, crops: parts } = request
+    const { place, text, crops: parts, quiet } = request
     const streamId = randomUUID()
     let answer = ''
     let fresh = false
@@ -91,15 +98,16 @@ export function createPanelChat(options: Options) {
       if (frame.type !== 'text-delta') return
       const delta = deltaOf(frame)
 
-      if (!delta) return
+      if (!delta || quiet) return
       answer = fresh ? delta : answer + delta
       fresh = false
       show({ id: streamId, status: 'working', text: answer })
     }
     const messages = [
       {
-        id: randomUUID(),
+        id: quiet?.messageId ?? randomUUID(),
         role: 'user',
+        ...(quiet && { metadata: { savedHelp: true } }),
         parts: [
           ...parts.map((data) => ({ type: 'data-attachment', data })),
           ...(text ? [{ type: 'text', text }] : []),
@@ -127,13 +135,19 @@ export function createPanelChat(options: Options) {
     const ended = turn.then(() => {
       if (!mine()) return
       running = null
+      if (quiet) {
+        quiet.over(failed ? 'failed' : 'done')
+        next()
+
+        return
+      }
       if (failed && !reached && text) giveBack(text)
       show({ id: streamId, status: failed ? 'failed' : 'done', text: answer })
       next()
     })
 
     running = { ...request, streamId, ended }
-    show({ id: streamId, status: 'working', text: '' })
+    if (!quiet) show({ id: streamId, status: 'working', text: '' })
   }
 
   function next() {
@@ -145,8 +159,27 @@ export function createPanelChat(options: Options) {
 
   function add(request: Request) {
     waiting.push(request)
-    if (running && last) show(last)
+    // The person asked for something: what the app looked for by itself is over.
+    if (running?.quiet) {
+      halt()
+      next()
+    } else if (running && last) show(last)
     else next()
+  }
+
+  /** Ends the turn in course. The next one waits until it let go. */
+  function halt() {
+    const stopped = running
+
+    running = null
+    if (!stopped) return
+    stopped.quiet?.over('failed')
+    const limit = new Promise((resolve) => {
+      setTimeout(resolve, stopWaitMs).unref()
+    })
+
+    void abort(stopped.streamId).catch(() => undefined)
+    leaving = Promise.race([stopped.ended, limit])
   }
 
   function takeCrops(): CropPart[] {
@@ -163,8 +196,31 @@ export function createPanelChat(options: Options) {
     ask(place: ChatPlace, text: string) {
       add({ place, text, crops: takeCrops() })
     },
+    /** Null while something the person asked for is being answered. */
+    help(place: ChatPlace, text: string): HelpTurn | null {
+      if (running || waiting.length) return null
+      const messageId = randomUUID()
+      const ended = new Promise<'done' | 'failed'>((over) => {
+        run({ place, text, crops: [], quiet: { messageId, over } })
+      })
+
+      return {
+        messageId,
+        ended,
+        stop() {
+          if (running?.quiet?.messageId !== messageId) return
+          halt()
+          next()
+        },
+      }
+    },
     /** The question about a crop comes right after it, and both go in one message. */
-    attach(place: ChatPlace, part: CropPart) {
+    attach(place: ChatPlace, part: CropPart, cropOnly?: true) {
+      if (cropOnly) {
+        add({ place, text: '', crops: [part] })
+
+        return
+      }
       const parts = [...takeCrops(), part]
       const timer = setTimeout(() => {
         const request = { place, text: '', crops: takeCrops() }
@@ -179,20 +235,11 @@ export function createPanelChat(options: Options) {
     end() {
       takeCrops()
       waiting = []
-      const stopped = running
-
-      running = null
       if (last) {
         last = null
         publish(null)
       }
-      if (!stopped) return
-      const limit = new Promise((resolve) => {
-        setTimeout(resolve, stopWaitMs).unref()
-      })
-
-      void abort(stopped.streamId).catch(() => undefined)
-      leaving = Promise.race([stopped.ended, limit])
+      halt()
     },
   }
 }

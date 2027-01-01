@@ -6,13 +6,13 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
+import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
-import { abandonPendingPreviewWaits } from './decision-waiter'
 import { OpenAbAcpClient } from './openab-acp-client'
 import { OpenAbRpcError } from './openab-acp-errors'
 import { materializeRuntimeAttachments, runtimeAttachments } from './runtime-attachments'
@@ -21,6 +21,7 @@ import { rememberRuntimeState } from './runtime-state-store'
 import { withSessionDesktops } from './session-desktops'
 import { steerNotInjected, steerRejected, steerRefusal } from './steer-refusal'
 import { steeringText } from './steering-receipt'
+import { cancelRuntimeTurn } from './turn-cancel'
 
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { SessionExecutionState } from './runtime-execution-snapshot'
@@ -53,9 +54,11 @@ type ExecutionStateConversation = Pick<
 /** The runtime's own state, plus the desktops the conversation holds on its Box. */
 export async function conversationExecutionState(
   conversation: ExecutionStateConversation,
+  onMissingTool?: () => void,
 ): Promise<SessionExecutionState> {
   // Polled, so it waits briefly. Only an agent out of reach lost its link; one refused (disabled, signed out, removed) meets that reason when a send starts.
   const state = await probeExecutionState(conversation, 3_000).catch((error: unknown) => {
+    if (onMissingTool && isMissingTool(error)) onMissingTool()
     const code = error instanceof AppError || error instanceof OpenAbRpcError ? error.code : null
 
     return error instanceof AppError && error.status < 500 && code !== 'runtime_offline'
@@ -149,27 +152,7 @@ export async function cancelConversationRuntime(conversation: AgentConversation)
 
   if (!endpoint || !sameRuntimeUrl(endpoint.url, attachment.runtimeUrl))
     throw new Error('Conversation runtime changed')
-  const client = await OpenAbAcpClient.connect({
-    ...endpoint,
-    connectTimeoutMs: 3_000,
-    callTimeoutMs: 3_000,
-  })
-
-  try {
-    await client.initialize()
-    client.cancel(attachment.openabSessionId, true)
-    // Round-trip after the notification confirms delivery, not completion.
-    await client.getSessionExecutionState(attachment.openabSessionId)
-  } finally {
-    client.close()
-  }
-  // A cancelled turn has no one left to answer its cards, so nothing may stay
-  // parked on them.
-  await abandonPendingPreviewWaits({
-    userId: conversation.userId,
-    sessionId: conversation.sessionId,
-    reason: 'turn_cancelled',
-  }).catch(() => undefined)
+  await cancelRuntimeTurn(endpoint, conversation, attachment.openabSessionId)
 }
 
 /**

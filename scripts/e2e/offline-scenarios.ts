@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about a conversation whose computer is offline, almost out of disk, or out of date.
+import { aiListOpener } from './ai-list.ts'
 import { join } from 'node:path'
 
 import { joinTeam } from './dashboard-scenarios.ts'
@@ -23,10 +24,10 @@ export const offlineScenarios: Scenario[] = [
       await newTask(page)
       await send(page, 'Before the laptop E2E_DELIVERY:before-offline')
       await page.getByText('ACK E2E_DELIVERY:before-offline').waitFor()
-      await page.getByRole('button', { name: /^AI:/ }).click()
+      await (await aiListOpener(page)).click()
       await pickInRow(page, LAPTOP, /Claude Code/)
       await page
-        .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+        .getByText(`moved this job from Claude Code · E2E fixture agent to`)
         .filter({ visible: true })
         .waitFor()
       goOffline()
@@ -62,10 +63,10 @@ export const offlineScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-outdated')
         await page.getByText('ACK E2E_DELIVERY:before-outdated').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
-          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
@@ -135,7 +136,7 @@ export const offlineScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-shared-disk')
         await page.getByText('ACK E2E_DELIVERY:before-shared-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         const disk = page.getByRole('menu').getByRole('meter', { name: 'DISK usage' })
         // The teammate joined after this app loaded its members, so it may name them, or fall
         // back to "the computer's owner" as the picker's "Shared by a teammate" line does.
@@ -159,9 +160,9 @@ export const offlineScenarios: Scenario[] = [
         await page.screenshot({ path: join(artifacts, 'disk-shared-meter.png') })
         await pickInRow(page, MATE_LAPTOP, /Claude Code/)
         // A teammate's computer asks first: its owner can see the work.
-        await page.getByRole('button', { name: 'Move', exact: true }).click()
+        await page.getByRole('button', { name: 'Move anyway' }).click()
         await page
-          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
         // The device list is read once the runtime is picked; give it time to say anything.

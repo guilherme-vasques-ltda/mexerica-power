@@ -2,11 +2,12 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+
 import * as delegationGuide from '../delegation-guide/routes'
-import { createActionHistoryRoutes, historyCapabilities } from './action-history'
+import { onceEach } from '../request-reads/reads'
+import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
@@ -20,9 +21,13 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
-import { decisionRoutes } from './decision/routes'
+import { bergaCapabilities } from './capabilities'
+import { createCeilingRoutes } from './ceiling-routes'
+import { createConsultationRoutes } from './consultation-routes'
 import { createCouncilRoutes } from './council/routes'
-import { createDirectorRoutes, directorCapabilities } from './director-routes'
+import { decisionRoutes } from './decision/routes'
+import { createDirectorRoutes } from './director-routes'
+import { createBergaCorrectionRoutes } from './dispatch-correction-routes'
 import {
   deliverBergaReport,
   dispatchBerga,
@@ -33,7 +38,6 @@ import {
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
-import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { missedRequestRoutes } from './missed-requests/routes'
@@ -46,7 +50,7 @@ import {
 } from './proposals'
 import { autopilotSendBody, chat, ruleAnswer } from './route-bodies'
 import { createStepAdjustmentRoutes } from './step-adjustment-routes'
-import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
+import { catalogBerga, readBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
@@ -114,32 +118,18 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-  app.get('/capabilities', (c) =>
-    c.json({
-      berga: 1,
-      council: 1,
-      missedRequests: 1,
-      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
-      ...pauseCapability,
-      autopilot: 1,
-      autopilotAssisted: 1,
-      autopilotSchedule: 1,
-      ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
-      autopilotRules: 1,
-      ...historyCapabilities,
-      ...(bergaFullAccess() ? { botSections: 1 } : {}),
-      ...directorCapabilities(),
-      ...delegationGuide.delegationGuideCapabilities(),
-    }),
-  )
+  app.get('/capabilities', (c) => c.json(bergaCapabilities(pauseCapability)))
+  app.route('/corrections', createBergaCorrectionRoutes())
   app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
+  app.route('/', createCeilingRoutes())
   app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
+  app.route('/', createConsultationRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )
-  app.get('/tower', zv('query', page), async (c) => {
+  app.get('/tower', onceEach, zv('query', page), async (c) => {
     const owner = scope(c)
     const [work, requests, bots, proposalLists, autonomy] = await Promise.all([
       appTowerPage(owner, c.req.valid('query').cursor),
@@ -281,9 +271,6 @@ export function createBergaRoutes(options?: {
   )
   app.get('/bots/:botId/route', bot, async (c) =>
     c.json(await readBergaRoutePolicy(scope(c), c.req.valid('param').botId)),
-  )
-  app.put('/bots/:botId/route', bot, zv('json', record), async (c) =>
-    c.json(await updateBergaRoutePolicy(scope(c), c.req.valid('param').botId, c.req.valid('json'))),
   )
 
   return app

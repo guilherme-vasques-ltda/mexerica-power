@@ -10,6 +10,7 @@ import { unstoreRequeuedMessages } from '@/lib/agent/db'
 import { takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { lostSendSince } from '@/lib/agent/turn-offline'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
@@ -27,6 +28,7 @@ import { turnInputMessages } from './turn-start-frame'
 import type { AgentChatBody, AgentRun } from './types'
 import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
@@ -34,6 +36,7 @@ import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-b
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
 import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
+import type { RecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -46,6 +49,8 @@ export type PreviewChatTurnArgs = {
   scheduledTriggerId?: string
   /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
   automationId?: string
+  packageRoutineId?: string
+  routineRecovery?: RecoveryAccount
   /** Its owner watches this run and answers what it asks: what the automation was when it started. */
   rehearsal?: string
   isolatedAutomation?: boolean
@@ -101,12 +106,18 @@ export type PreviewChatTurnArgs = {
   clientResendsRefusal?: boolean
   /** A headless caller that puts its messages back while its agent is out of usage. */
   waitsOutUsage?: boolean
+  /** The queued message a headless turn runs, for the one that goes on if a limit cuts it. */
+  startedBy?: PendingUserMessage
   /** The message this turn runs: a refusal puts it at the head of the session queue. */
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
   onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
+  /** The connection dropped with the turn left to the runtime. */
+  onPromptLost?: (prompt: LostPrompt) => void
+  /** The connection dropped after the agent had acted: nothing of the turn is sent again. */
+  onCutAfterActing?: () => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
 }
@@ -120,11 +131,16 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
   const queued = turn.direct ? undefined : turn.queued
   let taken: Promise<boolean> | undefined
   let superseded = false
+  let delivered = false
 
   return {
-    /** The agent is about to get the prompt. False when another turn already gave it these. */
+    /**
+     * The agent is about to get the prompt. False when another turn already gave it these. Asked
+     * again when the line dropped before the prompt was written: they are still this turn's.
+     */
     deliver: async () => {
-      const delivered = await deliverHeld({
+      if (delivered) return true
+      delivered = await deliverHeld({
         userId: turn.userId,
         sessionId: turn.sessionId,
         // A held send has its own receipt (computer-wait).
@@ -151,6 +167,9 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
 
       return taken
     },
+    /** A send lost before its prompt waits out the redial, as other messages do. */
+    waitsOutRedial: (error: unknown) =>
+      !state.signal.aborted && lostSendSince(error, turn.queued) !== undefined,
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
       carried: PendingUserMessage[],
@@ -184,10 +203,7 @@ export async function requeueUnsent(
   error?: unknown,
   handedOff = false,
 ): Promise<boolean> {
-  // Its turn reached the computer, so a wait for one is over. The turn keeps `turn.queued` as
-  // stored, which takeLaunched matches by value.
-  const queued =
-    stopped && turn.direct ? undefined : turn.queued && { ...turn.queued, offlineSince: undefined }
+  const queued = stopped && turn.direct ? undefined : turn.queued
   const { teamId, userId, endpoint } = turn
   const usage = outOfUsageUntilReset(error) && {
     until: await usageResetsAtOf({ teamId, userId, runtimeId: endpoint.runtimeId }).catch(
@@ -198,7 +214,11 @@ export async function requeueUnsent(
   // A send that never left the queue is counted where it waits, unless taken back.
   const waiting = Boolean(queued) && !turn.direct && !handedOff
 
-  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, usage, waiting)
+  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, {
+    usage,
+    waiting,
+    offlineSince: lostSendSince(error, queued),
+  })
   steered.length = 0
   // A copy left behind still runs on the retry (turn-history), so a failed removal only shows it.
   await unstoreRequeuedMessages({
@@ -248,8 +268,9 @@ export function createPreviewRunState(args: {
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
+  let over = false
   let frameConsumer: PreviewFrameConsumer | undefined
-  const unbind = bindPreviewRunFrameBridge(
+  const unbindFrames = bindPreviewRunFrameBridge(
     () => current,
     args.userId,
     args.sessionId,
@@ -257,6 +278,10 @@ export function createPreviewRunState(args: {
       return frameConsumer?.(frame) || args.observeFrame?.(frame) || current.done
     },
   )
+  const unbind = () => {
+    over = true
+    unbindFrames()
+  }
   const turnAbort = new AbortController()
   const follow = (run: AgentRun) => {
     const { signal } = run.abortController
@@ -302,6 +327,8 @@ export function createPreviewRunState(args: {
       close()
     },
     onResume: (decision) => {
+      // Answered as its turn ended: nobody would close the run it opens, and the chat would wait on it.
+      if (over) return false
       if (!current.done) {
         if (!decision.streamId) return false
         current.lastFinishReason = 'stop'
@@ -329,9 +356,7 @@ export function createPreviewRunState(args: {
       current.lastFinishReason = 'stop'
       close()
     },
-    unbind: () => {
-      unbind()
-    },
+    unbind,
   }
 }
 

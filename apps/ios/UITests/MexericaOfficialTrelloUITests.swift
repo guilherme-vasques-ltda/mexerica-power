@@ -51,23 +51,40 @@ final class MexericaOfficialTrelloUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["mexericaPlugins.providers"].firstMatch.exists, "The list of providers is not offered")
     }
 
+    func testOneNativeCardLeadsToTheOlderMailchimpAndMondayAccounts() throws {
+        for (id, name) in [("mailchimp", "Mailchimp"), ("monday", "Monday")] {
+            try openConnectors(offered: true, id: id, name: name)
+            let summary = element(containing: "Only me · Test account")
+            XCTAssertTrue(summary.waitForExistence(timeout: 15), "The official \(name) card does not show the older account")
+            XCTAssertFalse(app.descendants(matching: .any)["mexericaCatalog.card.\(id)"].exists, "The \(name) Plugins card is still listed")
+            shot("\(id)-card")
+
+            summary.tap()
+            XCTAssertTrue(app.buttons["mexericaCatalog.native"].waitForExistence(timeout: 10), "No way to the official \(name) connector")
+            app.buttons["More actions for Test account"].tap()
+            XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 10), "The older \(name) account cannot be removed")
+            shot("\(id)-accounts")
+            app.terminate()
+        }
+    }
+
     private func element(containing text: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// Home → Areas → Mexerica Plugins, with only Trello left by the search.
-    private func openConnectors(offered: Bool) throws {
+    /// Home → Areas → Mexerica Plugins, with only one service left by the search.
+    private func openConnectors(offered: Bool, id: String = "trello", name: String = "Trello") throws {
         let fixture = Self.apps.appending(path: "tests/fixtures/channel-responses.json")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
         responses["GET /teams/\(Self.team)/connectors"] = ["status": 200, "body": ["trello": [["id": "b1", "label": "Test board"]]]]
         responses["GET /composio-catalog/capabilities"] = ["status": 200, "body": ["composioCatalog": true, "composioConnections": true, "chatConnect": 1]]
         responses["GET /teams/\(Self.team)/composio-connections"] = ["status": 200, "body": ["version": 1, "connections": [
-            ["id": "c1", "toolkit": "trello", "serviceName": "Trello", "status": "active", "displayName": "Test account", "name": "Test account"],
+            ["id": "c1", "toolkit": id, "serviceName": name, "status": "active", "displayName": "Test account", "name": "Test account"],
         ]]]
         responses["GET /composio-catalog/services"] = ["status": 200, "body": ["nextCursor": NSNull(), "items": [
-            ["slug": "trello", "name": "Trello", "description": "", "authState": "composio_managed", "category": "project-management"],
+            ["slug": id, "name": name, "description": "", "authState": "composio_managed", "category": "project-management"],
         ]]]
-        let providers: [[String: Any]] = offered ? [["id": "trello", "available": true, "broadOnly": false]] : []
+        let providers: [[String: Any]] = offered ? [["id": id, "available": true, "broadOnly": false]] : []
         responses["GET /teams/\(Self.team)/official-mcp"] = ["status": 200, "body": ["version": 1, "providers": providers]]
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
 
@@ -79,7 +96,7 @@ final class MexericaOfficialTrelloUITests: XCTestCase {
         let search = app.textFields["mexericaCatalog.search"]
         XCTAssertTrue(search.waitForExistence(timeout: 15), "Connectors shows no catalog")
         search.tap()
-        search.typeText("Trello\n")
+        search.typeText("\(name)\n")
     }
 
     private func shot(_ name: String) {

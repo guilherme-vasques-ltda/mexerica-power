@@ -3,6 +3,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
@@ -25,6 +26,7 @@ import { createTeamNoticeRoutes } from '@/mexerica/team-notice/routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { createSpecialistRoutes } from '@/mexerica/berga/specialist/routes'
+import { registerRoutineReconnect } from '@/mexerica/routine-reconnect/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -33,6 +35,7 @@ import { ottoRoutes } from '@/mexerica/otto/routes'
 import { boxAccountRoutes } from '@/mexerica/box-accounts/routes'
 import { calendlyRoutes } from '@/mexerica/calendly/routes'
 import { todoistRoutes } from '@/mexerica/todoist/routes'
+import { personalInboxRoutes } from '@/mexerica/personal-inbox/routes'
 import { linearRoutes } from '@/mexerica/linear/routes'
 import {
   mcpConnectionNameRoutes,
@@ -43,10 +46,12 @@ import { createModelCatalogRoutes } from '@/mexerica/model-catalog/routes'
 import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
+import { createAgentExchangeRoutes } from '@/mexerica/agent-exchanges/routes'
 import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
 import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createDeliverableRoutes } from '@/mexerica/projects/deliverables/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
+import { createSavedAnswerRoutes } from '@/mexerica/saved-answers/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
@@ -56,8 +61,11 @@ import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
+import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
+import { createCloudSaleSimulatorTeamRoutes } from '@/mexerica/cloud-sale-simulator/routes'
+import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
-import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
+import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { aliyunAccountsRoutes } from '@/routes/aliyun-accounts'
@@ -185,6 +193,23 @@ const teamScoped = new Hono<{
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', dispatchConversationTeamApi)
 
+if (config.mexericaCloudSale.mode === 'simulated') {
+  const { customerReadSettings } = cloudSaleWiring()
+
+  teamScoped.route(
+    '/mexerica-cloud',
+    createCloudCustomerRoutes(customerReadSettings, {
+      requireAuth,
+      requireTeamMember: requireTeamMember(),
+      requireAdministrator: requireTeamRole('ADMINISTRATOR'),
+    }),
+  )
+  teamScoped.route(
+    '/mexerica-cloud-simulator',
+    createCloudSaleSimulatorTeamRoutes(requireTeamRole('ADMINISTRATOR')),
+  )
+}
+
 registerSkybergaRoutes(teamScoped)
 registerTeamManagementRoutes(teamScoped)
 registerTeamMigrationRoutes(teamScoped)
@@ -235,7 +260,11 @@ teamScoped.get('/usage/query', zv('query', usageQuerySchema), async (c) => {
   const query = { from, to, bucket, timeZone, groupBy, filters, viewerId: viewer.userId }
   const rows = await queryTeamUsage(c.get('teamId'), query)
 
-  return c.json({ rows, names: await usageNames(c.get('teamId'), viewer, groupBy, rows) })
+  return c.json({
+    rows,
+    names: await usageNames(c.get('teamId'), viewer, groupBy, rows),
+    ...(config.mexericaUsageImage.teams.includes(c.get('teamId')) && { usageImage: true }),
+  })
 })
 // Read-only compatibility for saved dashboard scripts and older desktop clients.
 teamScoped.get('/billing/usage', async (c) =>
@@ -360,6 +389,7 @@ teamScoped.route('/google-calendar', googleCalendarRoutes.team)
 teamScoped.route('/otto', ottoRoutes)
 teamScoped.route('/calendly', calendlyRoutes.team)
 teamScoped.route('/todoist', todoistRoutes.team)
+teamScoped.route('/personal-inbox', personalInboxRoutes.team)
 teamScoped.route('/linear', linearRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
@@ -367,7 +397,7 @@ teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)
 teamScoped.route('/skills', teamSkillsRoutes)
 teamScoped.route('/berga/specialist', createSpecialistRoutes())
-teamScoped.route('/berga', createBergaRoutes())
+teamScoped.route('/berga', registerRoutineReconnect(createBergaRoutes()))
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())
@@ -379,8 +409,10 @@ teamScoped.route(
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
 teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
+teamScoped.route('/agent-exchanges', createAgentExchangeRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-saved-answers', createSavedAnswerRoutes())
 teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
 teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())

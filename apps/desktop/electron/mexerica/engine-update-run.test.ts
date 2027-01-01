@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -133,4 +141,59 @@ test('when the agents cannot say whether a turn runs, the round counts it as run
   assert.equal(await engineBusy({ inTurn: idle, busy: () => false }), false)
   assert.equal(await engineBusy({ inTurn: idle, busy: () => true }), true)
   assert.equal(await engineBusy({ inTurn: () => Promise.resolve(true), busy: () => false }), true)
+})
+
+test('Codex is not reinstalled when it is already the newest', skip, async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-engine-run-'))
+  const log = path.join(dir, 'calls')
+  const env = { PATH: dir, HOME: dir }
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(log, '')
+  writeFileSync(
+    path.join(dir, 'codex'),
+    `#!/bin/sh\ncase "$1" in --version) echo codex-cli 0.180.0;; *) echo "$@" >> ${JSON.stringify(log)};; esac\n`,
+    { mode: 0o700 },
+  )
+  await updateEngine('codex', 'self', env, () => Promise.resolve('0.180.0'))
+  assert.equal(readFileSync(log, 'utf8'), '')
+  await updateEngine('codex', 'self', env, () => Promise.resolve('0.181.0'))
+  await updateEngine('codex', 'self', env, none)
+  assert.equal(readFileSync(log, 'utf8'), 'update\nupdate\n')
+})
+
+test('only the copy that was checked is updated, and it has to change', skip, async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-engine-run-'))
+  const copies = ['first', 'second'].map((name) => {
+    const at = path.join(dir, name)
+
+    mkdirSync(path.join(at, 'node_modules'), { recursive: true })
+    const real = path.join(at, 'node_modules', 'codex')
+
+    writeFileSync(
+      real,
+      `#!/bin/sh\ncd ${JSON.stringify(at)}\ncase "$1" in --version) echo codex-cli $(cat version);; *) echo ran >> calls; [ -e stuck ] || { [ -e newer ] && echo 0.182.0 || echo 0.181.0; } > version;; esac\n`,
+      { mode: 0o700 },
+    )
+    writeFileSync(path.join(at, 'version'), '0.180.0')
+    writeFileSync(path.join(at, 'calls'), '')
+    symlinkSync(real, path.join(at, 'codex'))
+
+    return at
+  })
+  const [first, second] = copies as [string, string]
+  const env = { PATH: `${first}:${second}:/usr/bin:/bin`, HOME: dir }
+  const update = () =>
+    updateEngine('codex', 'self', env, () => Promise.resolve('0.181.0'), path.join(second, 'codex'))
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  await update()
+  assert.equal(readFileSync(path.join(first, 'calls'), 'utf8'), '')
+  assert.equal(readFileSync(path.join(second, 'calls'), 'utf8'), 'ran\n')
+  writeFileSync(path.join(second, 'version'), '0.180.0')
+  writeFileSync(path.join(second, 'stuck'), '')
+  await assert.rejects(update(), /another copy/u)
+  rmSync(path.join(second, 'stuck'))
+  writeFileSync(path.join(second, 'newer'), '')
+  await update()
 })

@@ -4,11 +4,12 @@ import { test } from 'node:test'
 
 import { NO_DRAFTS } from './recipient.ts'
 import { createStepPlace } from './step-place.ts'
-import { refusalCheck } from './step-retry.ts'
+import { refreshedForm, refusalCheck, safariForm } from './step-retry.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { Sight } from './window-view.ts'
 
+const TAB = '100:0/helper:1:1'
 const page = (content: string, identity = 'first', around = content): Sight => ({
   window: { appPid: 10, windowId: 2, identity, site: 'https://lab.test' },
   page: true,
@@ -20,10 +21,40 @@ const page = (content: string, identity = 'first', around = content): Sight => (
   screen: { app: 'Safari', title: 'Test', controls: [], more: false },
 })
 
+test('what was typed is not kept with what is left to send', () => {
+  const steps = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana at home' },
+  ])!
+  const shown = {
+    window: page('form').window,
+    content: null,
+    tab: TAB,
+    wrote: { tab: TAB, generation: 1, fields: steps },
+  }
+  const pending = new Map()
+  const place = createStepPlace({
+    steps,
+    turnId: 'test',
+    shown,
+    drafts: NO_DRAFTS,
+    pending,
+    here: () => page('form').window,
+    look: async () => null,
+    appears: async () => true,
+    wait: async () => false,
+  })
+
+  place.written(steps[0]!, true, TAB)
+
+  assert.equal(pending.size, 1)
+  assert.ok(!JSON.stringify([...pending.values()]).includes('Ana at home'))
+})
+
 function opening(items: object[], readings: Sight[]) {
   const steps = readWorkSteps(items)!
   const place = createStepPlace({
     steps,
+    turnId: 'test',
     shown: null,
     drafts: NO_DRAFTS,
     pending: new Map(),
@@ -146,6 +177,23 @@ test('a refused field is still in its place when only what is in the fields diff
   assert.equal((await after(page('with button', 'other', 'form'))).gone, true)
 })
 
+test('a connection lost between two fields does not forget the tab the first one was typed in', async () => {
+  const form = [
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'Email', text: 'ana at lab' },
+  ]
+  const back = page('form')
+
+  back.screen.controls.push({ role: 'AXTextField', label: 'Email' })
+  const place = opening(form, [back])
+
+  assert.equal(await place.check(0, false), 'here')
+  place.written(readWorkSteps(form)![0]!, true, TAB)
+  await place.settle(0, false)
+  assert.equal(await place.check(1, true, false, true), 'here')
+  assert.equal(place.of(1)?.tab, TAB)
+})
+
 test('delete after opening cannot follow a different title during the first reading', async () => {
   const place = opening(
     [
@@ -176,4 +224,158 @@ test('a lookalike or unproven origin cannot take the fields of the page asked fo
     await place.settle(0)
     assert.notEqual(await place.check(1, false), 'here')
   }
+})
+
+test('a window that moved only around the page is looked at again before the first write', async () => {
+  const form = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'type', role: 'AXTextField', label: 'City', text: 'Recife' },
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+  ])!
+  const reading = (content: string, change: (sight: Sight) => void = () => {}) => {
+    const sight = page(content, 'first', 'same surroundings')
+
+    sight.window.bundleId = 'com.apple.Safari'
+    sight.pageContent = 'same form'
+    sight.tab = TAB
+    change(sight)
+
+    return sight
+  }
+  const shownPlace = (readings: Sight[], steps = form) => {
+    const looked = reading('as looked')
+
+    return createStepPlace({
+      steps,
+      turnId: 'test',
+      shown: {
+        window: looked.window,
+        content: looked.content,
+        form: safariForm(looked),
+        tab: looked.tab,
+      },
+      drafts: NO_DRAFTS,
+      pending: new Map(),
+      here: () => looked.window,
+      look: async () => (readings.length > 1 ? readings.shift()! : readings[0]!),
+      appears: async () => true,
+      wait: async () => false,
+    })
+  }
+  const first = (readings: Sight[], paused = false, steps = form) =>
+    shownPlace(readings, steps).check(0, paused)
+  const moved = (change?: (sight: Sight) => void) => [reading('frame moved', change)]
+  const refused = {
+    'another page': moved((sight) => {
+      sight.pageContent = 'another form'
+    }),
+    'other surroundings': moved((sight) => {
+      sight.around = 'other surroundings'
+    }),
+    'another window': moved((sight) => sight.window.windowId++),
+    'another origin': moved((sight) => {
+      sight.window.site = 'https://other.test'
+    }),
+    'part of the page unread': moved((sight) => {
+      sight.screen.more = true
+    }),
+    'still moving': [reading('frame moved'), reading('moved again')],
+    'another tab': moved((sight) => {
+      sight.tab = '100:0/helper:2:1'
+    }),
+    'another address': moved((sight) => {
+      sight.tab = '100:0/helper:1:2'
+    }),
+    'no answer about the tab': moved((sight) => {
+      delete sight.tab
+    }),
+    'another helper': moved((sight) => {
+      sight.tab = '100:0/another:1:1'
+    }),
+    'Safari opened again': moved((sight) => {
+      sight.tab = '200:0/another:1:1'
+    }),
+    'no number at the second reading': [
+      reading('frame moved'),
+      reading('frame moved', (sight) => {
+        delete sight.tab
+      }),
+    ],
+  }
+
+  for (const [name, readings] of Object.entries(refused))
+    assert.equal(await first(readings), 'changed', name)
+  assert.equal(await first(moved(), true), 'changed', 'after a pause')
+  assert.equal(await first(moved()), 'here')
+
+  // With nothing moved at all, only a number that differs stops: without one, it is as it was.
+  const same = (tab?: string) => [
+    reading('as looked', (sight) => {
+      sight.tab = tab
+    }),
+  ]
+
+  assert.equal(await first(same('100:0/helper:2:1')), 'changed', 'the same content in another tab')
+  assert.equal(await first(same('100:0/helper:2:1'), true), 'changed', 'another tab after a pause')
+  assert.equal(
+    await first(same('100:0/helper:1:2')),
+    'changed',
+    'the same content, another address',
+  )
+  assert.equal(await first(same()), 'here', 'no answer')
+  assert.equal(await first(same('100:0/another:1:1')), 'here', 'another helper')
+  // Opened again, the browser is another process with another window, which stops as it always did.
+  const reopened = reading('as looked', (sight) => {
+    sight.tab = '200:0/another:1:1'
+    sight.window.appPid++
+    sight.window.windowId++
+  })
+
+  assert.equal(await first([reopened]), 'changed', 'Safari opened again')
+
+  for (const send of [
+    { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' },
+    { action: 'keys', keys: 'enter', ends: 'send', what: 'form' },
+  ])
+    assert.equal(await first(moved(), false, readWorkSteps([send])!), 'changed', send.action)
+
+  const readings = [reading('as looked')]
+  const written = shownPlace(readings)
+
+  assert.equal(await written.check(0, false), 'here')
+  await written.settle(0)
+  readings[0] = reading('frame moved')
+  assert.equal(await written.check(1, false), 'changed', 'after a write in these steps')
+
+  const switched = [reading('as looked')]
+  const typing = shownPlace(switched)
+
+  assert.equal(await typing.check(0, false), 'here')
+  await typing.settle(0)
+  switched[0] = same('100:0/helper:1:2')[0]!
+  assert.equal(
+    await typing.check(1, false),
+    'here',
+    'the page changed its address as it was filled',
+  )
+  switched[0] = same('100:0/helper:2:1')[0]!
+  assert.equal(await typing.check(1, false), 'changed', 'another tab between two fields')
+})
+
+test('only typing goes on when a button of Safari is renamed beside a long page', async () => {
+  const [type, click] = readWorkSteps([
+    { action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' },
+    { action: 'click', role: 'AXButton', label: 'Next' },
+  ])!
+  const sight = page('renamed button', 'first', 'read to its start')
+
+  sight.window.bundleId = 'com.apple.Safari'
+  sight.tab = TAB
+  sight.screen.more = true
+  sight.unnamedButtons = 'as shown'
+  const place = { window: sight.window, content: 'as shown', form: 'as shown', tab: TAB }
+  const read = (step: typeof type) => refreshedForm(false, sight, async () => sight, step!, place)
+
+  assert.equal(await read(type), sight)
+  assert.equal(await read(click), null)
 })

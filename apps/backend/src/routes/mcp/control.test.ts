@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 // Same init-order guard as the sibling preview tests.
 import '@/routes/agent'
 
@@ -34,7 +36,10 @@ let active: { streamId: string } | null
 let frames: Record<string, { id: string; frame: string }[]>
 // A self-hosted compose stack runs without Redis: runs live in this process only.
 let redisOn: boolean
+// Redis is on, but the read of a stream failed.
+let framesUnreadable: boolean
 
+useReservedBoundary(noReservedBots)
 useArchiveCleanup({ cleanUpArchived: async () => {} })
 useIdentity({ getTeamMembership: async () => (member ? { role: 'MEMBER' } : null) })
 useAgentDb({
@@ -90,8 +95,8 @@ usePendingMessages({
 })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => (redisOn ? active : null),
-  readAgentRunFramesAfter: async (_owner, streamId, after, count) => {
-    if (!redisOn) return null
+  readAgentRunFramesAfter: async (_owner, _session, streamId, after, count) => {
+    if (!redisOn || framesUnreadable) return null
     const all = frames[streamId] ?? []
     const from = after === '-' ? 0 : all.findIndex((entry) => entry.id === after) + 1
 
@@ -132,6 +137,7 @@ beforeEach(() => {
   active = null
   frames = {}
   redisOn = true
+  framesUnreadable = false
   agentRuns.clear()
 })
 
@@ -233,6 +239,62 @@ describe('nuphos_list_queue and nuphos_remove_queued', () => {
       { queued_id: 'm1', text: 'msg m1', mine: true, received_at: '2026-11-18T00:00:00.000Z' },
       { queued_id: 'm2', text: 'msg m2', mine: false, received_at: '2026-11-18T00:00:00.000Z' },
     ])
+  })
+
+  test.each(['bot', undefined])(
+    'Agent token scoped to %s takes back only its own messages',
+    async (botSessionId) => {
+      const caller = {
+        ...ctx,
+        cliToken: {
+          principal: {
+            id: 'token-a',
+            botSessionId,
+            kind: 'agent' as const,
+            name: 'Agent',
+          },
+        },
+      }
+      const tagged = (id: string, actor: string, cliTokenId: string) =>
+        ({ ...waiting(id, actor), metadata: { cliTokenId } }) as PendingUserMessage
+
+      queue = [
+        waiting('app', ME, 'app'),
+        waiting('legacy', ME),
+        tagged('other', ME, 'token-b'),
+        tagged('teammate', TEAMMATE, 'token-a'),
+        tagged('own', ME, 'token-a'),
+      ]
+      const listed = body(await nuphosListQueue({ session_id: 's1' }, caller)).queued
+
+      expect(listed.map((row: { mine: boolean }) => row.mine)).toEqual([
+        false,
+        false,
+        false,
+        false,
+        true,
+      ])
+      for (const queued_id of ['app', 'legacy', 'other', 'teammate']) {
+        expect((await nuphosRemoveQueued({ session_id: 's1', queued_id }, caller)).isError).toBe(
+          true,
+        )
+      }
+      expect(
+        body(await nuphosRemoveQueued({ session_id: 's1', queued_id: 'own' }, caller)).removed,
+      ).toBe(true)
+      expect(queue.map((entry) => entry.id)).toEqual(['app', 'legacy', 'other', 'teammate'])
+    },
+  )
+
+  test('a run cannot claim messages on the strength of its owner ID', async () => {
+    queue = [waiting('m1', ME)]
+    const run = { ...ctx, agentRun: true as const }
+
+    expect(body(await nuphosListQueue({ session_id: 's1' }, run)).queued[0].mine).toBe(false)
+    expect((await nuphosRemoveQueued({ session_id: 's1', queued_id: 'm1' }, run)).isError).toBe(
+      true,
+    )
+    expect(queue).toHaveLength(1)
   })
 
   test('the caller takes back their own MCP message', async () => {
@@ -365,6 +427,22 @@ describe('nuphos_events', () => {
       turn_ended: true,
       cursor: 'st1/3',
     })
+  })
+
+  test('a run this process holds for another conversation is not read', async () => {
+    framesUnreadable = true
+    active = { streamId: 'st1' }
+    agentRuns.set('k', {
+      key: 'k',
+      userId: ME,
+      sessionId: 's2',
+      streamId: 'st1',
+      done: false,
+      createdAt: Date.now(),
+      frames: [frame({ type: 'text-delta', id: 't', delta: 'Hi' })],
+    } as never)
+
+    expect(body(await nuphosEvents({ session_id: 's1' }, ctx))).toMatchObject({ events: [] })
   })
 
   test('with nothing running there is nothing to read', async () => {

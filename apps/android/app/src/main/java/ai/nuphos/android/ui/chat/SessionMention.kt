@@ -59,15 +59,27 @@ object SessionMention {
     fun pickedLink(source: SessionMentionSource, sessionId: String): String? =
         if (sessionId in source.chatAgentIds) null else link(source.teamId, sessionId)
 
-    /** Infer only complete picked labels on a restored draft. Bare names keep legacy routing. */
-    fun botMentions(text: String, agents: List<ChannelAgent>, picks: Map<String, Pair<String, String>>) = buildMap {
-        for (bot in agents.filter { it.supportsMentions }) {
-            for (reference in listOf(true, false)) {
-                val label = bot.mentionLabel(reference)
-                if (text.contains(label)) put(label, bot.sessionId to if (reference) "reference" else "wake")
+    /**
+     * The picks still in [text], and the agents a restored draft names. An `@` counts only as a whole
+     * name, longest first. A bare quoted name is ordinary writing, so only a pick makes it a citation.
+     * [taken]: names picked for a person or a link, which an agent's bare name leaves alone.
+     */
+    fun botMentions(text: String, agents: List<ChannelAgent>, picks: Map<String, Pair<String, String>>,
+        taken: Set<String> = emptySet()): Map<String, Pair<String, String>> {
+        val known = buildMap {
+            for (bot in agents.filter { it.supportsMentions }) {
+                for (reference in listOf(true, false)) {
+                    for (label in listOf(bot.mentionLabel(reference, agents), bot.fullLabel(reference))) {
+                        if (label == "“${bot.mentionName}”" || (label == "@${bot.mentionName}" && bot.mentionName in taken)) continue
+                        put(label, bot.sessionId to if (reference) "reference" else "wake")
+                    }
+                }
             }
+            putAll(picks)
         }
-        for ((label, mention) in picks) if (text.contains(label)) put(label, mention)
+        val calls = known.keys.filter { it.startsWith("@") }
+        val called = whole(text, (calls + (agents.map { it.mentionName } + taken).map { "@$it" }).toSet())
+        return known.filterKeys { if (it.startsWith("@")) it in called else it in text }
     }
 
     fun link(teamId: String, sessionId: String): String = ai.nuphos.android.session.ConversationLink(teamId, sessionId).url
@@ -92,12 +104,16 @@ object SessionMention {
     /** The [picked] people whose `@Name` is still in the draft, once each; one deleted from it is not mentioned.
      *  Of two with one name, as many as the draft names, the last picked first. */
     fun mentioned(text: String, picked: List<PersonMention>, links: Map<String, String> = emptyMap()): List<PersonMention> {
-        val named = names(links.keys + picked.map { "@" + it.name })?.findAll(text).orEmpty()
+        val named = whole(text, links.keys + picked.map { "@" + it.name })
+        return picked.groupBy { "@" + it.name }.flatMap { (name, people) -> people.takeLast(named[name] ?: 0) }.distinctBy { it.id }
+    }
+
+    /** How often the text has each of these as a whole name. */
+    private fun whole(text: String, picks: Set<String>): Map<String, Int> =
+        names(picks)?.findAll(text).orEmpty()
             // `@Ann` typed on into `@Annabel` is not Ann, while `@Ann請看` still is.
             .filterNot { match -> match.value.last().isLatinOrDigit() && text.getOrNull(match.range.last + 1)?.isLatinOrDigit() == true }
             .groupingBy { it.value }.eachCount()
-        return picked.groupBy { "@" + it.name }.flatMap { (name, people) -> people.takeLast(named[name] ?: 0) }.distinctBy { it.id }
-    }
 
     private fun Char.isLatinOrDigit() = isDigit() || (isLetter() && Character.UnicodeScript.of(code) == Character.UnicodeScript.LATIN)
 

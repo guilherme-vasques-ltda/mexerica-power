@@ -165,7 +165,9 @@ describe('skill scripts prefer the per-turn credential file over the spawn-time 
 
 test('no skill script or doc passes a bearer token as a curl argument', () => {
   const offenders = Array.from(new Bun.Glob('**/*.{sh,md}').scanSync(skills)).filter((file) =>
-    /-H\s+"Authorization: Bearer \$/u.test(readFileSync(join(skills, file), 'utf8')),
+    /(?:-H|--headers)\s+"Authorization(?:: |=)Bearer \$/u.test(
+      readFileSync(join(skills, file), 'utf8'),
+    ),
   )
 
   expect(offenders).toEqual([])

@@ -33,6 +33,7 @@ export async function admitChatPost(
   fromAgent: boolean,
   directOnly = false,
   asked?: ReturnType<typeof askRuntime>,
+  keepAdopting?: () => void,
 ) {
   const {
     body,
@@ -76,8 +77,13 @@ export async function admitChatPost(
           })
 
     if (previewWait) {
-      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, streamId)
-      const attached = adopted ? handleExistingRun(adopted, resumeParams) : null
+      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, id, streamId)
+      // The turn may have written here before the app attached, a second card included.
+      const attached = adopted
+        ? handleExistingRun(adopted, { ...resumeParams, body: { ...body, resume: true } })
+        : null
+
+      if (!attached) keepAdopting?.()
 
       return attached ?? (await resumeFromRedisOrThrow(resumeParams))
     }

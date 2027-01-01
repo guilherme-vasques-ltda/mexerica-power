@@ -3,6 +3,7 @@ import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
 import { storageRefusal } from './files/storage-refusal.ts'
+import { linearRefusal } from './linear/refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { pagesRefusal } from './pages/refusal.ts'
 import { skillProblemText } from './skill-problem.ts'
@@ -30,6 +31,10 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'google_in_use')
     return t('That Google account is already connected to another account.')
   if (code === 'google_already_linked') return t('Google is already connected to this account.')
+  if (code === 'plan_first_unavailable')
+    return t(
+      'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
+    )
   if (code === 'bridge_bell_invalid_url')
     return t('Copy the webhook address from the Grok routine.')
   if (code === 'bridge_bell_invalid_key') return t('Copy the webhook key from the Grok routine.')
@@ -119,6 +124,7 @@ export function localizedServerError(code: string | undefined, message: string):
   return (
     drivePlaceError(code) ??
     storageRefusal(code) ??
+    linearRefusal(code, message) ??
     pagesRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??

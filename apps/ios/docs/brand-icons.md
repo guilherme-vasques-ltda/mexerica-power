@@ -2,7 +2,9 @@
 
 `BrandLogo` shows the brand's own icon, `nuphos-ios/Assets.xcassets/Brands/brand-<id>.imageset`, unaltered: no change of colour or shape, never joined to another drawing. Without one it shows ours for the kind of service (`Mexerica/ServiceMark/`).
 
-- **Always ours:** Asana, AWS, Azure, Canva, Claude, Cloudflare (and R2), Discord, GitLab, Grafana, Huawei, Linode, Notion, Slack and Vanta ask for permission first. Their images are not in the app, and the one the catalog sends is not drawn.
+- **Always ours:** Asana, AWS, Canva, Claude, Cloudflare (and R2), Discord, GitLab, Grafana, HubSpot, Huawei, Linode, Meta, Microsoft (Azure, Outlook, Teams, Excel and its other services), Notion, Salesforce, Slack, Vanta, Webex and Zoom ask for permission first. Their images are not in the app, and the one the catalog sends is not drawn.
+- **Ours too:** Blackbaud, Zoho BugTracker, Zoho Meeting and Zoho Survey, because the catalog does not have their current icon.
+- **From the catalog:** any other service with no image here shows the logo our server sends.
 - **Back to ours for one brand:** delete its `.imageset` and add its id to `askFirst` in `Mexerica/ServiceMark/ServiceMarks.swift`.
 - **Back to ours for all:** `BotAvatars.brandLogos = false`, in `BotAvatars/BotAvatars.swift`. The marks on faces, widgets and notifications go with it. Claude's there is always our AI icon.
 - **A new or changed icon:** take the file from the brand's own site, export it at 192 × 192 with a transparent background, and update this table.
@@ -11,6 +13,8 @@ The small marks on a Bot's face, the widget and the notification are drawn in on
 
 | Icon | Source | Dark mode |
 | --- | --- | --- |
+| google_maps | https://www.gstatic.com/images/branding/productlogos/maps_2025/v1/web/192px.svg | same |
+| harvest | https://www.getharvest.com/hubfs/favicon.svg | same |
 | aliyun | the drawing the app already had | same |
 | antigravity | https://antigravity.google/assets/image/antigravity-logo.png | same |
 | b2 | the drawing the app already had | same |

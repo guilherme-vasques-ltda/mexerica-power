@@ -1,5 +1,7 @@
 import { AppError } from '@/lib/errors'
-import { callerMayReach, callerMayWrite } from '@/mexerica/reserved-bots/caller'
+import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
+import { CHROME_MODEL_REFUSED } from '@/mexerica/chrome-extension/model-refusal'
+import { callerMayReach, callerMayWrite, reservedObserver } from '@/mexerica/reserved-bots/caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
@@ -11,8 +13,9 @@ import type { MiddlewareHandler } from 'hono'
 export async function refuseAgentIntoReserved(
   c: Parameters<typeof callerMayReach>[0],
   sessionId: string | undefined,
+  { reading = true } = {},
 ): Promise<void> {
-  if (!(await callerMayReach(c, sessionId)))
+  if (!(await callerMayReach(c, sessionId, { reading })))
     throw new AppError(404, 'not_found', 'Conversation not found')
 }
 
@@ -30,6 +33,10 @@ export const reservedRouteGuard: MiddlewareHandler<{ Variables: AuthVariables }>
   c,
   next,
 ) => {
-  await refuseAgentIntoReserved(c, c.req.param('sessionId'))
+  const sessionId = c.req.param('sessionId')
+
+  await refuseAgentIntoReserved(c, sessionId, { reading: /^(?:GET|HEAD)$/u.test(c.req.method) })
+  if (c.req.method === 'GET' && !(await mayReadChrome(reservedObserver(c) ?? '', [sessionId])))
+    throw new AppError(409, CHROME_MODEL_REFUSED, REFUSED_READ)
   await next()
 }

@@ -5,6 +5,7 @@ import type { LocalAgentProvider } from './agent-cli.ts'
 import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
 import type { LocalRuntimeTunnelStatus, StreamPurpose, TunnelPurpose } from './tunnel-protocol.ts'
+import type { ProjectFolderKeeper } from '../../mexerica/project-bot-folder/transport.ts'
 import type { DeviceMetrics } from '../../../src/api/device-types.ts'
 
 export type SocketEvent = { data?: unknown; code?: number }
@@ -13,6 +14,8 @@ export type SocketLike = {
   send(data: string | Uint8Array): void
   close(code?: number, reason?: string): void
   terminate?(): void
+  /** Counts bytes as they arrive, where the socket can tell; a message raises no event until complete. */
+  bytesReceived?(): number | undefined
   addEventListener(type: string, listener: (event: SocketEvent) => void): void
 }
 export type TunnelClientDeps = {
@@ -46,7 +49,10 @@ export type TunnelClientDeps = {
   connectPrivate?: () => SocketLike
   /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
   connectWhatsapp?: () => SocketLike
+  /** One HTML screen drawn as a PNG by this computer (`mexerica/screen-render/`). */
+  connectRender?: () => SocketLike
   projectMemory?: ProjectMemoryReader
+  projectFolders?: ProjectFolderKeeper
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   /** Mexerica (MEP-997): a reply in place of a frame that would start a session on a full machine. */
@@ -84,6 +90,7 @@ export function connectLocalStream(
     botData: deps.connectBotData,
     private: deps.connectPrivate,
     whatsapp: deps.connectWhatsapp,
+    render: deps.connectRender,
   }
 
   // Streams that see the screen or a browser tab wait while a Vault setup window is open.
@@ -105,4 +112,16 @@ export function connectionOf(
   if (revoked) return 'revoked'
 
   return superseded ? 'superseded' : 'reconnecting'
+}
+
+/**
+ * Calls `ended` when the socket closes, with the close code. Node 22 before 22.24 fires no
+ * `close` when the handshake fails, only `error` on the unopened socket, so that ends it too:
+ * `ended` can run twice and must ignore the second call.
+ */
+export function onSocketEnd(socket: SocketLike, ended: (code?: number) => void): void {
+  socket.addEventListener('close', (event) => ended(event.code))
+  socket.addEventListener('error', () => {
+    if (socket.readyState === 0) ended()
+  })
 }

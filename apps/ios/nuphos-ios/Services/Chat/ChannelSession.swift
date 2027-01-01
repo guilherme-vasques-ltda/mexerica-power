@@ -31,6 +31,9 @@ final class ChannelSession {
     /// posted while the chat was closed and show as if they had been there all along.
     var animatesArrivals: Bool { reads > 1 }
     private(set) var loadError: String?
+    /// Mexerica: on screen are only the words this device kept, and the server could not be read.
+    private(set) var showsOnlyWords = false
+    @ObservationIgnored private var cut = false
     private(set) var readOnly = false
     /// Posts shown at once, until the chat returns them under the same id.
     private(set) var sending: [ChannelPost] = []
@@ -40,6 +43,7 @@ final class ChannelSession {
     struct SendingUpload {
         let attachments: [ComposerAttachment]
         let progress = Progress()
+        let clears = TransferFiles.clears
     }
     /// Each posted file group's files, read once its post shows, so the chat
     /// shows without waiting on them; a card drawn before then reads its own (#3525).
@@ -57,6 +61,9 @@ final class ChannelSession {
     var notice: String?
     /// In a Bot's chat: the open questions of the Bot and of every agent under it.
     let questions: OpenQuestions
+    /// In a Bot's chat: the tool calls its own turn waits on.
+    let approvals: ChatApprovals
+    @ObservationIgnored private var approvalsRead = false
     /// The signed-in person: whose posts sit on the right.
     var viewerId: String? { didSet { updateReactionViewer() } }
     var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
@@ -86,6 +93,7 @@ final class ChannelSession {
         self.channelId = channelId
         self.title = title
         questions = OpenQuestions(token: token, teamId: teamId)
+        approvals = ChatApprovals(server: ChatApprovalAPI(token: token, teamId: teamId))
         reactions = MessageReactions(token: token, teamId: teamId, sessionId: channelId)
         turnPauses = TurnPauses(client: .chat(token: token, teamId: teamId, chatId: channelId), inChat: true)
         // The chat opens on its last read, as a messaging app does; `refresh` reads it again.
@@ -106,6 +114,9 @@ final class ChannelSession {
 
     // MARK: - Reading
 
+    /// The pace of what is read beside the posts while the chat is open.
+    @ObservationIgnored private let pace = ListChanges()
+
     /// Why the open chat is read again: the poll's tick, a change the server pushed, or its
     /// change stream coming up (it may have missed some while down) or going down.
     private enum Wake { case tick, changed, up, down }
@@ -120,13 +131,14 @@ final class ChannelSession {
         let ticker = Task {
             while !Task.isCancelled {
                 wake.yield(.tick)
-                try? await Task.sleep(for: Self.pollInterval)
+                await pace.pause(quick: Self.pollInterval) { botWorking || !loaded || loadError != nil || !sending.isEmpty }
             }
         }
         let changes = Task { await followChanges(wake) }
         defer {
             ticker.cancel()
             changes.cancel()
+            pace.heard(.down)
         }
         var pushed = false
         // One read at a time, so an older read never lands over a newer one.
@@ -146,6 +158,7 @@ final class ChannelSession {
                 // A pushed chat's posts are read only when it changes; who is here, and its links, still are.
                 await refresh(probe: !pushed)
                 await refreshQuestions()
+                await refreshApprovals()
             }
         }
     }
@@ -153,8 +166,31 @@ final class ChannelSession {
     /// A pushed change waits to be read: more changes before that read need no read of their own.
     private var changePending = false
 
-    /// Follows the team's changes, waking the chat for its own, and reconnects with backoff.
+    /// Follows the team's changes, waking the chat for its own.
     private func followChanges(_ wake: AsyncStream<Wake>.Continuation) async {
+        // Three missed 5 s heartbeats is a dead stream.
+        await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { [self] change in
+            switch change {
+            case .up:
+                pace.heard(change)
+                wake.yield(.up)
+            case .down:
+                pace.heard(change)
+                wake.yield(.down)
+            case .changed(let sessionId):
+                if sessionId == channelId || agents.contains(where: { $0.sessionId == sessionId }) { pace.heard(change) }
+                guard !changePending, sessionId == channelId else { return }
+                changePending = true
+                wake.yield(.changed)
+            }
+        }
+    }
+
+    /// The team's change stream coming up or going down, or a conversation it names.
+    enum TeamChange: Sendable { case up, down, changed(String) }
+
+    /// Follows which of the team's conversations change and reconnects with backoff, until cancelled.
+    static func followChanges(token: String, teamId: String, idleTimeout: Duration, heard: @escaping @MainActor (TeamChange) -> Void) async {
         var failures = 0
         while !Task.isCancelled {
             var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: "teams/\(teamId)/agent-changes"))
@@ -165,17 +201,17 @@ final class ChannelSession {
             request.timeoutInterval = 60
             let started = ContinuousClock.now
             do {
-                // Three missed 5 s heartbeats is a dead stream.
-                for try await event in SSEClient.events(for: request, idleTimeout: .seconds(15), onOpen: { wake.yield(.up) })
-                where !changePending && JSONValue.parse(event.data)?["sessionId"]?.stringValue == channelId {
-                    changePending = true
-                    wake.yield(.changed)
+                let (opens, open) = AsyncStream.makeStream(of: Void.self)
+                let opened = Task { for await _ in opens where !Task.isCancelled { heard(.up) } }
+                defer { open.finish(); opened.cancel() }
+                for try await event in SSEClient.events(for: request, idleTimeout: idleTimeout, onOpen: { open.yield() }) {
+                    if let sessionId = JSONValue.parse(event.data)?["sessionId"]?.stringValue { heard(.changed(sessionId)) }
                 }
             } catch SSEClient.Failure.badStatus(404, _) {
-                // A backend from before the push has no such route: the chat keeps polling.
+                // A backend from before the push has no such route: who follows keeps polling.
                 return
             } catch {}
-            wake.yield(.down)
+            heard(.down)
             failures = ContinuousClock.now - started > .seconds(30) ? 1 : failures + 1
             try? await Task.sleep(for: .milliseconds(min(30_000, 500 << min(failures, 6))))
         }
@@ -245,7 +281,8 @@ final class ChannelSession {
                 events = []
                 agents = []
             }
-            if !loaded, !Task.isCancelled { loadError = error.localizedDescription; loaded = true }
+            if !loaded, !Task.isCancelled { loadError = KeptChats.unread(error); loaded = true }
+            if !Task.isCancelled { showsOnlyWords = !fresh && cut && loadError == nil }
         }
     }
 
@@ -282,6 +319,8 @@ final class ChannelSession {
         botId = detail.botId
         questionsBotId = detail.questionsBotId ?? detail.botId
         revision = detail.channelRevision
+        cut = detail.mexericaCut
+        showsOnlyWords = false
         loadError = nil
         loaded = true
     }
@@ -310,8 +349,9 @@ final class ChannelSession {
         }
         // The files this device just sent stay on it as their copies, so their cards draw
         // from the device rather than waiting on a link. A group keeps the order they went up in.
+        // Copies dropped since the send stay dropped: those cards download theirs.
         for post in posts {
-            guard let upload = sendingUploads[post.id] else { continue }
+            guard let upload = sendingUploads[post.id], upload.clears == TransferFiles.clears else { continue }
             let sent = post.uploads.flatMap { files[$0.groupId] ?? [] }
             for (attachment, file) in zip(upload.attachments, sent) where attachment.uploadName == file.fileName {
                 let local = TransferFiles.path(file)
@@ -367,7 +407,7 @@ final class ChannelSession {
             "GET", "agent/conversations/\(channelId)/agents", query: [URLQueryItem(name: "teamId", value: teamId)], token: token,
             body: JSONValue?.none, timeout: 60)
         let agents = try JSONDecoder().decode(AgentsEnvelope.self, from: data).agents
-        LaunchCache.storeChat(data, as: agentsName(channelId), token: token)
+        if LaunchCache.hasChat(channelId, token: token) { LaunchCache.storeChat(data, as: agentsName(channelId), token: token) }
         return agents
     }
 
@@ -378,6 +418,13 @@ final class ChannelSession {
     func refreshQuestions() async {
         guard let bot = questionsBotId else { return }
         await questions.refresh { BotQuestions.under(bot: bot, rows: $0) }
+    }
+
+    /// A turn waits only while it runs, so an idle Bot's chat asks nothing after its first read.
+    private func refreshApprovals() async {
+        guard let bot = botId, botWorking || !approvals.list.isEmpty || !approvalsRead else { return }
+        approvalsRead = true
+        await approvals.refresh(bot)
     }
 
     /// Answers a question in this chat: the server wakes the agent that asked, which replies

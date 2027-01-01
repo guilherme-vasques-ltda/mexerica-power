@@ -5,6 +5,9 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { BridgeReceiptLine } from '../../mexerica/bot-bridge/BridgeReceiptLine'
+import { bridgeRequestId } from '../../mexerica/bot-bridge/receiptState'
+import { useBridgeReceipts } from '../../mexerica/bot-bridge/useBridgeReceipts'
 import { usePostMarks } from '../../mexerica/chat/rewind/usePostMarks'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
@@ -13,7 +16,7 @@ import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
 import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
-import { copyTransferImage } from '../agent/panel/copyTransferImage'
+import { LoadFailed } from '../../views/settings/shared'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
@@ -30,6 +33,7 @@ import { EntityChip } from './EntityRefs'
 import { EntitySheet } from './EntitySheet'
 import { useOpenAtPost } from './postJump'
 import { postMenuItems } from './postMenu'
+import { copyImageAction } from './postMenuImage'
 import { useRecentPosts } from './useRecentPosts'
 
 import type {
@@ -38,11 +42,11 @@ import type {
   AgentTimelineEvent,
   ChannelAgent,
 } from '../../api'
+import type { BridgeReceiptSource } from '../../mexerica/bot-bridge/useBridgeReceipts'
 import type { Entity } from './EntityRefs'
 import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
-/** Who posted: the sender's id, so consecutive posts from one sender form a run. */
 const senderOf = (message: AgentPersistedMessage) =>
   parseMessageMetadata(message.metadata)?.sender.id
 
@@ -70,28 +74,6 @@ const stamp = (value: string | undefined) => Date.parse(value ?? '') || 0
 const postedAt = (message: AgentPersistedMessage) =>
   stamp(parseMessageMetadata(message.metadata)?.sentAt ?? message.createdAt)
 
-/** Copying the image under the pointer, when the right-click landed on a chat image. */
-function copyImageAction(
-  target: EventTarget,
-  teamId: string,
-  channelId: string,
-): (() => void) | undefined {
-  if (!(target instanceof Element)) return
-  const thumbnail = target.closest<HTMLElement>('[data-transfer-file-id]')
-
-  if (!thumbnail) return
-  const {
-    transferGroupId: groupId,
-    transferFileId: fileId,
-    transferContentType: contentType,
-  } = thumbnail.dataset
-
-  if (!groupId || !fileId) return
-  const fileName = thumbnail.querySelector('img')?.alt ?? ''
-
-  return () => void copyTransferImage({ teamId, channelId, groupId, fileId, fileName, contentType })
-}
-
 export function ChannelMessages({
   messages,
   events,
@@ -104,6 +86,7 @@ export function ChannelMessages({
   onReply,
   extraRows = [],
   fallbackBot,
+  external,
 }: {
   messages: AgentPersistedMessage[]
   events: AgentTimelineEvent[]
@@ -119,6 +102,7 @@ export function ChannelMessages({
   extraRows?: TimelineRow[]
   /** Compact fallback indicator when a 1:1 Bot or its sub-Task runs without another chat indicator. */
   fallbackBot?: ChannelAgent
+  external?: BridgeReceiptSource
 }) {
   useClockPresentation()
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
@@ -193,6 +177,8 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
+  const visiblePosts = messages.slice(from)
+  const bridge = useBridgeReceipts(teamId, viewerId, channelId, visiblePosts, external)
   const marks = usePostMarks(channelId, viewerId)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
@@ -218,12 +204,13 @@ export function ChannelMessages({
   )
   // Posts and timeline lines in the order they happened.
   const rows: TimelineRow[] = [
-    ...messages.slice(from).map((message, shown) => {
+    ...visiblePosts.map((message, shown) => {
       const i = from + shown
       const at = postedAt(message)
       const isLast = i === messages.length - 1
       // A time above the post starts a new run, as in iMessage.
       const gap = startsTimeGap(at, i > 0 ? postedAt(messages[i - 1]!) : undefined)
+      const receipt = bridge.receipts.get(bridgeRequestId(message.id) ?? '')
 
       return {
         at,
@@ -252,6 +239,14 @@ export function ChannelMessages({
                 onReply={onReply ? handleReply : undefined}
               />
               {localVideo(message.id, senderOf(message))}
+              {receipt && (
+                <BridgeReceiptLine
+                  receipt={receipt}
+                  channel={channelId}
+                  text={textOf(message)}
+                  bot={external?.links.find(({ id }) => id === receipt.linkId)}
+                />
+              )}
             </div>
             {marks.notice(message.id)}
           </>
@@ -271,7 +266,10 @@ export function ChannelMessages({
   ].sort((a, b) => a.at - b.at)
 
   return (
-    <div className="flex flex-col gap-3">
+    <div data-private-area="" className="flex flex-col gap-3">
+      {bridge.failed && (
+        <LoadFailed message={t('Could not load request status')} onRetry={bridge.retry} />
+      )}
       {from > 0 && (
         // Read by SessionFindBar: part of the chat is not in the DOM.
         <div data-earlier-messages className="flex justify-center py-1 text-[11.5px] text-tertiary">

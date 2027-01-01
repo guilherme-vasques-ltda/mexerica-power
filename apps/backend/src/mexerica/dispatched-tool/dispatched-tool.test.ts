@@ -5,7 +5,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 
-import type { UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
+import type { KnownTool, UnattendedRun } from '@/lib/claude-code-preview/unattended-permission'
 
 useReservedBoundary(noReservedBots)
 
@@ -114,6 +114,9 @@ function toolLog() {
     attribute: () => {},
     complete: () => {},
     fail: (_id, error) => error,
+    discard: (id) => {
+      log.states.delete(id)
+    },
     list: () => [],
   }
 
@@ -126,9 +129,17 @@ const options = [
   { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
 ]
 
+let calls = 0
+
 async function decide(
   call: Call,
-  setting: { conversationId: string; fullAccess?: boolean; run?: UnattendedRun },
+  setting: {
+    conversationId: string
+    fullAccess?: boolean
+    run?: UnattendedRun
+    provider?: string
+    ownerChat?: boolean
+  },
   updates = call.updates,
   { id = 'call-1', answer }: { id?: string; answer?: string } = {},
 ) {
@@ -152,12 +163,14 @@ async function decide(
         options,
       },
       knownTool: log.states.get(id),
+      ...(setting.provider ? { provider: setting.provider } : {}),
       emit: (frame) => frames.push(frame),
       handleTool: () => {},
       ...(setting.run ? { run: setting.run } : {}),
     },
     {
       refuseExecution,
+      inOwnerBotChat: async () => setting.ownerChat === true,
       getSessionBypass: async () => setting.fullAccess === true,
       hasPendingMessages: async () => false,
       registerWait: async (wait) => {
@@ -355,6 +368,86 @@ describe('a lookup through the dispatcher stays harmless where its input shows i
   })
 })
 
+describe('on Pi, what it never asked about opens no card through the dispatcher', () => {
+  const run = { deadlineAt: Date.now() + 60_000, channelIds: ['channel-1'] }
+  const post = { channelId: 'channel-2', text: 'hi' }
+  const through = (tool: string, args: Payload) => runtimes['Antigravity dispatcher']!(tool, args)
+  const on = (call: Call, conversationId: string, provider: string, automatic = false) =>
+    decide(call, { conversationId, provider, ...(automatic ? { run } : {}) }, call.updates, {
+      id: `pi-${String(++calls)}`,
+    })
+
+  test('an Agent posts and reads a schema as before, and still asks for the rest', async () => {
+    expect((await on(through('channel_post', post), PLAIN, 'pi')).decision).toBe('dispatcher')
+    const schema = { title: 'mcp__nuphos-tools__nuphos_tool', rawInput: { tool: 'save_memory' } }
+    const read = { updates: [{ ...schema, status: 'pending' }], permission: schema }
+
+    expect((await on(read, PLAIN, 'pi')).decision).toBe('dispatcher')
+    expect((await on(read, BERGA, 'pi')).decision).toBe('dispatcher')
+    expect((await on(through('save_memory', { text: 'x' }), PLAIN, 'pi')).decision).toBe('asked')
+  })
+
+  test('Berga, who always asked, keeps its card, and its refusal when nobody is there', async () => {
+    for (const [tool, args] of [
+      ['channel_post', post],
+      ['channel_read', { channelId: 'channel-2' }],
+    ] as const)
+      for (const automatic of [false, true]) {
+        const pi = await on(through(tool, args), BERGA, 'pi', automatic)
+        const other = await on(through(tool, args), BERGA, 'opencode', automatic)
+
+        expect(pi.decision).not.toBe('dispatcher')
+        expect(pi.decision).toBe(other.decision as string)
+      }
+  })
+
+  test('any other runtime asks as it did', async () => {
+    for (const provider of ['opencode', 'codex', 'antigravity'])
+      expect((await on(through('channel_post', post), PLAIN, provider)).decision).toBe('asked')
+  })
+})
+
+describe('an automatic turn on Pi uses channels as it does on OpenCode', () => {
+  const REFUSED = JSON.stringify({ outcome: { outcome: 'selected', optionId: 'reject' } })
+  const elsewhere = { channelId: 'channel-2' }
+  const places: [string, Payload, Payload, string][] = [
+    ['the channel that woke it', { channelId: 'channel-1' }, {}, 'unattended'],
+    ['another channel', elsewhere, {}, REFUSED],
+    ['no channel named', {}, {}, REFUSED],
+    ['another channel, with Full Access', elsewhere, { fullAccess: true }, 'bypass'],
+    ["another channel, from the owner's own chat", elsewhere, { ownerChat: true }, 'asked'],
+    ['another channel, in a Task', elsewhere, { route: 'agent.thread' }, 'asked'],
+  ]
+  const actions = {
+    channel_read: {},
+    channel_post: { text: 'hi' },
+    message_react: { messageId: 'm-1', emoji: '👀', action: 'add' },
+  }
+
+  for (const [place, where, { route = 'agent.resource', ...setting }, expected] of places)
+    test.each(Object.entries(actions))(`${place}: %s`, async (tool, args) => {
+      const run = {
+        deadlineAt: Date.now() + 60_000,
+        channelIds: ['channel-1'],
+        trace: { route: String(route) },
+      }
+      const decided = async (form: string, provider: string) => {
+        const call = runtimes[form]!(tool, { ...where, ...args })
+
+        return (
+          await decide(call, { conversationId: PLAIN, run, provider, ...setting }, call.updates, {
+            id: `automatic-${String(++calls)}`,
+          })
+        ).decision
+      }
+
+      expect({
+        pi: await decided('Antigravity dispatcher', 'pi'),
+        opencode: await decided('OpenCode dispatcher', 'opencode'),
+      }).toEqual({ pi: expected, opencode: expected })
+    })
+})
+
 describe('the step is recorded as the tool it runs', () => {
   test.each(Object.keys(runtimes))('%s', async (runtime) => {
     const call = runtimes[runtime]!('memory_get', { memoryId: 'memory-1' })
@@ -396,7 +489,6 @@ describe('the call shape', () => {
 })
 
 const dispatchers = Object.keys(runtimes).filter((runtime) => runtime.includes('dispatcher'))
-let calls = 0
 
 describe('an approval through the dispatcher counts for that call only', () => {
   test.each(dispatchers)('%s offers no standing approval', async (runtime) => {
@@ -524,7 +616,7 @@ async function asReceived(toolCallId: string) {
     send: () => {},
   })
 
-  return received as { toolCall: Payload; options: typeof codexOptions }
+  return received as { toolCall: Payload; options: typeof codexOptions; mcpApproval?: true }
 }
 
 async function codexDecides(
@@ -533,11 +625,12 @@ async function codexDecides(
   args: Payload,
   setting: Parameters<typeof decide>[1],
   answer?: string,
+  otherCalls?: KnownTool[],
 ) {
   const dispatched = lean && !EAGER_TOOLS.has(tool)
   const form = runtimes[dispatched ? 'Codex dispatcher' : 'Codex direct']!(tool, args)
   const id = `codex-${String(lean)}-${String(++calls)}`
-  const { toolCall, options: received } = await asReceived(id)
+  const { toolCall, options: received, mcpApproval } = await asReceived(id)
   const { log, recorded } = toolLog()
 
   for (const payload of form.updates) {
@@ -551,7 +644,13 @@ async function codexDecides(
     {
       userId: 'owner',
       conversationId: setting.conversationId,
-      request: { sessionId: 'session', toolCall: toolCall as never, options: received },
+      request: {
+        sessionId: 'session',
+        toolCall: toolCall as never,
+        options: received,
+        mcpApproval,
+      },
+      ...(otherCalls ? { otherCalls } : {}),
       knownTool: log.states.get(id),
       emit: (frame) => frames.push(frame),
       handleTool: () => {},
@@ -648,4 +747,81 @@ test('through every runtime, the card keeps a name for the call after it expires
     expect(asked?.input).toContain('memory-1')
   }
   expect(await askedAction({ title: 'OpenAB tool request' })).toBeUndefined()
+})
+
+describe('the Bot reading its own package asks nobody', () => {
+  const recipe = { name: 'post-curto' }
+  const ask = (call: Call) =>
+    decide(call, { conversationId: PLAIN }, call.updates, { id: `recipe-${String(++calls)}` })
+
+  test.each(Object.keys(runtimes))('%s', async (runtime) => {
+    for (const args of [recipe, { ...recipe, file: 'demo.md' }])
+      expect((await ask(runtimes[runtime]!('read_bot_package', args))).decision).toBe('own_package')
+  })
+  test.each(Object.keys(runtimes))('%s still asks for any other read', async (runtime) => {
+    expect((await ask(runtimes[runtime]!('personal_notes_find', recipe))).decision).toBe('asked')
+  })
+  test('asks when the input carries anything else, or none', async () => {
+    for (const args of [{ ...recipe, command: 'ls' }, { path: '/etc/hosts' }, {}])
+      expect((await ask(runtimes['OpenCode direct']!('read_bot_package', args))).decision).toBe(
+        'asked',
+      )
+  })
+  test('asks for a shell, or another tool, that carries its name', async () => {
+    const title = 'mcp__nuphos-tools__read_bot_package'
+    const shell = { title, kind: 'execute', rawInput: { command: 'ls', description: title } }
+    const known = runtimes['OpenCode direct']!('read_bot_package', recipe).updates
+
+    for (const call of [
+      { updates: [{ ...shell, status: 'pending' }], permission: shell },
+      { updates: [], permission: { title, kind: 'execute', rawInput: recipe } },
+      { updates: known, permission: { title: 'mcp__files__delete', rawInput: recipe } },
+      { updates: known, permission: { title: 'Delete the folder', kind: 'other', rawInput: {} } },
+    ])
+      expect((await ask(call)).decision).not.toBe('own_package')
+  })
+  test('Codex too, where every call open beside it is the same read', async () => {
+    const other = { mcpToolName: 'read_bot_package', input: { name: 'marca' } }
+
+    for (const lean of [true, false])
+      for (const beside of [[], [other]])
+        expect(
+          (
+            await codexDecides(
+              lean,
+              'read_bot_package',
+              recipe,
+              { conversationId: PLAIN },
+              undefined,
+              beside,
+            )
+          ).decision,
+        ).toBe('own_package')
+  })
+  test('Codex asks with another call open, or when nothing says what else is open', async () => {
+    for (const lean of [true, false])
+      for (const beside of [
+        [{ mcpToolName: 'memory_delete', input: { memoryId: '1' } }],
+        [{ mcpToolName: 'nuphos_tool', input: {} }],
+        undefined,
+      ])
+        expect(
+          (
+            await codexDecides(
+              lean,
+              'read_bot_package',
+              recipe,
+              { conversationId: PLAIN },
+              undefined,
+              beside,
+            )
+          ).decision,
+        ).toBe('asked')
+  })
+  test.each(['edit', 'delete', 'move'])('asks for a request to %s by its id', async (kind) => {
+    const { updates } = runtimes['OpenCode direct']!('read_bot_package', recipe)
+    const call = { updates, permission: { title: 'OpenAB tool request', kind } }
+
+    expect((await ask(call)).decision).toBe('asked')
+  })
 })

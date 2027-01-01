@@ -1,12 +1,30 @@
 import { ipcRenderer } from 'electron'
 
+import { RETURN_REMINDER_CHANGED } from '../../shared/mexerica/return-reminder.ts'
+
 import type { AttachmentUpload } from '../../src/mexerica/files/attachment-upload'
 import type { OutboxCommand, OutboxLocation } from '../../shared/mexerica/offline-outbox'
+import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder.ts'
+
+const reminders: ReturnReminderApi = {
+  mexericaReturnReminder: (account, scope, request) =>
+    ipcRenderer.invoke('mexerica:returnReminder', account, scope, request),
+  onReturnReminderChanged: (cb) => {
+    const listener = (_: unknown, account?: string, sessionId?: string, forgotten?: boolean) =>
+      cb(account, sessionId, forgotten)
+
+    ipcRenderer.on(RETURN_REMINDER_CHANGED, listener)
+
+    return () => ipcRenderer.removeListener(RETURN_REMINDER_CHANGED, listener)
+  },
+}
 
 export const draftPreloadApi = {
+  ...reminders,
   mexericaKeptChats: (teamId: string) => ipcRenderer.invoke('mexerica:keptChats', teamId),
   mexericaKeptChat: (teamId: string, sessionId: string) =>
     ipcRenderer.invoke('mexerica:keptChat', teamId, sessionId),
+  mexericaFlushStorage: () => ipcRenderer.invoke('mexerica:flushStorage'),
   mexericaChatOpened: (teamId: string, sessionId: string) =>
     ipcRenderer.send('mexerica:chatOpened', teamId, sessionId),
   mexericaAttachmentScope: (userId: string) =>

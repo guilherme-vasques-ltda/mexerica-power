@@ -1,30 +1,29 @@
-// A project opens on the chat of its own Bot (MEP-1974), with its Trabalhos and its context beside
-// it. In a narrow window each is a screen of its own, and Back goes up one step at a time. Beside
-// each other, the chat's Back is the chat's own: from a Trabalho to the Bot, from the Bot to Projects.
+// A project opens on the chat of its own Bot (MEP-1974), with its Trabalhos beside it and its
+// settings over both. In a narrow window the chat and the Trabalhos are a screen each.
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FolderGit2, PanelRight } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { ChatIcon } from '../../../components/channels/channelParts'
-import { Button } from '../../../components/ui/button'
-import { IconButton } from '../../../components/ui/icon-button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
-import { ProjectError } from '../../projects/client'
-import { openProjectPage } from '../../projects/project-page'
-import { projectBotQuery } from '../../projects/queries'
+import { ProjectIssuesArea } from '../../project-issues/ProjectIssuesArea'
+import { projectBotQuery, useCapability } from '../../projects/queries'
 
-import { placeAbove, placeWithin, projectGroupsFilter, projectPlaceFilter } from './address'
-import { Chat } from './Chat'
-import { ContextPanel } from './ContextPanel'
-import { ProjectRuleReceipt } from './RequestRules'
+import { isSettingsPlace, placeWithin, projectGroupsFilter, projectPlaceFilter } from './address'
+import { projectPanel } from './panel-preference'
+import { ProjectChat } from './ProjectChat'
+import { ProjectSettings } from './ProjectSettings'
+import { workIdOf } from './projectWork'
+import { useIssuesWay } from './useIssuesWay'
+import { useProjectWork } from './useProjectWork'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
-import type { ProjectBot } from '../../../../shared/mexerica/project-home'
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ServerProject } from '../../projects/contract'
+import type { WorkListHandle } from '../../work-tree/WorkList'
 import type { AreaTask } from '../model'
-import type { ProjectPlace } from './address'
+import type { ProjectPlace, SettingsPlace } from './address'
 import type { ProjectChatHost } from './Chat'
 import type { ReactNode } from 'react'
 
@@ -34,246 +33,201 @@ type Props = {
   place: ProjectPlace
   tasks: AreaTask[]
   tasksSettled: boolean
-  now: number
   host: ProjectChatHost
   onNavigate: (filter: string) => void
   onOpenConversation: (sessionId: string) => void
   /** Work kept in another service opens its own details, not a chat here. */
   onOpenExternal: (task: AreaTask) => void
   actions?: ReactNode
+  /** A prompt another screen left for the project's chat, such as a Wiki question. */
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }
 
-export function ProjectHome(props: Props) {
-  const { teamId, project, tasks, now, onNavigate, actions } = props
-  const place = placeWithin(props.place, tasks)
+/** Under this width the panel is a screen of its own, as in project-home.css. */
+const NARROW = 760
+
+/** Focus that went away with what was pressed. */
+const focusLost = () =>
+  !document.activeElement ||
+  document.activeElement === document.body ||
+  Boolean(document.activeElement.closest('[inert], [hidden], .project-home-narrow'))
+
+/** The last place of each kind: the settings open over the chat, and each stays as it was left. */
+function usePlaces(projectId: string, place: ProjectPlace) {
+  const [settings, keepSettings] = useState<SettingsPlace>()
+  const [under, keepUnder] = useState<ProjectPlace>({ screen: 'chat' })
+  const moved = (from: ProjectPlace | undefined) =>
+    !from || projectPlaceFilter(projectId, from) !== projectPlaceFilter(projectId, place)
+
+  if (isSettingsPlace(place)) {
+    if (moved(settings)) keepSettings(place)
+  } else if (place.screen !== 'issues' && moved(under)) keepUnder(place)
+
+  return { settings, under }
+}
+
+export function ProjectHome({
+  teamId,
+  project,
+  place,
+  tasks,
+  tasksSettled,
+  host,
+  onNavigate,
+  onOpenConversation,
+  onOpenExternal,
+  actions,
+  pendingPrompt,
+  onPromptConsumed,
+}: Props) {
   const userId = useCurrentUser()?.id ?? ''
   const opened = useQuery(
     { ...projectBotQuery(teamId, userId, project.id), enabled: Boolean(userId) },
     queryClient,
   )
+  // Until its person names it, the Agent has the project's own name.
+  const bot = opened.data && {
+    ...opened.data,
+    name: opened.data.name === project.name ? t('Bot of the project') : opened.data.name,
+  }
+  const nodes = useProjectWork(teamId, tasks, bot)
+  const { settings, under } = usePlaces(project.id, place)
+  const inSettings = isSettingsPlace(place)
+  const hasIssues = useCapability(teamId, 'issues')
+  const at = placeWithin(place, tasks, hasIssues)
+  const issues = at.screen === 'issues' ? at : undefined
+  const covered = inSettings || Boolean(issues)
+  const root = useRef<HTMLDivElement>(null)
   const go = (next: ProjectPlace) => onNavigate(projectPlaceFilter(project.id, next))
-  const above = placeAbove(place)
-  const workId = place.screen === 'work' ? place.sessionId : undefined
-  // The chat alone, or a Trabalho's chat, takes the narrow window; a list takes it otherwise.
-  const front = place.screen === 'chat' || workId ? 'chat' : 'side'
-  const side = place.screen === 'context' ? 'context' : 'work'
+  const way = useIssuesWay(root, Boolean(issues), go)
+  const shown = placeWithin(under, [...tasks, ...way.started])
+  const workId = shown.screen === 'work' ? shown.sessionId : undefined
+  // The address of the list itself shows it, whatever was closed before.
+  const listed = shown.screen === 'work' && !workId
+  const panelOpen = projectPanel.use() || listed
+  // Absent while the panel is closed or shows the issues.
+  const [list, setList] = useState<WorkListHandle | null>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  const gear = useRef<HTMLButtonElement>(null)
+  const reopen = useRef<HTMLButtonElement>(null)
+  const was = useRef({ inSettings, panelOpen })
+  const openWork = (id: string) => {
+    const task = tasks.find((item) => workIdOf(item) === id)
+
+    if (task?.sessionId) go({ screen: 'work', sessionId: task.sessionId })
+    else if (task) onOpenExternal(task)
+  }
+
+  // The keyboard goes to the way back.
+  useLayoutEffect(() => {
+    const before = was.current
+
+    was.current = { inSettings, panelOpen }
+    if (!focusLost()) return
+    if (inSettings !== before.inSettings) (inSettings ? back : gear).current?.focus()
+    else if (panelOpen !== before.panelOpen) (panelOpen ? gear : reopen).current?.focus()
+  }, [inSettings, panelOpen])
 
   return (
-    <div className="project-home" data-front={front}>
-      <section className="project-home-chat" aria-label={project.name}>
+    <div
+      ref={root}
+      className="project-home"
+      data-front={listed ? 'side' : 'chat'}
+      data-panel={panelOpen}
+    >
+      <section
+        className="project-home-chat"
+        aria-label={project.name}
+        data-covered={covered}
+        inert={covered}
+      >
         <ProjectChat
-          {...props}
-          bot={opened.data}
+          teamId={teamId}
+          project={project}
+          tasks={tasks}
+          nodes={nodes}
+          host={host}
+          bot={bot}
           error={opened.error}
           retry={() => void opened.refetch()}
           workId={workId}
-          onBack={() => (workId ? go({ screen: 'work' }) : onNavigate(''))}
-          onPanel={() => go({ screen: 'work' })}
+          panelOpen={panelOpen}
+          panelRef={reopen}
+          onProject={() => go({ screen: 'chat' })}
+          onLeave={() => (workId ? go({ screen: 'work' }) : onNavigate(''))}
+          onOpenWork={openWork}
+          onShowWork={list?.show}
+          onPanel={() => {
+            if ((root.current?.clientWidth ?? 0) < NARROW) go({ screen: 'work' })
+            else projectPanel.set(true)
+          }}
+          onSettings={() => go({ screen: 'settings' })}
+          onOpenConversation={onOpenConversation}
+          pendingPrompt={pendingPrompt}
+          onPromptConsumed={onPromptConsumed}
         />
       </section>
-      <aside className="project-home-side" aria-label={t('Project sections')}>
-        <header className="project-home-bar">
-          <IconButton
-            label={t('Back')}
-            className="project-home-narrow"
-            icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
-            onClick={() => above && go(above)}
-          />
-          <div className="projects-switch" role="group" aria-label={t('Project sections')}>
-            <button
-              type="button"
-              aria-pressed={side === 'work'}
-              onClick={() => side !== 'work' && go({ screen: 'work' })}
-            >
-              {t('Tasks')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={side === 'context'}
-              onClick={() => side !== 'context' && go({ screen: 'context', tab: 'overview' })}
-            >
-              {t('Context')}
-            </button>
-          </div>
-        </header>
-        <p className="project-home-narrow project-home-name">
-          <FolderGit2 aria-hidden className="size-3 shrink-0" />
-          <span>{project.name}</span>
-        </p>
-        <div className="project-home-panel" hidden={side !== 'work'}>
+      {panelOpen && (
+        <aside
+          className="project-home-side"
+          aria-label={t('Tasks')}
+          data-covered={covered}
+          inert={covered}
+        >
           <WorkPanel
             teamId={teamId}
-            projectId={project.id}
-            visible={side === 'work'}
-            settled={props.tasksSettled}
-            tasks={tasks}
+            userId={userId}
+            project={project}
+            nodes={nodes}
+            settled={tasksSettled}
             openId={workId}
-            now={now}
-            onOpen={(task) =>
-              task.sessionId
-                ? go({ screen: 'work', sessionId: task.sessionId })
-                : props.onOpenExternal(task)
-            }
-            onGroups={() => onNavigate(projectGroupsFilter(project.id))}
-            actions={actions}
+            covered={covered}
+            onOpenIssues={way.openIssues}
+            onOpenTask={way.openTask}
+            listRef={setList}
+            settingsRef={gear}
+            onOpen={(id) => {
+              // Reached by its address with the panel closed, the list stays beside what it opens.
+              projectPanel.set(true)
+              openWork(id)
+            }}
+            onSettings={() => go({ screen: 'settings' })}
+            onBack={() => go({ screen: 'chat' })}
+            onClose={() => {
+              projectPanel.set(false)
+              if (listed) go({ screen: 'chat' })
+            }}
           />
-        </div>
-        {place.screen === 'context' && (
-          <div className="project-home-panel">
-            <ContextPanel
-              teamId={teamId}
-              project={project}
-              tab={place.tab}
-              ruleId={place.ruleId}
-              onGo={(tab, ruleId) => go({ screen: 'context', tab, ...(ruleId ? { ruleId } : {}) })}
-            />
-          </div>
-        )}
-      </aside>
-    </div>
-  )
-}
-
-/** The Bot's chat, kept as it was under the chat of the Trabalho opened over it. */
-function ProjectChat({
-  teamId,
-  project,
-  tasks,
-  host,
-  bot,
-  error,
-  retry,
-  workId,
-  onBack,
-  onPanel,
-  onOpenConversation,
-}: Props & {
-  bot: ProjectBot | undefined
-  error: unknown
-  retry: () => void
-  workId: string | undefined
-  onBack: () => void
-  onPanel: () => void
-}) {
-  const work = workId ? tasks.find((task) => task.sessionId === workId) : undefined
-  const withRepos = project.repos.some((repo) => repo.useWithBots !== false)
-  const chat = (sessionId: string, onLeft: () => void) => (
-    <Chat
-      key={sessionId}
-      teamId={teamId}
-      sessionId={sessionId}
-      host={host}
-      onOpenConversation={onOpenConversation}
-      onLeft={onLeft}
-    />
-  )
-
-  return (
-    <>
-      <header className="project-home-bar">
-        <IconButton
-          label={t('Back')}
-          icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
-          onClick={onBack}
-        />
-        {!workId && bot && (
-          <ChatIcon
-            size={28}
-            title={bot.name}
-            faces={[
-              {
-                id: bot.sessionId,
-                name: bot.name,
-                agent: {
-                  ...(bot.avatar && { avatar: bot.avatar }),
-                  ...(bot.avatarBackground && { avatarBackground: bot.avatarBackground }),
-                },
-              },
-            ]}
-          />
-        )}
-        <div className="project-home-title">
-          <h1>{workId ? work?.title || t('Task') : (bot?.name ?? project.name)}</h1>
-          <p>
-            <FolderGit2 aria-hidden className="size-3" />
-            {workId
-              ? t('Task of {project}', { project: project.name })
-              : t('Bot of the project {project}', { project: project.name })}
-          </p>
-        </div>
-        <Button size="sm" variant="ghost" className="project-home-narrow" onClick={onPanel}>
-          <PanelRight aria-hidden className="size-3.5" />
-          {t('Tasks')}
-        </Button>
-      </header>
-      {!withRepos && !workId && (
-        <div className="project-home-notice" role="status">
-          <span>{t('No repository linked. The Bot has no code to work on.')}</span>
-          <Button size="xs" variant="ghost" onClick={() => openProjectPage(teamId, project.id)}>
-            {t('Project settings')}
-          </Button>
-        </div>
+        </aside>
       )}
-      <div className="project-home-chats">
-        <div className="project-home-one" data-covered={Boolean(workId)} inert={Boolean(workId)}>
-          {bot ? (
-            chat(bot.sessionId, () => {})
-          ) : (
-            <BotPending error={error} retry={retry} host={host} />
-          )}
-        </div>
-        {workId && (
-          <div className="project-home-one">
-            {project.visibility === 'private' && (
-              <ProjectRuleReceipt
-                key={`rules:${workId}`}
-                teamId={teamId}
-                projectId={project.id}
-                sessionId={workId}
-              />
-            )}
-            {chat(workId, onBack)}
-          </div>
-        )}
-      </div>
-    </>
-  )
-}
-
-function BotPending({
-  error,
-  retry,
-  host,
-}: {
-  error: unknown
-  retry: () => void
-  host: ProjectChatHost
-}) {
-  if (!error)
-    return (
-      <p className="project-home-empty" role="status">
-        {t('Loading…')}
-      </p>
-    )
-  const needsAi = error instanceof ProjectError && error.code === 'project_bot_runtime_required'
-
-  return (
-    <div className="project-home-empty" role="alert">
-      <p>
-        {needsAi
-          ? t('This project’s Bot needs an AI. Connect one to this team and open it again.')
-          : t('Could not open this project’s Bot.')}
-      </p>
-      <div className="flex justify-center gap-2">
-        {needsAi && host.onOpenSettingsSection && (
-          <Button size="sm" onClick={() => host.onOpenSettingsSection?.('workspace.computers')}>
-            {t('Open settings')}
-          </Button>
-        )}
-        <Button size="sm" variant="secondary" onClick={retry}>
-          {t('Try again')}
-        </Button>
-      </div>
+      {issues && (
+        <ProjectIssuesArea
+          teamId={teamId}
+          projectId={project.id}
+          projectName={project.name}
+          issueId={issues.issueId ?? null}
+          onIssueChange={(id) => go({ screen: 'issues', issueId: id ?? undefined })}
+          onBack={() => go(under)}
+          onOpenTask={way.openTask}
+        />
+      )}
+      {settings && (
+        <ProjectSettings
+          teamId={teamId}
+          project={project}
+          bot={opened.data}
+          place={settings}
+          hidden={!inSettings}
+          actions={actions}
+          backRef={back}
+          onGo={go}
+          onBack={() => go(under)}
+          onGroups={() => onNavigate(projectGroupsFilter(project.id))}
+          onRemoved={() => onNavigate('')}
+          onOpenConversation={onOpenConversation}
+        />
+      )}
     </div>
   )
 }

@@ -2,6 +2,7 @@
 .project-home {
   --project-bar-end: 12px;
 
+  position: relative;
   container-type: inline-size;
   display: flex;
   height: 100%;
@@ -17,10 +18,11 @@
 }
 .project-home-chat {
   flex: 1;
+  /* The composer's notices slide in from below its edge. */
+  overflow: hidden;
 }
 .project-home-side {
-  /* Never too narrow for its two tabs beside the room kept at the end of its header. */
-  flex: 0 0 max(clamp(300px, 32cqi, 400px), calc(212px + var(--project-bar-end)));
+  flex: 0 0 clamp(320px, 32cqi, 400px);
   border-inline-start: 1px solid rgb(var(--color-border));
 }
 .project-home-bar {
@@ -39,12 +41,27 @@
   .project-home {
   --project-bar-end: var(--dock-toggle-pad);
 }
-.project-home-side > .project-home-bar,
+/* It is placed for a 44 px header; this one has two lines and is 52 px. */
+:root:has(.project-home) .workspace-dock-toggle {
+  margin-top: 4px;
+}
+.project-home-side .project-home-bar,
+.project-settings > .project-home-bar,
+.project-home[data-panel='false'] > .project-home-chat > .project-home-bar,
 [dir='rtl'] .project-home-chat > .project-home-bar {
   padding-right: var(--project-bar-end);
 }
-[dir='rtl'] .project-home-side > .project-home-bar {
+[dir='rtl'] .project-home-side .project-home-bar {
   padding-right: 12px;
+}
+.project-home-side h2 {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
 }
 .project-home-title {
   min-width: 0;
@@ -66,6 +83,44 @@
   gap: 4px;
   font-size: 12px;
   color: rgb(var(--color-text-secondary));
+}
+/* Where a Trabalho sits, each step giving way before its own name does. */
+.project-home-crumbs {
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-crumbs button {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.project-home-crumbs button:hover {
+  color: rgb(var(--color-text-base));
+  text-decoration: underline;
+}
+.project-home-crumbs button + button::before {
+  content: '›';
+  display: inline-block;
+  padding-inline: 5px;
+}
+.project-home-state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-confirm {
+  flex: none;
+  border-bottom: 1px solid rgb(var(--color-border));
+  padding: 8px 12px;
 }
 .project-home-notice {
   display: flex;
@@ -96,7 +151,7 @@
   flex: 1;
 }
 /* Hidden, never unmounted: the chat keeps its place and what was being written. */
-.project-home-one[data-covered='true'] {
+.project-home [data-covered='true'] {
   visibility: hidden;
 }
 .project-home-one > .project-home-empty,
@@ -107,51 +162,138 @@
 .project-home .project-home-narrow {
   display: none;
 }
-.project-home-panel {
+/* The tab put away gives its room to the one on screen. */
+.project-home-side [hidden] {
+  display: none;
+}
+/* The issues and the settings lie over the chat, which stays as it was. */
+.project-home-issues {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  outline: none;
+}
+.project-home-issues header {
+  padding-inline-end: var(--project-bar-end);
+}
+.project-settings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.project-settings[hidden],
+.project-settings [hidden] {
+  display: none;
+}
+.project-settings-page {
   display: flex;
   min-height: 0;
   flex: 1;
-  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+  padding: 16px 24px 0;
 }
-.project-home-panel[hidden] {
-  display: none;
-}
-.project-home-tools {
+.project-settings-page > nav {
+  position: sticky;
+  top: 0;
   display: flex;
+  width: 176px;
   flex: none;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+}
+.project-settings-page > nav button {
+  display: flex;
+  min-height: 34px;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: start;
+  font-size: 13.5px;
+}
+.project-settings-page > nav button > svg {
+  color: rgb(var(--color-text-secondary));
+}
+.project-settings-page > nav button:hover {
+  background: var(--color-state-hover);
+}
+.project-settings-page > nav button[aria-current] {
+  background: var(--color-surface-muted);
+  font-weight: 600;
+}
+.project-settings-page > nav button[aria-current] > svg {
+  color: rgb(var(--color-line-brand));
+}
+.project-settings-body {
+  display: flex;
+  min-width: 0;
+  max-width: 560px;
+  min-height: 100%;
+  flex: 1;
+  flex-direction: column;
   font-size: 13px;
 }
-/* Beside the list the header does not name the project; the chat's does. */
-.project-home-name {
+.project-settings-body > * {
   flex: none;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 16px 0;
+}
+.project-settings-body > :last-child {
+  margin-bottom: 24px;
+}
+.project-settings-body > h2 {
+  margin: 4px 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+}
+/* Each part of a page is named the same way, whichever screen it is borrowed from. */
+.project-settings-body .project-home-stack :is(h2, h3),
+.project-settings-body [role='group'] > p:first-child,
+.project-settings-body label[for] {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--color-text-base));
+}
+.project-settings-body .font-medium {
+  font-weight: 600;
+}
+.project-settings-body .project-home-stack > [role='group'] {
+  margin-top: 0;
+}
+.project-settings-body .project-home-rules h3 + .project-home-stack h3 {
   font-size: 12px;
   color: rgb(var(--color-text-secondary));
 }
-.project-home-name > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.project-home-scroll {
-  min-height: 0;
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 12px 16px;
-  font-size: 13px;
-}
-.project-home-foot {
+.project-settings-more {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  margin-top: 24px;
   border-top: 1px solid rgb(var(--color-border));
-  padding: 8px 12px;
+  padding-top: 16px;
+}
+/* In sight whatever part of the page the change was made in. */
+.project-settings-body > .project-settings-save {
+  position: sticky;
+  bottom: 16px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: auto 16px;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 12px;
+  background: rgb(var(--color-surface-raised));
+  padding: 8px 8px 8px 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.project-settings-save > span {
+  flex: 1;
 }
 .project-home-empty {
   display: grid;
@@ -163,9 +305,18 @@
   font-size: 13px;
   color: rgb(var(--color-text-secondary));
 }
+.project-home-empty h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(var(--color-text-base));
+}
 .project-home-stack {
   display: grid;
   gap: 16px;
+}
+.project-settings-body > :is(div, fieldset) > .project-home-stack,
+.project-settings-body > .project-home-stack {
+  gap: 24px;
 }
 .project-home-stack > nav {
   margin-bottom: 0;
@@ -174,16 +325,17 @@
   display: grid;
   gap: 6px;
 }
-.project-home-stack h3,
-.project-work-group h3 {
+.project-home-stack h3 {
   font-size: 12px;
   font-weight: 600;
   color: rgb(var(--color-text-secondary));
 }
+.project-home-rules > h3 {
+  margin-bottom: 8px;
+}
 .project-home-note {
   color: rgb(var(--color-text-secondary));
 }
-.project-home-text,
 .project-rule-sent {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -198,75 +350,29 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.project-home-repos,
-.project-home-notes {
-  display: grid;
-  gap: 8px;
-}
-.project-home-repos strong {
-  display: block;
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-.project-home-repos span,
-.project-home-notes span {
-  display: block;
-  font-size: 12px;
-  color: rgb(var(--color-text-tertiary));
-}
-.project-work-group + .project-work-group {
-  margin-top: 16px;
-}
-.project-work-group h3 {
+.project-home-rows li > :is(div, button) {
   display: flex;
-  min-height: 24px;
+  width: 100%;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
-  color: var(--state);
-}
-.project-work-group h3 button {
-  display: inline-flex;
-  min-height: 24px;
-  align-items: center;
-  gap: 4px;
-}
-.project-work-group h3 [data-open='true'] {
-  transform: rotate(90deg);
-}
-.project-work-group li {
-  display: flex;
-  align-items: center;
-  border-radius: 10px;
-}
-.project-work-group li:hover {
-  background: var(--color-state-hover);
-}
-.project-work-group li[data-open='true'] {
-  background: var(--color-state-selected);
-}
-.project-work-group li > button:first-child {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
-  padding: 8px;
+  gap: 10px;
+  padding: 6px 0;
   text-align: start;
 }
-.project-work-group li strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.project-home-rows li > button {
+  border-radius: 10px;
+}
+.project-home-rows li > button:hover {
+  background: var(--color-state-hover);
+}
+.project-home-rows li > :is(div, button) > span:last-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-home-rows strong {
   font-weight: 500;
 }
-/* As wide as a target must be, its dots under the group's number. */
-.project-work-group li > .projects-act {
-  width: 24px;
-  height: 24px;
-  flex: none;
-  margin-inline-end: 4px;
-}
-.project-work-group li > button > span {
+.project-home-rows small {
   font-size: 12px;
   color: rgb(var(--color-text-secondary));
 }
@@ -295,8 +401,11 @@
   .project-home .project-home-narrow {
     display: inline-flex;
   }
-  .project-home-chat > .project-home-bar,
-  [dir='rtl'] .project-home-side > .project-home-bar {
+  .project-home .project-home-wide {
+    display: none;
+  }
+  .project-home > .project-home-chat > .project-home-bar,
+  [dir='rtl'] .project-home-side .project-home-bar {
     padding-right: var(--project-bar-end);
   }
   .project-home-side {
@@ -306,5 +415,20 @@
   .project-home[data-front='chat'] > .project-home-side,
   .project-home[data-front='side'] > .project-home-chat {
     display: none;
+  }
+  .project-settings-page {
+    flex-direction: column;
+    gap: 16px;
+    padding-inline: 16px;
+  }
+  .project-settings-page > nav {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .project-settings-body {
+    width: 100%;
+    max-width: none;
   }
 }

@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { toGraphemes } from '../../lib/graphemes'
 import { listPollMs } from '../../mexerica/chat-relist/listPace'
+import { useAtDesk } from '../../mexerica/chat-relist/useAtDesk'
 import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
 import { useAgentChanges } from '../channels/agentChanges'
 
@@ -26,9 +27,14 @@ export function useBotPostNotifications(teamId: string) {
 
   // What the server pushes is read at once; the poll is for the rest.
   useAgentChanges(teamId)
+  useAtDesk(teamId)
   const { data: rows } = useQuery({
     ...agentSessionsQuery(teamId),
-    refetchInterval: ({ state }) => (document.hidden ? POLL_MS : listPollMs(teamId, state.data)),
+    refetchInterval: ({ state }) => {
+      const pace = listPollMs(teamId, state.data)
+
+      return document.hidden ? Math.max(POLL_MS, pace) : pace
+    },
     refetchIntervalInBackground: true,
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,

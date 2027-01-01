@@ -1,0 +1,8 @@
+{
+  "caixa_inicial": "1800",
+  "livre_por_mes": ["450", "500", "300", "350"],
+  "alternativas": [
+    { "nome": "Simulação A", "entrada": "2000", "desembolsos": ["300", "300", "300", "300"] },
+    { "nome": "Simulação B", "entrada": "1300", "desembolsos": ["500", "500", "500", "500"] }
+  ]
+}

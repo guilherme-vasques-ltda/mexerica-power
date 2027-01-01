@@ -34,8 +34,11 @@ import {
 } from '@/mexerica/chat-settings/card'
 import { chatSettingsOf } from '@/mexerica/chat-settings/request'
 import { withExplanation } from '@/mexerica/question-explain/tool'
+import { consultSavedAnswers, withAskAgain } from '@/mexerica/saved-answers/consult'
 import { skybergaChatOf } from '@/mexerica/skyberga/chat-marker'
 import { NOT_IN_SKYBERGA } from '@/mexerica/skyberga/session-permission'
+import { keptOptionDetails } from '@/mexerica/option-images/resolve'
+import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
 import { runStopPointsOf } from '@/mexerica/stop-points/answered'
 import { stopPointOf, stopPointProblem, withStopPoint } from '@/mexerica/stop-points/card'
@@ -57,6 +60,7 @@ import {
   requestOwner,
 } from './decision-requests'
 import { awaitDecisionOnce } from './decision-wait'
+import { privateClarification } from './private-clarification'
 
 import type { PreviewClientToolCall } from '../decision-waiter'
 import type {
@@ -65,6 +69,7 @@ import type {
   PublishPreviewFrame,
 } from '../preview-tool-context'
 import type { AiSdkToolLike } from './ai-sdk-adapter'
+import type { AskedCard } from '@/mexerica/option-images/resolve'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { ToolHandler } from '@/lib/mcp/protocol'
@@ -74,11 +79,13 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withExplanation(
-    withStopPoint(
-      withChatSettings(
-        withChatConnect(
-          createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  return withAskAgain(
+    withExplanation(
+      withStopPoint(
+        withChatSettings(
+          withChatConnect(
+            createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+          ),
         ),
       ),
     ),
@@ -168,9 +175,10 @@ function requestHandler(
 ): ToolHandler {
   const handle = async (raw: Record<string, unknown>) => {
     if (await skybergaChatOf(ctx.sessionId)) return toolError(NOT_IN_SKYBERGA)
+    const { askAgain, ...input } = raw
     // Written out in the body too, for clients that draw only question and body.
-    const written = withQuestionsInBody(raw)
-    const args = written === undefined ? raw : { ...raw, body: written }
+    const written = withQuestionsInBody(input)
+    const args = written === undefined ? input : { ...input, body: written }
     // What the agent is told it asked: the Desktop app draws the Connect and secure input
     // cards and a phone the secure input card; elsewhere (Slack, Discord, Lark) the question
     // goes out as plain text.
@@ -188,9 +196,13 @@ function requestHandler(
     const files = await questionFiles(ctx, args.files)
 
     if (typeof files === 'string') return toolError(files)
+    const detailed = await keptOptionDetails(ctx, requestOwner(ctx), args as AskedCard)
+
+    if (typeof detailed === 'string') return toolError(detailed)
     const { files: _files, ...shown } =
       ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
-    const card = files.length ? { ...shown, files } : shown
+    // The call and its card keep the words; the pictures go to the owner's record only.
+    const card = withoutOptionImages(files.length ? { ...shown, files } : shown)
     const device = typeof args.device === 'string' ? args.device : undefined
     const desktop =
       args.category === 'computer'
@@ -198,6 +210,13 @@ function requestHandler(
         : undefined
 
     if (typeof desktop === 'string') return toolError(desktop)
+
+    const kept = askAgain === true ? undefined : await consultSavedAnswers(ctx, args)
+
+    if (kept) return kept
+    const clarification = await privateClarification(ctx, tool, args)
+
+    if (clarification) return clarification
 
     return presentedByRuntime(options.publish, ctx, REQUEST, card, async (toolCallId) => {
       const output = (await tool.execute!(card, {
@@ -216,7 +235,8 @@ function requestHandler(
         ...(body ? { body } : {}),
         ...(choices ? { options: choices } : {}),
         ...(multiSelect ? { multiSelect } : {}),
-        ...(questions ? { questions } : {}),
+        ...(questions ? { questions: detailed.questions ?? questions } : {}),
+        ...(detailed.optionDetails ? { optionDetails: detailed.optionDetails } : {}),
         // From args, as a channel turn's card drops them: the Inbox and a Bot's chat
         // still draw the secure input or Connect card from the record.
         ...(category === 'credential' && typeof args.secretName === 'string'

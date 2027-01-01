@@ -742,6 +742,45 @@ const quickTarget = {
   surfaceIdentity: surface.identity,
 }
 
+test("a step's key is not sent once another tab came in front", async () => {
+  for (const switched of [false, true]) {
+    let tab = 'helper:1:1'
+    const f = quickFixture(
+      {
+        verification: 'unknown',
+        evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+      },
+      { probe: async () => ({ ...surface, startTime: '100:0', stepTab: tab }) },
+    )
+
+    try {
+      await f.start()
+      await f.command('setMode', { mode: 'act' })
+      await tick()
+      const result = await f.runtime.quickInput(
+        f.runtime.controller.grant()!,
+        { action: 'live_keys', keys: 'enter' },
+        {
+          ...quickTarget,
+          moved: (now) => {
+            // The person switches while the key is being prepared.
+            const gone = now !== '100:0/helper:1:1'
+
+            if (switched) tab = 'helper:2:1'
+
+            return gone
+          },
+        },
+        new AbortController().signal,
+      )
+
+      assert.equal(result, switched ? 'refused' : 'sent')
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('a late input result cannot clear a pause or an error from another step', async () => {
   const f = runtimeFixture()
   const { controller } = f.runtime
@@ -1060,6 +1099,41 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
     assert.equal(arm?.targetPid, quickTarget.appPid)
     assert.equal(f.calls.ops.find((op) => op.op === 'disarm')?.eventTag, 77)
     assert.equal(f.calls.discarded, 1)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('an action left to the person does not reach the executor as a shortcut', async () => {
+  const sample = {
+    ...surface,
+    bundleId: 'com.google.Chrome',
+    appName: 'Chrome',
+    pages: ['https://example.test/', 'http://localhost:8888/'],
+    pageTakesExecution: true,
+  }
+  const f = quickFixture('not_dispatched', {
+    surface: () => sample,
+    probe: async () => sample,
+    browserPage: () => sample.pages[0]!,
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const grant = f.runtime.controller.grant()!
+
+    for (const input of [
+      { action: 'keys', keys: 'cmd+z' },
+      { action: 'live_keys', keys: 'shift+return' },
+      { action: 'menu', menu: 'Editar > Colar' },
+    ] as const)
+      assert.equal(
+        await f.runtime.quickInput(grant, input, quickTarget, new AbortController().signal),
+        'refused',
+      )
+    assert.deepEqual(f.calls.prepared, [])
   } finally {
     f.runtime.dispose()
   }

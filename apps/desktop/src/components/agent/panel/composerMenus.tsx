@@ -11,7 +11,9 @@ import {
   Unlock,
 } from 'lucide-react'
 
+import { hasComputer } from '../../../mexerica/computer/here'
 import { t } from '../../../i18n'
+import { inviteToOutsideCheck } from '../../../mexerica/outside-check/invite'
 import {
   Menu,
   MenuContent,
@@ -33,6 +35,7 @@ export function ComposerAttachmentMenu({
   extraItems,
   open,
   onOpenChange,
+  onOpenChangeComplete,
   readOnly,
   hero,
   localSessionsBySource,
@@ -47,6 +50,7 @@ export function ComposerAttachmentMenu({
   extraItems?: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
+  onOpenChangeComplete?: (open: boolean) => void
   readOnly: boolean
   hero: boolean
   localSessionsBySource: Partial<Record<LocalSessionSource, LocalAgentSessionInfo[]>>
@@ -81,7 +85,7 @@ export function ComposerAttachmentMenu({
   )
 
   return (
-    <Menu open={open} onOpenChange={onOpenChange}>
+    <Menu open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <MenuTrigger
         disabled={readOnly}
         className={clsx(
@@ -97,43 +101,49 @@ export function ComposerAttachmentMenu({
         <Plus className="w-4 h-4" strokeWidth={2.2} />
       </MenuTrigger>
       <MenuContent side="top" align="start" className="w-56">
-        <MenuSubmenu>
-          <MenuSubmenuTrigger
-            icon={<UiIcon size={14} icon={PaperclipIcon} className="w-3.5 h-3.5" />}
-            chevron={<ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />}
-            title={t('Attach files or a folder')}
-          >
-            {t('Attach')}
-          </MenuSubmenuTrigger>
-          <MenuContent alignOffset={-6} className="w-44">
-            <MenuItem
-              icon={<FileSearch className="w-3.5 h-3.5" strokeWidth={2} />}
-              onClick={() => onSelectAttachment()}
-              title={t('Attach files')}
+        {hasComputer() && (
+          <MenuSubmenu>
+            <MenuSubmenuTrigger
+              icon={<UiIcon size={14} icon={PaperclipIcon} className="w-3.5 h-3.5" />}
+              chevron={<ChevronRight className="w-3.5 h-3.5" strokeWidth={2} />}
+              title={t('Attach files or a folder')}
             >
-              {t('Files')}
-            </MenuItem>
-            <MenuItem
-              icon={<UiIcon size={14} icon={FolderIcon} className="w-3.5 h-3.5" />}
-              onClick={() => onSelectFolderAttachment()}
-              title={t('Attach a folder (uploaded with its structure)')}
-            >
-              {t('Folder')}
-            </MenuItem>
-          </MenuContent>
-        </MenuSubmenu>
-        {extraItems}
-        {sessionSubmenu(
-          'claude-code',
-          onImportSession ? t('Continue a Claude Code session') : t('Claude Code session'),
-          t('Claude Code sessions'),
-          ClaudeCodeIcon,
+              {t('Attach')}
+            </MenuSubmenuTrigger>
+            <MenuContent alignOffset={-6} className="w-44">
+              <MenuItem
+                icon={<FileSearch className="w-3.5 h-3.5" strokeWidth={2} />}
+                onClick={() => onSelectAttachment()}
+                title={t('Attach files')}
+              >
+                {t('Files')}
+              </MenuItem>
+              <MenuItem
+                icon={<UiIcon size={14} icon={FolderIcon} className="w-3.5 h-3.5" />}
+                onClick={() => onSelectFolderAttachment()}
+                title={t('Attach a folder (uploaded with its structure)')}
+              >
+                {t('Folder')}
+              </MenuItem>
+            </MenuContent>
+          </MenuSubmenu>
         )}
-        {sessionSubmenu(
-          'codex',
-          onImportSession ? t('Continue a Codex session') : t('Codex session'),
-          t('Codex sessions'),
-          CodexIcon,
+        {extraItems}
+        {hasComputer() && (
+          <>
+            {sessionSubmenu(
+              'claude-code',
+              onImportSession ? t('Continue a Claude Code session') : t('Claude Code session'),
+              t('Claude Code sessions'),
+              ClaudeCodeIcon,
+            )}
+            {sessionSubmenu(
+              'codex',
+              onImportSession ? t('Continue a Codex session') : t('Codex session'),
+              t('Codex sessions'),
+              CodexIcon,
+            )}
+          </>
         )}
       </MenuContent>
     </Menu>
@@ -222,7 +232,14 @@ export function BypassControlMenu({
             </span>
           </div>
         </MenuItem>
-        <MenuItem selected={active === true} onClick={() => bypassControl.onSelect(true)}>
+        <MenuItem
+          selected={active === true}
+          onClick={() => {
+            bypassControl.onSelect(true)
+            // Mexerica: one line, once, about the hidden order check.
+            if (!active) void inviteToOutsideCheck()
+          }}
+        >
           <div className="flex flex-col">
             <span>{t('Full Access')}</span>
             <span className="text-[11px] text-tertiary">

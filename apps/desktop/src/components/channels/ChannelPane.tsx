@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { GroupQuestionsButton } from '../../mexerica/group-questions/GroupQuestionsButton'
 import { videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
+import { SessionFindBar } from '../../app/workspace/SessionFindBar'
+import { dismissBotDetails, useBotDetailsOpen } from '../../lib/botDetailsPanel'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { ExternalBotContext } from '../../mexerica/bot-bridge/ExternalBotContext'
@@ -20,7 +23,17 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
+import { useHideAgainOnChange } from '../../mexerica/broadcast-mode/privateMediaStore'
+import { peopleRevision, repliedAgent, wearsChannelMark } from '../../mexerica/channels/channel'
+import { mentionInComposer } from '../../mexerica/channels/mentionInComposer'
+import { ChannelStart } from '../../mexerica/channels/ChannelStart'
+import { ChannelSide } from '../../mexerica/channels/ChannelSide'
+import { WhoAnswers } from '../../mexerica/channels/WhoAnswers'
+import { useChannelSide } from '../../mexerica/channels/useChannelSide'
+import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
+import { useFollowConfirmation } from '../../mexerica/follow-confirmation/useFollowConfirmation'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
+import { useBotChatStop } from '../../mexerica/chat/useBotChatStop'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
@@ -43,6 +56,7 @@ import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
+import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -93,6 +107,7 @@ import { useSendingPosts } from './useSendingPosts'
 import { useStickToBottom } from './useStickToBottom'
 
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
+import type { ExternalAsk } from '../../mexerica/bot-bridge/conversationLinks'
 import type { ComposerQuote, QuoteSelectionTarget } from '../../mexerica/chat-quote/contract'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
@@ -134,6 +149,8 @@ export function ChannelPane({
   onOpenAgentSettings?: () => void
 }) {
   const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+
+  useHideAgainOnChange(user.id, teamId, channelId)
   const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
@@ -155,18 +172,13 @@ export function ChannelPane({
   }))
 
   // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
-  const [connectionPage, setConnectionPage] = useState<string>()
-  const [askedGrok, setAskedGrok] = useState<string>()
+  const [connectionPage, setConnectionPage] = useState<{ channelId: string; open: boolean }>()
+  const [lastExternalAsk, setLastExternalAsk] = useState<ExternalAsk>()
   const showConnection =
     bridgeBots.length > 0 &&
-    (connectionPage === channelId || freshCredential(channelId) !== undefined)
-  const grokWaiting = bridgeBots.some((item) =>
-    item.conversations.some(
-      (grant) =>
-        grant.channel === channelId &&
-        (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId)),
-    ),
-  )
+    (connectionPage?.channelId === channelId
+      ? connectionPage.open
+      : freshCredential(channelId) !== undefined)
 
   useConversationRead(channelId, visible)
   useReopenChatAtMark(channelId)
@@ -180,6 +192,21 @@ export function ChannelPane({
   const title = chat ? chat.title || t('New Group Chat') : ''
   const bot = externalDirect ? undefined : botOfChannel(chat)
   const [named, openBot] = useNamedBot(bot)
+  const findRef = useRef<{ open: () => void }>(null)
+  const sideFrame = useRef<HTMLSpanElement>(null)
+  const membersSide = useChannelSide(sideFrame)
+  const [adding, setAdding] = useState(false)
+  const namedOpen = useBotDetailsOpen(named?.bot ?? '') && named !== undefined
+  // One panel at a time: an Agent's details stand in for who is in the channel.
+  const side = {
+    ...membersSide,
+    open: membersSide.open && !namedOpen,
+    setOpen: (next: boolean) => {
+      if (next && named) dismissBotDetails(named.bot)
+      membersSide.setOpen(next)
+    },
+  }
+  const everyAgent = [...agents, ...virtualAgents]
   const paneBot = bot ?? named?.bot
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
   const preparingFirstReply = runtimeTurnActive(botState)
@@ -209,6 +236,8 @@ export function ChannelPane({
   const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
+  const stop = useBotChatStop({ teamId, channelId, bot, owned: botOwned, state: botState })
+
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
   const games = useGames(
@@ -385,7 +414,7 @@ export function ChannelPane({
     try {
       await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
       externalRequest.current = undefined
-      setAskedGrok(channelId)
+      setLastExternalAsk({ channel: channelId, link: id })
       stickToBottom()
       refresh()
       void externalBots.refresh()
@@ -487,13 +516,19 @@ export function ChannelPane({
     channelId,
     bot,
     userId: user.id,
-    visible,
+    visible: visible && !showConnection,
     detail,
     runtimeState: botState,
     questions: [...questions.rows, ...topicQuestions],
     approvals,
     plan: botPlan.ended,
     scrollRef,
+  })
+  // Mexerica (MEP-2636): what the owner is awaited on; the server shows it to them alone.
+  const followed = useFollowConfirmation({
+    teamId,
+    sessionId: visible && bot && botOwned && detail && !detail.readOnly ? channelId : undefined,
+    streaming: preparingFirstReply,
   })
   // Mexerica (MEP-1561): "Keep this way of working?" above the box of the person's own Bot chat.
   const methodProposal = useMethodProposalDock({
@@ -544,14 +579,18 @@ export function ChannelPane({
         : [...extraRows, ...failure, ...pluginPlans.rows, ...botPlan.rows],
     [extraRows, failure, pluginPlans.rows, botPlan.rows],
   )
+  const onboardingConnector = bot && botOwned && (
+    <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
+  )
 
   return (
     <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <ChannelTitlebar
         teamId={teamId}
         channelId={channelId}
-        user={user}
-        channel={{ detail, chat, agents: [...agents, ...virtualAgents], refresh }}
+        channel={{ detail, chat, agents: everyAgent }}
+        members={side}
+        onFind={() => findRef.current?.open()}
         externalDirect={externalDirect}
         title={title}
         bot={bot}
@@ -565,7 +604,8 @@ export function ChannelPane({
               <ExternalBotContext
                 channel={channelId}
                 bots={bridgeBots}
-                onOpen={() => setConnectionPage(channelId)}
+                lastAsk={lastExternalAsk}
+                onOpen={() => setConnectionPage({ channelId, open: true })}
               />
             ) : (
               externalDirect && (
@@ -576,6 +616,12 @@ export function ChannelPane({
         }
         actions={
           <>
+            {visible && detail && !detail.readOnly && !detail.archivedAt && !showConnection && (
+              <ReturnReminderTrigger
+                key={JSON.stringify([user.id, teamId, channelId])}
+                scope={{ userId: user.id, teamId, sessionId: channelId }}
+              />
+            )}
             {games.trigger}
             {motion.trigger}
             <ChatSummaryButton
@@ -591,7 +637,6 @@ export function ChannelPane({
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
         onOpenNuphosLink={onOpenNuphosLink}
-        onOpenComputers={onOpenAgentSettings}
       />
       {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
@@ -611,14 +656,16 @@ export function ChannelPane({
           title={title}
           bots={bridgeBots}
           refresh={externalBots.refresh}
+          messages={stored}
           onOpenChat={onOpenSession}
           onClose={() => {
             forgetFreshCredential(channelId)
-            setConnectionPage(undefined)
+            setConnectionPage({ channelId, open: false })
           }}
         />
       ) : (
         <HeaderEdge className="relative flex min-h-0 flex-1 @container/channel">
+          <span ref={sideFrame} aria-hidden className="pointer-events-none absolute inset-0" />
           {visible && bot && detail && (
             <ReplyAnnouncement
               key={channelId}
@@ -626,8 +673,13 @@ export function ChannelPane({
               reply={latest?.metadata?.sender?.id === bot ? latest.id : undefined}
             />
           )}
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            data-chat-pane=""
+            data-private-area=""
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
+          >
             <div className="relative flex min-h-0 flex-1 flex-col">
+              <SessionFindBar ref={findRef} rootRef={scrollRef} active={visible} />
               <div
                 ref={scrollRef}
                 data-quote-scroll-root=""
@@ -637,17 +689,37 @@ export function ChannelPane({
             the one width every row takes, the composer's own. */}
                 <ChatColumn>
                   {/* A Bot already writing its first message needs no introduction. */}
-                  {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
-                    <ChannelEmptyState
-                      faces={detail.faces}
-                      title={title}
-                      bot={Boolean(bot)}
-                      banner={questions.banner}
-                      onOpenEarlier={
-                        earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
-                      }
+                  {detail && messages.length === 0 && wearsChannelMark(chat) && (
+                    <ChannelStart
+                      {...{ teamId, channelId, title, agents }}
+                      viewerId={user.id}
+                      onAdd={() => {
+                        side.setOpen(true)
+                        setAdding(true)
+                      }}
                     />
                   )}
+                  {detail &&
+                    messages.length === 0 &&
+                    !wearsChannelMark(chat) &&
+                    !preparingFirstReply &&
+                    !fallbackBot && (
+                      <ChannelEmptyState
+                        faces={detail.faces}
+                        title={title}
+                        bot={Boolean(bot)}
+                        start={
+                          controls.modelSession &&
+                          controls.runtime?.value?.provider === 'opencode' && (
+                            <ChooseModelStart session={controls.modelSession} />
+                          )
+                        }
+                        banner={questions.banner}
+                        onOpenEarlier={
+                          earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
+                        }
+                      />
+                    )}
                   {keptMessages?.length ? <KeptTranscript messages={keptMessages} /> : null}
                   {detail && (
                     <QuoteJumpContext.Provider value={jumpToQuoted}>
@@ -672,6 +744,7 @@ export function ChannelPane({
                                 channelId={channelId}
                                 extraRows={timelineRows}
                                 fallbackBot={fallbackBot}
+                                external={externalBots}
                                 onReply={detail.readOnly ? undefined : handleReply}
                               />
                             </MotionChat.Provider>
@@ -730,6 +803,16 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible && chat?.group && detail && !detail.readOnly && !externalDirect && (
+                        <GroupQuestionsButton
+                          key={JSON.stringify([user.id, teamId, channelId])}
+                          teamId={teamId}
+                          groupId={channelId}
+                          userId={user.id}
+                          title={title}
+                          agents={agents}
+                        />
+                      )}
                       {visible &&
                         bot &&
                         botOwned &&
@@ -748,20 +831,31 @@ export function ChannelPane({
                           wholeMessage={!replying.excerpt}
                           onCancel={() => setReplying(null)}
                         />
-                      ) : grokWaiting ? (
-                        <ExternalBotHint bots={bridgeBots} channel={channelId} />
+                      ) : bridgeBots.length > 0 ? (
+                        <ExternalBotHint
+                          bots={bridgeBots}
+                          channel={channelId}
+                          lastAsk={lastExternalAsk}
+                          fallback={onboardingConnector}
+                        />
                       ) : (
-                        bot &&
-                        botOwned && (
-                          <OnboardingConnectorActions {...{ teamId, channelId, bot, send }} />
-                        )
+                        onboardingConnector
                       )}
                     </>
                   }
-                  queued={methodProposal ?? agendaOffer}
+                  queued={
+                    followed ? (
+                      <>
+                        {followed}
+                        {methodProposal ?? agendaOffer}
+                      </>
+                    ) : (
+                      (methodProposal ?? agendaOffer)
+                    )
+                  }
                   replies={replies}
                   onSend={send}
-                  onStop={() => {}}
+                  {...stop}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
@@ -772,12 +866,33 @@ export function ChannelPane({
                   mentionScope={{
                     teamId,
                     sessionId: channelId,
-                    only: { agents: [...agents, ...virtualAgents], selfId: user.id },
+                    only: { agents: everyAgent, selfId: user.id },
                     todoist,
                   }}
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}
                   modelSession={controls.modelSession}
+                  readOnlyNotice={
+                    wearsChannelMark(chat) && !detail?.archivedAt
+                      ? {
+                          reason: t(
+                            'You can read this channel. To reply, ask someone in it to add you.',
+                          ),
+                        }
+                      : undefined
+                  }
+                  hint={
+                    !bot &&
+                    !bridgeBots.length &&
+                    !externalDirect &&
+                    detail && (
+                      <WhoAnswers
+                        {...{ teamId, channelId, agents, composer }}
+                        viewerId={user.id}
+                        repliedTo={replying ? repliedAgent(messages, replying.id) : undefined}
+                      />
+                    )
+                  }
                   videoDestination={canKeepVideo ? { channelId } : 'blocked'}
                 />
               </div>
@@ -828,6 +943,39 @@ export function ChannelPane({
                 onOpenLink={onOpenNuphosLink}
                 credentials={questions.credentials}
                 runtime={controls.runtime}
+              />
+            </PanelErrorBoundary>
+          )}
+          {!bot && !externalDirect && detail && (
+            <PanelErrorBoundary
+              panel="channel-members"
+              variant="compact"
+              className="w-[300px] shrink-0"
+              resetKey={`${teamId}:${channelId}`}
+            >
+              <ChannelSide
+                open={side.open}
+                floating={side.narrow}
+                onClose={() => side.setOpen(false)}
+                adding={adding}
+                onAdding={setAdding}
+                title={title}
+                sessionId={channelId}
+                teamId={teamId}
+                currentUserId={user.id}
+                canManage={detail.isOwner === true || detail.canManage === true}
+                onOpenComputers={onOpenAgentSettings}
+                channel={{
+                  agents: everyAgent,
+                  ownerId: detail.owner?.id ?? (detail.isOwner ? user.id : ''),
+                  onAgentsChange: refresh,
+                  revision: peopleRevision(detail),
+                }}
+                onMention={
+                  detail.readOnly ? undefined : (name, id) => mentionInComposer(composer, name, id)
+                }
+                onOpenBot={openBot}
+                onOpenSession={onOpenSession}
               />
             </PanelErrorBoundary>
           )}

@@ -3,7 +3,7 @@
 // All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
-import { agentMessages, hasBeenAnswered } from '@/lib/agent/db'
+import { agentMessages } from '@/lib/agent/db'
 import { isBerga } from '@/mexerica/berga/marker'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
@@ -27,6 +27,7 @@ import { heldMessageExists, queuedComputerWaitInput } from '@/mexerica/computer-
 import { inDurableOrder } from '@/mexerica/computer-wait/sequence'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { deliveryOf, recordStarting } from '@/mexerica/queue-delivery/record'
+import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { endPauseByMessage, sendHeldByPause } from '@/mexerica/turn-pause/admission'
 import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
 
@@ -34,6 +35,7 @@ import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
 import { assertDecisionUnanswered } from './decision-reply'
 import { claimAgentRunForSession, createAgentRun } from './run-registry'
+import { freshSend, isAnsweredResend } from './session-queue-resend'
 import { queuedChatBody } from './session-queue-body'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
@@ -73,17 +75,6 @@ const QUEUED_ID = /^[\w-]{1,128}$/
 // What a direct send can store: its message becomes one Mongo document, capped
 // at 16 MB. A waiting message (inline photos included) sits in Redis until then.
 const MAX_QUEUED_MESSAGE_CHARS = 12_000_000
-
-/** A new message, not a continuation or a reply. */
-function freshSend({ body, ...args }: QueueableChat): boolean {
-  return (
-    !args.readOnlyResume &&
-    !body.resume &&
-    !body.resumeReason &&
-    !body.continueAfterInterruption &&
-    args.clientView.at(-1)?.role === 'user'
-  )
-}
 
 /**
  * The session claim when the message runs now, 'queued' when it waits. Null
@@ -154,6 +145,10 @@ export async function admitQueueableChat(
       ...args.context,
       streamId: args.streamId,
       message,
+      // Only the turn that opens the conversation takes them (queuedChatBody).
+      ...(conversation?.messageCount === 0 && args.body.initialSessionConfig
+        ? { initialSessionConfig: args.body.initialSessionConfig }
+        : {}),
       ...(args.credentialAccess ? { credentialAccess: args.credentialAccess } : {}),
     },
   }
@@ -162,11 +157,7 @@ export async function admitQueueableChat(
   let queued: boolean
 
   try {
-    if (
-      release &&
-      !args.context.decisionReplyTo &&
-      (await hasBeenAnswered(sessionId, owner, message.id))
-    ) {
+    if (release && (await isAnsweredResend(args))) {
       release()
 
       return { mode: 'queued' }
@@ -344,6 +335,7 @@ export async function launchQueuedChatTurn(
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
   acceptAgentRun(run, item.computerWait ? [] : messages)
+  if (item.chat.composer || item.chat.filesOnly) void stopSkybergaSteps(conversation)
   launchAcceptedChatTurn({
     run,
     chatCtx,

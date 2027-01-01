@@ -15,12 +15,15 @@ import { keepDocumentFolder, savedBeforeRename } from './folders'
 import { dropItemLinks } from './public-link-store'
 import { retainRevision, revision } from './retention'
 import { changeSchema } from './schema'
+import { savedCopy } from './saved-copy'
 import { setLinks } from './wiki-links'
 import { metadata } from './metadata'
-import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
+import { ensureIndexes } from './document-indexes'
+import { conflict, documents, readContent, writeContent } from './storage'
 
 import type { Actor } from './access'
 import type { View } from './catalog'
+import type { Coverage } from './wiki-search'
 import type { DriveDoc, DriveInput } from './contract'
 import type { DocumentRow } from './storage'
 import type { StorageBot } from '../bot-storage/bots'
@@ -78,13 +81,16 @@ export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, 
 }
 
 export async function createFor(ctx: BotStorageContext, actor: Actor, body: unknown) {
-  const { host, approvedSource, capture, ...input } = await validatedCreation(actor, body)
+  const { host, approvedSource, capture, copyKey, ...input } = await validatedCreation(actor, body)
 
   if (capture && (actor.botId || input.scope !== 'personal' || input.folder || input.template))
     return denied()
+  if (copyKey && (actor.botId || input.scope !== 'personal')) return denied()
+  // Either one names the document, so a repeat finds it instead of making another.
+  const stamp = capture?.stamp ?? (copyKey && `copy-key:${copyKey.toLowerCase()}`)
   const row: DocumentRow = {
     ...(capture ? { wikiOrigin: await verifyCapture(actor, capture, input.content) } : {}),
-    _id: capture ? copyId(actor, capture) : randomUUID(),
+    _id: stamp ? copyId(actor, { stamp }) : randomUUID(),
     teamId: actor.teamId,
     scope: input.scope,
     ref: input.ref,
@@ -100,40 +106,36 @@ export async function createFor(ctx: BotStorageContext, actor: Actor, body: unkn
   const rights = await permissions(actor)(row)
 
   if (!rights?.canEdit) return denied()
+  const existing = async () =>
+    stamp ? savedCopy(actor, row._id, input, (prior) => describe(ctx, actor, prior)) : undefined
+  const saved = await existing()
+
+  if (saved) return saved
   // Only the payer picks their own computer, and only for a document they create themselves.
-  if (capture) {
-    const prior = await documents().findOne({
-      _id: row._id,
-      ownerId: actor.userId,
-      teamId: actor.teamId,
-    })
-
-    if (prior) {
-      if (prior.archived || prior.head.version !== 1 || prior.head.title !== input.title)
-        return conflict()
-      const doc = await describe(ctx, actor, prior)
-
-      if (doc.content !== input.content) return conflict()
-
-      return doc
-    }
-  }
   if (host && (actor.botId || rights.payer !== actor.userId)) return denied()
   await ensureIndexes()
-  await writeContent(
-    ctx,
-    actor,
-    rights.payer,
-    row,
-    input.content,
-    [],
-    host,
-    row.wikiOrigin
-      ? async () => {
-          await recheckOrigin(actor, row.wikiOrigin!)
-        }
-      : undefined,
-  )
+  try {
+    await writeContent(
+      ctx,
+      actor,
+      rights.payer,
+      row,
+      input.content,
+      [],
+      host,
+      row.wikiOrigin
+        ? async () => {
+            await recheckOrigin(actor, row.wikiOrigin!)
+          }
+        : undefined,
+    )
+  } catch (error) {
+    // Sent twice at once: the one that lost the insert answers with the winner's document.
+    const winner = await existing()
+
+    if (winner) return winner
+    throw error
+  }
 
   return describe(ctx, actor, row, undefined, input.content)
 }
@@ -255,7 +257,7 @@ export async function listBotDocuments(
   bot: StorageBot,
   wiki: boolean,
   query?: string,
-  coverage?: { unread: number },
+  coverage?: Coverage,
 ) {
   return listFor(storageContext(), await botActor(bot), wiki, query, coverage)
 }

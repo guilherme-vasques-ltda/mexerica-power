@@ -1,6 +1,8 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { UsedSavedAnswer } from '../../shared/mexerica/saved-answers'
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentFace, ChannelFace } from './channel-face'
@@ -12,7 +14,6 @@ import type {
 } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
-import type { AgentProvider } from '../types/runtime.ts'
 
 export type {
   AgentMessageMention,
@@ -69,7 +70,16 @@ export type ConversationMoveCheck = {
   /** Mexerica (MEP-1353): absent on old servers and for conversations with a project. */
   files?: ConversationMoveFilesCheck
   filesDestination?: 'ok' | 'unsupported'
+  /** Mexerica (MEP-2769): the server can leave the response running and undo a move. */
+  waitsForTurn?: true
+  /** What the project folder has not sent to GitHub and would stay behind. */
+  unsent?:
+    | { state: 'clean' }
+    | { state: 'changed'; files: number; commits: number; noRemote: boolean }
+    | { state: 'unknown' }
 }
+
+export type ConversationMoveOptions = { whenIdle?: true; undo?: true }
 
 /** A participant replies while they may use the computer the session runs on; else they read. */
 export type ConversationAccess = 'owner' | 'reply' | 'view'
@@ -96,6 +106,8 @@ export type AgentConversation = AgentDecisionCardState & {
   group?: true
   groupPhoto?: string
   faces?: ChannelFace[]
+  /** The server pushes this row's new activity. Absent on a server that does not say. */
+  activityPushed?: boolean
   agentSessionIds?: string[]
   runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   linkedResources?: SessionResource[]
@@ -143,6 +155,14 @@ export type AgentConversation = AgentDecisionCardState & {
     summary: string
     updatedAt: string
   }
+  /** Mexerica (MEP-2700): who ran the work; absent from an older server. */
+  workExecution?: import('../mexerica/work-executor/types').WorkExecution
+  /** A message waits here for its turn to start; older servers do not say. */
+  queued?: boolean
+  /** A step nobody approved in time, still to be answered; older servers do not say. */
+  expiredApproval?: boolean
+  /** The last structured report the agent filed on this conversation; `ready` awaits review. */
+  taskReport?: { status: 'waiting' | 'ready' | 'blocked' | 'failed' | 'done'; at: string }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
   /** This viewer gets its push notifications. Absent from a backend that predates watching. */
   watching?: boolean
@@ -161,6 +181,8 @@ export type AgentConversation = AgentDecisionCardState & {
   canMarkUnread?: true
   /** Every open question, oldest first; Desktop resolves each by id after a reply or dismissal. */
   inputRequests?: AgentInputRequest[]
+  /** Ordinary questions still open on the server, including ones with a reply in the queue. */
+  openAnswerRequestIds?: string[]
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
   /** Someone asked who can sign this conversation's agent in; their message waits for it. */
   signInRequest?: AgentSignInRequest
@@ -286,6 +308,8 @@ export type AgentMessageMetadata = {
   createdTriggers?: { id: string; name: string }[]
   /** Mexerica: posted by a public Bot brought in without its owner (MEP-1555). */
   guest?: true
+  /** Mexerica: the kept answers the turn behind this post used. */
+  usedAnswers?: UsedSavedAnswer[]
   /** Mexerica: the Bot started this on its own, and why (MEP-1769). */
   initiative?: { reason: string }
 }
@@ -315,6 +339,8 @@ export type {
 export type AgentConversationDetail = AgentConversation &
   import('../../shared/mexerica/rewind').RewindFields & {
     messages: AgentPersistedMessage[]
+    /** The people in it besides its owner. */
+    participantIds?: string[]
     /** Absolute transcript index of messages[0]; > 0 when fetched with `tail` and earlier
      *  messages exist (page backwards with agentGetConversationMessages). */
     messagesFirstIndex?: number

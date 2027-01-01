@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
 import * as runtimeFile from '@/lib/claude-code-preview/runtime-file'
 import { AppError, errorHandler } from '@/lib/errors'
@@ -50,6 +51,7 @@ type ManifestFn = (
 
 let memory = portabilityDb()
 let viewer = OWNER
+let agentRun = false
 let runtimeJobs = ['panel']
 let localPresence = new Map<string, { status?: Record<string, boolean> }>()
 let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) => ({
@@ -67,7 +69,13 @@ useDb({
 useTokenRevocation({ revokeSessionTokens: async () => {} })
 useIdentity({
   authenticateToken: async (token: string) =>
-    token.startsWith('token-') ? ({ user: { id: token.slice('token-'.length) } } as never) : null,
+    token.startsWith('token-')
+      ? ({
+          user: { id: token.slice('token-'.length) },
+          sessionId: 'login',
+          ...(agentRun ? { agentRun: true } : {}),
+        } as never)
+      : null,
   getTeamMembership: async (userId: string, teamId: string) =>
     teamId === TEAM && [OWNER, PARTICIPANT].includes(userId) ? ({ role: 'MEMBER' } as never) : null,
 })
@@ -219,6 +227,7 @@ function assertNoAbsolutePaths(value: unknown) {
 beforeEach(() => {
   memory = portabilityDb()
   viewer = OWNER
+  agentRun = false
   runtimeJobs = ['panel']
   localPresence = new Map()
   manifestImpl = async (_teamId, _userId, _runtimeId, _sessionId) => ({
@@ -520,4 +529,57 @@ test('the owner reads the latest status and retry clears retryAfter and starts t
     bytes: 8,
   })
   assertNoAbsolutePaths(body)
+})
+
+test('preview says the move can wait and, for another computer, what was not sent', async () => {
+  seedConversation({
+    runtimeId: `local_${OWNER}_origem`,
+    workspace: { kind: 'folder', path: '/Users/dev/p', runtimeId: `local_${OWNER}_origem` },
+  })
+  const away = `/conversations/s1/runtime-move?runtimeId=local_${OWNER}_destino`
+  let body = await json(await request(away))
+
+  expect(body.waitsForTurn).toBe(true)
+  expect(body.unsent).toEqual({ state: 'unknown', reason: 'offline' })
+  localPresence.set('origem', { status: {} })
+  body = await json(await request(away))
+  expect(body.unsent).toEqual({ state: 'unknown', reason: 'unsupported' })
+  body = await json(await request(`/conversations/s1/runtime-move?runtimeId=local_${OWNER}_origem`))
+  expect(body.waitsForTurn).toBe(true)
+  expect(body).not.toHaveProperty('unsent')
+})
+
+test('the services of the destination are read only for a pilot team and for its owner alone', async () => {
+  const pilot = config.mexericaMoveServices.teams
+  const target = `local_${OWNER}_destino`
+  const path = `/conversations/s1/runtime-move?runtimeId=${target}`
+
+  seedConversation({ participantIds: [PARTICIPANT] })
+  try {
+    config.mexericaMoveServices.teams = []
+    expect(((await (await request(path)).json()) as JsonBody).services).toBeUndefined()
+    config.mexericaMoveServices.teams = [TEAM]
+    localPresence.delete('destino')
+    const { services } = (await (await request(path)).json()) as {
+      services: { items: { kind: string; state: string; reason?: string }[] }
+    }
+
+    expect(services.items.filter(({ kind }) => kind === 'computer')).toEqual([
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+      expect.objectContaining({ state: 'unverified', reason: 'offline' }),
+    ])
+    agentRun = true
+    const unattended = await request(path)
+
+    expect(unattended.status).toBe(200)
+    expect(((await unattended.json()) as JsonBody).services).toBeUndefined()
+    agentRun = false
+    viewer = PARTICIPANT
+    expect((await request(path)).status).toBe(403)
+    viewer = OUTSIDER
+    expect((await request(path)).status).toBe(404)
+  } finally {
+    config.mexericaMoveServices.teams = pilot
+  }
 })

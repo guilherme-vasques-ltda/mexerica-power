@@ -73,6 +73,7 @@
     <string name="chats_presence_usage">Quota épuisé</string>
     <string name="chats_presence_unavailable">Indisponible</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">L’ordinateur est connecté, mais l’outil est indisponible.</string>
     <string name="chats_presence_why_computer">L’ordinateur sur lequel tourne cet Agent est en veille ou déconnecté.</string>
     <string name="chats_presence_why_sign_in">Cet Agent n’est plus connecté à son compte sur son ordinateur.</string>
     <string name="chats_presence_why_usage">Cet Agent a épuisé son quota.</string>

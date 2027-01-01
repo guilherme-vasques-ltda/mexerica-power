@@ -150,7 +150,7 @@ struct AgentPage: View {
             .task(id: store.selectedTeam?.id) { await loadInvitations() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
+                if phase == .active { store.listChanges.touch(); Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
             }
             .onChange(of: store.teamsPhase) { _, phase in if phase == .loaded { openPushTarget() } }
             .onChange(of: PushNotifications.shared.pendingTarget) { _, _ in openPushTarget() }
@@ -228,7 +228,7 @@ struct AgentPage: View {
                 store.unread.readAll(team: channel.teamId, session: botId)
             }
         } catch {
-            store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+            store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: KeptChats.unread(error)) {
                 await openBotChat(botId)
             }
         }
@@ -272,7 +272,7 @@ struct AgentPage: View {
     private var content: some View {
         switch store.phase {
         // Bots always lists, so its "+" can make the first one.
-        case .loaded where page == .chats ? store.channelsLoaded && store.selectedTeam != nil && !(store.runtimesLoaded && store.runtimes.isEmpty) : !store.work.isEmpty:
+        case .loaded where page == .chats ? store.selectedTeam != nil && (conversationsScreen == .list || conversationsScreen == .listWithCard) : !store.work.isEmpty:
             list
         default:
             // A scroll view even for the non-list states: with plain
@@ -289,6 +289,16 @@ struct AgentPage: View {
         }
     }
 
+    private var noComputer: Bool { store.runtimesLoaded && store.runtimes.isEmpty }
+
+    private var conversationsScreen: ConversationsScreen {
+        .of(noComputer: noComputer, chatsLoaded: store.channelsLoaded,
+            hasRows: !store.botsList.isEmpty || !store.pins.isEmpty, narrowed: unreadOnly || searchingBots)
+    }
+
+    /// An empty workspace may already have a Box on its way, as a new account's free one is.
+    private var startingBox: AgentDevice? { store.agentDevices.first(where: \.isStarting) }
+
     /// Each sheet that answers invitations keeps its own list, so this one is read again behind it.
     private func reloadInvitations() { Task { await loadInvitations() } }
 
@@ -303,8 +313,8 @@ struct AgentPage: View {
         switch store.phase {
         case .loaded where store.selectedTeam == nil:
             SetupEmptyState(title: "Welcome to Mexerica", message: "Create or join a team to get started.", actionTitle: "Set up a team") { showWorkspaceSetup = true }
-        case .loaded where store.runtimesLoaded && store.runtimes.isEmpty:
-            if let box = store.agentDevices.first(where: \.isStarting) {
+        case .loaded where noComputer && (page != .chats || conversationsScreen == .prompt):
+            if let box = startingBox {
                 BoxStartingState(label: box.label)
             } else {
                 SetupEmptyState(title: "Connect your first runtime", message: "Connect a computer so your Bots and tasks have a place to work.", actionTitle: "Set up a computer") { showRuntimeSetup = true }
@@ -371,25 +381,10 @@ struct AgentPage: View {
                 .buttonStyle(.plain)
                 .disabled(store.creatingBot)
             } else {
-                NavigationLink(value: conversation.sessionId) {
-                    ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) {
-                        // Under a project, the line already says which.
-                        if item.depth == 0 { MexericaProjectTag(projectId: conversation.mexericaProjectId) }
-                        threads(item)
-                    }
-                        .background(alignment: .leading) {
-                            ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
-                        }
-                }
-                .navigationLinkIndicatorVisibility(.hidden)
+                taskLink(item)
             }
         }
-        .listRowBackground(selectionBackground(for: conversation.sessionId))
-        // The state gutter starts at the screen's edge; the row's own metrics place the rest.
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-        .listSectionSeparator(.hidden, edges: .top)
-        // A separator would cut through the lines of an open tree.
-        .listRowSeparator(.hidden)
+        .modifier(AgentRowPlacement(background: selectionBackground(for: conversation.sessionId)))
         if page == .chats {
             row.conversationSwipeActions(
                 row: ConversationSwipeRowCapabilities(
@@ -413,16 +408,42 @@ struct AgentPage: View {
                 BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
             }
         } else {
-            row.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if let acted, acted.canArchive {
-                    Button {
-                        if acted.isBot { archivingBot = acted }
-                        else { Task { await store.archive(sessionId: acted.sessionId, teamId: acted.teamId) } }
-                    } label: { Label("Archive", image: "lucide-archive") }
-                    .tint(Theme.swipeAction)
-                }
+            row.swipeActions(edge: .trailing, allowsFullSwipe: false) { archiveAction(acted) }
+                .contextMenu { if let acted { rowActions(acted, tinted: false) } }
+        }
+    }
+
+    /// A row of the Tasks list, which can hold hundreds. It is always one view, with no `if` around it,
+    /// so the `List` builds only the rows on screen; `agentRow` makes it build every one to count them.
+    private func taskRow(_ item: NestedConversation) -> some View {
+        taskLink(item)
+            .modifier(AgentRowPlacement(background: selectionBackground(for: item.id)))
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) { archiveAction(item.conversation) }
+            .contextMenu { rowActions(item.conversation, tinted: false) }
+    }
+
+    private func taskLink(_ item: NestedConversation) -> some View {
+        NavigationLink(value: item.id) {
+            ConversationRow(conversation: item.conversation, hidden: item.hidden, depth: item.depth) {
+                // Under a project, the line already says which.
+                if item.depth == 0 { MexericaProjectTag(projectId: item.conversation.mexericaProjectId) }
+                threads(item)
             }
-            .contextMenu { if let acted { rowActions(acted, tinted: false) } }
+            .background(alignment: .leading) {
+                ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
+            }
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
+    }
+
+    @ViewBuilder
+    private func archiveAction(_ row: AgentConversation?) -> some View {
+        if let row, row.canArchive {
+            Button {
+                if row.isBot { archivingBot = row }
+                else { Task { await store.archive(sessionId: row.sessionId, teamId: row.teamId) } }
+            } label: { Label("Archive", image: "lucide-archive") }
+            .tint(Theme.swipeAction)
         }
     }
 
@@ -561,6 +582,15 @@ struct AgentPage: View {
         let pins = visiblePins(in: rows)
         let empty = page == .chats && rows.isEmpty && (filteringBots || separateBerga || !berga.enabled)
         return List(selection: selection) {
+            if page == .chats, conversationsScreen == .listWithCard {
+                Section {
+                    ConnectComputerCard(startingBox: startingBox?.label) { showRuntimeSetup = true }
+                        .task(id: store.selectedTeam?.id) { await store.loadAgentDevices(metrics: false) }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowSeparator(.hidden)
+                }
+            }
             if let home, page != .chats, store.search.isEmpty {
                 Section { UnreadFilterRow(bots: false, home: home) }
             }
@@ -586,7 +616,7 @@ struct AgentPage: View {
                 if unreadOnly || !store.search.isEmpty {
                     Section { ForEach(unreadOnly ? store.unreadTasks(keeping: openChat?.id) : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
                 } else {
-                    WorkList { item in agentRow(item) }
+                    WorkList { item in taskRow(item) }
                 }
                 Section {
                     if !unreadOnly, !store.archived.isEmpty || store.archivedFailed {
@@ -685,6 +715,20 @@ struct AgentPage: View {
                        identifier: "bots.empty")
             // The list under it still takes the pull to refresh.
             .allowsHitTesting(false)
+    }
+}
+
+private struct AgentRowPlacement<Background: View>: ViewModifier {
+    let background: Background
+
+    func body(content: Content) -> some View {
+        content
+            .listRowBackground(background)
+            // The state gutter starts at the screen's edge; the row's own metrics place the rest.
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
+            .listSectionSeparator(.hidden, edges: .top)
+            // A separator would cut through the lines of an open tree.
+            .listRowSeparator(.hidden)
     }
 }
 

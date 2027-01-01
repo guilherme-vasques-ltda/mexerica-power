@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">संदेशों में कोड</string>
+    <string name="mexerica_detect_code_help">संदेशों में कोड और डेटा पहचानकर उन्हें कोड ब्लॉक में सजाकर दिखाता है।</string>
+    <string name="mexerica_code_show_all">सब दिखाओ</string>
+    <string name="mexerica_code_show_less">कम दिखाओ</string>
+    <string name="mexerica_code_code">कोड</string>
+    <string name="mexerica_code_visualize">दृश्य रूप</string>
+    <string name="mexerica_code_show_more">और दिखाएँ</string>
+    <string name="mexerica_code_empty">ख़ाली</string>
+    <string name="mexerica_code_items">%1$d आइटम</string>
+    <string name="mexerica_code_open">खुला</string>
+    <string name="mexerica_code_closed">बंद</string>
+</resources>

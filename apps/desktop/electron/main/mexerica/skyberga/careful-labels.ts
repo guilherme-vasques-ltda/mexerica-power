@@ -60,15 +60,29 @@ const PAYS = pattern(
   achet achèt payer paye(?!\\p{L}) command(?:e|er)(?!\\p{L}) acquist compra(?:re|lo|la)(?!\\p{L})
   bayar beli kaufe kaufen bezahl bestell überweis оплат купи заказать закажи заплат сплат замов
   zapłać kup(?!\\p{L}) kupić zamów भुगतान खरीद পেমেন্ট কিনুন কিনে ادائیگی خرید
+  donat deposit withdraw top\\sup invest(?!ig|ors?(?!\\p{L})) sell(?!\\p{L}) bid(?!\\p{L}) subscribe(?!\\p{L})
+  doar(?!\\p{L}) doe(?!\\p{L}) doação sacar saca(?!\\p{L}) saque(?!\\p{L}) lance(?!\\p{L}) recarga
+  recarreg\\p{L}*\\s(?:o\\s|meu\\s)*(?:celular|saldo)
+  assin(?:ar|a|e)(?!\\p{L})(?!.*(?:documento|contrato|pdf|newsletter))
+  donar(?!\\p{L}) retirar\\s(?:dinero|fondos) inviert invertir vend(?:er|e|a|re|i)(?!\\p{L}) puj(?:ar|a)(?!\\p{L})
+  faire\\sun\\sdon enchér donare prelev spende einzahl auszahl verkauf biete(?!\\p{L}) gebot
+  wpłać wypłać darowizn zainwest sprzeda licyt doładuj
+  пожертв пополн поповн инвестир інвест прода ставк
+  donasi setor\\suang tarik\\sdana isi\\ssaldo jual(?!\\p{L}) tawaran
+  दान निवेश बेच बोली দান বিনিয়োগ বিক্রি عطیہ فروخت بولی
   `,
-  '支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳',
+  `
+  支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳
+  寄付 入金 出金 チャージ 投資 売却 入札 기부 입금 출금 충전 투자 판매 입찰 บริจาค ฝากเงิน ถอนเงิน เติมเงิน ลงทุน เสนอราคา
+  捐款 充值 提现 投资 卖出 出价 儲值 提現 賣出 出價
+  `,
 )
 
 // Where deleted things go. In Russian and Ukrainian the word is also a shopping cart.
 const TRASHES = pattern(
   `
   trash bin(?!\\p{L}) lixeir lixo reciclagem papelera basura corbeille poubelle cestino papierkorb sampah
-  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\sв\\sкорзин
+  kosz(?:a|u|em)?(?!\\p{L}) (?:перемест|отправ|выброс)\\p{L}*\\s(?:[\\p{L}\\p{M}\\p{N}]+\\s){0,3}в\\sкорзин
   переміст\\p{L}*\\s(?:до|в|у)\\sкошик
   ट्रैश ট্র্যাশ ٹریش ردی\\sکی
   `,
@@ -94,6 +108,27 @@ const DENIES = new RegExp(
     'しない|せず|ません|なし|未読|하지 않|없이|ไม่|อย่า(?!ง)|不|未|勿|無法|无法',
   'u',
 )
+
+const denialPrefix = new RegExp(
+  `^(?:(?:do\\snot|ne\\spas|no|${either(NOT)})\\s+|不要|不|勿|ไม่|อย่า)`,
+  'u',
+)
+const denialSuffix = /^(?:しない|せず|ません|\s*하지 않)/u
+const saveActions = ['save', 'salvar', 'guardar', 'enregistrer', 'speichern', 'salva', '保存']
+const startsAction = (label: string, action: string) =>
+  label.startsWith(action) && !/^[\p{L}\p{M}\p{N}]/u.test(label.slice(action.length))
+
+export function negatesAction(label: string, action: string): boolean {
+  if (!action) return false
+  const affirmative = label.replace(denialPrefix, '')
+  const actions = saveActions.some((one) => startsAction(action, one)) ? saveActions : [action]
+
+  return actions.some(
+    (one) =>
+      (affirmative !== label && startsAction(affirmative, one)) ||
+      (label.startsWith(one) && denialSuffix.test(label.slice(one.length))),
+  )
+}
 
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),

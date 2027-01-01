@@ -56,6 +56,9 @@ export function refuse(text, outOfUsage, turn) {
       { code: -32603 },
     )
   }
+  // A provider key spent until its limit renews, unlike E2E_KEY_LIMIT's.
+  const renews = /E2E_KEY_(DAILY|WEEKLY|MONTHLY)/.exec(text)?.[1].toLowerCase()
+
   // #3160: a conversation too long for the model, on any agent, in DeepSeek's words (#6296).
   // #3401: Claude Code unable to reach its API. E2E_KEY_LIMIT, E2E_KEY_DISABLED: a provider key spent or disabled.
   // #4037: a model the endpoint lacks, on the first agent only so the turn goes on after fallback.
@@ -65,8 +68,8 @@ export function refuse(text, outOfUsage, turn) {
       ? 'API Error: Unable to connect to API (EPROTO)'
       : text.includes('E2E_MODEL_NOT_FOUND') && process.env.E2E_AGENT !== 'second'
         ? 'API Error: 404 {"type":"error","error":{"type":"not_found_error","message":"model: claude-e2e-retired"}}'
-        : text.includes('E2E_KEY_LIMIT')
-          ? 'The model provider refused the request: Key limit exceeded (total limit): $1.01 of $1.00'
+        : renews || text.includes('E2E_KEY_LIMIT')
+          ? `The model provider refused the request: Key limit exceeded (${renews ?? 'total'} limit): $1.01 of $1.00`
           : text.includes('E2E_KEY_DISABLED')
             ? 'The model provider refused the request: 403 Forbidden, Authorization failed'
             : outOfUsage && 'You’ve hit your usage limit'

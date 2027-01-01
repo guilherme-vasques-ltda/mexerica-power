@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { perTranscript } from '@/mexerica/chat-list/per-transcript'
 import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
 
 import { chatName, isBotChat } from './db/archive'
@@ -40,6 +41,16 @@ type FacedConversation = Pick<
 > & { title?: string }
 type FacesField = { faces?: ChannelFace[]; title?: string; groupPhoto?: string }
 
+function speakers(posts: Post[]) {
+  return posts.flatMap((post) => parseMessageMetadata(post.metadata)?.sender.id ?? [])
+}
+
+const recentSpeakers = perTranscript(async (rows) => {
+  const posts = await newestMessagesOf<Post>(rows, { limit: RECENT_POSTS, fields: POST_FIELDS })
+
+  return new Map(Array.from(posts, ([id, messages]) => [id, speakers(messages)]))
+})
+
 /**
  * A chat's members other than the viewer, as iMessage orders them: whoever
  * spoke last first, then the rest in the order they joined.
@@ -49,7 +60,7 @@ function channelMembers(
   viewerId: string,
   people: Map<string, Person>,
   sessions: AgentSessions,
-  posts: Post[],
+  spoke: string[],
 ): ChannelFace[] {
   const members = new Map<string, ChannelFace>()
 
@@ -74,7 +85,6 @@ function channelMembers(
       })
   }
   members.delete(viewerId)
-  const spoke = posts.flatMap((post) => parseMessageMetadata(post.metadata)?.sender.id ?? [])
   const order = new Set([...spoke.filter((id) => members.has(id)), ...members.keys()])
 
   return [...order].flatMap((id) => members.get(id) ?? [])
@@ -102,7 +112,7 @@ export async function channelFacesField(
       .toArray(),
   ])
 
-  return facesOf(conversation, viewerId, people, sessions, posts)
+  return facesOf(conversation, viewerId, people, sessions, speakers(posts))
 }
 
 /** `channelFacesField` for a page of one team's rows, in their order, with two reads for them all. */
@@ -114,7 +124,7 @@ export async function channelFacesFields(
   const channels = rows.filter((row) => row.kind === 'channel')
   const [sessions, posts] = await Promise.all([
     channelAgentSessions(channels, channels[0]?.teamId),
-    newestMessagesOf<Post>(channels, { limit: RECENT_POSTS, fields: POST_FIELDS }),
+    recentSpeakers(channels),
   ])
 
   return rows.map((row) =>
@@ -129,9 +139,9 @@ function facesOf(
   viewerId: string,
   people: Map<string, Person>,
   sessions: AgentSessions,
-  posts: Post[],
+  spoke: string[],
 ): FacesField {
-  const members = channelMembers(conversation, viewerId, people, sessions, posts)
+  const members = channelMembers(conversation, viewerId, people, sessions, spoke)
   const agents = members.filter((member) => member.agent)
   // A single Bot identifies the chat even after its human collaborators reply.
   const faces =

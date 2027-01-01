@@ -19,7 +19,7 @@ import {
   ownsChannelAgent,
   removeChannelAgent,
 } from '@/lib/agent/db/channels'
-import { addConversationParticipants } from '@/lib/agent/db/participants'
+import { addConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-attachments'
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
@@ -29,14 +29,19 @@ import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { botMentions } from '@/mexerica/channel-mentions'
+import { requestedChannelAccess } from '@/mexerica/channels/creation-access'
+import { withAgentRoles } from '@/mexerica/channels/role'
+import { createChannelsRoutes } from '@/mexerica/channels/routes'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { assertDirectChannelContact } from '@/mexerica/moderation/blocks'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
-import { withRequestReads } from '@/mexerica/request-reads/reads'
+import { onceEach, withRequestReads } from '@/mexerica/request-reads/reads'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { presenceForApp } from '@/mexerica/computer-wait/older-app-presence'
 import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -58,10 +63,9 @@ import type { Context } from 'hono'
 // A channel is a conversation that runs no agent: a channel where people and
 // agents talk. Its people are the conversation's participants, managed by the
 // participants routes; this router adds the agents and the messages.
-export const channelRoutes = new Hono<{ Variables: AuthVariables }>().route(
-  '/',
-  groupBotPauseRoutes,
-)
+export const channelRoutes = new Hono<{ Variables: AuthVariables }>()
+  .route('/', groupBotPauseRoutes)
+  .route('/', createChannelsRoutes(requireTeam, buildConversationOwnerMap))
 
 const MAX_TITLE_LENGTH = 200
 // A chat message, not a document.
@@ -90,12 +94,13 @@ function requireText(value: unknown, name: string, max: number): string {
   return text
 }
 
-async function agentsResponse(channel: AgentConversation | null) {
+async function agentsResponse(c: Context, channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
+  const listed = await listChannelAgents(found)
+  const forPerson = fromSignedInApp(c) ? await withAgentRoles(listed) : listed
+  const agents = await withPresence(found.teamId, forPerson, found.sessionId)
 
-  return {
-    agents: await withPresence(found.teamId, await listChannelAgents(found), found.sessionId),
-  }
+  return { agents: presenceForApp(agents, c.req.header('x-atlas-client')) }
 }
 
 channelRoutes.post('/channels', async (c) => {
@@ -112,6 +117,7 @@ channelRoutes.post('/channels', async (c) => {
       'invalid_request',
       `title must be at most ${String(MAX_TITLE_LENGTH)} characters`,
     )
+  const generalAccess = requestedChannelAccess(c, body.generalAccess)
   const sessionId = randomUUID()
 
   await upsertConversationShell({
@@ -125,6 +131,7 @@ channelRoutes.post('/channels', async (c) => {
   // A named chat is a group, even with just its owner and one Bot in it.
   if (body.group === true || title)
     await agentConversations().updateOne({ sessionId }, { $set: { group: true } })
+  if (generalAccess) await setGeneralAccess(sessionId, generalAccess)
 
   return c.json({ sessionId }, 201)
 })
@@ -133,7 +140,9 @@ channelRoutes.post('/channels', async (c) => {
 channelRoutes.get('/team-directory', async (c) => {
   const teamId = await requireTeam(c)
 
-  return c.json({ members: await appDirectory(c.get('userId'), teamId, c.req.query()) })
+  const members = await appDirectory(c.get('userId'), teamId, c.req.query(), fromSignedInApp(c))
+
+  return c.json({ members })
 })
 
 // The Inbox's channel entries: posts that @mention the viewer, until they reply there.
@@ -165,11 +174,12 @@ channelRoutes.get('/channels/mentions', async (c) => {
   })
 })
 
-channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
+channelRoutes.get('/conversations/:sessionId/agents', onceEach, async (c) => {
   const teamId = await requireTeam(c)
 
   return c.json(
     await agentsResponse(
+      c,
       await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
     ),
   )
@@ -208,7 +218,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
   await greetFromTask(userId, teamId, agentSessionId, channel)
   if (channel && joins) await steerMembershipNotice(agentSessionId, teamId, channel, true)
 
-  return c.json(await agentsResponse(channel))
+  return c.json(await agentsResponse(c, channel))
 })
 
 // Either side may end it: the channel's owner, or the agent's owner, even when

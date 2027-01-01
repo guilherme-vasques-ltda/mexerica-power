@@ -367,6 +367,30 @@ export async function revokeBoxStreams(
   )
 }
 
+/** The same for the tools one person has open there; their conversations keep running. */
+export async function revokeToolStreams(
+  devices: AgentDevice[],
+  actorId: string,
+  teamId?: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
+): Promise<void> {
+  await Promise.all(
+    devices.map((device) =>
+      revokeAndConfirm(
+        device,
+        (ackId) => ({
+          t: 'revoke-actor',
+          actorId,
+          ...(teamId ? { teamId } : {}),
+          ackId,
+          keepChats: true,
+        }),
+        bus,
+      ),
+    ),
+  )
+}
+
 /** Closes every stream this team has open on these computers, whoever opened it. */
 export async function revokeTeamStreams(
   devices: AgentDevice[],
@@ -378,9 +402,4 @@ export async function revokeTeamStreams(
       revokeAndConfirm(device, (ackId) => ({ t: 'revoke-team', teamId, ackId }), bus),
     ),
   )
-}
-
-/** For a person who left the team, was removed, or lost a role: every Box of that team. */
-export async function revokeTeamBoxStreams(teamId: string, actorId: string): Promise<void> {
-  await revokeBoxStreams(await listTeamBoxes(teamId).catch(() => []), [actorId], teamId)
 }

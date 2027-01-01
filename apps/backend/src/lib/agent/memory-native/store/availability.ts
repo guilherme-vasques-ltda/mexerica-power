@@ -1,10 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { limitedToProject, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { allows, preferences } from '@/mexerica/memory-control/settings'
 import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
+import type { Preferences } from '@/mexerica/memory-control/settings'
 import type { Filter } from 'mongodb'
+
+/** Mexerica (MEP-1574): a private record of a conversation reserved from the calling agent is not there for it. */
+export const notHidden = (filter: Filter<AgentMemoryRecord>): Filter<AgentMemoryRecord> => {
+  const hidden = withoutHiddenSessions('conversationId').$nor
+
+  if (!hidden) return filter
+  // MEP-1974: nor any of the person's own, for a project's Bot, but what was saved for it alone.
+  const own = limitedToProject()
+    ? [{ scope: 'personal' as const, restrictedToSessionId: { $exists: false } }]
+    : []
+
+  return {
+    $and: [
+      filter,
+      { $nor: [...hidden.map((one) => ({ scope: 'personal' as const, ...one })), ...own] },
+    ],
+  }
+}
 
 /** Eligibility precedes search ranking, lookup and profile selection. History and
  * the owner's management list intentionally remain accessible to correct mistakes. */
@@ -12,8 +32,9 @@ export async function availableTo(
   userId: string,
   teamId: string | null | undefined,
   sessionId?: string,
+  locked?: Preferences,
 ): Promise<Filter<AgentMemoryRecord>> {
-  const prefs = teamId ? await preferences({ userId, teamId }) : null
+  const prefs = locked ?? (teamId ? await preferences({ userId, teamId }) : null)
 
   if (prefs && !allows(prefs, sessionId ?? '')) return { _id: { $in: [] } }
   const walled =
@@ -24,7 +45,7 @@ export async function availableTo(
   const inProject = sessionId ? await projectBotOfSession(sessionId) : null
   const ignored = [...(prefs ? [...prefs.ignoredSources, ...prefs.temporaryTasks] : []), ...walled]
 
-  return {
+  return notHidden({
     $and: [
       { $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }] },
       { $or: [{ feedback: { $exists: false } }, { feedback: 'useful' }] },
@@ -33,7 +54,7 @@ export async function availableTo(
         : []),
     ],
     ...(ignored.length ? { conversationId: { $nin: ignored } } : {}),
-  }
+  })
 }
 
 export type PlaybookViewer = { userId: string; conversationId?: string }

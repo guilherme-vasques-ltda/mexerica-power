@@ -6,12 +6,15 @@ import { composerDraftKey } from '../../components/agent/panel/composerDrafts.ts
 import { Button } from '../../components/ui/button.tsx'
 import { Switch } from '../../components/ui/Switch.tsx'
 import { Tooltip } from '../../components/ui/tooltip.tsx'
+import { useCurrentUser } from '../../hooks/useCurrentUser.ts'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab.ts'
 import { t } from '../../i18n/index.ts'
 import { ChangedFilesTree } from '../../views/github-repo/ChangedFilesTree.tsx'
 import { useDraftCitations } from '../citations/citationStore.ts'
 import { workspaceRequest } from '../project-workspaces/projectWorkspaceClient.ts'
 
+import { NO_DIFF_COMMENT_DRAFTS, useDiffCommentDrafts } from './diffCommentDrafts.ts'
+import { DiffDraftRecovery } from './DiffDraftRecovery.tsx'
 import { DiffFile } from './DiffFile.tsx'
 import { PanelErrorBoundary } from './PanelErrorBoundary.tsx'
 import {
@@ -62,17 +65,18 @@ function TurnChangesPanelBody({
   teamId,
   worktreeId,
   visible,
+  draftKey,
 }: {
   teamId: string
   worktreeId: string
   visible: boolean
+  draftKey?: string
 }) {
   const enabled = useTurnChangesEnabled()
   const layout = useTurnChangesLayout()
   const ignoreWhitespace = useTurnChangesIgnoreWhitespace()
   const colorBlind = useTurnChangesColorBlind()
-  const { conversationId } = useWorkspaceTab()
-  const draftKey = conversationId ? composerDraftKey(teamId, conversationId) : undefined
+  const { draftsByFile, updateDraft } = useDiffCommentDrafts()
   const draftCitations = useDraftCitations(draftKey)
   const [data, setData] = useState<TaskChanges>()
   const [loading, setLoading] = useState(true)
@@ -128,6 +132,7 @@ function TurnChangesPanelBody({
   }
 
   const ready = data?.state === 'ready' ? data : undefined
+  const recovery = { ready: failed ? undefined : ready, draftsByFile, updateDraft, layout }
 
   return (
     <section
@@ -225,6 +230,7 @@ function TurnChangesPanelBody({
           {unavailableMessage(data.reason)}
         </p>
       )}
+      {!loading && <DiffDraftRecovery {...recovery} />}
       {!loading && !failed && ready && (
         <div className="mt-3 flex min-h-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-secondary">
@@ -257,6 +263,9 @@ function TurnChangesPanelBody({
                     colorBlind={colorBlind}
                     draftKey={draftKey}
                     drawAtOnce={index < drawnAtOnce}
+                    base={ready.base}
+                    drafts={draftsByFile.get(file.path) ?? NO_DIFF_COMMENT_DRAFTS}
+                    updateDraft={updateDraft}
                   />
                 ))}
               </div>
@@ -277,9 +286,13 @@ export function TurnChangesPanel({
   worktreeId: string
   visible: boolean
 }) {
+  const user = useCurrentUser()
+  const { conversationId } = useWorkspaceTab()
+  const draftKey = conversationId ? composerDraftKey(teamId, conversationId) : undefined
+
   return (
-    <PanelErrorBoundary>
-      <TurnChangesPanelBody teamId={teamId} worktreeId={worktreeId} visible={visible} />
+    <PanelErrorBoundary key={JSON.stringify([user?.id, teamId, worktreeId, conversationId])}>
+      <TurnChangesPanelBody {...{ teamId, worktreeId, visible, draftKey }} />
     </PanelErrorBoundary>
   )
 }

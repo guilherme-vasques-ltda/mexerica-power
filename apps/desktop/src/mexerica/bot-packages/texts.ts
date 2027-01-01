@@ -1,5 +1,25 @@
 import { t } from '../../i18n'
 
+import type { BotPackageCard } from './contract'
+
+export function localizePackageCard(card: BotPackageCard): BotPackageCard {
+  if (card.id !== 'gestao-tributaria-br') return card
+
+  return {
+    ...card,
+    summary: t(
+      'Get help with business accounting in Brazil, from Simples Nacional to importing goods from China for resale.',
+    ),
+    highlights: [
+      t(
+        'Check debts with Receita Federal and PGFN and track separate deadlines for appeals and settling debts.',
+      ),
+      t('Compare tax regimes, payment plans and costs using each company’s data.'),
+      t('Find each state’s tax portals and learn which documents to keep.'),
+    ],
+  }
+}
+
 export const packageText = {
   complete: () => t('Complete Bots'),
   completeHint: () => t('They come with instructions, skills, commands and starting notes.'),

@@ -8,6 +8,7 @@ import { revokeDriveMembership } from '@/mexerica/drive/departure'
 import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
+import { requestUndeliveredTeamRefunds } from '@/mexerica/cloud-checkout/refund-state'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -92,41 +93,24 @@ export async function removeUserFromTeam(
   return removed ? 'removed' : 'member_not_found'
 }
 
-export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
-
 /**
- * Soft-delete a whole team (disband). Owner-only. Sets the team-level
- * `deletedAt`, after which every membership/query filter
- * (`deletedAt: { $exists: false }`) excludes it, so the team disappears for all
- * members.
+ * Marks a team deleted and ends its Mexerica Plugins connections; false when it is already gone.
+ * Refused while one of its Boxes holds the only copy of something in a person's Vault, or when
+ * its Boxes are no longer the ones `listed`.
  */
-export async function deleteTeam(
+export async function markTeamDeleted(
   teamId: string,
-  actorUserId: string,
   listed?: { userId: string; deviceId: string }[],
-): Promise<DeleteTeamResult> {
-  if (!MongoObjectId.isValid(teamId) || !MongoObjectId.isValid(actorUserId)) {
-    return 'team_not_found'
-  }
-
-  const teamObjectId = new MongoObjectId(teamId)
-  const actorObjectId = new MongoObjectId(actorUserId)
-  const team = await teams().findOne({
-    _id: teamObjectId,
-    deletedAt: { $exists: false },
-  })
-
-  if (!team) return 'team_not_found'
-  if (!team.ownerID.equals(actorObjectId)) return 'forbidden'
-
+  owner: { ownerID?: MongoObjectId } = {},
+): Promise<boolean> {
   let deleted = false
 
   await withTransaction(async (session) => {
     deleted = false
     const current = {
-      _id: teamObjectId,
+      _id: new MongoObjectId(teamId),
       deletedAt: { $exists: false as const },
-      ownerID: actorObjectId,
+      ...owner,
     }
     const claimed = await teams().updateOne(
       current,
@@ -144,7 +128,46 @@ export async function deleteTeam(
 
     deleted = result.modifiedCount > 0
   })
-  if (deleted) await revokeComposioOnTeamDeletion(teamId)
+  if (deleted)
+    await Promise.all([
+      requestUndeliveredTeamRefunds(teamId, new Date()),
+      revokeComposioOnTeamDeletion(teamId),
+    ])
+
+  return deleted
+}
+
+export type DeleteTeamResult = 'deleted' | 'team_not_found' | 'forbidden'
+
+/**
+ * Soft-delete a whole team (disband). Owner-only. Sets the team-level
+ * `deletedAt`, after which every membership/query filter
+ * (`deletedAt: { $exists: false }`) excludes it, so the team disappears for all
+ * members.
+ */
+export async function deleteTeam(
+  teamId: string,
+  actorUserId: string,
+  listed?: { userId: string; deviceId: string }[],
+  /** Runs once the caller is known to own the team, while its members still belong to it. */
+  beforeDelete?: (teamId: string) => Promise<void>,
+): Promise<DeleteTeamResult> {
+  if (!MongoObjectId.isValid(teamId) || !MongoObjectId.isValid(actorUserId)) {
+    return 'team_not_found'
+  }
+
+  const teamObjectId = new MongoObjectId(teamId)
+  const actorObjectId = new MongoObjectId(actorUserId)
+  const team = await teams().findOne({
+    _id: teamObjectId,
+    deletedAt: { $exists: false },
+  })
+
+  if (!team) return 'team_not_found'
+  if (!team.ownerID.equals(actorObjectId)) return 'forbidden'
+  await beforeDelete?.(teamId)
+
+  const deleted = await markTeamDeleted(teamId, listed, { ownerID: actorObjectId })
 
   return deleted ? 'deleted' : 'team_not_found'
 }

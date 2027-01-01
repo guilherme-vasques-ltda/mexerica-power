@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 312] -- A Bot's own changes keep their versions in the same write (MEP-1792). */
+/* eslint max-lines: ["error", 315] -- A Bot's own changes keep their versions in the same write (MEP-1792). */
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
@@ -46,7 +46,7 @@ export async function updateConversationTitle(
   if (!next) return false
   const result = await agentConversations().updateOne(
     { sessionId, userId, titleManuallySet: { $ne: true } },
-    { $set: { title: next } },
+    { $set: { title: next, titleNamed: next } },
   )
 
   return result.matchedCount > 0
@@ -66,7 +66,7 @@ export async function renameConversation(
   // A Bot's chat is called by its Bot, so renaming the chat renames the Bot.
   const target = (chat && isBotChat(chat) && chat.agentSessionIds?.[0]) || sessionId
   const result = await agentConversations().updateOne(
-    withTeamScope({ sessionId: target, userId }, teamId),
+    { ...withTeamScope({ sessionId: target, userId }, teamId), external: { $exists: false } },
     { $set: { title: next, titleManuallySet: true }, $unset: { titleSetByAgent: '' } },
   )
 
@@ -209,7 +209,10 @@ export async function setConversationParent(
   teamId: string | undefined,
   parentSessionId: string | null,
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
-  const filter = withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId)
+  const filter = {
+    ...withTeamScope({ sessionId, userId, botTopicOf: { $exists: false } }, teamId),
+    external: { $exists: false },
+  }
 
   if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
   if (parentSessionId !== null) await refuseProjectBot('reparent', sessionId, parentSessionId)

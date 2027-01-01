@@ -2,28 +2,34 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
-import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
+import { authenticateSession } from '@/lib/identity/auth'
 import { redisEnabled } from '@/lib/redis'
 
+import { storageContext } from '../bot-storage/context'
+
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
-import { BellSetupError, setBell, switchBell, testBell } from './bell'
+import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
-import { personalCapy, supportsPersonalCapy } from './personal-capy'
-import { capyLinks } from './personal-capy-links'
+import { supportsPersonalCapy } from './personal-capy'
+import { bridgeError } from './personal-capy-reason'
+import { answerPersonalCapy, isPersonalCapy } from './personal-capy-route'
+import { capyFilesOn } from './personal-capy-save'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
+import { requestReceipts } from './receipts'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
 
+import type { CapyFilesDeps } from './personal-capy-save'
 import type { ExternalBotProvider } from './providers'
 import type { Scope } from './store'
 import type { Context } from 'hono'
-import type { ClientSession } from 'mongodb'
 
 type BridgeVariables = {
   userId: string
@@ -45,6 +51,9 @@ export function createBotBridge({
   takeSlot = takeMcpSlot,
   offProviders = [],
   privateAddress = true,
+  capyFiles = true,
+  storage = () => config.mexericaBotStorage,
+  capyDownload = {},
 }: {
   allowed: readonly Scope[]
   global?: boolean
@@ -55,7 +64,14 @@ export function createBotBridge({
   privateAddress?: boolean
   prefix?: string
   takeSlot?: typeof takeMcpSlot
+  /** Saving a Captain's files to the person's Drive; needs the shared bot storage. */
+  capyFiles?: boolean
+  storage?: CapyFilesDeps['settings']
+  capyDownload?: Pick<CapyFilesDeps, 'fetch' | 'limits'>
 }) {
+  const files: CapyFilesDeps | null = capyFiles
+    ? { settings: storage, context: storageContext, ...capyDownload }
+    : null
   let indexes: Promise<unknown> | undefined
   const app = new Hono<{ Variables: BridgeVariables }>()
   const ensureIndexes = () => {
@@ -70,15 +86,7 @@ export function createBotBridge({
     return indexes
   }
 
-  app.onError((error, c) => {
-    c.header('Cache-Control', 'no-store')
-    const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
-
-    if (error instanceof BellSetupError || (error instanceof AppError && error.status < 500))
-      return c.json({ error: { code: error.code, message } }, error.status)
-
-    return c.json({ error: { code: 'bridge_temporary', message } }, 503)
-  })
+  app.onError(bridgeError)
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     if ((!global && !allowed.length) || c.req.method !== 'POST') return c.body(null, 404)
@@ -94,7 +102,7 @@ export function createBotBridge({
       try {
         return await connector(token, room, { global, allowed, disabledTeams, fromAddress })
       } catch (error) {
-        if (error instanceof AppError && error.status < 500) return undefined
+        if (error instanceof AppError && error.status < 500) return
         throw error
       }
     }, mcpPath)
@@ -130,7 +138,7 @@ export function createBotBridge({
         headers,
         body: c.req.raw.body,
         duplex: 'half',
-      } as RequestInit),
+      }),
     )
   }
 
@@ -204,15 +212,7 @@ export function createBotBridge({
       const scope = { userId: c.var.userId, teamId: c.req.param('teamId') }
       const op = parsed.data
       const capyOff = offProviders.includes('capy')
-      const personal =
-        op.kind === 'capy-captains' ||
-        op.kind === 'capy-history' ||
-        op.kind === 'capy-send' ||
-        op.kind === 'capy-crew' ||
-        op.kind === 'capy-subagents' ||
-        op.kind === 'capy-tree' ||
-        op.kind === 'capy-sources' ||
-        op.kind === 'capy-link'
+      const personal = isPersonalCapy(op)
 
       if (
         (capyOff && personal) ||
@@ -220,44 +220,32 @@ export function createBotBridge({
           offProviders.includes(op.provider))
       )
         throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
-      if (op.kind === 'capy-history' && op.before !== undefined && op.after !== undefined)
+      if (
+        (op.kind === 'capy-history' || op.kind === 'capy-save-file') &&
+        op.before !== undefined &&
+        op.after !== undefined
+      )
         throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
       await ensureIndexes()
 
       if (op.kind === 'list') return c.json(await list(scope))
+      if (op.kind === 'receipts')
+        return c.json(await requestReceipts(scope, op.channel, op.requestIds))
       if (op.kind === 'capabilities')
         return c.json({
           ...bridgeCapabilities(offProviders, privateAddress),
           ...(!capyOff &&
           (takeSlot !== takeMcpSlot || redisEnabled()) &&
           (await supportsPersonalCapy())
-            ? { personalCapy: 3, capyProjects: 1 }
+            ? {
+                personalCapy: 3,
+                capyProjects: 1,
+                ...(files && capyFilesOn(files) ? { capyFiles: 1 } : {}),
+              }
             : {}),
         })
-      if (personal) {
-        const slot = await takeSlot(`personal-capy:${scope.teamId}:${scope.userId}`)
-
-        if (slot === 'limited') {
-          c.header('Retry-After', '1')
-
-          return c.body(null, 429)
-        }
-        if (slot === 'unavailable')
-          throw new AppError(503, 'bridge_temporary', 'Operação indisponível.')
-        const token = /^Bearer (\S+)$/u.exec(c.req.header('Authorization') ?? '')?.[1]
-
-        const checkSession = async (session: ClientSession) => {
-          const live = token && (await authenticateToken(token, false, session))
-
-          if (!live || live.sessionId !== c.var.sessionId || live.user.id !== scope.userId)
-            throw new AppError(403, 'bridge_session_required', 'Use a sessão humana do aplicativo.')
-        }
-
-        return c.json(
-          op.kind === 'capy-tree' || op.kind === 'capy-sources' || op.kind === 'capy-link'
-            ? await capyLinks(scope, op, checkSession)
-            : await personalCapy(scope, op, checkSession),
-        )
+      if (isPersonalCapy(op)) {
+        return answerPersonalCapy(c, c.var.sessionId, scope, op, takeSlot, files)
       }
       if (op.kind === 'invite') {
         const provider = op.provider ?? 'grok'
@@ -279,7 +267,7 @@ export function createBotBridge({
       if (op.kind === 'pause') await pause(scope, op.id, op.channel, op.paused)
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)
-      if (op.kind === 'bell-test') await testBell(scope, op.id)
+      if (op.kind === 'bell-test') return c.json(await testBell(scope, op.id))
       if (op.kind === 'agent-status') return c.json(await agentStatus(scope))
       if (op.kind === 'agent-connect') await connectAgent(scope, op.provider, op.key, op.org)
       if (op.kind === 'agent-remotes') return c.json(await agentRemotes(scope, op.provider))

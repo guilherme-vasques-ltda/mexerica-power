@@ -122,6 +122,23 @@ describe('autonomous turn permission routing', () => {
     expect(authorized[0]?.knownTool).toEqual(known)
   })
 
+  test('says whether another server handed the turn over', async () => {
+    const h = harness()
+
+    await h.handler.permission({ ...context, request })
+    await h.handler.permission({ ...context, handedOffTurnKey: 'turn-1', request })
+
+    expect(h.authorizeCalls.map(({ handedOff }) => handedOff)).toEqual([false, true])
+  })
+
+  test('says when the turn came back here after its connection dropped', async () => {
+    const h = harness()
+
+    await h.handler.permission({ ...context, reattached: true, request })
+
+    expect(h.authorizeCalls.map(({ handedOff }) => handedOff)).toEqual([true])
+  })
+
   test('reuses the turn an autonomous update already opened', async () => {
     const h = harness()
 

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { objectInput } from '@/mexerica/tool-schema'
 
 import { TOOL_PRESENTATION } from '../preview-tool-presentation'
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -47,7 +48,7 @@ export function toolInputJsonSchema(inputSchema: unknown): JsonSchemaObject {
       },
     })
 
-    return schema
+    return objectInput(schema)
   }
   // AI SDK `jsonSchema(...)` wrappers expose the raw schema on `.jsonSchema`.
   if (inputSchema && typeof inputSchema === 'object' && 'jsonSchema' in inputSchema) {
@@ -143,7 +144,7 @@ export async function presentedByRuntime(
 
     await emit({ type: 'tool-output-available', toolCallId, output, ...presentation })
 
-    return { ...toolResult(output), _meta }
+    return { ...toolResult(output, name === 'memory_get' ? 'compact' : undefined), _meta }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
 

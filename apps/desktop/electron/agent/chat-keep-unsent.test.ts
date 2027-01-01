@@ -59,6 +59,7 @@ mock.module('./stream-errors.ts', {
 
 const { startChat } = await import('./chat.ts')
 const { onUnsentMessage } = await import('../mexerica/keep-unsent.ts')
+const { engineHold } = await import('../mexerica/engine-hold.ts')
 const args = {
   streamId: 'stream',
   sessionId: 'conversation',
@@ -152,6 +153,36 @@ test('one this device cannot keep, or refused for a full machine, says so as bef
   })
 })
 
+test('a send a stopping server refuses is handed to this device at once', async () => {
+  const why: string[] = []
+  let calls = 0
+
+  mock.method(globalThis, 'fetch', async (url: unknown) => {
+    if (!String(url).endsWith('/agent/chat')) return new Response(null, { status: 204 })
+    calls += 1
+
+    return Response.json(
+      { error: { code: 'server_draining', message: 'Server is shutting down; please retry' } },
+      { status: 503 },
+    )
+  })
+  onUnsentMessage(async (_account, _args, _teamId, reason) => {
+    why.push(reason)
+
+    return true
+  })
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'first' })
+  assert.equal(calls, 1)
+  assert.deepEqual(why, ['draining'])
+  assert.deepEqual(typesOf(), ['kept', 'end'])
+
+  onUnsentMessage(async () => false)
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'first' })
+  assert.deepEqual(typesOf(), ['chat-unconfirmed', 'end'])
+})
+
 test('a turn that no window shows is heard by who started it, and by no window', async () => {
   const heard: string[] = []
 
@@ -160,4 +191,46 @@ test('a turn that no window shows is heard by who started it, and by no window',
   await startChat(args, (event) => void heard.push((event as { type: string }).type))
   assert.deepEqual(heard, ['runtime-not-ready', 'end'])
   assert.deepEqual(events, [])
+})
+
+const runtimeId = 'local_ana_fixture-device_codex'
+
+function pending() {
+  let resolve = () => {}
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+
+  return { promise, resolve }
+}
+
+test('a send during an update of its agent is handed to this device without a try', async () => {
+  const calls = posts()
+  const held = pending()
+  const done = engineHold.update('codex', () => held.promise)
+
+  onUnsentMessage(async () => true)
+  events.length = 0
+  await startChat({ ...args, runtimeId, keepUnsent: 'turn' })
+  assert.deepEqual(calls, [])
+  assert.deepEqual(typesOf(), ['kept', 'end'])
+  held.resolve()
+  await done
+})
+
+test('one this device cannot keep waits for the update, then goes', async () => {
+  const calls = posts()
+  const held = pending()
+  const done = engineHold.update('codex', () => held.promise)
+
+  events.length = 0
+  const sent = startChat({ ...args, runtimeId })
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.deepEqual(calls, [])
+  held.resolve()
+  await done
+  await sent
+  assert.ok(calls.length > 0)
+  assert.equal(engineHold.busy(), false)
 })

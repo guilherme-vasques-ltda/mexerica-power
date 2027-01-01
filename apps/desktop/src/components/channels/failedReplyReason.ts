@@ -22,7 +22,7 @@ const LEAD = String.raw`(?:^|\n|[:>] )`
 const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   [
     'context_too_long',
-    /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|Conversation history too large to compact/iu,
+    /context_length_exceeded|exceeds? the (?:model(?:['’]s)? )?context (?:limit|length|window)|maximum context length|prompt is too long|out of room in the model['’]s context window|total text input size exceeds|too large to compact/iu,
   ],
   [
     'model_unavailable',
@@ -44,12 +44,12 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ],
   [
     'balance_exhausted',
-    /(?:^|\n)(?:Internal error: |> )?(?:Your workspace is out of credits|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
+    /(?:^|\n)(?:Internal error: |> )?(?:Error running remote compact task: )?(?:Your workspace is out of credits|Quota exceeded\. Check your plan and billing details|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits))\b/u,
   ],
   [
     'usage_limit',
     new RegExp(
-      String.raw`\(status 402 Payment Required\)|${LEAD}(?:You['’]ve hit your|You['’]ve reached your|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded|Prompt tokens limit exceeded)\b)`,
+      String.raw`\(status 402 Payment Required\)|${LEAD}(?:You['’]ve hit your|You['’]ve reached your|(?:API Error: 400 )?You have reached your specified (?:[\w-]+ )?API usage limits|(?:Error running remote compact task: )?Your API (?:key|project|organization) has reached its spend limit|You['’]re out of usage credits|[^\n]+? requires usage credits\.|Your org is out of usage|(?:API Error: )?Your account can['’]t receive replies from Claude|(?:The model provider refused the request: )?(?:Free usage limit reached|Key limit exceeded|Prompt tokens limit exceeded)\b)`,
       'u',
     ),
   ],

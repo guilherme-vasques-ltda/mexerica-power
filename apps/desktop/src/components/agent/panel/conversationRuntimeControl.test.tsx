@@ -40,11 +40,12 @@ mock.module('react', () => ({
   createContext: () => ({ Provider: ({ children }: { children: unknown }) => children }),
   createElement: (type: unknown, props?: unknown) => ({ type, props }),
   forwardRef: (render: unknown) => render,
-  useContext: () => undefined,
+  useContext: () => {},
   useMemo: (fn: () => unknown) => fn(),
   useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useCallback: (fn: unknown) => fn,
   useEffect: () => {},
+  useLayoutEffect: (run: () => void) => run(),
   useRef: (value: unknown) => {
     const i = cursor++
 
@@ -80,8 +81,8 @@ mock.module('../../../api', () => ({
 
       return checkResult
     },
-    agentGetConversationMoveFiles: async () => undefined,
-    agentRetryConversationMoveFiles: async () => undefined,
+    agentGetConversationMoveFiles: async () => {},
+    agentRetryConversationMoveFiles: async () => {},
   },
 }))
 mock.module('../../../api/errors', () => ({
@@ -102,9 +103,9 @@ mock.module('../../../i18n/index.ts', () => ({
 }))
 // The untouched-topic change has its own tests (useTopicRepick.test.tsx).
 mock.module('../../../mexerica/bot-topics/useTopicRepick', () => ({
-  useTopicRepick: () => undefined,
+  useTopicRepick: () => {},
 }))
-mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => undefined }))
+mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => {} }))
 mock.module('../../../hooks/useRuntimeInstances', () => ({
   useRuntimeInstances: () => ({
     instances: [runtime, embedded, otherEmbedded],
@@ -231,7 +232,7 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
   )
 })
 
-test('files are carried only after consent and an old server keeps its move untouched', async () => {
+test('files that go along move without asking, and an old server keeps its move untouched', async () => {
   globalThis.window = new EventTarget() as never
   slots.length = 0
   notice = undefined
@@ -252,16 +253,11 @@ test('files are carried only after consent and an old server keeps its move unto
   }
   render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
   await settle()
-  expect(moveArgs).toHaveLength(1)
-  const confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
-
-  expect(confirmation?.confirmLabel).toBe('Move with files')
-  expect(confirmation?.icon).toBeDefined()
-  expect(confirmation?.description).toBe('2 files (3.4 MB) from this conversation go along.')
-  confirmation?.onConfirm()
-  await settle()
+  expect(render({ runtimeInstances: [source, runtime, managed] })?.confirm).toBeUndefined()
   expect(moveArgs).toHaveLength(2)
   expect(moveArgs[1]?.[4]).toBe(true)
+  // A server that never said it takes them gets neither `whenIdle` nor `undo`.
+  expect(moveArgs[1]).toHaveLength(5)
 })
 
 test('files that stay behind keep the conversation moving under Move without files', async () => {
@@ -345,4 +341,78 @@ test('a file copy refusal says the conversation stayed and why', async () => {
     "The conversation stayed on Notebook da Ana. This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.",
   )
   moveError = undefined
+})
+
+const servicesCheck = (revision: string, state = 'unavailable') => ({
+  computer: null,
+  losing: [],
+  canGrant: false,
+  services: {
+    revision,
+    items: [{ kind: 'connection', key: 'composio:agenda', name: 'Agenda da loja', state }],
+  },
+})
+const openServices = async (check: unknown) => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  moveArgs.length = 0
+  moveError = undefined
+  checkResult = check
+  render()?.onSelect?.('next')
+  await settle()
+}
+
+test('a service lost on the destination asks first, and everything working asks nothing', async () => {
+  await openServices(servicesCheck('one', 'available'))
+  expect(moveArgs).toHaveLength(1)
+  await openServices(servicesCheck('one'))
+  expect(moveArgs).toHaveLength(0)
+  expect(render()?.confirm?.details).toBeDefined()
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('a list that changed after it was read stays open and moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  checkResult = servicesCheck('two')
+  const first = render()?.confirm
+
+  await first?.onConfirm()
+  first?.onCancel()
+  expect(moveArgs).toHaveLength(0)
+  const second = render()?.confirm as unknown as { details: { props: Record<string, unknown> } }
+
+  expect(second.details.props).toMatchObject({ changed: true, services: { revision: 'two' } })
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('another team or conversation never confirms with this list', async () => {
+  await openServices(servicesCheck('one'))
+  expect(render({ teamId: 'agencia' })?.confirm).toBeUndefined()
+  expect(
+    render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })?.confirm,
+  ).toBeUndefined()
+  expect(render()?.confirm).toBeDefined()
+})
+
+test('what the conversation already leaves out asks nothing new', async () => {
+  const left = servicesCheck('one')
+
+  Object.assign(left.services.items[0] ?? {}, { reason: 'not_allowed' })
+  await openServices(left)
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('going to another conversation while the list is checked again moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  const confirming = render()?.confirm?.onConfirm()
+
+  render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })
+  await confirming
+  await settle()
+  expect(moveArgs).toHaveLength(0)
 })

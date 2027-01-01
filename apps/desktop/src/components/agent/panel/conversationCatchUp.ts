@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
+import { runtimeStateOf } from '../../../lib/agentRuntimeStates.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
+import { pollChat } from '../../../mexerica/chat-relist/chatPace.ts'
 
 import type { Message, Tab } from './model.ts'
 
@@ -43,7 +46,7 @@ const holdsQueued = (tab: FollowedTab) =>
  * change, and two later ones while a turn is expected.
  */
 export function scheduleReads(
-  sessionId: string,
+  { teamId, sessionId }: { teamId: string; sessionId: string },
   read: () => Promise<void>,
   readTab: () => FollowedTab | undefined,
 ) {
@@ -90,10 +93,19 @@ export function scheduleReads(
   const opened = idleTab()
 
   void (opened && holdsQueued(opened) ? readAndFollow() : read())
-  const poll = window.setInterval(() => void read(), WAKEUP_POLL_MS)
+  const stopPoll = pollChat({ teamId, sessionId }, () => void read(), WAKEUP_POLL_MS, {
+    // Only a chat at rest hears of all that its read would show.
+    busy: () => {
+      const tab = idleTab()
+
+      const now = runtimeStateOf(sessionId)
+
+      return !tab || holdsQueued(tab) || now?.state === 'active' || Boolean(now?.requestPending)
+    },
+  })
 
   return () => {
-    window.clearInterval(poll)
+    stopPoll()
     window.clearTimeout(timer)
     stopChanges()
   }
@@ -130,13 +142,16 @@ export function probesBeforeAttach(tab: {
 }
 
 /** Transcript ownership is transport bookkeeping, independent of runtime activity.
- * During a fresh retry the runtime is idle and no backend run exists yet. */
+ * During a retry there may be no run yet. While an approval continuation connects,
+ * the server may still report the run whose question was just answered. */
 export function shouldDeferTranscriptCatchUp(
-  tab: { streaming: boolean; streamId: string | null },
+  tab: Pick<Tab, 'streaming' | 'streamId' | 'connected'>,
   activeRun: { streamId: string } | null | undefined,
 ): boolean {
   return (
-    tab.streaming && Boolean(tab.streamId) && (!activeRun || activeRun.streamId === tab.streamId)
+    tab.streaming &&
+    Boolean(tab.streamId) &&
+    (!tab.connected || !activeRun || activeRun.streamId === tab.streamId)
   )
 }
 

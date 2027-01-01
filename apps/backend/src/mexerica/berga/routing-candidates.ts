@@ -3,7 +3,9 @@
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { fetchRuntimeQuota } from '@/lib/claude-code-preview/runtime-quota'
+import { accountPlan } from '@/mexerica/account-plan'
 
+import { nameOf } from './routing-names'
 import { routeText } from './routing-text'
 
 import type { RouteCandidate } from './routing-decide'
@@ -43,6 +45,7 @@ export async function ownMachines(scope: BergaScope, locale: RouteLocale): Promi
       label: instance.label,
       provider: instance.provider,
       kind: instance.kind,
+      ...nameOf(instance),
       ...(blocked ? { blocked } : {}),
     })
   }
@@ -51,4 +54,4 @@ export async function ownMachines(scope: BergaScope, locale: RouteLocale): Promi
 }
 
 /** Where the machines and their usage come from; tests swap them, nothing else does. */
-export const routingSources = { ownMachines, fetchRuntimeQuota }
+export const routingSources = { ownMachines, fetchRuntimeQuota, accountPlan }

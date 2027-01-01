@@ -8,6 +8,8 @@ import ai.nuphos.android.data.OnboardingLanguage
 import ai.nuphos.android.mexerica.settings.AppAppearance
 import ai.nuphos.android.mexerica.settings.AppLanguage
 import ai.nuphos.android.mexerica.settings.SearchLine
+import ai.nuphos.android.mexerica.settings.MoreSettings
+import ai.nuphos.android.mexerica.settings.SettingsModePicker
 import ai.nuphos.android.mexerica.settings.SettingsPage
 import ai.nuphos.android.mexerica.settings.settingsRows
 import ai.nuphos.android.model.NuphosUser
@@ -106,11 +108,15 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     val uri = LocalUriHandler.current
     // Kept across the restart a new theme or language makes.
     var page by rememberSaveable(user.id) { mutableStateOf<SettingsPage?>(null) }
+    // A page reached by searching shows everything it holds.
+    var found by rememberSaveable(user.id) { mutableStateOf(false) }
     AccountSheet(onDismiss) { close ->
         val content: @Composable (SettingsPage?) -> Unit = { shown ->
             ProfileContent(
                 page = shown,
                 onPage = { page = it },
+                whole = found,
+                onFound = { found = it },
                 canWithdraw = auth.aiAllowed,
                 consentBusy = auth.consentBusy,
                 consentError = auth.consentError,
@@ -142,7 +148,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 }) else null,
                 onConnectors = if (showIntegrations && auth.aiAllowed) ({ showingConnectors = true }) else null,
                 privacySettings = null,
-                appearanceSettings = {
+                appearanceSettings = { ai.nuphos.android.mexerica.clock.ClockFormatSetting() },
+                moreAppearanceSettings = {
                     val app = context.applicationContext as NuphosApplication
                     val avatarsLabel = stringResource(R.string.account_bot_avatars)
                     Row(Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 16.dp),
@@ -153,14 +160,14 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                                 contentDescription = avatarsLabel
                             })
                     }
-                    ai.nuphos.android.mexerica.clock.ClockFormatSetting()
+                    ai.nuphos.android.mexerica.codedetect.DetectCodeSetting()
                 },
                 conversationSettings = {
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                     ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
                     ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsSetting(teamId, workspaceName)
-                    ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
+                sendKeySettings = { ai.nuphos.android.mexerica.compose.ComposerSendKeySetting() },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
                 legalSettings = if (auth.legalConsentStatus != null) ({
                     ai.nuphos.android.mexerica.legal.LegalConsentAccountSection()
@@ -268,7 +275,9 @@ internal fun ProfileContent(
     notifyOnCompletion: (@Composable () -> Unit)? = null,
     accounts: (@Composable () -> Unit)? = null,
     appearanceSettings: (@Composable () -> Unit)? = null,
+    moreAppearanceSettings: (@Composable () -> Unit)? = null,
     conversationSettings: (@Composable () -> Unit)? = null,
+    sendKeySettings: (@Composable () -> Unit)? = null,
     swipeSettings: (@Composable () -> Unit)? = null,
     legalSettings: (@Composable () -> Unit)? = null,
     onConnectors: (() -> Unit)? = null,
@@ -280,6 +289,8 @@ internal fun ProfileContent(
     onAloneChanges: () -> Unit = {},
     page: SettingsPage? = null,
     onPage: (SettingsPage) -> Unit = {},
+    whole: Boolean = true,
+    onFound: (Boolean) -> Unit = {},
 ) {
     val approval = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultHub.current?.takeIf { LocalAuthSession.current.aiAllowed }
     Column(
@@ -315,12 +326,12 @@ internal fun ProfileContent(
                         if (computers.isNotEmpty()) put(SettingsPage.Computers, computers)
                         if (workspaceSettings != null) put(SettingsPage.Team, listOf(R.string.members_entry))
                         put(SettingsPage.Security, listOfNotNull(R.string.profile_devices_title, R.string.mexerica_auth_title,
-                            R.string.mexerica_outside_check_title.takeIf { onOutsideCheck != null }))
-                        put(SettingsPage.Privacy, listOf(R.string.profile_privacy_policy))
+                            R.string.profile_privacy_policy, R.string.mexerica_outside_check_title.takeIf { onOutsideCheck != null }))
                         if (onAbout != null) put(SettingsPage.About, emptyList())
                         put(SettingsPage.Deletion, emptyList())
                     }
-                    SettingsList(offered, accounts) { opened ->
+                    SettingsList(offered, accounts) { opened, searched ->
+                        onFound(searched)
                         when (opened) {
                             SettingsPage.Connectors -> onConnectors?.invoke()
                             SettingsPage.Vault -> onVault?.invoke()
@@ -334,12 +345,15 @@ internal fun ProfileContent(
                 SettingsPage.Appearance -> {
                     ProfileGroup(stringResource(R.string.mexerica_look_theme)) { ThemeRows() }
                     ProfileGroup { LanguageRow() }
-                    ProfileGroup(footer = if (appearanceSettings != null) stringResource(R.string.account_bot_avatars_help) else null) {
+                    ProfileGroup {
                         if (appearanceSettings != null) {
                             appearanceSettings()
                             ProfileDivider()
                         }
                         ProfileAction(stringResource(R.string.profile_group_app_icon), disclosure = true, onClick = onAppIcon)
+                    }
+                    if (moreAppearanceSettings != null) MoreSettings(whole) {
+                        ProfileGroup(footer = stringResource(R.string.account_bot_avatars_help)) { moreAppearanceSettings() }
                     }
                 }
                 SettingsPage.Notifications -> {
@@ -360,19 +374,22 @@ internal fun ProfileContent(
                 }
                 SettingsPage.Conversation -> {
                     if (conversationSettings != null) ProfileGroup { conversationSettings() }
-                    if (swipeSettings != null) ProfileGroup(
-                        stringResource(R.string.mexerica_swipe_actions),
-                        footer = stringResource(R.string.mexerica_swipe_full_help),
-                    ) { swipeSettings() }
                     approval?.let { model ->
                         ProfileGroup(stringResource(R.string.mexerica_action_approval), footer = stringResource(R.string.mexerica_action_approval_help)) {
                             ai.nuphos.android.mexerica.approvaldefault.ActionApprovalSetting(model)
                         }
                     }
-                    if (alone?.offered == true) ProfileGroup(footer = ai.nuphos.android.mexerica.actalone.aloneSettingsHelp(alone)) {
-                        ai.nuphos.android.mexerica.actalone.AloneSettingsRows(alone)
-                        ProfileDivider()
-                        ProfileAction(stringResource(R.string.mexerica_alone_changes), disclosure = true, onClick = onAloneChanges)
+                    if (swipeSettings != null || sendKeySettings != null || alone?.offered == true) MoreSettings(whole) {
+                        if (swipeSettings != null) ProfileGroup(
+                            stringResource(R.string.mexerica_swipe_actions),
+                            footer = stringResource(R.string.mexerica_swipe_full_help),
+                        ) { swipeSettings() }
+                        if (sendKeySettings != null) ProfileGroup { sendKeySettings() }
+                        if (alone?.offered == true) ProfileGroup(footer = ai.nuphos.android.mexerica.actalone.aloneSettingsHelp(alone)) {
+                            ai.nuphos.android.mexerica.actalone.AloneSettingsRows(alone)
+                            ProfileDivider()
+                            ProfileAction(stringResource(R.string.mexerica_alone_changes), disclosure = true, onClick = onAloneChanges)
+                        }
                     }
                 }
                 SettingsPage.Computers -> ProfileGroup {
@@ -383,16 +400,12 @@ internal fun ProfileContent(
                     }
                 }
                 SettingsPage.Team -> ProfileGroup { workspaceSettings?.invoke() }
-                SettingsPage.Security -> ProfileGroup {
-                    ProfileAction(stringResource(R.string.profile_devices_title), disclosure = true, onClick = onDevices)
-                    ProfileDivider(Modifier.testTag("profile-account-line-devices"))
-                    ProfileAction(stringResource(R.string.mexerica_auth_title), disclosure = true, onClick = onTwoFactor)
-                    if (onOutsideCheck != null) {
-                        ProfileDivider(Modifier.testTag("profile-account-line-outside-check"))
-                        ProfileAction(stringResource(R.string.mexerica_outside_check_title), disclosure = true, onClick = onOutsideCheck)
+                SettingsPage.Security -> {
+                    ProfileGroup {
+                        ProfileAction(stringResource(R.string.profile_devices_title), disclosure = true, onClick = onDevices)
+                        ProfileDivider(Modifier.testTag("profile-account-line-devices"))
+                        ProfileAction(stringResource(R.string.mexerica_auth_title), disclosure = true, onClick = onTwoFactor)
                     }
-                }
-                SettingsPage.Privacy -> {
                     if (legalSettings != null) ProfileGroup(stringResource(R.string.mexerica_legal_section_title)) { legalSettings() }
                     ProfileGroup(footer = if (privacySettings != null) stringResource(R.string.profile_usage_data_help) else null) {
                         if (privacySettings != null) {
@@ -411,6 +424,9 @@ internal fun ProfileContent(
                             Text(it, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                         }
                     }
+                    if (onOutsideCheck != null) MoreSettings(whole) {
+                        ProfileGroup { ProfileAction(stringResource(R.string.mexerica_outside_check_title), disclosure = true, onClick = onOutsideCheck) }
+                    }
                 }
                 // Each opens a whole page of its own from the list.
                 SettingsPage.Connectors, SettingsPage.Vault, SettingsPage.Pages, SettingsPage.About, SettingsPage.Deletion -> Unit
@@ -419,24 +435,26 @@ internal fun ProfileContent(
     }
 }
 
-/** The list: search, the accounts, a card for each group of subjects and the app's version. */
+/** The list: search, the accounts, a card for each group of subjects, the mode and the app's version. */
 @Composable
-private fun SettingsList(offered: Map<SettingsPage, List<Int>>, accounts: (@Composable () -> Unit)?, open: (SettingsPage) -> Unit) {
+private fun SettingsList(offered: Map<SettingsPage, List<Int>>, accounts: (@Composable () -> Unit)?, open: (SettingsPage, searched: Boolean) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    val searching = query.isNotBlank()
     SettingsSearch(query) { query = it }
-    if (accounts != null && query.isBlank()) ProfileGroup(stringResource(R.string.account_signed_in_accounts)) { accounts() }
-    val groups = settingsRows(offered).map { group -> group.filter { it.found(query) } }.filter { it.isNotEmpty() }
-    groups.forEach { rows ->
-        ProfileGroup {
+    if (accounts != null && !searching) ProfileGroup(stringResource(R.string.account_signed_in_accounts)) { accounts() }
+    val groups = settingsRows(offered).map { group -> group.title to group.rows.filter { it.found(query) } }.filter { it.second.isNotEmpty() }
+    groups.forEach { (title, rows) ->
+        ProfileGroup(title?.let { stringResource(it) }) {
             rows.forEachIndexed { index, row ->
                 if (index > 0) ProfileDivider(Modifier.padding(start = 40.dp))
                 ProfileAction(row.title, destructive = row.page == SettingsPage.Deletion, disclosure = true,
-                    subtitle = row.holds.joinToString(", "), subtitleLines = 1, icon = row.page.icon, tag = row.page.tag) { open(row.page) }
+                    subtitle = row.holds.joinToString(", "), subtitleLines = 1, icon = row.page.icon, tag = row.page.tag) { open(row.page, searching) }
             }
         }
     }
     if (groups.isEmpty()) Text(stringResource(R.string.mexerica_home_nothing), Modifier.fillMaxWidth().padding(16.dp).testTag("settings-nothing"),
         style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!searching) SettingsModePicker()
     Column(
         Modifier.fillMaxWidth().padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

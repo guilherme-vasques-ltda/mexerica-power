@@ -5,6 +5,7 @@ import { shell } from 'electron'
 
 import { stillCurrent } from '../account-request.ts'
 import { localTerminals } from '../local-terminal.ts'
+import { removePlanCopy } from '../mexerica/plan-copy.ts'
 import { projectPublishChannels } from '../mexerica/worktree-publish/channels.ts'
 import { projectUsageChannels } from '../mexerica/worktree-usage/channels.ts'
 import { requireUuid } from '../project-workspaces/paths.ts'
@@ -23,6 +24,7 @@ import { queue } from '../project-workspaces/worktree-status.ts'
 import { projectCommandChannels } from './channels-project-commands.ts'
 import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.ts'
 import { pickPaths } from './dialogs.ts'
+import { confirmWorktreeRemoval } from './mexerica/confirm-worktree-removal.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
 import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
@@ -257,7 +259,9 @@ export const projectWorkspaceChannels = {
         ].join('\n')
         const title = titles[action]
 
-        return confirm(event, title, summary, t('Confirm'))
+        return action === 'complete' || action === 'discard'
+          ? confirmWorktreeRemoval(ctx, title, summary, [{ record: current, status }])
+          : confirm(event, title, summary, t('Confirm'))
       },
       guard,
       (_, destination, operation) =>
@@ -280,6 +284,11 @@ export const projectWorkspaceChannels = {
         ),
     )
   }),
+  'project-workspaces:plan-done': handler(
+    'project-workspaces:plan-done',
+    ({ account, teamId, guard, store }, { sessionId }) =>
+      removePlanCopy({ account, teamId, guard, store, sessionId: requireUuid(sessionId) }),
+  ),
   ...projectCommandChannels,
   ...projectPublishChannels,
   ...projectUsageChannels,

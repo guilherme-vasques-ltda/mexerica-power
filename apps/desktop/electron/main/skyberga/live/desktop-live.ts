@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 367] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 395] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -25,6 +25,7 @@ import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
+import { createLiveQuestion } from './live-question.ts'
 import { createLiveHandoff } from './live-handoff.ts'
 import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
@@ -34,9 +35,12 @@ import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
-import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { createBehind } from '../../mexerica/skyberga/behind.ts'
+import { liveDirectDeps, liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
+import { defaultBrowserClosed } from '../../mexerica/skyberga/browser-closed.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
+import { keepTabs } from '../../mexerica/skyberga/step-tab-kept.ts'
 import { permitsLive } from './live-preferences.ts'
 import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
@@ -56,15 +60,22 @@ export function registerDesktopLive(
   enabled = true,
   barShown?: () => boolean,
   showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
+  /** For saved requests: a list of steps is over, or something was done outside one. */
+  done?: {
+    job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
+    outside: () => void
+    planned: Parameters<typeof desktopRequest>[0]['planned']
+  },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
     runtime,
     binding: core.active,
-    current: core.current,
+    ...{ current: core.current, usable: core.usable },
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
+    ...{ outside: done?.outside, planned: done?.planned },
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
@@ -119,26 +130,31 @@ export function registerDesktopLive(
       )
     },
   })
-  const direct = liveDirectFor(core)
+  const question = createLiveQuestion(core.hold, driver.surface, driver.focus)
+  const direct = question.guard(liveDirectFor(core))
   const steps = createStepWork({
     work: core.work,
     hold: core.hold,
+    mayPay: core.purchase.mayPay,
+    over: done?.job,
+    paid: core.purchase.settled,
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
     ...createStepHands({
       allowAct: () => core.values().allowAct,
       appsAllowed,
-      checkCapture: runtime.checkCapture,
-      checkDraft: driver.checkDraft,
+      ...driver.reading,
       written: driver.written,
       knownWindow: driver.surface,
-      metadata: driver.metadata,
+      focus: driver.focus,
       snapshot: driver.snapshot,
-      direct,
+      seen: core.seen,
+      ...createBehind(core, liveDirectDeps(core)),
       submit: (intent, turnId, only) => runtime.submit(intent, turnId, only),
       finishTurn: (grant, turnId) => runtime.finishTurn(grant, turnId),
       signalFor: controller.signalFor.bind(controller),
+      browserClosed: defaultBrowserClosed,
     }),
   })
 
@@ -154,7 +170,10 @@ export function registerDesktopLive(
     direct,
     askBot: handoff.ask,
     botWorking: handoff.working,
-    acted: handoff.forget,
+    acted() {
+      handoff.forget()
+      done?.outside()
+    },
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -170,6 +189,11 @@ export function registerDesktopLive(
       }
     },
     async submit(intent, turnId) {
+      if (intent.action === 'type_text') {
+        const { role, redactedLabel } = intent.target.semantic
+
+        question.typed(role, redactedLabel, intent.args.text)
+      }
       if (intent.action === 'show') pointer.forget()
       try {
         return actionOutcome(await runtime.submit(intent, turnId))
@@ -254,7 +278,11 @@ export function registerDesktopLive(
       }
     },
     tool,
-    heard: handoff.hear,
+    heard: (speaker, text) => {
+      handoff.hear(speaker, text)
+      question.hear(speaker, text)
+    },
+    asking: question.asking,
     capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
@@ -314,6 +342,7 @@ export function registerDesktopLive(
   )
 
   return {
+    steps,
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')
@@ -327,7 +356,7 @@ export function registerDesktopLive(
     onPhase: (listener: Parameters<typeof live.subscribe>[0]) => live.subscribe(listener),
     request: desktopRequest({
       ...device,
-      steps,
+      steps: keepTabs(steps, controller, driver.holdProbe),
       pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),
@@ -357,6 +386,7 @@ export function registerDesktopLive(
       offPhase()
       offSession()
       handoff.dispose()
+      question.dispose()
       pointer.dispose()
       offIpc()
       voice.dispose()

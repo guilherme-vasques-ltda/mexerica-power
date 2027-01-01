@@ -10,10 +10,11 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
-import { copy } from './tool-copy'
+import { copy, wikiReadInfo, coverageNote } from './tool-copy'
 import { internalBot, internalChannel } from './turn-audience'
 
 import type { DriveDoc, DriveEntry } from './contract'
+import type { Coverage } from './wiki-search'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -25,6 +26,7 @@ const MAX_CONTENT = 250_000
 const label = z.string().max(200).optional()
 const list = z.object({ label, query: z.string().trim().min(1).max(256).optional() }).strict()
 const read = z.object({ label, id: z.string().trim().min(1).max(128) }).strict()
+const wikiRead = read.extend({ expectedVersion: z.number().int().positive().safe().optional() })
 const create = z
   .object({
     label,
@@ -41,7 +43,7 @@ const patch = read.extend({
 
 const schemas = {
   wiki_search: list,
-  wiki_read: read,
+  wiki_read: wikiRead,
   bot_documents_list: list,
   bot_documents_read: read,
   bot_documents_create: create,
@@ -54,7 +56,7 @@ type DriveService = {
     bot: StorageBot,
     wiki: boolean,
     query?: string,
-    coverage?: { unread: number },
+    coverage?: Coverage,
   ): Promise<DriveEntry[]>
   readBotDocument(bot: StorageBot, id: string, wiki: boolean): Promise<DriveDoc>
   createBotDocument(
@@ -192,7 +194,7 @@ function handlers(
     async (args) => {
       const parsed = schema.safeParse(args)
 
-      if (!parsed.success) return toolError(t.invalid)
+      if (!parsed.success) return toolError(`${t.invalid} ${z.prettifyError(parsed.error)}`)
       try {
         if (!(await allowed())) return toolError(t.denied)
         const result = await work(parsed.data)
@@ -213,22 +215,29 @@ function handlers(
     }
   const listing = (wiki: boolean) =>
     run(list, async ({ query }) => {
-      const coverage = { unread: 0 }
+      const coverage: Coverage = { unread: 0 }
       const docs = wiki
         ? await drive.listBotDocuments(bot, true, query, coverage)
         : await drive.listBotDocuments(bot, false, query)
 
-      return toolResult({
+      const note =
+        wiki && !room ? coverageNote(t, query, docs.length, coverage, ctx.lookupLimit) : t.note
+      const result = {
         ...(wiki && query ? coverage : {}),
         documents: docs.map((doc) => summary(doc, wiki)),
-        note: t.note,
-      })
+        ...(wiki && query && !docs.length && (room || !coverage.near) ? { hint: t.none } : {}),
+        note: wiki ? [note, t.companyOnly].join(' ') : note,
+      }
+
+      return toolResult(result, wiki ? 'compact' : undefined)
     })
   const reading = (wiki: boolean) =>
-    run(read, async ({ id }) => {
+    run<z.infer<typeof wikiRead>>(wiki ? wikiRead : read, async ({ id, expectedVersion }) => {
       const doc = await drive.readBotDocument(bot, id, wiki)
+      const document = { ...summary(doc, wiki), content: doc.content }
+      const info = wiki ? wikiReadInfo(t, doc.version, expectedVersion) : { note: t.note }
 
-      return toolResult({ document: { ...summary(doc, wiki), content: doc.content }, note: t.note })
+      return toolResult({ document, ...info }, wiki ? 'compact' : undefined)
     })
 
   return {
@@ -260,7 +269,7 @@ export async function driveToolModule(
     if (!ctx.turnHuman || ctx.turnOrigin !== 'user' || ctx.browserBotId) return EMPTY
     const { taskWikis } = await import('./task-wikis')
 
-    return (await taskWikis(ctx, deps, t, list, read).catch(() => null)) ?? EMPTY
+    return (await taskWikis(ctx, deps, t, list, wikiRead).catch(() => null)) ?? EMPTY
   }
   const { bot, room } = currentAudience
   const drive: DriveService = deps.service ?? (await import('./service'))

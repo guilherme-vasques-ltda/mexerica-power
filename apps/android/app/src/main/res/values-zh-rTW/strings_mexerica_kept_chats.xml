@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">此對話需要連線才能開啟。</string>
+    <string name="mexerica_kept_words_only">Mexerica 連線後會顯示步驟、圖片和檔案。</string>
+</resources>

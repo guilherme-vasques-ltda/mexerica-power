@@ -2,21 +2,21 @@
 import Foundation
 
 /// The existing device catalog, including its explicit access and metrics freshness.
-struct AgentDevice: Decodable, Sendable {
-    struct Box: Decodable, Sendable {
+struct AgentDevice: Decodable, Equatable, Sendable {
+    struct Box: Decodable, Equatable, Sendable {
         let state: String
         var provider: String? = nil
         var suspended: Bool? = nil
         /// While an Update restarts its host; the backend drops it once the host is back or gives up.
         var updateStartedAt: String? = nil
     }
-    struct ComputerAccess: Decodable, Sendable {
+    struct ComputerAccess: Decodable, Equatable, Sendable {
         let screen: Bool?
         let apps: Bool?
         let terminal: Bool?
     }
-    struct Metrics: Decodable, Sendable {
-        struct Capacity: Decodable, Sendable {
+    struct Metrics: Decodable, Equatable, Sendable {
+        struct Capacity: Decodable, Equatable, Sendable {
             let used: Double
             let total: Double
             var valid: Bool { used.isFinite && total.isFinite && used >= 0 && total > 0 && used <= total }
@@ -33,8 +33,8 @@ struct AgentDevice: Decodable, Sendable {
     let box: Box?
     /// Standing agent access (MEP-393): present only for whoever manages it.
     let computerAccess: ComputerAccess?
-    let metricsStatus: String?
-    let metrics: Metrics?
+    var metricsStatus: String?
+    var metrics: Metrics?
     /// The id this computer opens its desktop by: present on the viewer's own online computer whose host can.
     var desktopRuntimeId: String? = nil
     /// Whether its host is connected now; nil from older backends.
@@ -46,6 +46,13 @@ struct AgentDevice: Decodable, Sendable {
     /// runtime is listed (#4839). A running Box whose host is down is not on its way.
     var isStarting: Bool {
         ["creating", "connecting"].contains(box?.state) || (box?.state == "running" && online == true)
+    }
+    /// The computer apart from its load, which every reading changes.
+    var withoutMetrics: AgentDevice {
+        var device = self
+        device.metricsStatus = nil
+        device.metrics = nil
+        return device
     }
     /// A live, sane reading, or nil: the picker then shows no meters at all.
     var liveMetrics: Metrics? {
@@ -95,8 +102,11 @@ struct SelectorBox: Identifiable {
     let device: AgentDevice?
     var agents: [RuntimeInstance]
     var isComputer: Bool { device.map { $0.box == nil } ?? (agents.first?.local != nil) }
+    /// A paused Box: its agents can be picked, as the next message wakes it.
+    var paused: Bool { device?.box?.state == "paused" && device?.isStockBox == false && agents.contains { $0.local?.online == false } }
     /// Desktop's `unavailable`: every agent on it is offline, so the picker shows it as one row.
-    var offline: Bool { device?.stockSuspended == true || (!agents.isEmpty && agents.allSatisfy { $0.local?.online == false }) }
+    var offline: Bool { !paused && offlineComputer }
+    private var offlineComputer: Bool { device?.stockSuspended == true || (!agents.isEmpty && agents.allSatisfy { $0.local?.online == false }) }
 
     /// Desktop's `selectorBoxes`: the picker's boxes, with offline computers last.
     static func picker(_ agents: [RuntimeInstance], devices: [AgentDevice]) -> [SelectorBox] {

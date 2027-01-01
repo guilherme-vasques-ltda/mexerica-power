@@ -13,9 +13,12 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { mayJoinReply } from '@/mexerica/chrome-extension/model-lock'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import { requestQueueToken } from '@/mexerica/queue-sender'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
@@ -111,9 +114,25 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     )
   }
   // A waiting message is reserved for the steer, so the queue cannot also start it.
-  const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
+  const reserved = queuedId
+    ? await reserveForSteer(conversation, userId, queuedId, groupId, requestQueueToken(c))
+    : null
   const claimed = reserved?.message ?? null
 
+  // The model of this reply may not get it: it waits for a turn of its own, which says why.
+  const incoming = [{ renderedText: text }, claimed, claimed?.chat?.message].filter(
+    (m) => m != null,
+  )
+
+  if (!(await mayJoinReply(conversation, incoming, [reservedObserver(c)]))) {
+    refused('chrome_model')
+    await reserved?.release()
+    throw new AppError(
+      409,
+      'runtime_steering_unavailable',
+      'This message runs after the current turn',
+    )
+  }
   // Mexerica: only text proven to come from the owner's signed-in app keeps the stamp (owner-typed.ts).
   const keepDirect = userId === conversation.userId && keepsOwnerRequest(c, claimed)
 

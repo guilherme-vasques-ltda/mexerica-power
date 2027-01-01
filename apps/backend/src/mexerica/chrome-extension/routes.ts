@@ -8,22 +8,16 @@ import { isBarDestination } from '../../../../../packages/skyberga/src/bar.ts'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
+import { holdStream } from '@/mexerica/calm-shutdown/streams'
 import * as authMiddleware from '@/middleware/auth'
 
 import { countDown } from './countdown'
-import { endChrome, hasEnded, holdChrome, pausedAfter, releaseChrome } from './hold'
-import {
-  attachExtensionStream,
-  listExtensionLinks,
-  pendingCallOf,
-  registerExtensionLink,
-  resolveExtensionCallResult,
-  touchExtensionLink,
-  unregisterExtensionLink,
-} from './hub'
+import { pausedSince, pressChromeStop, sessionEnded } from './hold'
+import { chromeLinks } from './links'
 import { callResultSchema, registerLinkSchema } from './protocol'
 import { saveContinue, saveEnd, savePause } from './stop-store'
 
+import type { PanelStream } from './links'
 import type { AuthVariables } from '@/middleware/auth'
 
 const HEARTBEAT_MS = 20_000
@@ -49,6 +43,11 @@ const sendsSchema = z
   })
   .strict()
 
+const SHORT_WAIT_MS = 15_000
+const waitSchema = z.object({
+  waitMs: z.coerce.number().int().min(1000).max(45_000).optional(),
+})
+
 const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
   authMiddleware.requireAuth(c, next)
 
@@ -66,10 +65,10 @@ export function createChromeExtensionRoutes(
 
   routes.use('*', requireAuth)
 
-  routes.get('/links', zv('query', listQuery), (c) => {
+  routes.get('/links', zv('query', listQuery), async (c) => {
     const { teamId } = c.req.valid('query')
 
-    return c.json({ links: listExtensionLinks(c.get('userId'), teamId) })
+    return c.json({ links: await chromeLinks().list(c.get('userId'), teamId) })
   })
 
   routes.post('/links', zv('json', registerLinkSchema), async (c) => {
@@ -81,7 +80,7 @@ export function createChromeExtensionRoutes(
       throw new AppError(403, 'forbidden', 'You are not a member of this workspace')
     }
     try {
-      const link = registerExtensionLink(userId, input)
+      const link = await chromeLinks().register(userId, input)
 
       return c.json({ link }, 201)
     } catch {
@@ -99,27 +98,27 @@ export function createChromeExtensionRoutes(
     const { turn } = c.req.valid('query')
 
     if (state === 'running') {
-      const late = () => turn !== undefined && pausedAfter(scope, pauseId, turn)
+      const late = async () => turn !== undefined && (await pausedSince(scope, pauseId, turn))
 
-      if (late()) return c.json({ state: 'paused' })
+      if (await late()) return c.json({ state: 'paused' })
       await stops.saveContinue(scope, pauseId)
-      if (late()) {
+      if (await late()) {
         await stops.savePause(scope, pauseId)
 
         return c.json({ state: 'paused' })
       }
-      releaseChrome(scope, pauseId)
+      await pressChromeStop(state, scope, pauseId)
 
       return c.json({ state })
     }
     // A renewal of the pause that lands after the end of its session changes nothing.
-    if (state === 'paused' && hasEnded(scope, pauseId))
+    if (state === 'paused' && (await sessionEnded(scope, pauseId)))
       return c.json({ state: 'ended', stopped: false })
     // Cut first: what is going on must not wait for the database.
     const [stopped] = await Promise.all(
       state === 'paused'
-        ? [holdChrome(scope, pauseId, undefined, undefined, turn), stops.savePause(scope, pauseId)]
-        : [endChrome(scope, pauseId), stops.saveEnd(scope)],
+        ? [pressChromeStop(state, scope, pauseId, turn), stops.savePause(scope, pauseId)]
+        : [pressChromeStop(state, scope, pauseId), stops.saveEnd(scope)],
     )
 
     return c.json({ state, stopped })
@@ -130,62 +129,64 @@ export function createChromeExtensionRoutes(
     const { linkId } = c.req.valid('param')
     const encoder = new TextEncoder()
     let heartbeat: ReturnType<typeof setInterval> | undefined
-    let detach: (() => void) | null = null
+    let panel: PanelStream | null = null
+    let release: (() => void) | undefined
     let closed = false
+    let restarting = false
+    const leave = () => {
+      closed = true
+      clearInterval(heartbeat)
+      release?.()
+      panel?.end(restarting)
+    }
 
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         const closeStream = () => {
           if (closed) return
-          closed = true
-          if (heartbeat) clearInterval(heartbeat)
-          detach?.()
+          leave()
           try {
             controller.close()
           } catch {
             // Stream already closed by client abort.
           }
         }
-
-        detach = attachExtensionStream(userId, linkId, {
-          send: (event) => {
-            if (closed) return
-            try {
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
-            } catch {
-              closeStream()
-            }
-          },
-          close: closeStream,
-        })
-
-        if (!detach) {
-          closed = true
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ type: 'error', code: 'not_found', message: 'Register the link before opening events.' })}\n\n`,
-            ),
-          )
-          controller.close()
-
-          return
-        }
-
-        heartbeat = setInterval(() => {
+        const write = (text: string) => {
           if (closed) return
-          touchExtensionLink(userId, linkId)
           try {
-            controller.enqueue(encoder.encode(': mexerica-heartbeat\n\n'))
+            controller.enqueue(encoder.encode(text))
           } catch {
             closeStream()
           }
-        }, HEARTBEAT_MS)
+        }
+        const open = async () => {
+          panel = await chromeLinks().attach(userId, linkId, {
+            send: (event) => write(`data: ${JSON.stringify(event)}\n\n`),
+            close: closeStream,
+          })
+          if (!panel) {
+            const message = 'Register the link before opening events.'
+
+            write(`data: ${JSON.stringify({ type: 'error', code: 'not_found', message })}\n\n`)
+
+            return closeStream()
+          }
+          // The person closed the panel while it was being attached.
+          if (closed) return panel.end()
+          release = holdStream(() => {
+            restarting = true
+            closeStream()
+          })
+          heartbeat = setInterval(() => {
+            panel?.beat()
+            write(': mexerica-heartbeat\n\n')
+          }, HEARTBEAT_MS)
+        }
+
+        // The panel opens it again by itself.
+        open().catch(closeStream)
       },
-      cancel() {
-        closed = true
-        if (heartbeat) clearInterval(heartbeat)
-        detach?.()
-      },
+      cancel: leave,
     })
 
     return new Response(body, {
@@ -208,10 +209,10 @@ export function createChromeExtensionRoutes(
     }),
     zv('param', resultParams),
     zv('json', callResultSchema),
-    (c) => {
+    async (c) => {
       const { linkId, callId } = c.req.valid('param')
       const payload = c.req.valid('json')
-      const resolved = resolveExtensionCallResult(c.get('userId'), linkId, callId, payload)
+      const resolved = await chromeLinks().settle(c.get('userId'), linkId, callId, payload)
 
       if (!resolved) {
         throw new AppError(404, 'not_found', 'Pending call not found or already settled')
@@ -226,21 +227,25 @@ export function createChromeExtensionRoutes(
     '/links/:linkId/countdown/:callId',
     zv('param', resultParams),
     zv('json', sendsSchema),
+    zv('query', waitSchema),
     async (c) => {
       const { linkId, callId } = c.req.valid('param')
       const { what, to } = c.req.valid('json')
-      const call = pendingCallOf(c.get('userId'), linkId, callId)
+      // An extension from before the question says nothing, and gives up sooner.
+      const waitMs = c.req.valid('query').waitMs ?? SHORT_WAIT_MS
+      const pending = () => chromeLinks().pending(c.get('userId'), linkId, callId)
+      const call = await pending()
       const go =
-        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }))
+        call !== null && (await count(call, { what, to: isBarDestination(to) ? to : null }, waitMs))
 
       // The call may have ended meanwhile, and then nobody waits for what it would send.
-      return c.json({ go: go && pendingCallOf(c.get('userId'), linkId, callId) !== null })
+      return c.json({ go: go && (await pending()) !== null })
     },
   )
 
-  routes.delete('/links/:linkId', zv('param', linkIdParam), (c) => {
+  routes.delete('/links/:linkId', zv('param', linkIdParam), async (c) => {
     const { linkId } = c.req.valid('param')
-    const removed = unregisterExtensionLink(c.get('userId'), linkId)
+    const removed = await chromeLinks().unregister(c.get('userId'), linkId)
 
     return c.json({ ok: removed })
   })

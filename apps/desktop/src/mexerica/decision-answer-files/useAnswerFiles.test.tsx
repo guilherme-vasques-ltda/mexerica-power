@@ -13,6 +13,7 @@ import type { AttachmentReference, AttachmentUpload } from '../files/attachment-
 
 const dom = new Window()
 const canceled: string[] = []
+const notices: string[] = []
 let paths: string[] = []
 let upload = readyUpload
 let userId = 'owner'
@@ -47,7 +48,9 @@ Object.assign(dom, {
   },
 })
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
-mock.module('../../components/ui/toast', () => ({ toast: { apiError: () => {} } }))
+mock.module('../../components/ui/toast', () => ({
+  toast: { apiError: () => {}, info: (message: string) => notices.push(message) },
+}))
 
 const { createRoot } = await import('react-dom/client')
 const { useAnswerFiles } = await import('./useAnswerFiles')
@@ -83,6 +86,27 @@ const questions = [0, 1].map(() => ({
 const states = [0, 1].map(() => ({ picked: [], other: true, words: '' }))
 const answer = (view: Awaited<ReturnType<typeof mount>>) =>
   view.value().withFiles({ text: '' }, states, questions)
+
+test('keeps the files that fit and reports the limit across questions', async () => {
+  const view = await mount({ ...place, requestId: 'file-limit' })
+
+  try {
+    await act(async () => {
+      paths = Array.from({ length: 19 }, (_, index) => `photo-${index}.png`)
+      await view.value().choose(0)
+    })
+    await act(async () => {
+      paths = ['fits.png', 'extra.png']
+      await view.value().choose(1)
+    })
+    assert.equal(view.value().files.length, 20)
+    assert.equal(view.value().files[19]?.path, 'fits.png')
+    assert.deepEqual(notices, ['A reply can have up to 20 files.'])
+  } finally {
+    await view.close()
+    dropUnsent('file-limit')
+  }
+})
 
 test('restores a ready attachment before sending, retries the interrupted attachment only', async () => {
   let resolveOld: (() => void) | undefined

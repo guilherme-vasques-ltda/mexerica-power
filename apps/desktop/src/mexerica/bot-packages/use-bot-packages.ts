@@ -14,12 +14,13 @@ import {
 } from '../composio/use-catalog'
 
 import {
+  cardsCompatibleWithOffer,
   parseBotPackage,
   parseInstalledBots,
   parsePackagesOffer,
   parseRoutineReviewOffer,
 } from './contract'
-import { packageText } from './texts'
+import { localizePackageCard, packageText } from './texts'
 
 import type { PackageAnswer, PackageItem, PackageNote } from './contract'
 
@@ -51,7 +52,11 @@ function usePackageCatalog() {
         const offered = await request('GET', '/capabilities').catch(() => undefined)
 
         return {
-          cards: parsePackagesOffer(offered) ? await window.api.mexericaBotPackages() : [],
+          cards: parsePackagesOffer(offered)
+            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered).map(
+                localizePackageCard,
+              )
+            : [],
           routineReview: parseRoutineReviewOffer(offered),
         }
       },

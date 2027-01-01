@@ -50,9 +50,12 @@ export function oneInstallAtATime(
 export const NPM_AGENT_PACKAGES = {
   'claude-code': '@anthropic-ai/claude-code',
   codex: '@openai/codex',
-  opencode: 'opencode-ai',
+  opencode: '@opencode/cli',
   pi: '@earendil-works/pi-coding-agent',
 } as const
+
+const REPLACE_OPENCODE_1 =
+  '{ old="$HOME/.npm-global/lib/node_modules/opencode-ai"; [ ! -d "$old" ] || { npm i -g --force @opencode/cli@latest && rm -rf "$old"; }; }'
 
 /**
  * Node 22 and the agents. The npm ones are always installed at their latest, so an update brings
@@ -62,7 +65,11 @@ const AGENTS = [
   'if ! node -e "process.exit(+process.versions.node.split(\'.\')[0] >= 22 ? 0 : 1)" 2>/dev/null; then',
   '  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs',
   'fi',
-  `{ npm config set prefix "$HOME/.npm-global" && npm i -g ${Object.values(NPM_AGENT_PACKAGES)
+  // OpenCode 1.x came as another package with the same command. npm only overwrites it when forced, and
+  // uninstalling it would delete the new command, so its folder goes once 2.x is in place.
+  `{ npm config set prefix "$HOME/.npm-global" && ${REPLACE_OPENCODE_1} && npm i -g ${Object.values(
+    NPM_AGENT_PACKAGES,
+  )
     .map((name) => `${name}@latest`)
     .join(
       ' ',
@@ -136,9 +143,10 @@ export const BOX_CLEAR_CACHES_COMMAND = [
 /**
  * Starts the host, which keeps the Box's own credential, as the systemd user service
  * `nuphos agent` installs on its first run, so it also starts again after a reboot.
+ * The service is `mexerica-agent`, `nuphos-agent` where an older CLI installed it.
  * A CLI from before the service runs the host itself, detached. Run with `background: true`.
  */
-export const AGENT_COMMAND = `export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"; systemctl --user start nuphos-agent 2>/dev/null || pgrep -f "[h]ost.mjs" >/dev/null || exec setsid nuphos agent >> "$HOME/nuphos-agent.log" 2>&1 < /dev/null`
+export const AGENT_COMMAND = `export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"; systemctl --user start mexerica-agent 2>/dev/null || systemctl --user start nuphos-agent 2>/dev/null || pgrep -f "[h]ost.mjs" >/dev/null || exec setsid nuphos agent >> "$HOME/nuphos-agent.log" 2>&1 < /dev/null`
 
 /** sha256 of each ~/AGENTS.md a Box image or instabox wrote; only these are emptied on update. */
 export const IMAGE_AGENTS_SHA256 = [
@@ -161,7 +169,7 @@ function updateCommand(install: string) {
   return [
     // Stopped, not killed: the service would start it again on the old CLI mid-install.
     'systemctl --user stop nuphos-agent 2>/dev/null',
-    'pkill -f "[h]ost.mjs"; for i in $(seq 30); do pgrep -f "[h]ost.mjs" >/dev/null || break; sleep 1; done',
+    'systemctl --user stop mexerica-agent 2>/dev/null; pkill -f "[h]ost.mjs"; for i in $(seq 30); do pgrep -f "[h]ost.mjs" >/dev/null || break; sleep 1; done',
     'pkill -9 -f "[h]ost.mjs"',
     '(',
     install,

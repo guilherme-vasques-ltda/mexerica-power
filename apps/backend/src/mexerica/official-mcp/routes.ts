@@ -6,6 +6,7 @@ import { zv } from '@/lib/validate'
 
 import { newBotsChoice } from '../account-bots'
 import { appLink } from '../app-link'
+import { notesAnswer } from '../berga/answered'
 import { botAccessChoice } from '../connection-bot-access'
 import { appSessionGate } from '../skill-packs/scope-gates'
 
@@ -18,6 +19,7 @@ import {
   setAccountNewBots,
   setBots,
 } from './connections'
+import { accessReviewBody, saveAccountAccessReview } from './access-review'
 import { startOfficialMcpSweep } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
@@ -142,6 +144,10 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
     c.json(await renameAccount({ ...account(c), name: c.req.valid('json').name })),
   )
 
+  team.put('/:provider/connections/:connection/bots', zv('json', accessReviewBody), async (c) =>
+    c.json(await saveAccountAccessReview({ ...account(c), ...c.req.valid('json') })),
+  )
+
   team.put('/:provider/connections/:connection/bots/:botId', async (c) =>
     c.json(await setAccountBot({ ...account(c), botId: c.req.param('botId'), allowed: true })),
   )
@@ -191,8 +197,8 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
 
   const proxy = createOfficialMcpProxyHandler(deps)
 
-  session.on(['POST', 'GET', 'DELETE'], '/:provider', proxy)
-  session.on(['POST', 'GET', 'DELETE'], '/:provider/:connection', proxy)
+  session.on(['POST', 'GET', 'DELETE'], '/:provider', notesAnswer, proxy)
+  session.on(['POST', 'GET', 'DELETE'], '/:provider/:connection', notesAnswer, proxy)
 
   return { team, callback, session }
 }

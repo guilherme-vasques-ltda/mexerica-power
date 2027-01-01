@@ -113,3 +113,11 @@ test('the focused control is read as an AX role and its names, or not at all', (
   for (const output of ['', 'ok', '{"focus":"none"', '{"focus":"error","code":-25211}'])
     assert.equal(readFocus(output), null, output)
 })
+
+test('compound controls use the same labels as ordinary buttons', () => {
+  for (const role of ['AXMenuButton', 'AXPopUpButton', 'AXSplitButton', 'Split Button']) {
+    assert.equal(confirmReason({ role, label: 'Resumo — Concluir compra' }), 'payment', role)
+    assert.equal(confirmReason({ role, label: 'Ver detalhes' }), null, role)
+  }
+  assert.equal(confirmReason({ role: 'AXStaticText', label: 'Saiba como concluir compra' }), null)
+})

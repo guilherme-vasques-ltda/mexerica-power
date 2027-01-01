@@ -88,3 +88,33 @@ test('every element lands in the new Bot, routines off and nothing in the person
   expect(triggers).toMatchObject([{ name: 'Daily', enabled: false }])
   expect(personalSkills).not.toHaveBeenCalled()
 })
+
+test('import keeps explicit empty and named scopes without changing old routines', async () => {
+  const original = packageArchive().manifest.bots[0]!.schedules[0]!
+  const { manifest, files } = packageArchive({
+    bot: {
+      greeting: undefined,
+      schedules: [
+        original,
+        { ...original, key: 'public', name: 'Public', connections: [] },
+        { ...original, key: 'email', name: 'Email', connections: ['gmail'] },
+      ],
+    },
+  })
+  const batch = newImportBatch(owner, 'digest', manifest)
+
+  await importOperations(
+    batch,
+    { digest: 'digest', manifest, files, expandedBytes: 0 },
+    async () => {},
+  ).bot(manifest.bots[0]!, batch.items[0]!, true)
+
+  const { privateChatId: packageChatId } = batch.items[0]!
+
+  expect(packageChatId).toBeString()
+  expect(triggers[0]).not.toHaveProperty('packageConnections')
+  expect(triggers.slice(1)).toMatchObject([
+    { name: 'Public', enabled: false, packageConnections: [], packageChatId },
+    { name: 'Email', enabled: false, packageConnections: ['gmail'], packageChatId },
+  ])
+})

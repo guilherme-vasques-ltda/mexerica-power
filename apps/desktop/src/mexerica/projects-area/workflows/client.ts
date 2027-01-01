@@ -135,6 +135,7 @@ export async function startWorkflowRun(
     automationId?: string
     automationRevision?: number
     confirmationRequest?: string
+    confirmationLink?: string
     input?: string
   } = {},
 ): Promise<WorkflowRun> {

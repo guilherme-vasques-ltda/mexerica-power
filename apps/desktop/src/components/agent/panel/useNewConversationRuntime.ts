@@ -6,11 +6,12 @@ import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
-import { newChatAgent } from '../../../lib/agentName'
+import { newChatAgent, pausedBoxAgent } from '../../../lib/agentName'
 import { useLegacyAiLinks } from '../../../mexerica/connect-ai/state'
 import { pickedOfflineAgent } from '../../../mexerica/computer-wait/sendFields'
 import { botConnectionOptions } from '../../../mexerica/engine/legacyChoices'
 import { creationRuntimes, preferredBotRuntimes } from '../../../mexerica/engine/newBot'
+import { withoutStandIn } from '../../../mexerica/engine/removal'
 import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 import { useEngineOffer } from '../../../mexerica/engine/useEngineOffer'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -67,15 +68,20 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   )
   const candidates =
     'waitingForLegacy' in selectedChoice && selectedChoice.waitingForLegacy ? [] : available
-  const preferred =
-    mode === 'bot' && engineEnabled
+  const { computerWait, engineRemoval } = useQueueCapabilities()
+  const embeddedFirst =
+    mode === 'bot' && engineEnabled && !engineRemoval
       ? preferredBotRuntimes(candidates, selectedChoice.saved, owner)
       : candidates
-  const { computerWait } = useQueueCapabilities()
+  const preferred = engineRemoval
+    ? withoutStandIn(embeddedFirst, selectedChoice.saved)
+    : embeddedFirst
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
+  // One on a paused Box stands too: the first message wakes it.
   // Mexerica (MEP-796): one whose computer is only offline stands too, when sends can wait for it.
   const selected =
+    (mode === 'chat' ? pausedBoxAgent(candidates, selectedChoice.saved) : undefined) ??
     pickedOfflineAgent(candidates, selectedChoice.saved, computerWait) ??
     newChatAgent(preferred, selectedChoice.saved, owner, (instance) => {
       const windows = runtimeQuotas.get(instance.id)?.windows ?? []

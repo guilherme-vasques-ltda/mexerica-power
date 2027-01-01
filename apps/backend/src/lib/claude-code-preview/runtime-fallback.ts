@@ -1,17 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { conversationSettings } from '@/lib/agent/db/settings-history'
-import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
@@ -20,6 +19,7 @@ import { moveConversationRuntime } from './conversation-runtime-move'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
+import { turnActed } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota'
@@ -92,6 +92,8 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
   if (
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
+    // Mexerica: it came from the embedded engine, which never left its connection on its own either.
+    (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
@@ -208,6 +210,10 @@ export async function fallBackBeforeTurn<T extends AgentConversation | null>(
   }
 }
 
+/** fallBackBeforeTurn for a claimed session; true when the conversation moved. */
+export const movedToFallback = async (conversation: AgentConversation, actorId: string) =>
+  (await fallBackBeforeTurn(conversation, actorId, true)).runtimeId !== conversation.runtimeId
+
 async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFallbackReason | null> {
   const current = (await listRuntimeInstances(conversation.teamId, conversation.userId)).filter(
     (instance) => instance.id === conversation.runtimeId,
@@ -229,25 +235,26 @@ async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFall
 /**
  * After a turn failed because of its agent: records the failure and moves the
  * conversation down the list, so the next attempt runs elsewhere. Called while
- * the failed run still holds the session's claim. Never throws.
+ * the failed run still holds the session's claim. Never throws. True when the
+ * request to go on with a cut turn was handed to the new agent.
  */
 export async function fallBackAfterFailure(
   sessionId: string,
   error: unknown,
   actorId: string,
-): Promise<void> {
-  if (!runtimeFailed(error)) return
+): Promise<boolean> {
+  if (!runtimeFailed(error)) return false
   try {
     const conversation = await getConversationBySessionId(sessionId)
 
-    if (!placed(conversation)) return
+    if (!placed(conversation)) return false
     const list = await fallbackList(conversation)
 
     const cause = turnFailureCause(error)
     // The runtime itself refused the turn (offline, signed out), not the provider.
     const unreachable = error instanceof AppError && (cause === 'offline' || cause === 'auth')
 
-    if (!list.length || (unreachable && (await onBox(conversation)))) return
+    if (!list.length || (unreachable && (await onBox(conversation)))) return false
     const runtimeFallback = {
       failed: [...new Set([...recentlyFailed(conversation), conversation.runtimeId])],
       at: new Date(),
@@ -259,33 +266,21 @@ export async function fallBackAfterFailure(
       claimed: true,
     })
 
+    // A cut turn already waits in the queue with its own request to go on (limit-continuation):
+    // that one goes to the new agent, and no second one is sent.
+    const handed = Boolean(moved) && (await endUsageWait(conversation))
     // The owner's interrupted turn goes on by itself on the agent it moved to. It runs as
-    // the owner, so a teammate's failed turn is left for them to send again.
-    if (moved && actorId === conversation.userId) continueOn(conversation, moved)
+    // the owner, so a teammate's failed turn is left for them to send again. One that had acted
+    // waits to be asked, unless it ran out of usage, which has its own rule (limit-continuation).
+    const asks = turnActed(error) && cause !== 'usage_limit'
+
+    if (moved && actorId === conversation.userId && !asks && !handed)
+      continueOn(conversation, moved)
+
+    return handed
   } catch (fallbackError) {
     logError('agent.runtime_fallback.error', fallbackError, { session_id: sessionId })
+
+    return false
   }
-}
-
-/** Queues the next turn behind the failed run, which still holds the session. */
-function continueOn(conversation: Conversation, moved: AgentConversation): void {
-  const { userId, teamId, sessionId } = conversation
-
-  startConversationTurn(
-    {
-      userId,
-      teamId,
-      targetSessionId: sessionId,
-      messageId: randomUUID(),
-      locale: conversation.metadata?.locale ?? 'en-US',
-    },
-    moved,
-    'The agent this conversation ran on stopped before finishing, so it moved to you. Check what was already done, then continue the task from where it stopped.',
-    'agent.resource',
-    systemSender('nuphos', 'Nuphos'),
-  )
-    .then(({ run }) => run)
-    .catch((error: unknown) => {
-      logError('agent.runtime_fallback.continue_failed', error, { session_id: sessionId })
-    })
 }

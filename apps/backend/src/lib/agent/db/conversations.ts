@@ -16,6 +16,7 @@ import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
 import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { redacted } from './transcript-message-writes'
 import { withoutStoredInstructions } from './transcript-tool-output'
 import { initialWatcherIds } from './watch'
 
@@ -98,6 +99,7 @@ export async function upsertConversationShell(
     ...(data.botStarter ? { botStarter: data.botStarter } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.readChrome ? { mexericaChromeReadAt: now } : {}),
     ...(data.projectWork
       ? {
           mexericaProjectId: data.projectWork.projectId,
@@ -115,6 +117,7 @@ export async function upsertConversationShell(
   }
 
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
+  else if (data.titleChosen) setOnInsert.titleNamed = data.title
   const fields = {
     lastActiveAt: now,
     ...(data.teamId ? { teamId: data.teamId } : {}),
@@ -292,7 +295,7 @@ export async function setMessageFeedback(args: {
             'feedback.rating': args.rating,
             'feedback.userId': args.voterUserId,
             'feedback.updatedAt': new Date(),
-            ...(args.comment ? { 'feedback.comment': args.comment } : {}),
+            ...(args.comment ? { 'feedback.comment': await redacted(args.comment) } : {}),
           },
         },
   )

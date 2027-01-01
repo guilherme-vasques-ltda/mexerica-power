@@ -4,6 +4,7 @@
 
 import { t } from '../i18n/index.ts'
 
+import { ownAction } from './approvals/own-actions.ts'
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
 import { integrationToolLabel } from './integration-tool-labels.ts'
@@ -50,12 +51,16 @@ function known(tool: string): string | null {
       return t('Local databases')
     case 'device_app':
       return t('Use an app on your device')
+    case 'send_attachments':
+      return t('Send attachments')
     case 'transcribe_media':
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
     case 'method_propose':
       return t('Suggest a way of working')
+    case 'read_bot_package':
+      return t('Read its own instructions')
     case 'render_ui':
       return t('Show a visual block')
     default:
@@ -96,6 +101,25 @@ function common(tool: string): string | null {
     default:
       return null
   }
+}
+
+/** The tool's bare name, out of what Mexerica's own servers and each AI put before it. */
+function bareName(title: string): string {
+  if (/^mcp__(?:nuphos|mexerica)-/u.test(title)) return title.slice(title.indexOf('__', 5) + 2)
+  if (!title.startsWith('nuphos-')) return title
+  const colon = title.indexOf(': ')
+
+  return colon === -1 ? title.slice(title.indexOf('_') + 1) : title.slice(colon + 2)
+}
+
+/**
+ * What a call of one of Mexerica's own tools does, by its bare name or as its own servers title it;
+ * null for any other, also when another server gives its tool the same name.
+ */
+export function ownToolAction(title: string): string | null {
+  const tool = bareName(title)
+
+  return known(tool) ?? ownAction(tool)
 }
 
 /** A tool's own name as words: `plugin_status` reads "Plugin status". */
@@ -242,7 +266,7 @@ export function mexericaToolLabel(toolName: string): string {
 
 /** The label of one of Mexerica's own tools, from its bare name; generic for any other. */
 export function nativeToolLabel(toolName: string): string {
-  return known(toolName) ?? t('Using a tool|tool')
+  return ownToolAction(toolName) ?? t('Using a tool|tool')
 }
 
 /** What a runtime's own tool does, by its lowercased name; null for any other. */

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { redactPageTag } from './protocol'
 
 export const DEFAULT_X_HANDLES = ['mexericabot'] as const
 export const DEFAULT_X_HANDLES_SETTING = DEFAULT_X_HANDLES.join(', ')
@@ -26,7 +27,7 @@ export type XMentionPayload = {
 export type PendingXMention = {
   id: string
   tabId?: number
-  /** The account signed in when it was saved; only that one sends it. */
+  /** The account signed in when it was saved; only that one sends it. Missing before 1.0.5. */
   account?: string
   payload: XMentionPayload
 }
@@ -85,6 +86,16 @@ export async function removePendingXMention(id: string): Promise<PendingXMention
   }
 
   return next
+}
+
+/** Deletes what is not of the account signed in now; without one, everything. */
+export async function keepXMentionsOf(account: string | null): Promise<void> {
+  const current = await readPendingXMentions()
+  const own = account ? current.filter((mention) => mention.account === account) : []
+
+  if (own.length === current.length) return
+  if (own.length > 0) await chrome.storage.local.set({ [X_MENTION_STORAGE_KEY]: own })
+  else await chrome.storage.local.remove(X_MENTION_STORAGE_KEY)
 }
 
 /** Validates untrusted payload arriving from the X content script before enqueueing. */
@@ -247,10 +258,8 @@ export function xBotAckRequest(
   return { teamId, sessionId, postUrl: saved, replyText: payload.replyText, locale }
 }
 
-const UNTRUSTED_TAG_RE = /<\/?untrusted_browser_page[^>]*>/gi
-
 function cleanUntrusted(input: string, maxLen: number): string {
-  const s = input.replace(UNTRUSTED_TAG_RE, '[redacted-tag]').replace(/\s+\n/g, '\n').trim()
+  const s = redactPageTag(input).replace(/\s+\n/g, '\n').trim()
 
   return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s
 }

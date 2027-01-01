@@ -21,7 +21,6 @@ export const electronMainBuild = {
       '@napi-rs/keyring',
       'electron-updater',
       'ws',
-      'posthog-node',
       'archiver',
       'electron-chrome-extensions',
       'electron-log',
@@ -30,6 +29,13 @@ export const electronMainBuild = {
       'undici',
       'tldts',
     ],
+    output: {
+      // A chunk loads before the file that imports it. `main.ts` imports app-paths first, but a module
+      // that moved to a shared chunk still read userData before app-paths had set it.
+      codeSplitting: {
+        groups: [{ name: 'app-paths', test: /electron[\\/]main[\\/]app-paths\.ts$/, priority: 1 }],
+      },
+    },
   },
 } satisfies NonNullable<InlineConfig['build']>
 
@@ -62,11 +68,12 @@ const keepModulesCached: Plugin = {
 
 export default defineConfig(({ command, mode }) => ({
   base: './',
-  define: {
-    __E2E_DECISION_FILES__: JSON.stringify(
-      (command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1',
-    ),
-  },
+  define: Object.fromEntries(
+    ['__E2E_DECISION_FILES__', '__E2E_MODULES__'].map((name) => [
+      name,
+      JSON.stringify((command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1'),
+    ]),
+  ),
   // The app icon picker shows the images in brand/, outside this package.
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
   // The XLSX worker loads this on demand; prebundle it before opening a preview
@@ -112,9 +119,10 @@ export default defineConfig(({ command, mode }) => ({
         onstart: ({ startup }) =>
           startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
         vite: {
-          // The usage-analytics project key is a build option; without it none is sent.
+          // Where usage data goes is a build option; without both, none is asked for or sent.
           define: {
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
+            'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST ?? ''),
           },
           build: {
             ...electronMainBuild,

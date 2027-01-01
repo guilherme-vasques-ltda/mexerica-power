@@ -11,9 +11,11 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { markTurnProduced } from '@/lib/claude-code-preview/runtime-refusal'
+import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
 import * as previewToken from '@/lib/claude-code-preview/mcp-token'
 import * as runtimeCatalog from '@/lib/claude-code-preview/runtime-catalog'
-import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
+import { refusal, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import * as lifecycle from '@/lib/lifecycle'
 import { createAgentRun } from '@/routes/agent/run-registry'
@@ -85,6 +87,7 @@ const conversation = {
   participantIds: ['teammate'],
 } as AgentConversation
 let runtimeSend = true
+let toolMissing = false
 let runtimeDetached = false
 /** A card the runtime still waits on; it refuses sends until the person answers. */
 let openRequest = false
@@ -163,7 +166,8 @@ useBoxWake({
 let onCancel: () => Promise<void> = async () => {}
 
 useSessionExecutionState({
-  conversationExecutionState: async () => {
+  conversationExecutionState: async (_conversation, onMissing) => {
+    if (toolMissing) onMissing?.()
     const send = runtimeSend && !openRequest
 
     onProbe(++probes)
@@ -212,6 +216,7 @@ beforeEach(() => {
   boxOffline = false
   wakes.length = 0
   runtimeSend = true
+  toolMissing = false
   runtimeDetached = false
   openRequest = false
   onProbe = () => {}
@@ -604,6 +609,20 @@ test('turns that end never start a message past an open card, and its answer sta
   expect(await listPendingUserMessages(OWNER, session)).toEqual([])
 })
 
+test('a requeue forgets an earlier wait on the computer unless this try made it', async () => {
+  const offlineSince = new Date(Date.now() - 61_000).toISOString()
+
+  await requeueTurnQueue(OWNER, SESSION, [{ ...human('carried'), offlineSince }], {
+    ...human('head'),
+    offlineSince,
+    attempts: 1,
+  })
+  const [head, carried] = await listPendingUserMessages(OWNER, SESSION)
+
+  expect(head?.attempts).toBe(2)
+  expect([head?.offlineSince, carried?.offlineSince]).toEqual([undefined, undefined])
+})
+
 test('a refused queued turn goes back to the front of the queue', async () => {
   const refused = human('refused')
 
@@ -617,7 +636,7 @@ test('a usage reset days away is looked at again within the hour, in case it com
   const before = Date.now()
 
   await requeueTurnQueue(OWNER, SESSION, [], human('limited'), {
-    until: new Date(before + 5 * 86_400_000).toISOString(),
+    usage: { until: new Date(before + 5 * 86_400_000).toISOString() },
   })
   const until = Date.parse((await listPendingUserMessages(OWNER, SESSION))[0]?.retryAfter ?? '')
 
@@ -628,7 +647,7 @@ test('a usage reset days away is looked at again within the hour, in case it com
 test('a usage-limit refusal marks the head as held, and its next ordinary refusal clears it', async () => {
   const until = new Date(Date.now() + 3_600_000).toISOString()
 
-  await requeueTurnQueue(OWNER, SESSION, [], human('limited'), { until })
+  await requeueTurnQueue(OWNER, SESSION, [], human('limited'), { usage: { until } })
   const [held] = await listPendingUserMessages(OWNER, SESSION)
 
   expect(held?.usageHold).toEqual({ until })
@@ -655,7 +674,7 @@ test("the user's own queued message refused for usage goes back held", async () 
   )
 
   await requeueUnsent(turn, [], [], false, outOfUsage)
-  expect((await listPendingUserMessages(OWNER, SESSION))[0]?.usageHold).toEqual({})
+  expect((await listPendingUserMessages(OWNER, SESSION))[0]?.usageHold).toEqual({ unknownTries: 1 })
 })
 
 test('a queued send stays listed, with its hold, while its turn starts', async () => {
@@ -803,7 +822,7 @@ test('a turn that ends takes the send it ran, but not the one it put back counte
   expect(await waiting()).toEqual(['behind'])
 
   await queue(send)
-  await requeueTurnQueue(OWNER, SESSION, [], send, undefined, true)
+  await requeueTurnQueue(OWNER, SESSION, [], send, { waiting: true })
   await takeLaunched(OWNER, SESSION, send)
   expect((await listPendingUserMessages(OWNER, SESSION)).map((m) => [m.id, m.attempts])).toEqual([
     [send.id, 1],
@@ -1087,6 +1106,20 @@ test('a queue whose runtime does not answer waits for it to reattach, then runs'
   expect(await waiting()).toEqual(['behind'])
 })
 
+test('an expired send names a missing tool without blaming the computer or losing the next send', async () => {
+  runtimeDetached = true
+  toolMissing = true
+  await queue(
+    { ...human('gone'), offlineSince: new Date(Date.now() - 61_000).toISOString() },
+    human('next'),
+  )
+  await startQueuedTurn(OWNER, SESSION)
+
+  expect(launched).toHaveLength(0)
+  expect(await waiting()).toEqual(['next'])
+  expect(JSON.stringify(kept[0]?.messages[1]?.parts)).toContain('the tool is unavailable')
+})
+
 test('a runtime that has not reattached after the grace: the sender is told', async () => {
   runtimeDetached = true
   await queue(
@@ -1218,6 +1251,16 @@ test("a teammate's waiting steering message neither restarts the queue nor block
     installQueuedTurnStarter(startQueuedTurn)
     await clearPendingUserMessages(OWNER, 'f9-session')
   }
+})
+
+test("a message a task or agent token sent ends no wait of its person's", async () => {
+  const sent = buildPendingUserMessage({ renderedText: 'go on', source: 'mcp', actorUserId: OWNER })
+
+  await queue({ ...sent, byAgent: true })
+  expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(false)
+  // The same send by the person still does.
+  await queue({ ...sent, id: 'by-person' })
+  expect(await hasWaitingMessageFrom(OWNER, SESSION, OWNER)).toBe(true)
 })
 
 test("an agent message never joins or interrupts a person's turn; it runs next as its own", async () => {
@@ -1380,7 +1423,7 @@ test.skipIf(!realRedis)(
       const sent = await launch()
 
       // Refused while still listed: counted in place, ahead of what waited behind it.
-      await requeueTurnQueue(OWNER, session, [], sent, undefined, true)
+      await requeueTurnQueue(OWNER, session, [], sent, { waiting: true })
       expect(await stored()).toEqual([
         ['sent', 1],
         ['behind', undefined],
@@ -1398,7 +1441,7 @@ test.skipIf(!realRedis)(
       const head = await launch()
 
       await takePendingUserMessages(OWNER, session, [head])
-      await requeueTurnQueue(OWNER, session, [], head, undefined, true)
+      await requeueTurnQueue(OWNER, session, [], head, { waiting: true })
       expect(await stored()).toEqual([])
 
       // A requeue sets no expiry.
@@ -2048,6 +2091,37 @@ test('a queued turn whose agent is out of usage keeps the queue, and it runs onc
   }
 }, 10_000)
 
+test('a queued turn whose provider key is past its total limit fails once and is not tried again', async () => {
+  const session = 'total-limit-session'
+
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {
+      released++
+      sessionReleased(OWNER, session)
+    },
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      throw new OpenAbRpcError(
+        '**Internal Error** (code: -32603)\nInternal error: The model provider refused the request: Key limit exceeded (total limit): $1.01 of $1.00',
+        -32603,
+      )
+    },
+  })
+  try {
+    await enqueuePendingUserMessage(OWNER, session, agent('wake'))
+    await expect(startQueuedTurn(OWNER, session)).rejects.toThrow('Key limit exceeded')
+    // Past the quick retries, which would try a requeued message again.
+    await new Promise((resolve) => setTimeout(resolve, 2_200))
+
+    expect(runs).toHaveLength(1)
+    expect(await listPendingUserMessages(OWNER, session)).toEqual([])
+  } finally {
+    await clearPendingUserMessages(OWNER, session)
+  }
+}, 10_000)
+
 test('a queued turn whose agent is out of usage waits for its reset, at most an hour, and a release still starts it', async () => {
   const session = 'usage-reset-session'
   const resetsAt = new Date(Date.now() + 20 * 60_000).toISOString()
@@ -2100,6 +2174,273 @@ test('a queued turn whose agent is out of usage waits for its reset, at most an 
     await clearPendingUserMessages(OWNER, session)
   }
 }, 10_000)
+
+test('a queued turn refused for usage does not wait once the conversation moved to another agent', async () => {
+  const session = 'usage-moved-session'
+  const resetsAt = new Date(Date.now() + 20 * 60_000).toISOString()
+  const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockResolvedValue(resetsAt)
+
+  usageRuntime = 'codex-1'
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {
+      released++
+      sessionReleased(OWNER, session)
+    },
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      if (usageRuntime === 'codex-2') return { status: 'completed' }
+      // The fallback list moves the conversation while the refused turn ends.
+      usageRuntime = 'codex-2'
+      throw usageRefusal()
+    },
+  })
+  try {
+    await enqueuePendingUserMessage(OWNER, session, agent('check run failed'))
+    await startQueuedTurn(OWNER, session)
+    await new Promise((resolve) => setTimeout(resolve, 2_500))
+
+    expect(runs).toHaveLength(2)
+    expect(await listPendingUserMessages(OWNER, session)).toEqual([])
+  } finally {
+    resets.mockRestore()
+    usageRuntime = undefined
+    await clearPendingUserMessages(OWNER, session)
+  }
+}, 10_000)
+
+test('a turn a usage limit cut after it acted leaves only what goes on with it in the queue', async () => {
+  const session = 'usage-cut-session'
+  const resetsAt = new Date(Date.now() + 30 * 60_000).toISOString()
+  const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockResolvedValue(resetsAt)
+
+  usageRuntime = 'claude-1'
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {},
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      const cut = new OpenAbRpcError(
+        "**Internal Error** (code: -32603)\nInternal error: You've hit your session limit · resets 8am (UTC)",
+        -32603,
+      )
+
+      // As the chat turn does once it recorded what the agent had done.
+      markTurnProduced(cut)
+      await continueAfterLimit(
+        {
+          userId: OWNER,
+          actorUserId: OWNER,
+          teamId: 'team',
+          sessionId: session,
+          runtimeId: 'claude-1',
+          locale: 'en-US',
+        },
+        args.startedBy,
+        [{ toolName: 'Bash' }],
+        cut,
+      )
+      throw cut
+    },
+  })
+  try {
+    const event = agent('send the report')
+
+    await enqueuePendingUserMessage(OWNER, session, event)
+    await startQueuedTurn(OWNER, session)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(runs).toHaveLength(1)
+    const waiting = await listPendingUserMessages(OWNER, session)
+
+    expect(waiting).toEqual([
+      expect.objectContaining({ id: `${event.id}-after-limit-1`, retryAfter: resetsAt }),
+    ])
+    expect(waiting[0]!.renderedText).not.toContain('send the report')
+  } finally {
+    resets.mockRestore()
+    usageRuntime = undefined
+    await clearPendingUserMessages(OWNER, session)
+  }
+})
+
+test.each([
+  "Internal error: You've hit your weekly limit · resets Dec 31, 6am (UTC)",
+  "Internal error: Prompt is too long · automatic compaction failed: You've hit your weekly limit",
+])('a turn out of usage waits although a message is queued behind it: %s', async (notice) => {
+  const session = 'usage-behind-session'
+  // The refused turn looks its reset up before it puts its message back.
+  const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    return undefined
+  })
+  let held = false
+
+  usageRuntime = 'claude-1'
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    // Long enough for the refused turn to put its message back and let go of the claim.
+    hasActiveAgentRunForSession: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      return false
+    },
+    claimAgentRunForSession: async () => {
+      if (held) return null
+      held = true
+
+      return () => {
+        held = false
+        sessionReleased(OWNER, session)
+      }
+    },
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      // The run lets go first, while only the message behind it is in the queue.
+      sessionReleased(OWNER, session)
+      throw new OpenAbRpcError(`**Internal Error** (code: -32603)\n${notice}`, -32603)
+    },
+  })
+  try {
+    const refused = { ...agent('report'), attempts: 2 }
+    const behind = human('next')
+
+    await enqueuePendingUserMessage(OWNER, session, refused)
+    await enqueuePendingUserMessage(OWNER, session, behind)
+    await startQueuedTurn(OWNER, session)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    expect(runs).toHaveLength(1)
+    expect(launched).toEqual([])
+    const [head, next] = await listPendingUserMessages(OWNER, session)
+
+    expect(head).toMatchObject({ id: refused.id, attempts: 3 })
+    expect(Date.parse(head?.retryAfter ?? '')).toBeGreaterThan(Date.now())
+    expect(next?.id).toBe(behind.id)
+  } finally {
+    installQueuedTurnStarter(null)
+    resets.mockRestore()
+    usageRuntime = undefined
+    await clearPendingUserMessages(OWNER, session)
+  }
+})
+
+const usageRefusal = () =>
+  new OpenAbRpcError(
+    '**Internal Error** (code: -32603)\nInternal error\n> You’ve hit your usage limit.',
+    -32603,
+  )
+
+test.each([
+  [2, 5],
+  [3, 10],
+  [4, 20],
+  [5, 40],
+  [6, 60],
+  [28, 60],
+])(
+  'out of usage with no known reset, after %i tries it waits %i minutes',
+  async (tries, minutes) => {
+    const session = 'usage-backoff-session'
+
+    try {
+      const usageHold = { unknownTries: tries }
+      const refused = { ...agent('report'), attempts: tries, usageHold }
+
+      await requeueTurnQueue(OWNER, session, [], refused, { usage: {} })
+      const [head] = await listPendingUserMessages(OWNER, session)
+      const wait = Date.parse(head?.retryAfter ?? '') - Date.parse(head?.refusedAt ?? '')
+
+      expect(wait).toBe(minutes * 60_000)
+    } finally {
+      await clearPendingUserMessages(OWNER, session)
+    }
+  },
+)
+
+test('a message out of usage with no known reset fails after its last try instead of waiting on', async () => {
+  const session = 'usage-cap-session'
+
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {},
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      throw usageRefusal()
+    },
+  })
+  try {
+    await enqueuePendingUserMessage(OWNER, session, {
+      ...agent('report'),
+      attempts: 30,
+      usageHold: { unknownTries: 30 },
+    })
+    await expect(startQueuedTurn(OWNER, session)).rejects.toThrow('usage limit')
+
+    // The turn is told not to wait, so it records the failure itself.
+    expect(runs[0]?.waitsOutUsage).toBeUndefined()
+    expect(await listPendingUserMessages(OWNER, session)).toEqual([])
+  } finally {
+    await clearPendingUserMessages(OWNER, session)
+  }
+})
+
+test.each([
+  ['a known reset just passed and a new one is days away', 40, { until: -1_000 }, 5 * 86_400_000],
+  ['one lookup returns no reset', 40, { until: 3 * 86_400_000 }, undefined],
+  ['a busy runtime refused it many times before', 30, undefined, undefined],
+])(
+  'tries made for other reasons are no step to the usage cap: %s',
+  async (_, tries, hold, next) => {
+    const session = 'usage-other-tries-session'
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString()
+    const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockImplementation(async () =>
+      next === undefined ? undefined : at(next),
+    )
+
+    usageRuntime = 'codex-1'
+    installTurnRunner({
+      hasActiveAgentRunForSession: async () => false,
+      claimAgentRunForSession: async () => () => {},
+      runAgentForTrigger: async (args) => {
+        runs.push(args)
+        throw usageRefusal()
+      },
+    })
+    try {
+      await enqueuePendingUserMessage(OWNER, session, {
+        ...agent('report'),
+        attempts: tries,
+        ...(hold ? { usageHold: { until: at(hold.until) } } : {}),
+      })
+      // The refusal, and the one after it once the wait is over.
+      for (const attempts of [tries + 1, tries + 2]) {
+        await startQueuedTurn(OWNER, session)
+        const [head] = await listPendingUserMessages(OWNER, session)
+
+        expect(head).toMatchObject({ attempts })
+        await clearPendingUserMessages(OWNER, session)
+        await enqueuePendingUserMessage(OWNER, session, { ...head!, retryAfter: undefined })
+      }
+    } finally {
+      resets.mockRestore()
+      usageRuntime = undefined
+      await clearPendingUserMessages(OWNER, session)
+    }
+  },
+)
+
+test('a queued send is sent again until its tries with no reset are spent', () => {
+  const resent = (usageHold: NonNullable<PendingUserMessage['usageHold']>) =>
+    resentAfter(usageRefusal(), { queued: { ...human('hi'), attempts: 500, usageHold } })
+
+  expect(resent({ unknownTries: 29 })).toBe(true)
+  expect(resent({ unknownTries: 30 })).toBe(false)
+  expect(resent({ until: new Date(Date.now() - 1_000).toISOString() })).toBe(true)
+})
 
 test('a send held for a sign-in waits while the ask is open, and runs as its sender once settled', async () => {
   signInRequest = {

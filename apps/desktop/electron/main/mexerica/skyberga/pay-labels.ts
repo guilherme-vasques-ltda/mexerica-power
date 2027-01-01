@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 400] -- One list of words in every language, kept whole. */
+/* eslint max-lines: ["error", 640] -- One list of words in every language, kept whole. */
 // The names of buttons and links that finish a purchase or move money. Skyberga, Computer Use and
 // the Chrome extension read this one list, so all of them leave the same step to the person.
 
@@ -19,6 +19,7 @@ const PAY_LABELS = [
   'reservar agora',
   'reservar ahora',
   'pay',
+  'pay now',
   'buy now',
   'place order',
   'place your order',
@@ -27,6 +28,8 @@ const PAY_LABELS = [
   'confirm payment',
   'subscribe now',
   'pagar',
+  'pagar agora',
+  'pagar ahora',
   'comprar agora',
   'comprar ahora',
   'finalizar compra',
@@ -294,8 +297,206 @@ const PAY_WHOLE = [
   '转账',
   '轉帳',
 ]
-/** Said of messages too: they only move money when the button also has the amount. */
-const PAY_AMOUNT = ['send', 'enviar', 'envoyer', 'invia', 'senden', 'wyślij', 'kirim']
+/** Money that leaves, comes in or is offered. As a link, the same words only open a page. */
+const PAY_BUTTON = [
+  'donate',
+  'donate now',
+  'donate with paypal',
+  'confirm donation',
+  'deposit',
+  'deposit now',
+  'confirm deposit',
+  'withdraw',
+  'withdraw now',
+  'withdraw funds',
+  'withdraw all',
+  'cash out',
+  'confirm withdrawal',
+  'top up',
+  'top up now',
+  'invest',
+  'invest now',
+  'sell',
+  'sell now',
+  'sell all',
+  'confirm sale',
+  'place bid',
+  'bid',
+  'bid now',
+  'confirm bid',
+  'doar',
+  'doar agora',
+  'doar com pix',
+  'fazer doação',
+  'confirmar doação',
+  'depositar',
+  'depositar agora',
+  'confirmar depósito',
+  'sacar',
+  'sacar agora',
+  'sacar tudo',
+  'confirmar saque',
+  'investir',
+  'investir agora',
+  'confirmar investimento',
+  'vender',
+  'vender agora',
+  'confirmar venda',
+  'dar lance',
+  'fazer lance',
+  'confirmar lance',
+  'fazer recarga',
+  'confirmar recarga',
+  'recarregar celular',
+  'donar',
+  'donar ahora',
+  'depositar ahora',
+  'ingresar dinero',
+  'retirar dinero',
+  'retirar fondos',
+  'invertir',
+  'invertir ahora',
+  'vender ahora',
+  'pujar',
+  'recargar saldo',
+  'faire don',
+  'déposer de argent',
+  'retirer de argent',
+  'investir maintenant',
+  'vendre',
+  'vendre maintenant',
+  'enchérir',
+  'recharger compte',
+  'dona',
+  'dona ora',
+  'deposita',
+  'preleva',
+  'investi',
+  'investi ora',
+  'vendi',
+  'vendi ora',
+  'fai offerta',
+  'ricarica credito',
+  'spenden',
+  'jetzt spenden',
+  'einzahlen',
+  'auszahlen',
+  'investieren',
+  'jetzt investieren',
+  'verkaufen',
+  'jetzt verkaufen',
+  'bieten',
+  'gebot abgeben',
+  'guthaben aufladen',
+  'wpłać',
+  'wypłać',
+  'przekaż darowiznę',
+  'zainwestuj',
+  'sprzedaj',
+  'licytuj',
+  'doładuj',
+  'пожертвовать',
+  'пополнить',
+  'пополнить счёт',
+  'вывести средства',
+  'инвестировать',
+  'продать',
+  'сделать ставку',
+  'пожертвувати',
+  'поповнити',
+  'поповнити рахунок',
+  'вивести кошти',
+  'інвестувати',
+  'продати',
+  'зробити ставку',
+  'donasi',
+  'donasi sekarang',
+  'tarik dana',
+  'isi saldo',
+  'investasi sekarang',
+  'jual',
+  'jual sekarang',
+  'ajukan tawaran',
+  'दान करें',
+  'पैसे जमा करें',
+  'पैसे निकालें',
+  'निवेश करें',
+  'बेचें',
+  'बोली लगाएं',
+  'দান করুন',
+  'টাকা জমা দিন',
+  'টাকা তুলুন',
+  'বিনিয়োগ করুন',
+  'বিক্রি করুন',
+  'عطیہ کریں',
+  'رقم جمع کریں',
+  'رقم نکالیں',
+  'سرمایہ کاری کریں',
+  'فروخت کریں',
+  'بولی لگائیں',
+  '寄付する',
+  '入金する',
+  '出金する',
+  'チャージする',
+  '投資する',
+  '売却する',
+  '入札する',
+  '기부하기',
+  '입금하기',
+  '출금하기',
+  '충전하기',
+  '투자하기',
+  '판매하기',
+  '입찰하기',
+  'บริจาค',
+  'ฝากเงิน',
+  'ถอนเงิน',
+  'เติมเงิน',
+  'ลงทุน',
+  'เสนอราคา',
+  '捐款',
+  '立即捐款',
+  '充值',
+  '立即充值',
+  '提现',
+  '立即投资',
+  '卖出',
+  '出价',
+  '儲值',
+  '立即儲值',
+  '提現',
+  '立即投資',
+  '賣出',
+  '出價',
+]
+/** Said of messages, lists, documents and pages too: only with the amount do they move money. */
+const PAY_AMOUNT = [
+  'send',
+  'enviar',
+  'envoyer',
+  'invia',
+  'senden',
+  'wyślij',
+  'kirim',
+  'subscribe',
+  'checkout',
+  'check out',
+  'assinar',
+  'recarregar',
+  'suscribirse',
+  'suscribirme',
+  'recargar',
+  's abonner',
+  'recharger',
+  'abbonati',
+  'ricarica',
+  'abonnieren',
+  'aufladen',
+  'zasubskrybuj',
+  'подписаться',
+  'підписатися',
+  'berlangganan',
+]
 const PAY_SCRIPTS = [
   '支払う',
   '今すぐ買う',
@@ -360,22 +561,45 @@ const words = (value: string) => {
 }
 
 const LABELS = PAY_LABELS.map(words)
+const PHRASES = LABELS.filter((label) => label.trim().includes(' '))
 const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
+const BUTTON = new Set(PAY_BUTTON.map(words))
 const AMOUNT = new Set(PAY_AMOUNT.map(words))
+/** What comes with a price: its currency, and how often it is charged. */
+const PRICE = new Set(
+  (
+    'r us por for from per pour fur za a al par pro na ' +
+    'mes month mo ano anno an year yr week semana mois monat jahr mese miesiac rok'
+  ).split(' '),
+)
+const unpricedWords = (label: string) =>
+  words(label)
+    .split(' ')
+    .filter((word) => !PRICE.has(word) && !/^\p{N}+$/u.test(word))
+    .join(' ')
 const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
+
+function matches(label: string, link: boolean, labels: readonly string[]): boolean {
+  const text = words(label)
+  const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
+  const named = unpricedWords(label)
+
+  return (
+    labels.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
+    JOINED.some((entry) => text.includes(entry)) ||
+    WHOLE.has(unpriced) ||
+    (!link && BUTTON.has(unpriced)) ||
+    (MONEY.test(label) && (AMOUNT.has(named) || (!link && BUTTON.has(named)))) ||
+    PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
+  )
+}
 
 /** Whether pressing what has this name pays, buys or transfers. */
 export function paysNow(label: string, link: boolean): boolean {
   if (!label) return false
-  const text = words(label)
-  const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
+  if (matches(label, link, LABELS)) return true
+  const spaced = label.replace(/\p{Cf}/gu, (mark) => (mark === '\u00ad' ? '' : ' '))
 
-  return (
-    LABELS.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
-    JOINED.some((entry) => text.includes(entry)) ||
-    WHOLE.has(unpriced) ||
-    (MONEY.test(label) && AMOUNT.has(unpriced)) ||
-    PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
-  )
+  return spaced !== label && matches(spaced, link, PHRASES)
 }

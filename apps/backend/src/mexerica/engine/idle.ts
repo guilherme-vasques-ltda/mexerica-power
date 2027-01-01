@@ -12,6 +12,9 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 export const busy = () =>
   new AppError(409, 'conversation_busy', 'Wait until the Bot and its tasks are idle.')
 
+/** What is reserved while the topics of a Bot change: see bot-topics/reserve.ts. */
+export const topicsOf = (botSessionId: string) => `topics:${botSessionId}`
+
 type Work = Pick<
   AgentConversation,
   | 'userId'
@@ -89,6 +92,8 @@ export async function whileIdle<T>(
   change: () => Promise<T>,
   deps = checks,
   recover = false,
+  /** Conversations that change with the Bot and must be idle too, read once none can be added. */
+  topics?: () => Promise<Work[]>,
 ) {
   const releases: (() => void)[] = []
   const reserve = async (task: Work) => {
@@ -109,9 +114,20 @@ export async function whileIdle<T>(
       throw busy()
   }
 
+  const holdTopics = async (list: () => Promise<Work[]>) => {
+    const release = await deps.claim(bot.userId, topicsOf(bot.sessionId), true)
+
+    if (!release) throw busy()
+    releases.push(release)
+
+    return list()
+  }
+
   try {
     await reserve(bot)
-    for (const task of await deps.tasks(bot)) await reserve(task)
+    const moving = topics ? await holdTopics(topics) : []
+
+    for (const task of [...moving, ...(await deps.tasks(bot))]) await reserve(task)
 
     return await change()
   } finally {

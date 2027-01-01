@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { optional } from './env'
+import { bool, optional } from './env'
 
 import type { coreConfig } from './core'
 
@@ -15,10 +15,14 @@ export function grokBridgeScopes(
   allowlist?: string,
   disabled?: string,
 ) {
-  const production = core.nodeEnv === 'production' && !core.localStack
-  const off = { global: false, allowed: [], disabledTeams: [] }
+  const disabledTeams = disabled ? disabled.split(',').map((id) => id.trim()) : []
 
-  if ((enabled ?? (production ? 'true' : 'false')) !== 'true') return off
+  if (disabledTeams.some((id) => !objectId.test(id)))
+    throw new Error('Grok bridge has an invalid disabled team list.')
+  const production = core.nodeEnv === 'production' && !core.localStack
+
+  if ((enabled ?? (production ? 'true' : 'false')) !== 'true')
+    return { global: false, allowed: [], disabledTeams }
   const development =
     core.nodeEnv === 'development' &&
     core.localStack &&
@@ -26,10 +30,6 @@ export function grokBridgeScopes(
 
   if (!production && !development) throw new Error('Grok bridge cannot run in this environment.')
 
-  const disabledTeams = disabled ? disabled.split(',').map((id) => id.trim()) : []
-
-  if (disabledTeams.some((id) => !objectId.test(id)))
-    throw new Error('Grok bridge has an invalid disabled team list.')
   if (production && !allowlist) return { global: true, allowed: [], disabledTeams }
   const entries = allowlist?.split(',').map((entry) => entry.trim()) ?? []
 
@@ -65,5 +65,6 @@ export function botBridgeConfig(core: PilotCore) {
     ),
     offProviders: offBridgeProviders(optional('MEXERICA_BOT_BRIDGE_DOTS')),
     privateAddress: privateAddressOn(optional('MEXERICA_BOT_BRIDGE_PRIVATE_ADDRESS')),
+    capyFiles: bool('MEXERICA_CAPY_FILES', true),
   }
 }

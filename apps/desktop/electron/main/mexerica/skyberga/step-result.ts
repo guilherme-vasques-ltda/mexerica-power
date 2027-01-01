@@ -4,10 +4,13 @@ import { finalAction, saving, sending } from '../../../../shared/mexerica/skyber
 import { sameGrant } from './safety-gate.ts'
 import { saves } from './work-step.ts'
 
+import type { Sight } from './window-view.ts'
 import type { BarJob } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ResultLine, StepResult } from '../../../../shared/mexerica/skyberga-result.ts'
 import type { WorkReport, StepReport } from './step-left.ts'
+import type { gaveUpWith } from './step-retry.ts'
+import type { Tabs } from './step-tab.ts'
 import type { WorkStep } from './work-step.ts'
 
 export type ResultRequest = {
@@ -16,14 +19,31 @@ export type ResultRequest = {
   messageId: string
   work: string
 }
-type RecordOfWork = {
+export type RecordOfWork = {
   grant: SkybergaGrant
   turnId: string
   messageId?: string
   id: string
+  receiptId: string
   steps: readonly WorkStep[]
   report: WorkReport
   abort: AbortController
+}
+
+/** One call of the Bot while its steps run. */
+export type Job = RecordOfWork & {
+  asked: number
+  steps: WorkStep[]
+  finished: Promise<void>
+  lookupClosed: boolean
+  refused?: Parameters<typeof gaveUpWith>[1]
+  /** It stopped at a control that the window it was meant for, read whole, does not have. */
+  absent?: boolean
+  tabs?: Tabs
+  /** What the Agent was shown when it asked for these steps. */
+  before?: Sight
+  /** How many steps were done when the person paused. */
+  heldAt?: number
 }
 
 function actionOf(step: WorkStep): ResultLine['action'] {
@@ -49,8 +69,10 @@ function outcomeOf(action: ResultLine['action'], step: StepReport): ResultLine['
     return step.reason === 'notice_unavailable' ? 'noNotice' : 'cancelled'
   if (step.status === 'failed') return step.reason === 'already_handled' ? 'uncertain' : 'skipped'
   if (step.status !== 'done') return 'uncertain'
+  if (step.askedName) return 'skipped'
   if (step.sentItem === true && sending(action)) return 'sent'
   if (step.saved === true && saving(action)) return 'saved'
+  if (step.answered === true && action === 'submit') return 'answered'
 
   return finalAction(action) ? 'uncertain' : 'changed'
 }
@@ -88,14 +110,27 @@ export function summarize(
 }
 
 /** What the bar says of the work: only what it sends, saves or deletes, and what is still to do. */
-export function jobOf(steps: readonly WorkStep[], report: WorkReport): BarJob | null {
+export function jobOf(
+  steps: readonly WorkStep[],
+  report: WorkReport,
+  receiptId?: string,
+): BarJob | null {
   const { status, lines } = summarize(steps, report)
 
   if (status === 'unknown') return null
   const { status: ending, reason } = report.steps.at(-1) ?? {}
+  // A field cut while it was being typed may be half written: the bar says so.
+  const half = report.steps.some(
+    (item) =>
+      item.status === 'uncertain' &&
+      item.reason === 'cancelled' &&
+      actionOf(steps[item.index]) === 'type',
+  )
 
   return {
     over: status === 'finished',
+    ...(receiptId && { receiptId }),
+    ...(half && { half: true as const }),
     goals: steps.flatMap((step, index) => {
       const action = actionOf(step)
       const outcome = lines[index]?.outcome ?? 'waiting'
@@ -125,6 +160,7 @@ export function resultRecord(job: RecordOfWork | null, request: ResultRequest) {
 
   return {
     signal: job.abort.signal,
+    receiptId: job.receiptId,
     read: () => summarize(job.steps, job.report),
   }
 }

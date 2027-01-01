@@ -8,7 +8,11 @@ import { CitedMedia } from '../../mexerica/chat/WideReplyImage'
 import { currentImageTrust } from '../../mexerica/current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
+import { OutsideImageLink } from '../../mexerica/outside-images/OutsideImageLink'
+import { OUTSIDE_IMAGES } from '../../mexerica/outside-images/where'
+import { SvgButton } from '../../mexerica/svg-frame/SvgButton'
 import { toast } from '../ui/toast'
+import { PrivateMedia } from '../../mexerica/broadcast-mode/PrivateMedia'
 
 import { ImageLightbox } from './panel/ImageLightbox'
 import { MEDIA_FRAME, viewerKind } from './panel/transferDownloads'
@@ -26,6 +30,8 @@ function lightboxItem(
 ): LightboxImage {
   if (kind === 'pdf')
     return { fileName: file.fileName, pdf: { ...source, fileId: file.id, size: file.size } }
+
+  if (kind === 'svg') return { fileName: file.fileName, svg: { ...source, fileId: file.id } }
 
   return { id: file.id, url, fileName: file.fileName, video: kind === 'video' }
 }
@@ -73,6 +79,7 @@ export function MarkdownImage({
     const host = cardHost(src, trust.page)
 
     if (!host) return alt?.trim() ? <span>{alt}</span> : null
+    if (OUTSIDE_IMAGES === 'new-tab') return <OutsideImageLink href={src} host={host} />
 
     return (
       <ExternalImageCard
@@ -88,18 +95,26 @@ export function MarkdownImage({
 
   return (
     <>
-      <button
-        type="button"
-        className="max-w-full cursor-zoom-in align-middle"
-        aria-label={t('Preview {name}', { name })}
-        onClick={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          setPreview(0)
-        }}
-      >
-        <img src={src} alt={alt} width={width} height={height} className="max-w-full rounded-lg" />
-      </button>
+      <PrivateMedia itemKey={src}>
+        <button
+          type="button"
+          className="max-w-full cursor-zoom-in align-middle"
+          aria-label={t('Preview {name}', { name })}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setPreview(0)
+          }}
+        >
+          <img
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            className="max-w-full rounded-lg"
+          />
+        </button>
+      </PrivateMedia>
       <ImageLightbox
         images={[{ url: src, fileName: name }]}
         index={preview}
@@ -216,13 +231,22 @@ export function ReplyImage({
 
   return (
     <span className="my-2 block">
-      <CitedMedia
-        file={file}
-        kind={kind}
-        alt={alt}
-        onOpen={() => setPreview(0)}
-        onError={() => setFailure('error')}
-      />
+      {kind === 'svg' ? (
+        <SvgButton
+          source={{ teamId, groupId, fileId: file.id }}
+          name={alt?.trim() ? alt : file.fileName}
+          className="h-72 w-full max-w-lg"
+          onOpen={() => setPreview(0)}
+        />
+      ) : (
+        <CitedMedia
+          file={file}
+          kind={kind}
+          alt={alt}
+          onOpen={() => setPreview(0)}
+          onError={() => setFailure('error')}
+        />
+      )}
       <span className="block text-xs text-tertiary">
         {t('Available until {time}.', { time: new Date(group.expiresAt).toLocaleString(locale) })}{' '}
         <button type="button" onClick={download}>

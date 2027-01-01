@@ -82,7 +82,38 @@ export const LIVE_BLOCKED = Object.freeze([
 export type LiveKeysInput = { action: 'live_keys'; keys: string; draft?: DraftCheck }
 /** One item of the menus of the app in front, by the names on the way to it: `File > New Note`. */
 export type MenuInput = { action: 'menu'; menu: string }
-export type WindowInput = QuickInput | LiveKeysInput | MenuInput
+/** Text for the field where Finder edits a name: written into that control, never as keys. */
+export type NameInput = { action: 'name_text'; text: string }
+export type WindowInput = QuickInput | LiveKeysInput | MenuInput | NameInput
+
+/**
+ * What a name field takes: erasing, moving the cursor, selecting all and Return or Escape. Never a
+ * combination Finder could act on a file with. Mirrors `NameKeys` in skyberga-executor.swift.
+ */
+export function fitsNameField(keys: string) {
+  const parts = keys.split('+')
+  const key = parts.pop() ?? ''
+  const only = (...allowed: string[]) => parts.every((part) => allowed.includes(part))
+
+  if (/^(?:delete|backspace|forwarddelete)$/.test(key))
+    return parts.length <= 1 && only('cmd', 'opt', 'shift')
+  if (key === 'left' || key === 'right') return only('cmd', 'opt', 'shift')
+  if (/^(?:up|down|home|end)$/.test(key)) return only('shift')
+  if (key === 'a') return parts.join() === 'cmd'
+
+  return /^(?:return|enter|escape)$/.test(key) && !parts.length
+}
+
+/**
+ * Keys that only move the cursor, select or erase in a text. What sends, pastes or may delete
+ * something else is not here.
+ */
+export const movesCursor = (keys: string) =>
+  /^(?:(?:cmd|opt|shift)\+)*(?:left|right|up|down|home|end|pageup|pagedown)$/.test(keys) ||
+  /^(?:cmd\+a|(?:opt\+)?(?:delete|backspace|forwarddelete))$/.test(keys)
+
+export const fitsNameInput = (input: WindowInput) =>
+  input.action === 'name_text' || (input.action === 'live_keys' && fitsNameField(input.keys))
 
 export const menuPath = (menu: string) => menu.split('>').map((part) => part.trim())
 
@@ -95,7 +126,11 @@ export function isMenuPath(value: unknown): value is string {
 
 /** An item may paste into the window, so the rules for typed text take it as that. */
 export const keyOf = (input: WindowInput) =>
-  input.action === 'window_scroll' ? null : input.action === 'menu' ? 'cmd+v' : input.keys
+  input.action === 'window_scroll'
+    ? null
+    : input.action === 'menu' || input.action === 'name_text'
+      ? 'cmd+v'
+      : input.keys
 
 export function isLiveShortcut(value: unknown): value is string {
   if (typeof value !== 'string') return false
@@ -111,9 +146,41 @@ export function isLiveShortcut(value: unknown): value is string {
   )
 }
 
+const KEY_NAMES = new Map([
+  ['option', 'opt'],
+  ['alt', 'opt'],
+  ['command', 'cmd'],
+  ['meta', 'cmd'],
+  ['control', 'ctrl'],
+  ['esc', 'escape'],
+  ['arrowup', 'up'],
+  ['arrowdown', 'down'],
+  ['arrowleft', 'left'],
+  ['arrowright', 'right'],
+])
+
+/**
+ * The shortcut by the names used here: a model also writes "Option+Right" or "cmd+alt+f". Every
+ * rule about what a key may do reads these names, so nothing else may reach them.
+ */
+export function shortcutOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const parts = value.split('+')
+  const keys = parts
+    .map((part) => {
+      const name = parts.length > 1 || part.length > 1 ? part.trim().toLowerCase() : part
+
+      return KEY_NAMES.get(name) ?? name
+    })
+    .join('+')
+
+  return isLiveShortcut(keys) ? keys : null
+}
+
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {
   if (input.action === 'menu') return isMenuPath(input.menu)
+  if (input.action === 'name_text') return /^[^\p{Cc}]{1,255}$/u.test(input.text)
 
   return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)
 }

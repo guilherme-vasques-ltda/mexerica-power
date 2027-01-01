@@ -6,6 +6,7 @@ export const GOAL_OUTCOMES = [
   'waiting',
   'sent',
   'saved',
+  'answered',
   'uncertain',
   'skipped',
   'cancelled',
@@ -13,16 +14,23 @@ export const GOAL_OUTCOMES = [
 ] as const
 /** One thing the request sends, saves or deletes, and what the record of the work knows of it. */
 export type BarGoal = {
-  action: (typeof GOAL_ACTIONS)[number]
+  /** `type` never crosses the wire as a goal: the bar adds it for `BarJob.half`. */
+  action: (typeof GOAL_ACTIONS)[number] | 'type'
   outcome: (typeof GOAL_OUTCOMES)[number]
 }
 /** The request in several steps, from its own record and not from what the Bot said of it. */
 export type BarJob = {
   over: boolean
   goals: BarGoal[]
+  receiptId?: string
   /** It ended at a password, the Vault, a payment or a protected app: that part is the person's. */
   yours: boolean
+  /** A field was cut while being typed: it may hold only part of its text. */
+  half?: true
 }
+export const isReceiptId = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value)
 /** What the bar says of the work. Translated, and never a password or typed text. */
 export type Activity = {
   step: string | null
@@ -49,16 +57,14 @@ export const isBarDestination = (value: unknown): value is string =>
 export type BarEnding = {
   id: string
   check: string
-  seconds: number
-  endsAt: number
-  kind: 'send' | 'delete'
+  /** `approve`: a control that answers for the person. `to` is its name on the screen. */
+  kind: 'send' | 'delete' | 'pay' | 'approve'
   what: (typeof WORK_KINDS)[number]
-  count: number
   to: string | null
 }
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
-  | { type: 'holdCancel' | 'holdHidden'; id: string }
+  | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }
 /** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
 export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
 export type Halt = (typeof HALTS)[number]
@@ -77,6 +83,17 @@ export const POINT_PROBLEMS = [
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
 export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+/** A saved request being done again. `step` is translated, and never holds the text it types. */
+export type BarSaved = {
+  name: string
+  /** The step it is at, from 0. */
+  at: number
+  total: number
+  step: string
+  state: 'running' | 'done' | 'stopped'
+  /** The AI is looking for the control named in `step`, or it found one of them. */
+  help?: true
+}
 export type BarUpdate = Activity &
   BarFrame & {
     ending: BarEnding | null
@@ -85,4 +102,5 @@ export type BarUpdate = Activity &
     /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
     hearsStop: boolean
     point?: PointHelp
+    saved?: BarSaved
   }

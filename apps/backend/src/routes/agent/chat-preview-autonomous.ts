@@ -14,6 +14,7 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { savingOutput } from '@/mexerica/calm-shutdown/saving-output'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
@@ -31,6 +32,7 @@ import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/op
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
+import type { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
 
 type AutonomousTurn = {
@@ -44,6 +46,7 @@ type AutonomousTurn = {
   toolSteps: () => PreviewToolStep[]
   proof?: RunProofParts
   knownTool?: (toolCallId: string) => KnownTool | undefined
+  asked?: ReturnType<typeof callsById>['asked']
   orderedParts: ReturnType<typeof createPreviewAssistantPartAccumulator>
 }
 
@@ -129,15 +132,12 @@ async function finishTurn(
 
   try {
     if (parts.length > 0) {
+      const message = { id: turn.messageId, parts }
+      const entry = { sessionId: conversationId, userId, teamId, message, locale }
+
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
       await trackAgentProducer(() =>
-        agentDb.appendAutonomousConversationTurn({
-          sessionId: conversationId,
-          userId,
-          teamId,
-          message: { id: turn.messageId, parts },
-          locale,
-        }),
+        savingOutput(teamId, conversationId, () => agentDb.appendAutonomousConversationTurn(entry)),
       )
     }
     await empty.ask?.()
@@ -275,22 +275,23 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
     },
     // Governed tool calls in a runtime-started turn go through the very same
     // authorization path as an interactive turn: Full Access auto-allows, and
-    // anything else raises an approval on this turn's own run stream. Both
-    // identities are passed for the same reason an interactive turn passes
-    // them — waits and grants are actor-scoped, the pending-message check that
-    // supersedes them is owner-scoped.
+    // anything else raises an approval on this turn's own run stream. Waits and
+    // grants are actor-scoped, the pending-message check that supersedes them
+    // is owner-scoped, so both identities are passed.
     permission: (permission: ClaudeCodeAutonomousPermission): Promise<OpenAbPermissionOutcome> => {
       const turn = openTurn(permission)
+      const { request, handedOffTurnKey, handoffAdoptionId, reattached } = permission
+      const call = { request, knownTool: turn.knownTool?.(request.toolCall.toolCallId) }
 
       // Mexerica: after a plugin read, native and MCP calls ask the person here too (MEP-593).
       return (deps.authorize ?? permissionAfterPluginRead)({
         userId: permission.userId,
         conversationOwnerUserId: permission.conversationOwnerUserId,
         conversationId: permission.conversationId,
-        request: permission.request,
-        knownTool: turn.knownTool?.(permission.request.toolCall.toolCallId),
+        ...(turn.asked?.(call) ?? call),
         emit: turn.emit,
         handleTool: turn.handleTool,
+        handedOff: Boolean(handedOffTurnKey ?? handoffAdoptionId ?? reattached),
       })
     },
   }

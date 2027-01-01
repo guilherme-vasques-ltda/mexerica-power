@@ -3,7 +3,7 @@
 // without a Task has nowhere to go and is paused.
 import '@/routes/agent'
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -12,6 +12,7 @@ import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTriggerRunExecute } from '@/lib/test/doubles/trigger-run-execute'
+import * as webLock from '@/mexerica/chrome-extension/web-lock'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import type { AgentCredentialAccess } from './db'
@@ -238,6 +239,24 @@ describe('a Trigger bound to an existing session', () => {
       source: 'agent.resource',
       sender: { type: 'system', id: `trigger:${bound._id!.toHexString()}` },
     })
+  })
+
+  test('an event of Gmail or Google Calendar leaves its mark before the turn reads it', async () => {
+    const mark = spyOn(webLock, 'markGoogleRead').mockResolvedValue()
+
+    conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1' }
+    try {
+      await executeTrigger(bound, undefined, { runKind: 'scheduled', fireId: 'f1' })
+      expect(mark).not.toHaveBeenCalled()
+      await executeTrigger({ ...bound, triggerType: 'composio' } as AgentTrigger, undefined, {
+        runKind: 'manual',
+        fireId: 'f2',
+      })
+      expect(mark.mock.calls).toEqual([[sessionId, 'google']])
+    } finally {
+      conversation = null
+      mark.mockRestore()
+    }
   })
 
   test('exposes webhook source, event, and deliveryId on trigger.* and webhook.* template fields', async () => {
@@ -475,6 +494,27 @@ test('a bound channel Trigger posts once to the shared chat instead of running t
   }
 })
 
+test('a private reconnect cannot post if its bound destination has become a channel', async () => {
+  const sessionId = 'changed-channel'
+  const trigger = { ...legacyTrigger, targetSessionId: sessionId }
+
+  channelPosts.length = 0
+  runs.length = 0
+  conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1', kind: 'channel' }
+  try {
+    await executeTrigger(trigger, undefined, {
+      runKind: 'manual',
+      fireId: 'prior-choice',
+      routineRecovery: 'prior-choice',
+    })
+    expect(channelPosts).toHaveLength(0)
+    expect(runs).toHaveLength(0)
+  } finally {
+    conversation = null
+    channelPosts.length = 0
+  }
+})
+
 describe('a fire a reads check let through', () => {
   const target = (extra: Record<string, unknown> = {}) =>
     ({
@@ -548,7 +588,7 @@ describe('a fire a reads check let through', () => {
 
     beforeEach(() => {
       runs.length = 0
-      conversation = { ...task } as never
+      conversation = { ...task }
       liveTrigger = live()
       linkedSessions = []
       onHistoryRead = undefined

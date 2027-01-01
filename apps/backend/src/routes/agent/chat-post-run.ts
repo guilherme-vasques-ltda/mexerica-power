@@ -9,8 +9,10 @@ import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
 import { queuedTurnEnded } from '@/mexerica/computer-wait/delivery'
 import { clearMemberLifecycleOnMessage } from '@/mexerica/conversation-lifecycle/store'
+import { planNotHeld, startPlanFirst } from '@/mexerica/plan-first/stages'
 import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
+import { isChromeModelRefused } from '@/mexerica/chrome-extension/model-refusal'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
 
@@ -19,6 +21,7 @@ import { beginSlackBoundTurnDelivery } from './chat-slack-bound'
 import { decisionReplyOf } from './decision-reply'
 import {
   appendAgentRunDone,
+  appendAgentRunTurnComplete,
   appendAgentRunError,
   appendAgentRunPhase,
   finishAgentRun,
@@ -34,6 +37,7 @@ import type { AgentRunFrameSink } from './run-registry'
 import type { AgentChatBody, AgentRun, InternalChatCtx } from './types'
 import type { AgentCredentialAccess } from '@/lib/agent/db'
 import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { SpanLike } from '@/lib/agent/tracing'
 import type { ConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
@@ -204,6 +208,11 @@ export function launchAcceptedChatTurn(args: {
       if (body.workspace && runtimeId && chatCtx.userId === run.userId && isFirstTurn(body, null)) {
         // Mexerica (MEP-1574): a folder is not shared between a reserved Bot and any other session.
         await assertFolderSeparate(sessionId, teamId, body.workspace.path, runtimeId)
+        if (body.planFirst)
+          await startPlanFirst(
+            { sessionId, teamId, userId: run.userId },
+            { copy: body.workspace.path, source: body.planFirst.source, runtimeId },
+          )
         await agentConversations().updateOne(
           {
             sessionId,
@@ -214,8 +223,9 @@ export function launchAcceptedChatTurn(args: {
           },
           { $set: { workspace: { kind: 'folder', path: body.workspace.path, runtimeId } } },
         )
-      }
+      } else if (body.planFirst) throw planNotHeld()
       await placeNewTask(body, { sessionId, teamId, userId: run.userId, actor: chatCtx.userId })
+      let lost: LostPrompt | undefined
       const outcome = await chatTurnOrReaction({
         run,
         sessionId,
@@ -231,6 +241,9 @@ export function launchAcceptedChatTurn(args: {
         firstMessage: args.firstMessage,
         locale: args.locale,
         endpoint: chatRuntime.endpoint,
+        onPromptLost: (prompt) => {
+          lost = prompt
+        },
         ...(held
           ? {
               onComputerWaitAccepted: async () => {
@@ -283,8 +296,15 @@ export function launchAcceptedChatTurn(args: {
       })
 
       // Not awaited: it waits for the computer to come back, which may be never.
-      if (outcome?.startsWith('connection-lost'))
-        void noteLostTurn({ userId: run.userId, teamId, targetSessionId: sessionId })
+      if (outcome?.includes('connection-lost'))
+        void noteLostTurn({
+          userId: run.userId,
+          teamId,
+          targetSessionId: sessionId,
+          lost,
+          // The turn itself says it when the person's computer went away.
+          told: outcome === 'local-connection-lost',
+        })
       chatSpan.end()
     } catch (err) {
       pumpError = err
@@ -299,7 +319,9 @@ export function launchAcceptedChatTurn(args: {
       })
       chatSpan.end()
       if (!run.abortController.signal.aborted) {
-        appendAgentRunError(run, err)
+        // The line is already in the conversation; an error here makes a Desktop send it all again.
+        if (isChromeModelRefused(err)) appendAgentRunTurnComplete(run)
+        else appendAgentRunError(run, err)
         appendAgentRunDone(run)
       }
       finishAgentRun(run)

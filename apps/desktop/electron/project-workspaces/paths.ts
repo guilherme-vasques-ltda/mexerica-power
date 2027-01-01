@@ -16,10 +16,22 @@ export function requireUuid(id: unknown): string {
   return id
 }
 
-export function managedWorktreePath(directory: string, repositoryId: string, id: string) {
-  if (!hashPattern.test(repositoryId)) throw new Error('Invalid repository ID')
+const fullWorktreePath = (directory: string, repositoryId: string, id: string) =>
+  path.join(directory, 'worktrees', repositoryId, id)
 
-  return path.join(directory, 'worktrees', repositoryId, requireUuid(id))
+/** Short on Windows: Git refuses a checkout whose own path passes some 220 characters there. */
+export function managedWorktreePath(
+  directory: string,
+  repositoryId: string,
+  id: string,
+  platform = process.platform,
+) {
+  if (!hashPattern.test(repositoryId)) throw new Error('Invalid repository ID')
+  requireUuid(id)
+
+  return platform === 'win32'
+    ? path.join(directory, 'w', repositoryId.slice(0, 8), id.slice(0, 8))
+    : fullWorktreePath(directory, repositoryId, id)
 }
 
 export function setRootPath(directory: string, setId: string) {
@@ -37,8 +49,8 @@ function trimNameEdges(value: string) {
   let start = 0
   let end = value.length
 
-  while (start < end && !/[a-z0-9]/.test(value[start])) start += 1
-  while (end > start && !/[a-z0-9]/.test(value[end - 1])) end -= 1
+  while (start < end && !/[a-z0-9]/.test(value.charAt(start))) start += 1
+  while (end > start && !/[a-z0-9]/.test(value.charAt(end - 1))) end -= 1
 
   return value.slice(start, end)
 }
@@ -66,7 +78,13 @@ export function expectedRoot(
   directory: string,
   record: { id: string; repositoryId: string; setId?: string; worktreeRoot: string },
 ) {
-  if (!record.setId) return managedWorktreePath(directory, record.repositoryId, record.id)
+  if (!record.setId) {
+    const managed = managedWorktreePath(directory, record.repositoryId, record.id)
+    const full = fullWorktreePath(directory, record.repositoryId, record.id)
+
+    // A copy made before the short path stays where it is.
+    return record.worktreeRoot === full ? full : managed
+  }
 
   return setMemberPath(directory, record.setId, path.basename(record.worktreeRoot))
 }

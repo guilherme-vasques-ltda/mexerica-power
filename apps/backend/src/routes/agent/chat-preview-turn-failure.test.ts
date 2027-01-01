@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
@@ -12,12 +13,15 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+
+usePlanFirst(noPlanFirst)
 
 type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
 
@@ -30,6 +34,9 @@ let cleared = 0
 let carried: PendingUserMessage[] = []
 /** Set to stop that run before its prompt is sent, as the real prompt reports it. */
 let stopBeforeSend: ReturnType<typeof createAgentRun> | null = null
+/** Set when whoever sent the turn lost the computer; `withheld`, before the prompt was sent. */
+let revoked = false
+let withheld = false
 /** Set to lose the connection before the turn ran any tool. */
 let beforeAnyTool = false
 
@@ -38,6 +45,7 @@ useRedis({ redisEnabled: () => false, withRedis: async () => null })
 const unstored: string[][] = []
 
 useAgentDb({
+  isTurnRevoked: () => Promise.resolve(revoked),
   appendTranscriptMessages: (args) => {
     if (disconnectStorageFailure === 'write') return Promise.reject(new Error('write unavailable'))
     const occupied = new Set(seeded.map((message) => message.id))
@@ -83,6 +91,7 @@ useChatPreviewPrepare({
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
     prompts++
+    if (withheld) return { stopReason: 'cancelled', unsent: true }
     if (stopBeforeSend) {
       stopBeforeSend.abortController.abort()
 
@@ -254,6 +263,40 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
+test('a send to a computer that nothing accepted can be asked about later, and only a send', async () => {
+  const { buildPendingUserMessage } = await import('@/lib/agent/pending-messages')
+
+  cause = new OpenAbConnectionLostError(offline, false, 'process-1')
+  const send = async (id: string, extra: object) => {
+    const lost: unknown[] = []
+    const run = createAgentRun('user-failure', 'session-failure', id)
+    const args = turnArgs(run)
+    const outcome = await runClaudeCodePreviewChatTurn({
+      ...args,
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+      direct: true,
+      onPromptLost: (prompt) => lost.push(prompt),
+      ...extra,
+    }).catch((error: Error) => error.message)
+
+    return { outcome, lost }
+  }
+  const queued = buildPendingUserMessage({
+    renderedText: 'fix it',
+    source: 'app',
+    actorUserId: 'user-failure',
+  })
+
+  expect(await send('run-unanswered', { queued })).toEqual({
+    outcome: 'local-connection-lost',
+    lost: [expect.objectContaining({ sentTo: 'process-1' })],
+  })
+  expect((await send('run-unanswered-routine', {})).outcome).toContain(offline)
+  // An older engine cannot say whether it arrived.
+  cause = new OpenAbConnectionLostError(offline)
+  expect((await send('run-unanswered-older', { queued })).outcome).toContain(offline)
+})
+
 test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
   cause = new OpenAbConnectionLostError(offline, true)
   const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
@@ -377,6 +420,23 @@ test('an answer whose computer is offline records nothing, so it waits and is no
   expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
+test.each([
+  ['before anything ran is left for the queue', true, 0],
+  ['after a tool ran is recorded', false, 1],
+])('a wake whose account lookup failed %s', async (_name, nothingRan, recorded) => {
+  cause = new OpenAbRpcError('Internal error: workspace routing discovery timed out', -32603)
+  beforeAnyTool = nothingRan
+  const before = persisted.length
+  const run = createAgentRun('user-failure', 'session-failure', `run-unchecked-${recorded}`)
+
+  // Unwrapped, so the conversation turn that queues it again still recognizes it.
+  await expect(
+    runClaudeCodePreviewChatTurn({ ...turnArgs(run), clientResendsRefusal: true }),
+  ).rejects.toBe(cause)
+  beforeAnyTool = false
+  expect(persisted).toHaveLength(before + recorded)
+})
+
 test('a queued turn whose agent is out of usage records nothing, so it waits in the queue', async () => {
   cause = new OpenAbRpcError(
     "**Internal Error** (code: -32603)\nInternal error: You've hit your weekly limit · resets 4pm (UTC)",
@@ -385,6 +445,7 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
   const before = persisted.length
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-limit')
 
+  beforeAnyTool = true
   await expect(
     runClaudeCodePreviewChatTurn({
       ...turnArgs(run),
@@ -392,7 +453,34 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
       waitsOutUsage: true,
     }),
   ).rejects.toThrow('weekly limit')
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
+})
+
+test('a limit that cuts a turn after it ran a tool records it, and its message never runs again', async () => {
+  const { drainPendingUserMessages, enqueuePendingUserMessage } =
+    await import('@/lib/agent/pending-messages')
+  const queued = waiting('user-message', 'fix it')
+
+  cause = outOfUsage()
+  const before = persisted.length
+
+  await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  await expect(
+    runClaudeCodePreviewChatTurn({
+      ...turnArgs(createAgentRun('user-failure', 'session-failure', 'run-usage-cut')),
+      queued,
+    }),
+  ).rejects.toThrow('session limit')
+  expect(persisted).toHaveLength(before + 1)
+  expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
+    expect.objectContaining({ toolCallId: 'saved', state: 'output-available' }),
+  )
+  const [next, ...others] = await drainPendingUserMessages('user-failure', 'session-failure')
+
+  expect(others).toEqual([])
+  expect(next).toMatchObject({ id: 'user-message-after-limit-1', usageHold: expect.any(Object) })
+  expect(next!.renderedText).not.toContain('fix it')
 })
 
 // Claude Code reports a 429 after its own retries on any model call in the turn, so one arrives
@@ -512,9 +600,11 @@ test("a person's queued message whose agent is out of usage goes back to the que
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-queued')
 
   await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  beforeAnyTool = true
   await expect(runClaudeCodePreviewChatTurn({ ...turnArgs(run), queued })).rejects.toMatchObject({
     code: 'message_queued',
   })
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
   // #4816: the copy stored before the refusal leaves the transcript; it shows only as waiting.
   expect(unstored.at(-1)).toEqual(['user-message'])
@@ -558,6 +648,12 @@ test('a direct send whose agent is out of usage is still recorded with the reaso
   expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
     expect.objectContaining({ type: 'turn-interrupted' }),
   )
+  // What goes on with it waits for the limit, never the message itself.
+  const { drainPendingUserMessages } = await import('@/lib/agent/pending-messages')
+
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'user-message-after-limit-1' }),
+  ])
 })
 
 // #2872: a direct send carries its message too, for a refusal to queue, and Stop used to queue it.
@@ -583,6 +679,55 @@ test('Stop before the agent receives a direct send records the stop and keeps wh
   expect(unstored.at(-1)).toEqual(['queued-behind'])
   expect(run.frames.join('')).toContain('turn-interrupted')
   expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'queued-behind' }),
+  ])
+})
+
+test.each([true, false])(
+  'a connection closed because the computer was lost is shown as stopped (accepted: %p)',
+  async (admitted) => {
+    revoked = true
+    cause = new OpenAbConnectionLostError('Your access to this computer was removed', admitted)
+    const run = createAgentRun('user-failure', 'session-failure', `run-lost-${String(admitted)}`)
+
+    try {
+      const args = turnArgs(run)
+      const local = { userId: 'device-owner', deviceId: 'mac' }
+
+      expect(
+        await runClaudeCodePreviewChatTurn({ ...args, endpoint: { ...args.endpoint, local } }),
+      ).toBe('cancelled')
+    } finally {
+      revoked = false
+    }
+    expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
+      expect.objectContaining({ type: 'turn-interrupted', reason: 'cancelled' }),
+    )
+  },
+)
+
+test('a prompt withheld because the computer was lost ends as a Stop would', async () => {
+  const { drainPendingUserMessages, enqueuePendingUserMessage } =
+    await import('@/lib/agent/pending-messages')
+  const queued = waiting('user-message', 'fix it')
+  const before = persisted.length
+  const run = createAgentRun('user-failure', 'session-failure', 'run-withheld')
+
+  await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+
+  carried = [waiting('queued-behind', 'also this')]
+  revoked = true
+  withheld = true
+  try {
+    expect(await runClaudeCodePreviewChatTurn({ ...turnArgs(run), queued })).toBe('cancelled')
+  } finally {
+    revoked = false
+    withheld = false
+    carried = []
+  }
+  expect(persisted).toHaveLength(before)
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([
+    expect.objectContaining({ id: 'user-message' }),
     expect.objectContaining({ id: 'queued-behind' }),
   ])
 })

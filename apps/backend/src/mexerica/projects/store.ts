@@ -76,11 +76,13 @@ export const mongoProjectStore: ProjectStore = {
           ...(driveFolder != null ? { driveFolder } : {}),
           updatedAt: now,
         },
-        ...(category === null || driveFolder === null
+        ...(category === null || driveFolder !== undefined
           ? {
               $unset: {
                 ...(category === null ? { category: '' as const } : {}),
                 ...(driveFolder === null ? { driveFolder: '' as const } : {}),
+                // One folder at a time: a team folder chosen by hand takes the own one's place.
+                ...(driveFolder != null ? { personalDriveFolder: '' as const } : {}),
               },
             }
           : {}),

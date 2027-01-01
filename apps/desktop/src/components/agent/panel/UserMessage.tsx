@@ -1,13 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { FileText } from 'lucide-react'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useContext, useMemo, useState } from 'react'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { useCodeFences } from '../../../mexerica/code-detect/preference'
 
 import { t } from '../../../i18n'
-import { parseAtlasLink } from '../../../lib/atlasLinkMention'
 import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
+import { ACTIONS_ON_HOVER, BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { SavePersonalMessage } from '../../../mexerica/memory-center/PersonalMessageMemory'
+import { voiceMarkOf } from '../../../mexerica/voice/voice-mark'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { AddReactionButton, ReactionChips } from '../../reactions/MessageReactions'
@@ -23,6 +26,7 @@ import { renderAtlasMentionLink, renderMemberMentionLink } from './messageInline
 import { linkMentions } from './messageMentionText'
 import { senderLabel } from './messageMetadata'
 import { PastedTextDialog } from './PastedTextDialog'
+import { extractPlanMentions } from './planMentions'
 import { ReplyQuote } from './ReplyQuote'
 import { formatMessageTimestamp } from './streamText'
 import { UploadedFilesCard } from './uploadedFilesCard'
@@ -33,34 +37,6 @@ import type { ReactionTarget } from '../../reactions/reactionStore'
 import type { ImageAttachmentPart, LocalFilePart, TextPart, TransferUploadPart } from './parts'
 import type { ReactNode } from 'react'
 
-// Pull plan references out of message text. The composer serializes a plan
-// mention chip back to its Nuphos URL (`…/teams/T/plans/<n>`), so a sent
-// message carries the URL as plain text; parse those out so we can render the
-// referenced plan inline. Deduped by planId, first-seen order preserved.
-const PLAN_MENTION_TRAILING_PUNCT = new Set(['.', ',', ';', ':', '!', '?', ']', ')', '>', '}'])
-
-function extractPlanMentions(text: string): { planId: string; teamId: string }[] {
-  const out: { planId: string; teamId: string }[] = []
-  const seen = new Set<string>()
-  const re = /https:\/\/nuphos\.ai\/\S+/g
-  let m: RegExpExecArray | null
-
-  while ((m = re.exec(text)) !== null) {
-    let urlEnd = m[0].length
-
-    while (urlEnd > 0 && PLAN_MENTION_TRAILING_PUNCT.has(m[0][urlEnd - 1])) urlEnd--
-    const url = m[0].slice(0, urlEnd)
-    const target = parseAtlasLink(url)
-
-    if (target?.type !== 'plan') continue
-    if (seen.has(target.planId)) continue
-    seen.add(target.planId)
-    out.push({ planId: target.planId, teamId: target.teamId })
-  }
-
-  return out
-}
-
 export const UserMessage = memo(
   ({
     message,
@@ -68,8 +44,10 @@ export const UserMessage = memo(
     onEdit,
     teamId,
     reactTo,
+    correction,
   }: {
     message: Message
+    correction?: ReactNode
     /** Where the viewer reacts; absent where they may not. */
     reactTo?: ReactionTarget
     /** Lets uploaded images and videos preview inline. */
@@ -79,6 +57,8 @@ export const UserMessage = memo(
     onEdit?: (messageId: string, text: string) => void
   }) => {
     useClockPresentation()
+    const newScreen = useContext(BergaScreenContext)
+    const withCodeFences = useCodeFences()
     const sendMotionRef = useSentMessageMotion(message.id)
     const [preview, setPreview] = useState<number | null>(null)
     const [editing, setEditing] = useState(false)
@@ -123,18 +103,32 @@ export const UserMessage = memo(
         />
       )
 
+    // Berga's new screen has no name or face on the person's side: only what says something stays.
+    const headed =
+      !newScreen ||
+      source === 'slack' ||
+      Boolean(message.metadata?.unattested || voiceMarkOf(message.metadata).voice) ||
+      Boolean(message.metadata?.replyTo && textParts.length === 0)
+
     return (
       <div ref={sendMotionRef} className="group/message flex flex-col items-end gap-2">
-        {message.metadata && (
+        {message.metadata && headed && (
           // The name sits above the row, so the face stays level with the words.
-          <div className="flex max-w-[85%] flex-col items-end gap-2 pr-[2.375rem]">
+          <div
+            className={clsx(
+              'flex max-w-[85%] flex-col items-end gap-2',
+              !newScreen && 'pr-[2.375rem]',
+            )}
+          >
             <div className="flex max-w-full items-center gap-2 px-1 text-xs leading-4">
-              <span
-                className="truncate font-medium text-secondary"
-                title={senderLabel(message.metadata.sender)}
-              >
-                {senderLabel(message.metadata.sender)}
-              </span>
+              {!newScreen && (
+                <span
+                  className="truncate font-medium text-secondary"
+                  title={senderLabel(message.metadata.sender)}
+                >
+                  {senderLabel(message.metadata.sender)}
+                </span>
+              )}
               {message.metadata.source === 'slack' && (
                 <span className="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] text-tertiary">
                   Slack
@@ -222,7 +216,7 @@ export const UserMessage = memo(
                             renderLink={renderLink}
                             onLinkClick={onOpenNuphosLink}
                           >
-                            {linkMentions(segment.text, message.metadata?.mentions)}
+                            {linkMentions(withCodeFences(segment.text), message.metadata?.mentions)}
                           </MessageResponse>
                         )
                       ),
@@ -235,7 +229,14 @@ export const UserMessage = memo(
             {!editing && <ReactionChips target={reactTo} message={message} align="end" />}
             {!editing && (copyableText || typeof message.createdAt === 'number' || reactTo) && (
               // Hidden until hover, so it takes the place of the gaps around it.
-              <div className="-my-2 flex min-h-7 items-center justify-end gap-1 opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 transition-opacity">
+              <div
+                className={clsx(
+                  '-my-2 flex min-h-7 items-center justify-end gap-1',
+                  newScreen
+                    ? ACTIONS_ON_HOVER
+                    : 'opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 transition-opacity',
+                )}
+              >
                 {typeof message.createdAt === 'number' && (
                   <span className="pr-0.5 text-[11px] text-tertiary tabular-nums">
                     {formatMessageTimestamp(message.createdAt)}
@@ -248,6 +249,7 @@ export const UserMessage = memo(
                     className="h-7 w-7 rounded-md"
                   />
                 )}
+                {correction}
                 {canEdit && <EditMessageButton onClick={() => setEditing(true)} />}
                 <SavePersonalMessage message={message} />
                 {copyableText && (
@@ -256,7 +258,7 @@ export const UserMessage = memo(
               </div>
             )}
           </div>
-          {message.metadata && (
+          {message.metadata && !newScreen && (
             <div className="shrink-0" aria-hidden="true">
               <Avatar
                 src={trustedAvatarURL(message.metadata.sender.avatarURL)}

@@ -11,11 +11,11 @@ type Scope = { teamId: string; deviceId: string; locale: string }
 export async function openOwnChat(
   request: typeof call,
   { teamId, deviceId, locale }: Scope,
-): Promise<OpenedChat> {
+): Promise<OpenedChat & { savedHelp?: true }> {
   let status = 0
 
   try {
-    const chat = await request<{ conversationId?: unknown }>(
+    const chat = await request<{ conversationId?: unknown; savedHelp?: unknown }>(
       'POST',
       `/teams/${encodeURIComponent(teamId)}/skyberga/chat`,
       { deviceId, locale },
@@ -29,7 +29,7 @@ export async function openOwnChat(
     )
 
     return typeof chat.conversationId === 'string' && chat.conversationId
-      ? { conversationId: chat.conversationId }
+      ? { conversationId: chat.conversationId, ...(chat.savedHelp === 1 && { savedHelp: true }) }
       : { refused: 'unreachable' }
   } catch {
     // 404: the server has no Skyberga, or does not know this Mac as the person's own.

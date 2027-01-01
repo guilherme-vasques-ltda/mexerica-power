@@ -17,10 +17,10 @@ import {
   localRuntimeUrl,
   parseLocalRuntimeId,
 } from '@/lib/agent/devices/local-runtime/address'
-import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { holdsTurns } from '@/mexerica/box-idle/pausing'
+import { presenceOf } from '@/mexerica/calm-shutdown/moving'
 import {
   ENGINE,
   enginePlatform,
@@ -29,75 +29,44 @@ import {
   externalVersion,
 } from '@/mexerica/engine/report'
 
+import {
+  localAgentReachability,
+  localOfflineError,
+} from '@/mexerica/computer-wait/agent-reachability'
+import { answersByMexericaAi, mexericaAiListing, offersMexericaAi } from '@/mexerica/pi-mexerica-ai'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
+import { signInRefusedRuntimes } from './runtime-auth-refusal'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 
-import type { EngineSummary } from '@/mexerica/engine/report'
-import type { LocalAgentSignIn } from './local-agent-access'
+import type { LocalRuntimeInstance } from './local-runtime-summary'
 import type { RuntimeGoneReason } from './runtime-refusal'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
-import type { LocalRuntimePresence } from '@/lib/agent/devices/local-runtime/presence'
 import type {
-  LocalAgentProvider,
   LocalAgentStatus,
   LocalRuntimeStatus,
 } from '@/lib/agent/devices/local-runtime/protocol'
-import type { LocalShareLevel } from '@/lib/agent/devices/local-share-types'
-import type { AgentDevice, AgentDeviceBox } from '@/lib/agent/devices/store'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 
-export type LocalRuntimeSummary = LocalAgentSignIn & {
-  engine?: EngineSummary
-  /** Who owns the computer; its address names the transport owner, which a handover keeps. */
-  ownerUserId: string
-  deviceId: string
-  deviceLabel: string
-  /** The agent's own name; absent while it has its provider's. */
-  agentLabel?: string
-  instanceId?: string
-  /** The team member who added this agent through Nuphos; absent for older and default agents. */
-  addedBy?: { userId: string; at: string }
-  /** Whether the computer reports this agent right now. */
-  online: boolean
-  /** Why the CLI is unusable, as reported by its existing probe. */
-  probeError?: string
-  /** Provider usage the computer reported, raw; normalized in runtime-quota. */
-  usage?: unknown
-  /** When that computer read the usage above. */
-  usageAt?: string
-  /** Which account's quota the agent spends, hashed by that computer; see runtime-quota-shape. */
-  accountKey?: string
-  /** Present when the computer is a Box Nuphos made, rather than someone's own machine. */
-  box?: Pick<AgentDeviceBox, 'provider'>
-  /** Present when it is a teammate's own computer they share with the viewer; see local-share. */
-  shared?: { level: Exclude<LocalShareLevel, 'off'> }
-  /** The computer opens its desktop on request (runtime-desktop). */
-  desktopOpen?: true
-}
-
-export type LocalRuntimeInstance = {
-  id: string
-  provider: LocalAgentProvider
-  label: string
-  status: 'active'
-  kind: 'local'
-  createdAt: string
-  local: LocalRuntimeSummary
-}
+export type { LocalRuntimeInstance, LocalRuntimeSummary } from './local-runtime-summary'
 
 export type LocalRuntimeCatalogDeps = {
   access: DeviceAccessDeps
   isMember: (userId: string, teamId: string) => Promise<boolean>
-  getPresence: (userId: string, deviceId: string) => Promise<LocalRuntimePresence | null>
+  getPresence: typeof presenceOf
+  offersMexericaAi?: (userId: string) => Promise<boolean>
+  signInRefused: (runtimeIds: string[]) => Promise<Set<string>>
 }
 
 const defaultDeps: LocalRuntimeCatalogDeps = {
   access: deviceAccessDeps,
   isMember: (userId, teamId) => isActiveTeamMember(userId, teamId),
-  getPresence: (userId, deviceId) => runtimePresenceStore().get(userId, deviceId),
+  getPresence: presenceOf,
+  offersMexericaAi,
+  signInRefused: signInRefusedRuntimes,
 }
 
 /** Explicit instances never fall back to a provider's legacy default. */
@@ -155,16 +124,20 @@ export async function listOwnLocalRuntimes(
           registered.has(registryKey(agent)) ||
           agent.signedIn === true,
       )
+      const idOf = ({ provider, instanceId }: RegisteredAgent) =>
+        localRuntimeId({ userId: device.userId, deviceId: device.deviceId, provider, instanceId })
+      const refused = await deps.signInRefused(running.map(idOf))
+
+      const { shown, readied } = await mexericaAiListing(running, {
+        status: presence?.status,
+        registered: (agent) => registered.has(registryKey(agent)),
+        offered: async () => Boolean(await deps.offersMexericaAi?.(userId)),
+      })
 
       return Promise.all(
-        running.map(async (agent): Promise<LocalRuntimeInstance> => {
+        shown.map(async (agent): Promise<LocalRuntimeInstance> => {
           const { provider, instanceId, label } = agent
-          const id = localRuntimeId({
-            userId: device.userId,
-            deviceId: device.deviceId,
-            provider,
-            instanceId,
-          })
+          const id = idOf(agent)
           const reported = presence ? reportedLocalAgent(presence.status, agent) : undefined
           const engine =
             reported && provider !== ENGINE
@@ -195,8 +168,16 @@ export async function listOwnLocalRuntimes(
               ...(instanceId ? { instanceId } : {}),
               ...(added ? { addedBy: { userId: added.userId, at: added.at.toISOString() } } : {}),
               // Reachable right now; offline, the last report still says who is signed in.
-              online: reported !== undefined,
-              ...localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
+              ...localAgentReachability(presence?.status, reported, device.box),
+              ...readied(
+                agent,
+                localAgentSignIn(
+                  device,
+                  agent,
+                  reported ? reported.cli.loggedIn : agent.signedIn,
+                  refused.has(id),
+                ),
+              ),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
               ...(reported?.usage !== undefined
@@ -259,26 +240,27 @@ export async function resolveLocalRuntimeEndpoint(
         )
       : keepsAgent(ref, device)
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
-  const presence = await deps.getPresence(ref.userId, ref.deviceId)
+  const presence = await deps.getPresence(ref.userId, ref.deviceId, true)
   const agent = reportedLocalAgent(presence?.status, ref)
-  const offlineCause = presence ? 'agent_unreported' : 'no_presence' // logged by adopt_failed
+  const { agentUnavailable } = localAgentReachability(presence?.status, agent, device.box)
 
   if (!agent && !kept && purpose !== 'login') throw gone('not_kept', device)
   // Signing in needs only the computer: an agent added a moment ago may not be in its last
   // report yet, and the host's own sign-in answers for it (the login retries while it starts).
   if (!presence || (!agent && purpose !== 'login') || holdsTurns(device.box, purpose))
-    throw new AppError(
-      409,
-      'runtime_offline',
-      'The computer running this agent is offline. Open Nuphos on it with the local agent turned on.',
-      // The placement just authorized: a send to an offline computer queues for it (queueForOfflineComputer).
-      { runtimeId, deviceId: ref.deviceId, runtimeLabel: label, cause: offlineCause },
+    throw localOfflineError(
+      { runtimeId, deviceId: ref.deviceId, runtimeLabel: label },
+      agentUnavailable,
     )
   if (agent?.cli.probeError && purpose !== 'login')
     throw new AppError(409, 'runtime_not_installed', agent.cli.probeError)
   // Only new input needs the CLI signed in. Checking or stopping a turn does not, so a status
   // read still reaches a signed-out agent instead of reading as a runtime that is away.
-  if (agent?.cli.loggedIn === false && (purpose === 'transport' || purpose === 'steer'))
+  if (
+    agent?.cli.loggedIn === false &&
+    (purpose === 'transport' || purpose === 'steer') &&
+    !(await answersByMexericaAi(presence.status, ref, [userId, deviceOwner(device)], deps))
+  )
     throw new AppError(
       409,
       'runtime_login_required',

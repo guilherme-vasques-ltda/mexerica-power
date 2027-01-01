@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.ts'
 import { agentTier } from '../../lib/agentName.ts'
 import { useOpenedConversation } from '../../lib/openedConversation'
 import { startNextTaskIn } from '../../lib/taskProjects.ts'
+import { hasComputer } from '../../mexerica/computer/here.ts'
 import { openMobileSimulator } from '../../mexerica/mobile-simulator/simulator-dock.ts'
 import { useMobileSimulatorEnabled } from '../../mexerica/mobile-simulator/preference.ts'
 import {
@@ -52,6 +53,8 @@ export function useConversationProject({
     ? undefined
     : (records.find((item) => item.sessionId === selectedSessionId && selectedSessionId !== null) ??
       records.find((item) => item.workspacePath === opened?.workspace?.path))
+  // The plan's own card says what happens to its copy.
+  const managed = worktree?.forPlan ? undefined : worktree
   const projectPath = worktree?.sourceRoot ?? opened?.workspace?.path
   const localProject = Boolean(
     worktree ||
@@ -158,14 +161,14 @@ export function useConversationProject({
       onAskBot={askBotToFix}
     />
   ) : (
-    worktree && (
+    managed && (
       <ConversationWorktree
-        key={worktree.id}
-        record={worktree}
+        key={managed.id}
+        record={managed}
         teamId={teamId}
         visible={paneInFront}
-        managing={managing === worktree.id}
-        onManage={(open) => setManaging(open ? worktree.id : null)}
+        managing={managing === managed.id}
+        onManage={(open) => setManaging(open ? managed.id : null)}
         onNew={startIsolated}
         onTerminal={openWorktreeTerminal}
         onChanges={openWorktreeChanges}
@@ -194,8 +197,8 @@ export function useConversationProject({
           {t('Continue in an isolated copy')}
         </MenuItem>
       )}
-      {worktree && (
-        <MenuItem onClick={() => setManaging(worktree.setId ?? worktree.id)}>
+      {managed && (
+        <MenuItem onClick={() => setManaging(managed.setId ?? managed.id)}>
           {t('Manage isolated copy')}
         </MenuItem>
       )}
@@ -205,6 +208,7 @@ export function useConversationProject({
         </MenuItem>
       )}
       {localProject &&
+        hasComputer() &&
         mobileSimulatorEnabled &&
         typeof (window as { api?: { mobileSimulator?: unknown } }).api?.mobileSimulator ===
           'function' && (

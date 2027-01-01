@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -252,4 +253,11 @@ test('the disk meter tells someone who cannot free space who can', () => {
   )
   assert.equal(diskMeterHint(shared('manage'), members), 'Studio Mac’s disk is almost full (96%).')
   assert.equal(diskMeterHint({ label: 'm5', device: device('m5') }, members), null)
+})
+
+test('a connected computer whose agents are absent is not grouped as offline', () => {
+  const absent = agent('a', 'mac')
+
+  absent.local = { ...absent.local!, online: false, agentUnavailable: true }
+  assert.equal(selectorBoxes([absent], [])[0]?.unavailable, null)
 })

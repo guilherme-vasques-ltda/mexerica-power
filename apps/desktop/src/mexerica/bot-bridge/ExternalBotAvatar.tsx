@@ -17,6 +17,7 @@ export function ExternalBotAvatar({ avatar, size }: { avatar?: string | null; si
     >
       {photo && photo !== failedPhoto ? (
         <img
+          data-public-media=""
           src={photo}
           alt=""
           referrerPolicy="no-referrer"

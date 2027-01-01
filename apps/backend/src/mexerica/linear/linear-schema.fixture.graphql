@@ -76,6 +76,15 @@ type Query {
     last: Int
     orderBy: PaginationOrderBy
   ): WorkflowStateConnection!
+  issueLabels(
+    after: String
+    before: String
+    filter: IssueLabelFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueLabelConnection!
 }
 
 type Mutation {
@@ -120,6 +129,9 @@ type Mutation {
   issueRemoveLabel(id: String!, labelId: String!): IssuePayload!
   issueUpdate(id: String!, input: IssueUpdateInput!): IssuePayload!
   projectUpdateCreate(input: ProjectUpdateCreateInput!): ProjectUpdatePayload!
+  commentUpdate(id: String!, input: CommentUpdateInput!): CommentPayload!
+  reactionCreate(input: ReactionCreateInput!): ReactionPayload!
+  reactionDelete(id: String!): DeletePayload!
 }
 
 scalar String
@@ -131,6 +143,9 @@ type Comment {
   updatedAt: DateTime!
   url: String!
   user: User
+  issue: Issue
+  parent: Comment
+  reactions: [Reaction!]!
 }
 
 scalar DateTime
@@ -149,6 +164,8 @@ type User {
   ): IssueConnection!
   id: ID!
   name: String!
+  avatarUrl: String
+  url: String!
 }
 
 input IssueFilter {
@@ -1756,6 +1773,7 @@ type Issue {
     orderBy: PaginationOrderBy
   ): CommentConnection!
   createdAt: DateTime!
+  creator: User
   cycle: Cycle
   description: String
   dueDate: TimelessDate
@@ -1788,6 +1806,24 @@ type Issue {
   title: String!
   updatedAt: DateTime!
   url: String!
+  history(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueHistoryConnection!
+  inverseRelations(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): IssueRelationConnection!
+  sortOrder: Float!
+  subIssueSortOrder: Float
 }
 
 type AttachmentConnection {
@@ -1798,6 +1834,9 @@ type Attachment {
   id: ID!
   title: String!
   url: String!
+  createdAt: DateTime!
+  sourceType: String
+  subtitle: String
 }
 
 type CommentConnection {
@@ -1818,6 +1857,7 @@ type Cycle {
   number: Float!
   progress: Float!
   startsAt: DateTime!
+  team: Team!
 }
 
 scalar TimelessDate
@@ -1853,6 +1893,15 @@ type Project {
   targetDate: TimelessDate
   updatedAt: DateTime!
   url: String!
+  teams(
+    after: String
+    before: String
+    filter: TeamFilter
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): TeamConnection!
 }
 
 enum ProjectUpdateHealthType {
@@ -1880,6 +1929,7 @@ type IssueRelation {
   id: ID!
   relatedIssue: Issue!
   type: String!
+  issue: Issue!
 }
 
 type WorkflowState {
@@ -1887,10 +1937,43 @@ type WorkflowState {
   name: String!
   position: Float!
   type: String!
+  color: String!
+  team: Team!
+}
+
+enum GitAutomationStates {
+  draft
+  merge
+  mergeable
+  review
+  start
+}
+
+type GitAutomationTargetBranch {
+  id: ID!
+}
+
+type GitAutomationState {
+  event: GitAutomationStates!
+  state: WorkflowState
+  targetBranch: GitAutomationTargetBranch
+}
+
+type GitAutomationStateConnection {
+  nodes: [GitAutomationState!]!
+  pageInfo: PageInfo!
 }
 
 type Team {
   activeCycle: Cycle
+  gitAutomationStates(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): GitAutomationStateConnection!
   cycles(
     after: String
     before: String
@@ -1932,6 +2015,7 @@ type Team {
     last: Int
     orderBy: PaginationOrderBy
   ): WorkflowStateConnection!
+  visibility: TeamVisibility!
 }
 
 type CycleConnection {
@@ -2261,6 +2345,7 @@ type IssueSearchResult {
 
 type TeamConnection {
   nodes: [Team!]!
+  pageInfo: PageInfo!
 }
 
 enum GitLinkKind {
@@ -2431,4 +2516,59 @@ input ProjectUpdateCreateInput {
 type ProjectUpdatePayload {
   projectUpdate: ProjectUpdate!
   success: Boolean!
+}
+
+type IssueHistoryConnection {
+  nodes: [IssueHistory!]!
+  pageInfo: PageInfo!
+}
+
+type IssueHistory {
+  actor: User
+  addedLabels: [IssueLabel!]
+  createdAt: DateTime!
+  fromAssignee: User
+  fromCycle: Cycle
+  fromDueDate: TimelessDate
+  fromEstimate: Float
+  fromPriority: Float
+  fromProject: Project
+  fromState: WorkflowState
+  fromTitle: String
+  id: ID!
+  removedLabels: [IssueLabel!]
+  toAssignee: User
+  toCycle: Cycle
+  toDueDate: TimelessDate
+  toEstimate: Float
+  toPriority: Float
+  toProject: Project
+  toState: WorkflowState
+  toTitle: String
+  updatedDescription: Boolean
+}
+
+type Reaction {
+  emoji: String!
+  id: ID!
+  user: User
+}
+
+type ReactionPayload {
+  reaction: Reaction!
+  success: Boolean!
+}
+
+type DeletePayload {
+  success: Boolean!
+}
+
+input ReactionCreateInput {
+  commentId: String
+  emoji: String!
+  id: String
+}
+
+input CommentUpdateInput {
+  body: String
 }

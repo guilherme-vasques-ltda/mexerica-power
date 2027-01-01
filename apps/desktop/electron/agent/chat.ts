@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { followsExistingChat } from '../agent-stream-retry.ts'
+import { readDeviceIdentity } from '../main/device-identity.ts'
 import { t } from '../main/i18n.ts'
 import { rememberConversationFolder } from '../mexerica/checkpoints/electron.ts'
 import { attachmentScope } from '../mexerica/draft-scope'
+import { agentHere, engineHold } from '../mexerica/engine-hold.ts'
 import { keepUnsentMessage } from '../mexerica/keep-unsent.ts'
 import { beginWorkspaceTurn } from '../project-workspaces/turns.ts'
 
@@ -123,6 +125,7 @@ export async function startChat(
   }
 
   let releaseWorkspace: (() => void) | undefined
+  let releaseEngine: (() => void) | undefined
 
   try {
     const account = await agentAccount().catch(() => null)
@@ -163,7 +166,23 @@ export async function startChat(
 
       return
     }
-    ctx.keepBusy = () => keepUnsentMessage(account, args, teamId, 'busy')
+    ctx.keepRefused = (why) => keepUnsentMessage(account, args, teamId, why)
+    if (!explicitResume) {
+      const agent = agentHere(args.runtimeId, readDeviceIdentity().deviceId)
+
+      // Its program is being updated: this device keeps the message and sends it at the end.
+      if (engineHold.updating(agent) && (await ctx.keepRefused('busy'))) {
+        emit({ type: 'kept' })
+
+        return
+      }
+      releaseEngine = await engineHold.send(agent, ac.signal)
+      if (ac.signal.aborted) {
+        emit({ type: 'aborted' })
+
+        return
+      }
+    }
     let attempted = false
     let answered = false
 
@@ -298,6 +317,7 @@ export async function startChat(
     }
   } finally {
     releaseWorkspace?.()
+    releaseEngine?.()
     if (connectStallTimer) clearTimeout(connectStallTimer)
     if (activeStreams.get(streamId) === ac) {
       emit({ type: 'end' })

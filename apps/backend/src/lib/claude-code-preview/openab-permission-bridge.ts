@@ -2,24 +2,36 @@
 /* eslint-disable max-lines -- upstream permission bridge with the private topic relay hook */
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
+import { isHandedOff } from '@/lib/lifecycle'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { refuseExecution } from '@/mexerica/berga/permission'
-import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
+import { readsOwnPackage } from '@/mexerica/bot-packages/own-read'
+import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
+import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
+import { answerWebCall, keepPagesAnswer } from '@/mexerica/chrome-extension/web-lock'
 import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
+import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/refused-channel'
+import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
+import { accountLanguage } from '@/mexerica/push-copy'
+import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import {
   NOT_IN_SKYBERGA,
   USE_SKYBERGA,
   runsInSkybergaChat,
   skybergaChatSession,
 } from '@/mexerica/skyberga/session-permission'
+import { PAUSED_BY_PERSON } from '@/mexerica/skyberga/session-status'
+import { onlyAsksForWork } from '@/mexerica/skyberga/steps-tool'
 
 import {
   awaitPreviewDecision,
@@ -29,6 +41,7 @@ import {
 } from './decision-waiter'
 import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
+import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 import {
   allowOnce,
   allowedUnattended,
@@ -49,6 +62,8 @@ import type { RunPermissions } from '@/mexerica/automation-permissions/decide'
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 import type { AskedCall, SkybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
+const REPORT_TOOL = 'report_task'
+
 // Keep the human decision inside OpenAB's ACP prompt deadline.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
 export const PERMISSION_TIMED_OUT_TEXT =
@@ -60,6 +75,9 @@ const PERMISSION_SUPERSEDED_TEXT =
 type PermissionBridgeDeps = {
   refuseExecution?: typeof refuseExecution
   refuseReserved?: typeof refuseReservedExecution
+  refusePlan?: typeof refusePlanExecution
+  answerWebCall?: typeof answerWebCall
+  keepPagesAnswer?: typeof keepPagesAnswer
   renameAsks?: typeof renameAsks
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
@@ -73,6 +91,7 @@ type PermissionBridgeDeps = {
     timeoutMs?: number
     nativeCuaSummary?: NonNullable<PreviewWait['nativeCuaSummary']>
   }) => Promise<PreviewWait>
+  resumeWait?: typeof resumedApprovalWait
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
   ) => Promise<{ timedOut: true; reason?: string } | { timedOut: false; decision: PreviewDecision }>
@@ -81,15 +100,22 @@ type PermissionBridgeDeps = {
   inOwnerBotChat?: typeof wokenInOwnerBotChat
   delegated?: typeof inDelegatedTask
   skybergaChat?: typeof skybergaChatSession
+  /** Mexerica: whether this conversation may report to the chat that gave it the work, unasked. */
+  mayReportAlone?: (userId: string, conversationId: string) => Promise<boolean>
 }
 
-const defaultDeps: PermissionBridgeDeps = {
+/** What every chat uses. A list of its own elsewhere would miss the next rule added here. */
+export const bridgeDeps: PermissionBridgeDeps = {
   getSessionBypass,
+  answerWebCall,
+  keepPagesAnswer,
   refuseExecution,
   renameAsks,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   delegated: inDelegatedTask,
+  mayReportAlone: async (userId, conversationId) =>
+    (await import('@/mexerica/act-alone/report')).mayReportAlone(userId, conversationId),
 }
 
 /** Whether the person asked to decide this call, or one open beside it that the id may stand for. */
@@ -138,6 +164,8 @@ export async function handleOpenAbPermissionRequest(
     request: OpenAbPermissionRequest
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
+    /** Mexerica: the agent that asks. */
+    provider?: string
     /** Mexerica: calls the request may really be about, when codex-acp asks with another one open. */
     otherCalls?: KnownTool[]
     reads?: ReadPermissions
@@ -155,16 +183,25 @@ export async function handleOpenAbPermissionRequest(
     skyberga?: (call: AskedCall) => Promise<SkybergaAnswer | null>
     /** Mexerica: the turn read another service's data, so nothing native runs without the person. */
     afterRead?: boolean
+    /** The turn came from a server that let go of it, so this call may have an open card already. */
+    handedOff?: boolean
     /** The turn's run: a headless one has nobody in the app to approve its requests. */
     run?: UnattendedRun
   },
-  deps: PermissionBridgeDeps = defaultDeps,
+  deps: PermissionBridgeDeps = bridgeDeps,
 ): Promise<OpenAbPermissionOutcome> {
   const request = withFileChanges(args.request, args.knownTool)
   const unattended = unattendedTurn(args.run)
 
+  const stopped = () => {
+    // Any answer here would refuse the call; unanswered, the runtime asks the next server.
+    if (isHandedOff(args.signal)) throw args.signal?.reason
+
+    return cancelled()
+  }
+
   await args.beforeAsk?.()
-  if (args.signal?.aborted) return cancelled()
+  if (args.signal?.aborted) return stopped()
   const toolCallId = request.toolCall.toolCallId
 
   if (!toolCallId || request.options.length === 0) {
@@ -178,6 +215,7 @@ export async function handleOpenAbPermissionRequest(
   const settleDenied = (
     errorText: string,
     answer: 'cancel' | 'reject' = 'cancel',
+    needsFullAccess = false,
   ): OpenAbPermissionOutcome => {
     args.handleTool({
       kind: 'tool',
@@ -186,6 +224,7 @@ export async function handleOpenAbPermissionRequest(
       status: 'failed',
       contentText: errorText,
       revealed: true,
+      ...(needsFullAccess ? { needsFullAccess } : {}),
     })
     logEvent('info', 'agent.openab_permission.denied', {
       conversation_id: args.conversationId,
@@ -196,6 +235,11 @@ export async function handleOpenAbPermissionRequest(
     return deniedOutcome(request.options, answer)
   }
 
+  // Mexerica: a search or page of another company, in a conversation with content that may not go there.
+  const web = await deps.answerWebCall?.(args.conversationId, request.toolCall)
+
+  if (web && web !== 'allow')
+    return settleDenied(chromeCopy(web, await accountLanguage(args.userId)), 'reject')
   // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
     return settleDenied('Permission denied', 'reject')
@@ -207,6 +251,17 @@ export async function handleOpenAbPermissionRequest(
     )
   )
     return settleDenied('Permission denied', 'reject')
+  if (
+    await (deps.refusePlan ?? refusePlanExecution)(
+      args.conversationId,
+      request.toolCall,
+      args.knownTool,
+    )
+  )
+    return settleDenied(PLAN_FIRST_REFUSAL, 'reject')
+  const webOnce = web === 'allow' && !args.afterRead ? allowOnce(request.options) : undefined
+
+  if (webOnce) return { outcome: { outcome: 'selected', optionId: webOnce.optionId } }
   const bypass = await deps.getSessionBypass(
     args.conversationId,
     args.conversationOwnerUserId ?? args.userId,
@@ -254,10 +309,21 @@ export async function handleOpenAbPermissionRequest(
   const skyberga = runsThere ? 'allow' : answered
 
   if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
+  // Skyberga's own chat also knows its computer when more than one is connected.
+  const newList = revealedTool === 'skyberga_steps' && !onlyAsksForWork(call.input)
+
+  if (skyberga === 'paused' || (ownChat?.startsWith('paused') && newList))
+    return settleDenied(PAUSED_BY_PERSON, 'reject')
   const { changes } = request.toolCall
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
+  const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
+  // Berga reached its tools through the dispatcher before any other Agent on Pi did, and always asked.
+  const unasked =
+    !mustAsk &&
+    runsUnasked(call, args.provider, unattended.headless) &&
+    (call.name === DISPATCH_TOOL || !(await isBergaSession(args.conversationId)))
 
   const refusal = guard.refusal ?? outward?.advice
 
@@ -270,7 +336,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(effectiveBypass || skyberga === 'allow' ? {} : { revealed: true }),
+    ...(effectiveBypass || skyberga === 'allow' || ownPackage || unasked ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined && !changes ? {} : { rawInput: shownInput }),
   })
 
@@ -298,6 +364,7 @@ export async function handleOpenAbPermissionRequest(
   if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
   if (skyberga === 'allow')
     return allow('skyberga_session', 'The person opened Skyberga in this conversation.')
+  if (ownPackage) return allow('own_package', 'The Bot only read its own package.')
   if (
     !mustAsk &&
     unattended.headless &&
@@ -314,6 +381,15 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
+  if (unasked) return allow('dispatcher', 'The agent runs this without asking.')
+  if (
+    !mustAsk &&
+    unattended.headless &&
+    revealedTool === REPORT_TOOL &&
+    !args.otherCalls?.length &&
+    (await deps.mayReportAlone?.(args.userId, args.conversationId).catch(() => false))
+  )
+    return allow('report_origin', 'An automatic turn may report to the chat that gave it the work.')
 
   const alone =
     !mustAsk && revealedTool === null && unattended.headless
@@ -322,10 +398,13 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
+  // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
+  const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
   const leftOut = (unanswered: boolean) =>
     void args.automation?.leftOut(request.toolCall, {
       alwaysAsks: mustAsk || revealedTool !== null,
       unanswered,
+      otherChannel,
     })
 
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
@@ -335,6 +414,12 @@ export async function handleOpenAbPermissionRequest(
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
   ) {
     leftOut(false)
+    if (otherChannel)
+      return settleDenied(
+        refusedChannelText(otherChannel, await accountLanguage(args.userId)),
+        'reject',
+        true,
+      )
 
     return settleDenied(
       commandGuard.unanswered(guard, () =>
@@ -350,7 +435,7 @@ export async function handleOpenAbPermissionRequest(
   const pending = () => hasPendingMessages(args.userId, args.conversationId, args.userId)
   const read = mustAsk ? null : await args.reads?.(args, pending).catch(() => null)
 
-  if (read && args.signal?.aborted) return cancelled()
+  if (read && args.signal?.aborted) return stopped()
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
   const approvalCard = approvalCardOf(call.shown, call.known, Boolean(read))
@@ -361,22 +446,28 @@ export async function handleOpenAbPermissionRequest(
   )
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
-  const wait = await deps.registerWait({
-    ...(read ? { waitId: read.waitId } : {}),
+  const cardTitle = request.cardTitle ?? call.shown.title
+  const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
-    kind: 'agent-permission',
+    kind: 'agent-permission' as const,
     ref: toolCallId,
     toolCall: {
-      ...previewToolCall(call.shown.title, shownInput),
+      ...previewToolCall(cardTitle, shownInput),
       ...risk,
       ...read?.shown,
       ...(offer ? { automation: offer } : {}),
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),
     approvalCard,
-    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
-  })
+  }
+  const wait =
+    (args.handedOff && !read ? await (deps.resumeWait ?? resumedApprovalWait)(asking) : null) ??
+    (await deps.registerWait({
+      ...asking,
+      ...(read ? { waitId: read.waitId } : {}),
+      timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+    }))
 
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
@@ -410,7 +501,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     // The step is named by the Bot's own words; the card says the tool itself.
-    title: call.shown.title,
+    title: cardTitle,
     source: 'openab',
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
@@ -427,7 +518,9 @@ export async function handleOpenAbPermissionRequest(
     ...(args.signal ? { signal: args.signal } : {}),
   })
 
-  if (resolved.timedOut || args.signal?.aborted) {
+  if (resolved.timedOut && isHandedOff(args.signal)) return stopped()
+  // An answer the runtime already gave up for this waiter is delivered, handoff or not.
+  if (resolved.timedOut || (args.signal?.aborted && !isHandedOff(args.signal))) {
     if (!resolved.timedOut || resolved.reason !== 'timeout')
       return settleDenied(PERMISSION_CANCELLED_TEXT)
     leftOut(true)
@@ -442,7 +535,8 @@ export async function handleOpenAbPermissionRequest(
     await read
       .observe(payload, () => deps.getSessionBypass(args.conversationId, args.userId))
       .catch(() => null)
-  if (read && args.signal?.aborted) return settleDenied(PERMISSION_CANCELLED_TEXT)
+  if (read && args.signal?.aborted && !isHandedOff(args.signal))
+    return settleDenied(PERMISSION_CANCELLED_TEXT)
   if (payload.decision !== 'approved') {
     if (payload.reason === 'superseded_by_user_message')
       return settleDenied(PERMISSION_SUPERSEDED_TEXT)
@@ -458,7 +552,13 @@ export async function handleOpenAbPermissionRequest(
       ? allowOnce(shownOptions)
       : answeredOption(request.options, shownOptions, payload.selectedOptionId, call.dispatched)
 
-  return selected
-    ? { outcome: { outcome: 'selected', optionId: selected.optionId } }
-    : settleDenied('Permission denied')
+  if (!selected) return settleDenied('Permission denied')
+  const kept = await deps.keepPagesAnswer?.(
+    args.conversationId,
+    request.toolCall,
+    request.options,
+    selected,
+  )
+
+  return { outcome: { outcome: 'selected', optionId: (kept ?? selected).optionId } }
 }

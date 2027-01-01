@@ -5,15 +5,20 @@ import {
   TOOL_PRESENTATION,
   TOOL_PRESENTATION_FRAME,
   runtimeToolResult,
+  isReusedClarification,
+  oneLineTitle,
   runtimeToolOutput,
+  shouldCheckPrivateClarification,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
+import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
+import { dropNotAsked } from '@/mexerica/not-asked'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
+import { stepMarks } from '@/mexerica/step-marks'
 import { withoutImageData } from '@/mexerica/tool-images'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
@@ -44,16 +49,17 @@ export function consumePreviewToolPresentation(
   names.add(frame.toolName)
   for (const [id, state] of log.states) {
     if (state.toolName !== frame.toolName || !state.hidden) continue
+    if (shouldCheckPrivateClarification(state.toolName, state.input)) continue
     state.hidden = false
     emit({
       type: 'tool-input-available',
       toolCallId: id,
       toolName: state.toolName,
-      input: shownCuaInput(state.toolName, state.input) ?? {},
+      input: withoutOptionImages(shownCuaInput(state.toolName, state.input)) ?? {},
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
-    const signals = outsideSignalsField(step?.outsideSignals)
+    const signals = stepMarks(step ?? {})
 
     if (step?.errorText !== undefined)
       emitToolError(emit, id, state.toolName, step.errorText, signals)
@@ -75,9 +81,9 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
-  signals: ReturnType<typeof outsideSignalsField> = {},
+  marks: ReturnType<typeof stepMarks> = {},
 ): void {
-  const frame = { type: 'tool-output-error', toolCallId, errorText, ...signals }
+  const frame = { type: 'tool-output-error', toolCallId, errorText, ...marks }
 
   logNonStringToolError(frame, 'runtime', toolName)
   emit(frame)
@@ -113,24 +119,40 @@ export function handlePreviewToolUpdate(
   const mcpToolId = retitled ? undefined : (update.mcpToolId ?? known?.mcpToolId)
   const classic = nuphosToolName(mcpToolId) ?? known?.mcpToolName
   const result = classic ? runtimeToolResult(update.rawOutput) : null
+  const resultData = result ? runtimeToolOutput(result) : undefined
+  const input = update.rawInput ?? known?.input
+  const mayReuse = shouldCheckPrivateClarification(classic, input)
+
+  if (mayReuse && isReusedClarification(resultData)) {
+    log.discard(update.toolCallId)
+
+    return
+  }
+
+  // Mexerica: a question a kept answer met was never asked.
+  if (dropNotAsked(log, classic, update)) return
 
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
-  const signals = outsideSignalsField(
-    update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
-  )
+  const signals = stepMarks({
+    outsideSignals:
+      update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
+    needsFullAccess: update.needsFullAccess,
+  })
   // A lookup is told by the name the runtime gives the tool, not by its title alone.
   const lookup =
     classic === undefined &&
     isToolSearchTitle(name) &&
     (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
+  const checkingClarification =
+    mayReuse && update.status !== 'completed' && update.status !== 'failed'
   const hidden =
-    update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined))
+    checkingClarification ||
+    (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))
   // Undefined until the call's input arrives; a steer can cut a call off before.
-  const input = update.rawInput ?? known?.input
-  const shownInput = shownCuaInput(classic, input)
+  const shownInput = withoutOptionImages(shownCuaInput(classic, input))
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {
@@ -181,7 +203,7 @@ export function handlePreviewToolUpdate(
         output: shownToolOutput(
           classic,
           input,
-          result ? runtimeToolOutput(result) : (update.rawOutput ?? update.contentText ?? null),
+          result ? resultData : (update.rawOutput ?? update.contentText ?? null),
         ),
       },
       displayName,
@@ -216,6 +238,7 @@ export function handlePreviewToolUpdate(
 
     const cause = log.fail(update.toolCallId, errorText)
 
+    if (signals.needsFullAccess) log.attribute(update.toolCallId, signals)
     if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
   }
 }
@@ -273,17 +296,4 @@ export function trackSteerCutOff(
       cutOff = []
     },
   }
-}
-
-const TITLE_MAX = 120
-
-/**
- * A call's title as one short line. Codex titles a shell call with its whole
- * command, which the call's input already carries, so every stored and
- * streamed command went out twice.
- */
-export function oneLineTitle(title: string): string {
-  const line = title.trimStart().split('\n', 1)[0] ?? ''
-
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line
 }

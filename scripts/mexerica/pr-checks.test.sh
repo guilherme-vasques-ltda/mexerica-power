@@ -228,46 +228,59 @@ areas_case() {
 
 printf 'b\n' >docs/readme.md
 git commit --quiet -s -am "docs only"
-areas_case "an unrelated change selects nothing" "backend=false desktop=false rtc_host=false "
+areas_case "an unrelated change selects nothing" "backend=false desktop=false rtc_host=false local_runtime=false "
 
 printf 'b\n' >'apps/backend/a b.ts'
 git add . && git commit --quiet -s -m "space"
-areas_case "a name with a space selects its area" "backend=true desktop=false rtc_host=false "
+areas_case "a name with a space selects its area" "backend=true desktop=false rtc_host=false local_runtime=false "
 
 printf 'b\n' >'apps/desktop/-x.ts'
 git add . && git commit --quiet -s -m "dash"
-areas_case "a name with a leading dash selects its area" "backend=false desktop=true rtc_host=false "
+areas_case "a name with a leading dash selects its area" "backend=false desktop=true rtc_host=false local_runtime=false "
 
 printf 'b\n' >'apps/backend/ação.ts'
 git add . && git commit --quiet -s -m "non-ASCII"
-areas_case "a non-ASCII name selects its area" "backend=true desktop=false rtc_host=false "
+areas_case "a non-ASCII name selects its area" "backend=true desktop=false rtc_host=false local_runtime=false "
 
 mkdir -p brand/assets
 printf 'b\n' >"$(printf 'brand/assets/line\nbreak.png')"
 git add . && git commit --quiet -s -m "newline"
-areas_case "a name with a newline selects its area" "backend=false desktop=true rtc_host=false "
+areas_case "a name with a newline selects its area" "backend=false desktop=true rtc_host=false local_runtime=false "
 
 git mv apps/backend/r.ts docs/r.ts
 git commit --quiet -s -m "move out of the backend"
-areas_case "a file moved out of an area selects that area" "backend=true desktop=false rtc_host=false "
+areas_case "a file moved out of an area selects that area" "backend=true desktop=false rtc_host=false local_runtime=false "
 
 git mv apps/backend/r.ts apps/desktop/r.ts
 git commit --quiet -s -m "move from the backend to Desktop"
-areas_case "a file that changes area selects both areas" "backend=true desktop=true rtc_host=false "
+areas_case "a file that changes area selects both areas" "backend=true desktop=true rtc_host=false local_runtime=false "
 
 git rm --quiet apps/desktop/d.ts
 git commit --quiet -s -m "delete"
-areas_case "a deletion selects its area" "backend=false desktop=true rtc_host=false "
+areas_case "a deletion selects its area" "backend=false desktop=true rtc_host=false local_runtime=false "
 
 mkdir -p scripts/mexerica
 printf 'b\n' >scripts/mexerica/lint-changed.mjs
 git add . && git commit --quiet -s -m "lint changed"
-areas_case "the script both lints run through selects both areas" "backend=true desktop=true rtc_host=false "
+areas_case "the script both lints run through selects both areas" "backend=true desktop=true rtc_host=false local_runtime=false "
 
 mkdir -p apps/desktop/local-runtime/rtc-host
 printf 'b\n' >apps/desktop/local-runtime/rtc-host/main.go
 git add . && git commit --quiet -s -m "rtc-host"
-areas_case "the Mac screen peer selects itself and Desktop" "backend=false desktop=true rtc_host=true "
+areas_case "the Mac screen peer selects itself, Desktop and the local agent" "backend=false desktop=true rtc_host=true local_runtime=true "
+
+mkdir -p apps/runtime/openab
+printf 'b\n' >apps/runtime/openab/main.rs
+git add . && git commit --quiet -s -m "openab"
+areas_case "the runtime selects the local agent" "backend=false desktop=false rtc_host=false local_runtime=true "
+
+# The Desktop tests read these workflows, so a change to one alone has to run them.
+for flow in envio-desktop openab prova-atualizacao-windows voltar-feed-desktop; do
+  mkdir -p .github/workflows
+  printf 'b\n' >".github/workflows/mexerica-$flow.yml"
+  git add . && git commit --quiet -s -m "$flow"
+  areas_case "the $flow workflow selects Desktop" "backend=false desktop=true rtc_host=false local_runtime=false "
+done
 
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
 
@@ -300,8 +313,8 @@ verdict_case() {
   local want="$1" name="$2"
   shift 2
   expect "$want" "verdict: $name" env -i PATH="$PATH" CHANGES=success DCO=success FORMAT=success \
-    SCRIPTS=success BACKEND=success DESKTOP=skipped RTC_HOST=skipped \
-    BACKEND_AFFECTED=true DESKTOP_AFFECTED=false RTC_HOST_AFFECTED=false \
+    SCRIPTS=success BACKEND=success DESKTOP=skipped RTC_HOST=skipped LOCAL_RUNTIME=skipped \
+    BACKEND_AFFECTED=true DESKTOP_AFFECTED=false RTC_HOST_AFFECTED=false LOCAL_RUNTIME_AFFECTED=false \
     "$@" bash "$verdict"
 }
 verdict_case 0 "every check passed and the unaffected area was skipped"
@@ -314,6 +327,7 @@ verdict_case 1 "an affected area that failed fails" BACKEND=failure
 verdict_case 1 "an unaffected area that ran anyway fails" DESKTOP=success
 verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
 verdict_case 1 "a changed rtc-host that was skipped fails" RTC_HOST_AFFECTED=true
+verdict_case 1 "a changed local agent that was skipped fails" LOCAL_RUNTIME_AFFECTED=true
 verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 flags="$root/scripts/mexerica/receita-flags.sh"
@@ -468,6 +482,9 @@ cd "$root"
 # ---- GitHub release drafts ---------------------------------------------------
 expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"
 expect 0 "release-draft: fluxo so cria rascunho, com permissoes minimas" node --test "$root/scripts/mexerica/release-draft-workflow.test.mjs"
+
+# ---- End-to-end chains -------------------------------------------------------
+expect 0 "e2e: every chain finds what it imports" node --test "$root/scripts/e2e-chains-load.test.mjs"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

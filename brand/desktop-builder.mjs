@@ -64,13 +64,19 @@ export default {
 
     await prepareDesktopApp(packager.projectDir, electronPlatformName, arch)
   },
-  async afterPack({ electronPlatformName, packager, appOutDir }) {
+  async afterPack({ electronPlatformName, arch, packager, appOutDir }) {
     const { checkDesktopEngine } =
       await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
     const resources = packager.getResourcesDir(appOutDir)
 
     checkDesktopEngine(resources, electronPlatformName)
+    if (electronPlatformName === 'win32') {
+      const { addWindowsRuntime } =
+        await import('../apps/desktop/local-runtime/mexerica/windows-runtime.mjs')
+
+      addWindowsRuntime(resources, arch)
+    }
     if (electronPlatformName === 'darwin') {
       for (const file of engineResource.filter)
         chmodSync(join(resources, engineResource.to, file), 0o644)
@@ -80,7 +86,7 @@ export default {
   // The installed app ignores Node's --inspect flags and the signal that opens the inspector.
   // RunAsNode stays on: the app runs its own helpers with it.
   electronFuses: { enableNodeCliInspectArguments: false, resetAdHocDarwinSignature: true },
-  files: unusedModuleFiles,
+  files: [...unusedModuleFiles, '!test-fixtures/galeria{,/**}'],
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {
     name: identity.diskSlug,

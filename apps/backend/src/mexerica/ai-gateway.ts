@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
 import {
+  boundedInput,
   canHostTools,
   gatewayPayload,
   nextUtcMidnight,
   overDailySpend,
   reservationFor,
-  textOnly,
   toolKind,
   utcDay,
 } from './ai-gateway-budget'
@@ -16,6 +16,7 @@ import { scrubCompletion, streamGatewayResponse } from './ai-gateway-response'
 import { chatSettlement, refuseChatCompletion } from './ai-gateway-settlement'
 import { stabilizeGatewayPayload } from './cache-prefix'
 import { prepareChatPayload } from './context-budget'
+import { allowedReads } from './lookup-menu'
 
 import type { GatewayRetryOptions } from './ai-gateway-request'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
@@ -132,6 +133,9 @@ export type ForwardInput = {
   caller: AiCaller
   body: unknown
   signal?: AbortSignal
+  effort?: string
+  /** On an OpenRouter route, only providers that do not keep the request may answer it. */
+  zeroRetention?: boolean
   fetch?: typeof fetch
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
@@ -150,7 +154,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const route: MexericaAiRoute | undefined = settings.routes.find((r) => r.id === request.model)
 
   if (!route) return aiErrorResponse('unknownModel')
-  if (!textOnly(request)) return aiErrorResponse('badRequest')
+  if (!boundedInput(request, route.images)) return aiErrorResponse('badRequest')
 
   // A tool the provider runs inside the request can spend beyond this request's own tokens: it
   // goes only where the server allows it for this route, held at the worst case, and a malformed
@@ -167,18 +171,25 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }
 
+  const zeroRetention = input.zeroRetention && route.route.startsWith('openrouter/')
   const { payload: stabilizedPayload, stats: prefixStats } = stabilizeGatewayPayload(
-    gatewayPayload(request, route, settings.maxOutputTokens, hostedTools),
+    {
+      ...gatewayPayload(request, route, settings.maxOutputTokens, hostedTools, input.effort),
+      ...(zeroRetention ? { provider: { zdr: true } } : {}),
+    },
     { enabled: settings.stablePrefix, hosted },
   )
   const {
     payload,
     body: sentBody,
     stats,
-  } = prepareChatPayload(stabilizedPayload, {
-    enabled: settings.l2Prune,
-    hosted,
-  })
+  } = prepareChatPayload(
+    settings.l2Prune && !hosted ? allowedReads(stabilizedPayload) : stabilizedPayload,
+    {
+      enabled: settings.l2Prune,
+      hosted,
+    },
+  )
   const held = await holdChatReservation({
     settings,
     store,

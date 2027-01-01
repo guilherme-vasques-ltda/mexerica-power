@@ -1,16 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Inbox } from 'lucide-react'
 import { memo } from 'react'
 
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
-import { WhyThisMessage } from '../../mexerica/bot-initiative/WhyThisMessage'
+import { AgentPostNote } from '../../mexerica/chat/AgentPostNote'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { useStudioPost } from '../../mexerica/chat/useStudioPost'
 import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
+import { AnsweredPost, PostedSavedAnswers } from '../../mexerica/saved-answers/PostedAnswers'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -87,7 +87,7 @@ export const ChannelMessage = memo(function ChannelMessage({
   // Whoever may reply may react, to any post.
   const reactTo = useReactionTarget(teamId, links.channelId, Boolean(onReply))
   const metadata = parseMessageMetadata(message.metadata)
-  const { text, offer } = useStudioPost(message, textOf(message))
+  const { text, fenced, offer } = useStudioPost(message, textOf(message))
   const posted = channelFiles(message)
   const refs = links.onOpenEntity ? entityRefsOf(message) : []
 
@@ -108,11 +108,12 @@ export const ChannelMessage = memo(function ChannelMessage({
       className="[&_p]:whitespace-pre-wrap"
       // An agent's ```nuphos-visualize runs live, as in its own conversation; a person's stays code.
       visualize={Boolean(agentId)}
+      selectInlineCode={Boolean(agentId)}
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
     >
       {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(linkEntityRefs(text), [
+      {linkMentions(linkEntityRefs(fenced), [
         ...(links.agentMentions ?? []),
         ...(metadata.mentions ?? []),
       ])}
@@ -129,11 +130,8 @@ export const ChannelMessage = memo(function ChannelMessage({
   const quote = metadata.replyTo && (
     <ReplyQuote reply={metadata.replyTo} mine={mine && Boolean(text)} standalone={!text} />
   )
-  const answered = answeredInInbox && (
-    <span className="flex items-center gap-1 px-1 text-[11px] leading-4 text-tertiary">
-      <Inbox size={11} aria-hidden />
-      {t('Answered in Inbox')}
-    </span>
+  const answered = (
+    <AnsweredPost {...{ teamId, metadata, mine, text, at }} inInbox={answeredInInbox} />
   )
   const chips = <ReactionChips target={reactTo} message={message} align={mine ? 'end' : 'start'} />
   // Beside the reply button on hover, a step further out.
@@ -255,6 +253,7 @@ export const ChannelMessage = memo(function ChannelMessage({
               {metadata.guest && <GuestBadge />}
             </div>
           )}
+          <PostedSavedAnswers {...{ teamId, metadata }} channelId={links.channelId} />
           {!text && quote}
           {files}
           {text && (
@@ -280,7 +279,7 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {chips}
           {answered}
-          {agentId && <WhyThisMessage metadata={metadata} />}
+          {open && <AgentPostNote id={message.id} metadata={metadata} openBot={open} />}
         </div>
         {reply && (text ? room : <ReplyButton onReply={reply} />)}
         {!text && react()}

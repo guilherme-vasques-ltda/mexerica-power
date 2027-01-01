@@ -3,6 +3,9 @@
 // chat seam. Tool handlers run on the backend (any replica) while the turn's
 // run lives on the replica serving the SSE stream; frames reach it through
 // the run-frame bridge.
+import { toolError } from '@/lib/mcp/protocol-rpc'
+import { outsideLookupLimit } from '@/mexerica/lookup-limit'
+
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
@@ -23,10 +26,15 @@ export type PreviewToolContext = {
   skybergaChat?: true
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
+  packageRoutine?: true
+  /** A routine the package brought that runs as an ordinary turn. */
+  packageTurn?: true
+  routineCatalog?: ToolHandler
   /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
   callerTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
   turnHuman?: boolean
+  lookupLimit?: string
   /** Set from the verified Bot conversation, never from tool arguments. */
   browserBotId?: string
   botTopicAnswerOnly?: true
@@ -67,7 +75,18 @@ export function mergeToolHandlers(
   for (const module of modules) {
     for (const [name, handler] of Object.entries(module.handlers(ctx))) {
       if (name in merged) throw new Error(`Duplicate preview tool name: ${name}`)
-      merged[name] = handler
+      const limit = ctx.lookupLimit
+
+      merged[name] = limit
+        ? async (args) =>
+            outsideLookupLimit(limit, name, args.scope)
+              ? toolError(
+                  limit === 'supplied'
+                    ? 'Outside the requested sources. Stop using tools. Use only the supplied material. If missing, ask the user to provide it. No file was inspected by this tool.'
+                    : 'Outside the requested sources. Stop. Answer only from allowed information.',
+                )
+              : handler(args)
+        : handler
     }
   }
 

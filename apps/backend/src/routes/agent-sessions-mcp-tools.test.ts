@@ -16,6 +16,7 @@ useReservedBoundary(noReservedBots)
 
 const USER = '64b000000000000000000001'
 const TEAM = '64b000000000000000000002'
+let activePackageScope: { connections: string[]; turnKey: string } | undefined
 
 useTokenRevocation({ isTokenRevoked: async () => false, inheritRevocation: async () => false })
 useAgentsIdentity({
@@ -23,6 +24,7 @@ useAgentsIdentity({
     userId,
     sessionId,
     conversationOwnerUserId: owner,
+    activePackageScope,
   }),
 })
 useIdentity({
@@ -88,7 +90,7 @@ usePreviewTools({
 
 async function postMcp(
   body: unknown,
-  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger' },
+  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger'; routineConnections?: string[] },
 ) {
   const token = await mintPreviewMcpToken({
     userId: USER,
@@ -109,10 +111,31 @@ async function postMcp(
 async function rpc(
   method: string,
   params?: unknown,
-  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger' },
+  turn?: { turnKey?: string; turnOrigin?: 'user' | 'trigger'; routineConnections?: string[] },
 ) {
   return await postMcp({ jsonrpc: '2.0', id: 1, method, params }, turn)
 }
+
+test('a running package routine rejects previous chat grants and expires its own grant', async () => {
+  const routine = {
+    turnKey: 'package-turn',
+    turnOrigin: 'trigger' as const,
+    routineConnections: [],
+  }
+
+  try {
+    activePackageScope = { connections: [], turnKey: routine.turnKey }
+    expect((await rpc('initialize', undefined, { turnKey: 'earlier-chat' })).status).toBe(403)
+    expect((await rpc('initialize', undefined, routine)).status).toBe(200)
+    expect(
+      (await rpc('initialize', undefined, { ...routine, routineConnections: ['gmail'] })).status,
+    ).toBe(403)
+  } finally {
+    activePackageScope = undefined
+  }
+  expect((await rpc('initialize', undefined, routine)).status).toBe(403)
+  expect((await rpc('initialize', undefined, { turnKey: 'later-chat' })).status).toBe(200)
+})
 
 test('/mcp-tools answers the handshake without building tools, then lists and calls them', async () => {
   built = 0

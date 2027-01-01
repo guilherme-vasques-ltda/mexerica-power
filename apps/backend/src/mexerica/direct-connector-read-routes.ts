@@ -3,6 +3,8 @@
 // Keeps raw provider bearer tokens strictly on the server while supporting read operations.
 import { z } from 'zod'
 
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
+import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import {
   personalGoogleTokenOf,
@@ -19,6 +21,7 @@ import { resolveTeamGithubReadProxyToken } from './direct-connector-team-binding
 import { notConnected, refineGithubIdentity } from './direct-connector-write-helpers'
 import { githubReadTarget, ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
+import { serviceWarning } from './outside-check/service-reply'
 import { ownerClaims } from './personal-owner-access'
 
 import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
@@ -220,8 +223,9 @@ export function registerDirectConnectorReadRoutes(
           'github_read_failed',
         ),
     )
+    const reader = verifyPreviewMcpToken(authorization.slice('Bearer '.length))
 
-    return c.json({ ok: true, data })
+    return c.json({ ok: true, data, ...(reader ? await serviceWarning(data, reader) : {}) })
   })
 
   routes.post('/google/read', zv('json', googleReadSchema), async (c) => {
@@ -264,6 +268,8 @@ export function registerDirectConnectorReadRoutes(
         ),
     )
 
-    return c.json({ ok: true, data })
+    await markGoogleRead(claims.sid, input.provider)
+
+    return c.json({ ok: true, data, ...(await serviceWarning(data, claims, input.provider)) })
   })
 }

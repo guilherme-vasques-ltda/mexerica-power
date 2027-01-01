@@ -49,12 +49,15 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
 })
 // The rules every OpenCode session gets, after the runtime's own.
 const RULES = {
+  execute: 'deny',
+  'opencode_session_*': 'deny',
   bash: 'deny',
   shell: 'deny',
   edit: 'ask',
   webfetch: 'ask',
   'nuphos-tools_*': 'ask',
   'nuphos-credentials_*': 'ask',
+  'nuphos-desktop_*': 'ask',
   'nuphos-tools_memory_get': 'allow',
   'nuphos-tools_channel_read': 'allow',
   'nuphos-tools_channel_post': 'allow',

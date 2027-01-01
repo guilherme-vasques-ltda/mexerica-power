@@ -14,9 +14,10 @@ import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
 import { coreConfig } from './config/core'
 import { dashboardsConfig } from './config/dashboards'
-import { bool, optionalList } from './config/env'
+import { bool, optional, optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
+import { mexericaCloudSaleConfig } from './config/mexerica-cloud-sale'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
@@ -26,6 +27,8 @@ import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
   mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
+  mexericaDeliverableCorrectionsConfig,
+  mexericaDeliverableShortcutsConfig,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
@@ -43,9 +46,13 @@ import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaModerationConfig } from './config/mexerica-moderation'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
+import { legalConsentVersion } from './config/mexerica-legal-consent'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { instructionCompareEnabled } from './config/mexerica-instruction-compare'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
+import { mexericaMoveServicesConfig } from './config/mexerica-move-services'
+import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
   mexericaIdleHibernationEnabled,
@@ -70,6 +77,8 @@ import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaAgentExchangesConfig } from './config/mexerica-agent-exchanges'
+import { mexericaOwedWakesConfig } from './config/mexerica-owed-wakes'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
@@ -87,6 +96,7 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaCalendlyConfig } from './config/mexerica-calendly'
 import { mexericaTodoistConfig } from './config/mexerica-todoist'
+import { mexericaPersonalInboxConfig } from './config/mexerica-personal-inbox'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
@@ -110,6 +120,7 @@ import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
+import { webConfig } from './config/web'
 import { webhooksConfig } from './config/webhooks'
 import { webrtcConfig } from './config/webrtc'
 
@@ -133,15 +144,22 @@ export const config = {
   dashboards: dashboardsConfig(),
   box: boxConfig(),
   voice: voiceConfig(),
+  web: webConfig(),
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
+  mexericaLegalConsentVersion: legalConsentVersion(optional('MEXERICA_LEGAL_CONSENT_VERSION')),
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaGroupQuestions: bool('MEXERICA_GROUP_QUESTIONS_ENABLED', true),
   mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
+  mexericaBergaCorrections: bool('MEXERICA_BERGA_CORRECTIONS', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaConsultation: bool('MEXERICA_BERGA_CONSULTATION', false),
+  mexericaBergaRequiredMethod: bool('MEXERICA_BERGA_REQUIRED_METHOD', true),
+  mexericaBergaProjects: bool('MEXERICA_BERGA_PROJECTS', false),
   mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
@@ -161,16 +179,21 @@ export const config = {
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
+  mexericaEnginePiMove: bool('MEXERICA_ENGINE_PI_MOVE', false),
+  mexericaEngineRemoval: bool('MEXERICA_ENGINE_REMOVAL', false),
   mexericaBotResourceMonitor: bool('MEXERICA_BOT_RESOURCE_MONITOR', true),
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
+  mexericaCloudSale: mexericaCloudSaleConfig(core.nodeEnv),
   mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
   mexericaKeptChats: mexericaKeptChatsEnabled(),
+  mexericaMoveServices: mexericaMoveServicesConfig(),
+  mexericaUsageImage: mexericaUsageImageConfig(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
@@ -182,6 +205,7 @@ export const config = {
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaAutomationDraft: automationDraftEnabled(),
+  mexericaInstructionCompare: instructionCompareEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),
@@ -194,6 +218,8 @@ export const config = {
   mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
+  mexericaDeliverableShortcuts: mexericaDeliverableShortcutsConfig(),
+  mexericaDeliverableCorrections: mexericaDeliverableCorrectionsConfig(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
   mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),
@@ -202,6 +228,8 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaAgentExchanges: mexericaAgentExchangesConfig(),
+  mexericaOwedWakes: mexericaOwedWakesConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
@@ -212,8 +240,12 @@ export const config = {
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
+  mexericaReuseOpenClarifications: bool('MEXERICA_REUSE_OPEN_CLARIFICATIONS', true),
+  /** A person may keep an answer and have agents consult it before asking again. */
+  mexericaSavedAnswers: bool('MEXERICA_SAVED_ANSWERS', true),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaMcpRecoveryNotices: bool('MEXERICA_MCP_RECOVERY_NOTICES', true),
   mexericaSearch: mexericaSearchConfig(),
   mexericaXBot: mexericaXBotConfig(),
   mexericaSupportTickets: mexericaSupportTicketsConfig(),
@@ -223,6 +255,7 @@ export const config = {
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaCalendly: mexericaCalendlyConfig(),
   mexericaTodoist: mexericaTodoistConfig(),
+  mexericaPersonalInbox: mexericaPersonalInboxConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaLinear: mexericaLinearConfig(),

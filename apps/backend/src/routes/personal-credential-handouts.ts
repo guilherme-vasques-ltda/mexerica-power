@@ -9,11 +9,13 @@ import {
   composioUserId,
   executeComposioTool,
 } from '@/lib/personal-credentials/composio'
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { microsoftDispatch } from '@/mexerica/microsoft-dispatch'
 import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
+import { notesAnswer } from '@/mexerica/berga/answered'
 import { pluginsBrandText } from '@/mexerica/brand'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
@@ -32,6 +34,7 @@ import {
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
+import { assertDestinations } from '@/mexerica/destinations/guard'
 import { serviceWarning } from '@/mexerica/outside-check/service-reply'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
@@ -51,6 +54,8 @@ import type { MailSource } from '@/mexerica/mail-sanitize'
 // also issued by this team's OAuth client (or Composio), GitHub and Linear need
 // no team binding.
 export const personalCredentialTokenRoutes = new Hono()
+
+personalCredentialTokenRoutes.use('*', notesAnswer)
 
 const notConnected = (name: string) =>
   new AppError(
@@ -149,6 +154,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
+  if (!readOnly) await assertDestinations(claims, tool, args)
   const cUserId = composioUserId(claims.tid, claims.own)
   const provenance = readOnly ? null : await resolveProvenanceForClaims(claims)
   const enforced = provenance
@@ -168,6 +174,9 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
       )
     : undefined
   const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+
+  // Before the call: the refusal of a reply already tells the addresses read.
+  await markGoogleRead(claims.sid, provider)
   const raw = await countConnectorCall(
     { userId: claims.own, origin: 'plugins', connector: provider },
     () =>
@@ -205,7 +214,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   return c.json({
     ...result,
     error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
-    ...(readOnly ? await serviceWarning(result.data, claims) : {}),
+    ...(readOnly ? await serviceWarning(result.data, claims, tool) : {}),
   })
 })
 

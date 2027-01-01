@@ -46,8 +46,10 @@ class ChannelSession(
     title: String,
     private val transport: Transport,
     private val kept: LaunchChats.Login? = null,
+    /** False for a read ahead of the chat being opened, which only replaces what the device keeps. */
+    openKept: Boolean = true,
 ) {
-    interface Transport : OpenQuestions.Source {
+    interface Transport : OpenQuestions.Source, ai.nuphos.android.mexerica.chatapproval.ChatApprovals.Source {
         suspend fun detail(tail: Int): AgentConversationDetail
         suspend fun agents(): List<ChannelAgent>
         suspend fun attachment(groupId: String): TransferDownloadGroup
@@ -112,7 +114,9 @@ class ChannelSession(
             AgentChatApi.send("POST", "agent/conversations/${android.net.Uri.encode(channelId)}/channel-messages", token,
                 query = listOf("teamId" to teamId), body = JsonValue.obj(*body.toTypedArray()))
         }
-        override suspend fun changes(opened: () -> Unit, changed: (String) -> Unit): Boolean {
+        override suspend fun changes(opened: () -> Unit, changed: (String) -> Unit): Boolean = changes(15_000, opened, changed)
+        /** Nothing comes until the first change or 5 s heartbeat: after [idleMs] without either, the stream is dead. */
+        suspend fun changes(idleMs: Long, opened: () -> Unit, changed: (String) -> Unit): Boolean {
             val request = okhttp3.Request.Builder()
                 .url("${NuphosApi.baseUrl(token)}/teams/${android.net.Uri.encode(teamId)}/agent-changes")
                 .header("Authorization", "Bearer $token")
@@ -121,8 +125,7 @@ class ChannelSession(
                 .header("x-atlas-client", ai.nuphos.android.data.Http.clientHeader())
                 .build()
             try {
-                // Nothing comes until the first change or 5 s heartbeat; three missed is a dead stream.
-                SseClient.events(request, firstByteTimeoutMs = 15_000, idleTimeoutMs = 15_000, onOpen = opened).collect { event ->
+                SseClient.events(request, firstByteTimeoutMs = 15_000, idleTimeoutMs = idleMs, onOpen = opened).collect { event ->
                     JsonValue.parse(event.data)?.get("sessionId")?.stringValue?.let(changed)
                 }
             } catch (e: SseClient.Failure.BadStatus) {
@@ -145,6 +148,12 @@ class ChannelSession(
             val data = AgentChatApi.send("POST", "teams/${android.net.Uri.encode(teamId)}/entity-refs/resolve", token, body = body, encodedPath = true)
             return JsonValue.parse(data)?.get("refs")?.arrayValue.orEmpty().mapNotNull(ResolvedEntity::from)
         }
+        private val approvals = ai.nuphos.android.mexerica.chatapproval.ChatApprovalApi(token, teamId)
+        override suspend fun waiting(agentId: String) = approvals.waiting(agentId)
+        override suspend fun call(agentId: String, waitId: String) = approvals.call(agentId, waitId)
+        override suspend fun decide(agentId: String, approval: ai.nuphos.android.mexerica.chatapproval.ChatApproval,
+                                    answer: ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer, resolutionId: String) =
+            approvals.decide(agentId, approval, answer, resolutionId)
         private val questions = OpenQuestions.Api(token, teamId)
         override suspend fun pending() = questions.pending()
         override suspend fun answer(sessionId: String, requestId: String, answer: JsonValue) =
@@ -219,6 +228,9 @@ class ChannelSession(
     /** The chat came on screen: its next read of the server says which mark it opens on. */
     fun opened() { openedOn = null }
     private var revision: List<Any?>? = null
+    /** How many messages the chat had at the read it shows; null until it shows one. */
+    var messageCount: Int? = null
+        private set
 
     /** Posts shown at once, until the chat returns them under the same id. */
     var sending by mutableStateOf<List<ChannelPost>>(emptyList())
@@ -262,6 +274,18 @@ class ChannelSession(
     val open = OpenQuestions(transport)
     /** In a Bot's chat: the open questions of the Bot and of every agent under it. */
     val questions: List<BotQuestion> get() = open.list
+
+    /** In a Bot's chat: the tool calls its own turn waits on. */
+    val approvals = ai.nuphos.android.mexerica.chatapproval.ChatApprovals(transport)
+    private var approvalsRead = false
+
+    /** A turn waits only while it runs, so an idle Bot's chat asks nothing after its first read. */
+    private suspend fun refreshApprovals() {
+        val bot = botId ?: return
+        if (!botWorking && approvals.list.isEmpty() && approvalsRead) return
+        approvalsRead = true
+        approvals.refresh(bot)
+    }
 
     /** The chat the backend asks a Bot's questions in reads the pending listing, as Desktop's does; any other has none. */
     suspend fun refreshQuestions() {
@@ -430,11 +454,15 @@ class ChannelSession(
         }
     }
 
+    private var readsStarted = 0L
+    private var lastApplied = 0L
+
     /**
      * Who is here, then the full read when the chat changed: `force` reads it anyway, and without
      * `probe` only a pushed change does. False if it could not read.
      */
     suspend fun refresh(force: Boolean = false, probe: Boolean = true): Boolean {
+        val ticket = ++readsStarted
         try {
             coroutineScope {
                 // Presence changes without a post: a computer coming back changes only this list.
@@ -450,9 +478,14 @@ class ChannelSession(
                 if (changed) {
                     val detail = transport.detail(TAIL)
                     val present = listed.await()
-                    apply(detail, present)
-                    fromDevice = false
-                    keep(detail, present)
+                    // The chat list reads a chat too: a read older than the one shown is dropped, however late it lands.
+                    if (ticket > lastApplied) {
+                        lastApplied = ticket
+                        apply(detail, present)
+                        fromDevice = false
+                        readLost = false
+                        keep(detail, present)
+                    }
                 }
                 else listed.await().let { if (it != agents) agents = it }
             }
@@ -473,7 +506,12 @@ class ChannelSession(
                     agents = emptyList()
                 }
             }
-            if (!loaded) { loadError = e.message.takeIf { refused } ?: Words(R.string.mexerica_compact_connection); loaded = true }
+            readLost = fromDevice
+            if (!loaded) {
+                loadError = e.message.takeIf { refused }
+                    ?: Words(if (ai.nuphos.android.mexerica.keptchats.KeptChats.needsConnection(e)) R.string.mexerica_kept_needs_connection else R.string.mexerica_compact_connection)
+                loaded = true
+            }
             return false
         } finally {
             reads++
@@ -504,6 +542,13 @@ class ChannelSession(
     var returning by mutableStateOf(false)
         private set
 
+    /** The pace of what is read beside the posts while the chat is on screen. */
+    internal val pace = ai.nuphos.android.mexerica.listchanges.ListChanges()
+
+    private var polls = 0
+    /** The chat reads itself while it is on screen. */
+    val onScreen get() = polls > 0
+
     /** Why the open chat is read again: the poll's tick, a pushed change, or the change stream coming up or going down. */
     private enum class Wake { TICK, CHANGED, UP, DOWN }
 
@@ -516,10 +561,11 @@ class ChannelSession(
      * missed some); it polls only while the stream is down. Its questions are polled either way.
      */
     suspend fun poll() {
+        polls++
         try {
             coroutineScope {
                 val wakes = Channel<Wake>(Channel.UNLIMITED)
-                launch { while (true) { wakes.send(Wake.TICK); delay(POLL_MS) } }
+                launch { while (true) { wakes.send(Wake.TICK); pace.pause(POLL_MS) { botWorking || !loaded || sending.isNotEmpty() } } }
                 launch { followChanges(wakes) }
                 var pushed = false
                 // One read at a time, so an older read never lands over a newer one.
@@ -528,33 +574,21 @@ class ChannelSession(
                     Wake.DOWN -> pushed = false
                     Wake.CHANGED -> { changePending.set(false); pushes++; if (refresh(force = true)) returning = false }
                     // A pushed chat's posts are read only when it changes; who is here still is.
-                    Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); resolveEntities() }
+                    Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); refreshApprovals(); resolveEntities() }
                 }
             }
         } finally {
+            polls--
+            pace.heard(up = false)
             returning = true
         }
     }
 
-    /** Follows the team's changes, waking the chat for its own, and reconnects with backoff. */
-    private suspend fun followChanges(wakes: Channel<Wake>) {
-        var failures = 0
-        while (true) {
-            val started = System.nanoTime()
-            val pushes = try {
-                transport.changes(opened = { wakes.trySend(Wake.UP) }) { sessionId ->
-                    if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                true
-            }
-            // A backend from before the push: the chat keeps polling.
-            if (!pushes) return
-            wakes.send(Wake.DOWN)
-            failures = if (System.nanoTime() - started > 30_000_000_000L) 1 else failures + 1
-            delay(minOf(30_000L, 500L shl minOf(failures, 6)))
+    /** Follows the team's changes, waking the chat for its own. */
+    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { pace.heard(up = false); wakes.send(Wake.DOWN) }) {
+        transport.changes(opened = { pace.heard(up = true); wakes.trySend(Wake.UP) }) { sessionId ->
+            if (sessionId == channelId || agents.any { it.sessionId == sessionId }) pace.heard()
+            if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
         }
     }
 
@@ -613,8 +647,7 @@ class ChannelSession(
         val cache = kept ?: return
         runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                cache.keep(channelId, detail)
-                cache.keep(channelId, listed)
+                if (cache.keep(channelId, detail)) cache.keep(channelId, listed)
             }
         }.exceptionOrNull()?.let { if (it is CancellationException) throw it }
     }
@@ -628,7 +661,13 @@ class ChannelSession(
         val detail = cache.detail(channelId) ?: return
         apply(detail, cache.agents(channelId).orEmpty().map { it.copy(runtimeState = null) }, fresh = false)
         fromDevice = true
+        cut = detail.mexericaCut
     }
+
+    private var readLost by mutableStateOf(false)
+    private var cut = false
+    /** Mexerica: on screen are only the words this device kept, and the server could not be read. */
+    val showsOnlyWords get() = fromDevice && readLost && cut
 
     /** Mexerica (MEP-1743): the last read's messages and the first one's position, and the older ones read to open a post a search found. */
     private var tail: Pair<List<ai.nuphos.android.model.ChatMessage>, Int> = emptyList<ai.nuphos.android.model.ChatMessage>() to 0
@@ -656,6 +695,7 @@ class ChannelSession(
         detail.title?.takeIf { it.isNotBlank() }?.let { title = it }
         faces = detail.faces
         groupPhoto = detail.groupPhoto
+        messageCount = detail.messageCount
         botId = detail.botId
         questionsBotId = detail.questionsBotId ?: detail.botId
         if (fresh) {
@@ -667,9 +707,28 @@ class ChannelSession(
     }
 
     // Last, once every property above holds its first value.
-    init { openOnKept() }
+    init { if (openKept) openOnKept() }
 
     companion object {
+        /** Runs [changes] again whenever it ends, with backoff, until cancelled or it answers that the backend has none. */
+        internal suspend fun followChanges(down: suspend () -> Unit, changes: suspend () -> Boolean) {
+            var failures = 0
+            while (true) {
+                val started = System.nanoTime()
+                val pushes = try {
+                    changes()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    true
+                }
+                // A backend from before the push: who follows keeps polling.
+                if (!pushes) return
+                down()
+                failures = if (System.nanoTime() - started > 30_000_000_000L) 1 else failures + 1
+                delay(minOf(30_000L, 500L shl minOf(failures, 6)))
+            }
+        }
         /** How often a waking computer is asked whether it is up, and how many times: about 90 s, as iOS. Tests shorten them. */
         @Volatile internal var wakeCheckMs = 2_000L
         @Volatile internal var wakeChecks = 45

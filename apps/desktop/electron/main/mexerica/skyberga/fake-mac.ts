@@ -1,13 +1,17 @@
-/* eslint max-lines: ["error", 420] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 540] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
+import { createBehind } from './behind.ts'
 import { createLiveDirect } from './live-actions.ts'
 import { createHold } from './hold.ts'
+import { longReads } from './driver-read.ts'
+import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
+import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
-import { readDisplayMessage } from './step-draft.ts'
+import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
 import { createStepWork } from './step-work.ts'
 import { createWork } from './work.ts'
@@ -15,14 +19,15 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { AxSnapshot } from './ax-resolver.ts'
-import type { CaptureAdmission, Surface } from './safety-gate.ts'
+import type { AxFacts } from './confirm-policy.ts'
+import type { Deps as DirectDeps } from './live-actions.ts'
+import type { CaptureAdmission, Surface, WindowAddress } from './safety-gate.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { DraftCheck } from './step-draft.ts'
 
-export type FakeControl = {
-  role: string
-  label?: string
+export type FakeControl = AxFacts & {
+  automation_id?: string
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
@@ -39,16 +44,39 @@ export type FakeWindow = {
   bundle: string
   title: string
   site?: string
+  /** The number the Mac helper gives the tab in front. */
+  tab?: string
   controls: FakeControl[]
   /** How many times the file open here was written, when there is one. */
   file?: number
+  /** Nothing of it can be read, as the window where Finder edits a name. */
+  unreadable?: true
+  /** Too long even for a whole read. */
+  cut?: true
+  /** How many of its controls a short read gets to. */
+  short?: number
   /** What a key, or `scroll`, does here. */
   key?: (mac: FakeMac, key: string) => void
 }
 export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'> & {
   displayed?: () => object[]
   checkDraft?: (draft: DraftCheck) => boolean
+  /** As a computer whose helper has no way to read a field back: it answers that none matches. */
+  readsNoFields?: boolean
+  /** Whether the browser is closed when an address is about to open. */
+  browserClosed?: boolean
+  /** Called when an address was handed to the browser. */
+  opened?: () => void
+  focusRole?: () => string
+  /** All it says about the control with the cursor, or null while it says nothing. */
+  focusOf?: () => AxFacts | null
+  /** Whether an app opened in the background stays behind the one in front. */
+  behind?: boolean
+  /** Whether the window in front is the field where Finder edits a name. */
+  nameField?: () => boolean
   windows: Record<string, FakeWindow>
+  /** What is on its disk, as `Desktop/name.txt`. */
+  files: Set<string>
   /** The app in front, or null for the empty desk. */
   front: string | null
   /** What really left this Mac: forms and messages sent. */
@@ -63,6 +91,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   silent: number
   /** The next readings that come back empty, as while a window is still being drawn. */
   blind: number
+  /** How many whole reads were asked of it. */
+  whole: number
   /** The next times there is no window in front, as while an app is coming up. */
   empty: number
   /** The next actions the executor refuses, once allowed to write and before writing anything. */
@@ -75,10 +105,13 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   appearing?: () => number
   /** Called when an action is ready and about to be sent. */
   prepared?: (action: string) => void
+  /** Called after the control of an action was read, before the action is prepared. */
+  marking?: () => void
+  /** Called as the window is asked about right before a write. */
+  looking?: () => void
+  reading?: (whole: boolean) => void
 }
 
-const frame = { x: 0, y: 0, width: 800, height: 600 }
-const display = { frontmost: true, displayId: 'display', scale: 2, windowFrame: frame }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function fakeMac(): FakeMac {
@@ -96,6 +129,7 @@ export function fakeMac(): FakeMac {
     mac.windows[app]?.controls[at]?.value ?? ''
 
   return {
+    files: new Set(['Desktop/notes.txt']),
     windows: {
       Safari: window(10, 'Safari', 'com.apple.Safari', [
         { role: 'AXTextField', label: 'Name' },
@@ -133,6 +167,7 @@ export function fakeMac(): FakeMac {
     spent: { read: 0, act: 0 },
     silent: 0,
     blind: 0,
+    whole: 0,
     empty: 0,
     unready: 0,
     unknown: 0,
@@ -146,11 +181,18 @@ export async function fakeSession(
   {
     holdMs = 5,
     bar = true,
+    over,
     ...overrides
-  }: Partial<SessionDependencies> & { holdMs?: number; bar?: boolean } = {},
+  }: Partial<SessionDependencies> & {
+    holdMs?: number
+    bar?: boolean
+    over?: Parameters<typeof createStepWork>[0]['over']
+  } = {},
 ) {
   const owner = { deviceId: 'mac', userId: 'person', conversationId: 'chat' }
   let reads = 0
+  /** The field written last, which has the cursor while its window is in front. */
+  let cursor: FakeControl | null = null
   const readings = new Map<string, FakeWindow>()
   const surface = (): Surface | null => {
     if (mac.empty > 0) {
@@ -182,47 +224,33 @@ export async function fakeSession(
     // The real gate answers this when macOS reports no window in front.
     return front ? { kind: 'allowed', surface: front } : { kind: 'comm_error' }
   }
-  const snapshot = async (): Promise<AxSnapshot | null> => {
-    const start = performance.now()
 
-    if (mac.readMs) await pause(mac.readMs)
-    mac.spent.read += performance.now() - start
-    const window = mac.front === null ? null : mac.windows[mac.front]
+  type Probe = Parameters<typeof readDisplayMessage>[2] | undefined
 
-    if (!window) return null
-    if (mac.blind > 0) {
-      mac.blind--
+  const snapshot = longReads(
+    async ({ target }: { target: WindowAddress }, _, probe: Probe, whole) => {
+      const start = performance.now()
 
-      return null
-    }
-    const id = 'read-' + String(++reads)
+      mac.reading?.(whole)
+      if (mac.readMs) await pause(mac.readMs)
+      mac.spent.read += performance.now() - start
+      const aimed =
+        mac.behind && Object.values(mac.windows).find(({ id }) => id === target.windowId)
+      const window = aimed || (mac.front === null ? null : mac.windows[mac.front])
 
-    readings.set(id, window)
+      if (!window || window.unreadable) return null
+      if (mac.blind > 0) {
+        mac.blind--
 
-    return {
-      snapshot_id: id,
-      observedAt: performance.now(),
-      pid: window.pid,
-      window_id: window.id,
-      ...display,
-      surfaceIdentity: 'window-' + String(window.id) + ':' + window.title,
-      appName: window.app,
-      bundleId: window.bundle,
-      windowTitle: window.title,
-      site: window.site,
-      nodes: window.controls.map(({ role, label, value, inside, row, frame }, index) => ({
-        index,
-        parent_index: inside ?? null,
-        depth: inside === undefined ? 0 : 1,
-        role,
-        // As the driver does: a field with no name of its own gets what was typed in it.
-        label: label ?? value,
-        ...(role.startsWith('AXText') && { title: label }),
-        frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
-        element_token: id + ':' + String(index),
-      })),
-    }
-  }
+        return null
+      }
+      const id = 'read-' + String(++reads)
+
+      readings.set(id, window)
+
+      return fakeRead(mac, window, { id, whole, probe })
+    },
+  )
   const act = async (what: string, effect: () => void) => {
     const start = performance.now()
 
@@ -237,8 +265,20 @@ export async function fakeSession(
     admit: () => ({ kind: 'allowed' }),
     resolver: createAxResolver(async () => ({ ok: false, reason: 'consent_required' })),
     front: () => surface(),
+    look: async () => {
+      mac.looking?.()
+      const seen = surface()
+      const tab = mac.front === null ? undefined : mac.windows[mac.front]?.tab
+      const [startTime, stepTab] = tab?.split('/') ?? []
+
+      return seen && { ...seen, startTime, stepTab }
+    },
     snapshot,
-    highlight: async () => () => true,
+    highlight: async () => {
+      mac.marking?.()
+
+      return () => true
+    },
     describeSensitiveAction: () => 'Type in the window',
     prepare: async (intent, call, _signal, _expires, _control, draft) => {
       // One window can show another conversation: the click lands on what the last reading saw.
@@ -252,12 +292,15 @@ export async function fakeSession(
 
       return {
         child: {} as ChildProcessWithoutNullStreams,
+        tab: window.tab,
         write: async () => {
           if (draft && mac.checkDraft?.(draft) === false) return 'not_dispatched'
 
           return act(window.app + ':' + intent.action + ':' + (control.label ?? ''), () => {
-            if (typed) control.value = intent.args.text
-            else control.press?.(mac)
+            if (typed) {
+              control.value = intent.args.text
+              cursor = control
+            } else control.press?.(mac)
             silent = mac.silent > 0
             if (silent) mac.silent--
           })
@@ -316,6 +359,7 @@ export async function fakeSession(
     confirmCrop: () => {},
     startMode: () => 'act',
     atLock: purchase.atLock,
+    question: asksFirst(() => hold),
     ...overrides,
   })
 
@@ -330,7 +374,18 @@ export async function fakeSession(
 
     return win ? { name: win.app, bundleId: win.bundle, sensitive: false, ownApp: false } : null
   }
-  const direct = createLiveDirect({
+  const focus = (): AxFacts | null => {
+    if (mac.focusOf) return mac.focusOf()
+    const here = mac.front === null ? undefined : mac.windows[mac.front]?.controls
+    const written = cursor && here?.includes(cursor) ? cursor : null
+
+    return mac.nameField?.()
+      ? { role: 'AXTextField', nameField: true }
+      : written && !mac.focusRole
+        ? { role: written.role, ...(written.label && { label: written.label }) }
+        : { role: mac.focusRole?.() ?? 'AXTextArea' }
+  }
+  const liveDeps: DirectDeps = {
     platform: 'darwin',
     current: (grant) => controller.signalFor(grant) !== null,
     checkCapture,
@@ -338,7 +393,7 @@ export async function fakeSession(
     checkKey: () => ({ kind: 'allowed' }),
     waited: (signal) => controller.sharedInput.waited(signal),
     surface,
-    focus: () => ({ role: 'AXTextArea' }),
+    focus,
     page: () => null,
     trace: async () => JSON.stringify(mac.front && mac.windows[mac.front]),
     written: async ({ windowId }) => {
@@ -346,11 +401,18 @@ export async function fakeSession(
 
       return file === undefined ? null : 'note:' + String(file)
     },
-    sendWindow: async (_grant, input) => {
+    sendWindow: async (_grant, input, { moved }) => {
+      // As the runtime does with its last look before a key.
+      if (moved?.(mac.front === null ? undefined : mac.windows[mac.front]?.tab)) return 'refused'
       if (input.action === 'live_keys' && input.draft && mac.checkDraft?.(input.draft) === false)
         return 'refused'
       const window = mac.front === null ? null : mac.windows[mac.front]
-      const typed = 'menu' in input ? input.menu : 'keys' in input && input.keys
+      const typed =
+        'menu' in input
+          ? input.menu
+          : 'text' in input && input.action === 'name_text'
+            ? 'name:' + input.text
+            : 'keys' in input && input.keys
       const what = typed || 'scroll'
 
       await act((window?.app ?? '') + ':' + what, () => window?.key?.(mac, what))
@@ -363,19 +425,81 @@ export async function fakeSession(
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
     },
-    openExternal: () => open('com.apple.Safari'),
-  })
+    moveFile: async ({ from, to }) => {
+      if (!mac.files.has(from)) return 'not_found'
+      await act(`file:${from}>${to}`, () => mac.files.delete(from) && mac.files.add(to))
+
+      return 'done'
+    },
+    openExternal: async () => {
+      await open('com.apple.Safari')
+      mac.opened?.()
+    },
+  }
+  const direct = createLiveDirect(liveDeps)
+  const behind = mac.behind && behindOf()
+
+  /** The apps that stay behind, over the same small Mac: only the one in front says where its cursor is. */
+  function behindOf() {
+    const windowOf = (bundle: string) => {
+      const name = Object.keys(mac.windows).find((app) => mac.windows[app]!.bundle === bundle)
+      const was = mac.front
+
+      if (!name) return null
+      mac.front = name
+      const seen = surface()
+
+      mac.front = was
+
+      return seen && { ...seen, focused: was === name }
+    }
+    const inFront = (pid: number) => mac.front !== null && mac.windows[mac.front]?.pid === pid
+    const capture = (grant: SkybergaGrant, given?: Surface | null, covered = false) => {
+      if (given === undefined || controller.signalFor(grant) === null) return checkCapture(grant)
+
+      return given && (given.focused || covered)
+        ? { kind: 'allowed', surface: given }
+        : { kind: 'comm_error' }
+    }
+    const core = {
+      screenAllowed: () => true,
+      appsAllowed: () => true,
+      controller,
+      runtime: { checkCapture: capture, checkKey: () => ({ kind: 'allowed' }) },
+      driver: {
+        windowOf,
+        focus: ({ appPid }: WindowAddress, covered = false) =>
+          covered || inFront(appPid) ? focus() : null,
+        metadata: (_: WindowAddress, given?: Surface) => {
+          const seen = given ?? surface()
+
+          return seen && { ...seen, ...display, surfaceIdentity: seen.identity }
+        },
+      },
+    } as unknown as Parameters<typeof createBehind>[0]
+
+    return {
+      focus: core.driver.focus,
+      ...createBehind(core, { ...liveDeps, focus: (at) => core.driver.focus(at) }),
+    }
+  }
 
   const work = createWork(controller)
-  const hold = createHold(controller, work, holdMs)
+  const hold = createHold(controller, work)
 
+  // The person reads the question for `holdMs` and says yes, unless the test answers first.
   if (bar)
     hold.subscribe((value) => {
-      if (value) hold.shown(value.id, value.check)
+      if (!value) return
+      hold.shown(value.id, value.check)
+      setTimeout(() => hold.accept(value.id), holdMs)
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
-    checkDraft: async (_, draft) => mac.checkDraft?.(draft) !== false,
+    focus,
+    browserClosed: async () => mac.browserClosed === true,
+    readsBack: !mac.readsNoFields,
+    checkDraft: async (_, draft) => !mac.readsNoFields && mac.checkDraft?.(draft) !== false,
     allowAct: () => true,
     appsAllowed: () => true,
     checkCapture,
@@ -384,14 +508,7 @@ export async function fakeSession(
 
       return front && { ...front, ...display, surfaceIdentity: front.identity }
     },
-    snapshot: async (_, __, probe) => {
-      const state = await snapshot()
-
-      if (state && probe && mac.displayed)
-        readDisplayMessage(state, { observations: mac.displayed() }, probe)
-
-      return state
-    },
+    snapshot,
     direct: async (step, grant, signal, there) => {
       const result = await direct(step, grant, signal, there)
 
@@ -400,11 +517,15 @@ export async function fakeSession(
     submit: (intent, _turnId, only) => controller.run(intent, only),
     finishTurn: () => {},
     signalFor: (grant) => controller.signalFor(grant),
+    ...behind,
   })
   const steps = createStepWork({
     work,
     hold,
     sessions: controller,
+    over,
+    mayPay: purchase.mayPay,
+    paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {
       if (mac.unready > 0 && mac.appearing) await pause(mac.appearing())

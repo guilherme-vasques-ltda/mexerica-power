@@ -7,7 +7,6 @@ import { Kbd } from '../../components/ui/kbd'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
-import { UpdatesSection } from '../../views/settings/UpdatesSection'
 import { AlonePanel } from '../act-alone/AlonePanel'
 import { AiForBotsSection } from '../ai-for-bots/AiForBotsSection'
 import { ActionApprovalSection } from '../approval-default/ActionApprovalSection'
@@ -17,6 +16,7 @@ import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
+import { openUpdates } from '../desktop-updates/open'
 import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
 import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
@@ -29,7 +29,7 @@ import { SupportPage } from '../support-chat/SupportPage'
 import { SupportRow } from '../support-chat/SupportRow'
 import { openWhatsNew } from '../whats-new/open'
 
-import { AppearanceWithParts } from './AppearanceParts'
+import { NoticesSection } from './NoticesSection'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
@@ -37,7 +37,7 @@ import {
   ENGINES_SECTION,
   FILES_SECTION,
   PAGES_SECTION,
-  APPEARANCE_SECTION,
+  NOTICES_SECTION,
   HELP_SECTION,
   PROJECTS_SECTION,
 } from './catalog'
@@ -53,7 +53,6 @@ export type SectionContext = {
   visit?: number
   onClose?: () => void
   teamId: string | undefined
-  teamName?: string
   userId: string
   onSelect: (section: string) => void
   onOpenConversation?: (sessionId: string, teamId?: string) => void
@@ -103,22 +102,6 @@ function FilesSection({ teamId, anchor }: { teamId: string; anchor?: string }) {
   )
 }
 
-function UpdatesWithEngines({ onSelect }: SectionContext) {
-  return (
-    <div>
-      <UpdatesSection />
-      <div className={`${ROW} mt-6 border-t border-line-control`}>
-        <span className="text-[13px] text-secondary">
-          {t('AI programs on this computer update in AI for Bots.')}
-        </span>
-        <Button size="sm" variant="secondary" onClick={() => onSelect(CONNECT_AI_SECTION)}>
-          {t('Open')}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
 function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { update } = help
@@ -140,7 +123,7 @@ function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
             <span className="text-[13px] text-main">
               {t('Restart to update to {version}', { version: update.version })}
             </span>
-            <Button size="sm" onClick={help.askToUpdate}>
+            <Button size="sm" onClick={openUpdates}>
               {t('Update')}
             </Button>
           </div>
@@ -201,23 +184,14 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
-  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
+  if (section === PAGES_SECTION)
+    return <MyPages teamId={context.teamId} onOpenConversation={context.onOpenConversation} />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
     return <AiForBotsSection teamId={teamId} />
   if (section === CONNECTED_APPS_SECTION) return <ConnectedAppsSection userId={context.userId} />
-  if (section === 'device.updates') return <UpdatesWithEngines {...context} />
-  if (section === APPEARANCE_SECTION)
-    return (
-      <AppearanceWithParts
-        teamId={teamId}
-        teamName={context.teamName}
-        userId={context.userId}
-        anchor={context.anchor}
-        appearance={fallback}
-      />
-    )
+  if (section === NOTICES_SECTION) return <NoticesSection teamId={teamId} userId={context.userId} />
   if (teamId && section === APPROVALS_SECTION)
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION)

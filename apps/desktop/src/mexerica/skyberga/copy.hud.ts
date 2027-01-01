@@ -100,9 +100,9 @@ export const HUD_PT_BR = {
     'Para escolher entre botões parecidos, preciso enviar os nomes dos botões da tela. Sem isso, decido só com o que este Mac resolve.',
   'The approval expired': 'A aprovação expirou',
   'The approval is no longer valid': 'A aprovação não vale mais',
-  'The screen changed': 'A tela mudou',
-  'The screen changed after the approval. Nothing was done.':
-    'A tela mudou depois da aprovação. Nada foi feito.',
+  'I could not go on': 'Não consegui continuar',
+  'The window was not as I expected at this step, so I stopped there. Check the app before asking again.':
+    'Neste passo a janela não estava como eu esperava, então parei ali. Confira no app antes de pedir de novo.',
   'Action cancelled': 'Ação cancelada',
   'I stopped before finishing. Check in the app whether something was left half done.':
     'Parei antes de terminar. Confira no app se algo ficou pela metade.',

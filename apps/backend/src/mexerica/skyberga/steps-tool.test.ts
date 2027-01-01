@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { expect, mock, test } from 'bun:test'
+import { expect, mock, setSystemTime, test } from 'bun:test'
+import { stepsToolDefinition } from './steps-tool'
 import { skybergaModules } from './wiring'
 
 const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
@@ -14,6 +15,8 @@ const ctx = {
   locale: 'en',
 }
 const steps = [{ action: 'open_app', app: 'Notes' }]
+/** A paused answer takes the computer 15 s. */
+const held = () => setSystemTime(new Date(Date.now() + 15_000))
 
 async function setup(
   options: {
@@ -24,6 +27,10 @@ async function setup(
     /** How many requests in a row find the connection lost, from the first of this kind. */
     drops?: { op: string; times: number }
     away?: number
+    /** What `status` answers in place of a session. */
+    held?: unknown
+    /** What a newer Mexerica answers to the steps, having waited for them. */
+    first?: unknown
   } = {},
 ) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
@@ -33,12 +40,17 @@ async function setup(
   const request = async (op: string, fields?: Record<string, unknown>) => {
     if (op !== 'status') calls.push({ op, fields })
     if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
+    if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
       return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
-    if (op === 'steps') return { status: 'running', steps: [] }
+    if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
 
-    return answers.shift() ?? null
+    const answer = answers.shift() ?? null
+
+    if ((answer as { status?: string } | null)?.status === 'paused') held()
+
+    return answer
   }
   const module = await skybergaModules(
     () => true,
@@ -57,6 +69,19 @@ async function setup(
   return { calls, run: module.handlers(ctx).skyberga_steps!, module }
 }
 
+test('steps that are over in the first answer are not asked for again', async () => {
+  const first = { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const over = await setup({ first })
+
+  expect((await over.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(over.calls.map(({ op }) => op)).toEqual(['mark', 'steps'])
+  expect(over.calls[1]!.fields).toMatchObject({ wait: 1 })
+  const paused = await setup({ first: { status: 'paused', steps: [] } })
+
+  expect((await paused.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(paused.calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
 test('starts the steps once with the session grant and waits until they end', async () => {
   const { run, calls } = await setup({
     answers: [
@@ -70,7 +95,7 @@ test('starts the steps once with the session grant and waits until they end', as
   expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'steps-wait'])
   expect(calls[1]!.fields).toMatchObject({ grant, turnId: 'turn', steps })
   expect(calls[1]!.fields!.asked).toBeNumber()
-  expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work })
+  expect(calls[2]!.fields).toEqual({ work: calls[1]!.fields!.work, turnId: ctx.turnKey })
 })
 
 test('only a person’s own turn connects to the computer for steps, reads and follow-ups', async () => {
@@ -102,17 +127,59 @@ test('only a person’s own turn connects to the computer for steps, reads and f
   expect(mark).not.toHaveBeenCalled()
 })
 
-test('a pause answers at once, and the work is picked up again by its id', async () => {
+test('a new list while the person holds a pause says to press Continue and starts nothing', async () => {
+  const { run, calls } = await setup({ held: { kind: 'busy_human', status: 409 } })
+
+  for (const input of [{ steps }, { steps: [] }]) {
+    const reply = await run(input)
+
+    expect(reply.isError).toBe(true)
+    expect(JSON.stringify(reply.content)).toContain('busy_human')
+    expect(JSON.stringify(reply.content)).toContain('press Continue')
+  }
+  expect(calls).toEqual([])
+})
+
+test('a computer that says nothing about a session is still refused', async () => {
+  const { run } = await setup({ held: null })
+
+  expect(JSON.stringify((await run({ steps })).content)).toContain('policy_denied')
+})
+
+test('a pause still held when the call ends is answered, and its id picks it up again', async () => {
+  const paused = { work: 'w1', status: 'paused', steps: [] }
   const { run, calls } = await setup({
-    answers: [
-      { work: 'w1', status: 'paused', steps: [] },
-      { work: 'w1', status: 'done', steps: [] },
-    ],
+    answers: [paused, paused, paused, { work: 'w1', status: 'done', steps: [] }],
   })
 
   expect((await run({ steps })).structuredContent).toMatchObject({ status: 'paused' })
   expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
+  setSystemTime()
+})
+
+test('wait requests keep the same context across transport retries', async () => {
+  const { run, calls } = await setup({
+    drops: { op: 'steps-wait', times: 1 },
+  })
+
+  expect((await run({ work: 'work' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(calls.filter(({ op }) => op === 'steps-wait')).toEqual([
+    { op: 'steps-wait', fields: { work: 'work', turnId: ctx.turnKey } },
+    { op: 'steps-wait', fields: { work: 'work', turnId: ctx.turnKey } },
+  ])
+})
+
+test('a lookup accepts only the documented arguments', async () => {
+  const open = mock(async () => null)
+  const module = await skybergaModules(() => true, open)[0]!()
+  const run = module.handlers(ctx).skyberga_steps!
+
+  expect(await run({ work: 'work', turnId: ctx.turnKey })).toEqual({
+    isError: true,
+    content: [{ type: 'text', text: 'invalid_command' }],
+  })
+  expect(open).not.toHaveBeenCalled()
 })
 
 for (const reason of [undefined, 'notice_unavailable']) {
@@ -228,6 +295,32 @@ test('steps lost on the way are never started a second time', async () => {
   expect(calls.filter(({ op }) => op === 'steps')).toHaveLength(1)
 })
 
+test('the Agent is told to prefer one call for a page form, and never to type it twice', () => {
+  const { description } = stepsToolDefinition
+
+  expect(description).toContain('Prefer to type the fields of a page form and click its button in')
+  expect(description).toContain('do not type them again')
+  expect(description).toContain('try the button once more')
+  expect(description).toContain('what: form is never for a message')
+  expect(description).toContain('Opening the site again usually gives an empty form')
+  expect(description).toContain('trying again does not send it: the person presses it')
+  expect(description).not.toContain('ask the person to press it')
+})
+
+test('a page too long to be checked reaches the Agent as such, for the person to finish', async () => {
+  const screen = { app: 'Safari', title: 'Form', controls: [], more: true, cut: true }
+  const failed = { index: 0, status: 'failed', reason: 'target_changed' }
+  const report = { status: 'failed', steps: [failed], left: [], screen }
+  const { run } = await setup({ answers: [report] })
+  const { description } = stepsToolDefinition
+
+  expect((await run({ work: 'long' })).structuredContent).toEqual(report)
+  expect(description).toContain('screen.cut: true means the page is too long to be checked whole')
+  expect(description).toContain('in that same list')
+  expect(description).toContain('Do not scroll, search, open the page again or try again')
+  expect(description).toContain('ask the person to finish')
+})
+
 test('an older desktop, a scheduled turn and a malformed call run nothing', async () => {
   const old = await setup({ steps: false })
 
@@ -252,4 +345,119 @@ test('an older desktop, a scheduled turn and a malformed call run nothing', asyn
   ])
     expect((await run(bad)).isError).toBe(true)
   expect(calls).toEqual([])
+})
+
+test('while the person holds the pause, the work is still asked for by its id', async () => {
+  const calls: string[] = []
+  const module = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op: string) => {
+        calls.push(op)
+        if (op === 'steps-wait') held()
+
+        // Paused, the computer shows no session to work in.
+        return op === 'steps-wait'
+          ? { work: 'w1', status: 'paused', steps: [], screen: null }
+          : null
+      },
+    }),
+    async () => {},
+    undefined,
+    async () => {},
+  )[0]!()
+  const run = module.handlers(ctx).skyberga_steps!
+
+  expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'paused' })
+  expect(calls).toEqual(['status', 'steps-wait', 'steps-wait', 'steps-wait'])
+  // A new list needs the session, and nothing is sent to the computer for it.
+  calls.length = 0
+  expect(JSON.stringify((await run({ steps })).content)).toContain('policy_denied')
+  expect(calls).toEqual(['status'])
+  setSystemTime()
+})
+
+test('after a pause the Agent hears what ran, what may have and what was not tried', async () => {
+  const done = { index: 0, status: 'done' }
+  const cut = { index: 1, status: 'uncertain', reason: 'cancelled' }
+  const { run } = await setup({
+    answers: [
+      { work: 'w1', status: 'uncertain', resumed: true, total: 4, steps: [done, cut] },
+      { work: 'w1', status: 'done', resumed: true, total: 1, steps: [done] },
+      { work: 'w1', status: 'uncertain', total: 4, steps: [done, cut] },
+    ],
+  })
+  const paused = (await run({ work: 'w1' })).structuredContent as { note?: string }
+
+  expect(paused.note).toContain('paused')
+  expect(paused.note).toContain('Ran: 0. May have run: 1. Not tried: 2, 3.')
+  expect(paused.note).toContain('only what is still missing')
+  expect((await run({ work: 'w1' })).structuredContent).not.toHaveProperty('note')
+  expect((await run({ work: 'w1' })).structuredContent).not.toHaveProperty('note')
+})
+
+test('a pause is waited for as running work is, and the Agent is told when to stop', async () => {
+  const paused = { work: 'w1', status: 'paused', steps: [] }
+  const held = await setup({ answers: [paused, paused, paused, paused] })
+
+  expect((await held.run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'paused' })
+  expect(held.calls.filter(({ op }) => op === 'steps-wait')).toHaveLength(3)
+  const over = await setup({ answers: [paused, { work: 'w1', status: 'done', steps: [] }] })
+
+  expect((await over.run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(stepsToolDefinition.description).toContain('After three paused answers in a row')
+  setSystemTime()
+})
+
+test('a step refused as already handled may have run', async () => {
+  const { run } = await setup({
+    answers: [
+      {
+        work: 'w1',
+        status: 'failed',
+        resumed: true,
+        total: 3,
+        steps: [
+          { index: 0, status: 'done' },
+          { index: 1, status: 'failed', reason: 'already_handled' },
+        ],
+      },
+    ],
+  })
+  const { note } = (await run({ work: 'w1' })).structuredContent as { note?: string }
+
+  expect(note).toContain('Ran: 0. May have run: 1. Not tried: 2.')
+})
+
+test('a form button held back after a pause is left for the person to press', async () => {
+  const held = { index: 0, status: 'failed', reason: 'recipient_unknown' }
+  const { run } = await setup({
+    answers: [
+      {
+        work: 'w1',
+        status: 'failed',
+        resumed: true,
+        fieldsBeforePause: true,
+        total: 1,
+        steps: [held],
+      },
+    ],
+  })
+  const { note } = (await run({ work: 'w1' })).structuredContent as { note?: string }
+
+  expect(note).toContain('press the button themselves')
+  expect(note).toContain('Do not type them again')
+  expect(note).not.toContain('only what is still missing')
+})
+
+test('a look-up given on pause only reads once the person has pressed Continue', async () => {
+  // The permission was asked while paused; by the time it runs the session is open again.
+  const done = { work: 'w1', status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const { run, calls } = await setup({ answers: [done] })
+
+  expect((await run({ work: 'w1' })).structuredContent).toMatchObject({ status: 'done' })
+  expect(JSON.stringify((await run({ work: 'gone' })).content)).toContain('may have run')
+  expect((await run({ work: 'w1', steps })).isError).toBe(true)
+  expect(calls.map(({ op }) => op)).not.toContain('steps')
 })

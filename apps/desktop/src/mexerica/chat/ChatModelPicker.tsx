@@ -19,6 +19,7 @@ export function ChatModelPicker({
   effort,
   open,
   setOpen,
+  onOpenChangeComplete,
   blocked,
   onSelect,
   onSelectEffort,
@@ -39,6 +40,7 @@ export function ChatModelPicker({
   effort?: SessionConfigOption
   open: boolean
   setOpen: (open: boolean) => void
+  onOpenChangeComplete?: (open: boolean) => void
   blocked: boolean
   onSelect: (value: string, nextEffort?: string) => void
   onSelectEffort: (configId: string, value: string) => void
@@ -61,7 +63,7 @@ export function ChatModelPicker({
   useSuspendTitlebarDrag(open)
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={setOpen} onOpenChangeComplete={onOpenChangeComplete}>
       {trigger}
       <Popover.Portal>
         <Popover.Positioner

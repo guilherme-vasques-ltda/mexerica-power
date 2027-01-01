@@ -9,10 +9,11 @@ import {
   PAYMENT_FIELDS,
   PAYMENT_NAMES,
 } from './payment-surfaces.ts'
-import { pressLocks } from './press-lock.ts'
+import { pressLocks, purchaseLabelKind } from './press-lock.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
 import type { Pressed } from './press-lock.ts'
+import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type ConfirmReason = ApprovalLock
@@ -63,23 +64,36 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
-/** A named part of a button is pressed as the button, but may also be plain text on the page. */
-const BUTTONS = new Set(['button', 'menuitem', 'menubutton', 'popupbutton'])
-const LINKS = new Set(['link', 'hyperlink', 'statictext', 'text', 'image', 'group'])
-
 function finishesPurchase(role: string, label: string): boolean {
-  const kind = role.replace(/^AX/, '').replace(/\s+/g, '').toLowerCase()
+  const kind = purchaseLabelKind(role)
 
-  return (BUTTONS.has(kind) || LINKS.has(kind)) && paysNow(label, LINKS.has(kind))
+  return kind !== null && paysNow(label, kind === 'link')
 }
 
-export type AxFacts = { role: string; label?: string; title?: string; description?: string }
+export type AxFacts = {
+  role: string
+  label?: string
+  title?: string
+  description?: string
+  /** The field where Finder edits a name. */
+  nameField?: true
+  /** Where the cursor is in a text, how much is selected and how long the text is. */
+  cursor?: string
+}
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
 
 const axText = (value: unknown) =>
   typeof value === 'string' && value.length <= 1024 ? value : value === undefined ? '' : null
 
-const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description'])
+const FOCUS_KEYS = new Set([
+  'focus',
+  'role',
+  'label',
+  'title',
+  'description',
+  'nameField',
+  'cursor',
+])
 
 /**
  * The guard's focus answer: a focused control, or the window when AX says nothing is focused.
@@ -87,7 +101,10 @@ const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description'])
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description } = value as Record<string, unknown>
+  const { focus, role, label, title, description, nameField, cursor } = value as Record<
+    string,
+    unknown
+  >
   const names = [axText(label), axText(title), axText(description)]
 
   if (
@@ -95,12 +112,21 @@ export function focusFacts(value: unknown): AxFacts | null {
     !Object.keys(value).every((key) => FOCUS_KEYS.has(key)) ||
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
-    names.includes(null)
+    names.includes(null) ||
+    (nameField !== undefined && (nameField !== true || role !== 'AXTextField')) ||
+    (cursor !== undefined && !(typeof cursor === 'string' && /^\d+:\d+:\d+$/.test(cursor)))
   )
     return null
   const [l, t, d] = names as string[]
 
-  return { role, ...(l && { label: l }), ...(t && { title: t }), ...(d && { description: d }) }
+  return {
+    role,
+    ...(l && { label: l }),
+    ...(t && { title: t }),
+    ...(d && { description: d }),
+    ...(nameField === true && { nameField }),
+    ...(typeof cursor === 'string' && { cursor }),
+  }
 }
 
 /** The guard's `--focus` output as text; anything that is not its JSON is null. */
@@ -154,4 +180,10 @@ export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
     return 'payment'
 
   return null
+}
+
+export function appOpenLocked({ name, shown, declared, bundleName, bundleId }: ResolvedQuickApp) {
+  return [name, shown, declared, bundleName].some(
+    (appName) => appName && confirmReason({ appName, bundleId }),
+  )
 }

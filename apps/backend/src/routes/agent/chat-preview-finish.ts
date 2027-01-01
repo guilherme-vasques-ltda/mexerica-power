@@ -4,7 +4,6 @@
 // their tool steps, give the conversation a title, and record what the
 // agent's memory tools did this turn.
 
-import { appendTranscriptMessages } from '@/lib/agent/db'
 import { deliverWaitingAnswers } from '@/lib/agent/deliver-waiting-answers'
 import { mergePreviewMemoryActivity } from '@/lib/agent/memory-slots/preview-activity-store'
 import { partsWithoutFailureNotice } from '@/lib/claude-code-preview/codex-turn-failure'
@@ -15,6 +14,7 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import { isChromeModelRefused, REFUSED_PART } from '@/mexerica/chrome-extension/model-refusal'
 import {
   LOCAL_TURN_DISCONNECT_NOTICE,
   localTurnDisconnectNotice,
@@ -22,13 +22,17 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { sayingNext } from '@/mexerica/limit-continuation/note'
+import type { CutReply } from '@/mexerica/limit-continuation/moved'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
+import { storeTurn } from './chat-preview-store'
 import { traceAgentChatError } from './trace'
-import { getFirstTranscriptMessage, uiMessagesToTranscript } from './transcript'
+import { uiMessagesToTranscript } from './transcript'
 import { storedTranscriptTail } from './transcript-tail'
 
 import type { PreviewTurnMemory } from './chat-preview-memory'
@@ -37,25 +41,6 @@ import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcri
 import type { TurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import type { CompletedCompactionTurn } from '@/mexerica/auto-compaction/schedule'
 import type { UIMessage } from 'ai'
-
-type StoredTurn = Record<
-  'sessionId' | 'teamId' | 'userId' | 'firstMessage' | 'locale' | 'provider',
-  string
->
-
-function storeTurn(turn: StoredTurn, messages: ReturnType<typeof uiMessagesToTranscript>) {
-  return appendTranscriptMessages({
-    sessionId: turn.sessionId,
-    userId: turn.userId,
-    teamId: turn.teamId,
-    title: '',
-    firstMessage: getFirstTranscriptMessage(messages, turn.firstMessage || 'New chat'),
-    messages,
-    locale: turn.locale,
-    provider: turn.provider,
-    preserveTitle: true,
-  })
-}
 
 export async function finishPreviewTurn(args: {
   run: AgentRun
@@ -80,6 +65,7 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
+  bergaCorrectionReceipt?: UIMessage['parts'][number]
   compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
@@ -96,6 +82,7 @@ export async function finishPreviewTurn(args: {
     parts,
   ).catch(() => parts)
   const recallNotice = await args.memory?.personalRecallNotice?.()
+  const replyParts = recallNotice ? [recallNotice, ...decorated] : decorated
   const tail = [
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
@@ -103,7 +90,9 @@ export async function finishPreviewTurn(args: {
     {
       id: replyId,
       role: 'assistant' as const,
-      parts: recallNotice ? [recallNotice, ...decorated] : decorated,
+      parts: args.bergaCorrectionReceipt
+        ? [...replyParts, args.bergaCorrectionReceipt]
+        : replyParts,
     },
   ]
   const transcript = uiMessagesToTranscript([...args.messages, ...tail])
@@ -181,15 +170,24 @@ export async function persistInterruptedPreviewTurn(args: {
   finalStepStart: number
   steered: UIMessage[]
   error: unknown
+  /** What comes next for a turn a usage limit cut, in the person's language. */
+  next?: string
   emit: (frame: Record<string, unknown>) => void
-}): Promise<void> {
+}): Promise<CutReply> {
   const { run, sessionId, teamId, userId } = args
-  const interruption = classifyPreviewInterruption(args.error, run.abortController.signal.aborted)
+  const interruption = sayingNext(
+    classifyPreviewInterruption(args.error, run.abortController.signal.aborted),
+    args.error,
+    args.next,
+  )
 
   if (!(run.abortController.signal.reason instanceof TurnPaused))
     noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
+    ...(isChromeModelRefused(args.error) ? REFUSED_PART : {}),
+    // Its request to go on waits in the queue: the apps say that, not to try again.
+    ...(continuesAfterLimit(args.error) ? { code: 'limit_waits' } : {}),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
   }
 
@@ -206,14 +204,11 @@ export async function persistInterruptedPreviewTurn(args: {
     ),
     part as unknown as UIMessage['parts'][number],
   ]
+  const messageId = replyMessageId(run.streamId, [...args.messages, ...args.steered])
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
-    {
-      id: replyMessageId(run.streamId, [...args.messages, ...args.steered]),
-      role: 'assistant',
-      parts,
-    },
+    { id: messageId, role: 'assistant', parts },
   ])
 
   try {
@@ -228,6 +223,8 @@ export async function persistInterruptedPreviewTurn(args: {
       reason: interruption.reason,
     })
   }
+
+  return { messageId, part }
 }
 
 /**

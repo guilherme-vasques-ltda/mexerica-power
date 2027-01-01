@@ -49,6 +49,7 @@ const RULES = {
   webfetch: 'ask',
   'nuphos-tools_*': 'ask',
   'nuphos-credentials_*': 'ask',
+  'nuphos-desktop_*': 'ask',
   'nuphos-tools_memory_get': 'allow',
   'nuphos-tools_channel_read': 'allow',
   'nuphos-tools_channel_post': 'allow',
@@ -167,6 +168,92 @@ export async function openCodeEndpoint() {
   return { port, password: randomBytes(24).toString('hex') }
 }
 
+const openCodeFetch = (endpoint, path, directory, options = {}, limit) => {
+  const query = new URLSearchParams({ ...(directory && { directory }), ...(limit && { limit }) })
+  return fetch(`http://127.0.0.1:${endpoint.port}${path}?${query}`, {
+    signal: AbortSignal.timeout(5000),
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Basic ${Buffer.from(`opencode:${endpoint.password}`).toString('base64')}`,
+    },
+  })
+}
+
+const read = async (response) => {
+  if (!response.ok) throw new Error(`OpenCode answered ${response.status}`)
+  return response.json()
+}
+
+/** The session a subagent's session was started from; undefined for any other, or if unread. */
+export async function openCodeParent(endpoint, sessionId, directory) {
+  const path = `/session/${encodeURIComponent(sessionId)}`
+  return openCodeFetch(endpoint, path, directory)
+    .then(read)
+    .then(
+      (session) => session.parentID,
+      () => undefined,
+    )
+}
+
+/** The input of a tool call in one of the session's messages; undefined if unread. */
+export async function openCodeToolInput(endpoint, sessionId, { messageID, callID }, directory) {
+  const path = `/session/${encodeURIComponent(sessionId)}/message/${encodeURIComponent(messageID)}`
+  return openCodeFetch(endpoint, path, directory)
+    .then(read)
+    .then(
+      (message) => message.parts.findLast((part) => part.callID === callID)?.state.input,
+      () => undefined,
+    )
+}
+
+/** Answers a permission request OpenCode is waiting on: `once`, `always` or `reject`. */
+export async function openCodePermissionReply(endpoint, permissionId, reply, directory) {
+  await openCodeFetch(
+    endpoint,
+    `/permission/${encodeURIComponent(permissionId)}/reply`,
+    directory,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reply }),
+    },
+  ).then(read)
+}
+
+/**
+ * Follows OpenCode's event stream for a directory until `stop` is called or the stream ends,
+ * then calls `onEnd`, also when it could not connect.
+ */
+export function openCodeEvents(endpoint, directory, onEvent, onEnd = () => {}) {
+  const controller = new AbortController()
+  void (async () => {
+    const response = await openCodeFetch(endpoint, '/event', directory, {
+      headers: { Accept: 'text/event-stream' },
+      signal: controller.signal,
+    })
+    if (!response.ok || !response.body) return
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for await (const chunk of response.body) {
+      buffer += decoder.decode(chunk, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        try {
+          onEvent(JSON.parse(line.slice(5)))
+        } catch {
+          // Not an event this reads.
+        }
+      }
+    }
+  })()
+    .catch(() => {})
+    .finally(onEnd)
+  return () => controller.abort()
+}
+
 /** An unavailable or malformed endpoint is not a reason to end a turn. */
 export async function openCodeRefusal(endpoint, sessionId, directory) {
   try {
@@ -181,6 +268,38 @@ export async function openCodeRefusal(endpoint, sessionId, directory) {
     return openCodeStatusRefusal(await response.json(), sessionId)
   } catch {
     return undefined
+  }
+}
+
+/**
+ * Takes a refused prompt back out of OpenCode's history. OpenCode stores a prompt before it asks
+ * the model and keeps it when the model refuses, so a message sent again until the allowance
+ * resets would add a copy each time, until the history no longer fits the model nor its own
+ * compaction. A turn that wrote anything or ran a tool stays. So does one that failed for
+ * anything but a 402 or 429, unless `cancelled` for its refusal. Says whether the prompt is gone.
+ */
+export async function forgetOpenCodePrompt(endpoint, sessionId, directory, since, cancelled) {
+  const messages = `/session/${encodeURIComponent(sessionId)}/message`
+  const signal = () => AbortSignal.timeout(1500)
+  try {
+    const recent = await openCodeFetch(endpoint, messages, directory, { signal: signal() }, 20)
+    const turn = (await read(recent)).filter(({ info }) => info.time.created >= since)
+    const answered = turn.some(
+      ({ info, parts }) =>
+        info.role === 'assistant' &&
+        parts.some(({ type }) => ['text', 'reasoning', 'tool'].includes(type)),
+    )
+    const refused =
+      cancelled || turn.some(({ info }) => [402, 429].includes(info.error?.data?.statusCode))
+    if (!turn.length || answered || !refused) return false
+    for (const { info } of turn.reverse())
+      await openCodeFetch(endpoint, `${messages}/${encodeURIComponent(info.id)}`, directory, {
+        method: 'DELETE',
+        signal: signal(),
+      }).then(read)
+    return true
+  } catch {
+    return false
   }
 }
 
