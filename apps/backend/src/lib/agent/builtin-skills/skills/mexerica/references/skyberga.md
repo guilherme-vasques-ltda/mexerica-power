@@ -50,7 +50,7 @@ What you write or say in the panel stays with Skyberga: it answers in the panel,
 - **It does not depend on the conversation on the screen.** Click its face on the side bar from any page of a team. Changing conversation does not end the session.
 - **It looks and goes on in the same request.** After reading the screen, it keeps clicking, typing and changing apps until the request is done. Its other tools, such as the terminal, do not run after a reading: ask for those in a new message.
 - **One request at a time.** What you ask while it works waits, and the panel says so. **Stop** ends the request in course and drops the ones that wait.
-- **Only sending, deleting and paying ask first.** With Skyberga open in Act or Background, apps, Chrome, the terminal and its other tools run right away. The Vault, destructive commands and actions that always need your yes do not run there: Skyberga says what is left for you.
+- **Only sending, deleting and paying ask first.** With Skyberga open in Act or Background, apps, Chrome, the terminal and its other tools run right away. The Vault, destructive commands and actions that always need your yes do not run there: Skyberga says what is left for you. On a website, Skyberga may not recognize every button or link that pays, so never say it always asks: tell the person to follow a purchase to the end.
 - **It reaches the computer it is open on, and none of your connected accounts.** For those, ask it to pass the request to Berga or to one of your Agents.
 
 ## Asking for Several Things at Once
