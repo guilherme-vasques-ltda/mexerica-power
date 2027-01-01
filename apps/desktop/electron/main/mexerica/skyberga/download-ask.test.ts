@@ -14,11 +14,15 @@ async function run(answers: Answer[], { site = 'lab.test', other = false, turns 
   let open = false
   let pressed = 0
   let closed = 0
+  const ask = () => {
+    open = true
+  }
+  const close = () => {
+    closed++
+  }
 
   mac.front = 'Safari'
-  mac.windows.Safari!.controls = [
-    { role: 'AXLink', label: 'Get the bill', press: () => void (open = true) },
-  ]
+  mac.windows.Safari!.controls = [{ role: 'AXLink', label: 'Get the bill', press: ask }]
   mac.downloadAsk = () => {
     if (!open) return null
     if (other) return { other: true }
@@ -26,7 +30,7 @@ async function run(answers: Answer[], { site = 'lab.test', other = false, turns 
     return {
       site,
       allow: 'Permitir',
-      close: () => void closed++,
+      close,
       async press() {
         pressed++
         open = false

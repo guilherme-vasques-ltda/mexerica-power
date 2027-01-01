@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import Security
 
 private func fingerprint(_ text: String) -> String {
     SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -1309,7 +1310,7 @@ private struct DownloadAsk {
     static func isSafari(_ pid: pid_t) -> Bool {
         var code: SecCode?
         var rule: SecRequirement?
-        return SecCodeCopyGuestWithHostCode(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess &&
+        return SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess &&
             SecRequirementCreateWithString("anchor apple and identifier \"com.apple.Safari\"" as CFString, [], &rule) ==
                 errSecSuccess && code.map { SecCodeCheckValidity($0, [], rule) == errSecSuccess } == true
     }
