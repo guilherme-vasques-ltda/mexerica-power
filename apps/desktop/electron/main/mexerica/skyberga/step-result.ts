@@ -39,6 +39,8 @@ export type Job = RecordOfWork & {
   /** It stopped at a control that the window it was meant for, read whole, does not have. */
   absent?: boolean
   tabs?: Tabs
+  /** It runs a request the person saved. */
+  saved?: boolean
   /** How many steps were done when the person paused. */
   heldAt?: number
 }
