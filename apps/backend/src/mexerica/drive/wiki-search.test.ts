@@ -53,6 +53,18 @@ test('a missing or related code gives no accidental partial match', () => {
   expect(wikiMatcher('revisão propostas sem taxa')('Revisão de propostas')).toBe(false)
 })
 
+test('a word finds its plural and the plural finds the word', () => {
+  for (const [query, text] of [
+    ['troca', 'Política de trocas'],
+    ['trocas', 'Troca de tamanho'],
+    ['prazo troca cliente', 'Prazos de trocas dos clientes'],
+  ] as const)
+    expect(wikiMatcher(query)(text)).toBe(true)
+  expect(wikiMatcher('troca')('Trocar de turno')).toBe(false)
+  expect(wikiMatcher('LOJAS-12')('LOJA-12')).toBe(false)
+  expect(wikiMatcher('mas')('ma')).toBe(false)
+})
+
 test('a surge of identities must not reset an existing live text budget', () => {
   for (let i = 0; i < 10; i++) expect(allowLive('busy:actor', 10_000 + i)).toBe(true)
   for (let i = 0; i < 10_005; i++) allowLive(`busy:${i}`, 11_000)
