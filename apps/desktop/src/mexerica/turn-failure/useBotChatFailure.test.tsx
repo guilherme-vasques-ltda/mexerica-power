@@ -61,6 +61,7 @@ function mount() {
     messages: AgentPersistedMessage[]
     readOnly?: boolean
     stored?: AgentPersistedMessage[]
+    loaded?: boolean
   }) {
     const rows = useBotChatFailure(
       props.state,
@@ -68,6 +69,7 @@ function mount() {
       'me',
       props.readOnly ? undefined : (text) => sent.push(text),
       props.stored,
+      props.loaded,
     )
 
     return createElement(
@@ -154,6 +156,15 @@ test('a chat opened again with a message on its way does not say that one failed
   assert.equal(chat.container.textContent, '')
   await chat.render({ state: failed('boom'), messages: [asked, again], stored: [asked, again] })
   assert.equal(chat.container.textContent, '')
+})
+
+test('a chat opened before its messages are read still says why the last one failed', async () => {
+  const chat = mount()
+
+  await chat.render({ state: failed('boom'), messages: [], loaded: false })
+  assert.equal(chat.container.textContent, '')
+  await chat.render({ state: failed('boom'), messages: [asked] })
+  assert.ok(chat.retry(), 'the line offers Try again')
 })
 
 test("Try again is offered only for the viewer's own text, where they may post", async () => {
