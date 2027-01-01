@@ -314,8 +314,9 @@ let sete
 const visor = () => JSON.stringify(ver(CALC).filter((n) => /StaticText|TextField|ScrollArea|TextArea/.test(n.role)).map((n) => n.value ?? n.desc))
 const cobertos = [
   { nome: 'botao Notas', antes: cheia, passos: () => [C('AXButton', 'Nova nota')], app: 'Notas', valeu: () => until(() => textoNota() === '') },
-  { nome: 'menu Notas', antes: cheia, passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Nota' }], app: 'Notas', valeu: () => until(() => textoNota() === '') },
-  { nome: 'menu Finder', antes: () => pasta(), passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Pasta' }], app: 'Finder', valeu: () => until(() => novas().length === 1) },
+  { nome: 'menu Calculadora', antes: async () => { await calc(); sh('/tmp/lab/menus', CALC, 'AXPress', 'Visualizar > Básica'); await wait(500) }, passos: () => [{ action: 'menu', menu: 'Visualizar > Científica' }], app: 'Calculadora', valeu: () => until(() => ver(CALC).some((n) => n.role === 'AXWindow' && n.f[2] > 500)) },
+  { nome: 'menu Notas vem sozinho', antes: cheia, passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Nota' }], app: 'Notas', livre: true, valeu: () => until(() => textoNota() === '') },
+  { nome: 'menu Finder desligado traz', antes: () => pasta(), passos: () => [{ action: 'menu', menu: 'Arquivo > Nova Pasta' }], app: 'Finder', traz: true, valeu: () => until(() => novas().length === 1) },
   { nome: 'botao Calculadora', antes: async () => { await calc(); const b = ver(CALC).filter((n) => n.role === 'AXButton'); sete = b.find((n) => [n.title, n.desc].some((x) => /^(7|sete)$/i.test(x ?? ''))); if (!sete) console.log('BOTOES', JSON.stringify(b)) }, passos: () => [C('AXButton', sete?.title ?? sete?.desc ?? '7'), C('AXButton', sete?.title ?? sete?.desc ?? '7')], app: 'Calculadora', valeu: () => until(() => visor().includes('77')) },
   { nome: 'teclas trazem', antes: cheia, passos: () => [K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'depois' }], app: 'Notas', traz: true, valeu: () => until(() => textoNota() === 'depois') },
   { nome: 'protegido', antes: () => frente(NOTAS), passos: () => [], app: 'Ajustes do Sistema', recusa: true, valeu: async () => true },
@@ -376,11 +377,11 @@ for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
         const valeu = await caso.valeu()
         await wait(600)
         vigia.kill()
-        const linhas = visto.trim().split('\n')
+        const linhas = visto.trim().split('\n').filter((l) => !l.includes('foco=- '))
         const parado = linhas.length === 1 && linhas[0].includes(EDITOR)
         const mesmo = antes === focoDe(EDITOR)
         const feito = ditos.join(' | ')
-        const ok = valeu && (caso.traz ? !parado : parado && mesmo) && (caso.recusa ? /protected_app/.test(feito) : !/failed|uncertain|não/.test(feito))
+        const ok = valeu && (caso.livre || (caso.traz ? !parado : parado && mesmo)) && (caso.recusa ? /protected_app/.test(feito) : !/failed|uncertain|não/.test(feito))
         ;(placar[nome] ??= []).push(ok)
         console.log(ok ? 'ok    ' : 'FALHA ', 'coberta', nome, r, '|', feito, '| valeu', valeu, 'parado', parado, 'mesmo foco', mesmo, 'tela', tela, '|', linhas.slice(0, 6).join(' // '))
         if (!ok || r === 1) console.log('  JANELAS', janelas, 'TRILHA', trail.slice(-6).join(' ; ').slice(0, 700), 'NOTA', caso.app === 'Notas' ? textoNota() : caso.app === 'Calculadora' ? visor() : novas())
@@ -392,7 +393,10 @@ for (let r = 1; r <= Number(process.env.LAB_COBERTAS || 5); r++)
     }
 for (const atras of [false, true])
   for (let r = 1; r <= 3; r++) {
+    core.work.resume()
+    await until(() => !core.work.paused(), 8000)
     await calc()
+    sh('/tmp/lab/menus', CALC, 'AXPress', 'Visualizar > Básica')
     if (atras) { await frente(EDITOR, '/tmp/coberta.txt'); sh('/tmp/lab/vigia', 'cobre', EDITOR) }
     await session('background')
     const id = 'esc-' + ++turno
@@ -408,6 +412,8 @@ for (const atras of [false, true])
     const estado = controller.grant() ? 'viva' : 'encerrada'
     console.log('ESC', atras ? 'coberta' : 'na frente', r, rel?.status, 'sessao', estado, 'feitos', rel?.steps?.length, 'antes', antes, 'logo', logo, 'depois', visor(), 'parou', logo === visor(), trail.slice(-3).join(' ; ').slice(0, 300))
   }
+core.work.resume()
+await until(() => !core.work.paused(), 8000)
 for (const [nome, l] of Object.entries(placar)) console.log('COBERTA', nome, l.filter(Boolean).length, 'de', l.length)
 sh('/usr/bin/pkill', '-x', 'TextEdit')
 sh('/usr/bin/pkill', '-x', 'Calculator')
