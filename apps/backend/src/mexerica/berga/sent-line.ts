@@ -21,11 +21,13 @@ const SECRET =
     ' ',
   )
 const SECRET_WHOLE = new Set(['card', 'pwd', 'pass', 'pin', 'otp', 'auth'])
-const MONEY =
-  /amount|amt|price|preco|precio|prix|total|cost|custo|value|valor|monto|montant|importe|quantia|cents|currency|moeda|quant|qty|budget/u
-const PLACE = /^to$|recipient|payee|beneficiary|iban|pix|account|email|phone|address|channel/u
 
-const plain = (field: string) =>
+export const MONEY =
+  /amount|amt|price|preco|precio|prix|total|cost|custo|value|valor|monto|montant|importe|quantia|cents|currency|moeda|quant|qty|budget/u
+export const PLACE =
+  /^to$|destin|recipient|receiver|recebedor|payee|benefic|favorecid|vendor|supplier|merchant|seller|fornecedor|proveedor|iban|pix|account|email|phone|address|channel/u
+
+export const plain = (field: string) =>
   field
     .normalize('NFD')
     .toLowerCase()
@@ -52,7 +54,8 @@ function clean(value: unknown, max: number): unknown {
   return hidden === String(value) ? value : hidden
 }
 
-const opened = (value: unknown) =>
+/** What a field holds, also when it travels as text. */
+export const opened = (value: unknown) =>
   typeof value === 'string' ? (parsedJson(value) ?? value) : value
 const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
 

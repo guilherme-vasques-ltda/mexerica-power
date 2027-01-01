@@ -118,6 +118,76 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the same payment in one turn', (
     expect(all.filter((held) => held === undefined)).toHaveLength(1)
   })
 
+  test('a new key against repetition changes nothing, one after the other or at once', async () => {
+    answers('rejected')
+    const who = await open()
+    const pay = (key: number) =>
+      heldAgain(who, 'pay_invoice', { ...bill, idempotency_key: key, requested_at: key })
+
+    expect(await pay(1)).toBeUndefined()
+    expect(await pay(2)).toContain('already requested in this conversation')
+    expect(lines).toHaveLength(1)
+    const other = await open()
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, key) =>
+        heldAgain(other, 'pay_invoice', { ...bill, idempotency_key: key }),
+      ),
+    )
+
+    expect(all.filter((held) => held === undefined)).toHaveLength(1)
+  })
+
+  test('one yes is enough when other payments go out while the card is open', async () => {
+    const who = await open()
+
+    // The second round has a no from the turn before, which the yes settles too.
+    for (const refusedBefore of [false, true]) {
+      if (refusedBefore) {
+        answers('rejected')
+        expect(await heldAgain(who, 'pay_invoice', bill)).toContain('Not done')
+        await endTurn(who.sessionId)
+      } else await heldAgain(who, 'pay_invoice', bill)
+      lines.length = 0
+      sentOnceDeps.card = async (_who, line) => {
+        lines.push(line)
+        const to = `p${String(lines.length)}-${String(refusedBefore)}@acme.test`
+
+        if (lines.length < 5) await heldAgain(who, 'pay_invoice', { ...bill, to })
+
+        return 'approved'
+      }
+      expect(await heldAgain(who, 'pay_invoice', { ...bill, idempotency_key: 'b' })).toBeUndefined()
+      expect(lines).toHaveLength(1)
+    }
+  })
+
+  test('the same one going out while the card is open asks again', async () => {
+    const who = await open()
+
+    await heldAgain(who, 'pay_invoice', bill)
+    sentOnceDeps.card = async (_who, line) => {
+      lines.push(line)
+      if (lines.length === 1) await heldAgain(who, 'pay_invoice', bill)
+
+      return 'approved'
+    }
+    expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
+    expect(lines).toHaveLength(3)
+  })
+
+  test('ten different ones sent at once all go out', async () => {
+    answers('rejected')
+    const who = await open()
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, invoice) =>
+        heldAgain(who, 'pay_invoice', { ...bill, invoice, idempotency_key: invoice }),
+      ),
+    )
+
+    expect(all).toEqual(Array.from({ length: 10 }, () => undefined))
+    expect(lines).toEqual([])
+  })
+
   test('messages and posts are left as they were', async () => {
     answers('rejected')
     const who = await open()

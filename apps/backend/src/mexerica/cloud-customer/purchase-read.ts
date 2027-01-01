@@ -54,6 +54,16 @@ async function ready(
   return checks.every(Boolean)
 }
 
+/** Whether the page of the current resume attempt still takes payment; an older page never counts. */
+export function resumePageOpen({ resumeAttempt, session }: CheckoutRecord, now: Date) {
+  return (
+    !!resumeAttempt &&
+    resumeAttempt.status !== 'complete' &&
+    session?.resumeKey === resumeAttempt.attemptKey &&
+    session.expiresAt > now
+  )
+}
+
 export async function customerPurchaseView(args: {
   teamId: string
   userId: string
@@ -69,10 +79,7 @@ export async function customerPurchaseView(args: {
 
   if (!sale || sale.phase === 'released' || sale.phase === 'closed') return null
   let step: PurchaseStep
-  const resumeInProgress =
-    (sale.resumeAttempt?.status === 'pending' || sale.resumeAttempt?.status === 'open') &&
-    !!sale.session &&
-    sale.session.expiresAt > args.now
+  const resumeInProgress = resumePageOpen(sale, args.now)
 
   if (
     !resumeInProgress &&
@@ -104,7 +111,7 @@ export async function customerPurchaseView(args: {
   const canReopenPayment =
     step !== 'needs_support' &&
     args.isAdministrator &&
-    order.userId === args.userId &&
+    (resumeInProgress ? sale.resumeAttempt?.userId : order.userId) === args.userId &&
     (!sale.confirmedAt || resumeInProgress) &&
     sale.session?.url &&
     sale.session.expiresAt > args.now &&
