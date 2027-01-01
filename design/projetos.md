@@ -162,6 +162,14 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - **Aba Issues**: abertas por estado, na ordem da lista: número, título, progresso das subissues e o estado do Trabalho, ou **Iniciar Trabalho**. Embaixo, **Ver lista e quadro**. Sem ligação, o convite abre a janela de ligar.
 - **Área**: `<projeto>/issues[/<issue>]` cobre o chat e o painel, como os ajustes; o chat fica montado e voltar devolve o foco. Fechada, coberta ou fora da tela, não consulta nem ouve o teclado.
 
+### No projeto de equipe
+
+- **Abas**: **Trabalhos** e **Issues** abaixo do título, no endereço `<projeto>` e `<projeto>/issues`. Lista, Cartões e Quadro ficam à direita da mesma linha, só em Trabalhos; em Issues, as ações das issues ocupam esse lugar. As abas não saem do lugar ao trocar, e a sugestão do Berga fica abaixo delas.
+- **Lista e quadro** rolam por dentro, alinhados ao título; o quadro vai até a borda da janela. Uma issue aberta ocupa a página inteira.
+- **Quem não pode ligar** lê "Este projeto ainda não está ligado ao Linear" e quem resolve, sem botão. Quem tem papel de leitura na equipe vê as issues com o aviso de que não pode mudar.
+- **Largura**: com menos de 680 px de lista, os rótulos somem da linha; com menos de 520 px, cada issue usa duas linhas.
+- **Prévia**: `apps/desktop/test-fixtures/projects/equipe.html?at=issues&screen=…`.
+
 ### A página de uma issue
 
 Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.

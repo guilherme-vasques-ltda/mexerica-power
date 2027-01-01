@@ -423,13 +423,14 @@ export async function handleOpenAbPermissionRequest(
   )
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
+  const cardTitle = request.cardTitle ?? call.shown.title
   const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission' as const,
     ref: toolCallId,
     toolCall: {
-      ...previewToolCall(call.shown.title, shownInput),
+      ...previewToolCall(cardTitle, shownInput),
       ...risk,
       ...read?.shown,
       ...(offer ? { automation: offer } : {}),
@@ -477,7 +478,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     // The step is named by the Bot's own words; the card says the tool itself.
-    title: call.shown.title,
+    title: cardTitle,
     source: 'openab',
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),

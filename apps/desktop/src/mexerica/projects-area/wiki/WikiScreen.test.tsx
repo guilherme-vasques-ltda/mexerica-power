@@ -822,6 +822,17 @@ test('the first writing turns the Wiki on with an AI of the person that can writ
   )
 })
 
+test('with the daily limit reached, the page still says when it was last updated', async () => {
+  const yesterday = new Date()
+
+  yesterday.setDate(yesterday.getDate() - 1)
+  yesterday.setHours(9, 30, 0, 0)
+  doc = { ...doc, pending: true, waiting: 'limit', updatedAt: yesterday.toISOString() }
+  const view = await render(`${P}/book`)
+
+  assert.match(view.textContent ?? '', /Updated yesterday at 0?9:30/)
+})
+
 test('each source opens where it lives', async () => {
   notes = [
     {
