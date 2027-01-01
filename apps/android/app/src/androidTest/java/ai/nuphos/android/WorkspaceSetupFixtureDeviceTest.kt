@@ -94,7 +94,7 @@ class WorkspaceSetupFixtureDeviceTest {
                 val favorites = request.method == "GET" && path in setOf("/teams/${a.id}/favorites", "/teams/${b.id}/favorites", "/teams/${c.id}/favorites")
                 val consent = request.method == "GET" && path == "/auth/ai-consent"
                 // As a server without the Terms or what Mexerica adds to Home.
-                val absent = request.method == "GET" && (path == "/auth/legal-consent" || path.endsWith("/capabilities") || path.endsWith("/notice") || path.endsWith("/agent-changes") || path.startsWith("/mexerica-mail/"))
+                val absent = request.method == "GET" && (path == "/auth/legal-consent" || path.endsWith("/capabilities") || path.endsWith("/notice") || path.endsWith("/agent-changes") || path.startsWith("/mexerica-mail/") || path == "/mexerica-silence")
                 val connectors = request.method == "GET" && path in setOf("/teams/${a.id}/connectors", "/teams/${b.id}/connectors", "/teams/${c.id}/connectors")
                 val history = request.method == "GET" && path == "/agent/conversations" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)
                 val plans = request.method == "GET" && path == "/agent/plans" && request.url.queryParameter("teamId") in setOf(a.id, b.id, c.id)

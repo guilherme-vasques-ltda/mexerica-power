@@ -360,6 +360,8 @@ class LaunchWithoutNetworkDeviceTest {
 
     @Test fun anotherLoginsListsNeverOpen() {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
+        // Saved on this device too, or its lists would go at launch.
+        tokens.accounts = tokens.accounts + SavedAccount(BackendOrigin.current, grace, otherToken)
         rememberLists(otherToken)
         me = "offline"
         val auth = launch()
