@@ -9,6 +9,7 @@ import { refreshBotTranscriptions } from '../bot-tools/use-bot-tools'
 import { availableVoiceKeyProviders, keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { liveCallOptionsRoot } from './realtime-contract'
 import { withVoiceSettings } from './settings-nav'
+import { useLocalDictation } from './use-local-dictation'
 import { useModelSelection } from './use-model-selection'
 import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
@@ -87,7 +88,8 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
 
 /**
  * Settings with Voice listed where the server offers voice or transcription, while a saved key
- * remains, or while a picked provider does, so the pick can always be changed.
+ * remains, or while a picked provider does, so the pick can always be changed. Dictation on this
+ * computer lists it too, whatever the server offers.
  */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
@@ -97,6 +99,7 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
   const account = currentVoiceToTextAccount(userId)
   const reading = useModelSelection(account, 'tts')
   const dictation = useModelSelection(account, 'stt')
+  const local = useLocalDictation(account)
 
   return withVoiceSettings(
     groups,
@@ -106,6 +109,7 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
       keysOnlyToRemove(voice, saved.keys).length > 0 ||
       (!voice && saved.offline) ||
       Boolean(reading || dictation) ||
+      local.shown ||
       pickedVoiceProvider(savedVoiceToText(account)),
   )
 }

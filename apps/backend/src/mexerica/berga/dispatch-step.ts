@@ -5,7 +5,7 @@ import { logError } from '@/lib/observability'
 
 import { stepBrief } from './dispatch-brief'
 import { holdAtCeiling } from './dispatch-ceiling'
-import { claimStep, setStep } from './dispatch-claims'
+import { claimStep, setStep, wasStopped } from './dispatch-claims'
 import { activeDeadline } from './dispatch-deadline'
 import {
   bergaDispatchDeps,
@@ -161,10 +161,13 @@ export async function startStep(doc: BergaRequestDoc, candidate: StoredStep, inl
       status: 'running',
       startedAt: new Date(),
     })
-    const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
+    const now = await bergaRequests().findOne(
+      { _id: doc._id },
+      { projection: { status: 1, steps: 1 } },
+    )
 
     // A stop that landed while this step was starting must still reach its Task.
-    if (!started && now?.status === 'stopped') await stopTask(doc, step)
+    if (!started && wasStopped(now, step)) await stopTask(doc, step)
   } catch (error) {
     if (await holdAtCeiling(doc, step, error, inline)) return true
     await setStep(doc, step, ['starting'], { status: 'failed', reason: reasonOf(error) })

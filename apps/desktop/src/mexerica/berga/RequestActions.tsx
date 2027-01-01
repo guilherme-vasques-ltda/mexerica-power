@@ -21,7 +21,7 @@ export function PauseStatus({ request }: { request: BergaRequest }) {
     [t('Starting'), p.startingCount],
     [t('Running'), p.runningCount],
     [t('Waiting'), p.waitingCount],
-    [t('Status to confirm'), p.uncertainCount],
+    [t('Unconfirmed|work'), p.uncertainCount],
   ] as const
   const activity = counts.filter(([, n]) => n).map(([label, n]) => `${label}: ${String(n)}`)
 

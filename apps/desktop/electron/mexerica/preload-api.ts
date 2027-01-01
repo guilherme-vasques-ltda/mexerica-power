@@ -27,6 +27,7 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { localDictationPreloadApi } from './local-dictation/preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
 import { channelsPreloadApi } from './channels-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
@@ -430,6 +431,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...planFirstPreloadApi,
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
+    ...localDictationPreloadApi,
     ...researchPreloadApi,
     ...outsideCheckPreloadApi,
     ...imagesPreloadApi,

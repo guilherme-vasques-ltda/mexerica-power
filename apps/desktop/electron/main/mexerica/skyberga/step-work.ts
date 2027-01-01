@@ -1,32 +1,41 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 573] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 701] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { aimKey } from './aim.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { withMessage } from './message-text.ts'
 import {
+  aimsAt,
   asApproval,
+  buttonOnPage,
+  keyThatEnds,
   landsOn,
+  leftButton,
   namedNow,
   namesUnder,
   pressesAnswer,
   sightNaming,
 } from './approve-step.ts'
+import { unsaidEffect } from './form-buttons.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
+import { previewLocked } from './preview-lock.ts'
+import { norm } from './named-alike.ts'
 import { createNameSteps } from './step-name.ts'
-import { returnThatSends } from './return-question.ts'
+import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
 import { leftWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
-import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
+import { afterSend, afterStep, hasDraft, isBrowser, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
@@ -61,8 +70,12 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
-  /** Whether the person's own last request asked for a payment. */
+  /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
+  /** The person said no to a payment. */
+  declined?: () => void
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -86,7 +99,9 @@ export function createStepWork(deps: Deps) {
   const started = new Set<string>()
   const brake = createBrake()
   let drafts = NO_DRAFTS
-  let picked: string | null = null
+  /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
+  const senders = new Set<string>()
+  let picked: WorkStep['selector'] = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
     (grant) => deps.here(grant),
@@ -101,6 +116,8 @@ export function createStepWork(deps: Deps) {
     const attempted = effects
     /** The step the person said yes to. */
     let agreed = -1
+    /** The mark of the message that yes was for. */
+    let said: string | null = null
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -194,6 +211,19 @@ export function createStepWork(deps: Deps) {
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
+
+        if (target && step.selector && step.step?.action === 'click') {
+          const { appPid, windowId } = target.window
+          const sender = JSON.stringify([appPid, windowId, norm(step.selector.redactedLabel)])
+
+          if (step.ends === 'send' && step.mark?.what === 'form') senders.add(sender)
+          else if (!step.ends && senders.has(sender)) {
+            step = { ...step, ends: 'send', mark: { ends: 'send', what: 'form', to: null } }
+            current.steps[index] = step
+            current.report.marks = startingReport(current.id, current.steps).marks
+            continue
+          }
+        }
         const prior = attempted.block(current.steps, index, target, textInDoubt)
 
         if (prior) {
@@ -202,7 +232,18 @@ export function createStepWork(deps: Deps) {
           return prior.status
         }
         if (still === 'changed') return fail('target_changed')
-        if (still === 'recipient') return fail(refusedSend(current, index))
+        if (still === 'recipient') {
+          const at = target ? deps.cursor(target.window) : null
+          // Marked as a send with nobody named: what has the cursor says what the key does.
+          const known = step.recipient
+            ? null
+            : (searchReturn(step, at) ?? buttonOnPage(step, at, target?.window))
+
+          if (!known) return fail(refusedSend(current, index))
+          step = known
+          current.steps[index] = known
+          continue
+        }
         if (still === 'unreadable') {
           const after = await deps.work.checkpoint(current.grant, signal)
 
@@ -220,7 +261,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
-        const sends = returnThatSends(step, target?.window, deps.cursor)
+        const sends =
+          returnThatSends(step, target?.window, deps.cursor) ??
+          // A window nobody could read may have such a button.
+          (await returnThatInvites(
+            step,
+            target?.window,
+            deps.cursor,
+            async () => (await look())?.sends?.() ?? true,
+          ))
 
         if (sends) {
           step = sends
@@ -228,6 +277,8 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const message = () =>
+          deps.message(step, current.grant, signal, target, current.steps[index - 1])
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -261,6 +312,77 @@ export function createStepWork(deps: Deps) {
           step = named
           current.steps[index] = named
         }
+        // No question either: a yes would change nothing.
+        if (step.ends && (deps.locked ?? previewLocked)()) return fail('locked')
+        const has: { cursor: ReturnType<Deps['cursor']> } = { cursor: null }
+        const named = () =>
+          target
+            ? namesUnder(step, () => {
+                has.cursor = deps.cursor(target.window)
+
+                return has.cursor
+              })
+            : []
+        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
+        const under = await watchFor(named, signal)
+
+        if (signal.aborted) return 'stopped'
+        if (!under) return fail('locked')
+        const at = has.cursor
+
+        if (leftButton(step, at)) return fail('target_changed')
+        const ending = keyThatEnds(step, at, {
+          written: hasDraft(drafts),
+          page: !!target && isBrowser(target.window.bundleId ?? ''),
+        })
+
+        if (ending) {
+          agreed = -1
+          step = ending
+          current.steps[index] = ending
+          current.report.marks = startingReport(current.id, current.steps).marks
+          continue
+        }
+        const onPage = !!target && isBrowser(target.window.bundleId ?? '') && hasDraft(drafts)
+        const button = async (role: string, label: string) => {
+          const sight = await look()
+          const aim = sight?.aim?.(role, label)
+
+          // Not read, or one of many: it may be the one that sends.
+          return !sight || aim === 'many' ? { role: 'AXButton', name: '' } : (aim ?? null)
+        }
+
+        // It may be the one that sends what was filled in: the Bot says which, and then it is asked.
+        if (onPage && (await unsaidEffect(step, button))) return fail('effect_unknown')
+        const chosen = aimsAt(step, at)
+
+        // The question says what the screen shows, and the yes is for that alone.
+        if (chosen && (agreed !== index || step.under !== undefined)) {
+          const sight = await look()
+
+          if (!sight) return fail('screen_unavailable')
+          const aim = sight.aim?.(chosen.role, chosen.label)
+
+          if (!aim || aim === 'many' || (agreed === index && aimKey(aim) !== aimKey(step.aim)))
+            return fail('target_changed')
+          step = { ...step, aim }
+          current.steps[index] = step
+        }
+        if (step.ends === 'send' && agreed === index) {
+          const { mark } = await message()
+
+          if (mark !== said) {
+            const after = await deps.work.checkpoint(current.grant, signal)
+
+            if (!after) return 'stopped'
+            if (after.lookAgain) continue
+            if (mark === null) return fail('target_changed')
+            // The person changed it while it was asked: the question now is about the new one.
+            place.rewritten(mark)
+            agreed = -1
+            continue
+          }
+        }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 
@@ -272,14 +394,23 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const question = questionOf(step, { window: target?.window, picked })
+          const on =
+            step.ends === 'delete' && !step.selector && picked
+              ? (await look())?.aim?.(picked.role, picked.redactedLabel)
+              : null
+          const question = questionOf(step, {
+            window: target?.window,
+            picked: on && on !== 'many' ? on.name : null,
+          })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
-          const held = await deps.hold.wait(current.grant, question, signal)
+          const shown = await message()
+          const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'
           // Continue asks again, but only after the place is looked at again.
           if (held === 'interrupted') continue
+          if (held === 'cancelled' && question.kind === 'pay') deps.declined?.()
           if (held === 'cancelled' || held === 'notice_unavailable') {
             attempted.add(step, target, held)
             delete current.tabs?.wrote
@@ -289,16 +420,12 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           agreed = index
+          said = shown.mark
           // Answering takes a while: the place is looked at again right before the step.
           continue
         }
         const { generation } = current.grant
-        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
-        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
-        const under = await watchFor(named, signal)
 
-        if (signal.aborted) return 'stopped'
-        if (!under) return fail('locked')
         deps.paid?.(true)
         current.tried = index
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
@@ -505,6 +632,7 @@ export function createStepWork(deps: Deps) {
         picked = null
         started.clear()
         typed.clear()
+        senders.clear()
         drafts = NO_DRAFTS
         pending.clear()
         effects = effectRecord(typed, planned)

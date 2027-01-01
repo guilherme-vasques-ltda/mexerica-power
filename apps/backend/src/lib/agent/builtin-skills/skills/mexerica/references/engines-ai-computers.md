@@ -158,6 +158,8 @@ In an updated Desktop app, a connected computer can show one of its tools as **U
 
 For a shared Agent, the member list in an updated app indicates when a connected computer lacks the selected tool. An older app shows that Agent as offline instead. Ask the owner to switch tools. Only the availability status is shared.
 
+**Before you delete a cloud computer (Desktop):** the question says what exists only there: how many files and commits its projects never sent to GitHub, or that a project has no copy on GitHub. If the computer is asleep, is not up to date or does not answer in time, it says it could not check, which does not mean there is nothing to lose; resume the computer and ask again. Files outside a project are never checked. Nothing is saved for you: ask the Agent to send the work to GitHub first, or cancel.
+
 On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there, with the same notices as any move. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.

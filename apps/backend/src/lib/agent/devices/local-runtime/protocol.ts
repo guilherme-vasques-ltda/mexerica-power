@@ -132,6 +132,8 @@ export const localRuntimeStatusSchema = z.object({
   /** Its own agents it lists, each removable for good; only these are reported. Without it, every CLI's default (#6501). */
   agentInventory: z.array(z.string()).optional(),
   agentReset: z.boolean().optional(),
+  /** Mexerica (MEP-3002): this computer takes back a Vault item opened for a turn. */
+  vaultOpenings: z.boolean().optional(),
   instances: z
     .array(localAgentInstanceStatusSchema)
     .max(100)
@@ -149,6 +151,8 @@ export const localRuntimeStatusSchema = z.object({
   folderCheck: z.boolean().optional(),
   /** This computer counts what a project folder has not sent to GitHub, before a move. */
   unsentCheck: z.boolean().optional(),
+  /** The same count over everything one of its agents has, before the computer is deleted. */
+  unsentInAgentCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** Mexerica (MEP-825): this computer keeps the records its owner's Bots save. */

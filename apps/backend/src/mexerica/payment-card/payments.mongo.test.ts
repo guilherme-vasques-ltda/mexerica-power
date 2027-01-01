@@ -18,6 +18,8 @@ import { assertDestinations } from '../destinations/guard'
 import { mcpHeldAgain } from '../destinations/mcp'
 
 import { paymentDetails } from './details'
+import { markOf } from './mark'
+import { askedAlready } from './repeated'
 
 import type { PaymentDetails } from './details'
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -78,10 +80,10 @@ async function answered(who: Who, decision: 'approved' | 'rejected') {
   return wait.toolCall!
 }
 
-/** The AI asks to run it, as it does before every call, and the person says yes. */
-async function approved(who: Who, one: Case) {
+/** The AI asks to run it, as it does before every call, and the person answers. */
+async function asked(who: Who, one: Case, answer: 'approved' | 'rejected') {
   const frames: Record<string, unknown>[] = []
-  const card = answered(who, 'approved')
+  const card = answered(who, answer)
   const outcome = await handleOpenAbPermissionRequest(
     {
       userId,
@@ -111,7 +113,9 @@ async function approved(who: Who, one: Case) {
     },
   )
 
-  expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'yes' } })
+  expect(outcome.outcome).toEqual(
+    answer === 'approved' ? { outcome: 'selected', optionId: 'yes' } : { outcome: 'cancelled' },
+  )
   const shown = (await card).payment
   const streamed = frames.find(({ type }) => type === 'tool-approval-request')?.payment
 
@@ -119,6 +123,8 @@ async function approved(who: Who, one: Case) {
 
   return shown
 }
+
+const approved = (who: Who, one: Case) => asked(who, one, 'approved')
 
 /** The connector's call as it reaches the server, and the service behind it. */
 async function calls(who: Who, one: Case, args: unknown, bank: unknown[]) {
@@ -297,6 +303,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with Mon
     expect(await calls(who, one!, { ...args, amount: 7 }, bank)).toBeUndefined()
   })
 
+  test('asked for again in the turn, its own card says it is the same, and pays on its yes', async () => {
+    const [one, other] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+
+    expect((await approved(who, one!))?.notice).toBeUndefined()
+    expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
+    expect((await approved(who, one!))?.notice).toBe('repeated')
+    expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
+    expect(bank).toEqual([one!.args, one!.args])
+    // Another payment is not the same one, and neither is this one in the next turn.
+    expect((await approved(who, { ...one!, args: other!.args }))?.notice).toBeUndefined()
+    await endTurn(who)
+    expect((await approved(who, one!))?.notice).toBeUndefined()
+  })
+
+  test('two asked for at once: the second card says it', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const mark = markOf(who.sessionId, one!.tool, one!.args)
+
+    expect(await Promise.all(['a', 'b'].map((id) => askedAlready(who, mark, id)))).toEqual([
+      false,
+      true,
+    ])
+    // A card asked for once more after a restart is not a second one.
+    const other = markOf(who.sessionId, one!.tool, { amount: 1 })
+
+    expect(await askedAlready(who, other, 'c')).toBe(false)
+    expect(await askedAlready(who, other, 'c')).toBe(false)
+  })
+
+  test('after a no, the same payment asked for again is not a repeated one', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+
+    await asked(who, one!, 'rejected')
+    expect((await approved(who, one!))?.notice).toBeUndefined()
+  })
+
   test('of ten sent at once on one yes, one leaves', async () => {
     const [one] = cases as Case[]
     const who = await conversation()
@@ -339,17 +385,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with Mon
     expect(bank).toEqual([next])
   })
 
+  const inStep = ({ sessionId }: Who) =>
+    bergaRequests().insertOne({
+      _id: randomUUID(),
+      userId,
+      status: 'running',
+      steps: [{ index: 0, key: sessionId, sessionId, status: 'running' }],
+    } as never)
+
+  test('in a step of Berga, the card right before it leaves says it, and the one of the AI does not', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+
+    await inStep(who)
+    await approved(who, one!)
+    expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
+    expect((await approved(who, one!))?.notice).toBeUndefined()
+    const no = answered(who, 'rejected')
+
+    expect(await calls(who, one!, one!.args, bank)).toBeDefined()
+    expect((await no).payment?.notice).toBe('repeated')
+    expect(bank).toEqual([one!.args])
+    await bergaRequests().deleteMany({ userId })
+  })
+
   test('in a step of Berga, the same payment again asks once, not twice', async () => {
     const [one] = cases as Case[]
     const who = await conversation()
     const bank: unknown[] = []
 
-    await bergaRequests().insertOne({
-      _id: randomUUID(),
-      userId,
-      status: 'running',
-      steps: [{ index: 0, key: who.sessionId, sessionId: who.sessionId, status: 'running' }],
-    } as never)
+    await inStep(who)
     await approved(who, one!)
     expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
     const yes = answered(who, 'approved')

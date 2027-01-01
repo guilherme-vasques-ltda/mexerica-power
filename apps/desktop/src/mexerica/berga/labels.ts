@@ -27,7 +27,7 @@ export function pauseLabel(request: BergaRequest) {
 
 /** A request's state on its own: a failed request paused by outcomes needs the person. */
 export function requestStatusLabel(request: BergaRequest): string {
-  if (requestNeedsYou(request)) return t('Needs you')
+  if (requestNeedsYou(request)) return t('Waiting for you')
   if (hasUsageHold(request)) return t('Usage limit reached')
 
   return request.status === 'attention'
@@ -60,24 +60,25 @@ export function requestMeta(request: BergaRequest, now = new Date()): string {
     .join(' · ')
 }
 
+/** The same words as `work-tree/workStatusView.ts`, so a Trabalho reads alike wherever it shows. */
 export function statusLabel(status: TowerStatus): string {
   switch (status) {
     case 'attention':
-      return t('Needs you')
+      return t('Waiting for you')
     case 'working':
-      return t('In progress')
+      return t('Running')
     case 'waiting':
       return t('Waiting')
     case 'blocked':
-      return t('Blocked')
+      return t('Blocked|work')
     case 'failed':
       return t('Failed')
     case 'ready':
-      return t('Ready for review|berga')
+      return t('Ready for review|work')
     case 'done':
-      return t('Delivered')
+      return t('Done')
     case 'unknown':
-      return t('Status to confirm')
+      return t('Unconfirmed|work')
   }
 }
 
@@ -100,10 +101,10 @@ export function anyStatusLabel(status: string): string {
     case 'pending':
       return t('Queued')
     case 'running':
-      return t('In progress')
+      return t('Running')
     case 'delivered':
     case 'completed':
-      return t('Delivered')
+      return t('Done')
     case 'stopped':
     case 'cancelled':
     case 'canceled':
@@ -111,20 +112,20 @@ export function anyStatusLabel(status: string): string {
     case 'skipped':
       return t('Skipped')
     default:
-      return status || t('Status to confirm')
+      return status || t('Unconfirmed|work')
   }
 }
 
 export function tabLabel(tab: TowerTab): string {
   switch (tab) {
     case 'needs':
-      return t('Needs you')
+      return t('Waiting for you')
     case 'active':
-      return t('In progress')
+      return t('Running')
     case 'blocked':
-      return t('Blocked')
+      return t('Blocked|work')
     case 'done':
-      return t('Delivered')
+      return t('Done')
     case 'all':
       return t('All')
   }

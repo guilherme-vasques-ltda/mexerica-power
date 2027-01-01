@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Return with the cursor in a field sends what is written there, also when the person wrote it
 // and Skyberga did not. What the field holds is not read, so it is asked about in any case.
-import { NO_DRAFTS } from './recipient.ts'
-import { readWorkSteps, returns, sendsOnReturn } from './work-step.ts'
+import { isDraft, NO_DRAFTS } from './recipient.ts'
+import { isCalendar, isWriting, readWorkSteps, returns, sendsOnReturn } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { StepWindow } from './window-view.ts'
@@ -50,4 +50,43 @@ export function returnThatSends(
   const sends = field && sendsOnReturn([field, step], NO_DRAFTS, window.bundleId)[1]
 
   return sends?.ends ? sends : null
+}
+
+/**
+ * A Return in an app for writing, now one that sends, when it may press something else there: a
+ * sheet that invites people, or an event with guests. Null when it only writes.
+ */
+export async function returnThatInvites(
+  step: WorkStep,
+  window: StepWindow | null | undefined,
+  focus: (window: StepWindow) => AxFacts | null,
+  sends: () => Promise<boolean>,
+): Promise<WorkStep | null> {
+  if (!step.stays || !window || !isWriting(window.bundleId)) return null
+  const at = focus(window)
+  const writes = !!at && WRITES.test(at.role)
+  const asked = step.asked ?? step
+
+  // A note is an area. A field of one line may be in a sheet, where a Return presses its button.
+  const text = !asked.ends || at?.role === 'AXTextArea' || !!searchReturn(asked, at)
+
+  if (writes && text && !isCalendar(window.bundleId)) return null
+  if ((writes || !asked.ends) && !(await sends())) return null
+  const mark = { what: 'other', to: asked.recipient, ...asked.mark, ends: 'send' } as const
+
+  return { ...asked, ends: 'send', marked: true, mark }
+}
+
+/** A Return marked as sending with the cursor in a search box: it only searches. Null otherwise. */
+export function searchReturn(step: WorkStep, focus: AxFacts | null): WorkStep | null {
+  const { direct, recipient } = step
+
+  if (direct?.action !== 'keys' || !/^(?:return|enter)$/iu.test(direct.keys) || recipient)
+    return null
+  if (!focus || !/^AX(?:TextField|ComboBox)$/u.test(focus.role) || !nameOf(focus)) return null
+  const field = fieldInFocus(focus)
+
+  return field && !isDraft(field)
+    ? { ...step, ends: null, marked: false, mark: null, stays: true }
+    : null
 }

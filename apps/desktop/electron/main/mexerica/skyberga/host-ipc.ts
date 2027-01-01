@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 337] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -11,12 +11,14 @@ import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
 import { toScreen } from './windows-places.ts'
+import { isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { BarSaved, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Pointer } from './pointing.ts'
+import type { NumbersBar } from './numbers/host.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -32,8 +34,14 @@ export type PanelHostHooks = {
   hearsStop?: () => boolean
   /** The Point button, and what the bar says about pointing. */
   pointing?: Pointer
+  /** The numbers to choose a control by, and the buttons of the bar about them. */
+  numbers?: NumbersBar
   /** The saved request being done again, for the bar. */
   saved?: () => BarSaved | null
+  watch?: Pick<
+    ReturnType<typeof import('./watch/host.ts').createWatchHost>,
+    'frame' | 'command' | 'text'
+  >
   /** Continue, while a saved request waits for a password. */
   onCarryOn?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
@@ -89,6 +97,7 @@ export function registerPanelHost(
     const said = hold.answer(text)
 
     if (said === 'answered') return null
+    if (await hooks?.watch?.text(text)) return null
     if (hooks?.onQuickText) {
       const result = await hooks.onQuickText(text)
       const current = controller.grant()
@@ -113,10 +122,13 @@ export function registerPanelHost(
   let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
   const bar = (): BarUpdate => {
     const saved = hooks?.saved?.()
+    const watch = hooks?.watch?.frame()
 
     return {
       ...work.activity(),
       ...(saved && { saved }),
+      ...hooks?.numbers?.bar(),
+      ...(watch && { watch }),
       ending: hold.current(),
       halt: work.halt(),
       hearsStop: hooks?.hearsStop?.() ?? false,
@@ -126,7 +138,11 @@ export function registerPanelHost(
     }
   }
   /** For the icon in the app: how it goes, with no countdown to answer and no result to close. */
-  const iconState = (): BarUpdate => ({ ...bar(), ending: null, job: null })
+  const iconState = (): BarUpdate => {
+    const { watch: _watch, ...publicBar } = bar()
+
+    return { ...publicBar, ending: null, job: null }
+  }
   const showBar = () => {
     const hud = state.hud?.win
     const app = state.source?.webContents
@@ -187,6 +203,7 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
+    if (isWatchRequest(request)) return hooks?.watch?.command(request)
     if (request.type === 'carryOn') {
       hooks?.onCarryOn?.()
 
@@ -244,6 +261,11 @@ export function registerPanelHost(
 
       return null
     }
+    // The box for the number takes the keyboard, which a click alone does not give this window.
+    if (request.type === 'numbers')
+      return request.act === 'type'
+        ? (state.hud.setFocus('composer') ?? null)
+        : (hooks?.numbers?.ask(request.act) ?? null)
     if (request.type === 'point') {
       if (!hooks?.pointing) return null
       if (process.platform === 'win32' && request.act === 'start') state.hud.setFocus('passive')

@@ -86,7 +86,7 @@ test('the percentage comes from a request’s steps, never from a single job', (
   )
   assert.equal(
     entryView({ key: 'none', at: today, request: request('none', 'running', []) }, names).progress,
-    'In progress',
+    'Running',
   )
 })
 

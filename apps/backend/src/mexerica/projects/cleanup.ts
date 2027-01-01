@@ -11,9 +11,10 @@ import { releaseProjectBot, renameProjectBot } from './bot'
 import { mongoProjectDeletions } from './deletion'
 import { keepFoldersOfViewers, removeProjectFolders } from './folders'
 import { removeProjectNotes } from './notes'
+import { removeProjectTalk } from './talk/store'
 import { keepVaultOfViewers, removeProjectVault } from './vault/store'
-import { removeProjectWiki } from './wiki/store'
 import { markWikiDueQuietly } from './wiki/mark'
+import { removeProjectWiki } from './wiki/store'
 
 import type { ProjectDoc } from './schema'
 import type { ProjectDeps } from './service'
@@ -37,6 +38,7 @@ async function removeProjectData(teamId: string, projectId: string) {
   await removeProjectSync(teamId, projectId)
   await retireVisits(teamId, projectId)
   await removeProjectAgentData(teamId, projectId)
+  await removeProjectTalk(teamId, projectId)
 }
 
 /** What follows a project when it changes or goes: its data and its own Bot (MEP-1974). */
