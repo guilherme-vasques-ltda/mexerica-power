@@ -17,7 +17,7 @@ export async function crashFixtureState(teamId: string) {
     cloudBillingActions().findOne({ teamId }),
     cloudHistory().find({ team: teamId, actor: 'operator' }).toArray(),
   ])
-  const machine = order ? await stockMachines().findOne({ orderId: order._id }) : null
+  const machine = await stockMachines().findOne({})
 
   return {
     phase: sale?.phase,

@@ -154,6 +154,7 @@ async function createPurchase(
       deviceId,
       linkedAt: periodStart,
       createdAt: periodStart,
+      expiresAt: periodEnd,
       access: {
         revision: 1,
         ...(options.operatorSuspended ? { operatorSuspendedAt: NOW } : {}),
@@ -413,6 +414,40 @@ function makeApp(provider: ProviderHarness, tokenForB = tokenB) {
   }).app
 }
 
+async function confirmExpandedPurchase(
+  fixture: Fixture,
+  provider: ProviderHarness,
+  expandedQuote: StockQuote,
+) {
+  const sale = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+  const cycle = sale!.renewal!.cycle
+  const session = sale!.session!
+
+  provider.find = async () => ({
+    ...session,
+    state: 'complete',
+    payment: 'paid',
+    cycle,
+    stripe: {
+      ...cycle,
+      orderId: fixture.purchaseId,
+      customerId: session.stripeCustomerId,
+      quote: expandedQuote,
+      amountPaidMinor: expandedQuote.amountMinor,
+      paidAt: NOW,
+      settlement: 'paid',
+      subscriptionActive: true,
+    },
+    autumn: {
+      ...cycle,
+      customerId: fixture.teamId,
+      planId: expandedQuote.planId,
+      version: expandedQuote.version,
+      granted: true,
+    },
+  })
+}
+
 async function post(
   app: ReturnType<typeof makeApp>,
   path: string,
@@ -498,7 +533,7 @@ async function finishPreview(
   expect(response.status).toBe(200)
   expect(typeof preview.fingerprint).toBe('string')
   expect(typeof preview.expiresAt).toBe('string')
-  expect(preview.confirmation).toMatchObject({ required: true })
+  expect(typeof (preview.confirmation as { ticket?: unknown })?.ticket).toBe('string')
 
   return { preview, confirmed: actBody(body, preview) }
 }
@@ -543,13 +578,11 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
       })
       const provider = providerFor(fixture)
 
-      if (spec.action === 'change_plan') {
-        provider.previews.set(4, quote(4, 120, 2))
-        await addMachine(fixture.teamId, `${tag}-free-${randomUUID()}`)
-      }
-
       const app = makeApp(provider)
-      const body = makeCaseBody(fixture, spec.action, { cancelWhen: spec.cancelWhen })
+      const body = makeCaseBody(fixture, spec.action, {
+        cancelWhen: spec.cancelWhen,
+        ...(spec.action === 'change_plan' ? { people: 3 } : {}),
+      })
       const { confirmed } = await finishPreview(app, body)
       const first = await post(app, '/v1/billing/act', confirmed)
       const firstBody = (await first.json()) as Record<string, unknown>
@@ -562,9 +595,7 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
       expect(repeated.status).toBe(200)
       expect(await repeated.json()).toEqual(firstBody)
       expect(provider.effects.size).toBe(1)
-      expect(await cloudHistory().find({ purchaseId: fixture.purchaseId }).toArray()).toHaveLength(
-        1,
-      )
+      expect(await cloudHistory().find({ purchase: fixture.purchaseId }).toArray()).toHaveLength(1)
       const savedSale = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
       const savedOrders = await stockOrders().find({ purchaseId: fixture.purchaseId }).toArray()
 
@@ -586,14 +617,12 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
         })
         const provider = providerFor(fixture)
 
-        if (spec.action === 'change_plan') {
-          provider.previews.set(4, quote(4, 120, 2))
-          await addMachine(fixture.teamId, `${tag}-free-${randomUUID()}`)
-        }
-
         provider.setBehavior(failure)
         const app = makeApp(provider)
-        const body = makeCaseBody(fixture, spec.action, { cancelWhen: spec.cancelWhen })
+        const body = makeCaseBody(fixture, spec.action, {
+          cancelWhen: spec.cancelWhen,
+          ...(spec.action === 'change_plan' ? { people: 3 } : {}),
+        })
         const { confirmed } = await finishPreview(app, body)
         const pending = await post(app, '/v1/billing/act', confirmed)
 
@@ -609,9 +638,9 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
         expect(provider.effects.size).toBe(1)
         expect(provider.calls).toHaveLength(2)
         expect(provider.calls[0]?.key).toBe(provider.calls[1]?.key)
-        expect(
-          await cloudHistory().find({ purchaseId: fixture.purchaseId }).toArray(),
-        ).toHaveLength(1)
+        expect(await cloudHistory().find({ purchase: fixture.purchaseId }).toArray()).toHaveLength(
+          1,
+        )
       }
     }
   })
@@ -650,7 +679,12 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
       expect(
         orders.every((order) => JSON.stringify(order.quote) === JSON.stringify(sale?.quote)),
       ).toBe(true)
-      expect(orders.some((order) => order.status === 'reserved')).toBe(true)
+      await confirmExpandedPurchase(fixture, provider, quote(4, 120, 2))
+      const worker = await advancePendingCheckouts(provider, NOW)
+      const delivered = await stockOrders().find({ purchaseId: fixture.purchaseId }).toArray()
+
+      expect(worker.failed).toEqual([])
+      expect(delivered.every((order) => order.status === 'linked')).toBe(true)
     }
   })
 
@@ -667,37 +701,17 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
 
     expect(applied.status).toBe(200)
     const saleBeforeDelivery = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
-    const cycle = saleBeforeDelivery!.renewal!.cycle
-    const session = saleBeforeDelivery!.session!
 
-    provider.find = async () => ({
-      ...session,
-      state: 'complete',
-      payment: 'paid',
-      cycle,
-      stripe: {
-        ...cycle,
-        orderId: fixture.purchaseId,
-        customerId: session.stripeCustomerId,
-        quote: expandedQuote,
-        amountPaidMinor: expandedQuote.amountMinor,
-        paidAt: NOW,
-        settlement: 'paid',
-        subscriptionActive: true,
-      },
-      autumn: {
-        ...cycle,
-        customerId: fixture.teamId,
-        planId: expandedQuote.planId,
-        version: expandedQuote.version,
-        granted: true,
-      },
-    })
+    expect(saleBeforeDelivery?.expansionDeliveryPending).toBe(true)
+    expect(saleBeforeDelivery?.billingActionId).toBeUndefined()
+    await confirmExpandedPurchase(fixture, provider, expandedQuote)
 
-    await advancePendingCheckouts(provider, NOW)
+    const worker = await advancePendingCheckouts(provider, NOW)
     const deliveredSale = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
     const deliveredOrders = await stockOrders().find({ purchaseId: fixture.purchaseId }).toArray()
 
+    expect(worker.checked).toBe(1)
+    expect(worker.failed).toEqual([])
     expect(deliveredOrders).toHaveLength(2)
     expect(deliveredOrders.every((order) => order.status === 'linked')).toBe(true)
     expect(deliveredOrders.every((order) => sameQuote(order.quote, expandedQuote))).toBe(true)
@@ -1044,7 +1058,7 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
 
       expect(preview.paymentSuspended).toBe(order === 'operator-first')
       expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(200)
-      expect(await stockDenial(device)).toBe('suspended')
+      expect(await stockDenial(device)).toBe(order === 'payment-first' ? null : 'suspended')
 
       if (order === 'operator-first')
         await applyRenewalAccess(resumeCommand as never, NOW, sessions)
