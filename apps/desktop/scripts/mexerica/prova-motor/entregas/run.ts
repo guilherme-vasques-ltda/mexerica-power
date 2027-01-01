@@ -49,7 +49,10 @@ page.setDefaultTimeout(30_000)
 // Hosted machines have small screens; the panels need the room of a usual laptop window.
 if ((await page.evaluate(() => innerWidth)) < 1300) await page.setViewportSize({ width: 1440, height: 900 })
 console.log('window', await page.evaluate(() => `${String(innerWidth)}x${String(innerHeight)} ${navigator.userAgent}`))
-await signIn(page, stack)
+await signIn(page, stack).catch(async (error: unknown) => {
+  await page.screenshot({ path: join(out, 'fail-sign-in.png') }).catch(() => {})
+  throw error
+})
 await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
 await page.reload()
 await page.getByRole('button', { name: 'Conversations', exact: true }).first().waitFor({ timeout: 60_000 })

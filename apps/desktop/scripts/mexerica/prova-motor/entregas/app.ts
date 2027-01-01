@@ -21,9 +21,10 @@ export async function startApp(binary: string, apiUrl: string) {
       NUPHOS_E2E: '1',
       MEXERICA_SMOKE_HOME: root,
       MEXERICA_API_URL: apiUrl,
-      HOME: join(root, 'home'),
-      USERPROFILE: join(root, 'home'),
-      CFFIXED_USER_HOME: join(root, 'home'),
+      // macOS finds the keychain through HOME, and a throwaway one has none.
+      ...(process.platform === 'darwin'
+        ? {}
+        : { HOME: join(root, 'home'), USERPROFILE: join(root, 'home') }),
       NUPHOS_CLI_CONFIG: join(root, 'cli.yaml'),
       ELECTRON_ENABLE_LOGGING: '1',
     },
