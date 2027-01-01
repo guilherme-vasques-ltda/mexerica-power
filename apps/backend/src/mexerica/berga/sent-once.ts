@@ -32,7 +32,7 @@ export type SentAction = Leaving & {
   refused?: true
   /** The conversations it went through, from the one that made it up to the Task. */
   line?: string[]
-  /** The turn of one of them was cut short after it. */
+  /** The turn of one of them was cut short after it, or the connection its answer would take. */
   cut?: true
   /** The server process it left through. */
   server?: string
@@ -215,14 +215,14 @@ export async function heldAgain(
         $pull: { [`${path}.sent`]: { kind: { $in: MINOR }, at: { $lte: last.at } } },
       })
     await requests().updateOne(mine, { $push: { [`${path}.sent`]: row } })
-    if (!refused)
-      onceAnswered(() =>
-        requests().updateOne(
-          { _id: id, [`${path}.sent.id`]: rowId },
-          { $set: { [`${path}.sent.$[row].told`]: true } },
-          { arrayFilters: [{ 'row.id': rowId }] },
-        ),
+    const note = (field: 'told' | 'cut') => () =>
+      requests().updateOne(
+        { _id: id, [`${path}.sent.id`]: rowId },
+        { $set: { [`${path}.sent.$[row].${field}`]: true } },
+        { arrayFilters: [{ 'row.id': rowId }] },
       )
+
+    if (!refused) onceAnswered(note('told'), note('cut'))
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
