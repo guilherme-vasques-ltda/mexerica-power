@@ -302,7 +302,7 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
-teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
+teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', notesAnswer, teamMcpProxy)
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

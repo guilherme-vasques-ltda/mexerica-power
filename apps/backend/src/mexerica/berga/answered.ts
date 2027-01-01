@@ -15,9 +15,10 @@ export const onceAnswered = (note: Note) => requests.getStore()?.push(note)
 
 /**
  * On each route an Agent's call to the outside comes through. Notes only after the last byte, and
- * never when the caller hung up first.
+ * never when the caller hung up first. A request the server makes to itself counts as the Agent's.
  */
 export const notesAnswer = createMiddleware(async (c, next) => {
+  if (requests.getStore()) return next()
   const notes: Note[] = []
   const answered = () => {
     for (const note of notes)

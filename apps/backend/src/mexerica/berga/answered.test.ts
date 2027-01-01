@@ -98,11 +98,65 @@ test('a call that goes out after the answer began is noted at its end, and not i
   })
 })
 
-test('every route a call to the outside comes through notes its answer', () => {
+test('a request the server makes to itself is noted with the answer to the Agent', async () => {
+  const inner = new Hono().post('/', notesAnswer, async (c) => {
+    await call()
+
+    return c.json({})
+  })
+  let before = -1
+  const app = new Hono().post('/', notesAnswer, async (c) => {
+    await (await inner.request('/', { method: 'POST' })).json()
+    await Bun.sleep(10)
+    before = noted
+
+    return c.json({})
+  })
+
+  await serving(app, async (url) => {
+    await (await fetch(url, { method: 'POST' })).json()
+    await Bun.sleep(20)
+    expect([before, noted]).toEqual([0, 1])
+  })
+})
+
+test('every route a call to the outside comes through notes its answer', async () => {
   const paths = (app: { routes: { path: string; handler: unknown }[] }) =>
     app.routes.filter((route) => route.handler === notesAnswer).map((route) => route.path)
+  const session = '/:sessionId/teams/:teamId'
 
-  expect(paths(agentSessions)).toContain('/:sessionId/teams/:teamId/mcp-tools')
+  expect(paths(agentSessions)).toEqual(
+    expect.arrayContaining([
+      `${session}/mcp-tools`,
+      `${session}/mcp-servers/:serverId`,
+      `${session}/official-mcp/:provider`,
+      `${session}/official-mcp/:provider/:connection`,
+      `${session}/personal-credentials/*`,
+    ]),
+  )
   expect(paths(personalCredentialTokenRoutes)).toEqual(['/*'])
   expect(paths(composioActionRoutes)).toEqual(['/execute'])
+
+  // Whoever adds a caller of the check gives its route the note, and a line above.
+  const root = new URL('../..', import.meta.url).pathname
+  const callers = new Set<string>()
+
+  for (const file of new Bun.Glob('**/*.ts').scanSync(root)) {
+    if (/\.(?:test|fixture)\.ts$/u.test(file) || file.startsWith('mexerica/destinations/')) continue
+    const text = await Bun.file(root + file).text()
+
+    if (/\b(?:assertDestinations|mcpDestinations|mcpHeldAgain|holdAgain)\(/u.test(text))
+      callers.add(file)
+  }
+  expect(callers).toEqual(
+    new Set([
+      'lib/claude-code-preview/preview-tools/index.ts',
+      'lib/mcp/proxy.ts',
+      'mexerica/berga/sent-tools.ts',
+      'mexerica/composio-actions.ts',
+      'mexerica/direct-connector-write-routes.ts',
+      'mexerica/official-mcp/proxy.ts',
+      'routes/personal-credential-handouts.ts',
+    ]),
+  )
 })
