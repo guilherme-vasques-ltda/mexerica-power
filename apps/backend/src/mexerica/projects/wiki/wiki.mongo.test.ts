@@ -24,7 +24,15 @@ import { createWikiRoutes } from './routes'
 import { saveBook } from './save'
 import { diffBlocks } from './schema'
 import { wikiServiceDeps } from './service-access'
-import { countWikiRun, finishWikiRun, projectWikis, projectWikiVersions, usedToday } from './store'
+import {
+  countWikiRun,
+  finishWikiRun,
+  projectWikis,
+  projectWikiVersions,
+  spendWikiTokens,
+  tokensToday,
+  usedToday,
+} from './store'
 
 import type { ProjectDoc } from '../schema'
 import type { SaveInput } from './save'
@@ -310,6 +318,23 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     await claimDueWiki(at(300))
     await finish(at(300))
     expect(await read(id)).not.toHaveProperty('pending')
+  })
+
+  test('what updates spend adds up by day, next to their count', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne({ ...wikiDoc(id), runs: { day: '2026-12-31', count: 2 } })
+    await spendWikiTokens(team, id, NOW, 40_000)
+    expect(await spendWikiTokens(team, id, at(1), 5_000)).toEqual({
+      day: '2026-12-31',
+      count: 2,
+      tokens: 45_000,
+    })
+    await countWikiRun(team, id, at(2))
+    expect(tokensToday(await read(id), NOW)).toBe(45_000)
+    await spendWikiTokens(team, id, at(24 * 60), 7)
+    expect(tokensToday(await read(id), at(24 * 60))).toBe(7)
+    expect(tokensToday(await read(id), NOW)).toBe(0)
   })
 
   test('updates are counted by day', async () => {
