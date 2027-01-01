@@ -65,6 +65,8 @@ type World = {
   left: boolean
   projectGone: boolean
   answer: (text: string, call: number) => string | undefined
+  /** Runs each time a file is read. */
+  onRead?: () => void
   /** What the AI says it spent; null when it does not say. */
   spent: number | null
   patch?: string
@@ -170,8 +172,11 @@ function world(over: Partial<World> = {}, wiki: Partial<WikiDoc> = {}) {
         : null
     },
     tree: async (_team: string, name: string) => at.repos[name]!.files,
-    repoFile: async (_team: string, name: string, path: string) =>
-      `content of ${name}/${path} ${at.patch ?? ''}`.trim(),
+    repoFile: async (_team: string, name: string, path: string) => {
+      at.onRead?.()
+
+      return `content of ${name}/${path} ${at.patch ?? ''}`.trim()
+    },
     answer: async ({ text, system, onUsage }: Parameters<WikiRunDeps['answer']>[0]) => {
       state.asked.push(text)
       state.systems.push(system)
@@ -768,6 +773,67 @@ describe('what came from a note that is gone', () => {
     expect(writes).toContain('Open on Mondays')
     // The edit is later than what the book covers, so the next run reviews it.
     expect(state.wiki.itemsAt).toEqual(NOW)
+  })
+
+  test('a note outside the latest ones, forgotten while an update reads files, never goes to the AI', async () => {
+    const { at, state, run } = world(
+      { repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } } },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        heads: { 'acme/app': 'h0' },
+        pages: [page('code', { sources: [repo('acme/app', 'src')] })],
+        blocks: [
+          block('code-part', 'code', { sources: [repo('acme/app', 'src')] }),
+          block('plans-part', 'code', {
+            text: 'We are buying Rival Corp',
+            sources: [repo('acme/app', 'src'), note('old')],
+          }),
+        ],
+      },
+    )
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/a.ts'], whole: true }
+    at.onRead = () => at.dead.add('note:old')
+    at.answer = (text) => (isWrite(text) ? write(text) : '=== none')
+    expect(await run(2)).toEqual({ wait: 'queue' })
+    expect(state.asked).toEqual([])
+    expect(state.finished).toMatchObject({ failures: 2, wait: { why: 'queue' } })
+    expect(state.wiki.heads['acme/app']).toBe('h0')
+    expect(await run(2)).toEqual({})
+    expect(state.finished).not.toHaveProperty('failures')
+    expect(state.asked.length).toBeGreaterThan(0)
+    expect(state.asked.join()).not.toContain('Rival')
+  })
+
+  test('instructions and parts edited while an update reads files go only as they are now', async () => {
+    const { at, state, run } = world(
+      {
+        instructions: 'Old plan',
+        repos: { 'acme/app': { open: true, head: 'h1', files: ['src/a.ts'] } },
+      },
+      {
+        revision: 1,
+        itemsAt: NOW,
+        brief: 'Project: Power',
+        heads: { 'acme/app': 'h0' },
+        pages: [page('code', { sources: [repo('acme/app', 'src'), { kind: 'project' }] })],
+        blocks: [block('code-part', 'code', { text: 'Old part', sources: [{ kind: 'project' }] })],
+      },
+    )
+
+    at.diffs['acme/app h0...h1'] = { files: ['src/a.ts'], whole: true }
+    at.onRead = () => {
+      at.instructions = 'New plan'
+      state.wiki.blocks[0]!.text = 'New part'
+    }
+    expect(await run()).toEqual({ wait: 'queue' })
+    expect(state.asked).toEqual([])
+    expect(await run()).toEqual({})
+    expect(state.asked.join()).toContain('New plan')
+    expect(state.asked.join()).toContain('New part')
+    expect(state.asked.join()).not.toMatch(/Old (?:plan|part)/u)
   })
 
   test('a note forgotten between two requests of an update is not in the second', async () => {

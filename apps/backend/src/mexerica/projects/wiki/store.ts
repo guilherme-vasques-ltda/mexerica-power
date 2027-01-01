@@ -130,7 +130,8 @@ export const spendWikiTokens = (teamId: string, projectId: string, now: Date, to
 
 /**
  * Ends a run and frees its lease. With `wait` the work stays for later; without it only what
- * arrived during the run stays.
+ * arrived during the run stays. A first writing that failed too often keeps none: trying again would
+ * spend the plan of whoever turned it on for nothing.
  */
 export async function finishWikiRun(input: {
   teamId: string
@@ -143,6 +144,10 @@ export async function finishWikiRun(input: {
   wait?: { until: Date; why: WikiWait }
 }) {
   const { wait } = input
+  const pending = wait
+    ? { $mergeObjects: ['$pending', { until: wait.until, why: wait.why }] }
+    : { $cond: [{ $gt: ['$pending.last', input.startedAt] }, '$pending', '$$REMOVE'] }
+  const stops = Boolean(input.error) && (input.failures ?? 0) >= WIKI_LIMITS.firstTries
 
   await projectWikis().updateOne(
     { _id: input.projectId, teamId: input.teamId, 'lease.id': input.leaseId },
@@ -154,9 +159,7 @@ export async function finishWikiRun(input: {
           failures: input.failures ?? '$$REMOVE',
           lease: '$$REMOVE',
           updatedAt: input.now,
-          pending: wait
-            ? { $mergeObjects: ['$pending', { until: wait.until, why: wait.why }] }
-            : { $cond: [{ $gt: ['$pending.last', input.startedAt] }, '$pending', '$$REMOVE'] },
+          pending: stops ? { $cond: [{ $eq: ['$revision', 0] }, '$$REMOVE', pending] } : pending,
         },
       },
     ],
