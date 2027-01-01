@@ -11,6 +11,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { stockDenial } from '../cloud-binding/gate'
 import { attachInTime } from '../cloud-checkout/attach'
 import { cloudCheckouts, cloudSubscriptionEndings } from '../cloud-checkout/store'
+import { bindingOf } from '../cloud-commerce/renewal-state'
 import { cloudHistory } from '../cloud-history/store'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { TEST_SIMULATOR_OFFER, simulatorOfferFor } from '../cloud-sale-simulator/offer'
@@ -372,6 +373,66 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const { now } = await paidAndBack()
 
       expect(now.subscriptionEndedAt).toBeUndefined()
+    })
+
+    test('a purchase left with only its second computer resumes that one', async () => {
+      await retained()
+      const first = await order()
+      const before = await sale()
+      const kept = { ...first, _id: `${first._id}-2`, purchaseId: before._id, unit: 2 }
+      const allocation = { ...before.renewal!.allocation, _id: kept._id }
+      const binding = bindingOf({
+        ...before.renewal!,
+        allocation,
+        allocations: [allocation],
+        stripeCustomerId: before.session!.stripeCustomerId,
+      })
+
+      await stockOrders().deleteOne({ _id: first._id })
+      await stockOrders().insertOne(kept)
+      await stockMachines().updateOne({ _id: first.machineId }, { $set: { orderId: kept._id } })
+      await cloudCheckouts().updateOne(
+        { _id: before._id },
+        {
+          $set: {
+            'renewal.allocation': allocation,
+            'renewal.allocations': [allocation],
+            'renewal.binding': binding,
+            'renewal.pending': [],
+          },
+        },
+      )
+      expect(await resume(owner, 'second-only')).toMatchObject({ step: 'waiting_payment' })
+      const { held } = await paidAndBack()
+
+      expect(held._id).toBe(kept._id)
+    })
+
+    test('a payment settled by hand does not keep the customer from resuming', async () => {
+      await retained()
+      const before = (await sale()).simulated!.invoices.at(-1)!
+      const cycle = { ...before.cycle, invoiceId: 'settled-by-hand' }
+      const stripe = {
+        ...cycle,
+        orderId: (await sale())._id,
+        customerId: (await sale()).session!.stripeCustomerId,
+        quote: before.quote ?? (await sale()).quote,
+        amountPaidMinor: 1,
+        paidAt: clock,
+        settlement: 'paid' as const,
+        subscriptionActive: false,
+      }
+
+      await cloudCheckouts().updateOne(
+        { teamId },
+        { $push: { 'simulated.invoices': { ...before, cycle, stripe, payment: 'paid' } } },
+      )
+      await expect(resume(owner, 'not-settled')).rejects.toMatchObject({
+        code: 'payment_confirming',
+      })
+      await cloudCheckouts().updateOne({ teamId }, { $set: { settledInvoices: [cycle.invoiceId] } })
+      expect(await resume(owner, 'settled')).toMatchObject({ step: 'waiting_payment' })
+      await paidAndBack()
     })
 
     test('the buyer left: the computer answers to the owner and works once paid', async () => {
