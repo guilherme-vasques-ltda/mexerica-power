@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 350] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 356] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -21,6 +21,7 @@ import { createReadBack } from './step-read-back.ts'
 import { aimKey } from './aim.ts'
 import { pressesAnswer } from './approve-step.ts'
 import { questionOf } from './step-activity.ts'
+import type { Seen } from './step-activity.ts'
 import { returnThatSends } from './return-question.ts'
 import { opens } from './work-step.ts'
 
@@ -61,7 +62,7 @@ type Deps = ReadBackDeps & {
   seen?: (state: AxSnapshot) => void
   /** What was chosen behind in another request is no longer the place of this one. */
   turn?: (turnId: string) => void
-  metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
+  metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
       read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
@@ -163,7 +164,12 @@ export function createStepHands(deps: Deps) {
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
-        ...(ends && { agreed: { kind: questionOf(planned).kind, aim: aimKey(planned.aim) } }),
+        ...(ends && {
+          agreed: {
+            kind: questionOf(planned, { window: metadata }).kind,
+            aim: aimKey(planned.aim),
+          },
+        }),
         held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,

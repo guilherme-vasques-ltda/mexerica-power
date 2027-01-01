@@ -45,6 +45,9 @@ export const STEPS_DESCRIPTION =
   'cancelled: the person said no, did not answer, or asked for something else, which comes as their next message. ' +
   'Do not try again. With notice_unavailable the bar could not show the question, ' +
   'so the step did not run. Do not say the person refused it. ' +
+  'effect_unknown: nothing was pressed. Text was typed on that page, and the name of the button does not say what it does. ' +
+  'Look at screen and try it once more saying it: what: form with ends: send if it sends what was filled in, also in doubt, or what: other if nothing leaves the page. ' +
+  'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
   'screen.cut: true means the page is too long to be checked whole: in that same list, more ' +
