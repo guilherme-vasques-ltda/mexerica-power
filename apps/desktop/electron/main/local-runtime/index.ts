@@ -36,6 +36,7 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiSwitch } from '../mexerica/pi-switch.ts'
 import { createPiVideo } from '../mexerica/pi-video.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { withPiImages } from '../mexerica/pi-image-connections.ts'
@@ -245,6 +246,13 @@ function pickedFolders() {
     : undefined
 }
 
+export const piSwitch = createPiSwitch(
+  () => controller,
+  () => {
+    broadcastState()
+    tunnel?.sendStatus()
+  },
+)
 const controller: LocalRuntimeController = new LocalRuntimeController({
   bundle: findBundle,
   dataDir,
@@ -317,6 +325,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     }
 
     tunnel = new RuntimeTunnelClient({
+      pi: piSwitch,
       onRevoked: () => {
         embeddedEngine?.close()
         enginePoints?.forget(dataDir())
@@ -633,6 +642,7 @@ export function initLocalRuntime(): void {
     else if (previous ? leaves(account, previous) : authSession.settled())
       enginePoints?.forget(dataDir())
     mexericaAi.follow(account.token ? account.userId : null)
+    piSwitch.signedIn(JSON.stringify([account.api, userId]))
     const ready = controller.setUser(userId)
 
     if (MEXERICA_ENGINE_ENABLED && userId && account.token) {

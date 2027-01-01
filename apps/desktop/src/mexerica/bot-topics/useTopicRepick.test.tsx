@@ -170,6 +170,18 @@ test('a send the server did not store leaves the topic open to another model', a
   await act(() => root.unmount())
 })
 
+test('a topic that started may change a model that is gone', async () => {
+  stored = [{ role: 'user' }]
+  const root = await mount({
+    messages: stored as RepickTab['messages'],
+    runtimeState: { state: 'dormant', modelOff: true } as RepickTab['runtimeState'],
+  })
+
+  await act(async () => repick?.moveTo('connection-b'))
+  assert.equal(calls.length, 1)
+  await act(() => root.unmount())
+})
+
 for (const [why, tab, set] of [
   [
     'the server does not offer it',

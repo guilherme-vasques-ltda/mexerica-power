@@ -137,7 +137,7 @@ export class RuntimeTunnelClient {
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
         // Mexerica: whose adapter relays IA do Mexerica with the turn's own permission (config.ts).
-        mexericaAiAgents: ['pi'],
+        mexericaAiAgents: this.deps.pi?.relays() ? ['pi'] : [],
         webSearchAsks: ['opencode', 'hermes', 'grok', 'dsh'],
       },
     })
@@ -279,6 +279,9 @@ export class RuntimeTunnelClient {
     switch (frame.t) {
       case 'ping':
         this.send({ t: 'pong' })
+        void this.deps.pi
+          ?.follow(frame.pi === true, () => agentsInTurn(this.deps, 'pi'))
+          .catch(() => {})
 
         return
       case 'open':
