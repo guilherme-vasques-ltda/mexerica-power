@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
 import { aiListOpener } from './ai-list.ts'
+import { showMoreOptions } from './show-more.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -242,14 +243,7 @@ export async function openFromSearch(page: Page, name: string) {
     .getByRole('option')
     .filter({ has: page.getByText(name, { exact: true }) })
     .click()
-  // Team settings keeps part of the page behind this button.
-  if (name === 'Team settings') {
-    await page.getByRole('button', { name: 'Back to app' }).waitFor()
-    await page.waitForTimeout(1_000)
-    const more = page.getByRole('button', { name: 'Show more options' }).filter({ visible: true })
-
-    if (await more.count()) await more.first().click()
-  }
+  if (name === 'Team settings') await showMoreOptions(page)
 }
 
 export const openComputers = (page: Page) => openFromSearch(page, 'Computers')
