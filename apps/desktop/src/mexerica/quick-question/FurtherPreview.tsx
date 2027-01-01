@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 
 import { initialChecks, plainCarry } from './carry.ts'
 import { DestinationFields } from './DestinationFields.tsx'
+import { FailedRead } from './FailedRead.tsx'
 import { FurtherActions } from './FurtherActions.tsx'
 import { useFurtherBots } from './furtherBots.ts'
 import { readFurther } from './furtherLeave.ts'
@@ -72,7 +73,8 @@ export function FurtherPreview({
     onLost: () => setNotice(t('That chat is no longer yours. Choose another destination.')),
     onClear: () => setNotice(''),
   })
-  const canLeave = excerpt.trim().length > 0 && !leave.busy
+  const waiting = leave.busy || (destination === 'drive' && leave.saving)
+  const canLeave = excerpt.trim().length > 0 && !waiting
   const ready =
     canLeave &&
     (destination === 'agent'
@@ -86,7 +88,6 @@ export function FurtherPreview({
   }, [])
 
   function toggle(id: number, on: boolean) {
-    leave.rotate()
     setChecked((current) => {
       const next = new Set(current)
 
@@ -110,14 +111,6 @@ export function FurtherPreview({
       }),
     )
 
-    const reading = reads[source.id]?.reading ?? source.reading
-
-    if (more && !more.lost && more.reading !== reading)
-      setChecked((current) => {
-        if (current.has(source.id)) leave.rotate()
-
-        return current
-      })
     if (more)
       setReads((current) => ({
         ...current,
@@ -150,10 +143,8 @@ export function FurtherPreview({
         dir="auto"
         rows={4}
         value={excerpt}
-        onChange={(event) => {
-          leave.rotate()
-          setExcerpt(event.target.value)
-        }}
+        disabled={leave.busy}
+        onChange={(event) => setExcerpt(event.target.value)}
         className={`${fieldClass} min-w-0 resize-y p-2`}
       />
       <SourceChoices
@@ -161,32 +152,31 @@ export function FurtherPreview({
         checked={checked}
         reads={reads}
         readingId={readingId}
+        disabled={leave.busy}
         onToggle={toggle}
         onRead={(source, token) => void readRest(source, token)}
         onAdd={(added) =>
-          setExcerpt((current) => {
-            if (current.endsWith(added)) return current
-            leave.rotate()
-
-            return `${current.trimEnd()}\n\n${added}`
-          })
+          setExcerpt((current) =>
+            current.endsWith(added) ? current : `${current.trimEnd()}\n\n${added}`,
+          )
         }
       />
       <DestinationFields
         destination={destination}
+        disabled={leave.busy}
         bots={bots.data ?? []}
         botsPending={bots.isPending}
         botsFailed={bots.isError}
+        onRetryBots={() => void bots.refetch()}
+        hostsFailed={leave.hostsError}
+        onRetryHosts={leave.retryHosts}
         botId={botId}
         chooseHost={leave.chooseHost}
         hosts={leave.hosts}
         hostsPending={leave.hostsPending}
         host={leave.host}
         onDestination={(next) => {
-          if (next !== destination) {
-            leave.rotate()
-            setNotice('')
-          }
+          if (next !== destination) setNotice('')
           setDestination(next)
         }}
         onBot={(id) => {
@@ -200,7 +190,7 @@ export function FurtherPreview({
           {notice}
         </p>
       )}
-      {leave.sameCopy && (
+      {leave.savedId && (
         <p role="status" className="text-secondary">
           {t('Saved to your Drive')}
         </p>
@@ -216,9 +206,7 @@ export function FurtherPreview({
         </p>
       )}
       {destination === 'drive' && leave.copyKeysError && (
-        <p role="alert" className="text-secondary">
-          {t('Check your connection and try again.')}
-        </p>
+        <FailedRead onRetry={leave.retryCopyKeys} />
       )}
       <FurtherActions
         teamId={teamId}
@@ -226,7 +214,7 @@ export function FurtherPreview({
         uncertain={leave.uncertain}
         conflict={leave.conflict}
         savedId={leave.savedId}
-        busy={leave.busy}
+        busy={waiting}
         canLeave={canLeave}
         ready={ready}
         canRetry={leave.canRetry}

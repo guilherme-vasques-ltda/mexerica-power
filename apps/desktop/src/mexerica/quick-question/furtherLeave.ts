@@ -1,4 +1,9 @@
-import { parseAtlasError } from '../../api/errors'
+import {
+  isConversationUnavailable,
+  isNotFound,
+  isRouteNotFound,
+  parseAtlasError,
+} from '../../api/errors'
 import { openInApp } from '../../app/workspace/openInApp'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
@@ -9,8 +14,8 @@ import { parseContinuation } from './parse.ts'
 import { savePersonalCopy } from './saveCopy.ts'
 import { addExcerptToDraft } from './toDraft.ts'
 
-import type { ContinuedRead } from './SourceChoices.tsx'
 import type { DriveInput } from '../drive/contract'
+import type { ContinuedRead } from './SourceChoices.tsx'
 
 export function openPersonalDrive(teamId: string) {
   openInApp(
@@ -23,18 +28,18 @@ export function furtherTitle(question: string) {
     question
       .replace(/[\r\n]+/g, ' ')
       .trim()
-      .slice(0, 160) || t('Quick question')
+      .slice(0, 160)
+      // A cut between the two halves of an emoji would leave half of it.
+      .replace(/[\uD800-\uDBFF]$/, '') || t('Quick question')
   )
 }
 
 export function continuationLost(error: unknown) {
-  const { code } = parseAtlasError(error)
-  const status = (error as { status?: number }).status
+  const parsed = parseAtlasError(error)
 
+  // Only the message crosses IPC: a missing route or page is read from its code, never a status.
   return (
-    status === 404 ||
-    code === 'research_continuation_unavailable' ||
-    Boolean(code?.startsWith('research_'))
+    isNotFound(error) || isRouteNotFound(parsed) || Boolean(parsed.code?.startsWith('research_'))
   )
 }
 
@@ -58,19 +63,14 @@ export async function leaveForAgent(input: {
   botId: string
   text: string
   once: string
-}): Promise<'added' | 'lost' | 'busy' | 'failed'> {
+  stillOpen: () => boolean
+}): Promise<'added' | 'lost' | 'busy' | 'gone' | 'failed'> {
   try {
     return await addExcerptToDraft(input)
   } catch (error) {
-    const status = (error as { status?: number }).status
-
-    if (status === 403 || status === 404) {
-      toast.apiError(t('You can’t open this chat'), error, {
-        fallback: t('Check your connection and try again.'),
-      })
-
-      return 'lost'
-    }
+    if (!input.stillOpen()) return 'gone'
+    // The preview says so itself.
+    if (isConversationUnavailable(error)) return 'lost'
     toast.apiError(t('Check your connection and try again.'), error, {
       fallback: t('Check your connection and try again.'),
     })

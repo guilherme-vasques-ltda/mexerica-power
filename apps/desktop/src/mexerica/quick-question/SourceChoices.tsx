@@ -2,6 +2,7 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 
+import { carriedTitle } from './carry.ts'
 import { privateLink } from './privateLink.ts'
 import { readingLabel } from './readingLabel.ts'
 
@@ -35,6 +36,7 @@ export function SourceChoices({
   checked,
   reads,
   readingId,
+  disabled,
   onToggle,
   onRead,
   onAdd,
@@ -43,31 +45,34 @@ export function SourceChoices({
   checked: ReadonlySet<number>
   reads: Readonly<Record<number, ContinuedRead>>
   readingId: number | undefined
+  disabled: boolean
   onToggle: (id: number, on: boolean) => void
   onRead: (source: QuickQuestionSource, token: string) => void
   onAdd: (text: string) => void
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset disabled={disabled} className="flex flex-col gap-2">
       <legend className="text-xs font-medium text-secondary">{t('Cited sources')}</legend>
       {sources.map((source) => {
         const hidden = privateLink(source.url)
         const read = continued(reads, source.id)
         const token = restToken(source, read)
         const reading = read?.reading ?? source.reading
+        const title = carriedTitle(source)
 
         return (
           <div key={source.id} className="flex min-w-0 gap-2">
             <Checkbox
               checked={checked.has(source.id)}
-              aria-label={source.title}
+              aria-label={title}
+              disabled={disabled}
               onCheckedChange={(on) => onToggle(source.id, on)}
             />
             <div className="min-w-0">
               <span className="text-tertiary tabular-nums">[{source.id}] </span>
               {hidden ? (
                 <span dir="auto">
-                  <bdi>{source.title}</bdi>
+                  <bdi>{title}</bdi>
                 </span>
               ) : (
                 <a
@@ -76,7 +81,7 @@ export function SourceChoices({
                   rel="noopener noreferrer"
                   className="text-link hover:underline"
                 >
-                  <bdi>{source.title}</bdi>
+                  <bdi>{title}</bdi>
                 </a>
               )}
               <span className="block text-xs text-tertiary">
@@ -98,14 +103,20 @@ export function SourceChoices({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    disabled={readingId !== undefined}
+                    disabled={disabled || readingId !== undefined}
                     onClick={() => onRead(source, token)}
                   >
                     {readingId === source.id ? t('Reading the rest…') : t('Read the rest')}
                   </Button>
                 )}
                 {read?.text && (
-                  <Button type="button" variant="ghost" size="xs" onClick={() => onAdd(read.text)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={disabled}
+                    onClick={() => onAdd(read.text)}
+                  >
                     {t('Add to excerpt')}
                   </Button>
                 )}

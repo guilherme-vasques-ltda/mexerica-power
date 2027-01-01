@@ -2,6 +2,8 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { hostOption } from '../drive/place'
 
+import { FailedRead } from './FailedRead.tsx'
+
 import type { FurtherBot } from './furtherBots.ts'
 import type { DriveHost } from '../drive/contract'
 
@@ -10,9 +12,13 @@ type Destination = '' | 'agent' | 'drive'
 /** Where the excerpt goes. Nothing is chosen until the person says so. */
 export function DestinationFields({
   destination,
+  disabled,
   bots,
   botsPending,
   botsFailed,
+  onRetryBots,
+  hostsFailed,
+  onRetryHosts,
   botId,
   chooseHost,
   hosts,
@@ -23,9 +29,13 @@ export function DestinationFields({
   onHost,
 }: {
   destination: Destination
+  disabled: boolean
   bots: readonly FurtherBot[]
   botsPending: boolean
   botsFailed: boolean
+  onRetryBots: () => void
+  hostsFailed: boolean
+  onRetryHosts: () => void
   botId: string
   chooseHost: boolean
   hosts: readonly DriveHost[]
@@ -36,13 +46,14 @@ export function DestinationFields({
   onHost: (id: string) => void
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset disabled={disabled} className="flex flex-col gap-2">
       <legend className="text-main">{t('Choose where this goes.')}</legend>
       <label className="flex items-start gap-2">
         <input
           type="radio"
           name="quick-further-destination"
           className="mt-0.5 h-4 w-4"
+          disabled={disabled}
           checked={destination === 'agent'}
           onChange={() => onDestination('agent')}
         />
@@ -59,7 +70,7 @@ export function DestinationFields({
           placeholder={botsPending ? t('Loading…') : t('Choose an Agent')}
           size="sm"
           value={botId}
-          disabled={botsPending || bots.length === 0}
+          disabled={disabled || botsPending || bots.length === 0}
           options={bots.map((row) => ({ value: row.sessionId, label: row.title }))}
           onValueChange={onBot}
         />
@@ -69,16 +80,13 @@ export function DestinationFields({
           {t('You have no Agent of your own here.')}
         </p>
       )}
-      {destination === 'agent' && botsFailed && (
-        <p role="alert" className="text-xs text-secondary">
-          {t('Check your connection and try again.')}
-        </p>
-      )}
+      {destination === 'agent' && botsFailed && <FailedRead onRetry={onRetryBots} />}
       <label className="flex items-start gap-2">
         <input
           type="radio"
           name="quick-further-destination"
           className="mt-0.5 h-4 w-4"
+          disabled={disabled}
           checked={destination === 'drive'}
           onChange={() => onDestination('drive')}
         />
@@ -95,10 +103,12 @@ export function DestinationFields({
           placeholder={hostsPending ? t('Loading…') : t('Choose a computer')}
           size="sm"
           value={host}
+          disabled={disabled}
           options={hosts.map(hostOption)}
           onValueChange={onHost}
         />
       )}
+      {destination === 'drive' && hostsFailed && <FailedRead onRetry={onRetryHosts} />}
     </fieldset>
   )
 }

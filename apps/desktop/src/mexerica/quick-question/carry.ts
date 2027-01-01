@@ -43,9 +43,27 @@ export function excerptFromSelection(root: HTMLElement | null, whole: string): s
   const focus = selection.focusNode
 
   if (!anchor || !focus || !root.contains(anchor) || !root.contains(focus)) return whole
-  const text = selection.toString().trim()
+  const range = selection.getRangeAt?.(0)
+  const text = range ? selectedText(range.cloneContents()) : selection.toString()
 
-  return text || whole
+  return text.trim() || whole
+}
+
+/** With the `[n]` buttons: `Selection.toString` leaves out what CSS keeps unselectable. */
+function selectedText(fragment: DocumentFragment): string {
+  return [...fragment.childNodes]
+    .map((node) => `${node.textContent ?? ''}${node.nodeName === 'P' ? '\n\n' : ''}`)
+    .join('')
+}
+
+/** A private source's title can be its own address: then it says no more than "Private link". */
+export function carriedTitle({ title, url }: QuickQuestionSource): string {
+  if (!privateLink(url)) return title
+  const host = URL.canParse(url) ? new URL(url).hostname.replace(/^\[|\]$/g, '') : ''
+  const said = title.toLowerCase()
+  const leaks = [url, host].some((part) => part && said.includes(part.toLowerCase()))
+
+  return leaks ? t('Private link') : title
 }
 
 function oneLine(value: string): string {
@@ -56,7 +74,7 @@ function oneLine(value: string): string {
 }
 
 function line(source: QuickQuestionSource, address: boolean): string {
-  const parts = [`[${String(source.id)}] ${oneLine(source.title)}`]
+  const parts = [`[${String(source.id)}] ${oneLine(carriedTitle(source))}`]
 
   if (address) parts.push(source.url)
   parts.push(readingLabel(source.reading))
@@ -122,7 +140,7 @@ function linkAddress(address: string): string | undefined {
 }
 
 function linked(source: QuickQuestionSource): string {
-  const title = disarm(source.title)
+  const title = disarm(carriedTitle(source))
   const state = disarm(readingLabel(source.reading))
   const url = privateLink(source.url) ? undefined : linkAddress(source.url)
 

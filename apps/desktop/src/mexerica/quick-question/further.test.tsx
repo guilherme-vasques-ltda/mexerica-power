@@ -18,7 +18,7 @@ let continueStatus = 200
 let continueNext = ''
 let holdContinue: Promise<void> | undefined
 let destination: string | null = 'bot-1'
-let chatError: { status?: number } | null = null
+let chatError = ''
 const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:1'
 
 Object.assign(dom, {
@@ -32,11 +32,8 @@ Object.assign(dom, {
       continued.push(request)
       if (holdContinue) await holdContinue
       if (continueStatus !== 200)
-        throw Object.assign(
-          new Error(
-            `x __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: saveCode || 'research_continuation_unavailable' })}`,
-          ),
-          { status: continueStatus },
+        throw new Error(
+          `x __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: saveCode || 'research_continuation_unavailable' })}`,
         )
 
       return {
@@ -110,7 +107,8 @@ await mock.module('../../app/workspace/openInApp', () => ({
 }))
 await mock.module('../../components/channels/botChannel', () => ({
   openChatWithBot: async (_teamId: string, botId: string) => {
-    if (chatError) throw Object.assign(new Error('chat'), chatError)
+    if (chatError)
+      throw new Error(`x __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: chatError })}`)
 
     return `chat-${botId}`
   },
@@ -130,6 +128,7 @@ const { queryClient } = await import('../../lib/query/client')
 const { toast } = await import('../../components/ui/toast')
 const { FurtherPreview } = await import('./FurtherPreview')
 const { activeDestinations } = await import('./activeDestinations.test.ts')
+const { forgetCopies } = await import('./copyMemory.ts')
 const { QuickQuestionResult } = await import('./QuickQuestionResult')
 const toasts: unknown[][] = []
 
@@ -213,6 +212,7 @@ async function show(
 }
 
 afterEach(async () => {
+  forgetCopies()
   await act(async () => root?.unmount())
   root = undefined
   queryClient.clear()
@@ -230,7 +230,7 @@ afterEach(async () => {
   continueNext = ''
   holdContinue = undefined
   destination = 'bot-1'
-  chatError = null
+  chatError = ''
 })
 
 test('a partial selection, a public link and a private link start in the right state', async () => {
@@ -332,7 +332,7 @@ test('reading the rest never asks again, and an expired or changed key stays on 
   expect(field().value).toContain('The rest of the page.')
   for (const status of [409, 404]) {
     continueStatus = status
-    saveCode = status === 404 ? '' : 'research_continuation_unavailable'
+    saveCode = status === 404 ? 'route_not_found' : 'research_continuation_unavailable'
     await act(async () => root?.unmount())
     root = undefined
     dom.document.body.innerHTML = ''
@@ -511,11 +511,11 @@ test('an unanswered save without a copy key only opens Drive', async () => {
 test('a network failure is only a toast, and a missing chat is the lost notice', async () => {
   await show()
   await pickMina()
-  chatError = { status: 500 }
+  chatError = 'internal_error'
   await press('Add to the draft')
   expect(page()).not.toContain('That chat is no longer yours.')
   expect(toasts.length).toBeGreaterThan(0)
-  chatError = { status: 404 }
+  chatError = 'not_found'
   await press('Add to the draft')
   expect(page()).toContain('That chat is no longer yours.')
 })
