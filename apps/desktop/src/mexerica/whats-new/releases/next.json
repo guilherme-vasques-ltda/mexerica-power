@@ -1277,6 +1277,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
+        "pt-BR": "No Mac, a **Skyberga** digita e aperta teclas em cerca de metade do tempo.",
+        "pt-PT": "No Mac, a **Skyberga** escreve e carrega nas teclas em cerca de metade do tempo.",
+        "es": "En el Mac, **Skyberga** escribe y pulsa teclas en cerca de la mitad del tiempo.",
+        "es-AR": "En la Mac, **Skyberga** escribe y presiona teclas en cerca de la mitad del tiempo.",
+        "fr": "Sur Mac, **Skyberga** saisit du texte et appuie sur les touches en environ deux fois moins de temps.",
+        "it": "Sul Mac, **Skyberga** scrive e preme i tasti in circa metà del tempo.",
+        "de": "Auf dem Mac tippt **Skyberga** und drückt Tasten in etwa der halben Zeit.",
+        "pl": "Na Macu **Skyberga** wpisuje tekst i naciska klawisze mniej więcej dwa razy szybciej.",
+        "ru": "На Mac **Skyberga** печатает и нажимает клавиши примерно вдвое быстрее.",
+        "uk": "На Mac **Skyberga** друкує й натискає клавіші приблизно вдвічі швидше.",
+        "id": "Di Mac, **Skyberga** mengetik dan menekan tombol dalam kira-kira separuh waktu.",
+        "ja": "Mac で、**Skyberga** の文字入力とキー操作にかかる時間が約半分になりました。",
+        "ko": "Mac에서 **Skyberga**가 글자를 입력하고 키를 누르는 시간이 약 절반으로 줄었습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 输入文字和按键所需的时间约为原来的一半。",
+        "zh-TW": "在 Mac 上，**Skyberga** 輸入文字和按鍵所需的時間約為原來的一半。",
+        "th": "บน Mac **Skyberga** พิมพ์และกดแป้นโดยใช้เวลาราวครึ่งหนึ่งของเดิม",
+        "hi": "Mac पर **Skyberga** अब लगभग आधे समय में टाइप करता है और कुंजियाँ दबाता है।",
+        "bn": "Mac-এ **Skyberga** এখন প্রায় অর্ধেক সময়ে টাইপ করে ও কী চাপে।",
+        "ur": "Mac پر **Skyberga** اب تقریباً آدھے وقت میں ٹائپ کرتا اور کلیدیں دباتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai ha ojopy teclakuéra haimete la mitad tiémpope."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Approval requests now say what will be done in plain words, in your language, and name the connector when the action belongs to one.",
         "pt-BR": "Os pedidos de autorização agora dizem o que será feito em palavras simples, no seu idioma, e trazem o nome do conector quando a ação é de um.",
         "pt-PT": "Os pedidos de autorização dizem agora o que será feito em palavras simples, no seu idioma, e mostram o nome do conector quando a ação é de um.",
@@ -2052,6 +2078,32 @@
         "bn": "এজেন্ট কম্পিউটারে ভল্টের যে কী খোলে, তা এখন ১০ মিনিট পর্যন্ত না থেকে সেই অনুরোধ শেষ হলেই মুছে যায়, অন্য কেউ লিখলে তারও আগে।",
         "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
         "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
+        "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "es": "**Skyberga en Mac: pulsa por número.** Di “muestra los números”, o elige **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Di “pulsa 7” y Skyberga hace clic.",
+        "es-AR": "**Skyberga en Mac: clic por número.** Decí “muestra los números”, o elegí **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Decí “pulsa 7” y Skyberga hace clic.",
+        "fr": "**Skyberga sur Mac : cliquer par numéro.** Choisissez **Afficher les numéros** dans la barre : chaque bouton, champ et lien de la fenêtre reçoit un numéro. Dites ou saisissez le numéro et Skyberga clique.",
+        "it": "**Skyberga su Mac: clic con un numero.** Scegli **Mostra numeri** nella barra e ogni pulsante, campo e link della finestra riceve un numero. Di’ o scrivi il numero e Skyberga clicca.",
+        "de": "**Skyberga auf dem Mac: per Nummer klicken.** Wähle **Nummern zeigen** in der Leiste, und jede Schaltfläche, jedes Feld und jeder Link im Fenster bekommt eine Nummer. Sage oder tippe die Nummer, und Skyberga klickt.",
+        "pl": "**Skyberga na Macu: klikanie po numerze.** Wybierz **Pokaż numery** na pasku, a każdy przycisk, pole i link w oknie dostanie numer. Powiedz lub wpisz numer, a Skyberga kliknie.",
+        "ru": "**Skyberga на Mac: клик по номеру.** Выберите **Показать номера** на панели, и каждая кнопка, поле и ссылка в окне получит номер. Назовите или введите номер, и Skyberga нажмёт.",
+        "uk": "**Skyberga на Mac: клік за номером.** Виберіть **Показати номери** на панелі, і кожна кнопка, поле та посилання у вікні отримає номер. Назвіть або введіть номер, і Skyberga натисне.",
+        "id": "**Skyberga di Mac: klik dengan angka.** Pilih **Tampilkan angka** di bilah, dan setiap tombol, kolom, serta tautan di jendela mendapat angka. Ucapkan atau ketik angkanya dan Skyberga mengklik.",
+        "ja": "**Mac の Skyberga：番号でクリック。** バーの **番号を表示** を選ぶと、ウインドウの各ボタン、入力欄、リンクに番号が付きます。番号を言うか入力すると、Skyberga がクリックします。",
+        "ko": "**Mac의 Skyberga: 번호로 클릭.** 막대에서 **번호 표시**를 선택하면 창의 각 버튼, 입력란, 링크에 번호가 붙습니다. 번호를 말하거나 입력하면 Skyberga가 클릭합니다.",
+        "zh-CN": "**Mac 上的 Skyberga：用编号点击。** 在工具条中选择**显示编号**，窗口里的每个按钮、输入框和链接都会得到一个编号。说出或输入编号，Skyberga 就会点击。",
+        "zh-TW": "**Mac 上的 Skyberga：用編號點按。** 在工具列選擇**顯示編號**，視窗中的每個按鈕、欄位和連結都會得到一個編號。說出或輸入編號，Skyberga 就會點按。",
+        "th": "**Skyberga บน Mac: คลิกด้วยหมายเลข** เลือก **แสดงหมายเลข** ในแถบ แล้วทุกปุ่ม ช่อง และลิงก์ในหน้าต่างจะได้หมายเลข พูดหรือพิมพ์หมายเลข แล้ว Skyberga จะคลิกให้",
+        "hi": "**Mac पर Skyberga: नंबर से क्लिक।** बार में **नंबर दिखाएँ** चुनें और विंडो के हर बटन, फ़ील्ड और लिंक को एक नंबर मिलेगा। नंबर बोलें या लिखें, Skyberga क्लिक कर देगा।",
+        "bn": "**Mac-এ Skyberga: নম্বর দিয়ে ক্লিক।** বারে **নম্বর দেখান** বেছে নিন, উইন্ডোর প্রতিটি বোতাম, ঘর ও লিংক একটি নম্বর পাবে। নম্বরটি বলুন বা লিখুন, Skyberga ক্লিক করবে।",
+        "ur": "**Mac پر Skyberga: نمبر سے کلک۔** بار میں **نمبر دکھائیں** چنیں، ونڈو کے ہر بٹن، خانے اور لنک کو ایک نمبر ملے گا۔ نمبر بولیں یا لکھیں، Skyberga کلک کر دے گا۔",
+        "gn": "**Skyberga Mac-pe: ejopy papapy rupive.** Eiporavo **Ehechauka papapy** barra-pe, ha opa votõ, kora ha joajúpe ovetãme oguereko peteĩ papapy. Eʼe térã ehai pe papapy ha Skyberga ojopy."
       }
     }
   ]

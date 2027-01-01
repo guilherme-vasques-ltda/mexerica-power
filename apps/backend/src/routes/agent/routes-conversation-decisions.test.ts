@@ -21,11 +21,16 @@ const TEAMMATE = '222222222222222222222222'
 let viewer = OWNER
 let member = true
 let agentRun = false
+let appSession = false
 let memory = portabilityDb()
 let conversation: AgentConversation
 
 useIdentity({
-  authenticateToken: async () => ({ user: { id: viewer }, ...(agentRun ? { agentRun } : {}) }),
+  authenticateToken: async () => ({
+    user: { id: viewer },
+    ...(agentRun ? { agentRun } : {}),
+    ...(appSession ? { sessionId: 'app-session' } : {}),
+  }),
   getTeamMembership: async () => (member ? ({ role: 'MEMBER' } as never) : null),
 })
 useDb({ db: (() => memory) as unknown as typeof dbActual.db })
@@ -53,6 +58,7 @@ beforeEach(() => {
   viewer = OWNER
   member = true
   agentRun = false
+  appSession = false
   memory = portabilityDb()
   conversation = {
     sessionId: 'session',
@@ -224,4 +230,39 @@ test('an invalid resolution is refused without changing the question', async () 
   expect((await resolve('question-1', 'navigated-away')).status).toBe(400)
   expect((await resolve('question-1', { $ne: null })).status).toBe(400)
   expect(statusOf('question-1')).toBe('open')
+})
+
+test('the card about a cloud computer that ends is its owner’s alone, answered in the app', async () => {
+  const id = 'cloud-ending-1'
+  const options = ['Keep', 'Delete']
+
+  conversation.inputRequests?.push({
+    id,
+    category: 'risk_tradeoff',
+    question: 'The computer goes tomorrow',
+    options,
+    askedAt: new Date(),
+    status: 'open',
+  })
+  const answer = () => post(`${id}/answer`, { choices: ['Delete'] })
+
+  appSession = true
+  viewer = TEAMMATE
+  for (const refused of [await answer(), await resolve(id, 'dismissed'), await resolve(id)])
+    expect(refused.status).toBe(403)
+  viewer = OWNER
+  agentRun = true
+  for (const refused of [await answer(), await resolve(id, 'dismissed')])
+    expect(refused.status).toBe(403)
+  agentRun = false
+  // A token of the owner's own, as the CLI has, is not the app.
+  appSession = false
+  expect((await answer()).status).toBe(403)
+  appSession = true
+  // Marked answered with no answer, nobody would know which one.
+  expect((await resolve(id)).status).toBe(403)
+  expect(statusOf(id)).toBe('open')
+  expect((await answer()).status).toBe(200)
+  expect(statusOf(id)).toBeUndefined()
+  expect(told).toEqual([])
 })
