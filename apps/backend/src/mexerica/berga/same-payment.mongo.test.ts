@@ -137,6 +137,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the same payment in one turn', (
     expect(all.filter((held) => held === undefined)).toHaveLength(1)
   })
 
+  test('one yes is enough when other payments go out while the card is open', async () => {
+    const who = await open()
+
+    // The second round has a no from the turn before, which the yes settles too.
+    for (const refusedBefore of [false, true]) {
+      if (refusedBefore) {
+        answers('rejected')
+        expect(await heldAgain(who, 'pay_invoice', bill)).toContain('Not done')
+        await endTurn(who.sessionId)
+      } else await heldAgain(who, 'pay_invoice', bill)
+      lines.length = 0
+      sentOnceDeps.card = async (_who, line) => {
+        lines.push(line)
+        const to = `p${String(lines.length)}-${String(refusedBefore)}@acme.test`
+
+        if (lines.length < 5) await heldAgain(who, 'pay_invoice', { ...bill, to })
+
+        return 'approved'
+      }
+      expect(await heldAgain(who, 'pay_invoice', { ...bill, idempotency_key: 'b' })).toBeUndefined()
+      expect(lines).toHaveLength(1)
+    }
+  })
+
+  test('the same one going out while the card is open asks again', async () => {
+    const who = await open()
+
+    await heldAgain(who, 'pay_invoice', bill)
+    sentOnceDeps.card = async (_who, line) => {
+      lines.push(line)
+      if (lines.length === 1) await heldAgain(who, 'pay_invoice', bill)
+
+      return 'approved'
+    }
+    expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
+    expect(lines).toHaveLength(3)
+  })
+
   test('ten different ones sent at once all go out', async () => {
     answers('rejected')
     const who = await open()

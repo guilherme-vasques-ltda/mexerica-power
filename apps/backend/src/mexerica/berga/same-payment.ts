@@ -23,8 +23,37 @@ const TIME = /^(.+?)(?:at|on|datetime|date|time)$/u
 const MADE = new Set(
   listed('request requested call called sent submitted client created generated'),
 )
+const joined = (...parts: string[]) =>
+  parts
+    .map(listed)
+    .reduce((made, next) => made.flatMap((one) => next.map((another) => one + another)), [''])
+/** The caller's own number for one request, as services call it: `client_order_id`, `sender_batch_id`. */
+const OWN_NUMBER = new Set([
+  ...joined(
+    'newclient client newcl cl newmerchant merchant newsender sender newcustomer customer newpartner partner newexternal external neworder order',
+    'batch item order ord transaction transfer payout payment request link',
+    'id ref reference uuid key',
+  ),
+  ...joined('merchant external client partner batch', 'ref reference refid referenceid'),
+  'endtoendid',
+])
+/** Inside a place or a bill, a number or a time that says nothing about which one it is. */
+const REFERENCE =
+  /^(?:own|your|internal|payment|transfer|transaction|order)?ref(?:erence)?(?:id|number)?$/u
+const OTHER_NUMBER = new Set(listed('uuid transferid payoutid paymentid transactionid'))
+const WHEN = /(?:(?:created|requested|submitted|placed)(?:at|on)|date|time)$/u
+const inDoubt = (name: string) => REFERENCE.test(name) || OTHER_NUMBER.has(name) || WHEN.test(name)
+/** Besides the places the card shows. Read before the amounts: "custo" is in "customer". */
+const BUYER = new Set(
+  joined('customer cliente shopper', 'id uuid email phone account').concat(
+    'customer',
+    'cliente',
+    'shopper',
+  ),
+)
+const ACCOUNT = /(?:^(?:conta(?!c?t)|chave|clave|towallet))|agencia|cuenta|walletaddress/u
 /** Where the money comes from. It is not where it goes, though it may be an account or an address. */
-const FROM = /(?:^(?:from|source|payer|debit|sender|card))|paymentmethod|wallet/u
+const FROM = /(?:^(?:from|source|payer|debit|sender|card))|paymentmethod|^wallet(?:id)?$/u
 /** What is being paid, in the person's words or the bill's own number, in which currency and how many. */
 const WHAT = listed(
   'description descricao descripcion memo subject title reason purpose concept invoice bill boleto barcode order sku product ticker symbol currency moeda quant qty',
@@ -32,6 +61,8 @@ const WHAT = listed(
 const WHAT_WHOLE = new Set(listed('note notes message item items plan planid'))
 
 const MAX_FIELDS = 50
+/** Of the amounts, and of the places: a payroll has many, and what is left over goes in one mark. */
+const MAX_ALIKE = 20
 const MARK_CHARS = 16
 const MAX_DEPTH = 12
 
@@ -44,14 +75,18 @@ type Kind = (typeof KINDS)[number]
 const marksRequest = (name: string) =>
   AGAINST_REPETITION.test(name) ||
   name === 'clienttoken' ||
+  OWN_NUMBER.has(name) ||
   REQUEST.has(name.replace(WHOSE, '')) ||
   MADE.has(TIME.exec(name)?.[1] ?? '')
 
-function kindOf(name: string): Kind | undefined {
+function kindOf(name: string, inside?: Kind): Kind | undefined {
+  if (inDoubt(name)) return undefined
   if (FROM.test(name) || WHAT_WHOLE.has(name) || WHAT.some((word) => name.includes(word)))
     return 'what'
 
-  return MONEY.test(name) ? 'money' : PLACE.test(name) ? 'place' : undefined
+  if (BUYER.has(name) || ACCOUNT.test(name)) return 'place'
+
+  return MONEY.test(name) ? 'money' : PLACE.test(name) ? 'place' : inside
 }
 
 /** 50, "50" and "50,00" are one amount; "001" and "1" may be two accounts. */
@@ -79,7 +114,7 @@ export function paymentOf(args: unknown, hashed: (value: unknown) => string): Pa
         const name = plain(field)
 
         if (marksRequest(name)) continue
-        visit(one, `${path}.${field}`, kindOf(name) ?? kind, depth + 1)
+        visit(one, `${path}.${field}`, kindOf(name, kind), depth + 1)
       }
 
       return
@@ -92,12 +127,17 @@ export function paymentOf(args: unknown, hashed: (value: unknown) => string): Pa
 
   visit(args, '', undefined, 0)
 
-  return {
-    all: hashed(all.toSorted(([a], [b]) => (a < b ? -1 : 1))),
-    says: KINDS.flatMap((kind) => says.filter((one) => one.kind === kind))
-      .slice(0, MAX_FIELDS)
-      .map((one) => one.mark),
+  const kept: string[] = []
+
+  for (const kind of KINDS) {
+    const marks = says.filter((one) => one.kind === kind).map((one) => one.mark)
+    const room = kind === 'what' ? MAX_FIELDS - kept.length : MAX_ALIKE
+    const rest = marks.length > room ? marks.splice(room - 1) : []
+
+    kept.push(...marks, ...(rest.length ? [`${kind} rest ${mark(rest.join())}`] : []))
   }
+
+  return { all: hashed(all.toSorted(([a], [b]) => (a < b ? -1 : 1))), says: kept }
 }
 
 /**

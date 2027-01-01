@@ -86,3 +86,47 @@ test('the amount and the place are kept however much else there is', () => {
   expect(says).toHaveLength(50)
   expect(JSON.stringify(says)).not.toMatch(/sol|amount|Rent/u)
 })
+
+test("the caller's own number for a request does not make another payment", () => {
+  const payout = (batch: string, item: string) => ({
+    sender_batch_header: { sender_batch_id: batch },
+    items: [
+      {
+        receiver: 'sol@acme.test',
+        amount: { value: '50.00', currency: 'USD' },
+        sender_item_id: item,
+      },
+    ],
+  })
+
+  expect(same(payout('a', '1'), payout('b', '2'))).toBe(true)
+  expect(same(payout('a', '1'), payout('a', '2'))).toBe(true)
+  for (const field of [
+    'client_order_id',
+    'newClientOrderId',
+    'merchantReference',
+    'customerTransactionId',
+  ])
+    expect([field, same({ ...bill, [field]: 'a' }, { ...bill, [field]: 'b' })]).toEqual([
+      field,
+      true,
+    ])
+  const inside = (reference: string) => ({ amount: 50, recipient: { iban: 'X1', reference } })
+
+  expect(same(inside('a'), inside('b'))).toBe(true)
+  const payroll = (ref: string, last = 1) => ({
+    batch_ref: ref,
+    payments: Array.from({ length: 60 }, (_, at) => ({
+      to: `p${String(at)}@acme.test`,
+      amount: at === 59 ? last : 1,
+    })),
+  })
+
+  expect(same(payroll('a'), payroll('b'))).toBe(true)
+  expect(same(payroll('a'), payroll('b', 2))).toBe(false)
+  for (const field of ['order_id', 'customer_id', 'invoice', 'wallet_id'])
+    expect([field, same({ ...bill, [field]: 'a' }, { ...bill, [field]: 'b' })]).toEqual([
+      field,
+      false,
+    ])
+})

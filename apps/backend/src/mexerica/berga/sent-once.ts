@@ -180,6 +180,8 @@ export async function heldAgain(
   who: { userId: string; sessionId: string },
   tool: string,
   args: unknown,
+  /** What had gone out, or been refused, when the person said yes to this same call. */
+  agreed: readonly SentAction[] = [],
 ): Promise<string | undefined> {
   const leaving = leavingOf(tool, args)
 
@@ -266,10 +268,12 @@ export async function heldAgain(
 
   if (same.some((one) => one.refused && !one.twice && one.at.getTime() >= since)) return NOT_AGAIN
   if (same.some((one) => one.twice && twin(one))) return NOT_TWICE
-  const sent = same.filter((one) => !one.refused)
+  const fresh = same.filter((one) => !agreed.some(({ id }) => id && id === one.id))
+  const sent = fresh.filter((one) => !one.refused)
+  let known = agreed
   const doubtful = (await Promise.all(sent.map(uncertain))).some(Boolean)
   // A no outlives its turn: the next one asks again instead of paying.
-  const twice = sent.some(twin) || same.some((one) => one.twice && equal(one))
+  const twice = sent.some(twin) || fresh.some((one) => one.twice && equal(one))
 
   if (doubtful || twice) {
     const language = await accountLanguage(who.userId)
@@ -287,7 +291,8 @@ export async function heldAgain(
 
       return doubtful ? NOT_AGAIN : NOT_TWICE
     }
+    known = same
   }
 
-  return (await write()) ? undefined : heldAgain(who, tool, args)
+  return (await write()) ? undefined : heldAgain(who, tool, args, known)
 }
