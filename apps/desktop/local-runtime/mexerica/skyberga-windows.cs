@@ -412,6 +412,7 @@ static class Windows {
     using (var owner = Program.Find(pid))
       if (owner == null || FileOf(owner.Path) != "msedge") return null;
     try {
+      var until = Tools.Now() + 600;
       var page = HeadingPage(window);
       var address = HeadingAddress(page);
       Uri url;
@@ -426,8 +427,8 @@ static class Windows {
       var titles = new List<string>();
       var names = new List<KeyValuePair<string, Rect>>();
       var fields = new List<KeyValuePair<string, Rect>>();
+      object levelTwo = null;
       var viewport = page.Current.BoundingRectangle;
-      var until = Tools.Now() + 350;
       var checkedNodes = 0;
       queue.Enqueue(page);
       while (queue.Count > 0) {
@@ -463,7 +464,10 @@ static class Windows {
                 if (parent != null && runtime.SequenceEqual(parent.GetRuntimeId())) {
                   if (string.IsNullOrWhiteSpace(name) || name.Length > 512) return null;
                   if (number == 1) titles.Add(name);
-                  else names.Add(new KeyValuePair<string, Rect>(name, frame));
+                  else {
+                    levelTwo = value;
+                    names.Add(new KeyValuePair<string, Rect>(name, frame));
+                  }
                 }
               }
             }
@@ -471,15 +475,24 @@ static class Windows {
           queue.Enqueue(item);
         }
       }
+      string recipient = null;
+      if (names.Count == 1 && fields.Count == 1 && names[0].Value.Bottom <= fields[0].Value.Top) {
+        var named = Regex.Match(fields[0].Key, @"^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)\z", RegexOptions.IgnoreCase);
+        if (named.Success && SameHeading(named.Groups[1].Value, names[0].Key)) {
+          var allHeadings = page.FindAll(TreeScope.Descendants, new PropertyCondition(level, levelTwo));
+          var allFields = page.FindAll(TreeScope.Descendants, new OrCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+            new PropertyCondition(ValuePattern.IsReadOnlyProperty, false)));
+          if (allHeadings.Count == 1 && allFields.Count == 1) recipient = names[0].Key;
+        }
+      }
+      if (Tools.Now() > until) return null;
       var current = HeadingPage(window);
-      if (current == null || Front() != window || PidOf(window) != pid ||
+      if (current == null || Tools.Now() > until || Front() != window || PidOf(window) != pid ||
           !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
           title != current.Current.Name || titles.Count != 1 || !SameHeading(titles[0], title)) return null;
       var result = new Fields { { "origin", Origin(url) }, { "title", title }, { "stepTab", PageTab(runtime, url) } };
-      if (names.Count == 1 && fields.Count == 1 && names[0].Value.Bottom <= fields[0].Value.Top) {
-        var named = Regex.Match(fields[0].Key, @"^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)\z", RegexOptions.IgnoreCase);
-        if (named.Success && SameHeading(named.Groups[1].Value, names[0].Key)) result["recipient"] = names[0].Key;
-      }
+      if (recipient != null) result["recipient"] = recipient;
       return result;
     } catch (Exception) { return null; }
   }
