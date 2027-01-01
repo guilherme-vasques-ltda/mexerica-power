@@ -14,8 +14,9 @@ import {
   getLocalRuntimeState,
   restartOwnAgents,
 } from '../main/local-runtime/index.ts'
-import { piConnections, piHome } from '../main/mexerica/pi-connections.ts'
+import { piConnections } from '../main/mexerica/pi-connections.ts'
 import { piGoogleAccess } from '../main/mexerica/pi-google-access.ts'
+import { piHome } from '../main/mexerica/pi-pair.ts'
 
 import { appWindow } from './app-window.ts'
 

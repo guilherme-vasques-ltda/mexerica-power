@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { pairedWith, piConnections, piHome } from '../pi-connections.ts'
+import { piConnections } from '../pi-connections.ts'
+import { pairedWith, piHome } from '../pi-pair.ts'
 
 import { config, setup } from './test-host.ts'
 
