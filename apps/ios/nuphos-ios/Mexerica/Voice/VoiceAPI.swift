@@ -31,8 +31,8 @@ enum VoiceAPI {
                                               contentType: "application/json", query: [])
         if http.statusCode == 404 || http.statusCode == 403 { return (nil, nil) }
         guard (200..<300).contains(http.statusCode) else { throw NuphosAPI.Failure.http(http.statusCode, message: nil, serverCode: nil) }
-        return (try VoiceCapabilities.read(data)?.forOrigin(NuphosAPI.baseURL(for: token)),
-                VoiceToTextChoice.standard(header: http.value(forHTTPHeaderField: VoiceToTextChoice.standardHeader)))
+        // This package has no calls and no reading aloud: every server answers here as one with voice off.
+        return (nil, VoiceToTextChoice.standard(header: http.value(forHTTPHeaderField: VoiceToTextChoice.standardHeader)))
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {
