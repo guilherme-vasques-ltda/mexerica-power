@@ -184,6 +184,25 @@ test('a window under 10% counts as low unless it resets within 30 minutes', () =
   expect(lowOnUsage({ ...quota('a', 100), available: false }, now)).toBe(false)
 })
 
+test('a weekly or monthly window is low only under 5%, whatever the short one has left', () => {
+  const windows = (...list: [label: string, usedPercent: number][]) => ({
+    ...quota('a', 0),
+    windows: list.map(([label, usedPercent]) => ({
+      id: label,
+      label,
+      usedPercent,
+      resetsAt: null,
+    })),
+  })
+
+  for (const label of ['Weekly', 'Weekly · Opus', 'Monthly', 'Billing cycle']) {
+    expect(lowOnUsage(windows([label, 93]))).toBe(false)
+    expect(lowOnUsage(windows([label, 96]))).toBe(true)
+  }
+  expect(lowOnUsage(windows(['5-hour', 93], ['Weekly', 40]))).toBe(true)
+  expect(lowOnUsage(windows(['5-hour', 40], ['Weekly', 93]))).toBe(false)
+})
+
 test('without a fallback list nothing is checked or moved', async () => {
   list = []
   offline = true

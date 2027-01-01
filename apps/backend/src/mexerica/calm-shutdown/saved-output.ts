@@ -10,9 +10,33 @@ import type { Received } from './received-output'
 const KEPT_MS = 60 * 60_000
 const savedKey = (openabSessionId: string) => `mexerica:agent:output-saved:${openabSessionId}`
 
+/** In one numbering the place only moves on. */
+const MOVE_ON = `
+local saved = redis.call('GET', KEYS[1])
+if saved then
+  local place = cjson.decode(saved)
+  if place.run == ARGV[2] and place.n >= tonumber(ARGV[1]) then
+    return redis.call('PEXPIRE', KEYS[1], ARGV[4])
+  end
+end
+redis.call('SET', KEYS[1], ARGV[3], 'PX', ARGV[4])
+return 1`
+
+/**
+ * A server whose turn said nothing yet last heard this session turns ago: its place would make
+ * the next one ask again for answers other servers stored since.
+ */
 export const noteSaved = (openabSessionId: string, { n, run }: Received) =>
   withRedis((redis) =>
-    redis.set(savedKey(openabSessionId), JSON.stringify({ n, run }), 'PX', KEPT_MS),
+    redis.eval(
+      MOVE_ON,
+      1,
+      savedKey(openabSessionId),
+      String(n),
+      run,
+      JSON.stringify({ n, run }),
+      String(KEPT_MS),
+    ),
   )
 
 async function savedOutput(openabSessionId: string): Promise<Received | undefined> {

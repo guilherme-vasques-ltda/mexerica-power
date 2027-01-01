@@ -19,7 +19,7 @@ export function kindName(kind: AloneKind): string {
 }
 
 const FIELD: Record<string, () => string> = {
-  name: () => t('Name'),
+  name: () => t('Name|person'),
   relation: () => t('Category'),
   category: () => t('Category'),
   contact: () => t('Contact'),

@@ -108,7 +108,7 @@ export function createSurfaceProbe<T>({
    * While a crop waits, or steps may go on, the same process answers, because it is the one that
    * knows the tab. What it knows goes away with it as soon as neither holds it.
    */
-  function hold(on: boolean, by: 'crop' | 'steps' = 'crop') {
+  function hold(on: boolean, by: 'crop' | 'steps' | 'watch' = 'crop') {
     if (on) holders.add(by)
     else holders.delete(by)
     if (held === holders.size > 0) return

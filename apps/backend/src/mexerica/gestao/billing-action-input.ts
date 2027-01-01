@@ -29,15 +29,20 @@ const sensitiveReasons = [
   /(?:\d[ -]?){13,19}/u,
 ]
 
+const FIELDS: Partial<Record<BillingActionName, string[]>> = {
+  change_plan: ['audience', 'people', 'interval'],
+  cancel: ['when'],
+  refund: ['paymentId', 'amountMinor'],
+  grant_credits: ['credits'],
+  resolve_payment: ['how'],
+  resolve_handoff: ['how'],
+}
+const MAX_CREDITS = 1_000_000
+const positive = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) > 0
+
 function allowedFields(action: BillingActionName, stage: 'preview' | 'act') {
-  const actionFields =
-    action === 'change_plan'
-      ? ['audience', 'people', 'interval']
-      : action === 'cancel'
-        ? ['when']
-        : action === 'resolve_payment' || action === 'resolve_handoff'
-          ? ['how']
-          : []
+  const actionFields = FIELDS[action] ?? []
   const common = ['teamId', 'purchaseId', 'action', 'attemptKey', 'teamName', 'reason']
   const confirmation = stage === 'act' ? ['fingerprint', 'expiresAt', 'ticket', 'response'] : []
 
@@ -59,6 +64,14 @@ function valuesOf(action: BillingActionName, body: Record<string, unknown>) {
   }
   if (action === 'cancel')
     return body.when === 'period_end' || body.when === 'now' ? { when: body.when } : null
+  if (action === 'refund')
+    return typeof body.paymentId === 'string' &&
+      /^[a-f0-9]{64}$/u.test(body.paymentId) &&
+      positive(body.amountMinor)
+      ? { paymentId: body.paymentId, amountMinor: body.amountMinor }
+      : null
+  if (action === 'grant_credits')
+    return positive(body.credits) && body.credits <= MAX_CREDITS ? { credits: body.credits } : null
   if (action === 'resolve_payment')
     return body.how === 'settled' || body.how === 'recheck' ? { how: body.how } : null
   if (action === 'resolve_handoff')

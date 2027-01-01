@@ -85,15 +85,59 @@ async function unsentAt(path: string, deadline: number): Promise<Unsent> {
   return total
 }
 
-export async function unsentChangesReply(path: unknown, timeoutMs = TIMEOUT_MS): Promise<string> {
-  if (!isFolderPath(path)) return JSON.stringify({ error: 'invalid_path' })
+const MAX_FOLDERS = 5_000
+/** An agent keeps a conversation's repositories a few folders under its own. */
+const MAX_DEPTH = 5
+
+/** Every repository under an agent's folder; one that cannot be fully read is an error, never "none". */
+async function repositoriesUnder(root: string, deadline: number) {
+  const roots: string[] = []
+  const folders = [{ path: root, depth: 0 }]
+
+  for (const { path, depth } of folders) {
+    if (Date.now() > deadline) throw new Error('Took too long')
+    if (await gitMarker(path)) {
+      if (roots.length === MAX_REPOSITORIES) throw new Error('Too many repositories')
+      roots.push(path)
+      continue
+    }
+    for (const entry of await readdir(path, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === 'node_modules' || entry.name.startsWith('.'))
+        continue
+      if (depth === MAX_DEPTH || folders.length === MAX_FOLDERS) throw new Error('Too many folders')
+      folders.push({ path: join(path, entry.name), depth: depth + 1 })
+    }
+  }
+
+  return roots
+}
+
+async function unsentUnder(root: string, deadline: number): Promise<Unsent> {
+  const total = { files: 0, commits: 0, noRemote: false }
+
+  for (const repo of await repositoriesUnder(await realpath(root), deadline)) {
+    if (Date.now() > deadline) throw new Error('Took too long')
+    const { files, commits, noRemote } = await unsentIn(repo)
+
+    total.files += files
+    total.commits += commits
+    total.noRemote ||= noRemote
+  }
+
+  return total
+}
+
+async function replyWithin(
+  count: (deadline: number) => Promise<Unsent>,
+  timeoutMs: number,
+): Promise<string> {
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error('Took too long')), timeoutMs)
   })
 
   try {
-    const unsent = await Promise.race([unsentAt(path, Date.now() + timeoutMs), late])
+    const unsent = await Promise.race([count(Date.now() + timeoutMs), late])
 
     return JSON.stringify({ unsent })
   } catch {
@@ -102,3 +146,13 @@ export async function unsentChangesReply(path: unknown, timeoutMs = TIMEOUT_MS):
     clearTimeout(timer)
   }
 }
+
+export async function unsentChangesReply(path: unknown, timeoutMs = TIMEOUT_MS): Promise<string> {
+  if (!isFolderPath(path)) return JSON.stringify({ error: 'invalid_path' })
+
+  return replyWithin((deadline) => unsentAt(path, deadline), timeoutMs)
+}
+
+/** Before this computer is deleted: the same count over every repository an agent has here. */
+export const unsentInAgentReply = (workspace: string, timeoutMs = TIMEOUT_MS): Promise<string> =>
+  replyWithin((deadline) => unsentUnder(workspace, deadline), timeoutMs)

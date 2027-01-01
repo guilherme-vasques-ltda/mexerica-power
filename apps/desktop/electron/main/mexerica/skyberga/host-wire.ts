@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
+import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
 import {
   GOAL_ACTIONS,
   GOAL_OUTCOMES,
@@ -69,6 +70,7 @@ export const isOpenedChat = (v: unknown): v is OpenedChat =>
   (fields(v, ['refused']) && isAvailability(v.refused) && v.refused !== 'ready')
 export type PanelRequest =
   | BarProof
+  | import('../../../../../../packages/skyberga/src/watch.ts').WatchRequest
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
@@ -139,11 +141,12 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, ...state } = v as Record<string, unknown>
+  const { point, saved, watch, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
+    (!('watch' in v) || isWatchFrame(watch)) &&
     isBarState(state)
   )
 }
@@ -208,6 +211,7 @@ const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boole
 
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
+    isWatchRequest(v) ||
     (fields(v, ['type', 'id']) &&
       (v.type === 'holdYes' || v.type === 'holdCancel' || v.type === 'holdHidden') &&
       uuid(v.id)) ||

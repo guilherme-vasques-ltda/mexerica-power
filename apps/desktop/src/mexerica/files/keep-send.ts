@@ -1,5 +1,6 @@
 // Hands a send to this device's outbox instead of the network (MEP-725). The main process keeps it
 // on disk and delivers it by itself, so it does not depend on this window staying open.
+import { pageAccess } from '../../../shared/mexerica/page-access.ts'
 import { toUiMessages } from '../../components/agent/panel/toUiMessages.ts'
 import { toast } from '../../components/ui/toast.ts'
 import { t } from '../../i18n/index.ts'
@@ -48,9 +49,9 @@ function waitingHere({ sessionId }: Target) {
     )
 }
 
-/** With no connection, or behind a message of the same conversation that still waits for it. */
+/** With no connection, turned away from the page's address, or behind a message of the same conversation that still waits for it. */
 export const keepsNow = (target: Target) =>
-  canKeep(target) && (!navigator.onLine || waitingHere(target))
+  canKeep(target) && (!navigator.onLine || pageAccess.ended() || waitingHere(target))
 
 /** False, with a notice, when the message could not be written down: its draft must stay. */
 export async function keepSend(

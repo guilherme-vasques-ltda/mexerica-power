@@ -28,6 +28,7 @@ export type CloudHistoryKind =
   | 'payment_resolved'
   | 'handoff_resolved'
   | 'refund_retried'
+  | 'credits_granted'
   | 'reclaimed'
   | 'ended'
 
@@ -46,6 +47,8 @@ export type CloudHistoryEntry = {
     'version' | 'currency' | 'amountMinor' | 'audience' | 'people' | 'interval' | 'units'
   >
   reason?: string
+  refund?: { amountMinor: number; currency: string }
+  credits?: number
 }
 
 export const cloudHistory = () => db().collection<CloudHistoryEntry>(CLOUD_HISTORY)

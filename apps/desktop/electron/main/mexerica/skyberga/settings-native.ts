@@ -180,6 +180,7 @@ export async function settingsView(
     enabled: values.enabled,
     allowAct: values.allowAct,
     listenWhilePointing: values.listenWhilePointing,
+    ...(typeof values.windowWatch === 'boolean' && { windowWatch: values.windowWatch }),
     ...(values.openrouterModel !== undefined && { openrouterModel: values.openrouterModel }),
     decision: values.decision,
     shortcuts: values.shortcuts,
