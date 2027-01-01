@@ -190,3 +190,4 @@ The embedded engine offers these only on a key of the person's own:
   longer offers any model the Agent used, the return is refused and the Agent stays on Pi.
 - An Agent moved on to another computer or engine has to return to Pi on the original computer first.
 - A topic whose connection was changed while on Pi stays on the one chosen.
+- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there.
