@@ -16,7 +16,7 @@ import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { attachedMedia, frameTimes, wavDurationMs } from '../image/mexerica/file-media.mjs'
-import { fileRoute, promptIndex, withParts } from '../image/mexerica/file-payload.mjs'
+import { fileRoute, promptIndex, providerName, withParts } from '../image/mexerica/file-payload.mjs'
 import { piFileMessage } from '../image/mexerica/pi-files.mjs'
 
 const IMAGE = fileURLToPath(new URL('../image', import.meta.url))
@@ -148,6 +148,10 @@ test('a file goes whole only to a provider that takes it, by its own address and
   assert.equal(fileRoute(CLAUDE, key).pages, 100)
   assert.deepEqual(fileRoute(ASTRA, key).kinds, { video: 'frames', pdf: 'file', audio: 'file' })
   assert.deepEqual(fileRoute(MEXERICA, key).kinds, {})
+  // A connection made with a key has an id of its own.
+  const mine = { ...ASTRA, provider: 'key-openai-1a2b3c' }
+  assert.deepEqual(fileRoute(mine, key), fileRoute(ASTRA, key))
+  assert.equal(providerName(mine), 'OpenAI')
   for (const [model, options] of [
     [{ ...CLAUDE, baseUrl: 'https://proxy.example/v1' }, key],
     [{ ...CLAUDE, baseUrl: 'http://api.anthropic.com' }, key],

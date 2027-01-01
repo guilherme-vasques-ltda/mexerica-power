@@ -14,7 +14,11 @@ const GEMINI_VIDEO = new Set([
   'gemini-3.1-flash-lite',
   'gemini-3.1-pro-preview',
 ])
-const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google' }
+const PROVIDER_NAMES = {
+  'api.anthropic.com': 'Anthropic',
+  'api.openai.com': 'OpenAI',
+  'generativelanguage.googleapis.com': 'Google',
+}
 const FRAME_APIS = new Set([
   'anthropic-messages',
   'openai-responses',
@@ -22,7 +26,8 @@ const FRAME_APIS = new Set([
   'google-generative-ai',
 ])
 
-export const providerName = (model) => PROVIDER_NAMES[model.provider] ?? model.provider
+/** Who gets the file, by its address: a connection made with a key has an id of its own. */
+export const providerName = (model) => PROVIDER_NAMES[host(model)] ?? (host(model) || model.provider)
 
 /**
  * What the model takes: `count` files a message, `bytes` in all, `pages` a PDF, and how each kind
@@ -32,15 +37,15 @@ export function fileRoute(model, { apiKey, google }) {
   const frames = FRAME_APIS.has(model.api) && model.input?.includes('image') && { video: 'frames' }
   const route = { count: 1, bytes: 25_000_000, pages: 0, kinds: { ...frames } }
   if (!apiKey) return route
-  const api = `${model.provider} ${model.api} ${host(model)}`
-  if (api === 'anthropic anthropic-messages api.anthropic.com')
+  const api = `${model.api} ${host(model)}`
+  if (api === 'anthropic-messages api.anthropic.com')
     return { ...route, bytes: 24_000_000, pages: 100, kinds: { ...frames, pdf: 'file' } }
-  if (api === 'openai openai-responses api.openai.com' && OPENAI_MODELS.has(model.id))
+  if (api === 'openai-responses api.openai.com' && OPENAI_MODELS.has(model.id))
     return { ...route, count: 4, pages: Infinity, kinds: { ...frames, pdf: 'file', audio: 'file' } }
   // Google takes the file only where the connection says its billing and country allow it.
   if (
     google &&
-    api === 'google google-generative-ai generativelanguage.googleapis.com' &&
+    api === 'google-generative-ai generativelanguage.googleapis.com' &&
     model.id.startsWith('gemini-')
   )
     return {
