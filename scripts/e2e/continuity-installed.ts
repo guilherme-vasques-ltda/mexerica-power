@@ -199,7 +199,7 @@ try {
   const stored = async () =>
     ((await agent.read()).messages as Json[])
       .flatMap((m) => m.parts as Json[])
-      .filter((p) => String(p.type).includes('bot_documents_create'))
+      .filter((p) => String(p.toolName ?? p.type).includes('bot_documents_create'))
 
   await check('the Agent saves two files in the Drive', async () => {
     const offered = ai.requests.at(-1)?.offered ?? []
