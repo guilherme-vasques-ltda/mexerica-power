@@ -8,10 +8,11 @@ import { ordersInPurchase } from '../cloud-stock/orders'
 import { seatsUsed } from '../plans'
 
 import { billingIntent } from './billing-action-input'
+import { creditsOf } from './billing-detail'
 import type { BillingActionRequest } from './billing-action-input'
 
 import type { ResolutionDetails } from '../cloud-commerce/billing-waiting'
-import type { PlanChangePreview, SalePorts } from '../cloud-checkout/ports'
+import type { CreditBalance, PlanChangePreview, SalePorts } from '../cloud-checkout/ports'
 import type { CheckoutRecord, ResolutionCommand } from '../cloud-checkout/store'
 import type { StockOrder } from '../cloud-stock/store'
 
@@ -142,6 +143,8 @@ export type BillingActionView = {
   paymentSuspended?: boolean
   /** The payment money goes back from, and what was already returned of it. */
   refund?: { paidMinor: number; refundedMinor: number; paidAt: string }
+  /** The team's balance before this grant; not part of what the passkey covers. */
+  credits?: CreditBalance
   keepUntil?: Date
   commandPreview?: PlanChangePreview
   /** Set for a stopped purchase, whose command changes our records alone. */
@@ -165,6 +168,7 @@ export async function makeBillingActionView(
   let plan: BillingActionView['plan']
   let keepUntil: Date | undefined
   let refund: BillingActionView['refund']
+  let credits: BillingActionView['credits']
   let canonical: Record<string, unknown> = { effectiveAt: 'immediate', amountMinor, currency }
 
   if (request.action === 'change_plan') {
@@ -259,6 +263,7 @@ export async function makeBillingActionView(
   } else if (request.action === 'grant_credits') {
     if (!ports.grantCredits) return failure('sale_unavailable', 503)
     effect = 'credits_added'
+    credits = (await creditsOf(sale.teamId, ports)) ?? undefined
   } else if (request.action === 'undo_cancel') {
     effect = 'cancellation_removed'
   } else if (request.action === 'suspend') {
@@ -279,6 +284,7 @@ export async function makeBillingActionView(
     effect,
     ...(plan ? { plan } : {}),
     ...(refund ? { refund } : {}),
+    ...(credits ? { credits } : {}),
     ...(request.action === 'resume' ? { paymentSuspended } : {}),
     ...(keepUntil ? { keepUntil } : {}),
     ...(commandPreview ? { commandPreview } : {}),

@@ -204,6 +204,7 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
             amount: { minor: view.amountMinor, currency: view.currency },
             ...(view.plan ? { plan: { ...view.plan, currency: view.currency } } : {}),
             ...(view.refund ? { refund: view.refund } : {}),
+            ...(view.credits ? { credits: view.credits } : {}),
             ...(view.paymentSuspended !== undefined
               ? { paymentSuspended: view.paymentSuspended }
               : {}),

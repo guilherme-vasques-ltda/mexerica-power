@@ -313,6 +313,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('money and credits from managemen
     expect((await gestao.post('/v1/billing/preview', refund(sale, 1))).status).toBe(409)
   })
 
+  test('the balance is what was granted once, shown on the customer and before another grant', async () => {
+    const sale = await bought()
+    const gestao = panel()
+    const grant = (credits: number) => ({ ...common(sale), action: 'grant_credits', credits })
+    const balance = async (one = gestao) =>
+      (await one.post('/v1/billing/customer', { teamId: sale.teamId, purchaseId: sale._id })).body
+        .credits
+
+    expect(await balance()).toEqual({ monthly: null, purchased: 0 })
+    const first = await gestao.show(grant(30))
+
+    expect((await gestao.post('/v1/billing/act', first)).status).toBe(200)
+    expect((await gestao.post('/v1/billing/act', first)).status).toBe(200)
+    expect(await balance()).toEqual({ monthly: null, purchased: 30 })
+    const again = grant(5)
+
+    expect((await gestao.post('/v1/billing/preview', again)).body.credits).toEqual({
+      monthly: null,
+      purchased: 30,
+    })
+    expect((await gestao.act(again)).status).toBe(200)
+    expect(await balance()).toEqual({ monthly: null, purchased: 35 })
+
+    // Paying to use again opens another page for the same purchase.
+    await gestao.ports.attach({
+      idempotencyKey: randomUUID(),
+      attach: { checkoutSessionParams: { clientReferenceId: sale._id } },
+    } as never)
+    expect((await saleOf(sale)).simulated?.state).toBe('open')
+    expect(await balance()).toEqual({ monthly: null, purchased: 35 })
+
+    const silent = panel(() => ({ creditBalance: () => Promise.reject(new Error('down')) }))
+
+    expect(await balance(silent)).toBeNull()
+    expect((await silent.act(grant(1))).status).toBe(200)
+    expect(await balance()).toEqual({ monthly: null, purchased: 36 })
+  })
+
+  test('a balance that changed after the preview does not stop the grant', async () => {
+    const sale = await bought()
+    let purchased = 3
+    const gestao = panel(() => ({
+      creditBalance: () => Promise.resolve({ monthly: null, purchased: purchased++ }),
+    }))
+
+    expect(
+      (await gestao.act({ ...common(sale), action: 'grant_credits', credits: 2 })).status,
+    ).toBe(200)
+  })
+
   test('a refund made elsewhere still calls for a person', async () => {
     const sale = await bought()
 
