@@ -57,7 +57,7 @@ function StepRow({
       dragListener={false}
       dragControls={controls}
       transition={still ? { duration: 0 } : undefined}
-      className="bg-surface px-1.5 py-1.5"
+      className="bg-surface px-1.5 py-1.5 first:rounded-t-lg"
     >
       <div className="flex min-h-7 items-center gap-2">
         <button
