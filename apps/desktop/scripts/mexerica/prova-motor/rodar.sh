@@ -44,6 +44,24 @@ mongod --bind_ip 127.0.0.1 --port "$dbport" --dbpath "$SCRATCH/db" --replSet rs0
   exit 1;
 }
 export E2E_MONGODB_URI="mongodb://127.0.0.1:$dbport/?directConnection=true"
+(
+  cd "$HOME/src/apps/backend"
+  node --input-type=module - "$dbport" <<'JS'
+import { MongoClient } from 'mongodb'
+const port = Number(process.argv[2])
+const client = await MongoClient.connect(`mongodb://127.0.0.1:${port}/?directConnection=true`)
+try {
+  const admin = client.db('admin')
+  await admin.command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: `localhost:${port}` }] } })
+  for (let i = 0; i < 30; i++) {
+    if ((await admin.command({ hello: 1 })).isWritablePrimary) break
+    if (i === 29) throw new Error('Disposable database never elected itself')
+    await new Promise((done) => setTimeout(done, 1000))
+  }
+  console.log('Disposable database is primary')
+} finally { await client.close() }
+JS
+)
 F="$SCRATCH/Fixture.app"
 mkdir -p "$F/Contents/MacOS"
 /usr/libexec/PlistBuddy -c 'Add CFBundleExecutable string Fixture' -c 'Add CFBundleIdentifier string app.fixture.window-watch' -c 'Add CFBundleName string Fixture' -c 'Add CFBundlePackageType string APPL' "$F/Contents/Info.plist"
