@@ -161,6 +161,22 @@ describe('run.mjs', () => {
 
     return Number(readFileSync(began, 'utf8'))
   }
+  /** The processes Windows ends with a command: those it started, and those they started. */
+  const tree = (pid: number): number[] => [
+    pid,
+    ...readdirSync('/proc')
+      .filter((name) => /^\d+$/u.test(name))
+      .filter((name) => {
+        try {
+          return (
+            readFileSync(`/proc/${name}/stat`, 'utf8').split(') ')[1]?.split(' ')[1] === `${pid}`
+          )
+        } catch {
+          return false
+        }
+      })
+      .flatMap((name) => tree(Number(name))),
+  ]
   const linux = test.skipIf(process.platform !== 'linux')
   const call = ['--folder', videos, 'edit', 'talk.mp4', '-o', 'b.mp4']
 
@@ -192,7 +208,7 @@ describe('run.mjs', () => {
       const pid = await begun()
 
       while (!existsSync(join(videos, 'child'))) await Bun.sleep(50)
-      process.kill(-first.pid!, 'SIGKILL')
+      for (const one of tree(first.pid!)) process.kill(one, 'SIGKILL')
       stop()
       const stopped = Date.now()
       const gone = (id: number) => {

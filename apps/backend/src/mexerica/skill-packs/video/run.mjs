@@ -7,7 +7,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  closeSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -76,7 +75,7 @@ function findTurn() {
     .find(existsSync)
 }
 
-const turnFile = process.argv[2] === 'job' ? process.argv[3] : findTurn()
+const turnFile = ['launch', 'job'].includes(process.argv[2]) ? process.argv[3] : findTurn()
 
 if (!turnFile)
   stop(
@@ -330,21 +329,25 @@ function alive(pid) {
   }
 }
 
-/** Starts this script again on its own, out of reach of whoever stops the command that asked. */
-function start(job, call) {
-  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
-  const worker = spawn(
-    process.execPath,
-    [fileURLToPath(import.meta.url), 'job', turnFile, job, ...call],
-    {
-      detached: true,
-      windowsHide: true,
-      stdio: ['ignore', out, err],
-    },
-  )
+const again = (...args) => [fileURLToPath(import.meta.url), ...args]
 
-  closeSync(out)
-  closeSync(err)
+/**
+ * Starts this script again on its own, out of reach of whoever stops the command that asked. Windows
+ * ends a command with every process whose parent it was, so the one that starts the work leaves at
+ * once: the work is then nobody's child, and lives to remove its unfinished files.
+ */
+function start(job, call) {
+  spawnSync(process.execPath, again('launch', turnFile, job, ...call), { windowsHide: true })
+}
+
+function launch(job, call) {
+  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
+  const worker = spawn(process.execPath, again('job', turnFile, job, ...call), {
+    detached: true,
+    windowsHide: true,
+    stdio: ['ignore', out, err],
+  })
+
   if (!worker.pid) stop('the work could not be started')
   save(join(job, 'pid'), String(worker.pid))
   worker.unref()
@@ -426,6 +429,8 @@ if (first === 'status') {
   allowed(args)
   if (!hasFfmpeg()) stop('FFmpeg is not on this computer; see "Before the first edit"')
   process.exitCode = await ask('edit', folder, ...args)
+} else if (first === 'launch' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
+  launch(rest[1], rest.slice(2))
 } else if (first === 'job' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
   const [, job, kind, ...args] = rest
   const ended = new AbortController()
