@@ -59,7 +59,7 @@ export function parseJsonc(text) {
       out += text.slice(i, end + 1)
       i = end
     } else if (char === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++
+      while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++
       out += '\n'
     } else if (char === '/' && text[i + 1] === '*') {
       const end = text.indexOf('*/', i + 2)

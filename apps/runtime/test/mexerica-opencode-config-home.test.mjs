@@ -326,7 +326,11 @@ const PLUGINS = {
 
 test("a project's plugins are found from any folder in it, and settings without them are not", () => {
   const home = dir()
-  for (const [path, content] of [...Object.entries(PLUGINS), ['opencode.json', '{ "plugin": [']]) {
+  for (const [path, content] of [
+    ...Object.entries(PLUGINS),
+    ['opencode.json', '{ "plugin": ['],
+    ['opencode.json', '{ // note\r "plugin": ["./p.js"]\n}'],
+  ]) {
     const project = join(home, 'projects', String(Math.random()))
     write(join(project, path), content)
     write(join(project, 'src', 'a.js'), '')
