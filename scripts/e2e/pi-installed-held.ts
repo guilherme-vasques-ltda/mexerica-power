@@ -51,15 +51,19 @@ export async function onlyOnPi(
   return { title: TITLE, agent, pi }
 }
 
+/** Opens this Agent's chat and waits for its own box: the one of the chat before is still there. */
+export async function openHeld(page: Page, { title }: Held) {
+  await openAgent(page, title)
+  await page.getByText(`Message ${title}`).first().waitFor()
+  await sleep(2000)
+}
+
 const reply = (page: Page, i: number) => page.getByText(`REPLY-${number(i)}`, { exact: true })
 
-export async function keepWaiting(
-  page: Page,
-  { title, agent, pi }: Held,
-  i: number,
-  asked: Asked[],
-) {
-  await openAgent(page, title)
+export async function keepWaiting(page: Page, held: Held, i: number, asked: Asked[]) {
+  const { agent, pi } = held
+
+  await openHeld(page, held)
   await page.getByText(NOTICE).first().waitFor({ timeout: 60_000 })
   const before = asked.length
   const text = steps(`MSG-${number(i)} `, [post(`REPLY-${number(i)}`), { text: 'ok' }]).replace(

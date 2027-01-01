@@ -10,7 +10,7 @@ import { launch, openAgent, reload, shot, signIn } from './pi-installed-app.ts'
 import { startMoveAi } from './pi-installed-move-ai.ts'
 import { checkScreen, connect, pressMove, say } from './pi-installed-move-app.ts'
 import { KEY } from './pi-installed-move-checks.ts'
-import { chooseOther, keepWaiting, onlyOnPi } from './pi-installed-held.ts'
+import { chooseOther, keepWaiting, onlyOnPi, openHeld } from './pi-installed-held.ts'
 import { report } from './pi-installed-report.ts'
 import { endStores, startServer } from './pi-installed-server.ts'
 import { stopAll } from './processes.ts'
@@ -189,7 +189,7 @@ try {
 
   const held = await onlyOnPi(stack, as, String(pi.id), ai.baseUrl)
 
-  await openAgent(page, held.title)
+  await openHeld(page, held)
   await say(page, held.agent, 51, { long: false })
   await openAgent(page, 'Shop Agent')
   passed('an Agent made on Pi, on a model only Pi has, answers')
