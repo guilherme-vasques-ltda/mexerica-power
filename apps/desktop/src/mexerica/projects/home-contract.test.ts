@@ -34,6 +34,12 @@ test('opening the Bot and saving rules name only the project’s own routes', ()
     },
   )
   assert.equal(isHomeOperation({ kind: 'openBot' }), true)
+  assert.equal(isHomeOperation({ kind: 'makeDriveFolder' }), true)
+  assert.deepEqual(homeRequest('team', { kind: 'makeDriveFolder', projectId: P }), {
+    method: 'POST',
+    path: `/teams/team/mexerica-projects/${P}/drive-folder`,
+    body: {},
+  })
   assert.equal(isHomeOperation({ kind: 'update' }), false)
 })
 
