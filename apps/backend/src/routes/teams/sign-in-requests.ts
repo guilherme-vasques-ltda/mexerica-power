@@ -1,8 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { nudge } from '@/lib/agent/sign-in-request'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { settleSignInRequests } from '@/lib/agent/sign-in-settle'
-import { requireLoginInstance } from '@/lib/claude-code-preview/runtime-login'
+import {
+  requireLocalLoginAccess,
+  requireLoginInstance,
+} from '@/lib/claude-code-preview/runtime-login'
 import { zv } from '@/lib/validate'
 
 import { requireLoginRole } from './runtime-login'
@@ -32,8 +37,12 @@ export function registerSignInRequestRoutes(teamScoped: Hono<{ Variables: TeamAu
   )
   // A computer's agent signed in through its own CLI: no runtime sign-in saw it connect.
   teamScoped.delete(path, requireLoginRole, async (c) => {
-    await requireLoginInstance(c.get('teamId'), c.req.param('runtimeId'), c.get('userId'))
-    await settleSignInRequests(c.get('teamId'), c.req.param('runtimeId'))
+    const runtimeId = c.req.param('runtimeId')
+    // The computer may have gone offline since: what waits on its sign-in still goes on.
+    const allow = parseLocalRuntimeId(runtimeId) ? requireLocalLoginAccess : requireLoginInstance
+
+    await allow(c.get('teamId'), runtimeId, c.get('userId'))
+    await settleSignInRequests(c.get('teamId'), runtimeId)
 
     return c.body(null, 204)
   })
