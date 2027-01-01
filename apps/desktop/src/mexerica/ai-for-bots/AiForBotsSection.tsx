@@ -15,6 +15,7 @@ import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../connect-ai/mexerica-ai-offer'
 import { PlanRuntimeCards } from '../connect-ai/PlanRuntimeCards'
 import { useConnectAiLinks } from '../connect-ai/state'
+import { usePiConnections } from '../connect-ai/usePiConnections'
 import { DelegationGuidePage } from '../delegation-guide/DelegationGuidePage'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
@@ -29,7 +30,9 @@ function Now({ teamId }: { teamId: string | undefined }) {
   const links = useConnectAiLinks()
   const models = useMexericaAiModels(engineEnabled).data ?? []
   const [saving, setSaving] = useState(false)
-  const status = nowStatus({ engineEnabled, offer, links, cardName })
+  const { runtimeId, connections, engineRemoval } = usePiConnections(teamId)
+  const pi = engineRemoval ? { runtimeId, connections, ai: models.length > 0 } : undefined
+  const status = nowStatus({ engineEnabled, offer, links, cardName, pi })
 
   const turnOn = async () => {
     const [model] = models

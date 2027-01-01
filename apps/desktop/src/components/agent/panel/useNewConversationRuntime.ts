@@ -11,6 +11,7 @@ import { useLegacyAiLinks } from '../../../mexerica/connect-ai/state'
 import { pickedOfflineAgent } from '../../../mexerica/computer-wait/sendFields'
 import { botConnectionOptions } from '../../../mexerica/engine/legacyChoices'
 import { creationRuntimes, preferredBotRuntimes } from '../../../mexerica/engine/newBot'
+import { withoutStandIn } from '../../../mexerica/engine/removal'
 import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 import { useEngineOffer } from '../../../mexerica/engine/useEngineOffer'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -67,11 +68,14 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   )
   const candidates =
     'waitingForLegacy' in selectedChoice && selectedChoice.waitingForLegacy ? [] : available
-  const preferred =
-    mode === 'bot' && engineEnabled
+  const { computerWait, engineRemoval } = useQueueCapabilities()
+  const embeddedFirst =
+    mode === 'bot' && engineEnabled && !engineRemoval
       ? preferredBotRuntimes(candidates, selectedChoice.saved, owner)
       : candidates
-  const { computerWait } = useQueueCapabilities()
+  const preferred = engineRemoval
+    ? withoutStandIn(embeddedFirst, selectedChoice.saved)
+    : embeddedFirst
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
   // One on a paused Box stands too: the first message wakes it.

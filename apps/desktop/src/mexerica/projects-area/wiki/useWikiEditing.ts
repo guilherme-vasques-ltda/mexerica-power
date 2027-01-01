@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
+import { dropUnsavedText, keepUnsavedText, readUnsavedText } from '../../unsaved-text/kept.ts'
 import { ProjectBridgeError } from '../project-bridge.ts'
 
 import { hasHiddenParts, proseOf, restoreMarkdown } from './book-text'
@@ -26,8 +27,9 @@ export type WikiEditState = {
 
 type Edits = Record<string, WikiEditState>
 
-/** What is being typed, kept in this window's memory after the Wiki is left. */
+/** What is being typed, kept after the Wiki is left and after the app closes. */
 const kept = new Map<string, Edits>()
+const read = (place: string) => kept.get(place) ?? (readUnsavedText(place) as Edits | undefined)
 
 type SaveInput = { blockId: string; expectedRevision: number; text: string }
 
@@ -45,14 +47,25 @@ export function useWikiEditing({
   projectId: string
   revision: number
 }) {
-  const place = JSON.stringify([teamId, userId, projectId])
-  const [edits, showEdits] = useState<Edits>(() => kept.get(place) ?? {})
+  const place = JSON.stringify(['wiki', teamId, userId, projectId])
+  const [edits, showEdits] = useState<Edits>(() => read(place) ?? {})
   const setEdits = useCallback(
     (change: (current: Edits) => Edits) => {
-      const next = change(kept.get(place) ?? {})
+      const next = change(read(place) ?? {})
 
-      if (Object.keys(next).length > 0) kept.set(place, next)
-      else kept.delete(place)
+      if (Object.keys(next).length > 0) {
+        kept.set(place, next)
+        // The app may close while the newer version is being read, and that wait ends with it.
+        keepUnsavedText(
+          place,
+          Object.fromEntries(
+            Object.entries(next).map(([id, edit]) => [id, { ...edit, refreshing: false }]),
+          ),
+        )
+      } else {
+        kept.delete(place)
+        dropUnsavedText(place)
+      }
       showEdits(next)
     },
     [place],

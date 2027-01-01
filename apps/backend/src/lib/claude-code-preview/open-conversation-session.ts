@@ -29,6 +29,7 @@ export async function openConversationSession(
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
     handoffAdoptionId?: string
+    serverDied?: boolean
     confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>
   },
 ): Promise<TeamSession> {
@@ -115,6 +116,7 @@ export async function openConversationSession(
           runtime,
           observe,
           turnIdentity?.confirmBeforeLoad,
+          turnIdentity?.serverDied,
         )
 
       if (fresh) onFreshSession?.(created)
