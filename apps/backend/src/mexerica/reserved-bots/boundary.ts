@@ -163,11 +163,16 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
 
 /**
  * Whether `observer` (an agent's own session; null for a person or an app) may reach `target`.
- * An unknown agent session passes '' and reaches nothing inside a boundary.
+ * An unknown agent session passes '' and reaches nothing inside a boundary. Pass `reading: false` where
+ * the caller changes `target`: Berga only reads a project's work (MEP-1974).
  */
-export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
+export async function observerMayReach(
+  observer: string | null,
+  target: string,
+  { reading = true } = {},
+): Promise<boolean> {
   if (observer === null || observer === target) return true
-  if (!(await insideProjectWall(observer, target, { reading: true }))) return false
+  if (!(await insideProjectWall(observer, target, { reading }))) return false
   const root = await reservedRootOf(target)
 
   if (!root) return true

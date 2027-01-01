@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { AppError } from '@/lib/errors'
@@ -40,8 +41,9 @@ export async function triggerActor(
   // An agent token that names no team means its own, never every team its person is in.
   const candidate = pathTeamId ?? requested ?? tokenTeamScope()
   const conversationAgent = variables.get('conversationAgent')
+  const observer = reservedObserver(c as never)
   // Mexerica (MEP-713): a Bot or a task acting through its own token is never the person.
-  const agent = agentCallerOf(c as never)
+  const agent = { ...agentCallerOf(c as never), ...(observer === null ? {} : { observer }) }
 
   if (!candidate) {
     return {

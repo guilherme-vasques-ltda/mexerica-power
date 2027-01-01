@@ -142,9 +142,10 @@ const dashboardPanelSessionAuth: MiddlewareHandler<{ Variables: AgentVars }> = a
 
 agentSessions.use('*', previewMcpOrSessionAuth, dashboardPanelSessionAuth)
 // Mexerica (MEP-1574): whatever credential came in, an agent works in no session across the line
-// around a reserved Bot: neither its cards nor its tools, files and credentials.
+// around a reserved Bot: neither its cards nor its tools, files and credentials. Here it acts as that
+// session, so being able to read it is not enough.
 agentSessions.use('/:sessionId/*', async (c, next) => {
-  if (!(await callerMayReach(c, c.req.param('sessionId'))))
+  if (!(await callerMayReach(c, c.req.param('sessionId'), { reading: false })))
     throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   await next()
 })
