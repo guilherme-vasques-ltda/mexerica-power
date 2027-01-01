@@ -474,7 +474,7 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
 
     const { structuredContent } = await run({ steps })
 
-    return String((structuredContent as { note?: string } | undefined)?.note ?? '')
+    return (structuredContent as { note?: string } | undefined)?.note ?? ''
   }
 
   expect(await noteOf({})).toBe('')
