@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "**See the plan first**, next to Send in a new job, makes an Agent on Claude Code, Codex or OpenCode show its plan before changing your project. You approve it, ask for changes or give up.",
+        "pt-BR": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Você aprova, pede mudanças ou desiste.",
+        "pt-PT": "**Ver o plano antes**, ao lado do botão de enviar num trabalho novo, faz o Agente no Claude Code, no Codex ou no OpenCode mostrar o plano antes de mudar o seu projeto. Pode aprovar, pedir mudanças ou desistir.",
+        "es": "**Ver el plan antes**, junto al botón de enviar en un trabajo nuevo, hace que el Agente en Claude Code, Codex u OpenCode muestre su plan antes de cambiar tu proyecto. Tú lo apruebas, pides cambios o desistes.",
+        "es-AR": "**Ver el plan antes**, al lado del botón de enviar en un trabajo nuevo, hace que el Agente en Claude Code, Codex u OpenCode muestre su plan antes de cambiar tu proyecto. Vos lo aprobás, pedís cambios o desistís.",
+        "fr": "**Voir le plan d’abord**, à côté du bouton d’envoi d’un nouveau travail, demande à l’Agent sur Claude Code, Codex ou OpenCode de montrer son plan avant de modifier votre projet. Vous l’approuvez, demandez des changements ou abandonnez.",
+        "it": "**Vedi prima il piano**, accanto al pulsante di invio in un nuovo lavoro, fa mostrare all’Agente su Claude Code, Codex o OpenCode il suo piano prima di modificare il progetto. Tu lo approvi, chiedi modifiche o rinunci.",
+        "de": "**Erst den Plan sehen**, neben der Senden-Taste eines neuen Auftrags, lässt den Agenten in Claude Code, Codex oder OpenCode seinen Plan zeigen, bevor er Ihr Projekt ändert. Sie genehmigen ihn, wünschen Änderungen oder verwerfen ihn.",
+        "pl": "**Najpierw pokaż plan**, obok przycisku wysyłania w nowej pracy, sprawia, że Agent w Claude Code, Codex lub OpenCode pokazuje plan, zanim zmieni Twój projekt. Zatwierdzasz go, prosisz o zmiany albo rezygnujesz.",
+        "ru": "**Сначала показать план** рядом с кнопкой отправки в новой работе: Агент в Claude Code, Codex или OpenCode показывает план, прежде чем менять ваш проект. Вы одобряете его, просите изменить или отказываетесь.",
+        "uk": "**Спершу показати план** поруч із кнопкою надсилання в новій роботі: Агент у Claude Code, Codex або OpenCode показує план, перш ніж змінювати ваш проєкт. Ви схвалюєте його, просите змінити або відмовляєтеся.",
+        "id": "**Lihat rencananya dulu**, di sebelah tombol kirim pada pekerjaan baru, membuat Agen di Claude Code, Codex, atau OpenCode menunjukkan rencananya sebelum mengubah proyek Anda. Anda menyetujui, meminta perubahan, atau membatalkannya.",
+        "ja": "新しい仕事の送信ボタンの横にある**先にプランを見る**を選ぶと、Claude Code、Codex、OpenCode のエージェントは、プロジェクトを変更する前にプランを見せます。承認する、変更を頼む、やめる、のいずれかを選べます。",
+        "ko": "새 작업의 보내기 버튼 옆에 있는 **계획 먼저 보기**를 선택하면 Claude Code, Codex, OpenCode의 에이전트가 프로젝트를 바꾸기 전에 계획을 보여 줍니다. 승인하거나, 변경을 요청하거나, 그만둘 수 있습니다.",
+        "zh-CN": "在新工作的发送按钮旁选择**先看计划**，Claude Code、Codex 或 OpenCode 上的智能体会在更改您的项目之前先展示计划。您可以批准、要求更改或放弃。",
+        "zh-TW": "在新工作的傳送按鈕旁選擇**先看計畫**，Claude Code、Codex 或 OpenCode 上的代理會在變更您的專案之前先展示計畫。您可以核准、要求變更或放棄。",
+        "th": "**ดูแผนก่อน** ข้างปุ่มส่งในงานใหม่ ทำให้เอเจนต์บน Claude Code, Codex หรือ OpenCode แสดงแผนก่อนเปลี่ยนโปรเจกต์ของคุณ คุณอนุมัติ ขอให้แก้ หรือเลิกทำได้",
+        "hi": "नए काम में भेजने के बटन के पास **पहले योजना देखें** चुनने पर Claude Code, Codex या OpenCode का एजेंट आपका प्रोजेक्ट बदलने से पहले अपनी योजना दिखाता है। आप उसे मंज़ूर करते हैं, बदलाव माँगते हैं या छोड़ देते हैं।",
+        "bn": "নতুন কাজে পাঠানোর বোতামের পাশে **আগে পরিকল্পনা দেখুন** বেছে নিলে Claude Code, Codex বা OpenCode-এর এজেন্ট আপনার প্রকল্প বদলানোর আগে পরিকল্পনা দেখায়। আপনি অনুমোদন করেন, পরিবর্তন চান বা বাদ দেন।",
+        "ur": "نئے کام میں بھیجنے کے بٹن کے ساتھ **پہلے منصوبہ دیکھیں** چننے پر Claude Code، Codex یا OpenCode کا ایجنٹ آپ کا پروجیکٹ بدلنے سے پہلے اپنا منصوبہ دکھاتا ہے۔ آپ اسے منظور کرتے ہیں، تبدیلی مانگتے ہیں یا چھوڑ دیتے ہیں۔",
+        "gn": "**Ahecha raẽ plan**, mondoha ykére peteĩ tembiapo pyahúpe, ojapo Agente Claude Code, Codex térã OpenCode-pe ohechauka hag̃ua iplan omoambue mboyve ne proyecto. Nde reaprova, rejerure ñemoambue térã reheja."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
@@ -24,6 +50,32 @@
         "bn": "প্রকল্প তৈরি করার সময় **সাধারণ** বা **কোডসহ** বেছে নিন। নতুন প্রকল্প শুরুতে শুধু আপনি দেখতে পান এবং তৈরি হওয়ামাত্র খোলে।",
         "ur": "پروجیکٹ بناتے وقت **سادہ** یا **کوڈ کے ساتھ** منتخب کریں۔ نیا پروجیکٹ شروع میں صرف آپ کو نظر آتا ہے اور بنتے ہی کھل جاتا ہے۔",
         "gn": "Emoheñói jave proyecto, eiporavo **Isencíllo** térã **Código reheve**. Proyecto pyahu rehecha nde añoite ha ojepe’a rejapo vove."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "A new project comes with its own folder in Drive. If only you see the project, the folder is yours alone; if the whole team sees it, it is in the team’s Drive. You can also pick another folder, or none.",
+        "pt-BR": "O projeto novo já vem com uma pasta no Drive. Se só você vê o projeto, a pasta é só sua; se toda a equipe vê, ela fica no Drive da equipe. Você também pode escolher outra pasta ou nenhuma.",
+        "pt-PT": "O projeto novo já vem com uma pasta no Drive. Se só você vê o projeto, a pasta é só sua; se toda a equipa o vê, fica no Drive da equipa. Também pode escolher outra pasta ou nenhuma.",
+        "es": "El proyecto nuevo ya viene con su carpeta en Drive. Si solo tú ves el proyecto, la carpeta es solo tuya; si lo ve todo el equipo, está en el Drive del equipo. También puedes elegir otra carpeta o ninguna.",
+        "es-AR": "El proyecto nuevo ya viene con su carpeta en Drive. Si solo vos ves el proyecto, la carpeta es solo tuya; si lo ve todo el equipo, está en el Drive del equipo. También podés elegir otra carpeta o ninguna.",
+        "fr": "Un nouveau projet a désormais son propre dossier dans Drive. Si vous seul voyez le projet, le dossier n’est qu’à vous ; si toute l’équipe le voit, il est dans le Drive de l’équipe. Vous pouvez aussi choisir un autre dossier, ou aucun.",
+        "it": "Un nuovo progetto ha già la sua cartella in Drive. Se solo tu vedi il progetto, la cartella è solo tua; se lo vede tutto il team, è nel Drive del team. Puoi anche scegliere un’altra cartella o nessuna.",
+        "de": "Ein neues Projekt bekommt gleich einen eigenen Ordner in Drive. Siehst nur du das Projekt, gehört der Ordner nur dir; sieht es das ganze Team, liegt er im Team-Drive. Du kannst auch einen anderen Ordner wählen oder keinen.",
+        "pl": "Nowy projekt ma od razu własny folder w Drive. Jeśli projekt widzisz tylko Ty, folder jest tylko Twój; jeśli widzi go cały zespół, folder jest w Drive zespołu. Możesz też wybrać inny folder albo żaden.",
+        "ru": "У нового проекта сразу есть своя папка в Drive. Если проект видите только вы, папка только ваша; если его видит вся команда, она лежит в Drive команды. Можно выбрать другую папку или обойтись без неё.",
+        "uk": "Новий проєкт одразу має власну папку в Drive. Якщо проєкт бачите лише ви, папка тільки ваша; якщо його бачить уся команда, вона в Drive команди. Можна вибрати іншу папку або обійтися без неї.",
+        "id": "Proyek baru langsung punya folder sendiri di Drive. Jika hanya Anda yang melihat proyeknya, folder itu milik Anda saja; jika seluruh tim melihatnya, folder ada di Drive tim. Anda juga bisa memilih folder lain atau tanpa folder.",
+        "ja": "新しいプロジェクトには、Drive に専用フォルダーが付きます。自分だけに見えるプロジェクトなら自分専用、チーム全員に見えるプロジェクトならチームの Drive に作られます。別のフォルダーを選んだり、なしにしたりもできます。",
+        "ko": "새 프로젝트를 만들면 Drive에 전용 폴더가 함께 생깁니다. 나만 보는 프로젝트라면 나만의 폴더가, 팀 전체가 보는 프로젝트라면 팀 Drive에 폴더가 만들어집니다. 다른 폴더를 고르거나 폴더 없이 만들 수도 있습니다.",
+        "zh-CN": "新项目会自带 Drive 文件夹。只有你能看到的项目，文件夹只属于你；全团队可见的项目，文件夹放在团队 Drive 中。你也可以选择其他文件夹，或不使用文件夹。",
+        "zh-TW": "新專案會自帶 Drive 資料夾。只有你看得到的專案，資料夾只屬於你；全團隊可見的專案，資料夾放在團隊 Drive 中。你也可以選擇其他資料夾，或不使用資料夾。",
+        "th": "โปรเจกต์ใหม่มาพร้อมโฟลเดอร์ของตัวเองใน Drive ถ้ามีเพียงคุณที่เห็นโปรเจกต์ โฟลเดอร์จะเป็นของคุณคนเดียว ถ้าทั้งทีมเห็น โฟลเดอร์จะอยู่ใน Drive ของทีม คุณเลือกโฟลเดอร์อื่นหรือไม่ใช้โฟลเดอร์ก็ได้",
+        "hi": "नए प्रोजेक्ट के साथ Drive में उसका अपना फ़ोल्डर भी बनता है। अगर प्रोजेक्ट केवल आपको दिखता है, तो फ़ोल्डर केवल आपका है; अगर पूरी टीम को दिखता है, तो वह टीम के Drive में रहता है। आप दूसरा फ़ोल्डर चुन सकते हैं या बिना फ़ोल्डर के रह सकते हैं।",
+        "bn": "নতুন প্রকল্পের সঙ্গে Drive-এ তার নিজস্ব ফোল্ডারও তৈরি হয়। প্রকল্প শুধু আপনি দেখলে ফোল্ডারটি শুধু আপনার; টিমের সবাই দেখলে সেটি টিমের Drive-এ থাকে। আপনি অন্য ফোল্ডার বেছে নিতে পারেন, বা ফোল্ডার ছাড়াই রাখতে পারেন।",
+        "ur": "نئے پروجیکٹ کے ساتھ Drive میں اس کا اپنا فولڈر بھی بنتا ہے۔ اگر پروجیکٹ صرف آپ کو نظر آتا ہے تو فولڈر صرف آپ کا ہے؛ اگر پوری ٹیم کو نظر آتا ہے تو وہ ٹیم کی Drive میں ہوتا ہے۔ آپ دوسرا فولڈر چن سکتے ہیں یا بغیر فولڈر کے رہ سکتے ہیں۔",
+        "gn": "Proyecto pyahu oguereko voi icarpeta Drive-pe. Nde añoite rehecháramo proyecto, pe carpeta nemba’e añoite; opavave atypegua ohecháramo, oĩ aty Drive-pe. Ikatu avei reiporavo ambue carpeta térã avave."
       }
     },
     {
@@ -76,6 +128,32 @@
         "bn": "ডেস্কটপে গ্রুপ চ্যাট এখন #বিক্রয় এর মতো একটি **চ্যানেল**, একই মানুষ, এজেন্ট, বার্তা ও লিংক নিয়ে। কথোপকথনের পাশে দেখা যায় কে কে আছেন ও প্রতিটি এজেন্ট কী করে, আর বার্তার বাক্স জানায় কে উত্তর দিতে পারে। **একটি চ্যানেল খুঁজুন** আপনার টিমের জন্য খোলা চ্যানেলগুলো দেখায়।",
         "ur": "ڈیسک ٹاپ پر گروپ چیٹ اب #فروخت جیسا ایک **چینل** ہے، جس میں وہی لوگ، ایجنٹ، پیغامات اور لنکس ہیں۔ گفتگو کے ساتھ نظر آتا ہے کہ چینل میں کون ہے اور ہر ایجنٹ کیا کرتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے سکتا ہے۔ **کوئی چینل تلاش کریں** آپ کی ٹیم کے لیے کھلے چینل دکھاتا ہے۔",
         "gn": "Desktop-pe, pe ñomongeta aty rehegua ha’e ko’ág̃a peteĩ **canal**, #vendas-icha, umi tapicha, Agente, marandu ha joaju peteĩchagua reheve. Ñomongeta ykére rehecha máva oĩ ha mba’épa ojapo peteĩteĩ Agente, ha marandu ryru he’i máva ikatu ombohovái. **Ejuhu peteĩ canal** ohechauka umi canal ojepe’áva ne atýpe g̃uarã."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In **Skill packs**, install **Video editing**: your Agent cuts the pauses, makes your recording vertical, adds captions and joins clips, always in a new file.",
+        "pt-BR": "Em **Pacotes de skills**, instale **Video editing**: seu Agente tira as pausas, põe a gravação em pé, legenda e junta vídeos, sempre em um arquivo novo.",
+        "pt-PT": "Em **Pacotes de skills**, instale **Video editing**: o seu Agente retira as pausas, põe a gravação na vertical, legenda e junta vídeos, sempre num ficheiro novo.",
+        "es": "En **Paquetes de skills**, instala **Video editing**: tu Agente quita las pausas, pone la grabación en vertical, añade subtítulos y une vídeos, siempre en un archivo nuevo.",
+        "es-AR": "En **Paquetes de skills**, instalá **Video editing**: tu Agente saca las pausas, pone la grabación en vertical, agrega subtítulos y une videos, siempre en un archivo nuevo.",
+        "fr": "Dans **Packs de skills**, installez **Video editing** : votre Agent coupe les pauses, passe l’enregistrement à la verticale, ajoute des sous-titres et assemble des vidéos, toujours dans un nouveau fichier.",
+        "it": "In **Confezioni Skill**, installa **Video editing**: il tuo Agente toglie le pause, mette la registrazione in verticale, aggiunge i sottotitoli e unisce i video, sempre in un nuovo file.",
+        "de": "Installiere unter **Skill-Pakete** das Paket **Video editing**: Dein Agent schneidet Pausen heraus, bringt die Aufnahme ins Hochformat, fügt Untertitel hinzu und verbindet Clips, immer in einer neuen Datei.",
+        "pl": "W **Pakiety Skills** zainstaluj **Video editing**: Twój Agent wytnie pauzy, ustawi nagranie w pionie, doda napisy i połączy filmy, zawsze w nowym pliku.",
+        "ru": "В разделе **Наборы Skills** установите **Video editing**: ваш Агент вырежет паузы, сделает запись вертикальной, добавит субтитры и соединит видео, всегда в новом файле.",
+        "uk": "У розділі **Набори Skills** установіть **Video editing**: ваш Агент виріже паузи, зробить запис вертикальним, додасть субтитри та з’єднає відео, завжди в новому файлі.",
+        "id": "Di **Paket skill**, pasang **Video editing**: Agen Anda memotong jeda, membuat rekaman menjadi vertikal, menambahkan teks, dan menggabungkan video, selalu dalam file baru.",
+        "ja": "**スキルパック**で**Video editing**をインストールすると、エージェントが間を詰め、録画を縦長にし、字幕を付け、動画をつなぎます。結果は必ず新しいファイルになります。",
+        "ko": "**스킬 팩**에서 **Video editing**을 설치하세요. 에이전트가 멈춘 구간을 잘라내고, 녹화를 세로로 바꾸고, 자막을 넣고, 영상을 이어 붙입니다. 결과는 항상 새 파일로 저장됩니다.",
+        "zh-CN": "在**技能包**中安装 **Video editing**：您的智能体可以剪掉停顿、把录像改成竖屏、添加字幕并拼接视频，结果始终保存为新文件。",
+        "zh-TW": "在**技能包**中安裝 **Video editing**：您的智慧體可以剪掉停頓、把錄影改成直式、加上字幕並串接影片，結果一律存成新檔案。",
+        "th": "ใน **แพ็กสกิล** ติดตั้ง **Video editing** แล้วเอเจนต์ของคุณจะตัดช่วงเงียบ ปรับวิดีโอเป็นแนวตั้ง ใส่คำบรรยาย และต่อคลิป โดยบันทึกเป็นไฟล์ใหม่เสมอ",
+        "hi": "**Skill पैक** में **Video editing** इंस्टॉल करें: आपका एजेंट ठहराव काटता है, रिकॉर्डिंग को खड़ा करता है, कैप्शन जोड़ता है और वीडियो मिलाता है, हमेशा एक नई फ़ाइल में।",
+        "bn": "**Skill প্যাক**-এ **Video editing** ইনস্টল করুন: আপনার এজেন্ট বিরতি কেটে দেয়, রেকর্ডিং খাড়া করে, ক্যাপশন যোগ করে এবং ভিডিও জোড়া দেয়, সবসময় নতুন ফাইলে।",
+        "ur": "**Skill پیک** میں **Video editing** انسٹال کریں: آپ کا ایجنٹ وقفے کاٹتا ہے، ریکارڈنگ کو عمودی کرتا ہے، کیپشن لگاتا ہے اور ویڈیوز جوڑتا ہے، ہمیشہ نئی فائل میں۔",
+        "gn": "**Skills paquete-kuéra**-pe emohenda **Video editing**: ne Agente oikytĩ kirirĩ, omoñembo’y nde grabación, omoĩ subtítulo ha ombojoaju video, akóinte peteĩ archivo pyahúpe."
       }
     },
     {
@@ -310,6 +388,32 @@
         "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, GitHub-এ পাঠানো এবং কথোপকথন সরানোর আগে না পাঠানো ফাইলের নোটিশ।",
         "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، GitHub پر بھیجنا اور گفتگو منتقل کرنے سے پہلے نہ بھیجی گئی فائلوں کی اطلاع۔",
         "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemondo GitHub-pe ha marandu archivo noñemondóiva rehegua oñembohasa mboyve peteĩ ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "The routines of **Complete Agents** can now search the internet with your own Exa or Firecrawl key. Turn it on in **Web research**. A search with a CPF, a CNPJ, an amount or a password is refused before it leaves.",
+        "pt-BR": "As rotinas dos **Agentes completos** agora podem pesquisar na internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na web**. Uma pesquisa com CPF, CNPJ, valor ou senha é recusada antes de sair.",
+        "pt-PT": "As rotinas dos **Agentes completos** já podem pesquisar na Internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na Web**. Uma pesquisa com CPF, CNPJ, valor ou palavra-passe é recusada antes de sair.",
+        "es": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Actívalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "es-AR": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Activalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "fr": "Les routines des **Agents complets** peuvent désormais chercher sur Internet avec votre clé Exa ou Firecrawl. Activez-le dans **Recherche web**. Une recherche contenant un CPF, un CNPJ, un montant ou un mot de passe est refusée avant tout envoi.",
+        "it": "Le routine degli **Agenti completi** ora possono cercare su internet con la tua chiave Exa o Firecrawl. Attivalo in **Ricerca web**. Una ricerca con CPF, CNPJ, importo o password viene rifiutata prima dell’invio.",
+        "de": "Die Routinen der **Vollständigen Agenten** können jetzt mit deinem eigenen Exa- oder Firecrawl-Schlüssel im Internet suchen. Aktiviere das unter **Websuche**. Eine Suche mit CPF, CNPJ, Betrag oder Passwort wird vor dem Senden abgelehnt.",
+        "pl": "Rutyny z sekcji **Kompletni Agenci** mogą teraz szukać w internecie za pomocą Twojego klucza Exa lub Firecrawl. Włącz to w **Wyszukiwanie w sieci**. Wyszukiwanie z CPF, CNPJ, kwotą lub hasłem jest odrzucane przed wysłaniem.",
+        "ru": "Регулярные задачи из раздела **Готовые Агенты** теперь могут искать в интернете с вашим ключом Exa или Firecrawl. Включите это в разделе **Поиск в интернете**. Запрос с CPF, CNPJ, суммой или паролем отклоняется до отправки.",
+        "uk": "Регулярні завдання з розділу **Готові Агенти** тепер можуть шукати в інтернеті з вашим ключем Exa або Firecrawl. Увімкніть це в розділі **Пошук в інтернеті**. Запит із CPF, CNPJ, сумою чи паролем відхиляється до надсилання.",
+        "id": "Rutinitas **Agen lengkap** kini dapat mencari di internet dengan kunci Exa atau Firecrawl Anda sendiri. Aktifkan di **Pencarian web**. Pencarian yang memuat CPF, CNPJ, nominal, atau kata sandi ditolak sebelum dikirim.",
+        "ja": "**すぐ使えるエージェント**の定期実行で、ご自身の Exa または Firecrawl のキーを使ってインターネットを検索できるようになりました。**ウェブ検索**で有効にしてください。CPF、CNPJ、金額、パスワードを含む検索は、送信前に拒否されます。",
+        "ko": "**완성된 에이전트**의 루틴이 이제 내 Exa 또는 Firecrawl 키로 인터넷을 검색할 수 있습니다. **웹 검색**에서 켜세요. CPF, CNPJ, 금액, 비밀번호가 들어간 검색은 보내기 전에 거부됩니다.",
+        "zh-CN": "**完整智能体**的例行任务现在可以用您自己的 Exa 或 Firecrawl 密钥搜索互联网。请在**网页搜索**中开启。包含 CPF、CNPJ、金额或密码的搜索会在发送前被拒绝。",
+        "zh-TW": "**完整智慧體**的例行工作現在可以用您自己的 Exa 或 Firecrawl 金鑰搜尋網際網路。請在**網頁搜尋**中開啟。包含 CPF、CNPJ、金額或密碼的搜尋會在送出前遭到拒絕。",
+        "th": "กิจวัตรของ**เอเจนต์แบบครบชุด**ค้นหาในอินเทอร์เน็ตด้วยคีย์ Exa หรือ Firecrawl ของคุณเองได้แล้ว เปิดใช้ได้ที่**ค้นหาเว็บ** การค้นหาที่มี CPF, CNPJ, จำนวนเงิน หรือรหัสผ่านจะถูกปฏิเสธก่อนส่งออกไป",
+        "hi": "**पूरे एजेंट** के रूटीन अब आपकी अपनी Exa या Firecrawl कुंजी से इंटरनेट पर खोज सकते हैं। इसे **वेब खोज** में चालू करें। CPF, CNPJ, राशि या पासवर्ड वाली खोज भेजे जाने से पहले ही रोक दी जाती है।",
+        "bn": "**সম্পূর্ণ এজেন্ট**-এর রুটিন এখন আপনার নিজের Exa বা Firecrawl কী দিয়ে ইন্টারনেটে খুঁজতে পারে। **ওয়েব অনুসন্ধান**-এ চালু করুন। CPF, CNPJ, টাকার অঙ্ক বা পাসওয়ার্ড থাকা অনুসন্ধান পাঠানোর আগেই প্রত্যাখ্যান করা হয়।",
+        "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
+        "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
     }
   ]

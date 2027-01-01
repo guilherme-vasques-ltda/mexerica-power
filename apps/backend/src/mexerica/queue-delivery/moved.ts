@@ -31,6 +31,7 @@ export function recounted(
       ? { chat: { ...waiting.chat, streamId: counted.chat.streamId } }
       : {}),
     attempts: counted.attempts,
+    awayTries: counted.awayTries,
     retryAfter: counted.retryAfter,
     refusedAt: counted.refusedAt,
     usageHold: counted.usageHold,

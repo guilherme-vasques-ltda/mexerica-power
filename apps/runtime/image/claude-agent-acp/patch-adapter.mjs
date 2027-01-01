@@ -11,6 +11,7 @@ import {
 import { patchClaudeAskUserQuestion } from './ask-user-question.mjs'
 import { patchClaudeDefaultEffort } from './default-effort.mjs'
 import { patchClaudeMcpDelivery } from './mcp-delivery.mjs'
+import { patchClaudePlanFirst } from './plan-first.mjs'
 import { patchClaudePostDraft } from './post-draft.mjs'
 import { patchClaudeRealPath } from './real-path.mjs'
 import { patchClaudeSessionState } from './session-state.mjs'
@@ -261,4 +262,4 @@ for (const method of ['loadSession', 'resumeSession']) {
   traced = traced.replace('{\n', "{\n        nuphosRestorePhase('provider-update');\n")
   patched = patched.slice(0, start) + traced + patched.slice(end)
 }
-writeFileSync(target, patchSkillsRefresh(patched, 'Claude'))
+writeFileSync(target, patchClaudePlanFirst(patchSkillsRefresh(patched, 'Claude')))

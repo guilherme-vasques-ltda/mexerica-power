@@ -85,6 +85,7 @@ Object.assign(window, {
           reposForBots: 1,
           projectFolders: 1,
           projectDriveFolder: 1,
+          projectOwnFolder: 1,
           ...(!params.has('antigo') ? { projectCategories: 1 } : {}),
         },
         list: {

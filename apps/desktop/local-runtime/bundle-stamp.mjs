@@ -64,6 +64,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/pi-approvals.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
@@ -107,6 +108,7 @@ export const RUNTIME_SOURCES = [
     'ask-user-question.mjs',
     'mcp-delivery.mjs',
     'post-draft.mjs',
+    'plan-first.mjs',
     'real-path.mjs',
   ].map((file) => `claude-agent-acp/${file}`),
   ...[
@@ -119,6 +121,7 @@ export const RUNTIME_SOURCES = [
     'process-death.mjs',
     'ask-user-input.mjs',
     'file-notice.mjs',
+    'plan-first.mjs',
     'ultrafast.mjs',
     'turn-usage.mjs',
     'stderr-tail.mjs',

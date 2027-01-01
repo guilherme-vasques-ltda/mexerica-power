@@ -3,6 +3,8 @@
 // a person installs it, at the commit they reviewed.
 import { AppError } from '@/lib/errors'
 
+import { videoEditing } from './video/adapt'
+
 export type SkillPackSource = {
   /** Stable id used in routes and by the apps. */
   id: string
@@ -18,6 +20,14 @@ export type SkillPackSource = {
   license: { spdx: string; marker: string }
   /** Bytes of regular files in the whole repository archive. */
   maxBytes: number
+  /**
+   * The one commit offered, when we choose the version instead of the source: moving it is a
+   * change here, never an update on its own. Installed skills see a change in `adapt` only
+   * together with a new commit.
+   */
+  commit?: string
+  /** What is installed in place of the downloaded files. */
+  adapt?: (files: Map<string, Uint8Array>) => Map<string, Uint8Array>
 }
 
 export const SKILL_PACK_SOURCES: readonly SkillPackSource[] = [
@@ -52,6 +62,25 @@ export const SKILL_PACK_SOURCES: readonly SkillPackSource[] = [
     homepage: 'https://github.com/Leonxlnx/cinetic',
     license: { spdx: 'MIT', marker: 'Permission is hereby granted, free of charge' },
     maxBytes: 15_000_000,
+  },
+  {
+    id: 'video-editing',
+    host: 'github.com',
+    owner: 'kajisho5',
+    repo: 'ffmpeg-skill',
+    title: 'Video editing',
+    publisher: 'kajisho5',
+    description: {
+      en: 'Your Agent edits videos on your computer: cuts pauses, makes them vertical, adds captions, picks the best moments and joins clips. Use it with your own videos or ones from people you trust. What is said becomes text that the AI you use reads. Needs FFmpeg and Node.js; captions download a 250 MB speech model.',
+      'pt-BR':
+        'Seu Agente edita vídeos no seu computador: tira pausas, põe em pé, legenda, escolhe os melhores trechos e junta gravações. Use com vídeos seus ou de quem você confia. O que é falado vira texto, lido pela IA que você usa. Precisa do FFmpeg e do Node.js; a legenda baixa um modelo de fala de 250 MB.',
+    },
+    homepage: 'https://github.com/kajisho5/ffmpeg-skill',
+    license: { spdx: 'MIT', marker: 'Permission is hereby granted, free of charge' },
+    maxBytes: 1_000_000,
+    // The author's `plugin` branch at 5.6.11, the version video/run.mjs downloads.
+    commit: '0fddd6f656a528e02b50e4f3dde79783a1a3572a',
+    adapt: videoEditing,
   },
 ]
 
