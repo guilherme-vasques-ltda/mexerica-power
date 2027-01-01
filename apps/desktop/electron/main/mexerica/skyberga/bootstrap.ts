@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 451] -- The engine card and window watch share the panel lifecycle. */
+/* eslint max-lines: ["error", 455] -- The engine card and window watch share the panel lifecycle. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -201,14 +201,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const quiet = createQuiet()
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
 
-  const numbers = createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+  // Drawn by the Mac overlay alone: elsewhere a number would be chosen that nobody saw.
+  const numbers =
+    process.platform === 'darwin'
+      ? createNumbersHost(core, globalShortcut, () => state.barMoved?.())
+      : undefined
 
   /** A saved request first: its name is a command the person made. */
   const onText = async (text: string) => {
     const heard = await requests?.hears(text)
 
     if (heard) return heard
-    const result = await (numbers.hears(text, () => quickHost.forget()) ??
+    const result = await (numbers?.hears(text, () => quickHost.forget()) ??
       quickHost.onQuickText(text))
 
     if (result.handled && result.ok) void requests?.recorder.instant(text, result.intent)
