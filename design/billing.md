@@ -11,3 +11,5 @@ Compra de plano, pessoa ou pacote e ajuste de recarga automática só aparecem p
 A prévia cobre os estados de carregamento, cobrança ativa, pagamento pendente, suspensão e encerramento; créditos normais, baixos, muito baixos e vazios; e a confirmação de mais uma pessoa quando não há espaço livre. Sem créditos, explique que conversas e arquivos continuam disponíveis e ofereça comprar créditos, usar a própria IA ou esperar a renovação.
 
 Use controles existentes, foco de teclado visível, rótulos acessíveis, superfícies e tokens do tema. A fixture deve funcionar no claro, escuro, Clássico, RTL e em 360 px sem rolagem horizontal. Todos os nomes e valores exibidos nela são inventados.
+
+Nos planos, mantenha os nomes **Cloud** e **Cloud with AI** iguais em todos os idiomas. Use uma tradução contextual para o público empresarial. Mostre a periodicidade junto ao total, use **Ends on** para um plano em encerramento, mostre o prazo de retenção em data e hora locais para um plano suspenso e coloque o preço de cada pacote de créditos antes da ação.

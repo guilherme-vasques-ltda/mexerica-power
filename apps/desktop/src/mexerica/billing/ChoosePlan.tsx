@@ -55,7 +55,7 @@ export function ChoosePlan({
             label={t('Audience')}
             options={[
               { value: 'personal', label: t('Personal') },
-              { value: 'business', label: t('Business') },
+              { value: 'business', label: t('Business|cloud audience') },
             ]}
             value={audience}
             onChange={(value) => onAudienceChange(value as PlanAudience)}
@@ -114,8 +114,11 @@ export function ChoosePlan({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-[13px] text-secondary">{t('Total')}</span>
           {quote ? (
-            <output className="text-[20px] font-semibold text-main" aria-live="polite">
-              {formatQuote(quote)}
+            <output className="flex flex-wrap items-baseline gap-2" aria-live="polite">
+              <span className="text-[20px] font-semibold text-main">{formatQuote(quote)}</span>
+              <span className="text-[12px] text-secondary">
+                {interval === 'year' ? t('per year') : t('per month')}
+              </span>
             </output>
           ) : (
             <span role="status" className="text-[13px] text-tertiary">
