@@ -411,6 +411,7 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
   const before = persisted.length
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-limit')
 
+  beforeAnyTool = true
   await expect(
     runClaudeCodePreviewChatTurn({
       ...turnArgs(run),
@@ -418,7 +419,30 @@ test('a queued turn whose agent is out of usage records nothing, so it waits in 
       waitsOutUsage: true,
     }),
   ).rejects.toThrow('weekly limit')
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
+})
+
+test('a limit that cuts a turn after it ran a tool records it, and its message never runs again', async () => {
+  const { drainPendingUserMessages, enqueuePendingUserMessage } =
+    await import('@/lib/agent/pending-messages')
+  const queued = waiting('user-message', 'fix it')
+
+  cause = outOfUsage()
+  const before = persisted.length
+
+  await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  await expect(
+    runClaudeCodePreviewChatTurn({
+      ...turnArgs(createAgentRun('user-failure', 'session-failure', 'run-usage-cut')),
+      queued,
+    }),
+  ).rejects.toThrow('session limit')
+  expect(persisted).toHaveLength(before + 1)
+  expect(persisted.at(-1)!.messages.at(-1)!.parts).toContainEqual(
+    expect.objectContaining({ toolCallId: 'saved', state: 'output-available' }),
+  )
+  expect(await drainPendingUserMessages('user-failure', 'session-failure')).toEqual([])
 })
 
 // Claude Code reports a 429 after its own retries on any model call in the turn, so one arrives
@@ -538,9 +562,11 @@ test("a person's queued message whose agent is out of usage goes back to the que
   const run = createAgentRun('user-failure', 'session-failure', 'run-usage-queued')
 
   await enqueuePendingUserMessage('user-failure', 'session-failure', queued)
+  beforeAnyTool = true
   await expect(runClaudeCodePreviewChatTurn({ ...turnArgs(run), queued })).rejects.toMatchObject({
     code: 'message_queued',
   })
+  beforeAnyTool = false
   expect(persisted).toHaveLength(before)
   // #4816: the copy stored before the refusal leaves the transcript; it shows only as waiting.
   expect(unstored.at(-1)).toEqual(['user-message'])
