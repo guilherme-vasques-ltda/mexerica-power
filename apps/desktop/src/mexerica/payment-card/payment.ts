@@ -69,6 +69,13 @@ export const amountFacts = (payment: Payment): [Fact, ...Fact[]] => [
   ...currencyFacts(payment),
 ]
 
+/** The amount and its currency on one line, where there is room for little. */
+export function amountLine(payment: Payment): Fact {
+  const [[name, amount], ...currency] = amountFacts(payment)
+
+  return [name, [amount, ...currency.map(([label, value]) => `(${label}: ${value})`)].join(' ')]
+}
+
 export const receiverFact = ({ to, toName }: Payment): Fact => [
   t('Who receives it|payment'),
   to && toName

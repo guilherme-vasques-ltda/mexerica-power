@@ -5,7 +5,9 @@
 #   sh install-machine.sh --server URL
 #
 # install.sh downloads and checks the signed CLI. The service runs as its own
-# user with no other rights, only connects out and opens no port. The one-time
+# user with no other rights, only connects out and opens no port. Once a team
+# has this computer it joins by itself, and a second service runs the Agents
+# as a user of their own, without administrator rights. The one-time
 # code is typed at a hidden prompt, never given on the command line.
 set -eu
 umask 022
@@ -15,6 +17,10 @@ ROOT=/opt/mexerica-machine
 STATE=/var/lib/mexerica-machine
 NAME=mexerica-machine
 UNIT=/etc/systemd/system/$NAME.service
+# The team's Agents run as this other user, which cannot read the stock identity in $STATE.
+AGENT=mexerica-agent
+AGENT_HOME=/home/$AGENT
+JOINED=$STATE/runtime/device-credential.json
 
 fail() {
   echo "mexerica machine install: $*" >&2
@@ -31,7 +37,7 @@ esac
 [ "$(id -u)" = 0 ] || fail "run as root"
 command -v systemctl >/dev/null 2>&1 || fail "systemd is required"
 # Only an empty server enters the stock: one that already serves a person does not.
-for owned in /home/*/.config/mexerica /root/.config/mexerica; do
+for owned in /home/*/.config/mexerica /root/.config/mexerica "$AGENT_HOME/agent" "$JOINED"; do
   [ ! -e "$owned" ] || fail "this computer already has a Mexerica sign-in or agent; use an empty server"
 done
 
@@ -42,6 +48,27 @@ chmod 755 "$ROOT" "$ROOT/bin" "$ROOT/bin/mexerica"
 id "$NAME" >/dev/null 2>&1 ||
   useradd --system --user-group --home-dir "$STATE" --no-create-home --shell /usr/sbin/nologin "$NAME"
 install -d -m 700 -o "$NAME" -g "$NAME" "$STATE"
+id "$AGENT" >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir "$AGENT_HOME" --shell /bin/bash "$AGENT"
+chmod 700 "$AGENT_HOME"
+
+# Node.js and OpenCode are here before the computer is offered, so a team can talk to an Agent as
+# soon as it joins. Node.js is the official build, checked against the release's own list.
+if [ ! -x "$ROOT/node/bin/node" ]; then
+  dist=https://nodejs.org/dist/latest-v24.x
+  work=$(mktemp -d)
+  curl -fsS --proto '=https' "$dist/SHASUMS256.txt" | grep 'linux-x64\.tar\.gz$' >"$work/sums" ||
+    fail "could not read the Node.js release"
+  asset=$(cut -d ' ' -f 3 "$work/sums")
+  curl -fsS --proto '=https' -o "$work/$asset" "$dist/$asset" || fail "could not download Node.js"
+  (cd "$work" && sha256sum --quiet -c sums) || fail "the Node.js download does not match its checksum"
+  mkdir -p "$ROOT/node"
+  tar -xzf "$work/$asset" -C "$ROOT/node" --strip-components=1 --no-same-owner
+  rm -rf "$work"
+fi
+TOOLS=$AGENT_HOME/.local/bin:$ROOT/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+(cd "$AGENT_HOME" && runuser -u "$AGENT" -- env -i HOME="$AGENT_HOME" PATH="$TOOLS" \
+  npm install --global --silent --prefix "$AGENT_HOME/.local" @opencode/cli </dev/null) ||
+  fail "could not install OpenCode"
 systemctl stop "$NAME.service" >/dev/null 2>&1 || true
 
 code=
@@ -88,7 +115,43 @@ ReadWritePaths=$STATE
 [Install]
 WantedBy=multi-user.target
 EOF
+cat >"/etc/systemd/system/$AGENT.service" <<EOF
+[Unit]
+Description=Mexerica Agents of the team this computer belongs to
+ConditionPathExists=$JOINED
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=$AGENT
+Group=$AGENT
+WorkingDirectory=$AGENT_HOME
+Environment=HOME=$AGENT_HOME PATH=$TOOLS
+Environment=MEXERICA_AGENT_HOME=$AGENT_HOME/agent MEXERICA_API_URL=${server%/}
+# Root only reads the credential: what writes in a folder the Agents control is their own user.
+LoadCredential=joined:$JOINED
+ExecStartPre=/bin/sh -c 'umask 077 && mkdir -p agent && install -m 600 %d/joined agent/device-credential.json'
+ExecStart=$ROOT/bin/mexerica agent
+Restart=always
+RestartSec=10
+RestartPreventExitStatus=78
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat >"/etc/systemd/system/$AGENT.path" <<EOF
+[Unit]
+Description=Starts the Agents when this computer joins a team
+
+[Path]
+PathChanged=$JOINED
+
+[Install]
+WantedBy=multi-user.target
+EOF
 systemctl daemon-reload
-systemctl enable --quiet "$NAME.service"
+systemctl enable --quiet "$NAME.service" "$AGENT.service" "$AGENT.path"
+systemctl restart "$AGENT.path"
 systemctl restart "$NAME.service"
 echo "The service $NAME reports this computer. Log: journalctl -u $NAME -f"

@@ -15,6 +15,7 @@ import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { devices, items as vaultItems } from '@/lib/vault'
 
+import { joinAgentWriting } from '../../chrome-extension/agent-wrote'
 import { stampChromeAsk } from '../../chrome-extension/asker'
 import { withAskedBy } from '../../own-request/mark'
 import { asAgent } from '../../reserved-bots/scope'
@@ -370,6 +371,15 @@ describe.skipIf(!database)('Projects • Vault items shared with who sees the pr
           metadata as never,
         ),
       ).toBe(false)
+      const at = await agentConversations().findOne({ sessionId: running })
+
+      // Once it joined, for the rest of the turn.
+      await joinAgentWriting(
+        running,
+        at!.claudeCodePreviewContext!.activeTurnKey,
+        metadata as never,
+      )
+      expect(await open(running)).toEqual([])
     }
   })
 

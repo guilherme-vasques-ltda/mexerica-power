@@ -21,7 +21,7 @@ const STOP_AFTER_SEC = 30 * 60
 const SETTLE_TRIES = 150
 const SETTLE_WAIT_MS = 2_000
 /** The provider ends a command it waits for after ten minutes. */
-const SETUP_TIMEOUT_SEC = 540
+const STEP_TIMEOUT_SEC = 540
 const PAGE = 200
 
 export type BoatDriverOptions = BoatClientOptions & {
@@ -67,17 +67,20 @@ async function settle(client: BoatClient, machineId: string, states: ReadonlySet
   throw new Error('The machine did not settle in time')
 }
 
-async function runSetup(client: BoatClient, machineId: string, setup: HostStart) {
-  const { exitCode, timedOut } = await client.call<{ exitCode: number | null; timedOut: boolean }>(
-    `${path(machineId)}/commands`,
-    {
-      method: 'POST',
-      body: { command: setup.command, env: setup.envs, timeoutSeconds: SETUP_TIMEOUT_SEC },
-      timeoutMs: (SETUP_TIMEOUT_SEC + 30) * 1_000,
-    },
-  )
+async function runStep(client: BoatClient, machineId: string, step: HostStart): Promise<string> {
+  const { exitCode, timedOut, stdout } = await client.call<{
+    exitCode: number | null
+    timedOut: boolean
+    stdout?: string
+  }>(`${path(machineId)}/commands`, {
+    method: 'POST',
+    body: { command: step.command, env: step.envs, timeoutSeconds: STEP_TIMEOUT_SEC },
+    timeoutMs: (STEP_TIMEOUT_SEC + 30) * 1_000,
+  })
 
-  if (timedOut || exitCode !== 0) throw new Error(`Setup ended with ${String(exitCode)}`)
+  if (timedOut || exitCode !== 0) throw new Error(`The command ended with ${String(exitCode)}`)
+
+  return stdout ?? ''
 }
 
 const startHost = (client: BoatClient, machineId: string, host: HostStart) =>
@@ -196,7 +199,7 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
         try {
           await ordered?.(machineId)
           await turnOn(client, machineId, stopAfterSeconds)
-          if (setup) await runSetup(client, machineId, setup)
+          if (setup) await runStep(client, machineId, setup)
           await startHost(client, machineId, host)
         } catch (error) {
           // Only a machine born here is removed; one that cannot be now is found by listOwn.
@@ -225,6 +228,8 @@ export function boatDriver(options: BoatDriverOptions): BoxDriver {
       attempt('Could not read the computer', async () =>
         boatState((await read(client, machineId))?.state ?? 'cancelled'),
       ),
+    run: ({ machineId }, step) =>
+      attempt('Could not work on the computer', () => runStep(client, machineId, step)),
     listOwn: () => attempt('Could not list the computers', () => listOwn(client, serverId)),
     extend: ({ machineId }, until) =>
       attempt('Could not keep the computer on', async () => {
