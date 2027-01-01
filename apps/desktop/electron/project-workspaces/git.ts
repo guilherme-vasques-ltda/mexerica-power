@@ -7,12 +7,14 @@ import { promisify } from 'node:util'
 
 import { digest, GIT_NULL, gitMarker, sanitizedGitEnv } from '../project-memory/sources-git.ts'
 
+import { lineEndings } from './line-endings.ts'
 import { oidPattern } from './paths.ts'
 
 const execute = promisify(execFile)
 
-export function gitArgs(root: string, args: string[]) {
+export async function gitArgs(root: string, args: string[]) {
   return [
+    ...(await lineEndings(root)),
     // Files of an isolated copy pass the 260 characters Windows allows by default.
     '-c',
     'core.longpaths=true',
@@ -60,7 +62,7 @@ async function run(
   identity: NodeJS.ProcessEnv = {},
   maxBuffer = 2 * 1024 * 1024,
 ) {
-  const { stdout } = await execute('git', gitArgs(root, args), {
+  const { stdout } = await execute('git', await gitArgs(root, args), {
     timeout,
     maxBuffer,
     windowsHide: true,
@@ -77,7 +79,7 @@ export async function* gitStatusRecords(root: string, detailed = false) {
     // Match the existing Git executor. PATH comes from Electron, and the project is passed via -C.
     // eslint-disable-next-line sonarjs/no-os-command-from-path
     'git',
-    gitArgs(root, [
+    await gitArgs(root, [
       'status',
       '--porcelain=v2',
       '-z',
