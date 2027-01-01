@@ -1,6 +1,7 @@
 // Whose the running turn is, for what must not pass from one person to the next (MEP-3002).
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { agentWrote } from './agent-wrote'
 import { askIsOwners } from './asker'
 
 /**
@@ -35,5 +36,11 @@ export async function turnAsked({
       : conversation?.mexericaChromeAsks?.findLast(({ turnKey }) => turnKey === key)
   const own = (conversationOwnerUserId ?? conversation?.userId) === userId
 
-  return { key, alone: own && ask !== undefined && (await askIsOwners(ask, userId, sessionId)) }
+  const alone =
+    own &&
+    ask !== undefined &&
+    (await askIsOwners(ask, userId, sessionId)) &&
+    !(await agentWrote(ask, sessionId))
+
+  return { key, alone }
 }

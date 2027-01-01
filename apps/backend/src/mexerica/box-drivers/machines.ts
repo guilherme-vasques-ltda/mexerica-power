@@ -1,9 +1,11 @@
 // mexerica_cloud_machines: the machines a team ordered from a provider other than instabox and k8s.
 // Each joins as a plain computer of the person who ordered it; this record says which machine at
 // which provider it is, so its end of life can remove both.
+import { randomUUID } from 'node:crypto'
+
 import { db } from '@/lib/db'
 
-import type { Collection } from 'mongodb'
+import type { Collection, Filter } from 'mongodb'
 
 export type CloudMachine = {
   _id: string
@@ -24,6 +26,10 @@ export type CloudMachine = {
   joinTokenRef?: string
   /** Set once its end began; from then on no computer may join through it. */
   endingAt?: Date
+  /** Its work's files are kept, so it ends alone: the computer waits for the next machine. */
+  delivered?: true
+  /** The server taking its files, which says so again and again until it is through. */
+  delivering?: { by: string; until: Date }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
   ephemeral: boolean
@@ -55,6 +61,13 @@ export type CloudMachineStore = {
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
   addTasks: (id: string, sessionIds: string[]) => Promise<void>
+  /** One server at a time takes its files; null while another does, or when it is ending. */
+  claimDelivery: (id: string) => Promise<string | null>
+  /** False once the claim, or the machine, is no longer this server's. */
+  holdDelivery: (id: string, by: string) => Promise<boolean>
+  releaseDelivery: (id: string, by: string) => Promise<void>
+  /** Only whoever holds the claim. */
+  markDelivered: (id: string, by: string) => Promise<boolean>
   /** It lasts again. */
   clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
@@ -88,9 +101,18 @@ function ensureIndexes(): Promise<unknown> {
   return indexed
 }
 
-async function setWhileKept(id: string, fields: Partial<CloudMachine>): Promise<boolean> {
+/** A server that stopped is believed gone after this long without a word. */
+const CLAIM_MS = 2 * 60_000
+
+const claimOf = (by: string) => ({ by, until: new Date(Date.now() + CLAIM_MS) })
+
+async function setWhileKept(
+  id: string,
+  fields: Partial<CloudMachine>,
+  when: Filter<CloudMachine> = {},
+): Promise<boolean> {
   const { matchedCount } = await cloudMachines().updateOne(
-    { _id: id, endingAt: { $exists: false } },
+    { ...when, _id: id, endingAt: { $exists: false } },
     { $set: fields },
   )
 
@@ -100,6 +122,24 @@ async function setWhileKept(id: string, fields: Partial<CloudMachine>): Promise<
 export function mongoCloudMachineStore(): CloudMachineStore {
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    claimDelivery: async (id) => {
+      const by = randomUUID()
+      const free = [
+        { delivering: { $exists: false } },
+        { 'delivering.until': { $lte: new Date() } },
+      ]
+
+      return (await setWhileKept(id, { delivering: claimOf(by) }, { $or: free })) ? by : null
+    },
+    holdDelivery: (id, by) =>
+      setWhileKept(id, { delivering: claimOf(by) }, { 'delivering.by': by }),
+    releaseDelivery: async (id, by) => {
+      await cloudMachines().updateOne(
+        { _id: id, 'delivering.by': by },
+        { $unset: { delivering: '' } },
+      )
+    },
+    markDelivered: (id, by) => setWhileKept(id, { delivered: true }, { 'delivering.by': by }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: (id) => cloudMachines().findOne({ _id: id }),
     findByWork: (workId) => cloudMachines().findOne({ workId }),
