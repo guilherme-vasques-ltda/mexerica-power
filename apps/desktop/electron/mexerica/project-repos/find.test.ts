@@ -15,6 +15,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { folderIdentity } from '../../project-workspaces/paths.ts'
+import { OwnFolders } from '../project-folders-own.ts'
 
 import { chooseFound, findFolders, standingLinks } from './find.ts'
 import { RepoFinds } from './finds-store.ts'
@@ -59,6 +60,15 @@ function setup(t: { after: (done: () => void) => void }) {
       state.links = next
     },
   }
+  const list = new OwnFolders(path.join(home, 'app', 'folders.json'), () => vault)
+  const beside = {
+    left: () => list.read().finds === true,
+    note: () => {
+      list.update((data) => {
+        data.finds = true
+      })
+    },
+  }
   const deps: FindDeps = {
     userId: 'ana',
     owner: 'o',
@@ -69,7 +79,7 @@ function setup(t: { after: (done: () => void) => void }) {
     apart: async () => state.apart,
     cloning: () => state.cloning,
     links,
-    finds: new RepoFinds(file, () => vault),
+    finds: new RepoFinds(file, () => vault, beside),
   }
   const git = (folder: string, ...args: string[]) =>
     execFileSync('git', ['-C', folder, ...args], { stdio: 'pipe' })
@@ -116,7 +126,21 @@ function setup(t: { after: (done: () => void) => void }) {
       },
     )
 
-  return { home, root, file, state, deps, git, checkout, located, find, mine, nothing, unlink }
+  return {
+    home,
+    root,
+    file,
+    beside,
+    state,
+    deps,
+    git,
+    checkout,
+    located,
+    find,
+    mine,
+    nothing,
+    unlink,
+  }
 }
 
 test('the folder located for another project of the person is linked and says where else it is used', async (t) => {
@@ -252,7 +276,7 @@ test('a folder that holds another project or one written down, or touches a rese
 })
 
 test('undo takes only that link, keeps one made meanwhile, and lasts after the app opens again', async (t) => {
-  const { checkout, located, find, state, file, deps, unlink, root, nothing } = setup(t)
+  const { checkout, located, find, state, file, deps, beside, unlink, root, nothing } = setup(t)
   const folder = await located(checkout('Documentos/notas'))
 
   await find()
@@ -272,7 +296,7 @@ test('undo takes only that link, keeps one made meanwhile, and lasts after the a
   )
   assert.equal(existsSync(path.join(folder, '.git')), true)
   state.links.pop()
-  deps.finds = new RepoFinds(file, () => vault)
+  deps.finds = new RepoFinds(file, () => vault, beside)
   await nothing('said no before')
   await runRepoLink(
     't',
@@ -291,7 +315,7 @@ test('undo takes only that link, keeps one made meanwhile, and lasts after the a
 })
 
 test('a file of finds another program wrote finds nothing, now or later', async (t) => {
-  const { checkout, file, deps, nothing, state } = setup(t)
+  const { checkout, file, beside, deps, nothing, state } = setup(t)
   const identity = await folderIdentity(checkout('Documentos/notas'))
   const clone = { owner: 'o', teamId: 't', fullName, ...identity }
   const forged = JSON.stringify({ clones: [clone], declined: [], mark: 'c2VhbGVkIHg=' })
@@ -299,17 +323,17 @@ test('a file of finds another program wrote finds nothing, now or later', async 
   mkdirSync(path.dirname(file), { recursive: true })
   writeFileSync(file, forged)
   for (const once of [1, 2]) {
-    deps.finds = new RepoFinds(file, () => vault)
+    deps.finds = new RepoFinds(file, () => vault, beside)
     await nothing(`forged ${String(once)}`)
     deps.finds.cloned(clone)
     state.links = []
   }
-  deps.finds = new RepoFinds(file, () => undefined)
+  deps.finds = new RepoFinds(file, () => undefined, beside)
   await nothing('no password vault')
 })
 
 test('the app puts its own finds back when they were changed while it is open', async (t) => {
-  const { checkout, file, deps, find } = setup(t)
+  const { checkout, file, beside, deps, find } = setup(t)
 
   deps.finds.cloned({
     owner: 'o',
@@ -319,7 +343,7 @@ test('the app puts its own finds back when they were changed while it is open', 
   })
   writeFileSync(file, '{}')
   deps.finds.restore()
-  deps.finds = new RepoFinds(file, () => vault)
+  deps.finds = new RepoFinds(file, () => vault, beside)
   assert.equal((await find()).linked.length, 1)
 })
 
@@ -342,4 +366,16 @@ test('a link the app made goes when the project is shared; one the person made s
     ['aurora/app'],
   )
   assert.equal(existsSync(path.join(root, 'notas')), false)
+})
+
+test('a no outlives its file: taken away while the app is closed, nothing is linked by itself', async (t) => {
+  const { checkout, located, file, beside, deps, nothing } = setup(t)
+
+  await located(checkout('Documentos/notas'))
+  deps.finds.decline({ owner: 'o', teamId: 't', projectId: A, fullName })
+  for (const once of [1, 2]) {
+    rmSync(file, { force: true })
+    deps.finds = new RepoFinds(file, () => vault, beside)
+    await nothing(`file taken away ${String(once)}`)
+  }
 })

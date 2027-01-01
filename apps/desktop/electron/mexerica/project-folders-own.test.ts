@@ -201,3 +201,18 @@ test('a link held for a message is out of the file, and back with the next one t
   assert.equal(saved().repos?.length, 2)
   assert.equal(open().read().repos?.[1]?.auto, true)
 })
+
+test('the list keeps, under its own mark, that a file of finds was left', (t) => {
+  const { file, open, saved } = setup(t)
+
+  open().update((data) => {
+    data.finds = true
+  })
+  assert.equal(open().read().finds, true)
+  const { finds, ...without } = saved()
+
+  assert.equal(finds, true)
+  writeFileSync(file, JSON.stringify({ ...without, folders: [pick] }))
+  assert.equal(open().read().finds, undefined)
+  assert.equal(open().read().folders[0]?.identity, '')
+})

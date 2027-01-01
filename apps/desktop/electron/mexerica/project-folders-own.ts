@@ -12,9 +12,9 @@ import type { LinkedRepo } from './project-repos/linked.ts'
 
 export type Vault = { seal: (value: string) => Buffer; open: (bytes: Buffer) => string }
 
-const digest = ({ folders, repos = [] }: PickedFolders) =>
+const digest = ({ folders, repos = [], finds }: PickedFolders) =>
   createHash('sha256')
-    .update(JSON.stringify([folders, repos]))
+    .update(JSON.stringify([folders, repos, ...(finds ? ['finds'] : [])]))
     .digest('hex')
 
 /** What a file holds: nothing when there is none, and no content of the app's when it cannot be read. */
@@ -123,6 +123,7 @@ export class OwnFolders {
         written === false ? { ...item, identity: '' } : item,
       ),
       ...(written && saved?.repos ? { repos: saved.repos } : {}),
+      ...(written && saved?.finds ? { finds: true } : {}),
     }
 
     return this.known
@@ -135,7 +136,7 @@ export class OwnFolders {
   }
 
   private leave(data: PickedFolders) {
-    const { folders, repos } = data
+    const { folders, repos, finds } = data
     let mark: string | undefined
 
     try {
@@ -143,7 +144,12 @@ export class OwnFolders {
     } catch {
       // As with no vault: the links last while the app is open.
     }
-    const content = JSON.stringify({ folders, ...(repos && { repos }), ...(mark && { mark }) })
+    const content = JSON.stringify({
+      folders,
+      ...(repos && { repos }),
+      ...(finds && { finds }),
+      ...(mark && { mark }),
+    })
 
     replaceFile(this.file, content)
     this.left = content
