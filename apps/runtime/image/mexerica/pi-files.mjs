@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { attachedMedia, fileError, inspectFile, videoFrames } from './file-media.mjs'
@@ -170,6 +171,8 @@ export default function files(pi) {
       const allowed = await ctx.ui
         .confirm(QUESTION, JSON.stringify({ id, input }), { signal: ctx.signal })
         .catch(() => false)
+      // Stop answers the card a moment before it ends the turn, which is no refusal to go on from.
+      if (!allowed) await delay(1000, undefined, { signal: ctx.signal }).catch(() => {})
       ctx.signal?.throwIfAborted()
       if (!allowed) left.push(...going.splice(0).map((file) => ({ file, reason: 'declined' })))
     }
