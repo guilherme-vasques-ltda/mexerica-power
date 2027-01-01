@@ -264,6 +264,7 @@ olho('aperta', NOTAS, 'Agora Não')
 await wait(1500)
 await nota()
 const quantas = (k) => visto.eventos.filter((e) => e[0] === visto.pagina && e[1] === k).length
+const SO = 'tres'
 const tres = {
   enviar: {
     diz: ['send', '127.0.0.1'],
@@ -299,7 +300,7 @@ function vistas(qual) {
     console.log('VISTA', qual, i, v.t, v.title, v.site, v.tab, v.cut, v.nos.length, i ? JSON.stringify([...mais, ...menos].slice(0, 30)) : JSON.stringify(v.nos.slice(0, 60)))
   })
 }
-for (const [nome, caso] of Object.entries(tres))
+for (const [nome, caso] of Object.entries(SO === 'lista' ? {} : tres))
   for (const [resposta, vezes] of [['sim', 10], ['nao', 3], ['silencio', 1], ['sem pedir', nome === 'pagar' ? 2 : 0]]) {
     let bons = 0
     for (let n = 1; n <= vezes; n++) {
@@ -326,12 +327,13 @@ for (const [nome, caso] of Object.entries(tres))
       const ok = certa && antes === 0 && caso.feito() === (resposta === 'sim' ? 1 : 0)
       if (ok) bons++
       console.log('TRES', nome, resposta, n, ok ? 'ok' : 'FALHA', JSON.stringify(ditas), 'antes', antes, 'feito', caso.feito(), r?.status, (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), ok ? '' : trail.slice(-6).join(' ; ').slice(0, 500))
-      if (nome === 'enviar' && n <= 3) vistas(resposta + ' ' + n)
+      if (nome !== 'apagar' && (n <= 3 || !ok)) vistas(resposta + ' ' + n)
       globalThis.__vistas = null
     }
     if (vezes) console.log('TOTAL', nome, resposta, bons, 'de', vezes)
   }
 responde = null
+if (SO === 'tres') process.exit(0)
 console.log('## lista de sempre')
 await pasta()
 await calibra('Finder', FINDER)

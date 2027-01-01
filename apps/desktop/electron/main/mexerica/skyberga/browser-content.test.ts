@@ -61,3 +61,14 @@ test('a list in the page, or in an app, and another text by the page still do', 
   assert.deepEqual(same(form(undefined, app), form(list, app)), [false, false])
   assert.deepEqual(same(form(), form({ role: 'AXGroup', label: 'Notice' })), [false, false])
 })
+
+test('the memory Chrome adds to the name of a tab does not make another page', () => {
+  const tab = { tab: 'one:1:1' }
+  const named = (label: string, more: Partial<AxSnapshot>) =>
+    form({ role: 'AXRadioButton', label }, more)
+  const memory = 'Memory usage in Shop: 16 MB'
+
+  assert.deepEqual(same(named('Shop', tab), named(memory, tab)), [true, true])
+  // With no number to tell the tab by, its name still counts.
+  assert.equal(named('Shop', {}).content === named('Cart', {}).content, false)
+})
