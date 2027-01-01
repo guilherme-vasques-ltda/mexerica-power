@@ -57,7 +57,11 @@ const replace = async (state) => {
   renameSync(input + '.new', input)
   await sleep(250)
 }
-const emit = (row) => appendFileSync(join(out, 'results.jsonl'), JSON.stringify(row) + '\n')
+const results = []
+const emit = (row) => {
+  results.push(row)
+  appendFileSync(join(out, 'results.jsonl'), JSON.stringify(row) + '\n')
+}
 let browser
 try {
   const stack = await startStack()
@@ -254,6 +258,7 @@ try {
     ]) {
       await replace({ slot: 0, text: 'Preparando', front: true })
       await choose(condition)
+      const began = Date.now()
       await replace({ slot: 0, text })
       let found = true
       try {
@@ -261,7 +266,29 @@ try {
       } catch {
         found = false
       }
-      emit({ case: 'semantic-display-only', expected: true, found })
+      emit({
+        case: 'semantic-display-only',
+        expected: true,
+        found,
+        delayMs: found ? Date.now() - began : null,
+      })
+      await stop()
+    }
+    for (const text of [
+      'Vídeo.mp4 não foi exportado com sucesso',
+      'Exemplo: Vídeo.mp4 foi exportado com sucesso',
+      'Não sei se Vídeo.mp4 foi exportado com sucesso',
+      'Vídeo.mp4 foi exportado com sucesso parcial',
+    ]) {
+      await replace({ slot: 0, text: 'Preparando', front: true })
+      await choose('Me avise quando a exportação terminar')
+      await replace({ slot: 0, text })
+      await sleep(6200)
+      emit({
+        case: 'semantic-negative',
+        expected: false,
+        found: (await frame())?.phase === 'found',
+      })
       await stop()
     }
     await replace({ slot: 0, text: 'Preparando', front: true })
@@ -280,6 +307,16 @@ try {
       () => false,
     )
     emit({ case: 'minimized', passed: hidden, phase: (await frame())?.phase })
+    await stop()
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await replace({ slot: 0, hideApp: true })
+    await until(
+      'a hidden app is unavailable, not closed',
+      async () => (await frame())?.phase === 'unavailable',
+      14_000,
+    )
+    emit({ case: 'hidden-app', passed: true })
     await stop()
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
@@ -369,6 +406,20 @@ try {
     }
     assert.ok(closed, 'closed window was not reported')
     assert.ok(hidden, 'minimized window was not reported unavailable')
+    const expectedCases = results.filter(({ expected }) => expected === true)
+    const positivesFound = expectedCases.filter(({ found }) => found).length
+    const negatives = results.filter(({ expected }) => expected === false)
+    const falseAlerts = negatives.filter(({ found }) => found).length
+    emit({
+      case: 'summary',
+      positives: expectedCases.length,
+      positivesFound,
+      negatives: negatives.length,
+      falseAlerts,
+    })
+    assert.equal(expectedCases.length, 20)
+    assert.ok(positivesFound >= 18, 'fewer than 18 of 20 expected alerts')
+    assert.equal(falseAlerts, 0)
   }
 } finally {
   started.kill()

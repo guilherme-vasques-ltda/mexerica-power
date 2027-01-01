@@ -40,7 +40,9 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
     }
     if let secure = obj["secure"] as? Bool { passwords[slot].isHidden = !secure }
     if obj["minimize"] as? Bool == true { windows[slot].miniaturize(nil); return }
+    if obj["hideApp"] as? Bool == true { app.hide(nil); return }
     if obj["front"] as? Bool == true {
+        if app.isHidden { app.unhide(nil) }
         if windows[slot].isMiniaturized { windows[slot].deminiaturize(nil) }
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
