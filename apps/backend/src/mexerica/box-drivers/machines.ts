@@ -24,6 +24,8 @@ export type CloudMachine = {
   joinTokenRef?: string
   /** Set once its end began; from then on no computer may join through it. */
   endingAt?: Date
+  /** Its work's files are kept, so it ends alone: the computer waits for the next machine. */
+  delivered?: true
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
   size?: string
   ephemeral: boolean
@@ -55,6 +57,7 @@ export type CloudMachineStore = {
   /** Moves the expiry of a machine that is not ending; false when it is ending or gone. */
   setExpiresAt: (id: string, expiresAt: Date) => Promise<boolean>
   addTasks: (id: string, sessionIds: string[]) => Promise<void>
+  markDelivered: (id: string) => Promise<boolean>
   /** It lasts again. */
   clearExpiresAt: (id: string) => Promise<void>
   setSize: (id: string, size: string) => Promise<void>
@@ -100,6 +103,7 @@ async function setWhileKept(id: string, fields: Partial<CloudMachine>): Promise<
 export function mongoCloudMachineStore(): CloudMachineStore {
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    markDelivered: (id) => setWhileKept(id, { delivered: true }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: (id) => cloudMachines().findOne({ _id: id }),
     findByWork: (workId) => cloudMachines().findOne({ workId }),

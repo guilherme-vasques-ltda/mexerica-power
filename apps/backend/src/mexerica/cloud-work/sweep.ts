@@ -9,6 +9,7 @@ import { claimRun } from '@/lib/redis'
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
 
 import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
+import { deliverWork } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { checkLeftBehind } from './left-behind'
 import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
@@ -83,6 +84,8 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
   if (!(await deps.isMember(userId, row.teamId))) return sleepFor('left_team', seen, deps)
   if (!deviceId) return
   const busy = await deps.busy(userId, deviceId)
+
+  if (!busy && (await deps.delivered(userId, deviceId))) return deliverWork(row, span, deps)
   const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)

@@ -62,6 +62,7 @@ import { setUpVoiceRequestIndexes } from '@/mexerica/voice/relay/call-requests'
 import { setupSkybergaChatIndex } from '@/mexerica/skyberga/chat'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupKeptWorkIndexes } from '@/mexerica/cloud-work/kept'
 import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/store'
 import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
@@ -158,6 +159,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault-entries', setupVaultEntryIndexes],
     ['vault-password', setupVaultPasswordIndexes],
     ['vault-files', setupVaultFileIndexes],
+    ['cloud-kept', setupKeptWorkIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],
     ['download-link-email', setupDownloadLinkEmailIndexes],

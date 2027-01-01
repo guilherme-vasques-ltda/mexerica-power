@@ -11,6 +11,8 @@ import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
+import { keptFiles } from './kept'
+import { withFiles } from './package'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -120,17 +122,27 @@ async function order(row: CloudMachine, stopAfterSeconds: number, deps: CloudWor
     await deps.lifecycle.revokeJoinToken(joinTokenRef)
     throw gone()
   }
-  await driver.create({
-    label: 'Mexerica Cloud',
-    requestId: row._id,
-    size: row.size,
-    stopAfterSeconds,
-    setup: deps.setup(),
-    host: hostStartFor(driver, { ...hostEnv(), NUPHOS_JOIN_TOKEN: token }),
-    ordered: async (machineId) => {
-      if (!(await machines.setMachine(row._id, machineId))) throw gone()
-    },
-  })
+  const kept = row.workId
+    ? await keptFiles({ workId: row.workId, teamId: row.teamId, userId: row.userId })
+    : null
+  const stage = kept && (await deps.openStage(row.teamId, kept.size))
+
+  try {
+    if (kept && stage) await stage.fill(await kept.read())
+    await driver.create({
+      label: 'Mexerica Cloud',
+      requestId: row._id,
+      size: row.size,
+      stopAfterSeconds,
+      setup: kept && stage ? withFiles(deps.setup(), stage.downloadUrl, kept.sha256) : deps.setup(),
+      host: hostStartFor(driver, { ...hostEnv(), NUPHOS_JOIN_TOKEN: token }),
+      ordered: async (machineId) => {
+        if (!(await machines.setMachine(row._id, machineId))) throw gone()
+      },
+    })
+  } finally {
+    await stage?.drop().catch(() => undefined)
+  }
 }
 
 /**

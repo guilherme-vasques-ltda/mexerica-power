@@ -71,6 +71,7 @@ export function memoryCloudMachineStore(): CloudMachineStore {
 
   return {
     setMachine: (id, machineId) => setWhileKept(id, { machineId }),
+    markDelivered: (id) => setWhileKept(id, { delivered: true }),
     setJoinToken: (id, joinTokenRef) => setWhileKept(id, { joinTokenRef }),
     find: async (id) => copy(rows.get(id)),
     findByWork: async (workId) => copy([...rows.values()].find((row) => row.workId === workId)),
