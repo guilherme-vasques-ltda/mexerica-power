@@ -55,6 +55,7 @@ function isRealFailedTool(part: ToolPart): boolean {
 }
 
 function isRichCardPart(part: ToolPart): boolean {
+  if (part.needsFullAccess) return true
   if (CARD_TOOL_NAMES.has(part.toolName) || isPlanProposalToolName(part.toolName)) return true
   if (isDecisionCardPart(part) || isVaultCardPart(part)) return true
   if (isThreadBadgePart(part) || isTriggerCardPart(part)) return true
