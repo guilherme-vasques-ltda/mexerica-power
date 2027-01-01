@@ -7,6 +7,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, te
 import { Hono } from 'hono'
 import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
+import { getConversationMessages } from '@/lib/agent/db/conversations'
+import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
+import { uiMessagesToTranscript } from '@/routes/agent/transcript'
+import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { createAgentRun } from '@/routes/agent/run-registry'
 import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview/preview-transcript'
@@ -1454,6 +1459,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       expect(await editContinuity(turn, prior)).toBeNull()
     } finally {
       agentRuns.delete(run.key)
+    }
+  })
+
+  test('overlapping saves keep completion order after reload and never substitute an older document on revocation', async () => {
+    await conversation(bot.sessionId, { avatar: 'bot-01' })
+    const a = await create(editor)
+    const b = await create(editor)
+    const grant = { kind: 'bot' as const, id: bot.sessionId, role: 'editor' as const }
+
+    await share(a.id, [grant])
+    await share(b.id, [grant])
+    const turn = { ...bot, turnKey: 'turn', turnOrigin: 'user' as const, locale: 'en' }
+    const run = createAgentRun(editor, bot.sessionId, crypto.randomUUID())
+
+    agentRuns.set(run.key, run)
+    try {
+      const tools = (await driveToolModule(turn)).handlers(turn)
+      const parts = createPreviewAssistantPartAccumulator()
+      const log = createPreviewToolLog()
+      const input = (id: string) => ({
+        id,
+        expectedVersion: 1,
+        anchor: fields.content,
+        replacement: 'updated',
+      })
+
+      for (const doc of [a, b]) {
+        log.record(doc.id, 'bot_documents_patch', input(doc.id))
+        parts.appendTool(doc.id)
+      }
+      for (const doc of [b, a]) {
+        const saved = await tools.bot_documents_patch!(input(doc.id))
+
+        expect(saved.isError).toBeFalsy()
+        log.complete(doc.id, runtimeToolOutput({ ...saved }))
+      }
+      const reply = {
+        id: crypto.randomUUID(),
+        role: 'assistant' as const,
+        parts: parts.materialize(log.list()),
+      }
+
+      await appendTranscriptMessages({
+        ...bot,
+        title: '',
+        firstMessage: '',
+        preserveTitle: true,
+        messages: uiMessagesToTranscript([reply]),
+      })
+      const [stored] = await getConversationMessages(bot.sessionId, editor)
+      const reloaded = persistedMessageToUiMessage(stored!)
+
+      expect(log.list()[0]!.completedAt!).toBeGreaterThan(log.list()[1]!.completedAt!)
+      expect(stored!.parts.map((part) => (part as { output: unknown }).output)).toEqual([
+        { document: { id: a.id, version: 2 } },
+        { document: { id: b.id, version: 2 } },
+      ])
+      expect(reloaded!.parts[0]).toMatchObject({ completedAt: log.list()[0]!.completedAt })
+      expect(await editContinuity(turn, [reloaded!])).toContain(a.id)
+      await change(editor, a.id, 2, { action: 'share', grants: [] })
+      expect(await editContinuity(turn, [reloaded!])).toBeNull()
+    } finally {
+      agentRuns.delete(run.key)
+      await agentMessages().deleteMany({ sessionId: bot.sessionId })
     }
   })
 

@@ -44,3 +44,26 @@ test('an unverifiable successful edit never falls back to a different document',
     expect(lastEdit([message(save, latest)])).toBeUndefined()
   }
 })
+
+test('the last completion wins within the newest reply, never across replies', () => {
+  const first = { ...save, completedAt: 4 }
+  const other = { id: crypto.randomUUID(), version: 3 }
+  const second = { ...save, toolCallId: 'second', completedAt: 3, output: { document: other } }
+
+  expect(lastEdit([message(first, second)])).toEqual({ id, version: 1 })
+  expect(lastEdit([message(second, first)])).toEqual({ id, version: 1 })
+  expect(lastEdit([message(first), message(second)])).toEqual(other)
+  expect(lastEdit([message({ ...first, output: {} }, second)])).toBeUndefined()
+})
+
+test('ties and incomplete clocks keep transcript order', () => {
+  const other = { id: crypto.randomUUID(), version: 2 }
+  const next = { ...save, toolCallId: 'next', output: { document: other } }
+
+  for (const completedAt of [undefined, 0, NaN, Infinity, -1, 4]) {
+    expect(lastEdit([message({ ...save, completedAt: 4 }, { ...next, completedAt })])).toEqual(
+      other,
+    )
+  }
+  expect(lastEdit([message(save, { ...next, completedAt: 4 })])).toEqual(other)
+})
