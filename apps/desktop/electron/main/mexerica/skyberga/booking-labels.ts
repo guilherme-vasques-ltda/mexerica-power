@@ -49,25 +49,23 @@ const PRICE = /(?<!\p{L})\p{L}{0,3}\p{Sc}\s?[\p{Nd}.,]{1,12}|[\p{Nd}.,]{1,12}\s?
 const FOR = / (?:for|from|por|a partir de|desde|pour|für|ab|per|da|za|od|за|от|від|seharga)$/u
 
 /** To finish or go on with what a page asks, by a whole name that says nothing of what that does. */
+const FINISH_WORDS = `
+  complete|finish|finalize|finalise|confirm|continue|proceed
+  |concluir|conclua|finalizar|confirmar|confirme|continuar|prosseguir|prossiga|completar
+  |terminar|proceder|confirmá|continuá|finalizá
+  |terminer|finaliser|confirmer|continuer|valider|poursuivre
+  |completa|conferma|continua|procedi|concludi|termina
+  |abschlie(?:ß|ss)en|bestätigen|fortfahren|fortsetzen|fertigstellen
+  |zakończ|potwierdź|zatwierdź|kontynuuj|sfinalizuj
+  |завершить|подтвердить|продолжить|закончить|завершити|підтвердити|продовжити|закінчити
+  |selesaikan|konfirmasi|lanjutkan|lanjut
+  |確定(?:する)?|確認する|完了(?:する)?|続ける|続行(?:する)?|확인|확정(?:하기)?|완료(?:하기)?|계속(?:하기)?
+  |完成|确认|確認|确定|继续|繼續|ยืนยัน|ดำเนินการต่อ|เสร็จสิ้น
+  |पुष्टि करें|जारी रखें|पूरा करें|নিশ্চিত করুন|চালিয়ে যান|সম্পূর্ণ করুন
+  |تصدیق کریں|جاری رکھیں|مکمل کریں|emohu ã|emoañete
+`.replace(/\n\s*/gu, '')
 const FINISHES = new RegExp(
-  `^(?:.+ (?:and|e|y|et|und|i|и|і|dan) )?(?:${`
-    complete|finish|finalize|finalise|confirm|continue|proceed
-    |concluir|conclua|finalizar|confirmar|confirme|continuar|prosseguir|prossiga|completar
-    |terminar|proceder|confirmá|continuá|finalizá
-    |terminer|finaliser|confirmer|continuer|valider|poursuivre
-    |completa|conferma|continua|procedi|concludi|termina
-    |abschlie(?:ß|ss)en|bestätigen|fortfahren|fortsetzen|fertigstellen
-    |zakończ|potwierdź|zatwierdź|kontynuuj|sfinalizuj
-    |завершить|подтвердить|продолжить|закончить|завершити|підтвердити|продовжити|закінчити
-    |selesaikan|konfirmasi|lanjutkan|lanjut
-    |確定(?:する)?|確認する|完了(?:する)?|続ける|続行(?:する)?|확인|확정(?:하기)?|완료(?:하기)?|계속(?:하기)?
-    |完成|确认|確認|确定|继续|繼續|ยืนยัน|ดำเนินการต่อ|เสร็จสิ้น
-    |पुष्टि करें|जारी रखें|पूरा करें|নিশ্চিত করুন|চালিয়ে যান|সম্পূর্ণ করুন
-    |تصدیق کریں|جاری رکھیں|مکمل کریں|emohu ã|emoañete
-  `.replace(
-    /\n\s*/gu,
-    '',
-  )})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
+  `^(?:.+ (?:and|e|y|et|und|i|и|і|dan) )?(?:${FINISH_WORDS})(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
   'u',
 )
 
