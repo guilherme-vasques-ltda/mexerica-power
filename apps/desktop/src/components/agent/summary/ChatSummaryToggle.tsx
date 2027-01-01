@@ -1,34 +1,14 @@
 import { usePaneId } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
-import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
 import { toggleChatSummary, useChatSummaryOpen } from '../../../lib/chatSummaryPanel'
-import { useSessionTerminalProcesses } from '../../../lib/sessionTerminalProcesses'
 import { CountBadge } from '../../ui/count-badge'
 import { Kbd } from '../../ui/kbd'
 import { StatusDot } from '../../ui/status-dot'
 import { Tooltip } from '../../ui/tooltip'
-import { shellsFromRuntimeState } from '../panel/shells'
 
-import { backgroundLabel } from './backgroundLabel'
+import { SummaryIcon } from './SummaryIcon'
 import { useChatSummaryShortcut } from './useChatSummaryShortcut'
-
-export function SummaryIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      className="h-3.5 w-3.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.4}
-      strokeLinecap="round"
-      aria-hidden
-    >
-      <circle cx="4.5" cy="4.5" r="2" />
-      <circle cx="4.5" cy="11.5" r="2" />
-      <path d="M9 4.5h5M9 11.5h5" />
-    </svg>
-  )
-}
+import { useSummaryBackground } from './useSummaryBackground'
 
 /**
  * An open question outranks running background work; neither leaves the plain
@@ -61,10 +41,7 @@ export function ChatSummaryToggle({
 }) {
   const paneId = usePaneId()
   const open = useChatSummaryOpen(paneId)
-  const runtimeStates = useAgentRuntimeStates()
-  const taskCount = sessionId ? shellsFromRuntimeState(runtimeStates.get(sessionId)).length : 0
-  const terminalCount = useSessionTerminalProcesses(sessionId ?? '').length
-  const backgroundCount = taskCount + terminalCount
+  const { count: backgroundCount, label: background } = useSummaryBackground(sessionId)
 
   useChatSummaryShortcut(active, () => {
     toggleChatSummary(paneId)
@@ -73,7 +50,6 @@ export function ChatSummaryToggle({
   })
 
   if (hidden) return null
-  const background = backgroundLabel(taskCount, terminalCount)
 
   return (
     <Tooltip

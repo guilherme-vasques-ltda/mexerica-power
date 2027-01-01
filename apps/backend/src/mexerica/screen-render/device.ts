@@ -13,7 +13,11 @@ export type DrawingHosts = { ready: string[]; state: 'ready' | 'outdated' | 'off
 export type ScreenSize = { width: number; height: number }
 
 const warning = z.object({
-  tipo: z.enum(['fonte_do_computador', 'emoji', 'fora_da_tela', 'cortado']),
+  /** Any kind: an app one version ahead may name one this server does not know. */
+  tipo: z
+    .string()
+    .max(40)
+    .regex(/^[a-z_]+$/u),
   fonte: z.string().max(100).optional(),
   trecho: z.string().max(100),
 })

@@ -167,14 +167,27 @@ the approval card (`send_attachments`, which Full Access never answers), then ad
 request in `before_provider_request`. Pi's session keeps only the path. The file goes with every
 request of the turn, as the model asks again after each tool, and with none of the next one.
 
-|                             | Embedded                                                | Pi                                                                    |
-| --------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
-| OpenAI key, `gpt-6.3-astra` | PDF, WAV clip, video frames                             | PDF, whole WAV, video frames                                          |
-| Anthropic key               | PDF after a paid test with a sample                     | PDF; a refusal turns the next message to its text                     |
-| Google key                  | PDF, short video, with the declared billing and country | the same, only with `MEXERICA_GOOGLE_FILES=1`, which nothing sets yet |
-| Any other model             | nothing sent                                            | PDF text; video frames if it reads images; a notice                   |
-| Citations                   | checked and shown apart                                 | in the answer's text                                                  |
-| Video frames                | decoded by the app                                      | need `ffmpeg` on the computer                                         |
+|                             | Embedded                                                | Pi                                                                                        |
+| --------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| OpenAI key, `gpt-6.3-astra` | PDF, WAV clip, video frames                             | PDF, whole WAV, video frames                                                              |
+| Anthropic key               | PDF after a paid test with a sample                     | PDF; a refusal turns the next message to its text                                         |
+| Google key                  | PDF, short video, with the declared billing and country | the same, with the same declaration (Desktop only); without it, PDF text and video frames |
+| Any other model             | nothing sent                                            | PDF text; video frames if it reads images; a notice                                       |
+| Citations                   | checked and shown apart                                 | in the answer's text                                                                      |
+| Video frames                | decoded by the app                                      | decoded by the app; elsewhere, `ffmpeg` on the computer                                   |
+
+The declaration for a Google connection in Pi is the embedded one (`google-access.ts`), kept beside
+the connection in Pi's `models.json`, one per team and bound to the key; `google-files.mjs` applies
+the rule before every request, so taking it back counts at once. Limits are the embedded ones. A MOV
+or a video over 14 MB goes to Google as frames.
+
+On Desktop, Pi sends the video to the app over loopback, with a key that only its process holds
+(`electron/main/mexerica/pi-video.ts`), and the same Chromium decoder answers with the length and the
+frames. `ffmpeg` is used only when that decoder cannot read the codec. The cloud image installs
+`ffmpeg` on first use (`image/tools/manifest.json`); a server running the CLI uses its own,
+or the copy `image/mexerica/ffmpeg.mjs` downloads once the person agrees.
+
+To prove it with the real server: `scripts/e2e/run-pi-files.ts`.
 
 Official references: [PDF input](https://developers.openai.com/api/docs/guides/file-inputs),
 [audio understanding](https://developers.openai.com/api/docs/guides/audio-understanding),

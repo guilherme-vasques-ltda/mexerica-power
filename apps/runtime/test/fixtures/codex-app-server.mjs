@@ -109,6 +109,13 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (msg.method === 'thread/read') result = { thread: { id: 'smoke-thread', turns: [] } }
   if (msg.method === 'mcpServerStatus/list') result = { data: [], nextCursor: null }
   if (msg.method === 'thread/goal/get') result = { goal: null }
+  if (msg.method === 'thread/goal/set')
+    result = { goal: { threadId: 'smoke-thread', objective: 'Fixture goal', status: 'paused' } }
+  if (msg.method === 'review/start')
+    result = {
+      turn: { id: 'smoke-turn', status: 'inProgress', items: [], error: null },
+      reviewThreadId: 'smoke-thread',
+    }
   if (msg.method === 'turn/start')
     result = { turn: { id: 'smoke-turn', status: 'inProgress', items: [], error: null } }
   if (msg.method === 'turn/steer') {
@@ -120,6 +127,11 @@ for await (const line of createInterface({ input: process.stdin })) {
     result = { turnId: 'smoke-turn' }
   }
   send({ id: msg.id, result })
+  if (msg.method === 'thread/goal/set')
+    send({
+      method: 'thread/goal/updated',
+      params: { threadId: 'smoke-thread', turnId: null, goal: result.goal },
+    })
   // App Server dies mid-turn, as when the system kills it.
   if (msg.method === 'turn/start' && msg.params.input.some((item) => item.text === DIE))
     process.kill(process.pid, 'SIGKILL')
@@ -151,7 +163,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       },
     })
   }
-  if (msg.method === 'turn/start' || msg.method === 'turn/steer')
+  if (['turn/start', 'turn/steer', 'review/start'].includes(msg.method))
     setTimeout(() => {
       held = false
       send({

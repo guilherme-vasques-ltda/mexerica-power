@@ -313,6 +313,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 "$test_dir/turn-pause-tests" tests/fixtures/turn-pause-responses.json Shared/Localizable.xcstrings
 swiftc -parse-as-library ShareSupport/ShareSendGate.swift tests/ShareSendGateTests.swift -o "$test_dir/share-send-gate-tests"
 "$test_dir/share-send-gate-tests"
+# Conversations with no computer: the chats under a card, the full prompt only over an empty list.
+swiftc -parse-as-library nuphos-ios/Mexerica/Home/ConversationsScreen.swift tests/ConversationsScreenTests.swift -o "$test_dir/conversations-screen-tests"
+"$test_dir/conversations-screen-tests"
 # The role words, row for row and word for word Desktop's (#6839).
 swiftc nuphos-ios/Models/TeamRoleCapabilities.swift tests/TeamRoleCapabilitiesTests.swift -o "$test_dir/team-role-capabilities-tests"
 "$test_dir/team-role-capabilities-tests" ../desktop/src Shared/Localizable.xcstrings
@@ -342,6 +345,7 @@ chat_sources=(
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
+  nuphos-ios/Views/Home/SessionMention.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift nuphos-ios/Mexerica/ReplyFailure/ReplyFailureOffers.swift \
   nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \

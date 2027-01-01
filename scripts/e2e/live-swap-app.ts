@@ -30,14 +30,14 @@ export type Hands = {
   shot: (name: string) => Promise<unknown>
 }
 
-const newBot = async (stack: SwapStack, title: string) => {
+const newBot = async (stack: SwapStack, title: string, runtimeId?: string) => {
   const api = client(stack.apiUrl, stack.token)
   const made = await api('POST', '/agent/bots', {
     teamId: stack.teamId,
     title,
     avatar: '07-ada',
     agentRuntime: 'claude-code',
-    runtimeId: await fixtureRuntimeId(stack),
+    runtimeId: runtimeId ?? (await fixtureRuntimeId(stack)),
   })
   const { sessionId } = made.body as { sessionId: string }
 
@@ -46,7 +46,7 @@ const newBot = async (stack: SwapStack, title: string) => {
   return sessionId
 }
 
-export const prepareBot = (stack: SwapStack) => newBot(stack, BOT)
+export const prepareBot = (stack: SwapStack, runtimeId?: string) => newBot(stack, BOT, runtimeId)
 
 /** Every minute, on an Agent of its own, whichever server is up. */
 async function startRoutine(stack: SwapStack) {
@@ -174,7 +174,13 @@ export async function runSwaps(stack: SwapStack, sessionId: string, hands: Hands
     }
     const good = Object.values(once).every((n) => n === 1)
 
-    if (!good) ok = false
+    if (!good) {
+      ok = false
+      for (const row of stored.filter((r) => JSON.stringify(r.parts).includes(marker)))
+        console.log(
+          `ROW ${JSON.stringify({ id: row.messageId, index: row.index, role: row.role, at: row.createdAt, source: row.metadata?.source, text: JSON.stringify(row.parts).slice(0, 400) })}`,
+        )
+    }
     console.log(`${good ? 'ok   ' : 'WRONG'} ${JSON.stringify({ ...one, ...once })}`)
   }
   console.log(`${steady ? 'ok   ' : 'WRONG'} routine gaps in seconds: ${gaps.join(' ')}`)

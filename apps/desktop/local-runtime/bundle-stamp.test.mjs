@@ -168,3 +168,14 @@ test('the Claude adapter carries the restricted turn profiles and reports all ma
     'mexerica-plan-first.1',
   ])
 })
+
+test('Pi reports the sessions in which it cannot act, and its extensions are staged', () => {
+  assert.deepEqual(ADAPTERS.pi.version.split('+').slice(1), [
+    'mexerica-toolless-turn.1',
+    'mexerica-plan-first.1',
+  ])
+  for (const file of ['mexerica/pi-turn-profile.mjs', 'mexerica/pi-tool-images.mjs']) {
+    assert.ok(RUNTIME_SOURCES.includes(file), file)
+    assert.ok(SHIM_SOURCES.includes(file), file)
+  }
+})

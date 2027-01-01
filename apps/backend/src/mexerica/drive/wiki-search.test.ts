@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
-import { allowLive, wikiMatcher } from './wiki-search'
+import { allowLive, nearPages, wikiMatcher } from './wiki-search'
 
 test('live reads of published text are limited per person or bot per minute', () => {
   const at = 1_000_000
@@ -51,6 +51,37 @@ test('a missing or related code gives no accidental partial match', () => {
   expect(wikiMatcher('...')('any text')).toBe(false)
   expect(wikiMatcher('propostas revisao')('Revisão das propostas')).toBe(true)
   expect(wikiMatcher('revisão propostas sem taxa')('Revisão de propostas')).toBe(false)
+})
+
+test('a word finds its plural and the plural finds the word', () => {
+  for (const [query, text] of [
+    ['troca', 'Política de trocas'],
+    ['trocas', 'Troca de tamanho'],
+    ['prazo troca cliente', 'Prazos de trocas dos clientes'],
+  ] as const)
+    expect(wikiMatcher(query)(text)).toBe(true)
+  expect(wikiMatcher('troca')('Trocar de turno')).toBe(false)
+  expect(wikiMatcher('LOJAS-12')('LOJA-12')).toBe(false)
+  expect(wikiMatcher('mas')('ma')).toBe(false)
+})
+
+test('a question no page has in full offers the closest pages, never for a code', () => {
+  const page = (title: string, text = '') => ({ id: title, title, version: 1, text })
+  const pages = [
+    page('Empréstimo de equipamentos', 'Devolver no prazo de dois dias.'),
+    page('Política de trocas', 'Trocas em até 12 dias, com o comprovante.'),
+    page('Cardápio'),
+  ]
+  const titles = (query: string) => nearPages(query, pages)?.map(({ title }) => title)
+
+  expect(titles('prazo política de trocas')).toEqual([
+    'Política de trocas',
+    'Empréstimo de equipamentos',
+  ])
+  expect(titles('férias coletivas')).toBeUndefined()
+  expect(titles('trocas')).toBeUndefined()
+  expect(titles('política trocas EXP-N34/2026')).toBeUndefined()
+  expect(JSON.stringify(nearPages('prazo de trocas', pages))).not.toContain('comprovante')
 })
 
 test('a surge of identities must not reset an existing live text budget', () => {

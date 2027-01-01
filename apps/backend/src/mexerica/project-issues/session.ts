@@ -5,6 +5,8 @@ import { AppError } from '@/lib/errors'
 import { withLinearAccount } from '../linear/access'
 import { LinearApiError, linearQuery } from '../linear/api'
 
+import { refused } from './once'
+
 import type { LinearAccessAccount } from '../linear/access'
 import type { LinearFetch } from '../linear/api'
 
@@ -28,6 +30,12 @@ export type LinearSession = {
   send: <T>(query: string, variables: Record<string, unknown>) => Promise<T>
 }
 
+/** Linear can answer a change without an error and still not have made it. */
+const done = (data: unknown) =>
+  Object.values(data as Record<string, { success?: boolean } | null>).every(
+    (payload) => payload?.success === true,
+  )
+
 /** `orgId` null accepts whichever organization the account is in, and reports it from reads. */
 export function withSession<T>(
   account: LinearAccessAccount,
@@ -42,13 +50,18 @@ export function withSession<T>(
     const visibleProject = (project: ProjectSeen) =>
       account.source !== 'workspace' || (project?.teams?.nodes.some(visible) ?? false)
     const send = async <R>(query: string, variables: Record<string, unknown> = {}) => {
+      const mutation = query.trimStart().startsWith('mutation')
+
       try {
-        return await linearQuery<R>(auth, query, variables, { fetch })
+        const data = await linearQuery<R>(auth, query, variables, { fetch })
+
+        if (mutation && !done(data)) throw refused()
+
+        return data
       } catch (error) {
         if (error instanceof LinearApiError && (error.notFound || error.status === 403))
           throw issueNotFound()
-        if (error instanceof LinearApiError && query.trimStart().startsWith('mutation'))
-          throw refusalOf(error)
+        if (error instanceof LinearApiError && mutation) throw refusalOf(error)
         throw error
       }
     }
