@@ -121,7 +121,7 @@ try {
     await page.getByRole('menuitem', { name: /^Settings/ }).click()
     await page.getByRole('searchbox', { name: 'Search settings' }).fill('AI for Agents')
     await page.keyboard.press('Enter')
-    await page.getByText('Local AI').first().waitFor({ timeout: 90_000 })
+    await page.getByText('Your connections').first().waitFor({ timeout: 90_000 })
     await sleep(1500)
     await clean(name, 'settings')
     await page.getByRole('button', { name: 'Back to app' }).click()
@@ -145,6 +145,7 @@ try {
 
   await reload(page)
   await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
   await page.getByRole('menuitem', { name: "What's new" }).click()
   await page.getByRole('dialog').first().waitFor()
   await sleep(1500)
