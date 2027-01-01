@@ -39,7 +39,7 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_undo_changed:
     'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.',
   quick_undo_unsure:
-    'I tried to put the earlier text back, but could not confirm it. Check the field.',
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.',
   quick_point_first:
     'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
   quick_find_term_not_written:
