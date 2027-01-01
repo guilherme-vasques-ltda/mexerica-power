@@ -192,7 +192,9 @@ async function route(
     model: decision.model,
     effort: decision.effort,
     ...(step.sessionId ? { sessionId: step.sessionId } : {}),
-    accountPlan: await routingSources.accountPlan(decision.runtime.id).catch(() => {}),
+    accountPlan: await routingSources
+      .accountPlan(decision.runtime.id)
+      .catch((): undefined => undefined),
     reason,
     policyRevision: policy?.revision ?? 0,
   })

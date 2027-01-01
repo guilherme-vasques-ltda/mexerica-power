@@ -35,6 +35,7 @@ test('shows an agent response when the server confirms retry output', () => {
       ]}
     />,
   )
+
   expect(html).toContain('Agent responded to the automatic recovery.')
   expect(html).not.toContain('Work resumption is unconfirmed.')
 })

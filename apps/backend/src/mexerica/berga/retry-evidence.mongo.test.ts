@@ -44,6 +44,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('retry evidence', () => {
       }[]
       stopRequestedAt?: Date
     }>('mexerica_berga_requests')
+
     await rows.insertOne({
       _id: 'retry-evidence-test',
       ...scope,
@@ -53,6 +54,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('retry evidence', () => {
       ],
     })
     const get = async () => (await rows.findOne({ _id: 'retry-evidence-test' }))!.steps[0]!
+
     await confirmRetryOutput(scope, 'delegation-task-retry-old')
     expect((await get()).retryRespondedAt).toBeUndefined()
     await rows.updateOne({ _id: 'retry-evidence-test' }, { $set: { stopRequestedAt: new Date() } })

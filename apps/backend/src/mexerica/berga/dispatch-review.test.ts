@@ -13,6 +13,7 @@ test('the reviewed revision changes with the recipient, instructions, access, de
   }
   const deps = [{ botId: 'b', title: 'Draft' }]
   const revision = delegationRevision(step, bot, 'Friday', deps)
+
   expect(delegationRevision(step, bot, 'Friday', deps)).toBe(revision)
   expect(delegationRevision({ ...step, prompt: 'Changed' }, bot, 'Friday', deps)).not.toBe(revision)
   expect(delegationRevision(step, { ...bot, sessionId: 'other' }, 'Friday', deps)).not.toBe(
