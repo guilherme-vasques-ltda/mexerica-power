@@ -302,8 +302,7 @@ export function launchAcceptedChatTurn(args: {
           teamId,
           targetSessionId: sessionId,
           lost,
-          // The turn itself says it when the person's computer went away.
-          told: outcome === 'local-connection-lost',
+          ...(outcome === 'local-connection-lost' ? { localTurnKey: run.executionId } : {}),
         })
       chatSpan.end()
     } catch (err) {
