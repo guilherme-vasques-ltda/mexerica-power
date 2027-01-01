@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { createBot } from '@/lib/agent/bots'
 import { agentConversations, agentMessages, upsertConversationShell } from '@/lib/agent/db'
 import { agentMemories } from '@/lib/agent/memory-native/store/shared'
+import { reminders } from '@/lib/agent/reminders'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
@@ -21,6 +22,7 @@ import { nuphosAsk } from '@/routes/mcp/ask'
 import { withoutReservedSessions } from '@/routes/mcp/reserved'
 
 import { BERGA_SOURCE } from '../berga/marker'
+import { loops } from '../loops/store'
 import { messageSearchIndex, setupMessageSearchIndexes } from '../search/store'
 
 import { openProjectBot, releaseProjectBot } from './bot'
@@ -247,6 +249,8 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
     await agentTokenUsage().deleteMany({ teamId: team } as never)
     await agentMemories().deleteMany({ teamId: team })
     await agentTriggers().deleteMany({ teamId: team } as never)
+    await reminders().deleteMany({ teamId: team })
+    await loops().deleteMany({ teamId: team })
     await db().collection(JOURNAL_COLLECTION).deleteMany({ 'actor.teamId': team })
     await userSessions().deleteMany({ userId: ana })
     await users().deleteOne({ _id: new ObjectId(ana) })
@@ -471,6 +475,111 @@ describe.skipIf(!mongoEnabled)('a project’s Bot reaches its project alone (MEP
 
       for (const bearer of [person, await conversationOf(own.bot)])
         expect((await call(bearer, at, 'PATCH', renamed)).status).toBe(200)
+    })
+
+    test('with a reminder, a loop or a place in a group', async () => {
+      const due = new Date(Date.now() + 3_600_000)
+      const mine = { userId: ana, teamId: team, sessionId: own.work }
+      const reminder = new ObjectId()
+      const loop = new ObjectId()
+      const group = await plain({ kind: 'channel', agentSessionIds: [own.work] })
+      const held = async () => [
+        await reminders()
+          .find(mine, { projection: { _id: 1, status: 1 } })
+          .toArray(),
+        await loops().findOne({ _id: loop }),
+        (await row(group))?.agentSessionIds,
+      ]
+
+      await reminders().insertOne({
+        ...mine,
+        _id: reminder,
+        text: 'da Ana',
+        dueAt: due,
+        timeZone: 'UTC',
+        status: 'pending',
+        attempts: 0,
+        nextAttemptAt: due,
+        createdAt: now,
+      })
+      await loops().insertOne({
+        ...mine,
+        _id: loop,
+        requestedBy: ana,
+        reason: 'da Ana',
+        check: 'olhe',
+        status: 'active',
+        maxChecks: 5,
+        checks: 0,
+        deadlineAt: due,
+        wakes: [],
+        tokens: 0,
+        createdAt: now,
+        updatedAt: now,
+      } as never)
+      const before = await held()
+      const ask = { teamId: team, sessionId: own.work, text: 'oi', dueAt: due.toISOString() }
+      const home = `/teams/${team}/mexerica-home/loops/${loop.toHexString()}`
+      const changes = [
+        ['/agent/reminders', 'POST', ask],
+        [`/teams/${team}/agent-reminders`, 'POST', ask],
+        [`/agent/reminders/${reminder.toHexString()}`, 'DELETE'],
+        [`${home}/pause`, 'POST'],
+        [home, 'DELETE'],
+        [`/agent/conversations/${group}/agents/${own.work}?teamId=${team}`, 'DELETE'],
+      ] as const
+
+      for (const [path, method, body] of changes)
+        expect([path, method, (await call(runOf(berga), path, method, body)).status]).toEqual([
+          path,
+          method,
+          404,
+        ])
+      expect(await held()).toEqual(before)
+      for (const [path, method, body] of changes)
+        expect([path, (await call(person, path, method, body)).status < 300]).toEqual([path, true])
+    })
+
+    test('and the favorites it saves as it read them are not there twice', async () => {
+      const at = `/teams/${team}/favorites`
+      const read = async (bearer: string) =>
+        JSON.parse((await call(bearer, at)).text) as {
+          entries: { label: string; key: string }[]
+          revision: number
+        }
+      const save = async (bearer: string, entries?: { label: string; key: string }[]) => {
+        const now = await read(bearer)
+
+        return call(bearer, at, 'PUT', {
+          expectedRevision: now.revision,
+          entries: entries ?? now.entries,
+        })
+      }
+      const keys = [own.work, loose].map((one) => `c:${one}`)
+
+      await save(
+        person,
+        keys.map((key) => ({ label: 'Chat', key })),
+      )
+      for (const bearer of [runOf(berga), person]) {
+        expect((await save(bearer)).status).toBe(200)
+        const saved = (await read(person)).entries.map(({ key }) => key)
+
+        expect(saved).toHaveLength(keys.length)
+        expect(new Set(saved)).toEqual(new Set(keys))
+      }
+    })
+
+    test('and still follows it with the tools, which ask by POST', async () => {
+      const check = {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'nuphos_check', arguments: { session_id: own.work } },
+      }
+
+      expect((await call(runOf(berga), '/mcp', 'POST', check)).text).toContain(own.work)
+      expect((await call(runOf(ordinary), '/mcp', 'POST', check)).text).toContain('not found')
     })
 
     test('with the tools other programs use', async () => {
