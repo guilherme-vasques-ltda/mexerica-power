@@ -12,6 +12,8 @@ import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
 import { traceOpening } from './request-trace'
+import { spokenIn } from './spoken-in'
+import { openedBy } from './turn-people'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -28,10 +30,12 @@ export type ChromeAsk = {
   apart?: true
   others?: true
   chats?: AskChat[]
+  /** Who asked, its chats apart; absent when someone is not known (turn-people.ts). */
+  people?: string[]
 }
 
 /** `began`: a chat the turn speaks in though no post there opened it, and its next post then. */
-type AskChat = { id: string; from: number; began?: number }
+export type AskChat = { id: string; from: number; began?: number }
 
 type Asker = { userId: string; conversationOwnerUserId?: string; sessionId: string }
 type Input = { id?: string; metadata?: unknown } & Partial<
@@ -208,27 +212,6 @@ async function askerOf(
   return askedBy ? 'owner' : 'earlier'
 }
 
-/** The chats a turn speaks in that did not open it: who writes there joins the turn. */
-async function spokenIn(ids: readonly string[], sessionId: string): Promise<AskChat[]> {
-  return Promise.all(
-    [...new Set(ids)].map(async (id) => {
-      const [chat, newest] = await Promise.all([
-        agentConversations().findOne({ sessionId: id }, { projection: { agentReadIndex: 1 } }),
-        agentMessages().findOne(
-          { sessionId: id },
-          { projection: { index: 1 }, sort: { index: -1 } },
-        ),
-      ])
-
-      return {
-        id,
-        from: (chat?.agentReadIndex?.[sessionId] ?? -1) + 1,
-        began: (newest?.index ?? -1) + 1,
-      }
-    }),
-  )
-}
-
 /** Records who asked, once everything that opens the turn is known and before the Bot reads it. */
 export async function stampChromeAsk(
   turn: {
@@ -283,9 +266,14 @@ export async function stampChromeAsk(
     if (asks.at(-1)?.others) others = true
     chats.push(...(asks.at(-1)?.chats ?? []))
   }
+  const people = await openedBy(sessionId, messages, {
+    resumed: Boolean(turn.resumed),
+    before: asks,
+  })
   const ask: ChromeAsk = {
     turnKey,
     at: new Date(),
+    ...(people ? { people } : {}),
     ...(await traceOpening(sessionId, messages, userId)),
     ...(others ? { others } : {}),
     ...(chats.length ? { chats } : {}),

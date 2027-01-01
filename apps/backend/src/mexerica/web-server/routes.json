@@ -1331,6 +1331,7 @@
     "PUT /teams/:teamId/mexerica-home/sections",
     "PUT /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/shortcut",
     "PUT /teams/:teamId/mexerica-projects/:projectId/area/placements",
+    "POST /teams/:teamId/mexerica-projects/:projectId/vault/keys",
     "PUT /teams/:teamId/mexerica-projects/:projectId/vault",
     "PUT /teams/:teamId/mexerica-projects/:projectId/folders/:device",
     "PUT /teams/:teamId/mexerica-projects/:projectId/issues/consent",
