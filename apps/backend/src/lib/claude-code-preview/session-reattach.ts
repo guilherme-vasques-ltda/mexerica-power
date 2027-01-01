@@ -11,7 +11,7 @@ import { errorTelemetryProperties, logError, logEvent } from '@/lib/observabilit
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { reattachNext } from '@/mexerica/calm-shutdown/next-loss'
 import { heardOrSavedMeta } from '@/mexerica/calm-shutdown/saved-output'
-import { getSessionResumeFence } from '@/mexerica/handoff-admission'
+import { currentResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -146,7 +146,7 @@ export async function resumeSessionOn(
       session.mcpServers,
       session.systemPrompt,
       await storedRuntime(session),
-      getSessionResumeFence(session),
+      await currentResumeFence(session),
       await heardOrSavedMeta(session.openabSessionId),
     )
   } catch (error) {

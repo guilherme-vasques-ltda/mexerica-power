@@ -35,15 +35,12 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
-  /** The tab in front at each press. */
-  const tabs: (string | undefined)[] = []
   const at = { secure: false, lets: true, behind: 0, back: 0, unseen: false }
   const button = (label: string, press = () => {}) => ({
     role: 'AXButton',
     label,
     press: () => {
       pressed.push(label)
-      tabs.push(safari.tab)
       press()
     },
   })
@@ -155,7 +152,6 @@ async function rig(steps = SHEET, right = true, arrives: boolean | 'early' = fal
     mac,
     safari,
     pressed,
-    tabs,
     at,
     focus,
     letGo,
@@ -293,27 +289,43 @@ test('a page seen first before it had its title is still the one to press in', a
 test('another tab of the same name after Continue gets no password button', async () => {
   for (const arrives of [false, true])
     for (const secure of [true, false])
-      for (const ms of [0, 1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 250, 400, 800]) {
-        const { at, ended, letGo, passwords, pressed, runner, safari, tabs, until } = await rig(
+      for (let looks = 0; looks < 14; looks++) {
+        const { at, ended, letGo, passwords, runner, safari, until } = await rig(
           SHEET,
           true,
           arrives,
         )
+        const enter = safari.controls[1]!
+        const press = enter.press!
+        let left = looks
+        let tab = TAB
+        let pressedIn: string | null = null
+        let over = false
 
+        // The person goes to another tab right before one of the times it is looked at.
+        Object.defineProperty(safari, 'tab', {
+          get() {
+            if (left-- <= 0) tab = '1/helper:2:2'
+
+            return tab
+          },
+        })
+        enter.press = () => {
+          pressedIn = tab
+          press()
+        }
         if (secure) at.secure = true
         else letGo()
         passwords.carryOn()
-        setTimeout(() => Object.assign(safari, { tab: '1/helper:2:2' }), ms)
-        let over = false
-
         void ended.then(() => {
           over = true
         })
         await until(() => over || runner.progress()?.yours === 'leave')
         runner.cut()
-        const entered = pressed.indexOf('Entrar')
-
-        assert.ok(entered < 0 || tabs[entered] === TAB, JSON.stringify({ arrives, secure, ms }))
+        assert.ok(
+          pressedIn === null || pressedIn === TAB,
+          JSON.stringify({ arrives, secure, looks }),
+        )
       }
 })
 

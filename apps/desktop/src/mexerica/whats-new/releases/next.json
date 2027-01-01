@@ -1353,32 +1353,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "On Windows, **Hermes** no longer stops answering after its first conversation.",
-        "pt-BR": "No Windows, o **Hermes** não para mais de responder depois da primeira conversa.",
-        "pt-PT": "No Windows, o **Hermes** já não deixa de responder depois da primeira conversa.",
-        "es": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
-        "es-AR": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
-        "fr": "Sous Windows, **Hermes** ne cesse plus de répondre après sa première conversation.",
-        "it": "Su Windows, **Hermes** non smette più di rispondere dopo la prima conversazione.",
-        "de": "Unter Windows hört **Hermes** nach der ersten Unterhaltung nicht mehr auf zu antworten.",
-        "pl": "W systemie Windows **Hermes** nie przestaje już odpowiadać po pierwszej rozmowie.",
-        "ru": "В Windows **Hermes** больше не перестаёт отвечать после первого разговора.",
-        "uk": "У Windows **Hermes** більше не перестає відповідати після першої розмови.",
-        "id": "Di Windows, **Hermes** tidak lagi berhenti menjawab setelah percakapan pertamanya.",
-        "ja": "Windows で、**Hermes** が最初の会話のあとに応答しなくなる問題を直しました。",
-        "ko": "Windows에서 **Hermes**가 첫 대화 이후 더 이상 응답을 멈추지 않습니다.",
-        "zh-CN": "在 Windows 上，**Hermes** 不会再在第一次对话后停止回答。",
-        "zh-TW": "在 Windows 上，**Hermes** 不會再在第一次對話後停止回答。",
-        "th": "บน Windows **Hermes** จะไม่หยุดตอบหลังการสนทนาแรกอีกต่อไป",
-        "hi": "Windows पर, **Hermes** अब पहली बातचीत के बाद जवाब देना बंद नहीं करता।",
-        "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
-        "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
-        "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
-      }
-    },
-    {
       "kind": "improved",
       "text": {
         "en": "On a Mac, the app now also keeps the AI programs in Homebrew's folder up to date. The ones it cannot update are named on the screen.",
@@ -1402,32 +1376,6 @@
         "bn": "Mac-এ, অ্যাপ এখন Homebrew-এর ফোল্ডারে থাকা AI প্রোগ্রামগুলিও আপডেট রাখে। যেগুলি আপডেট করতে পারে না, সেগুলি স্ক্রিনে দেখায়।",
         "ur": "Mac پر، ایپ اب Homebrew کے فولڈر میں موجود AI پروگرام بھی اپ ڈیٹ رکھتی ہے۔ جنہیں وہ اپ ڈیٹ نہیں کر سکتی، وہ اسکرین پر نظر آتے ہیں۔",
         "gn": "Mac-pe, aplicación ombohekopyahu avei ko'ág̃a umi programa IA rehegua oĩva Homebrew carpeta-pe. Umi ndaikatúiva ombohekopyahu ojehechauka pantalla-pe."
-      }
-    },
-    {
-      "kind": "fixed",
-      "text": {
-        "en": "On Desktop, closing, quitting or restarting to update no longer gets stuck on text you didn't save in a **Wiki** or in **Drive**. The app closes, and the text is there when you open that page again.",
-        "pt-BR": "No Desktop, fechar, sair ou reiniciar para atualizar não trava mais por causa de um texto que você não salvou numa **Wiki** ou no **Drive**. O app fecha, e o texto está lá quando você abre a página de novo.",
-        "pt-PT": "No Desktop, fechar, sair ou reiniciar para atualizar já não fica preso por causa de um texto que não guardou numa **Wiki** ou no **Drive**. A app fecha, e o texto está lá quando voltar a abrir a página.",
-        "es": "En Desktop, cerrar, salir o reiniciar para actualizar ya no se queda bloqueado por un texto que no guardaste en una **Wiki** o en **Drive**. La app se cierra y el texto sigue ahí cuando vuelves a abrir la página.",
-        "es-AR": "En Desktop, cerrar, salir o reiniciar para actualizar ya no se traba por un texto que no guardaste en una **Wiki** o en **Drive**. La app se cierra y el texto sigue ahí cuando volvés a abrir la página.",
-        "fr": "Sur Desktop, fermer, quitter ou redémarrer pour mettre à jour ne reste plus bloqué à cause d’un texte non enregistré dans un **Wiki** ou dans **Drive**. L’app se ferme, et le texte est là quand vous rouvrez la page.",
-        "it": "Su Desktop, chiudere, uscire o riavviare per aggiornare non si blocca più per un testo non salvato in una **Wiki** o in **Drive**. L’app si chiude e il testo è lì quando riapri la pagina.",
-        "de": "Auf dem Desktop bleibt das Schließen, Beenden oder Neustarten zum Aktualisieren nicht mehr an Text hängen, den du in einem **Wiki** oder in **Drive** nicht gespeichert hast. Die App schließt sich, und der Text ist da, wenn du die Seite wieder öffnest.",
-        "pl": "Na komputerze zamknięcie aplikacji, wyjście z niej lub ponowne uruchomienie w celu aktualizacji nie blokuje się już przez tekst niezapisany w **Wiki** lub na **Drive**. Aplikacja się zamyka, a tekst czeka, gdy znów otworzysz tę stronę.",
-        "ru": "На компьютере закрытие, выход и перезапуск для обновления больше не застревают из-за текста, который вы не сохранили в **Wiki** или в **Drive**. Приложение закрывается, а текст остаётся на месте, когда вы снова откроете страницу.",
-        "uk": "На комп’ютері закриття, вихід і перезапуск для оновлення більше не застрягають через текст, який ви не зберегли у **Wiki** або в **Drive**. Застосунок закривається, а текст буде на місці, коли ви знову відкриєте сторінку.",
-        "id": "Di Desktop, menutup, keluar, atau memulai ulang untuk memperbarui tidak lagi tertahan oleh teks yang belum Anda simpan di **Wiki** atau **Drive**. Aplikasi tertutup, dan teksnya tetap ada saat Anda membuka halaman itu lagi.",
-        "ja": "デスクトップ版で、**Wiki** や **Drive** に保存していない文章があっても、閉じる・終了する・更新のために再起動する操作が止まらなくなりました。アプリは閉じ、そのページをもう一度開くと文章が残っています。",
-        "ko": "데스크톱에서 **Wiki**나 **Drive**에 저장하지 않은 글이 있어도 닫기, 종료, 업데이트를 위한 다시 시작이 더 이상 막히지 않습니다. 앱은 닫히고, 그 페이지를 다시 열면 글이 그대로 있습니다.",
-        "zh-CN": "在桌面版中，关闭、退出或重启更新不再因为 **Wiki** 或 **Drive** 中未保存的文字而卡住。应用会关闭，再次打开该页面时文字仍在。",
-        "zh-TW": "在桌面版中，關閉、結束或重新啟動以更新，不會再因為 **Wiki** 或 **Drive** 中未儲存的文字而卡住。應用程式會關閉，再次開啟該頁面時文字仍在。",
-        "th": "บนเดสก์ท็อป การปิด ออก หรือรีสตาร์ทเพื่ออัปเดตจะไม่ค้างเพราะข้อความที่คุณยังไม่ได้บันทึกใน **Wiki** หรือ **Drive** อีกต่อไป แอปจะปิด และข้อความยังอยู่เมื่อคุณเปิดหน้านั้นอีกครั้ง",
-        "hi": "डेस्कटॉप पर, **Wiki** या **Drive** में सेव न किए गए टेक्स्ट की वजह से ऐप बंद करना, उससे बाहर निकलना या अपडेट के लिए रीस्टार्ट करना अब अटकता नहीं। ऐप बंद हो जाता है, और वह पेज फिर खोलने पर टेक्स्ट वहीं मिलता है।",
-        "bn": "ডেস্কটপে, **Wiki** বা **Drive**-এ সেভ না করা লেখার কারণে অ্যাপ বন্ধ করা, বেরিয়ে যাওয়া বা আপডেটের জন্য রিস্টার্ট করা আর আটকে যায় না। অ্যাপ বন্ধ হয়, আর পেজটি আবার খুললে লেখাটি সেখানেই থাকে।",
-        "ur": "ڈیسک ٹاپ پر، **Wiki** یا **Drive** میں محفوظ نہ کیے گئے متن کی وجہ سے ایپ بند کرنا، اس سے باہر نکلنا یا اپ ڈیٹ کے لیے دوبارہ شروع کرنا اب نہیں اٹکتا۔ ایپ بند ہو جاتی ہے، اور وہ صفحہ دوبارہ کھولنے پر متن وہیں ہوتا ہے۔",
-        "gn": "Desktop-pe, remboty, resẽ térã remoñepyrũ jey jave rembopyahu hag̃ua, nopytavéima peteĩ jehaipyre nreñongatúiva rupi **Wiki** térã **Drive**-pe. Pe app oñemboty, ha pe jehaipyre oĩ gueteri upépe reipeʼa jey vove pe kuatiarogue."
       }
     },
     {

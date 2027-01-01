@@ -9,7 +9,8 @@ import { agents, claude } from '../usage-fixtures.ts'
 import type { Page } from 'playwright-core'
 import type { Scenario } from '../ui.ts'
 
-const COMPUTER = 'Studio Mac'
+// A name of its own: the list may still offer the computer another scenario just removed.
+const COMPUTER = 'Usage Mac'
 
 function check(name: string, ok: boolean, detail: unknown) {
   if (!ok) throw new Error(`${name}: ${JSON.stringify(detail)}`)

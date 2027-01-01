@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
@@ -103,7 +104,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('simulated provider payments', ()
     expect(first.nextCursor).toBeNull()
 
     const cursor = Buffer.from(
-      JSON.stringify({ date: at(3).toISOString(), id: 'invoice-new' }),
+      JSON.stringify({
+        date: at(3).toISOString(),
+        id: createHash('sha256').update('invoice-new').digest('hex'),
+      }),
     ).toString('base64url')
     const next = await simulatorPayments(purchaseId, cursor)
 
@@ -127,6 +131,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('simulated provider payments', ()
 
     expect(first.payments).toHaveLength(20)
     expect(first.nextCursor).not.toBeNull()
+    expect(Buffer.from(first.nextCursor!, 'base64url').toString()).not.toContain('invoice-')
     expect(second.payments).toHaveLength(2)
     expect(second.nextCursor).toBeNull()
     expect(first.payments[0]?.date).toEqual(at(22))

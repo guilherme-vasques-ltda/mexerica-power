@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { cloudCheckouts } from '../cloud-checkout/store'
 
 import type { SalePayment, SalePaymentPage } from '../cloud-checkout/ports'
@@ -37,7 +39,8 @@ export async function simulatorPayments(
       const stripe = invoice.stripe
 
       if (!stripe) return []
-      const id = stripe.invoiceId
+      // The cursor carries this id out, so the provider's own number never travels in it.
+      const id = createHash('sha256').update(stripe.invoiceId).digest('hex')
       const status: SalePayment['status'] =
         simulated?.refundStatus === 'pending' && invoice === simulated.invoices.at(-1)
           ? 'refund_pending'

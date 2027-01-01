@@ -78,9 +78,11 @@ const scenario: Scenario = {
       return still
     })
 
-    // At the bottom: the chat stays there, its newest post whole above the bar.
-    await reply(page, 'Reply bar 8:')
-    const bottom = await layout(page, 'Reply bar 8:')
+    // At the bottom: the chat stays there, its newest post whole above the bar. Whatever the
+    // Bot or a pending question added after the posts above is the newest: replying to one
+    // further up would make the hover scroll to it.
+    await reply(page, '')
+    const bottom = await layout(page, '')
     const bar = bottom.bar
 
     await page.screenshot({ path: `${artifacts}/reply-bar-at-bottom.png` })
