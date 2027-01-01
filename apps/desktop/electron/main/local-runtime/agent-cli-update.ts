@@ -9,6 +9,11 @@ import { LOCAL_AGENT_PROVIDERS, findAgentCli } from './agent-cli.ts'
 import type { LocalAgentProvider } from './agent-cli.ts'
 
 const UPDATE_TIMEOUT_MS = 5 * 60_000
+/**
+ * What `opencode upgrade` asks, with "No" chosen, about a copy that another program may keep. Nobody
+ * sees it here, and it waits for a key for good.
+ */
+const KEPT_BY_ANOTHER = 'Install anyways?'
 const LATEST_TIMEOUT_MS = 10_000
 const LATEST_TTL_MS = 60 * 60_000
 /** The CLIs whose newest release the update hint compares against. */
@@ -55,13 +60,26 @@ export function updateAgentCli(
   return new Promise((resolve, reject) => {
     const command = cmdShell(file, args)
 
-    execFile(
+    const child = execFile(
       command.file,
       command.args,
       { ...cmdLaunchOptions(command, updateEnv), timeout: UPDATE_TIMEOUT_MS, windowsHide: true },
-      (error, stdout, stderr) =>
-        error ? reject(new Error(error.message)) : resolve(`${stdout}${stderr}`),
+      (error, stdout, stderr) => {
+        if (error) return reject(new Error(error.message))
+        if (stdout.includes(KEPT_BY_ANOTHER))
+          return reject(new Error('Another program on this computer keeps this runtime.'))
+        resolve(`${stdout}${stderr}`)
+      },
     )
+    let asked = ''
+    const answer = (text: string) => {
+      asked += text
+      if (!asked.includes(KEPT_BY_ANOTHER)) return
+      child.stdout?.off('data', answer)
+      child.stdin?.write('\r')
+    }
+
+    child.stdout?.on('data', answer)
   })
 }
 
