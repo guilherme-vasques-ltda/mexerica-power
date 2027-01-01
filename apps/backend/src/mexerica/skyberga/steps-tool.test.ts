@@ -472,7 +472,9 @@ test('calls that did nothing tell the Agent to change its way, and then to stop'
     }
     const { run } = await setup({ answers: [answer] })
 
-    return String((await run({ steps })).structuredContent?.note ?? '')
+    const { structuredContent } = await run({ steps })
+
+    return String((structuredContent as { note?: string } | undefined)?.note ?? '')
   }
 
   expect(await noteOf({})).toBe('')
