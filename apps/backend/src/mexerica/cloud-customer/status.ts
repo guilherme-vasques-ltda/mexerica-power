@@ -19,6 +19,10 @@ export type CustomerSubscription = {
   kind: 'subscription'
   status: Status
   periodEnd?: string
+  /** With `renewalDue`: the computer works until then. */
+  graceUntil?: string
+  /** With `renewalDue`: the computer stopped, and its files wait for the payment. */
+  suspended?: true
   keepUntil?: string
 }
 
@@ -28,7 +32,10 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
   const { cycle, review, status: phase } = subscription
 
   if (review) return status('blocked')
-  if (phase === 'grace' || phase === 'suspended') return status('renewalDue')
+  const due = { ...status('renewalDue'), graceUntil: subscription.graceUntil.toISOString() }
+
+  if (phase === 'suspended') return { ...status('renewalDue'), suspended: true }
+  if (phase === 'grace') return due
 
   const periodEnd = cycle.periodEnd.toISOString()
 
@@ -39,7 +46,7 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
       ...(subscription.keepUntil ? { keepUntil: subscription.keepUntil.toISOString() } : {}),
     }
   if (phase === 'ending') return { ...status('ending'), periodEnd }
-  if (cycle.periodEnd <= now) return status('renewalDue')
+  if (cycle.periodEnd <= now) return due
 
   return { ...status('active'), periodEnd }
 }
