@@ -64,8 +64,11 @@ export function cellCall(
   }
 }
 
-/** Typing this in a cell may send what the sheet holds somewhere else. */
+/**
+ * Typing this in LibreOffice may send what a sheet holds somewhere else. In any field, as the line of
+ * the formula writes in the cell too, and a new line or a tab goes on in another one.
+ */
 export const leavesSheet = (intent: ActionIntent, bundleId: string | null | undefined) =>
   intent.action === 'type_text' &&
-  cellCall(intent, bundleId, {}) !== null &&
-  !staysInSheet(intent.args.text)
+  bundleId === CALC &&
+  !intent.args.text.split(/[\n\r\t\v\f\u0085\u2028\u2029]/u).every(staysInSheet)

