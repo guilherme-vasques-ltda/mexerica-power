@@ -1,9 +1,10 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { authSession } from '../../auth-session.ts'
 import { folderIdentity } from '../../project-workspaces/paths.ts'
 import { holdsAppData, ownerRef, tooBroad } from '../project-folders-core.ts'
+import { keepFile } from '../project-folders-own.ts'
 import { appData, picked, projectIdOf } from '../project-folders-store.ts'
 import { projectFolderHere } from '../project-folders.ts'
 
@@ -39,13 +40,11 @@ async function find(grant: ProjectFolderGrant) {
 export function projectBotFolders(): ProjectFolderKeeper {
   const file = path.join(appData(), 'mexerica-project-bots.json')
   const bots = new Map<string, { owner: string; root: string }>()
+  // Before each message, what an Agent may have written there since is undone.
   const save = () => {
+    picked().restore()
     try {
-      mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-      writeFileSync(`${file}.new`, JSON.stringify({ bots: Object.fromEntries(bots) }), {
-        mode: 0o600,
-      })
-      renameSync(`${file}.new`, file)
+      keepFile(file, bots.size > 0 ? JSON.stringify({ bots: Object.fromEntries(bots) }) : undefined)
     } catch {
       // Without the file nobody has a folder; one that cannot be removed either stops the message.
       rmSync(file, { force: true })
@@ -60,8 +59,8 @@ export function projectBotFolders(): ProjectFolderKeeper {
       const owner = signedIn()?.owner
 
       if (conversation && root && owner) bots.set(conversation, { owner, root })
-      else if (!conversation && bots.size > 0) bots.clear()
-      else if (!conversation || !bots.delete(conversation)) return
+      else if (conversation) bots.delete(conversation)
+      else bots.clear()
       save()
     },
   }

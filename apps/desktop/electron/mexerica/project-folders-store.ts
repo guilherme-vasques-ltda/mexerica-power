@@ -2,30 +2,29 @@
 // them, as the operations on them share.
 import path from 'node:path'
 
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, safeStorage } from 'electron'
 
 import { agentAccount } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
-import { JsonStore } from '../project-workspaces/store.ts'
 
-import {
-  deviceRef,
-  isPickedFolders,
-  ownerRef,
-  PROJECT_FOLDERS_FILE,
-} from './project-folders-core.ts'
+import { deviceRef, ownerRef, PROJECT_FOLDERS_FILE } from './project-folders-core.ts'
+import { OwnFolders } from './project-folders-own.ts'
 
-import type { PickedFolders } from './project-folders-core.ts'
+let store: OwnFolders | undefined
 
-let store: JsonStore<PickedFolders> | undefined
+/** None on a computer with no password vault: what was linked there lasts while the app is open. */
+const vault = () =>
+  safeStorage.isEncryptionAvailable() &&
+  (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text')
+    ? {
+        seal: (value: string) => safeStorage.encryptString(value),
+        open: (bytes: Buffer) => safeStorage.decryptString(bytes),
+      }
+    : undefined
 
 /** The folders picked on this computer, in the app's own file. */
 export function picked() {
-  store ??= new JsonStore<PickedFolders>(
-    path.join(appData(), PROJECT_FOLDERS_FILE),
-    () => ({ folders: [] }),
-    isPickedFolders,
-  )
+  store ??= new OwnFolders(path.join(appData(), PROJECT_FOLDERS_FILE), vault)
 
   return store
 }
