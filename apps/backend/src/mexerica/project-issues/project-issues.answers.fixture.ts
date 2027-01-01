@@ -87,7 +87,7 @@ const PLACE_ANSWERS: Record<string, Answer> = {
   ProjectIssuesTeams: (view) => ok(view, { teams: page(view.person.teams.map(view.team)) }),
   ProjectIssuesProjectTeams: (view) =>
     view.projects().length
-      ? ok(view, { project: { teams: { nodes: [view.team(view.data.red)] } } })
+      ? ok(view, { project: { teams: { nodes: view.data.launchTeams.map(view.team) } } })
       : missing(),
   ProjectIssuesWorkspaceLabels: (view) =>
     ok(view, {
@@ -95,7 +95,7 @@ const PLACE_ANSWERS: Record<string, Answer> = {
       issueLabels: { nodes: [{ id: 'l1', name: 'Bug', color: '#f00' }] },
     }),
   ProjectIssuesTeamMeta: (view, { id }) =>
-    ok(view, {
+    view.sees(id) ? ok(view, {
       team: {
         ...view.team(id),
         states: {
@@ -105,7 +105,7 @@ const PLACE_ANSWERS: Record<string, Answer> = {
         members: { nodes: [] },
         cycles: { nodes: [] },
       },
-    }),
+    }) : missing(),
 }
 
 export function answerOf(
