@@ -115,9 +115,9 @@ test('a request to give, withdraw, sell or bid may pay, and one about something 
     return purchase.mayPay()
   }
   const asked =
-    'donate 10 to the shelter|quero doar 20 reais|saca 50, quero sacar hoje|sell my shares|dá um lance de 30|assina o plano anual|recarrega o celular|spende 10 Euro|пополни счёт|寄付して|充值 50'
+    'donate 10 to the shelter|quero doar 20 reais|saca 50|sell my shares|dá um lance de 30|assina o plano anual|recarrega o celular|spende 10 Euro|пополни счёт|寄付して|充值 50'
   const other =
-    'recarrega a página|assina o documento|liga para a dona Ana|investigate this error|open the page|abre o relatório'
+    'recarrega a página|assina o documento|assina a newsletter|open the investor report|liga para a dona Ana|investigate this error|open the page|abre o relatório'
 
   assert.deepEqual(
     asked.split('|').filter((text) => !may(text)),

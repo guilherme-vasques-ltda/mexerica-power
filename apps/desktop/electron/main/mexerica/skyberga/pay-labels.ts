@@ -301,6 +301,7 @@ const PAY_WHOLE = [
 const PAY_BUTTON = [
   'donate',
   'donate now',
+  'donate with paypal',
   'confirm donation',
   'deposit',
   'deposit now',
@@ -308,6 +309,8 @@ const PAY_BUTTON = [
   'withdraw',
   'withdraw now',
   'withdraw funds',
+  'withdraw all',
+  'cash out',
   'confirm withdrawal',
   'top up',
   'top up now',
@@ -315,10 +318,15 @@ const PAY_BUTTON = [
   'invest now',
   'sell',
   'sell now',
+  'sell all',
+  'confirm sale',
   'place bid',
+  'bid',
+  'bid now',
   'confirm bid',
   'doar',
   'doar agora',
+  'doar com pix',
   'fazer doação',
   'confirmar doação',
   'depositar',
@@ -326,11 +334,14 @@ const PAY_BUTTON = [
   'confirmar depósito',
   'sacar',
   'sacar agora',
+  'sacar tudo',
   'confirmar saque',
   'investir',
   'investir agora',
+  'confirmar investimento',
   'vender',
   'vender agora',
+  'confirmar venda',
   'dar lance',
   'fazer lance',
   'confirmar lance',
@@ -400,7 +411,6 @@ const PAY_BUTTON = [
   'зробити ставку',
   'donasi',
   'donasi sekarang',
-  'setor',
   'tarik dana',
   'isi saldo',
   'investasi sekarang',
@@ -469,11 +479,9 @@ const PAY_AMOUNT = [
   'wyślij',
   'kirim',
   'subscribe',
-  'subscribe for',
   'checkout',
   'check out',
   'assinar',
-  'assinar por',
   'recarregar',
   'suscribirse',
   'suscribirme',
@@ -558,18 +566,22 @@ const JOINED = PAY_JOINED.map(words)
 const WHOLE = new Set(PAY_WHOLE.map(words))
 const BUTTON = new Set(PAY_BUTTON.map(words))
 const AMOUNT = new Set(PAY_AMOUNT.map(words))
+/** A price with its currency and how often it is charged. */
+const PRICE =
+  /(?:\b(?:por|for|from|per|pour|für|za)\s+)?(?:r|us|a|c)?\$|\p{Sc}|[\p{N}.,]+|(?:\/|\b(?:por|per|al?|par|pro|na)\b)\s*(?:m[eêé]s|month|mo|ano|año|anno|an|year|yr|week|semana|mois|monat|jahr|mese|miesiąc|rok)(?!\p{L})/giu
 const MONEY = /\p{Sc}\s*\p{N}|\p{N}\s*\p{Sc}/u
 
 function matches(label: string, link: boolean, labels: readonly string[]): boolean {
   const text = words(label)
   const unpriced = words(label.replace(/r\$|\p{N}/giu, ' '))
+  const named = words(label.replace(PRICE, ' '))
 
   return (
     labels.some((entry) => (link ? text.startsWith(entry) : text.includes(entry))) ||
     JOINED.some((entry) => text.includes(entry)) ||
     WHOLE.has(unpriced) ||
     (!link && BUTTON.has(unpriced)) ||
-    (MONEY.test(label) && AMOUNT.has(unpriced)) ||
+    (MONEY.test(label) && (AMOUNT.has(named) || (!link && BUTTON.has(named)))) ||
     PAY_SCRIPTS.some((entry) => plain(label).includes(entry))
   )
 }
