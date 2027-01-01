@@ -157,8 +157,9 @@ Pi in turns over two round trips.
   saved summary. The transcript in the app stays whole. Each engine is sent
   every message of an open session, so another 32,000 characters hold the older ones: the short ones
   whole, the beginning of the long ones (`server/engine/earlier-turns.ts`). If these would overflow,
-  the first and last verified direct owner requests in the older history take priority. A request that
-  would be lost gets a text excerpt within that same budget. Later corrections take precedence.
+  the first and last two verified direct owner requests in the older history take priority. When
+  a direct request needs shortening, excerpts keep its beginning, middle and end within the same
+  budget. Other messages may still drop out. Later corrections take precedence.
   The excerpts are history, never approval. Chat notices, card replies and unattributed messages
   get no such priority. Berga has its own continuity. Past that, Pi is told to
   read the rest with `read_conversation`, a tool the embedded engine does not have.

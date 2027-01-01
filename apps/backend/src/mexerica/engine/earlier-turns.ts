@@ -22,7 +22,7 @@ const BUDGET_CHARS = 32_000
 const LEAST_CHARS = 200
 const FENCE = '</channel-message>'
 const NOTE =
-  'Turns before the recent ones, oldest first. Where a text ends in "…", only its beginning is here'
+  'Turns before the recent ones, oldest first. "…" marks a cut, and a bracketed ellipsis marks gaps in a request'
 /** The built-in AI has no such tool. */
 const REST = ': read the rest with read_conversation on this conversation'
 
@@ -89,13 +89,33 @@ function fairShare(lengths: number[], budget: number) {
 
 // Only authenticated, direct requests can take space from the older tail. Never lift quoted
 // replies, tool inputs, or a chat notice into the owner's own words.
-function ownerRequests(older: UIMessage[], owner: string) {
-  const direct = (m: UIMessage) =>
-    m.metadata != null && isOwnerMessage(m, owner) && Boolean(messageText(m).trim())
-  const first = older.find(direct)
-  const latest = older.findLast(direct)
+function directRequest(message: UIMessage, owner: string) {
+  return (
+    message.metadata != null &&
+    isOwnerMessage(message, owner) &&
+    Boolean(messageText(message).trim())
+  )
+}
 
-  return new Set([first, latest].filter((m): m is UIMessage => Boolean(m)))
+// Keep the end of a correction even if a later question displaced it from the priority set.
+// Count the quoted form: escaping a control character can take six times the room.
+function ownerLine(message: UIMessage, share: number, priority = false) {
+  const whole = historyLine(message)
+
+  if (whole.length <= share) return whole
+  const size = priority ? Math.max(share, 1_500) : share
+  const text = messageText(message).trim()
+  const label = 'Earlier owner message: '
+  let max = size - label.length - 2
+
+  while (max > 0) {
+    const line = label + JSON.stringify(ownerExcerpt(text, max))
+
+    if (line.length <= size) return line
+    max = Math.floor((max * (size - label.length - 2)) / (line.length - label.length))
+  }
+
+  return label + '[…]'
 }
 
 export function earlierTurns(
@@ -120,23 +140,28 @@ export function earlierTurns(
   )
   const selected = new Map<UIMessage, string>()
 
-  // Once even a short excerpt no longer fits each message, reserve the owner's first and
-  // last requests before filling from the tail. A split newest message stays with startOf.
-  if (share < 1_500 && !isBerga(agent)) {
-    const older = left.filter((m) => m !== newest)
+  // Give the original request and the two latest ones room, so a follow-up cannot
+  // displace the previous correction. The newest split message stays with startOf.
+  const requests = new Set(
+    Number.isFinite(share) && !isBerga(agent)
+      ? left.filter((m) => m !== newest && directRequest(m, agent.userId))
+      : [],
+  )
+  const direct = [...requests]
+  const priority = new Set([...direct.slice(0, 1), ...direct.slice(-2)])
 
-    for (const message of ownerRequests(older, agent.userId)) {
-      const text = ownerExcerpt(messageText(message).replace(/\s+/gu, ' ').trim(), 1_500)
-      const line = `Earlier owner message: ${JSON.stringify(text)}`
+  for (const message of priority) {
+    const line = ownerLine(message, share, true)
 
-      room -= line.length + 1
-      selected.set(message, line)
-    }
+    room -= line.length + 1
+    selected.set(message, line)
   }
 
   for (const message of left.toReversed()) {
     if (selected.has(message)) continue
-    const line = fitted(message, share, startOf(message))
+    const line = requests.has(message)
+      ? ownerLine(message, share)
+      : fitted(message, share, startOf(message))
 
     if (line.length + 1 > room) break
     room -= line.length + 1
