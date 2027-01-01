@@ -40,6 +40,7 @@ export function AgentHomePage({
   project,
   projectLabel,
   workspaceControl,
+  cloudStatus,
   planControl,
   projectRules,
   continueSessions,
@@ -79,6 +80,7 @@ export function AgentHomePage({
   project?: string | null
   projectLabel?: string
   workspaceControl?: ReactNode
+  cloudStatus?: ReactNode
   planControl?: ReactNode
   projectRules?: ReactNode
   /** Offers the Claude Code and Codex conversations of this computer. */
@@ -120,6 +122,7 @@ export function AgentHomePage({
             }
           />
           <DelayedPanelReveal>
+            {cloudStatus}
             <div ref={setComposer} className="relative" style={{ marginTop: noticeRoom }}>
               <div className="relative z-10">
                 <Composer

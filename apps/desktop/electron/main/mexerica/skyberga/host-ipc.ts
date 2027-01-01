@@ -111,7 +111,7 @@ export function registerPanelHost(
         !frameOf(sender, senderFrame, trusted(sender))
       )
         return null
-      if (result.handled) return result.ok ? null : result.error
+      if (result.handled) return result.ok ? (result.notice ?? null) : result.error
     }
     purchase.asked(text)
     chat.ask(context, text)

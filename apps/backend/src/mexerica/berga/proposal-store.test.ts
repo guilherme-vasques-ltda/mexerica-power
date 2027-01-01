@@ -20,3 +20,29 @@ test('an invalid avatar is dropped and a summary is kept', () => {
     sanitizeAction({ kind: 'bot', name: 'A', role: 'B', avatar: 'nope', summary: 'S' }),
   ).toEqual({ kind: 'bot', name: 'A', role: 'B', summary: 'S' })
 })
+
+test('handoff preview contains the exact stored title and prompt, without private metadata', async () => {
+  const { card } = await import('./proposal-store')
+  const action = {
+    kind: 'handoff' as const,
+    botId: 'bot',
+    title: 'Title',
+    prompt: 'Line one\nLine two',
+  }
+  const preview = card({
+    _id: 'p',
+    teamId: 'team',
+    userId: 'owner',
+    originSessionId: 'origin',
+    locale: 'en',
+    action,
+    name: 'Agenda',
+    newBotId: 'private',
+    createdAt: new Date(0),
+    expiresAt: new Date(1),
+    stopPoints: ['private-stop'],
+  })
+
+  expect(preview.role).toBe(`${action.title}\n\n${action.prompt}`)
+  expect(JSON.stringify(preview)).not.toContain('private')
+})

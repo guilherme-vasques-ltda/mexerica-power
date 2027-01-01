@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { BoardDownload } from './BoardDownload'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { CloudWorkStatus } from '../computers/CloudWorkStatus'
 import { matchesLifecycle } from '../conversation-lifecycle/contract'
 import { LifecycleFilterSwitch } from '../conversation-lifecycle/LifecycleFilterSwitch'
 import { useConversationLifecycleEnabled } from '../conversation-lifecycle/preference'
@@ -101,6 +102,7 @@ export function GroupListView({
   const work = (
     <>
       {issues && berga}
+      <CloudWorkStatus teamId={teamId} projectId={project.id} onOpen={onOpenConversation} />
       {view === 'board' ? (
         by === 'state' ? (
           <StateBoard

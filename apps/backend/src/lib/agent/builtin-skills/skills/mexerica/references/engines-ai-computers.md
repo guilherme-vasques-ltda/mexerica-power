@@ -297,6 +297,9 @@ Available when connected to `https://api.mexerica.app` and enabled on the server
 
 ### Mexerica Cloud
 
+- In Desktop, choose **Mexerica Cloud** in **Destination** above the first message when the service is available. The new work stays in the selected project and uses a separate working folder. It opens once the server accepts the message. A refused send leaves the draft and its selected destination in the composer.
+- In a project's **Work**, the **Mexerica Cloud** section shows your work assigned there and whether each computer is online. **Pause** puts an idle computer to sleep. **Resume** asks for confirmation before using the team's hours. Reading the section does not start a computer or reserve hours. The server option that allows starting new computers in Mexerica Cloud is off by default.
+
 - If your team has a Mexerica Cloud Box, look for it in **Computers**. The list shows whether the Box is online, offline or suspended. A suspended Box is not just offline: reconnecting or waking it does not restore access. Ask support about payment, cancellation or exporting your data. Do not try to delete the computer to end the subscription.
 - A Box does not include AI. The local purchase preview uses fictitious offers, never charges or opens a checkout, and is not available in the normal app. iPhone and Android show the linked computer's status only. There is no purchase or subscription command in the CLI.
 
