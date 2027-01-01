@@ -2,7 +2,7 @@ import '@/routes/agent'
 
 import { randomUUID } from 'node:crypto'
 
-import { expect, spyOn, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 
 import * as runStore from '@/lib/agent/run-store'
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
@@ -20,6 +20,7 @@ import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 let stoppedAt: Date | undefined
 const said: unknown[] = []
+const pendingSessions = new Set<string>()
 
 const stubDb = useAgentDb({
   unstoreRequeuedMessages: async () => {},
@@ -32,13 +33,18 @@ const stubDb = useAgentDb({
   conversationStoppedSince: async (_sessionId, since) => Boolean(stoppedAt && stoppedAt >= since),
 })
 
-const { buildPendingUserMessage, enqueuePendingUserMessage } =
+const { buildPendingUserMessage, clearPendingUserMessages, enqueuePendingUserMessage } =
   await import('@/lib/agent/pending-messages')
 const { listPendingUserMessages } = await import('@/lib/agent/pending-queue')
 const { queuedHandOff } = await import('./chat-preview-run')
 const { reportLostPrompt } = await import('./chat-preview-lost')
 const { stopConversationTurn } = await import('./run-cancel')
 const { noteLostTurn } = await import('@/lib/agent/undelivered-send')
+
+afterEach(async () => {
+  for (const session of pendingSessions) await clearPendingUserMessages('u1', session)
+  pendingSessions.clear()
+})
 
 /** The turn's hand-off, and its connection dropping. */
 function previewHandOff(args: PreviewChatTurnArgs, state: PreviewRunState) {
@@ -57,6 +63,7 @@ function previewHandOff(args: PreviewChatTurnArgs, state: PreviewRunState) {
 
 /** A turn whose connection dropped: what is queued at each step. */
 async function drop(sessionId: string, from: 'queue' | 'taken-back' | 'direct') {
+  pendingSessions.add(sessionId)
   const queued = buildPendingUserMessage({
     renderedText: 'Run the tests',
     source: 'app',
@@ -112,6 +119,7 @@ test('a send its sender took back stays gone', async () => {
 
 /** Loses a send, presses Stop before or during the outage, then has the runtime give it back. */
 async function stopped(sessionId: string, when: 'before the send' | 'while away') {
+  pendingSessions.add(sessionId)
   const queued = buildPendingUserMessage({
     renderedText: 'Run the tests',
     source: 'app',
