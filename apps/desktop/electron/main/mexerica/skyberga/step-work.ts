@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 480] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 478] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -49,6 +49,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
+  over?: (turnId: string, steps: readonly WorkStep[], reports: readonly StepReport[]) => void
 }
 
 type Ending = Exclude<WorkReport['status'], 'running' | 'paused' | 'done'>
@@ -358,6 +359,7 @@ export function createStepWork(deps: Deps) {
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)
+    deps.over?.(current.turnId, current.steps, report.steps)
   }
 
   const reported = ({ report }: Job) => reportedAs(report, deps.work.paused())
@@ -391,6 +393,8 @@ export function createStepWork(deps: Deps) {
         listeners.delete(listener)
       }
     },
+    /** "Now" on the server's clock, as last heard of: what is started with no request of its own. */
+    moment: () => Math.max(Number.isFinite(job?.asked) ? job!.asked : 0, dropped.at + 1),
     /**
      * Starts the steps, or returns the same work when the request is repeated. A new request from
      * the person takes the place of what was left. Null while this turn's work is still running.
