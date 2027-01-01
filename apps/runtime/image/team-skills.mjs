@@ -31,6 +31,8 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { turnPlace } from './mexerica/turn-running.mjs'
+
 // The built-in skills with scripts, for a backend that does not name its own in the bundle
 // (`builtin`). Prompts and other skills call those scripts by their path in the workspace;
 // one without any serves as well from a session's own directory, so it is not listed: a
@@ -379,6 +381,7 @@ export async function nuphosOpenTeamSkills({
   let own = []
 
   process.once('exit', () => rmSync(root, { recursive: true, force: true }))
+  turnPlace(root)
   await sweepPrivate()
   if (home) await linkIntoHome(home, dir, own).catch(() => {})
 

@@ -9488,6 +9488,7 @@
   "Read information from one confirmed Sentry project.": "Прочитайте інформацію з одного підтвердженого проекту Sentry.",
   "Read insights from one confirmed PostHog project.": "Прочитайте статистику одного підтвердженого проекту PostHog.",
   "Read interval in hours": "Інтервал читання в годинах",
+  "Read its own instructions": "Прочитати власні інструкції",
   "Read meeting summaries and transcripts.": "Читайте підсумки й розшифровки зустрічей.",
   "Read only": "Тільки для читання",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "«Читати» лише переглядає. «Власний» дає змогу вибрати дії. «Усе» дозволяє будь-які дії, зокрема нові.",

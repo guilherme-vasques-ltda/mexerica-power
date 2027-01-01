@@ -11,6 +11,7 @@ import { othersTalkTo } from '@/mexerica/projects/conversation'
 import { mongoProjectStore } from '@/mexerica/projects/store'
 
 import { grantsForAccount } from './connections'
+import { selectsOwnLinear } from './selection'
 
 import type { Owner, ViewGrants } from './connections'
 import type { TaskConfirmInput } from './task-contract'
@@ -63,15 +64,7 @@ export async function botMay(bot: AgentConversation, grants: ViewGrants, verb: L
 /** Whether a conversation's connections include the person's own Linear. */
 export async function ownLinearSelected(conversation: AgentConversation) {
   try {
-    const { teamIdentity, personalCredentialIds } =
-      (await effectiveCredentialAccess(conversation)) ?? {}
-
-    return (
-      (teamIdentity === undefined ||
-        (Array.isArray(teamIdentity) && !teamIdentity.includes('linear'))) &&
-      (personalCredentialIds === undefined ||
-        (Array.isArray(personalCredentialIds) && personalCredentialIds.includes('linear')))
-    )
+    return selectsOwnLinear(await effectiveCredentialAccess(conversation))
   } catch {
     return false
   }

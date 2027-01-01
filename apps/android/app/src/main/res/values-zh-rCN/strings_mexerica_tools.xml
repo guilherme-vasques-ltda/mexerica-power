@@ -12,4 +12,5 @@
     <string name="mx_step_naming_this_task">正在为此工作命名</string>
     <string name="mx_tool_failed">%1$s失败</string>
     <string name="mx_tool_method_propose">建议一种工作方式</string>
+    <string name="mx_tool_read_bot_package">读取自己的说明</string>
 </resources>

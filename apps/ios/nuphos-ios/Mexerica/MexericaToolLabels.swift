@@ -159,6 +159,7 @@ enum MexericaToolLabels {
         case "transcribe_media": String(localized: "Transcribe audio or video")
         case "translate_text": String(localized: "Translate text")
         case "method_propose": String(localized: "Suggest a way of working")
+        case "read_bot_package": String(localized: "Read its own instructions")
         case "render_ui": String(localized: "Show a visual block")
         case "linear_accounts": String(localized: "See Linear accounts")
         case "linear_search_issues": String(localized: "Search Linear issues")

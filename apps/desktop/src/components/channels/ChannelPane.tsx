@@ -33,6 +33,7 @@ import { useChannelSide } from '../../mexerica/channels/useChannelSide'
 import { ChooseModelStart } from '../../mexerica/chat/ChooseModelStart'
 import { useFollowConfirmation } from '../../mexerica/follow-confirmation/useFollowConfirmation'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
+import { useBotChatStop } from '../../mexerica/chat/useBotChatStop'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
@@ -235,6 +236,8 @@ export function ChannelPane({
   const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
+  const stop = useBotChatStop({ teamId, channelId, bot, owned: botOwned, state: botState })
+
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
   const games = useGames(
@@ -852,7 +855,7 @@ export function ChannelPane({
                   }
                   replies={replies}
                   onSend={send}
-                  onStop={() => {}}
+                  {...stop}
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}

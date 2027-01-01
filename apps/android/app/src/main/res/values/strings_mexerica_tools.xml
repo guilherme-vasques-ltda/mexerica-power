@@ -9,6 +9,7 @@
     <string name="mx_tool_transcribe_media">Transcribe audio or video</string>
     <string name="mx_tool_translate_text">Translate text</string>
     <string name="mx_tool_method_propose">Suggest a way of working</string>
+    <string name="mx_tool_read_bot_package">Read its own instructions</string>
     <string name="mx_tool_render_ui">Show a visual block</string>
     <string name="mx_step_naming_this_task">Naming this job</string>
     <string name="mx_tool_failed">%1$s failed</string>

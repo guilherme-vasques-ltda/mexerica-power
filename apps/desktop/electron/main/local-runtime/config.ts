@@ -7,6 +7,8 @@ import path from 'node:path'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
+import { ownNodeEnv } from '../../mexerica/own-node.ts'
+
 import { envValue } from './agent-cli-apps.ts'
 import { claudeCodeScript } from './agent-cli-find.ts'
 import { codexModeEnv } from './codex-mode.ts'
@@ -167,6 +169,7 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     // Mexerica: the shim reads the person's own OpenCode rules there, only to deny or ask.
     ...(launch.provider === 'opencode' ? ownerOpenCodeConfig(launch.env) : {}),
     ...shellGuardEnv(launch),
+    ...ownNodeEnv(launch.nodeExecPath, envValue(launch.env, 'PATH')),
   }
 }
 
