@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 321] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 318] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
-import { editsEvent, opensGuests } from './calendar-event.ts'
+import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
@@ -59,8 +59,8 @@ export type Sight = {
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
-  /** An event is open in its editor in Calendar, and may not be saved. */
-  editing?: boolean
+  /** What Calendar has open. In an editor, the event may not be saved. */
+  event?: ReturnType<typeof eventIn>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -243,7 +243,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
-    ...(editsEvent(snapshot) && { editing: true }),
+    event: eventIn(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
@@ -253,10 +253,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     sends: () =>
       !!snapshot.cut ||
       snapshot.nodes.some(
-        (node) =>
-          node.enabled !== false &&
-          !opensGuests(snapshot, node.automation_id) &&
-          endingOfButton(node)?.ends === 'send',
+        (node) => node.enabled !== false && endingOfButton(node)?.ends === 'send',
       ),
     window: {
       appPid: snapshot.pid,

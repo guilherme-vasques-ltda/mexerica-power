@@ -56,7 +56,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { StepWindow } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -259,15 +259,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
+        let seen: Sight | null = null
         const sends =
           returnThatSends(step, target?.window, deps.cursor) ??
           // A window nobody could read may have such a button.
-          (await returnThatInvites(
-            step,
-            target?.window,
-            deps.cursor,
-            async () => (await look())?.sends?.() ?? true,
-          ))
+          (await returnThatInvites(step, target?.window, deps.cursor, async () => {
+            seen = await look()
+
+            return seen?.sends?.() ?? true
+          }))
 
         if (sends) {
           step = sends
@@ -426,7 +426,7 @@ export function createStepWork(deps: Deps) {
           sent && target
             ? await savesEvent(
                 step,
-                target.window,
+                seen,
                 look,
                 () => deps.cursor(target.window),
                 async () => (await run(step)).sent,
@@ -549,7 +549,7 @@ export function createStepWork(deps: Deps) {
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
-    if (sight?.editing) current.report.unsaved = true
+    if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
