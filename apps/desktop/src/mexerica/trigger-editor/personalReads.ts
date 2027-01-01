@@ -142,7 +142,10 @@ export function fieldCaption(scope: PersonalReadScope) {
   if (scope.area === 'notes') return t('Title, category and full text')
   if (scope.area === 'tasks') return t('Title, due date, priority and list')
 
-  return [scope.name && t('Name'), scope.dateLabel && `${scope.dateLabel} · ${t('Day and month')}`]
+  return [
+    scope.name && t('Name|person'),
+    scope.dateLabel && `${scope.dateLabel} · ${t('Day and month')}`,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

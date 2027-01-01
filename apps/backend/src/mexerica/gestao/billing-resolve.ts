@@ -8,6 +8,7 @@ import { cloudCheckouts } from '../cloud-checkout/store'
 import { ordersInPurchase } from '../cloud-stock/orders'
 
 import { billingIntent } from './billing-action-input'
+import { teamNameToType } from './billing-action-view'
 
 import type { SalePorts } from '../cloud-checkout/ports'
 import type { ResolutionName } from '../cloud-checkout/store'
@@ -36,10 +37,7 @@ const failure = (code: string, status: BillingActionError['status'] = 409): Bill
   body: { error: { code } },
 })
 
-/**
- * The team may already be deleted: its stopped purchases still need an end. Its name is no longer
- * shown anywhere, so its id is typed instead.
- */
+/** The team may already be deleted: its stopped purchases still need an end. */
 export async function makeResolutionView(
   request: BillingActionRequest,
   ports: SalePorts,
@@ -56,8 +54,7 @@ export async function makeResolutionView(
       : null
 
   if (!sale || !team) return failure('not_found', 404)
-  if ((team.deletedAt ? request.teamId : team.name.trim()) !== request.teamName)
-    return failure('team_name_mismatch')
+  if (teamNameToType(team) !== request.teamName) return failure('team_name_mismatch')
   const how = request.values.how as string | undefined
 
   if (how === 'resume_delivery' && team.deletedAt) return failure('team_deleted')

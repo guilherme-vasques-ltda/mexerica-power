@@ -1,5 +1,5 @@
-import { API_ORIGIN } from './api-origin.ts'
 import { Buffer } from './node/buffer.ts'
+import { pageFetch } from './page-fetch.ts'
 
 const g = globalThis as unknown as Record<string, unknown>
 
@@ -30,24 +30,7 @@ g.mexericaNoComputer = true
 g.Buffer = Buffer
 g.setImmediate = (run: () => void) => setTimeout(run, 0)
 
-const send = globalThis.fetch.bind(globalThis)
-
-globalThis.fetch = (input, init = {}) => {
-  const url = input instanceof Request ? input.url : String(input)
-
-  if (!url.startsWith(`${API_ORIGIN}/`)) return send(input, init)
-  const headers = new Headers(init.headers ?? (input instanceof Request ? input.headers : {}))
-
-  // The session is the cookie. The header makes every request one a plain form cannot send.
-  headers.delete('authorization')
-  headers.set('x-mexerica-web', '1')
-
-  return send(`/api${url.slice(API_ORIGIN.length)}`, {
-    ...init,
-    headers,
-    credentials: 'same-origin',
-  })
-}
+globalThis.fetch = pageFetch(globalThis.fetch.bind(globalThis))
 
 // Node's timers are objects a caller may `unref`; the browser's are numbers.
 for (const name of ['ref', 'unref'])
