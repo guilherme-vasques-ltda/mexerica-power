@@ -14,13 +14,16 @@ export function redactedPromptUpdates(
   onText: (text: string, metadata?: PreviewTextMetadata) => void,
   onAgent?: (update: PreviewAgentUpdate) => void,
   target?: PromptTarget,
+  onFirstOutput?: () => void,
 ) {
   // How long the model takes to start answering, per agent (#4859).
   const sentAt = Date.now()
   let answered = false
   const firstOutput = () => {
-    if (answered || !target) return
+    if (answered) return
     answered = true
+    onFirstOutput?.()
+    if (!target) return
     logEvent('info', 'agent.chat.first_output', {
       session_id: target.conversationId,
       provider: target.provider,
