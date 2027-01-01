@@ -11,7 +11,7 @@ import { readWorkSteps } from './work-step.ts'
 
 import type { FakeControl } from './fake-mac.ts'
 
-async function press(label: string, request: string, title?: string) {
+async function press(label: string, request: string, title?: string, around?: FakeControl[]) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
 
@@ -20,6 +20,7 @@ async function press(label: string, request: string, title?: string) {
     { role: 'AXStaticText', label: 'Total R$ 300,00', inside: 0 },
     { role: 'AXButton', label, inside: 0, press: () => void mac.sent.push(label) },
   ] as FakeControl[]
+  if (around) safari.controls = [...around, { ...safari.controls[2]!, inside: undefined }]
   if (title) safari.title = title
   mac.front = 'Safari'
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
@@ -58,6 +59,30 @@ for (const label of ['Book', 'Encomendar', 'Reservar', 'Kostenpflichtig buchen']
     assert.deepEqual([asked, sent, reason], [[], [], 'locked'])
   })
 }
+
+const card = (label: string): FakeControl[] => [
+  { role: 'AXStaticText', label: 'Total: R$ 80,00' },
+  { role: 'AXTextField', label },
+]
+
+test('a page that asks for a card takes the payment, whatever its title and address', async () => {
+  const wanted = 'Reserva a Pousada do Lago no nome de Rita Melo e paga.'
+
+  for (const label of ['Reservar', 'Book', 'Encomendar'])
+    for (const field of ['Número do cartão', 'Card number']) {
+      const { asked, sent } = await press(label, wanted, undefined, card(field))
+
+      assert.deepEqual(asked, [['pay', 'R$ 80,00 · lab.test']], `${label} ${field}`)
+      assert.deepEqual(sent, [label])
+    }
+  const alone = await press('Reservar', 'abre o site', undefined, card('Número do cartão'))
+
+  assert.deepEqual([alone.asked, alone.sent, alone.reason], [[], [], 'locked'])
+  // With no card asked for, it books and the page may charge later.
+  const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
+
+  assert.deepEqual(asked, [['send', 'lab.test']])
+})
 
 test('a price in the name hides no booking', async () => {
   for (const label of [
