@@ -1,0 +1,86 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The question on the bar while Live is on: what Live does itself is asked too, and what the person
+// says aloud answers it.
+import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
+import { readWorkSteps, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
+import { refused } from './live-transport.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
+import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
+import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
+import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
+import type { Speaker, ToolOutcome } from './live-transport.ts'
+
+/** A "yes" may be the start of "yes, but to Bia": it counts once nothing else was said. */
+const SETTLE_MS = 900
+
+type Direct = (
+  step: LiveDirectStep,
+  grant: SkybergaGrant,
+  signal: AbortSignal,
+) => Promise<ToolOutcome>
+
+export function createLiveQuestion(
+  hold: Pick<SkybergaHold, 'wait' | 'answer' | 'current' | 'subscribe'>,
+  front: () => StepWindow | null,
+  settleMs = SETTLE_MS,
+) {
+  let line = ''
+  /** What was already said when the question came up is no answer to it. */
+  let before = ''
+  let asked: string | undefined
+  let typed: WorkStep | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const off = hold.subscribe((question) => {
+    if (question?.id === asked) return
+    asked = question?.id
+    before = line
+    clearTimeout(timer)
+  })
+
+  return {
+    asking: () => hold.current() !== null,
+    hear(speaker: Speaker, text: string) {
+      if (speaker !== 'user') return
+      line = text
+      const id = hold.current()?.id
+      const said = (before && text.startsWith(before) ? text.slice(before.length) : text).trim()
+
+      if (!id || !said) return
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (hold.current()?.id === id) hold.answer(said)
+      }, settleMs)
+    },
+    /** Live wrote in a field: a Return right after it may send it. */
+    typed(role: string, label: string, text: string) {
+      typed = readWorkSteps([{ action: 'type', role, label, text }])?.[0] ?? null
+    },
+    guard:
+      (direct: Direct): Direct =>
+      async (action, grant, signal) => {
+        const read = readWorkSteps([action])?.[0]
+        const steps =
+          read && sendsOnReturn(typed ? [typed, read] : [read], NO_DRAFTS, front()?.bundleId)
+
+        if (action.action !== 'window_scroll') typed = null
+        if (!steps?.at(-1)?.ends) return direct(action, grant, signal)
+        const held = await hold.wait(
+          grant,
+          questionOf(steps.at(-1)!, { window: front() ?? undefined }),
+          signal,
+        )
+
+        if (held === null || typeof held === 'string')
+          return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
+
+        return direct(action, held.grant, signal)
+      },
+    dispose() {
+      clearTimeout(timer)
+      off()
+    },
+  }
+}

@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 460] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 462] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -8,6 +8,7 @@ import { createHold } from './hold.ts'
 import { longReads } from './driver-read.ts'
 import { display, fakeRead } from './fake-reading.ts'
 import { createPurchase } from './purchase.ts'
+import { asksFirst } from './click-question.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 import type { readDisplayMessage } from './step-draft.ts'
 import { createStepHands } from './step-hands.ts'
@@ -339,6 +340,7 @@ export async function fakeSession(
     confirmCrop: () => {},
     startMode: () => 'act',
     atLock: purchase.atLock,
+    question: asksFirst(() => hold),
     ...overrides,
   })
 
@@ -410,11 +412,14 @@ export async function fakeSession(
   })
 
   const work = createWork(controller)
-  const hold = createHold(controller, work, holdMs)
+  const hold = createHold(controller, work)
 
+  // The person reads the question for `holdMs` and says yes, unless the test answers first.
   if (bar)
     hold.subscribe((value) => {
-      if (value) hold.shown(value.id, value.check)
+      if (!value) return
+      hold.shown(value.id, value.check)
+      setTimeout(() => hold.accept(value.id), holdMs)
     })
   const hands = createStepHands({
     knownWindow: mac.knownWindow,
@@ -444,6 +449,7 @@ export async function fakeSession(
     work,
     hold,
     sessions: controller,
+    mayPay: purchase.mayPay,
     ...hands,
     async appears(step, grant, signal) {
       if (mac.unready > 0 && mac.appearing) await pause(mac.appearing())
