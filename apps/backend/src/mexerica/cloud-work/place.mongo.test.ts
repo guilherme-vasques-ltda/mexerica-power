@@ -26,9 +26,12 @@ import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
 import { LIMITS, cloudBench } from './bench.fixture'
 import { endCloudWork } from './computer'
 import { joinCloudMachine, readyCloudDevice } from './device'
+import { wakeForFiles } from './open-files'
 import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
+
+import type { AgentConversation } from '@/lib/agent/db'
 
 let bench = cloudBench()
 
@@ -147,6 +150,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(await wake(runtimeId)).toBe(true)
     await settled(runtimeId)
     expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('opening a file wakes it, for its own person in its conversation, within its hours', async () => {
+    const { workId } = work()
+    const { runtimeId } = await placeInCloud({ workId, teamId, userId }, bench.deps)
+    let asked = 0
+    const ready = async () => {
+      asked += 1
+
+      return asked > 2
+    }
+    const open = (who = {}) =>
+      wakeForFiles({ teamId, userId, runtimeId, sessionId: workId, ...who }, bench.deps, ready)
+
+    await wake(runtimeId)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    // None of its conversations yet, and then others'.
+    await open()
+    const elsewhere = randomUUID()
+    const row = { teamId, userId, title: '', firstMessage: '', messageCount: 1 }
+
+    await agentConversations().insertMany([
+      { ...row, sessionId: workId, runtimeId },
+      { ...row, sessionId: elsewhere, runtimeId: 'another' },
+    ] as AgentConversation[])
+    await open({ sessionId: elsewhere })
+    await open({ userId: new ObjectId().toHexString() })
+    await open({ teamId: new ObjectId().toHexString() })
+    expect(bench.on()).toBe(0)
+    bench.limits.set(teamId, { ...LIMITS, teamSeconds: 0 })
+    expect(await code(open())).toBe('box_unavailable:no_hours')
+    bench.limits.set(teamId, LIMITS)
+    await open()
+    expect(bench.on()).toBe(1)
+    expect(bench.online.size).toBe(1)
+    // Connected, its agent may still take a moment.
+    expect(asked).toBe(3)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    expect(bench.on()).toBe(0)
   })
 
   for (const stopping of [0, 50, 90])

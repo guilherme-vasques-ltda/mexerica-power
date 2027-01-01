@@ -72,7 +72,7 @@ export function unavailable(agent: NamedAgent): string | null {
 }
 
 function listable(agent: SelectableAgent): boolean {
-  return agent.status === 'active' && !agent.notReady
+  return agent.status === 'active' && !agent.notReady && !agent.local?.modelOff
 }
 
 /** The one rule for an agent a conversation can run on: listed, and not unavailable. */

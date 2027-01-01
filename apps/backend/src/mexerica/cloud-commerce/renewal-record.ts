@@ -1,6 +1,6 @@
 import { bindingOf, stillNeeded } from './renewal-state'
 
-import type { RenewalRecord } from '../cloud-checkout/store'
+import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
 import type { CloudSubscription, RenewalAction } from './renewal'
 
 export function renewalRecord(
@@ -77,5 +77,32 @@ export function renewalRecord(
     pending,
     // The next delivery starts after the last one tried, so a new pass keeps every unit's turn.
     ...(previous?.delivery ? { delivery: previous.delivery } : {}),
+  }
+}
+
+/** The subscription ended now: the files stay kept, and every computer is asked to close. */
+export function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
+  const previous = sale.renewal
+
+  if (!previous) throw new Error('Subscription renewal state is missing')
+  const revision = previous.revision + 1
+  const pending = previous.pending.filter(({ kind }) => kind !== 'retain')
+
+  for (const allocation of previous.allocations) {
+    pending.push({
+      id: `${allocation._id}:${String(revision)}:retain`,
+      kind: 'retain',
+      revision,
+      orderId: allocation._id,
+    })
+  }
+
+  return {
+    ...previous,
+    status: 'retained' as const,
+    keepUntil: new Date(now.getTime() + keepMs),
+    revision,
+    checkedAt: now,
+    pending,
   }
 }
