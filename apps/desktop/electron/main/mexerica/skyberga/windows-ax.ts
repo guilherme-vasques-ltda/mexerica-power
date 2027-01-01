@@ -11,6 +11,7 @@ export type WindowsPagePresentation = {
     writable: ReadonlySet<number>
     hideLabel: ReadonlySet<number>
     namedChoices: ReadonlySet<number>
+    fileNames: ReadonlyMap<number, string>
   }
 }
 
@@ -83,11 +84,50 @@ const PAGE_TEXT = new Set([
 const spacing = (text: string) => text.replace(/\s+/gu, ' ').trim()
 const sameText = (label: unknown, value: unknown) =>
   typeof label === 'string' && typeof value === 'string' && spacing(label) === spacing(value)
+const FILE_CAPTIONS = new Map([
+  ['FileNameControlHost', 'SaveDialogLabel'],
+  ['1148', '1090'],
+])
+
+function fileNames(result: Row) {
+  const names = new Map<number, string>()
+
+  if (!Array.isArray(result.elements)) return names
+  const captions = [
+    ...result.elements,
+    ...(Array.isArray(result.observations) ? result.observations : []),
+  ].filter((row: Row | null) => row?.role === 'AXStaticText')
+
+  for (const row of result.elements as (Row | null)[]) {
+    if (row?.role !== 'AXComboBox' || typeof row.automation_id !== 'string') continue
+    const captionId = FILE_CAPTIONS.get(row.automation_id)
+    const { label, value, element_index, parent_index } = row
+
+    if (
+      !captionId ||
+      typeof element_index !== 'number' ||
+      typeof label !== 'string' ||
+      sameText(label, value)
+    )
+      continue
+    if (
+      captions.some(
+        (caption: Row) =>
+          caption.automation_id === captionId &&
+          caption.parent_index === parent_index &&
+          caption.label === label,
+      )
+    )
+      names.set(element_index, label)
+  }
+
+  return names
+}
 
 export function windowsPagePresentation(
   result: Row,
   nodes: AxSnapshot['nodes'],
-  includePageText: boolean,
+  { browser, hasSite }: { browser: boolean; hasSite: boolean },
 ): WindowsPagePresentation {
   if (result.windowsRead !== true) return {}
   const writable = new Set<number>()
@@ -117,9 +157,14 @@ export function windowsPagePresentation(
     )
       namedChoices.add(index)
   }
-  const windowsEditing = { writable: editableControls, hideLabel, namedChoices }
+  const windowsEditing = {
+    writable: editableControls,
+    hideLabel,
+    namedChoices,
+    fileNames: browser ? new Map<number, string>() : fileNames(result),
+  }
 
-  if (!includePageText) return { windowsEditing }
+  if (!browser || !hasSite) return { windowsEditing }
   const byIndex = new Map(nodes.map((node) => [node.index, node]))
   const insidePage = (row: Row) => {
     let parent = row.parent_index

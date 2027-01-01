@@ -15,6 +15,8 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
+import { keyModels, signInPi } from './pi-sign-in.ts'
+import { openVaultItem, ownerVault, VAULT_VALUE } from './pi-vault-item.ts'
 import { artifacts, until, withoutAgentClis } from './processes.ts'
 import {
   agentOn,
@@ -28,11 +30,13 @@ import {
   RUNTIME_DIR,
   startPiServer,
 } from './run-pi-common.ts'
+import { startProvider } from './run-pi-provider.ts'
 
 import { DESKTOP_DIR } from './second-computer.ts'
 
 import type { Json } from './run-pi-common.ts'
 
+const KEY = 'e2e-own-server-key'
 const FROM = process.env.FROM ?? '0.41.0'
 const BUILT =
   process.env.CLI ?? resolve(import.meta.dirname, '../../apps/cli/target/release/mexerica')
@@ -114,6 +118,7 @@ await prove(async () => {
     existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) : []
 
   grantMexericaAi(stack, stack.email)
+  const vault = ownerVault(stack, BUILT, env)
   const join_ = await as('POST', '/agent/devices/join-tokens', {
     label: 'Own server',
     expiresInSec: 600,
@@ -175,6 +180,48 @@ await prove(async () => {
     console.log(`CRASH-HERE reached the model ${String(heard('CRASH-HERE'))} times`)
     pass('killed in a turn, it comes back by itself, runs nothing twice and goes on')
 
+    const provider = await startProvider(
+      { openai: [KEY], claude: [], gemini: [] },
+      { openai: 'e2e-open', claude: '', gemini: '' },
+    )
+
+    await signInPi(as, stack.teamId, first.id, [
+      'mexerica-new:openai-chat',
+      provider.address.openai,
+      KEY,
+      'e2e-open',
+    ])
+    const models = () => keyModels(as, stack.teamId, first.id)
+
+    await until('the key’s model to be listed', async () => (await models()).length === 1)
+    const own = await agentOn(stack, first.id, { title: 'Own key Agent' })
+    const chosen = await as(
+      'PATCH',
+      `/agent/conversations/${own.sessionId}/model-config?${own.team}`,
+      { configId: 'model', value: (await models())[0] },
+    )
+
+    must(chosen.status === 200, `the model to be chosen, got ${chosen.text}`)
+    /** One turn on the person's key only, which still hears what was said `before`. */
+    const onKey = async (say: string, before?: string) => {
+      const [asked, managed] = [provider.asked.length, requests().length]
+
+      await own.turn(say, [{ tool: 'bash', args: { command: `echo ${say} >> ${log}.key` } }])
+      const turn = provider.asked.slice(asked)
+
+      must(
+        turn.length === 2 && turn.every(({ key }) => key === KEY) && requests().length === managed,
+        `two requests, with the person's key and none to Mexerica AI, got ${String(turn.length)}`,
+      )
+      must(!before || count(turn[0]!.body, before) > 0, `${String(before)} to reach the model`)
+      must(readFileSync(`${log}.key`, 'utf8').trim().endsWith(say), 'the command to run there')
+    }
+
+    await onKey('KEY-FIRST')
+    pass('a key of the person’s own, connected from afar, answers and runs a command there')
+
+    await openVaultItem(vault, own, provider, deviceId)
+
     systemctl('stop', UNIT)
     await until('the server to be off', async () => !(await piOn(stack, deviceId)))
     systemctl('start', UNIT)
@@ -182,6 +229,7 @@ await prove(async () => {
     const again = await agent.turn('AFTER-BOOT', [])
 
     must(count(again.last.messages, 'REMEMBER-ONE') > 0, 'the history to go on after a stop')
+    await onKey('KEY-AFTER-STOP', 'KEY-FIRST')
     pass('stopped and started, as by a reboot, it needs no new code and goes on')
 
     update('second-update')
@@ -193,6 +241,12 @@ await prove(async () => {
 
     must(count(newer.last.messages, 'REMEMBER-ONE') > 0, 'the history to go on after the update')
     must(runs().length === 3, 'the command to run once after the update')
+    await onKey('KEY-AFTER-UPDATE', 'KEY-FIRST')
+    const shown =
+      JSON.stringify(await own.read()) + readFileSync(join(artifacts, 'backend.log'), 'utf8')
+
+    for (const secret of [KEY, VAULT_VALUE])
+      must(!shown.includes(secret), secret + ' to be in no conversation and no server log')
     pass('updated again with Pi in use, the Agent goes on with its history and its computer')
   } finally {
     remove()
