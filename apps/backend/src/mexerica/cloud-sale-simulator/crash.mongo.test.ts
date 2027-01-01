@@ -100,6 +100,7 @@ async function suspendedPayment(action: 'cancel' | 'pause') {
     await one.run('cancel', PERIOD_END)
   } else await one.run('pause', PERIOD_END)
   await one.run('recover', PERIOD_END + 2 * MINUTE)
+  await one.run('recover', PERIOD_END + 70 * MINUTE)
   const result = await one.state()
 
   await one.run('drop')
@@ -150,6 +151,29 @@ describe.skipIf(!uri)('a simulated sale whose process dies', () => {
       review: 'suspended_payment_unapplied',
     })
   }, 120_000)
+
+  test('paying late while suspended brings the same computer back', async () => {
+    const one = sale(`${process.pid}_paid_late`)
+
+    await one.run('setup')
+    await one.run('reserve')
+    await one.run('approve', 9 * MINUTE)
+    await one.run('signal', 9 * MINUTE)
+    await one.run('recover', 10 * MINUTE)
+    await one.run('renew', PERIOD_END)
+    await one.run('recover', PERIOD_END + 2 * MINUTE)
+    expect(await one.state()).toMatchObject({ renewal: 'suspended', suspended: true })
+    await one.run('approve', PERIOD_END + 9 * MINUTE)
+    await one.run('signal', PERIOD_END + 9 * MINUTE)
+    await one.run('recover', PERIOD_END + 10 * MINUTE)
+    expect(await one.state()).toMatchObject({
+      renewal: 'active',
+      suspended: false,
+      review: null,
+      order: 'linked',
+    })
+    await one.run('drop')
+  }, 60_000)
 
   test('ends the same after SIGKILL after any saved change, twice in a row, and with two replicas', async () => {
     const steps = Array.from({ length: 12 }, (_, n) => n)

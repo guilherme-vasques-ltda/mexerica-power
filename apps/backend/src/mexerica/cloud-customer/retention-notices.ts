@@ -48,7 +48,7 @@ function emailFor(
   const copy = emailCopy[locale] ?? emailCopy.en!
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: 'long',
-    timeStyle: 'short',
+    timeStyle: 'long',
     timeZone: 'UTC',
   }).format(keepUntil)
   const body = copy.retentionBody.replaceAll('{date}', date)
@@ -239,8 +239,8 @@ export async function sendCloudRetentionEmails(
       },
       { projection: { _id: 1 } },
     )
-    .sort({ checkedAt: 1 })
-    .limit(100)
+    .sort({ 'renewal.keepUntil': 1 })
+    .limit(1_000)
     .toArray()
   let sent = 0
   let failed = 0
@@ -250,7 +250,11 @@ export async function sendCloudRetentionEmails(
     const keepUntil = sale?.renewal?.keepUntil
 
     if (!sale || !keepUntil || !sale.renewal?.allocation.userId) continue
-    if (await sendOne(sale, ports, keepUntil, null, [], now, send)) sent += 1
+    if (
+      canRetry(sale, keepUntil, null, now) &&
+      (await sendOne(sale, ports, keepUntil, null, [], now, send))
+    )
+      sent += 1
     const due = reminders.filter((time) => keepUntil.getTime() - now.getTime() <= time)
     const nearest = due[0]
 

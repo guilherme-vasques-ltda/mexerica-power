@@ -423,7 +423,7 @@
   "POST /cloud-machines/signal": "public",
   "GET /cloud-sale-simulator/checkout/:token": "public",
   "POST /cloud-sale-simulator/checkout/:token/action": "public",
-  "GET /teams/:teamId/mexerica-cloud": "admin",
+  "GET /teams/:teamId/mexerica-cloud": "member",
   "POST /teams/:teamId/mexerica-cloud/reserve": "admin",
   "POST /teams/:teamId/mexerica-cloud/resume": "admin",
   "GET /teams/:teamId/mexerica-cloud-simulator": "admin",

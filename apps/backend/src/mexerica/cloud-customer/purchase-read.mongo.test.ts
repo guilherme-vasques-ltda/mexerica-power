@@ -60,6 +60,8 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
     createdAt: now,
   }
 
+  const connected = async () => true
+
   beforeAll(async () => {
     await connectDb()
     await stockOrders().insertOne(order)
@@ -76,12 +78,20 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
   })
 
   test('only the administrator who reserved an unexpired checkout can reopen payment', async () => {
-    expect(await customerPurchaseView({ teamId, userId, isAdministrator: true, now })).toEqual({
+    expect(
+      await customerPurchaseView({ teamId, userId, isAdministrator: true, now, connected }),
+    ).toEqual({
       step: 'waiting_payment',
       paymentUrl: sale.session!.url,
     })
     expect(
-      await customerPurchaseView({ teamId, userId: otherUserId, isAdministrator: true, now }),
+      await customerPurchaseView({
+        teamId,
+        userId: otherUserId,
+        isAdministrator: true,
+        now,
+        connected,
+      }),
     ).toEqual({ step: 'waiting_payment' })
     expect(await customerPurchaseView({ teamId, userId, isAdministrator: false, now })).toEqual({
       step: 'waiting_payment',
@@ -95,7 +105,9 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
     )
     await cloudCheckouts().updateOne({ _id: purchaseId }, { $set: { confirmedAt: now } })
 
-    expect(await customerPurchaseView({ teamId, userId, isAdministrator: true, now })).toEqual({
+    expect(
+      await customerPurchaseView({ teamId, userId, isAdministrator: true, now, connected }),
+    ).toEqual({
       step: 'preparing',
     })
 
@@ -114,7 +126,9 @@ describe.skipIf(!enabled)('customer cloud purchase status', () => {
       createdAt: now,
     })
 
-    expect(await customerPurchaseView({ teamId, userId, isAdministrator: true, now })).toEqual({
+    expect(
+      await customerPurchaseView({ teamId, userId, isAdministrator: true, now, connected }),
+    ).toEqual({
       step: 'ready',
     })
   })

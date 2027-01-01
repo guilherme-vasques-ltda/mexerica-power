@@ -5,6 +5,7 @@ import { offerAvailable } from '../cloud-stock/machines'
 import { STOCK_OFFER } from '../cloud-stock/store'
 
 import { customerSubscription } from './status'
+import type { DeviceConnected } from './purchase-read'
 import type { PlanSelection } from '../plans'
 
 import type { BillingMarket, RegionalOffer } from '../cloud-commerce/offer'
@@ -23,6 +24,8 @@ export type CustomerReadSettings = {
   offerContext: (teamId: string, selection?: PlanSelection) => Promise<OfferContext | null>
   salePorts?: SalePorts
   graceMs: number
+  /** Whether this computer is connected to the server now. Defaults to the live connections. */
+  connected?: DeviceConnected
   now?: () => Date
 }
 

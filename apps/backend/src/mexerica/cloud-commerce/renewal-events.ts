@@ -85,7 +85,8 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       ports.keepMs,
     )
     const resumePaid =
-      sale.resumeAttempt?.status === 'open' &&
+      !!sale.resumeAttempt &&
+      sale.resumeAttempt.status !== 'complete' &&
       sale.renewal?.status === 'retained' &&
       sale.resumeAttempt.keepUntil.getTime() === sale.renewal.keepUntil?.getTime() &&
       result.subscription.status === 'active'

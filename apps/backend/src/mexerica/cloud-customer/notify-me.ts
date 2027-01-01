@@ -62,6 +62,11 @@ export function ensureCloudNotifyMeIndexes() {
 
 export async function requestCloudNotifyMe(teamId: string, userId: string, now = new Date()) {
   await ensureCloudNotifyMeIndexes()
+  await cloudNotifyMe().deleteOne({
+    userId,
+    offerId: STOCK_OFFER.id,
+    $or: [{ notifiedAt: { $exists: true } }, { failedAt: { $exists: true } }],
+  })
   const result = await cloudNotifyMe().updateOne(
     { userId, offerId: STOCK_OFFER.id },
     {

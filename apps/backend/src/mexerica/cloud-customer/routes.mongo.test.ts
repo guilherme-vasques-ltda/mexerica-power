@@ -69,6 +69,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
   let selections: { audience: 'personal' | 'business'; people: number }[]
   let businessMax: number | undefined
   let clock: Date
+  let online = true
   const scope = '/teams/:teamId'
   const customerPath = (id = teamId) => `/teams/${id}/mexerica-cloud`
   const offerContext = async (
@@ -136,6 +137,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
           offerContext,
           salePorts: simulator.ports,
           graceMs,
+          connected: async () => online,
           now: () => clock,
         },
         guards,
@@ -199,6 +201,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     selections = []
     businessMax = 3
     clock = now
+    online = true
     salesEnabled = true
     context = { market, enabledRegion: true, compatibleAI: true, verifiedOffer }
   })
@@ -490,7 +493,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
     expect(second.purchase.paymentUrl).toBe(first.purchase.paymentUrl)
     expect(await stockOrders().countDocuments({ teamId })).toBe(1)
-    expect((await get(viewerToken)).status).toBe(403)
+    expect(await read(viewerToken)).toEqual({
+      ...state('awaitingPayment'),
+      purchase: { step: 'waiting_payment' },
+    })
 
     const checkoutPath = new URL(first.purchase.paymentUrl).pathname
     const payment = await app.request(`${checkoutPath}/action`, {
@@ -547,6 +553,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     })
   })
 
+  test('ready waits for the computer to be connected, not only linked and healthy', async () => {
+    online = false
+    await completeHttpPurchase('offline-attempt')
+    expect(await read()).toMatchObject({ purchase: { step: 'preparing' } })
+    online = true
+    expect(await read()).toMatchObject({ purchase: { step: 'ready' } })
+  })
+
+  test('two tabs resuming at once open a single payment page, which closes at keepUntil', async () => {
+    const sale = await completeHttpPurchase('resume-tabs-base')
+    const keepUntil = await retainPurchase(sale._id)
+    const answers = await Promise.all(
+      ['tab-one', 'tab-two'].map((attemptKey) => resumeHttp({ attemptKey, returnTo: 'web' })),
+    )
+
+    expect(answers.map(({ status: code }) => code).sort((a, b) => a - b)).toEqual([200, 409])
+    const saved = await cloudCheckouts().findOne({ _id: sale._id })
+
+    expect(saved?.simulated?.invoices).toHaveLength(2)
+    expect(saved?.session?.expiresAt).toEqual(keepUntil)
+  })
+
+  test('a paid resume that was not read yet never opens a second payment', async () => {
+    const sale = await completeHttpPurchase('resume-paid-base')
+    const keepUntil = await retainPurchase(sale._id)
+
+    expect((await resumeHttp({ attemptKey: 'paid-once', returnTo: 'web' })).status).toBe(200)
+    const token = (await cloudCheckouts().findOne({ _id: sale._id }))!.session!.checkoutId
+
+    await simulator.act(token, 'approve')
+    await cloudCheckouts().updateOne(
+      { _id: sale._id },
+      { $set: { 'session.expiresAt': clock, 'resumeAttempt.status': 'pending' } },
+    )
+    clock = new Date(keepUntil.getTime() - 60_000)
+    const again = await resumeHttp({ attemptKey: 'paid-twice', returnTo: 'web' })
+
+    expect(again.status).toBe(409)
+    expect(await again.json()).toMatchObject({ error: { code: 'payment_confirming' } })
+    await simulator.renewalPass(clock)
+    expect(await cloudCheckouts().findOne({ _id: sale._id })).toMatchObject({
+      renewal: { status: 'active' },
+      resumeAttempt: { status: 'complete' },
+    })
+  })
+
   test('resume closes after keepUntil', async () => {
     const sale = await completeHttpPurchase('resume-expired-base')
     const keepUntil = await retainPurchase(sale._id)
@@ -573,7 +625,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
   test('a separate team and a request without a person cannot read any commercial data', async () => {
     await reserve()
     expect((await app.request(customerPath())).status).toBe(401)
-    expect((await get(viewerToken)).status).toBe(403)
     expect((await get(otherToken)).status).toBe(403)
     expect((await get(adminToken, customerPath(otherTeamId))).status).toBe(403)
     const cli = await mintCliToken({
@@ -594,8 +645,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
 
   test('the session role, resolved market and current stock decide what may be offered', async () => {
     expect(
-      (await get(viewerToken, `${customerPath()}?role=ADMINISTRATOR&teamId=${otherTeamId}`)).status,
-    ).toBe(403)
+      await read(viewerToken, `${customerPath()}?role=ADMINISTRATOR&teamId=${otherTeamId}`),
+    ).toEqual({
+      kind: 'unavailable',
+      reason: 'permission',
+    })
     expect(queried).toEqual([])
     expect(await read()).toEqual({ kind: 'unavailable', reason: 'stock' })
     await available()
@@ -642,7 +696,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual({ kind: 'hidden' })
     const order = await reserve()
 
-    expect((await get(viewerToken, customerPath(teamId.toUpperCase()))).status).toBe(403)
+    expect(await read(viewerToken, customerPath(teamId.toUpperCase()))).toEqual({
+      ...state('awaitingPayment'),
+      purchase: { step: 'waiting_payment' },
+    })
     await cloudCheckouts().updateOne({ _id: order._id }, { $set: { phase: 'sent' } })
     expect(await read()).toEqual({
       ...state('confirmingPayment'),

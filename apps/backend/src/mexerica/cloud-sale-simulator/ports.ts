@@ -77,7 +77,12 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
         stripeCustomerId:
           record.simulated?.session.stripeCustomerId ?? `sim-customer-${record.teamId}`,
         openedAt: at,
-        expiresAt: new Date(at.getTime() + settings.sessionTtlMs),
+        expiresAt: new Date(
+          Math.min(
+            at.getTime() + settings.sessionTtlMs,
+            intent.payBefore?.getTime() ?? Number.POSITIVE_INFINITY,
+          ),
+        ),
       }
       const simulated = {
         session,
@@ -116,7 +121,12 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
 
       return {
         ...record.simulated.session,
-        state: record.simulated.state,
+        state:
+          record.simulated.state === 'open' &&
+          latest.payment === 'none' &&
+          record.simulated.session.expiresAt <= now()
+            ? 'expired'
+            : record.simulated.state,
         payment: latest.payment,
         cycle: latest.cycle,
         stripe: latest.stripe,

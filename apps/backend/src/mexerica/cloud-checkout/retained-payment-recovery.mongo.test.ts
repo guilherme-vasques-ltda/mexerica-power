@@ -212,6 +212,8 @@ describe.skipIf(!enabled)('retained payment recovery', () => {
     ids.push(sale._id)
     await cloudCheckouts().insertOne(sale)
     await advancePendingCheckouts(ports, afterKeep)
+    expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBeUndefined()
+    await advancePendingCheckouts(ports, new Date(afterKeep.getTime() + 61 * 60_000))
 
     expect((await cloudCheckouts().findOne({ _id: sale._id }))?.paymentReview).toBe(
       'suspended_payment_unapplied',

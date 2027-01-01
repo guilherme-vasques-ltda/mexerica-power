@@ -10,7 +10,7 @@ The browser repro uses Chromium and the repository's `playwright-core` dependenc
 
 ## Simulated server API
 
-All server routes require a normal sign-in session and an administrator role in the team. Agent and CLI tokens are refused. With the switch off, these routes and the worker are not mounted.
+All server routes require a normal sign-in session. Any member can read the team's plan; everything else needs an administrator role in the team. Agent and CLI tokens are refused. With the switch off, these routes and the worker are not mounted.
 
 `GET /teams/:teamId/mexerica-cloud` returns a current purchase or subscription that needs follow-up, or an offer. The optional `audience` and `people` query fields select a source-provided `personal` or `business` offer; `interval` accepts `month` or `year`. Without the selection fields, the existing offer response is preserved. The source owns the total amount and unit count. A business offer needs a source-provided maximum, and the selected number of people must cover the team's active members.
 

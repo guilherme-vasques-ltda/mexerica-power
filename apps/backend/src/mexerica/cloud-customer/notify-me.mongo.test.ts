@@ -73,6 +73,13 @@ describe.skipIf(!enabled)('cloud machine availability notices', () => {
       idempotencyKey: expect.any(String),
     })
     expect((await cloudNotifyMe().findOne({ userId }))?.notifiedAt).toEqual(now)
+    expect(await requestCloudNotifyMe(teamId, userId, now)).toEqual({
+      subscribed: true,
+      created: true,
+    })
+    await notifyAvailableCloudMachines(now, { available: async () => true, send })
+    expect(emails).toHaveLength(2)
+    expect(emails[1]?.idempotencyKey).not.toBe(emails[0]?.idempotencyKey)
     expect(await removeCloudNotifyMe(userId)).toEqual({ subscribed: false, removed: true })
     expect(await cloudNotifyMe().findOne({ userId })).toBeNull()
   })

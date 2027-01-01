@@ -2,7 +2,7 @@
 
 The cloud sale is available only when `MEXERICA_CLOUD_SALE=simulated`; that mode is accepted only when `NODE_ENV` is exactly `development` or `test`. With the switch off, the routes and worker are not mounted. The simulator's offer and payment page are test-only.
 
-Every endpoint below requires the server's ordinary sign-in session and an administrator role in the requested team. Agent and CLI tokens are not accepted. Responses are private and not cached. The flow can be completed from the web client without a desktop app or an existing device.
+Every endpoint below requires the server's ordinary sign-in session. Any member of the team can read its plan and the step of its purchase; offers, payment links and every other request need an administrator. Agent and CLI tokens are not accepted. Responses are private and not cached. The flow can be completed from the web client without a desktop app or an existing device.
 
 ## Read the offer and purchase
 

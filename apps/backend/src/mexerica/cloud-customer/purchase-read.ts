@@ -1,9 +1,16 @@
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { healthyMachine } from '../cloud-stock/machines'
 import { ordersInPurchase, purchaseIdOf, teamOrder } from '../cloud-stock/orders'
 import { stockMachines } from '../cloud-stock/store'
 
 import type { CheckoutRecord } from '../cloud-checkout/store'
+
+export type DeviceConnected = (userId: string, deviceId: string) => Promise<boolean>
+
+const connectedNow: DeviceConnected = async (userId, deviceId) =>
+  (await runtimePresenceStore().get(userId, deviceId)) !== null
 
 type PurchaseStep = 'waiting_payment' | 'confirming' | 'preparing' | 'ready' | 'needs_support'
 
@@ -17,13 +24,21 @@ function hasSupportIssue(sale: CheckoutRecord) {
 }
 
 async function ready(
-  orders: { _id: string; machineId: string; generation: number; deviceId?: string }[],
+  orders: {
+    _id: string
+    userId: string
+    machineId: string
+    generation: number
+    deviceId?: string
+  }[],
   now: Date,
+  connected: DeviceConnected,
 ) {
   if (!orders.length || orders.some((order) => !order.deviceId)) return false
 
-  const connected = await Promise.all(
-    orders.map((order) =>
+  const checks = await Promise.all([
+    ...orders.map((order) => connected(order.userId, order.deviceId!)),
+    ...orders.map((order) =>
       stockMachines().findOne(
         {
           ...healthyMachine(now),
@@ -34,9 +49,9 @@ async function ready(
         { projection: { _id: 1 } },
       ),
     ),
-  )
+  ])
 
-  return connected.every(Boolean)
+  return checks.every(Boolean)
 }
 
 export async function customerPurchaseView(args: {
@@ -44,6 +59,7 @@ export async function customerPurchaseView(args: {
   userId: string
   isAdministrator: boolean
   now: Date
+  connected?: DeviceConnected
 }) {
   const order = await teamOrder(args.teamId)
 
@@ -54,7 +70,9 @@ export async function customerPurchaseView(args: {
   if (!sale || sale.phase === 'released' || sale.phase === 'closed') return null
   let step: PurchaseStep
   const resumeInProgress =
-    sale.resumeAttempt?.status === 'pending' || sale.resumeAttempt?.status === 'open'
+    (sale.resumeAttempt?.status === 'pending' || sale.resumeAttempt?.status === 'open') &&
+    !!sale.session &&
+    sale.session.expiresAt > args.now
 
   if (
     !resumeInProgress &&
@@ -77,7 +95,10 @@ export async function customerPurchaseView(args: {
     const units = await ordersInPurchase(purchaseId)
     const linked = units.length > 0 && units.every((unit) => unit.status === 'linked')
 
-    step = linked && (await ready(units, args.now)) ? 'ready' : 'preparing'
+    step =
+      linked && (await ready(units, args.now, args.connected ?? connectedNow))
+        ? 'ready'
+        : 'preparing'
   }
 
   const canReopenPayment =

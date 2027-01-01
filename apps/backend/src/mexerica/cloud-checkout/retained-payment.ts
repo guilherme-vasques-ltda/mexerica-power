@@ -132,14 +132,7 @@ export async function watchRetainedPayment(
     return
   }
 
-  if (suspended) {
-    if (found === 'absent' || found.payment !== 'paid' || found.stripe?.settlement !== 'paid')
-      return
-
-    await markRetainedPaymentReview(sale, 'suspended_payment_unapplied', ports, now)
-
-    return
-  }
+  if (suspended && (found === 'absent' || found.payment !== 'paid')) return
 
   const saved = await cloudCheckouts().findOneAndUpdate(
     { _id: sale._id, paymentUnappliedAt: { $exists: false } },
@@ -161,7 +154,11 @@ export async function watchRetainedPayment(
   )
     await markRetainedPaymentReview(
       sale,
-      sale.reclaiming ? 'payment_after_reclaim' : reason,
+      sale.reclaiming
+        ? 'payment_after_reclaim'
+        : suspended
+          ? 'suspended_payment_unapplied'
+          : reason,
       ports,
       now,
     )

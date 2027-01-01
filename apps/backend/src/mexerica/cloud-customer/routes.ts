@@ -55,55 +55,50 @@ export function createCloudCustomerRoutes(
 ) {
   const app = new Hono<Env>()
 
-  app.get(
-    '/',
-    guards.requireAuth,
-    guards.requireTeamMember,
-    guards.requireAdministrator,
-    async (c) => {
-      const { teamId, userId, role } = humanSession(c)
-      const requestedInterval = c.req.query('interval')
-      const requestedAudience = c.req.query('audience')
-      const requestedPeople = c.req.query('people')
-      const selection =
-        requestedAudience === undefined && requestedPeople === undefined
-          ? undefined
-          : parseCloudAudienceSelection(requestedAudience, requestedPeople)
+  app.get('/', guards.requireAuth, guards.requireTeamMember, async (c) => {
+    const { teamId, userId, role } = humanSession(c)
+    const requestedInterval = c.req.query('interval')
+    const requestedAudience = c.req.query('audience')
+    const requestedPeople = c.req.query('people')
+    const selection =
+      requestedAudience === undefined && requestedPeople === undefined
+        ? undefined
+        : parseCloudAudienceSelection(requestedAudience, requestedPeople)
 
-      if (requestedInterval && requestedInterval !== 'month' && requestedInterval !== 'year')
-        throw new AppError(400, 'invalid_interval', 'Unsupported billing interval')
-      c.header('Cache-Control', 'private, no-store')
-      const activeSeats = await currentSeatsUsed(teamId)
+    if (requestedInterval && requestedInterval !== 'month' && requestedInterval !== 'year')
+      throw new AppError(400, 'invalid_interval', 'Unsupported billing interval')
+    c.header('Cache-Control', 'private, no-store')
+    const activeSeats = await currentSeatsUsed(teamId)
 
-      if (selection && selection.people < activeSeats)
-        throw new AppError(
-          409,
-          'seats_below_members',
-          'The offer must cover every active team member',
-        )
+    if (role === 'ADMINISTRATOR' && selection && selection.people < activeSeats)
+      throw new AppError(
+        409,
+        'seats_below_members',
+        'The offer must cover every active team member',
+      )
 
-      const [result, purchase] = await Promise.all([
-        readCloudCustomer(
-          {
-            teamId,
-            canPurchase: role === 'ADMINISTRATOR',
-            seatsUsed: activeSeats,
-          },
-          settings,
-          requestedInterval === 'year' ? 'year' : 'month',
-          selection,
-        ),
-        customerPurchaseView({
+    const [result, purchase] = await Promise.all([
+      readCloudCustomer(
+        {
           teamId,
-          userId,
-          isAdministrator: role === 'ADMINISTRATOR',
-          now: settings.now?.() ?? new Date(),
-        }),
-      ])
+          canPurchase: role === 'ADMINISTRATOR',
+          seatsUsed: activeSeats,
+        },
+        settings,
+        requestedInterval === 'year' ? 'year' : 'month',
+        selection,
+      ),
+      customerPurchaseView({
+        teamId,
+        userId,
+        isAdministrator: role === 'ADMINISTRATOR',
+        now: settings.now?.() ?? new Date(),
+        connected: settings.connected,
+      }),
+    ])
 
-      return c.json(purchase ? { ...result, purchase } : result)
-    },
-  )
+    return c.json(purchase ? { ...result, purchase } : result)
+  })
 
   app.post(
     '/reserve',

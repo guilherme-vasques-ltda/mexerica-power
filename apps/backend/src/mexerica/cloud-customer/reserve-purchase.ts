@@ -82,5 +82,6 @@ export async function reserveCloudPurchase(
     userId: args.userId,
     isAdministrator: true,
     now,
+    connected: settings.connected,
   })
 }

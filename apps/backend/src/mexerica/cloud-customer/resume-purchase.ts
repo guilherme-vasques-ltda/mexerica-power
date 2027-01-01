@@ -12,6 +12,9 @@ import { cloudReturnTarget } from './return-target'
 import type { CustomerReadSettings } from './read'
 import type { CloudResumeRequest } from './customer-input'
 
+/** Longer than a provider call may take. */
+const OPENING_MS = 60_000
+
 const unavailable = () =>
   new AppError(409, 'resume_closed', 'This purchase can no longer be resumed')
 
@@ -78,6 +81,7 @@ export async function resumeCloudPurchase(
         userId: args.userId,
         isAdministrator: true,
         now,
+        connected: settings.connected,
       })
     }
     if (previous.status === 'open' && !hasLiveSession)
@@ -86,7 +90,22 @@ export async function resumeCloudPurchase(
     throw new AppError(409, 'resume_in_progress', 'A resume payment is already open')
   }
 
+  if (
+    previous?.status === 'pending' &&
+    previous.attemptKey !== args.request.attemptKey &&
+    now.getTime() - previous.requestedAt.getTime() < OPENING_MS
+  )
+    throw new AppError(409, 'resume_in_progress', 'A resume payment is being opened')
+
   const ports = settings.salePorts
+  const found = await ports.find(purchaseId)
+
+  if (
+    found !== 'absent' &&
+    found.cycle?.invoiceId !== sale.renewal.cycle.invoiceId &&
+    found.payment !== 'none'
+  )
+    throw new AppError(409, 'payment_confirming', 'A payment for this purchase is being confirmed')
   const [offer, preview, units] = await Promise.all([
     ports.offer(order),
     ports.preview(order),
@@ -128,10 +147,15 @@ export async function resumeCloudPurchase(
             { resumeAttempt: { $exists: false } },
             { 'resumeAttempt.status': 'complete' },
             {
-              'resumeAttempt.status': { $in: ['open', 'pending'] },
+              'resumeAttempt.status': 'open',
               'session.expiresAt': { $lte: now },
             },
-            { 'session.expiresAt': { $exists: false } },
+            {
+              'resumeAttempt.status': 'pending',
+              'resumeAttempt.requestedAt': {
+                $lte: new Date(now.getTime() - OPENING_MS),
+              },
+            },
           ],
         }),
   }
@@ -180,5 +204,6 @@ export async function resumeCloudPurchase(
     userId: args.userId,
     isAdministrator: true,
     now,
+    connected: settings.connected,
   })
 }
