@@ -34,8 +34,7 @@ const ELSEWHERE = new Set(
 )
 
 /** What only shows, sorts or copies something, by how its name begins. */
-const SHOWS = new RegExp(
-  `^(?:${list(`
+const SHOW_WORDS = list(`
     see | show | view | more | less | details | expand | collapse | menu | help | filter | sort | copy | print | preview
     | refresh | zoom | play | pause | choose | select | attach | settings
     | ver | veja | mostrar | exibir | mais | menos | detalhes | expandir | recolher | ajuda | filtrar | filtros | ordenar
@@ -49,9 +48,8 @@ const SHOWS = new RegExp(
     | показать | ещё | подробнее | развернуть | свернуть | меню | помощь | фильтр | копировать | печать | выбрать
     | показати | більше | докладніше | розгорнути | згорнути | допомога | копіювати | друк | вибрати
     | lihat | tampilkan | selengkapnya | bantuan | urutkan | salin | cetak | pilih
-  `).join('|')})(?![\\p{L}\\p{M}])`,
-  'u',
-)
+  `).join('|')
+const SHOWS = new RegExp(`^(?:${SHOW_WORDS})(?![\\p{L}\\p{M}])`, 'u')
 
 /** Whether a name leaves in doubt that the button sends what was filled in. A day or a page does not. */
 const inDoubt = (label: string) => {
