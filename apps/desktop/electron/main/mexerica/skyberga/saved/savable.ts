@@ -10,15 +10,16 @@ import { endingOfLabel } from '../label-ending.ts'
 import { questionOf } from '../step-activity.ts'
 import { goesOut, readWorkSteps } from '../work-step.ts'
 
-import { cleanUrl, spellsSecret, stepHoldsSecret } from './secrets.ts'
+import { cleanUrl, namesSecret, spellsSecret, stepHoldsSecret } from './secrets.ts'
 
 import type { SavedStep, Unsavable } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { WorkStep } from '../work-step.ts'
 
 export type Problem = { why: Unsavable; at?: number }
-type EngineStep = Exclude<SavedStep, { action: 'volume' }>
+type EngineStep = Exclude<SavedStep, { action: 'volume' | 'yours' }>
 
-export const forEngine = (step: SavedStep): step is EngineStep => step.action !== 'volume'
+export const forEngine = (step: SavedStep): step is EngineStep =>
+  step.action !== 'volume' && step.action !== 'yours'
 
 /** Saved steps as the engine reads them. A send becomes the click or the key that does it. */
 export const engineSteps = (steps: readonly SavedStep[]) =>
@@ -43,6 +44,19 @@ function onlySends(step: WorkStep) {
   )
 }
 
+/** A Return right after the password would send what the person wrote before they were done. */
+function pressesAfterYours(steps: readonly SavedStep[]) {
+  let waits = false
+
+  return steps.findIndex((step) => {
+    if (step.action === 'yours') waits = true
+    else if (waits && 'keys' in step) return true
+    else if (!['volume', 'scroll', 'window_scroll', 'type'].includes(step.action)) waits = false
+
+    return false
+  })
+}
+
 /** Null when all of it may be saved. */
 export function unsavable(steps: readonly SavedStep[]): Problem | null {
   if (!steps.length) return { why: 'nothing' }
@@ -51,6 +65,9 @@ export function unsavable(steps: readonly SavedStep[]): Problem | null {
 
   if (secret >= 0) return { why: 'secret', at: secret }
   if (spellsSecret(steps)) return { why: 'secret' }
+  const key = pressesAfterYours(steps)
+
+  if (key >= 0) return { why: 'other', at: key }
   const places = steps.flatMap((step, at) => (forEngine(step) ? [at] : []))
 
   // Read together: a Return after a message sends it, and alone it does not.
@@ -100,10 +117,17 @@ function savedSend(work: WorkStep): SavedStep | Unsavable {
   return isSavedStep(send) ? send : 'ends'
 }
 
+/** Typing in a field for a password or a code: it is saved as a stop, without the text or the name. */
+export const typesSecret = ({ step, selector, said }: WorkStep) =>
+  step?.action === 'type_text' &&
+  (selector?.role === 'AXSecureTextField' ||
+    namesSecret(typeof said.label === 'string' ? said.label : ''))
+
 /** A step the engine has done, as it would be saved, or why it cannot be. */
 // eslint-disable-next-line sonarjs/function-return-type
 export function savedStepOf(work: WorkStep): SavedStep | Unsavable {
   if (work.saveAs || work.chooseDesktop || work.name || work.keepsGoing) return 'other'
+  if (typesSecret(work)) return { action: 'yours' }
   const { ends, what, to, until_stopped, ...said } = work.said
 
   if (work.ends && work.ends !== 'approve') return savedSend(work)

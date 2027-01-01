@@ -82,6 +82,8 @@ export async function botTopicRelayTools(ctx: PreviewToolContext): Promise<Previ
   const actor = await relayActor(ctx).catch(() => null)
 
   if (!actor || !(await supportsTopicRuntime(actor))) return unavailable
+  // A project's side conversation (MEP-2961) never writes to its Agent's main chat.
+  if (actor.projectVisit) return unavailable
   if (actor.botTopicOf) {
     return {
       definitions: topicDefinitions,

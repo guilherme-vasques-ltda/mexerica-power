@@ -4,7 +4,7 @@
 import { isSavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 
 import { asksAgain, instantStep, leavesNothing } from './instant-step.ts'
-import { savedStepOf, unsavable } from './savable.ts'
+import { savedStepOf, typesSecret, unsavable } from './savable.ts'
 import { stepHoldsSecret } from './secrets.ts'
 
 import type { SavedStep, Unsavable } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
@@ -25,6 +25,8 @@ export function createSavedRecorder(
 ) {
   let chain: Chain | null = null
   let forget: ReturnType<typeof setTimeout> | undefined
+  /** How many steps of the work going on were over when the person typed a password. */
+  let typedAt: number | null = null
 
   /** The chain this action belongs to. One that cannot be saved stays so to its end. */
   function open(): Chain | null {
@@ -67,7 +69,10 @@ export function createSavedRecorder(
       const again =
         last?.action === 'open_app' && step.action === 'open_app' && last.app === step.app
 
-      if (!again) current.steps.push(step)
+      // Opening something else, the password was of something else too.
+      if (last?.action === 'yours' && (step.action === 'open_app' || step.action === 'volume'))
+        current.steps.pop()
+      if (!again && !(last?.action === 'yours' && step.action === 'yours')) current.steps.push(step)
     }
     const problem = unsavable(current.steps)
 
@@ -81,7 +86,12 @@ export function createSavedRecorder(
       const over = report.steps
       const last = over.at(-1)
 
-      if (last?.reason === 'locked') return spoil('secret')
+      const mine = typedAt
+
+      typedAt = null
+      const stops = last?.reason === 'locked' && typesSecret(steps[last.index]!)
+
+      if (last?.reason === 'locked' && !stops) return spoil('secret')
       if (report.status !== 'done' && report.status !== 'failed') {
         if (over.length || report.status === 'uncertain') spoil('other')
 
@@ -90,6 +100,9 @@ export function createSavedRecorder(
       const done = over.flatMap(({ index, status }) =>
         status === 'failed' ? [] : [savedStepOf(steps[index]!)],
       )
+
+      if (mine !== null) done.splice(mine, 0, { action: 'yours' })
+      if (stops) done.push({ action: 'yours' })
       const why = done.find((step) => typeof step === 'string')
 
       if (why) spoil(why)
@@ -107,6 +120,11 @@ export function createSavedRecorder(
       else spoil('other')
     },
     add,
+    /** The person is typing a password. `at`: how many steps of the work going on are over. */
+    yours(at: number | null) {
+      if (at !== null) typedAt = at
+      else if (chain?.steps.length) add([{ action: 'yours' }])
+    },
     /** Something was done in a way no saved request can do again. */
     spoil,
     clear,
@@ -116,7 +134,12 @@ export function createSavedRecorder(
         return { why: 'nothing' }
       if (chain.why) return { why: chain.why }
 
-      return chain.steps.length ? { steps: [...chain.steps] } : { why: 'nothing' }
+      const steps = [...chain.steps]
+
+      if (steps.at(-1)?.action === 'yours') steps.pop()
+
+      // With nothing after it there is nothing to go on with.
+      return steps.length ? { steps } : { why: 'nothing' }
     },
     dispose: clear,
   }

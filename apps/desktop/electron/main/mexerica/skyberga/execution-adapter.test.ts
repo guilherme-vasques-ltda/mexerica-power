@@ -108,6 +108,54 @@ test('an executor that does not say how it acted wrote nothing, and any other od
   }
 })
 
+test('a control in hand is only used after one more look says it is still the place', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+
+  t.after(() => rmSync(folder, { recursive: true }))
+  writeFileSync(
+    executable,
+    `#!/bin/sh
+echo 'ready 1'
+read -r request
+case "$request" in
+  *'"hold":true'*) echo held; read -r word; [ "$word" = go ] || { echo '{"verified":false}'; read end; exit; } ;;
+esac
+echo '{"verified":false,"via":"ax-press","observedSummary":"no_change"}'
+read end
+`,
+    { mode: 0o700 },
+  )
+  const pressed = { evidence: { verified: false, via: 'ax-press', observedSummary: 'no_change' } }
+
+  for (const [still, expected] of [
+    [undefined, { ...pressed, verification: 'unknown' }],
+    [async () => true, { ...pressed, verification: 'unknown' }],
+    [async () => false, 'not_dispatched'],
+    [() => Promise.reject(new Error('no look')), 'not_dispatched'],
+  ] as const) {
+    const job = await prepareNativeExecution(
+      executable,
+      {
+        pid: 2,
+        startTime: '1:1',
+        windowId: 3,
+        mode: 'background',
+        action: 'click',
+        role: 'AXButton',
+        bounds: { x: 0, y: 0, width: 10, height: 10 },
+        button: 'left',
+      },
+      performance.now() + 900,
+      new AbortController().signal,
+    )
+
+    assert.ok(job)
+    assert.deepEqual(await job.send(still), expected)
+    job.discard()
+  }
+})
+
 test('a Mac session prepares the next helper before the request without giving it any input', async (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'executor-'))
   const executable = join(folder, 'executor')

@@ -93,6 +93,8 @@ export type BarSaved = {
   state: 'running' | 'done' | 'stopped'
   /** The AI is looking for the control named in `step`, or it found one of them. */
   help?: true
+  /** The person types a password. `leave`: the cursor has to leave the field first. */
+  yours?: 'type' | 'leave'
 }
 export type BarUpdate = Activity &
   BarFrame & {
