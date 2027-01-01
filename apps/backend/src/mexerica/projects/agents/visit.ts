@@ -1,6 +1,7 @@
 // The side conversation where a cited Agent answers for one project (MEP-2961): a topic of that
 // Agent, so its engine, account, computer and connections are its own. The server marks it and keeps
 // it held to the project for good, so leaving never widens what it reaches.
+import { stopArchivedTurns } from '@/lib/agent/archive-cleanup'
 import { setConversationArchived, restoreArchivedConversation } from '@/lib/agent/db/archive'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { createBotTopic } from '@/mexerica/bot-topics/store'
@@ -107,4 +108,6 @@ export async function retireVisits(teamId: string, projectId: string, agentId?: 
         logError('mexerica.projects.visit_archive_failed', error, { session_id: sessionId })
       },
     )
+  // A turn still answering for the project stops too.
+  await stopArchivedTurns(visits.map((one) => one.sessionId))
 }
