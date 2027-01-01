@@ -34,6 +34,7 @@ type Request = {
   bounds: Bounds
   button?: string
   text?: string
+  replace?: true
   direction?: string
   amount?: number
   keys?: string

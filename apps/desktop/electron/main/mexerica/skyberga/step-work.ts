@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 707] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 713] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -521,6 +521,12 @@ export function createStepWork(deps: Deps) {
           return fail(failure)
         }
         if (step.step?.action === 'type_text') textInDoubt = true
+        if (step.step?.action === 'type_text' && step.step.args.replace) {
+          attempted.interrupted(current.steps, index, target)
+          report('uncertain', 'unconfirmed')
+
+          return 'uncertain'
+        }
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)

@@ -12862,6 +12862,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "Темп изменён в этом звонке, но не сохранён для следующих.",
   "The pace did not change. The call goes on.": "Темп не изменился. Звонок продолжается.",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "Страница и все её версии в Drive Агента удаляются навсегда.",
+  "The page shows: “{excerpt}”": "На странице указано: «{excerpt}»",
   "The paying connection has no credit or reached its limit.": "У платящего подключения нет средств или исчерпан лимит.",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "Панель мониторинга производительности в первую очередь формируется на основе MongoDB. Метрики PostgreSQL и информация о запросах будут добавлены позже.",
   "The person who turned on updates is not available right now.": "Тот, кто включил обновления, сейчас недоступен.",
