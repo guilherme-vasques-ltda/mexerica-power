@@ -85,7 +85,7 @@ export function NumbersRow({
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           onPointerDown={() => onNumbers('type')}
-          className="h-7 min-w-0 flex-1 rounded-md border border-line-control bg-surface-raised px-2 text-[12px] text-main placeholder:text-secondary"
+          className="h-7 min-w-0 flex-1 rounded-md border border-line-control bg-surface-raised px-2 text-[12px] text-main placeholder:text-secondary focus:border-line-focus focus:outline-none"
         />
         <Button type="button" size="xs" variant="secondary" onClick={() => onNumbers('hide')}>
           {sky('Hide numbers')}
