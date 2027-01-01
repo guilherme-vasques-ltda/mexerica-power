@@ -2,6 +2,7 @@
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
 import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 import { shownName } from './approve-step.ts'
+import { targetIn } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
 import type { HoldFor } from './hold.ts'
@@ -32,12 +33,20 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
     // In Finder it deletes what is selected, whatever the Bot says that is.
     const sure = !!selector || window?.bundleId !== 'com.apple.finder'
 
-    return { kind: 'delete', what, to: named(picked) ?? (sure ? told : null) }
+    return {
+      kind: 'delete',
+      what,
+      to: named(picked) ?? (sure ? (told ?? named(targetIn(label))) : null),
+    }
   }
   if (paysNow(label, false)) return { kind: 'pay', what, to: paidBy(label, told) }
   const site = what === 'form' && window?.site
 
-  return { kind: 'send', what, to: site ? named(new URL(site).hostname) : named(mark?.to) }
+  return {
+    kind: 'send',
+    what,
+    to: site ? named(new URL(site).hostname) : (told ?? named(targetIn(label)) ?? named(mark?.to)),
+  }
 }
 
 /** The first amount and the currency signs: later numbers could be joined into another amount. */

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
+import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
@@ -76,7 +77,8 @@ export function createLiveQuestion(
           return step?.ends ? step : null
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
-        let step = ending(field ?? typed)
+        const on = window && action.action === 'keys' ? focus(window) : null
+        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
@@ -84,7 +86,9 @@ export function createLiveQuestion(
 
           there.asks = (surface, facts) => {
             window = surface
-            step = returns(action) ? ending(fieldInFocus(facts)) : null
+            step =
+              (read && keyThatEnds(read, facts)) ??
+              (returns(action) ? ending(fieldInFocus(facts)) : null)
 
             return step !== null
           }
@@ -101,12 +105,17 @@ export function createLiveQuestion(
         if (held === null || typeof held === 'string')
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 
-        // The yes was for that window, and for no other that came to the front meanwhile.
+        const asked = step
+
+        // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(
           action,
           held.grant,
           signal,
-          async (now) => window !== null && sameSurface(now, window),
+          async (now) =>
+            window !== null &&
+            sameSurface(now, window) &&
+            (asked.under === undefined || !leftButton(asked, focus(window))),
         )
       },
     dispose() {

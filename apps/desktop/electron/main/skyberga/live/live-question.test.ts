@@ -100,6 +100,27 @@ test('a Return asks right after a text in a chat, and nowhere else', async () =>
   assert.deepEqual(notes.asked, [])
 })
 
+test('a key on a button that sends or deletes is asked about, and on any other it is not', async () => {
+  for (const [label, kind] of [
+    ['Enviar', 'send'],
+    ['Apagar', 'delete'],
+  ] as const)
+    for (const keys of ['return', 'space']) {
+      const r = rig(undefined, { role: 'AXButton', label })
+      const pressed = r.run({ action: 'keys', keys })
+
+      await sleep(5)
+      assert.deepEqual([r.asked, r.done], [[kind], []])
+      r.question.hear('user', 'não')
+      assert.equal((await pressed).ok, false)
+      assert.deepEqual(r.done, [])
+    }
+  const ordinary = rig(undefined, { role: 'AXButton', label: 'Abrir' })
+
+  assert.equal((await ordinary.run({ action: 'keys', keys: 'space' })).ok, true)
+  assert.deepEqual(ordinary.asked, [])
+})
+
 test('a Return in a field Live did not write in is asked about too, and one in a search box is not', async () => {
   const enter = { action: 'keys', keys: 'return' } as const
   const chat = rig(undefined, { role: 'AXTextArea', label: 'Message' })
