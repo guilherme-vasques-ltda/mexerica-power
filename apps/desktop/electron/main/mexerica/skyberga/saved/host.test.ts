@@ -1056,3 +1056,59 @@ test('a draft the person left in a message is never sent by a saved request', as
   await over()
   assert.deepEqual(mac.sent, [])
 })
+
+test('a key on what answers for the person presses nothing', async () => {
+  for (const keys of ['return', 'enter', 'space'])
+    for (const label of ['Aprovar', 'Permitir', 'Excluir']) {
+      const { command, host, mac, over, state } = await rig()
+      const pressed: string[] = []
+
+      mac.windows.Notes!.key = (_mac, key) => void pressed.push(key)
+      mac.focusOf = () => ({ role: 'AXButton', label })
+      await command({
+        type: 'save',
+        name: 'ponto',
+        steps: [open('Notes'), { action: 'keys', keys } as SavedStep].map((step) => ({ step })),
+      })
+      await host.hears('ponto')
+      await over()
+      const { card } = await state()
+
+      assert.deepEqual(pressed, [], `${keys} ${label}`)
+      assert.ok(card?.kind === 'stopped')
+      assert.equal(card.reason, 'yours')
+    }
+})
+
+test('nothing is asked of a control that is not the only one, or has another name', async () => {
+  const lines = Array.from({ length: 160 }, (_, at) => ({
+    role: 'AXStaticText',
+    label: `Line ${at}`,
+    row: 1,
+  }))
+
+  for (const controls of [
+    [
+      { role: 'AXButton', label: 'Aceitar' },
+      ...lines,
+      { role: 'AXButton', label: 'Aceitar', row: 3 },
+    ],
+    [
+      { role: 'AXButton', description: 'Aceitar' },
+      { role: 'AXButton', label: 'Excluir' },
+    ],
+    [{ role: 'AXButton', label: 'Não aceitar' }],
+    [{ role: 'AXButton', label: 'Aceitar e excluir conta' }],
+  ]) {
+    const made = await approvalRig('AXButton', 'Aceitar', [])
+
+    made.mac.windows.Notes!.controls = controls.map((control) => ({
+      ...control,
+      press: () => void made.pressed.push(('label' in control && control.label) || '?'),
+    }))
+    await made.host.hears('ponto')
+    await made.over()
+    assert.deepEqual([made.questions, made.pressed], [[], []])
+    assert.equal((await made.state()).card?.kind, 'stopped')
+  }
+})
