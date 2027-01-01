@@ -6,7 +6,15 @@
 // E2E_ARTIFACTS keeps logs and screenshots; MONGOD and RUSTFS name the two stores.
 import { execFileSync, execSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -14,11 +22,12 @@ import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
 import { steps } from './mexerica-ai-steps.ts'
+import { startOwnProvider } from './opencode-own-provider.ts'
 import { launch, quit, realHome, shot, signIn, type, windows } from './pi-installed-app.ts'
 import { report } from './pi-installed-report.ts'
 import { startServer } from './pi-installed-server.ts'
 import { stopAll } from './processes.ts'
-import { agentOn, requests } from './run-pi-common.ts'
+import { agentOn } from './run-pi-common.ts'
 import { close, profile, until } from './wikis-app-open.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
@@ -29,6 +38,9 @@ const { values } = parseArgs({
   options: { app: { type: 'string' }, rounds: { type: 'string', default: '1-10' } },
 })
 const executable = resolve(values.app!)
+
+// The app only touches programs in folders no other account can write to (engine-probe.ts).
+process.umask(0o022)
 const [first, last] = values.rounds.split('-').map(Number) as [number, number]
 const WAYS = ['settings', 'running', 'notice', 'closed', 'offline'] as const
 const OLD = ['1.19.6', '1.18.35']
@@ -45,6 +57,13 @@ const prefix = windows ? join(home, 'AppData', 'Roaming', 'npm') : join(home, '.
 const programs = windows ? prefix : join(prefix, 'bin')
 const modules = join(prefix, windows ? '' : 'lib', 'node_modules')
 const npmrc = join(home, '.npmrc')
+const userData = join(root, 'app-data', 'Mexerica')
+/** The folder of each account that signed in here. */
+const users = () => {
+  const folder = join(userData, 'local-runtime', 'users')
+
+  return existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name)) : []
+}
 const shell = (command: string) => execSync(command, { stdio: 'pipe', encoding: 'utf8' })
 const versionHere = () =>
   /\d[\d.]*/u.exec(
@@ -62,8 +81,15 @@ function installOld(version: string) {
   for (const name of ['opencode', 'opencode2'])
     for (const ending of ['', '.cmd', '.ps1'])
       rmSync(join(programs, name + ending), { force: true })
-  for (const folder of ['.local/share/opencode', '.local/state/opencode', '.cache/opencode'])
-    rmSync(join(home, folder), { recursive: true, force: true, maxRetries: 5 })
+  // OpenCode's conversations: the account's own and the ones of the app's Agents.
+  const places = [
+    home,
+    ...users().flatMap((user) => readdirSync(user).map((name) => join(user, name))),
+  ]
+
+  for (const place of places)
+    for (const folder of ['.local/share/opencode', '.local/state/opencode', '.mexerica'])
+      rmSync(join(place, folder), { recursive: true, force: true, maxRetries: 5 })
   cpSync(kept, prefix, { recursive: true, verbatimSymlinks: true })
   must(
     versionHere() === version,
@@ -82,17 +108,37 @@ const times = (text: string, part: string) => text.split(part).length - 1
 try {
   note(`System: ${process.platform} ${process.arch}; app: ${executable}`)
   const server = await startServer()
+  const provider = await startOwnProvider()
   const { stack } = server
 
   process.env.MEXERICA_API_URL = stack.apiUrl
   process.env.PATH = `${programs}${delimiter}${process.env.PATH ?? ''}`
-  const userData = join(root, 'app-data', 'Mexerica')
   const noteFile = join(userData, 'opencode-2.json')
   const runtime = async () =>
     (
       ((await server.as('GET', `/teams/${stack.teamId}/agent-runtimes`)).body as Json)
         .runtimes as Json[]
-    ).find((r) => r.provider === 'opencode' && r.local?.online && r.local.mexericaAi)
+    ).find((r) => r.provider === 'opencode' && r.local?.online)
+
+  // The app reads PATH from the person's terminal; only this run's programs are in it.
+  if (!windows && !realHome)
+    for (const file of ['.profile', '.bash_profile', '.bashrc', '.zshenv'])
+      writeFileSync(join(home, file), `export PATH="${programs}:${process.env.PATH}"\n`)
+  writeFileSync(join(userData, 'engine-updates.json'), JSON.stringify({ enabled: false }))
+  app = await launch(executable, stack.email, root)
+  await signIn(app)
+  const list = await until('the list of this computer’s Agents', async () =>
+    users()
+      .map((user) => join(user, 'agents.json'))
+      .find((file) => existsSync(file)),
+  )
+
+  await quit(app, executable)
+  app = undefined
+  // What choosing OpenCode in Settings does, which is not what is proved here.
+  const { agents, ...rest } = JSON.parse(readFileSync(list, 'utf8')) as { agents: string[] }
+
+  writeFileSync(list, JSON.stringify({ ...rest, agents: [...agents, 'opencode'] }))
 
   for (let round = first; round <= last; round++) {
     const way = WAYS[(round - 1) % WAYS.length]!
@@ -102,8 +148,9 @@ try {
 
     try {
       installOld(old)
+      provider.settings(home)
+      for (const user of users()) provider.settings(join(user, 'opencode-home'))
       app = await launch(executable, stack.email, root)
-      if (round === first) await signIn(app)
       const { id: runtimeId, local } = await until('OpenCode to be ready', runtime, 5 * MINUTES)
       const workspace = join(
         userData,
@@ -134,14 +181,19 @@ try {
         return marker
       }
       const opened = async () => {
-        await app!.page.getByRole('tab', { name: /^Conversations/ }).click()
+        const back = app!.page.getByRole('button', { name: 'Back to app' })
+
+        if (await back.isVisible()) await back.click()
+        await app!.page.getByRole('tab', { name: /^Jobs/ }).click()
         await app!.page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
         await app!.page.getByRole('textbox', { name: 'Message' }).waitFor()
       }
       const button = () => app!.page.getByRole('button', { name: MOVE, exact: true })
       const settings = async () => {
-        await app!.page.keyboard.press(realHome ? 'Meta+,' : 'Control+,')
-        await app!.page.getByText('AI for Agents', { exact: true }).first().click()
+        await app!.page.getByRole('button', { name: stack.email, exact: true }).click()
+        await app!.page.getByRole('menuitem', { name: /^Settings/ }).click()
+        await app!.page.getByRole('searchbox', { name: 'Search settings' }).fill('AI for Agents')
+        await app!.page.keyboard.press('Enter')
         await button().first().waitFor({ timeout: 90_000 })
       }
       const agree = async () => {
@@ -286,7 +338,7 @@ try {
       await shot(app.page, `${String(round)}-after`)
 
       // What the model got with the last message: everything said before, once each and in order.
-      const request = requests().findLast((r) => JSON.stringify(r.messages).includes(after))!
+      const request = provider.requests.findLast((r) => JSON.stringify(r.messages).includes(after))!
       const said = userTexts(request).join('\n')
       const places = marks.map((marker) => said.indexOf(marker))
 
