@@ -1119,6 +1119,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Mac, **Skyberga** no longer takes an advert that changes on a page for the effect of its click: if it didn’t see what the click did, it says it isn’t confirmed. Presses on the Calculator are now confirmed, and faster.",
+        "pt-BR": "No Mac, a **Skyberga** não confunde mais um anúncio que troca na página com o efeito do clique: se não viu o que o clique fez, ela diz que não está confirmado. Os toques na Calculadora agora são confirmados, e mais rápido.",
+        "pt-PT": "No Mac, a **Skyberga** já não confunde um anúncio que muda na página com o efeito do clique: se não viu o que o clique fez, diz que não está confirmado. Os toques na Calculadora são agora confirmados, e mais depressa.",
+        "es": "En Mac, **Skyberga** ya no confunde un anuncio que cambia en la página con el efecto de su clic: si no vio qué hizo el clic, dice que no está confirmado. Las pulsaciones en la Calculadora ahora se confirman, y más rápido.",
+        "es-AR": "En Mac, **Skyberga** ya no confunde un anuncio que cambia en la página con el efecto de su clic: si no vio qué hizo el clic, te dice que no está confirmado. Los toques en la Calculadora ahora se confirman, y más rápido.",
+        "fr": "Sur Mac, **Skyberga** ne prend plus une publicité qui change sur la page pour l’effet de son clic : si elle n’a pas vu ce que le clic a fait, elle dit que ce n’est pas confirmé. Les touches de la Calculatrice sont maintenant confirmées, et plus vite.",
+        "it": "Su Mac, **Skyberga** non scambia più una pubblicità che cambia nella pagina per l’effetto del clic: se non ha visto che cosa ha fatto il clic, dice che non è confermato. I tasti della Calcolatrice ora vengono confermati, e più in fretta.",
+        "de": "Auf dem Mac hält **Skyberga** eine wechselnde Anzeige auf der Seite nicht mehr für die Wirkung ihres Klicks: Hat sie nicht gesehen, was der Klick bewirkt hat, sagt sie, dass er nicht bestätigt ist. Tasten im Rechner werden jetzt bestätigt, und zwar schneller.",
+        "pl": "Na Macu **Skyberga** nie bierze już zmieniającej się reklamy na stronie za skutek kliknięcia: jeśli nie widziała, co zrobiło kliknięcie, mówi, że nie jest potwierdzone. Naciśnięcia w Kalkulatorze są teraz potwierdzane, i to szybciej.",
+        "ru": "На Mac **Skyberga** больше не принимает сменившуюся на странице рекламу за результат клика: если она не увидела, что сделал клик, она говорит, что он не подтверждён. Нажатия в Калькуляторе теперь подтверждаются, и быстрее.",
+        "uk": "На Mac **Skyberga** більше не сприймає зміну реклами на сторінці за результат кліку: якщо вона не побачила, що зробив клік, вона каже, що його не підтверджено. Натискання в Калькуляторі тепер підтверджуються, і швидше.",
+        "id": "Di Mac, **Skyberga** tidak lagi mengira iklan yang berganti di halaman sebagai hasil kliknya: jika tidak melihat apa yang dilakukan klik itu, Skyberga mengatakan belum terkonfirmasi. Tombol di Kalkulator kini terkonfirmasi, dan lebih cepat.",
+        "ja": "Mac の **Skyberga** は、ページ内で切り替わる広告をクリックの結果と取り違えなくなりました。クリックの結果を確認できなかったときは、未確認と伝えます。計算機のボタンも確認できるようになり、速くなりました。",
+        "ko": "Mac에서 **Skyberga**가 페이지에서 바뀌는 광고를 클릭의 결과로 착각하지 않습니다. 클릭의 결과를 보지 못하면 확인되지 않았다고 말합니다. 계산기 버튼도 이제 더 빠르게 확인됩니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 不再把页面上轮换的广告当成点击的效果：如果没有看到点击的结果，它会说明尚未确认。计算器的按键现在也能得到确认，而且更快。",
+        "zh-TW": "在 Mac 上，**Skyberga** 不再把頁面上輪換的廣告當成點擊的效果：如果沒有看到點擊的結果，它會說明尚未確認。計算機的按鍵現在也能得到確認，而且更快。",
+        "th": "บน Mac **Skyberga** จะไม่เข้าใจผิดว่าโฆษณาที่เปลี่ยนไปบนหน้าเว็บเป็นผลของการคลิกอีกต่อไป หากไม่เห็นว่าการคลิกทำอะไร ก็จะบอกว่ายังไม่ยืนยัน ส่วนการกดปุ่มในเครื่องคิดเลขได้รับการยืนยันแล้ว และเร็วขึ้น",
+        "hi": "Mac पर **Skyberga** अब पेज पर बदलते विज्ञापन को अपने क्लिक का असर नहीं मानता: अगर उसने नहीं देखा कि क्लिक से क्या हुआ, तो वह बताता है कि पुष्टि नहीं हुई। कैलकुलेटर के बटन अब पुष्ट होते हैं, और तेज़ी से।",
+        "bn": "Mac-এ **Skyberga** আর পৃষ্ঠার বদলে যাওয়া বিজ্ঞাপনকে নিজের ক্লিকের ফল বলে ধরে না: ক্লিকে কী হলো তা না দেখলে জানায় যে নিশ্চিত হয়নি। ক্যালকুলেটরের বোতাম চাপা এখন নিশ্চিত হয়, আর আরও দ্রুত।",
+        "ur": "Mac پر **Skyberga** اب صفحے پر بدلتے اشتہار کو اپنے کلک کا اثر نہیں سمجھتا: اگر اس نے نہیں دیکھا کہ کلک سے کیا ہوا تو بتاتا ہے کہ تصدیق نہیں ہوئی۔ کیلکولیٹر کے بٹن اب تصدیق ہوتے ہیں، اور زیادہ تیزی سے۔",
+        "gn": "Mac-pe, **Skyberga** nombojoavyvéima peteĩ marandu ñemurã oñemoambuéva kuatiaroguépe iclic rembiapo ndive: ndohecháiramo mba’épa ojapo pe clic, he’i noñemoneĩri gueteri. Calculadora votõkuéra oñemoneĩma ko’ág̃a, ha pya’eve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Approval requests now say what will be done in plain words, in your language, and name the connector when the action belongs to one.",
@@ -1324,6 +1350,32 @@
         "bn": "**Skyberga** এখন একটি নামে অনুরোধ রাখতে পারে। বলুন “এটা সুপ্রভাত নামে সংরক্ষণ করুন”, পরের বার শুধু “সুপ্রভাত” বলুন: এটি আপনার Mac-এ একই ধাপগুলো AI ছাড়াই আবার করে। পাসওয়ার্ড কখনও সংরক্ষণ করা হয় না। সেটিংস › Skyberga-তে দেখুন। এটি বার্তাও পাঠায়, আর প্রতিটি যাওয়ার আগে আপনি বাতিল করতে পারেন।",
         "ur": "**Skyberga** اب درخواست کو ایک نام سے رکھ سکتا ہے۔ کہیں “اسے صبح بخیر کے نام سے محفوظ کریں”، اور اگلی بار صرف “صبح بخیر” کہیں: یہ آپ کے Mac پر وہی مراحل AI کے بغیر دہراتا ہے۔ پاس ورڈ کبھی محفوظ نہیں ہوتے۔ انہیں ترتیبات › Skyberga میں دیکھیں۔ یہ پیغامات بھی بھیجتا ہے، اور آپ ہر ایک کو جانے سے پہلے منسوخ کر سکتے ہیں۔",
         "gn": "**Skyberga** ikatúma oñongatu peteĩ mba’ejerure héra reheve. Ere “eñongatu kova mba’éichapa ramo”, ha upéi ere “mba’éichapa” añoite: ojapo jey umi tembiaporã nde Mac-pe, IA’ỹre. Araka’eve noñongatúi contraseña. Ehecha Ñemboheko › Skyberga-pe. Omondo avei ñe’ẽmondo, ha ikatu rejoko peteĩteĩ osẽ mboyve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, **Hermes** no longer stops answering after its first conversation.",
+        "pt-BR": "No Windows, o **Hermes** não para mais de responder depois da primeira conversa.",
+        "pt-PT": "No Windows, o **Hermes** já não deixa de responder depois da primeira conversa.",
+        "es": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "es-AR": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
+        "fr": "Sous Windows, **Hermes** ne cesse plus de répondre après sa première conversation.",
+        "it": "Su Windows, **Hermes** non smette più di rispondere dopo la prima conversazione.",
+        "de": "Unter Windows hört **Hermes** nach der ersten Unterhaltung nicht mehr auf zu antworten.",
+        "pl": "W systemie Windows **Hermes** nie przestaje już odpowiadać po pierwszej rozmowie.",
+        "ru": "В Windows **Hermes** больше не перестаёт отвечать после первого разговора.",
+        "uk": "У Windows **Hermes** більше не перестає відповідати після першої розмови.",
+        "id": "Di Windows, **Hermes** tidak lagi berhenti menjawab setelah percakapan pertamanya.",
+        "ja": "Windows で、**Hermes** が最初の会話のあとに応答しなくなる問題を直しました。",
+        "ko": "Windows에서 **Hermes**가 첫 대화 이후 더 이상 응답을 멈추지 않습니다.",
+        "zh-CN": "在 Windows 上，**Hermes** 不会再在第一次对话后停止回答。",
+        "zh-TW": "在 Windows 上，**Hermes** 不會再在第一次對話後停止回答。",
+        "th": "บน Windows **Hermes** จะไม่หยุดตอบหลังการสนทนาแรกอีกต่อไป",
+        "hi": "Windows पर, **Hermes** अब पहली बातचीत के बाद जवाब देना बंद नहीं करता।",
+        "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
+        "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
+        "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
       }
     }
   ]

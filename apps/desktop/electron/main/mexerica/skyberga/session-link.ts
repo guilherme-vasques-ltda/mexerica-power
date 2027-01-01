@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 312] -- Every request of the server to this computer is checked here. */
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
@@ -23,6 +24,7 @@ import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import { afterHeld, isHeld } from './step-held.ts'
 import type { Checks } from './step-held.ts'
+import type { WorkStep } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
 export function matches(owner: SessionOwner, other: SessionOwner | null) {
@@ -51,6 +53,8 @@ type Options = Checks & {
   pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
   openDownload?: OpenDownload
+  /** All a turn may send, when it is one that helps a saved request. */
+  planned?: (turnId: string, messageId?: string) => readonly WorkStep[] | undefined
   /** The Bot acts outside the list of steps. */
   outside?: () => void
   showResult?: ShowResult
@@ -142,7 +146,15 @@ export function desktopRequest(options: Options) {
         const messageId =
           body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
 
-        return options.steps.start(grant, body.turnId, body.work, steps, body.asked, messageId)
+        return options.steps.start(
+          grant,
+          body.turnId,
+          body.work,
+          steps,
+          body.asked,
+          messageId,
+          options.planned?.(body.turnId, messageId),
+        )
       }
       case 'steps-result': {
         const { turnId, messageId, work } = body

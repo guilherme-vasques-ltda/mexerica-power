@@ -15,9 +15,10 @@ export function nextInvoice(
   record: CheckoutRecord,
   simulation?: SimulatedCheckout,
   now = new Date(),
+  restartCycle = false,
 ): SimulatedInvoice {
   const previous = simulation?.invoices.at(-1)
-  const periodStart = previous?.cycle.periodEnd ?? now
+  const periodStart = restartCycle ? now : (previous?.cycle.periodEnd ?? now)
   const interval = record.quote.interval
   const cycle = {
     subscriptionId: previous?.cycle.subscriptionId ?? `sim-sub-${record._id}`,

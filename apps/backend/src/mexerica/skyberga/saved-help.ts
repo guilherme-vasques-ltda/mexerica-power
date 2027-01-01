@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * The mark on the message the app writes by itself when a saved request stops and the AI looks for
- * the control it did not find. The person asked for the request, so the turn is theirs, and not one word of the
- * message is: what it names was read from the screen. It is stored as unattested too, so whoever
- * looks for the person's own words passes it over. The mark only ever takes permission away.
+ * the control it did not find. The person asked for the request, so the turn is theirs, and not one
+ * word of the message is: what it names was read from the screen. It is stored as unattested too,
+ * for the readers of the person's own words that ask that of every source. Those that ask it of
+ * Slack alone, as `fromOwner` does to choose whose AI runs, still see the person. The mark only
+ * ever takes permission away.
  */
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 

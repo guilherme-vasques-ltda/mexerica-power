@@ -24,6 +24,8 @@ const ROOT_CONFIG =
 test('the sign-in model is the only part of the root config a profile copies', () => {
   assert.equal(modelBlock(ROOT_CONFIG), 'model:\n  provider: nous\n  default: z-ai/glm-5.3')
   assert.equal(modelBlock('agent:\n  max_turns: 9\n'), '')
+  // Hermes writes the file with the line endings of Windows there.
+  assert.equal(modelBlock(ROOT_CONFIG.replaceAll('\n', '\r\n')), modelBlock(ROOT_CONFIG))
 })
 
 test('each conversation and each teammate in it runs Hermes from a profile of its own', () => {

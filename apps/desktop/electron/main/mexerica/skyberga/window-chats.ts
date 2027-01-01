@@ -21,8 +21,11 @@ type Options = {
 /** Skyberga's own conversation, as each window of the app opened it. */
 export function ownChats({ state, connected, live, appUrl }: Options) {
   const chats = new WeakMap<BrowserWindow, Binding>()
+  /** The conversations whose server takes what a saved request did not find. */
+  const helped = new Set<string>()
 
   return {
+    takesHelp: (conversationId: string) => helped.has(conversationId),
     /** Where the window's Skyberga is. It stays there, whatever the window shows meanwhile. */
     pane(this: void, win: BrowserWindow): Binding | null {
       const { userId, token } = authSession.context()
@@ -53,6 +56,8 @@ export function ownChats({ state, connected, live, appUrl }: Options) {
       if ('refused' in opened) return connected() ? opened.refused : ('offline' as const)
       const chat = { userId, deviceId, teamId, conversationId: opened.conversationId }
 
+      if (opened.savedHelp) helped.add(chat.conversationId)
+      else helped.delete(chat.conversationId)
       if (!live()) chats.set(win, chat)
 
       return chat

@@ -201,6 +201,7 @@ if (config.mexericaCloudSale.mode === 'simulated') {
     createCloudCustomerRoutes(customerReadSettings, {
       requireAuth,
       requireTeamMember: requireTeamMember(),
+      requireAdministrator: requireTeamRole('ADMINISTRATOR'),
     }),
   )
   teamScoped.route(
