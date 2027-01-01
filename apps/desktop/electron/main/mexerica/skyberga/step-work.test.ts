@@ -271,6 +271,7 @@ test('a button far down a page is brought into view before anyone is asked about
     }
     hold.subscribe((now) => now && asked.add(now.id))
     const report = await all([site, click('Remove', { ends: 'delete' })])
+
     assert.equal(report?.status, reached ? 'done' : 'failed')
     assert.deepEqual([asked.size, mac.sent], reached ? [1, ['removed']] : [0, []])
   }

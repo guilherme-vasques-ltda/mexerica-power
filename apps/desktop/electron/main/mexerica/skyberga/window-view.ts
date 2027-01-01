@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 325] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 327] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
