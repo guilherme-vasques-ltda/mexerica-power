@@ -10,10 +10,32 @@ import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mj
 
 const [out, input, fixture] = process.argv.slice(2)
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
+let desktop
 const mac = { run(raw) {
-  const child = spawnSync('/bin/bash', ['-c', raw.replace('--args --remote-debugging', `--args --inspect=127.0.0.1:${inspector} --remote-debugging`)], { encoding: 'utf8', timeout: 30_000 })
-  if (child.status !== 0) throw new Error(`app start failed (${child.status})`)
-  return child.stdout
+  if (!raw.includes(' --remote-debugging-address=')) {
+    const child = spawnSync('/bin/bash', ['-c', raw], { encoding: 'utf8', timeout: 30_000 })
+    if (child.status !== 0) throw new Error(`app setup failed (${child.status})`)
+    return child.stdout
+  }
+  const split = raw.indexOf(' && open -n')
+  if (split < 0) throw new Error('desktop launch changed')
+  const mkdir = spawnSync('/bin/bash', ['-c', raw.slice(0, split)], { stdio: 'ignore' })
+  if (mkdir.status !== 0) throw new Error('could not make isolated desktop directory')
+  const opts = Object.fromEntries([...raw.matchAll(/--env '([^=]+)=([^']+)'/g)].map(([, key, value]) => [key, value]))
+  const args = raw.slice(raw.indexOf(' --args ') + 8).split(' ')
+  desktop = spawn('/Applications/Mexerica.app/Contents/MacOS/Mexerica', [`--inspect=127.0.0.1:${inspector}`, ...args], {
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...opts }, stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  desktop.on('exit', (code, signal) => console.log('Desktop exited:', code, signal))
+  desktop.on('error', (error) => console.log('Desktop launch:', error.code))
+  desktop.stderr.on('data', (data) => {
+    const line = String(data)
+    if (line.includes('DevTools listening')) console.log('Desktop renderer debugging is listening')
+    if (line.includes('Debugger listening')) console.log('Desktop main debugging is listening')
+    if (line.includes('NODE_MODULE_VERSION')) console.log('Desktop native module ABI mismatch')
+    if (line.includes('Cannot find module')) console.log('Desktop could not load a module')
+  })
+  return ''
 } }
 let serial = 0
 let inspector = 0
@@ -121,6 +143,7 @@ try {
   emit({ case: 'same-title', passed: true })
 } finally {
   started.kill()
+  desktop?.kill()
   await browser?.close().catch(() => {})
   await stopAll()
 }
