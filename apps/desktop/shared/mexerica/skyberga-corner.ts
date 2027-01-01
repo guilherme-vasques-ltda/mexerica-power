@@ -1,0 +1,37 @@
+export type CornerBrowserState =
+  | { mode: 'working' | 'paused' | 'manual' | 'handoff' }
+  | { mode: 'login'; again?: boolean }
+  | { mode: 'asking'; question: { id: string; title: string; timeout: string } }
+  | { mode: 'stopped' | 'done'; result: string; canOpenPage: boolean }
+
+export type CornerBrowserView = {
+  state: CornerBrowserState
+  site: string
+  host: string
+  expanded: boolean
+}
+
+export const CORNER_PAGE_IPC = 'skyberga-corner-page'
+
+export type CornerBrowserPage = {
+  current: () => Promise<CornerBrowserView | null>
+  subscribe: (listener: (view: CornerBrowserView) => void) => () => void
+  resize: (height: number) => Promise<void>
+  action: (action: CornerBrowserAction) => Promise<void>
+}
+
+export type CornerBrowserAction =
+  | { type: 'answer'; id: string; yes: boolean }
+  | {
+      type:
+        | 'pause'
+        | 'resume'
+        | 'stop'
+        | 'close'
+        | 'expand'
+        | 'shrink'
+        | 'take'
+        | 'return'
+        | 'open-page'
+        | 'copy'
+    }

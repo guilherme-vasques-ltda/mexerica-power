@@ -15,10 +15,10 @@ import { createSimulatorEventDelivery, verifySimulatorEvent } from './events'
 import { nextInvoice } from './invoice'
 import { refundSimulated, simulatedCheckout } from './refund'
 import {
-  createSimulatorRenewal,
-  createSimulatorRenewalPasses,
-  deliverSimulatorRenewal,
-} from './renewal'
+  createSaleRenewal,
+  createSaleRenewalPasses,
+  deliverSaleRenewal,
+} from '../cloud-sale/renewal'
 
 import type { SalePorts } from '../cloud-checkout/ports'
 import type { CloudSaleSimulator, SimulatorSettings } from './types'
@@ -157,10 +157,10 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     refund: refundSimulated,
     notifyOperator: async () => undefined,
   }
-  const renewal = createSimulatorRenewal(ports, settings)
-  const deliverRenewal = (command: Parameters<typeof deliverSimulatorRenewal>[0]) =>
-    deliverSimulatorRenewal(command, now, settings.sessions)
-  const passes = createSimulatorRenewalPasses(renewal, deliverRenewal, now)
+  const renewal = createSaleRenewal(ports, settings)
+  const deliverRenewal = (command: Parameters<typeof deliverSaleRenewal>[0]) =>
+    deliverSaleRenewal(command, now, settings.sessions)
+  const passes = createSaleRenewalPasses(renewal, deliverRenewal, now)
   const actions = createSimulatorActions(
     ports,
     createSimulatorEventDelivery(ports, now),
