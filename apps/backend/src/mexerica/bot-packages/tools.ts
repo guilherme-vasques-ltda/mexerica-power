@@ -94,15 +94,13 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   })
 }
 
-// Like Conta, these helpers only calculate on values passed by the Agent. Never grant a connector.
+// Like Conta's, these helpers only calculate on values passed by the Agent. Never grant a connector.
 function calculator(packageId: string) {
   switch (packageId) {
     case 'agenda':
       return { definition: CONFERIR_AGENDA, run: conferirAgenda }
     case 'triagem-email':
       return { definition: CONFERIR_TRIAGEM, run: conferirTriagem }
-    case 'contabilidade-brasil':
-      return { definition: CONFERIR_CONTA, run: conferirConta }
   }
 }
 

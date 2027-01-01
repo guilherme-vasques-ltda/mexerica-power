@@ -3,7 +3,8 @@ import { test } from 'node:test'
 
 import { strFromU8, unzipSync } from 'fflate'
 
-import { botPackageBundle, listBotPackages } from './catalog.ts'
+import { botPackageBundle } from './bundle.ts'
+import { listBotPackages } from './catalog.ts'
 
 const shortcuts = {
   agenda: ['meu-dia', 'conflitos', 'preparar-reuniao'],
