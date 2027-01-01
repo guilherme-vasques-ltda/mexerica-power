@@ -22,6 +22,7 @@ export const PATCH_SOURCES = [
 export const STAMP_SOURCES = [
   'prepare.mjs',
   'mexerica/pi-package.mjs',
+  'mexerica/pi-acp-models.mjs',
   'mexerica/pi-acp-notices.mjs',
   'computer-use-permission.swift',
   'mexerica/skyberga-windows.cs',

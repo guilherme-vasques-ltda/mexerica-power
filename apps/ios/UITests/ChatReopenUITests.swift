@@ -119,7 +119,8 @@ final class ChatReopenUITests: XCTestCase {
 
     private func launch() throws {
         try serve()
-        app.launchArguments = ["-preview-home", "-preview-no-push"]
+        // Jobs is not on the bar until the person puts it there.
+        app.launchArguments = ["-preview-home", "-preview-no-push", "-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 25), "Home did not open")
