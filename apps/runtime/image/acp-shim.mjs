@@ -725,6 +725,11 @@ export function runShim({
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
+    state: (sessionId, state) => {
+      if (state === 'active') answered.set(sessionId, turnStarted(sessionId))
+      else answered.get(sessionId)?.()
+      write(sessionState(sessionId, state))
+    },
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -1053,6 +1058,8 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
+    if (provider === 'opencode' && message.method === 'session/request_permission')
+      subagents.asked(message)
     trace('agent', message)
     stalled.delete(sessionId)
     if (provider === 'hermes' && kind === 'agent_message_chunk')
@@ -1145,7 +1152,7 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession)) {
+        if (!prompting(promptSession) && !subagents.busy(promptSession)) {
           answered.get(promptSession)?.()
           write(sessionState(promptSession, 'idle'))
         }
@@ -1232,6 +1239,8 @@ export function runShim({
         `tool_call ${String(toolCallId)} kind=${String(tool.kind)} ${status} after ${String(Date.now() - tool.started)}ms`,
       )
     }
+    if (provider === 'opencode' && kind && !opening.has(sessionId))
+      subagents.sent(message.params, TURN_OPENERS.has(kind))
     if (spec.autonomousTurns) {
       if (kind === 'turn_completed' && autonomous.delete(sessionId)) {
         write(message)
