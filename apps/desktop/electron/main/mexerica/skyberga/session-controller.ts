@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 2001] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2008] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -1645,6 +1645,13 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
+    if (initial.leaves) {
+      job.onLocked?.()
+      this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
+      this.publish('idle', 'none')
+
+      return
+    }
     if (initial.lock === null) {
       const question = this.deps.question?.(initial.intent, initial.aim, job.agreed)
 

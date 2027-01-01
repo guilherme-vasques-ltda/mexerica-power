@@ -39,11 +39,11 @@
     <string name="mexerica_drive_link_copied">Ссылка скопирована</string>
     <string name="mexerica_drive_grid">Сетка</string>
     <string name="mexerica_drive_list">Список</string>
-    <string name="mexerica_drive_sort_name_az">Имя (А–Я)</string>
-    <string name="mexerica_drive_sort_name_za">Имя (Я–А)</string>
+    <string name="mexerica_drive_sort_name_az">Название (А–Я)</string>
+    <string name="mexerica_drive_sort_name_za">Название (Я–А)</string>
     <string name="mexerica_drive_last_modified">Последнее изменение</string>
     <string name="mexerica_drive_size">Размер</string>
-    <string name="mexerica_drive_name">Имя</string>
+    <string name="mexerica_drive_name">Название</string>
     <string name="mexerica_drive_sort_by">Сортировать по %1$s</string>
     <string name="mexerica_drive_type">Тип</string>
     <string name="mexerica_drive_location">Расположение</string>

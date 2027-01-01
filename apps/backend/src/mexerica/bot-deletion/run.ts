@@ -10,6 +10,8 @@ import { deviceProvider } from '../bot-storage/device'
 import { BotStorageError } from '../bot-storage/errors'
 import { storageDeletions, storageFiles, storageSpaces } from '../bot-storage/store'
 import { deleteForever, trashFile } from '../bot-storage/trash'
+import { endCloudWork } from '../cloud-work/computer'
+import { cloudWorkDeps } from '../cloud-work/deps'
 import { documents } from '../drive/storage'
 import { stopBotImages } from '../images/bot-gone'
 import { eraseBotWhatsapp } from '../team-data/whatsapp-data'
@@ -20,6 +22,7 @@ import { eraseRows, eraseTriggers, revokeAccess } from './rows'
 import { botDeletions, ensureBotDeletionIndexes } from './store'
 
 import type { BotStorageContext } from '../bot-storage/files'
+import type { CloudWorkOwner } from '../cloud-work/computer'
 import type { StorageFile, StorageSpace } from '../bot-storage/types'
 import type { BotDeletion, BotDeletionHome, BotDeletionWait } from './store'
 import type { ClientSession, Filter } from 'mongodb'
@@ -36,6 +39,7 @@ export type RunDeps = {
   context: BotStorageContext
   reclaimHome?: (teamId: string, home: BotDeletionHome) => Promise<boolean>
   stopImages?: (botId: string) => Promise<void>
+  endCloudWork?: (owner: CloudWorkOwner) => Promise<void>
 }
 
 // An older computer app only clears the folder of a conversation it can still look up; it is asked
@@ -46,6 +50,8 @@ const reclaim = async (teamId: string, home: BotDeletionHome) =>
     { epoch: home.epoch, runtimeId: home.runtimeId, provider: home.provider },
     home.sessionId,
   )) === true
+
+const endCloud = (owner: CloudWorkOwner) => endCloudWork(owner, cloudWorkDeps())
 
 const clock = (deps: RunDeps) => (deps.context.now ?? (() => new Date()))()
 
@@ -165,6 +171,13 @@ async function eraseAll(deps: RunDeps, deletion: BotDeletion, held: () => Promis
   await revokeAccess(deletion)
   await (deps.stopImages ?? stopBotImages)(deletion._id)
   await eraseTriggers(deletion)
+  // Its cloud computer and disk go too: with the conversation gone nobody could reach them.
+  for (const workId of deletion.sessionIds)
+    await (deps.endCloudWork ?? endCloud)({
+      workId,
+      teamId: deletion.teamId,
+      userId: deletion.userId,
+    })
   const files = await eraseFiles(deps, deletion, held)
   const whatsapp = await eraseWhatsapp(deletion)
 
