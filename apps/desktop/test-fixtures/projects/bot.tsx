@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A project open on its own Bot (MEP-1974), with made-up projects: /bot.html, ?dark, ?classico,
 // ?lang=<locale>, ?filter=<address inside the project>, ?semIa for a team with no AI, ?vazio with no work.
+// ?pasta=equipe|sem|sumiu for its Drive folder: the team's, none, or its own one removed in Drive.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { PanelRight } from 'lucide-react'
 import React from 'react'
@@ -16,6 +17,11 @@ localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
 document.documentElement.classList.add(theme)
 
+const pasta = params.get('pasta')
+const driveFolder =
+  pasta === 'sem'
+    ? {}
+    : { [pasta === 'equipe' ? 'driveFolder' : 'personalDriveFolder']: 'Projetos/Loja Aurora' }
 const AURORA = '11111111-1111-4111-8111-111111111111'
 const PESQUISA = '22222222-2222-4222-8222-222222222222'
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
@@ -36,7 +42,7 @@ const project = (id: string, fields: object) => ({
 let projects = [
   project(AURORA, {
     name: 'Loja Aurora',
-    driveFolder: 'Projetos/Loja Aurora',
+    ...driveFolder,
     repos: [
       { fullName: 'exemplo-ltda/loja-web', branch: 'main', useWithBots: true },
       { fullName: 'exemplo-ltda/loja-api', branch: 'main', useWithBots: true },
@@ -133,6 +139,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
         projectRules: 1,
         projectFolders: 1,
         projectDriveFolder: 1,
+        projectOwnFolder: 1,
         projectNotes: 1,
         projectCategories: 1,
         reposForBots: 1,
@@ -147,7 +154,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
 
     return { ok: true, value: answers[op.kind] ?? null }
   },
-  mexericaDrive: driveFolderAnswer,
+  mexericaDrive: (_team: string, op: { kind: string; folder?: string }) =>
+    driveFolderAnswer(op, pasta === 'sumiu'),
   mexericaPlugins: () => ({ destinations: [], plans: [], providers: [], features: [] }),
   agentListConversations: () => ({
     conversations: [...tasks, ...shopBots, linked],

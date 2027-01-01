@@ -46,10 +46,20 @@ export const libraryAnswers = (project: Project | undefined) => ({
   },
 })
 
-export const driveFolderAnswer = (_team: string, op: { kind: string }) => {
+const folders: Record<string, string[]> = {
+  '': ['Marca', 'Projetos'],
+  Projetos: ['Loja Aurora'],
+}
+
+/** The project's folder is there, still empty; `gone` for one removed in Drive. */
+export const driveFolderAnswer = (op: { kind: string; folder?: string }, gone: boolean) => {
   const answers: Record<string, unknown> = {
     browser: { available: true },
-    browserFiles: { canWrite: false, files: [], folders: ['Fotos'] },
+    browserFiles: {
+      canWrite: false,
+      files: [],
+      folders: gone ? [] : (folders[op.folder ?? ''] ?? []),
+    },
   }
 
   return { ok: true, value: answers[op.kind] ?? [] }

@@ -9,9 +9,12 @@ import type { UIMessage } from 'ai'
 import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
+
+usePlanFirst(noPlanFirst)
 
 const USER = 'user-compaction'
 const SESSION = 'conv-compaction'
