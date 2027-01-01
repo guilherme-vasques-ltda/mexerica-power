@@ -58,6 +58,14 @@ export type SalePayment = {
 
 export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
 
+export type FailedRefund = {
+  /** Ours, as with payments: the provider's own number never leaves the server. */
+  id: string
+  paymentId: string
+  amountMinor: number
+  currency: string
+}
+
 /** `returned` also has payments returned in part, which still read as paid. */
 export type SalePaymentGroup = 'paid' | 'open' | 'returned'
 
@@ -115,13 +123,15 @@ export type SalePorts = {
   /**
    * Returns the money of `invoiceId` and of no other invoice. Finds an existing refund for it
    * before creating one (keys may expire), and returns `refunded` only when money is back and the
-   * subscription and plan are ended.
+   * subscription and plan are ended. `refused` is final: the customer's bank sent the money back.
    */
   refund: (
     orderId: string,
     idempotencyKey: string,
     invoiceId?: string,
-  ) => Promise<'pending' | 'refunded'>
+  ) => Promise<'pending' | 'refunded' | 'refused'>
+  /** Every refund of this purchase that the customer's bank sent back. */
+  failedRefunds?: (orderId: string) => Promise<FailedRefund[]>
   /** Preview from the approved offer and the provider's proration calculation. */
   previewPlanChange?: (
     order: StockOrder,

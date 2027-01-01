@@ -150,7 +150,13 @@ export function createServicePorts(
       call('creditBalance', { teamId }, AbortSignal.timeout(creditBalanceMs)),
     ...(unappliedReviewWaitMs === undefined ? {} : { unappliedReviewWaitMs }),
     refund: (orderId, idempotencyKey, invoiceId) =>
-      call('refund', { orderId, idempotencyKey, ...(invoiceId ? { invoiceId } : {}) }),
+      call('refund', { orderId, idempotencyKey, ...(invoiceId ? { invoiceId } : {}) }).catch(
+        (error: unknown) => {
+          if (error instanceof ServiceError && error.code === 'refund_failed') return 'refused'
+          throw error
+        },
+      ),
+    failedRefunds: (orderId) => call('failedRefunds', { orderId }),
     previewPlanChange: async (order, selection) => {
       const resolved = resolveCloudOffer(
         await offerOf(selection),

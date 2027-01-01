@@ -53,6 +53,8 @@ export function partStatusOf(step: BergaStep): PartStatus {
   if (isConcludedStep(step) && step.status !== 'skipped' && step.status !== 'cancelled')
     return 'done'
 
+  if (step.status === 'running' && step.recoveryAttempted) return 'unconfirmed'
+
   return BY_STATUS[step.status] ?? 'unconfirmed'
 }
 
@@ -73,8 +75,15 @@ export function followedRequest(handed: BergaRequest, page: TowerPage | undefine
   return {
     ...handed,
     steps: handed.steps.map((step) =>
-      MOVING.has(partStatusOf(step))
-        ? { ...step, status: 'unknown', ceiling: undefined, usageHeld: undefined }
+      step.recoveryAttempted || MOVING.has(partStatusOf(step))
+        ? {
+            ...step,
+            status: 'unknown',
+            ceiling: undefined,
+            usageHeld: undefined,
+            blockedBy: undefined,
+            recoveryAttempted: undefined,
+          }
         : step,
     ),
   }

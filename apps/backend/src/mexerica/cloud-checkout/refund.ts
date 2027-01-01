@@ -87,7 +87,7 @@ async function closeConfirmedRefund(orderId: string, ports: SalePorts, now: Date
 
 async function holdForPerson(
   orderId: string,
-  reason: 'disputed' | 'refund_incomplete',
+  reason: NonNullable<CloudRefundRequest['hold']>,
   ports: SalePorts,
   now: Date,
 ) {
@@ -145,8 +145,9 @@ export async function processRefundRequest(
     (after.stripe?.settlement === 'refunded' || anotherInvoice(after, request))
   )
     await holdForPerson(orderId, 'refund_incomplete', ports, now)
+  else if (outcome === 'refused') await holdForPerson(orderId, 'refund_failed', ports, now)
 
-  return outcome === 'refunded' || outcome === 'pending' ? 'requested' : 'unavailable'
+  return 'requested'
 }
 
 export async function requestAndProcessRefund(

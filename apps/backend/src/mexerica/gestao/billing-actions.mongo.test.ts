@@ -733,6 +733,28 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
     await cloudCheckouts().deleteOne({ _id: fixture.purchaseId })
   })
 
+  test('a refused cancellation stays pending, and the worker ends it later', async () => {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+    const applies = provider.cancel!
+    const app = makeApp(provider)
+    const { confirmed } = await finishPreview(app, actionBody(fixture, 'cancel'))
+    const pending = async () =>
+      (await cloudCheckouts().findOne({ _id: fixture.purchaseId }))?.billingActionId
+
+    provider.cancel = async () => ({ status: 'refused' })
+    const refused = await post(app, '/v1/billing/act', confirmed)
+
+    expect(refused.status).toBe(202)
+    expect(await pending()).toBeDefined()
+
+    provider.cancel = applies
+    await advancePendingBillingActions(provider, NOW, 1)
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(200)
+    expect(await pending()).toBeUndefined()
+    expect(provider.calls).toHaveLength(1)
+  })
+
   test('a paid upsize is delivered by the existing worker and added to renewal state', async () => {
     const fixture = await createPurchase()
     const provider = providerFor(fixture)

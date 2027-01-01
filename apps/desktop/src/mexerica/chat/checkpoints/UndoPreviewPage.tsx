@@ -9,10 +9,10 @@ import { t } from '../../../i18n'
 import { PageCrumbs } from '../../shell/PageCrumbs'
 
 import { blockText } from './skipCopy'
-import { closeUndoPage } from './undoPage'
-import { askCheckpoints, itemKey, refreshTurns } from './useCheckpoints'
 import { UndoItems } from './UndoItems'
+import { closeUndoPage } from './undoPage'
 import { UndoResult } from './UndoResult'
+import { askCheckpoints, itemKey, refreshTurns } from './useCheckpoints'
 
 import type { UndoOutcome, UndoPreview } from '../../../../shared/mexerica/turn-undo-screen'
 import type { UndoPageState } from './undoPage'
@@ -30,14 +30,19 @@ function usePreview(page: UndoPageState) {
 
     void askCheckpoints({
       kind: 'preview',
+      ...(page.remote && { remote: page.remote }),
       sessionId: page.sessionId,
       checkpointIds: page.checkpointIds,
-    }).then((reply) => live && setPreview(reply ?? 'failed'))
+    }).then((reply) => {
+      if (!live) return
+      if (!reply || (page.remote && reply.restorable.length && !reply.ticket)) setPreview('failed')
+      else setPreview(reply)
+    })
 
     return () => {
       live = false
     }
-  }, [page.sessionId, page.checkpointIds, attempt])
+  }, [page.sessionId, page.checkpointIds, page.remote, attempt])
 
   return {
     preview,
@@ -70,15 +75,24 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
   const [done, setDone] = useState<Done | null>(null)
   const [problem, setProblem] = useState<Problem | null>(null)
   const ready = typeof preview === 'object' ? preview : null
-  const chosen = picked ?? new Set(ready?.restorable.map(itemKey))
+  const chosen = new Set(ready?.restorable.map(itemKey).filter((key) => !picked || picked.has(key)))
 
   const undo = async () => {
-    if (!ready) return
+    if (!ready || (page.remote && !ready.ticket)) return
+    // A remote ticket is consumed even when the computer is busy. Review again before writing.
+    if (page.remote && problem) {
+      setPicked(chosen)
+      setProblem(null)
+      retry()
+
+      return
+    }
     setBusy(true)
     setProblem(null)
     const items = ready.restorable.filter((item) => chosen.has(itemKey(item)))
     const reply = await askCheckpoints({
       kind: 'restore',
+      ...(page.remote && { remote: page.remote, ticket: ready.ticket }),
       sessionId: page.sessionId,
       checkpointIds: [...new Set(items.map((item) => item.checkpointId))],
       rels: [...new Set(items.map((item) => item.rel))],
@@ -88,7 +102,7 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
     if (reply?.ok) setDone(reply)
     else if (reply) setProblem({ text: blockText(reply.block), calm: reply.block === 'undoing' })
     else setProblem({ text: t('Could not undo the files. Try again.'), calm: false })
-    void refreshTurns(page.sessionId)
+    if (!page.remote) void refreshTurns(page.sessionId)
   }
 
   return (
@@ -98,9 +112,11 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
         trail={[{ label: t('Undo changes') }]}
         onHome={closeUndoPage}
       />
-      <h1 className="text-[18px] font-semibold text-main">{t('Undo changes')}</h1>
+      <h1 className="text-[18px] font-semibold text-main">
+        {page.remote ? t('Latest changes on the other computer') : t('Undo changes')}
+      </h1>
       <p className="mt-1 text-[13px] text-secondary">
-        {page.checkpointIds
+        {page.remote || page.checkpointIds
           ? t(
               'The conversation stays the same. Only the files go back to what they were before this Bot reply.',
             )
@@ -126,7 +142,7 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
       )}
       {preview !== 'failed' && !done && (
         <SkeletonReveal ready={Boolean(ready)} skeleton={skeleton}>
-          {ready && ready.restorable.length === 0 && ready.skipped.length === 0 && (
+          {ready?.restorable.length === 0 && ready.skipped.length === 0 && (
             <p className="mt-6 text-[13px] text-tertiary">{t('Nothing to undo here.')}</p>
           )}
           {ready && ready.restorable.length > 0 && (
@@ -168,7 +184,7 @@ export function UndoPreviewPage({ page, title }: { page: UndoPageState; title: s
                   </Button>
                   <Button
                     size="sm"
-                    disabled={busy || chosen.size === 0}
+                    disabled={busy || (chosen.size === 0 && !(page.remote && problem))}
                     onClick={() => void undo()}
                   >
                     {busy ? t('Undoing…') : problem ? t('Try again') : undoLabel(chosen.size)}
