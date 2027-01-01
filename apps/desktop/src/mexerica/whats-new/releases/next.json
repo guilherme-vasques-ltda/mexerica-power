@@ -1533,6 +1533,32 @@
         "ur": "Desktop پر سائن آؤٹ کرنے سے اب کھلی ہوئی دستاویز کا غیر محفوظ متن بھی مٹ جاتا ہے۔",
         "gn": "Desktop-pe, resẽvo ne cuenta-gui oñembogue avei ko’ág̃a pe moñe’ẽrã neñongatúiva peteĩ documento ijurujáva gueteri-pe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop with two windows open, signing in on one now opens your account on the other too.",
+        "pt-BR": "No Desktop, com duas janelas abertas, entrar na conta em uma agora abre a sua conta na outra também.",
+        "pt-PT": "No Desktop, com duas janelas abertas, iniciar sessão numa abre agora a sua conta também na outra.",
+        "es": "En Desktop, con dos ventanas abiertas, iniciar sesión en una ahora también abre tu cuenta en la otra.",
+        "es-AR": "En Desktop, con dos ventanas abiertas, iniciar sesión en una ahora también abre tu cuenta en la otra.",
+        "fr": "Sur Desktop, avec deux fenêtres ouvertes, se connecter dans l’une ouvre désormais aussi votre compte dans l’autre.",
+        "it": "Su Desktop, con due finestre aperte, accedere in una ora apre il tuo account anche nell’altra.",
+        "de": "Auf Desktop öffnet das Anmelden in einem von zwei offenen Fenstern dein Konto jetzt auch im anderen.",
+        "pl": "Na Desktopie, gdy otwarte są dwa okna, zalogowanie się w jednym otwiera teraz Twoje konto także w drugim.",
+        "ru": "В Desktop, если открыты два окна, вход в одном теперь открывает ваш аккаунт и в другом.",
+        "uk": "У Desktop, коли відкрито два вікна, вхід в одному тепер відкриває ваш обліковий запис і в іншому.",
+        "id": "Di Desktop, saat dua jendela terbuka, masuk di salah satunya kini juga membuka akun Anda di jendela lainnya.",
+        "ja": "Desktop でウィンドウを2つ開いているとき、片方でサインインすると、もう片方でもアカウントが開くようになりました。",
+        "ko": "Desktop에서 창을 두 개 열어 둔 경우, 한쪽에서 로그인하면 이제 다른 창에서도 계정이 열립니다.",
+        "zh-CN": "在 Desktop 上打开两个窗口时，在其中一个登录后，另一个现在也会打开您的账户。",
+        "zh-TW": "在 Desktop 上開啟兩個視窗時，在其中一個登入後，另一個現在也會開啟您的帳戶。",
+        "th": "บน Desktop เมื่อเปิดไว้สองหน้าต่าง การเข้าสู่ระบบในหน้าต่างหนึ่งตอนนี้จะเปิดบัญชีของคุณในอีกหน้าต่างด้วย",
+        "hi": "Desktop पर दो विंडो खुली हों, तो एक में साइन इन करने से अब दूसरी में भी आपका खाता खुल जाता है।",
+        "bn": "Desktop-এ দুটি উইন্ডো খোলা থাকলে, একটিতে সাইন ইন করলে এখন অন্যটিতেও আপনার অ্যাকাউন্ট খোলে।",
+        "ur": "Desktop پر دو ونڈوز کھلی ہوں تو ایک میں سائن ان کرنے سے اب دوسری میں بھی آپ کا اکاؤنٹ کھل جاتا ہے۔",
+        "gn": "Desktop-pe, oĩ jave mokõi ventana ijurujáva, reikérõ ne cuenta-pe peteĩvape, ko’ág̃a ojepe’a avei ne cuenta ambuépe."
+      }
     }
   ]
 }
