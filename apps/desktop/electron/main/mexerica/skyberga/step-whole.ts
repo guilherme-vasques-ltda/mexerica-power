@@ -3,6 +3,7 @@
 // sends, pays or deletes: cut short, a reading does not prove that there is no other button like it.
 import { amountsIn } from './amount.ts'
 import { ownName } from './beside.ts'
+import { books } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import { sameSurface } from './surface-policy.ts'
 
@@ -56,25 +57,32 @@ async function readOn(
   return whole
 }
 
+/** The button of a form goes by what was typed there, which is checked apart. */
+const sendsForm = ({ ends, mark }: WorkStep) => ends === 'send' && mark?.what === 'form'
+
 /**
  * Whether it presses a button that sends, pays or deletes, which has to be the only one like it in
- * the whole window. The one that sends a form goes by what was typed there, which is checked apart.
+ * the whole window. Of the forms, only one that may pay.
  */
-const needsEnd = ({ ends, step, under, mark, selector }: WorkStep) =>
-  ends !== null &&
-  (step?.action === 'click' || under !== undefined) &&
-  (ends !== 'send' ||
-    mark?.what !== 'form' ||
-    paysNow(ownName(selector?.redactedLabel ?? ''), false))
+function needsEnd(planned: WorkStep) {
+  const { ends, step, under, selector } = planned
+  const name = ownName(selector?.redactedLabel ?? '')
+
+  return (
+    ends !== null &&
+    (step?.action === 'click' || under !== undefined) &&
+    (!sendsForm(planned) || paysNow(name, false) || books(name))
+  )
+}
 
 /**
  * Cut short, a reading does not prove that there is no other button like this one, and the question
  * of a payment would leave out how much it is.
  */
-export const unproven = (step: WorkStep, { cut, name, row }: Aim) =>
+export const unproven = (step: WorkStep, { cut, name, row }: Aim, pays: boolean) =>
   !!cut &&
-  (needsEnd(step) ||
-    paysNow(name, false) ||
+  (!sendsForm(step) ||
+    pays ||
     [name, row].some((text) => !!text && amountsIn(text).length > 0))
 
 /** `readOn` for a step about to type on a long page or to press such a button. Any other goes by the reading it has. */
