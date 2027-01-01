@@ -438,11 +438,14 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   assert.equal(await made.behind(window, 'turn'), false)
   await made.back()
   assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
-  Object.assign(at, { front: true, tab: 'helper:2:2' })
-  did.length = 0
-  assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), false)
-  await made.back()
-  assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  // Another tab, a number from a helper that started again, and a number that is gone.
+  for (const tab of ['helper:2:2', 'another:1:1', undefined]) {
+    Object.assign(at, { front: true, tab })
+    did.length = 0
+    assert.equal(await made.behind(window, 'turn', '1/helper:1:1'), false)
+    await made.back()
+    assert.deepEqual([did, mode()], [all.filter((what) => !what.startsWith('pin')), 'act'])
+  }
   // The person chose to only be shown, and Continue does not undo it.
   const grant = controller.grant()!
   const { sessionId, generation } = grant
