@@ -17,6 +17,7 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import { accountLanguage } from '@/mexerica/push-copy'
@@ -160,6 +161,8 @@ export async function handleOpenAbPermissionRequest(
     request: OpenAbPermissionRequest
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
+    /** Mexerica: the agent that asks. */
+    provider?: string
     /** Mexerica: calls the request may really be about, when codex-acp asks with another one open. */
     otherCalls?: KnownTool[]
     reads?: ReadPermissions
@@ -311,6 +314,7 @@ export async function handleOpenAbPermissionRequest(
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
   const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
+  const unasked = !mustAsk && runsUnasked(call, args.provider, args.afterRead)
 
   const refusal = guard.refusal ?? outward?.advice
 
@@ -323,7 +327,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(effectiveBypass || skyberga === 'allow' || ownPackage ? {} : { revealed: true }),
+    ...(effectiveBypass || skyberga === 'allow' || ownPackage || unasked ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined && !changes ? {} : { rawInput: shownInput }),
   })
 
@@ -368,6 +372,7 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
+  if (unasked) return allow('dispatcher', 'The agent runs this without asking.')
   if (
     !mustAsk &&
     unattended.headless &&
