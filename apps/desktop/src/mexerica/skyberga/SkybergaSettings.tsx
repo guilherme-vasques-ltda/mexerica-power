@@ -2,7 +2,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Switch } from '../../components/ui/Switch'
-import { t } from '../../i18n'
 import { pcPanel } from './pc.ts'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
@@ -202,13 +201,13 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
         ))}
         {settings.cornerBrowser !== undefined && (
           <SettingsRow
-            label={t('Corner browser')}
+            label={sky('Corner browser')}
             muted={off}
             control={
               <Switch
                 checked={settings.cornerBrowser}
                 disabled={off}
-                label={t('Corner browser')}
+                label={sky('Corner browser')}
                 onChange={(cornerBrowser) => save({ cornerBrowser })}
               />
             }

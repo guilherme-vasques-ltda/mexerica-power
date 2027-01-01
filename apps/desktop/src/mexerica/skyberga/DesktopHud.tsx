@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 import { isWindows } from '../../lib/platform'
-import { t } from '../../i18n'
 import { pcPanel } from './pc.ts'
 
 import { NO_ACTIVITY } from './bar-view.ts'
@@ -33,6 +32,7 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_corner_disabled: 'The corner browser is off in Skyberga settings.',
   quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
   quick_point_first:
     'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
@@ -56,12 +56,10 @@ const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_not_repeated',
 ])
 const noticeText = (code: Notice) =>
-  code === 'quick_corner_disabled'
-    ? t('The corner browser is off in Skyberga settings.')
-    : sky(
-        NOTICE[code] ??
-          'This instant command is not available on this device. Try asking Skyberga normally.',
-      )
+  sky(
+    NOTICE[code] ??
+      'This instant command is not available on this device. Try asking Skyberga normally.',
+  )
 
 // The chat owns the microphone and the account. No general Desktop API in this partition.
 const usePanelDictation: UseSkybergaDictation = ({ onText }) => {

@@ -12689,7 +12689,6 @@
   "The conversation stays the same. Only the files go back to what they were before this Bot reply.": "Розмова лишається такою самою. Лише файли повертаються до стану, який був до цієї відповіді Агента.",
   "The conversation, files and settings are deleted for good. There is no undo.": "Розмову, файли й налаштування буде видалено назавжди. Скасувати це не можна.",
   "The copy is not encrypted: anyone who can open its folder can read it.": "Копія не зашифрована: її може прочитати кожен, хто може відкрити її папку.",
-  "The corner browser is off in Skyberga settings.": "Браузер у кутку вимкнено в налаштуваннях Skyberga.",
   "The cost could not be measured, so no other attempt was started.": "Не вдалося виміряти витрати, тому нова спроба не почалася.",
   "The cost goes to your account with that AI. The key stays on this computer and is not used for your teammates' messages.": "Витрати списуються з вашого облікового запису в цьому сервісі ШІ. Ключ залишається на цьому комп'ютері й не використовується для повідомлень ваших колег.",
   "The cost is an estimate from fal.ai, and the charge may differ.": "Вартість — це оцінка fal.ai, списання може відрізнятися.",
