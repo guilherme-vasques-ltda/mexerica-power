@@ -22,3 +22,14 @@ test('wait label resolves backward links using only steps visible in the request
   expect(render([0], 'failed')).toBe('')
   expect(render(undefined)).toBe('')
 })
+
+test('a prerequisite asking for attention remains visible', () => {
+  const steps = [
+    { index: 0, botId: 'a', title: 'Prices', status: 'attention' },
+    { index: 1, botId: 'b', title: 'Page', status: 'pending', blockedBy: [0] },
+  ]
+
+  expect(renderToStaticMarkup(<StepWait step={steps[1]!} steps={steps} />)).toContain(
+    'Waiting for step Prices',
+  )
+})

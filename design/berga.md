@@ -82,7 +82,7 @@ No computador, **Vincular decisão** está disponível para respostas próprias 
 
 Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
 
-- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente.
+- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente. O cartão da conversa usa o mesmo link e leva o foco à etapa no próprio cartão. Quando a recuperação automática é acionada, o cartão informa que a retomada da tarefa ainda não está confirmada.
 
 ### Prazos diferentes nos entregáveis
 
@@ -93,3 +93,7 @@ No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na v
 Na visão geral da Torre no Desktop, **Revisar pedidos anteriores** oferece um interruptor desligado de início. A descrição explica que a Berga pode conferir conversas privadas recentes. Quando ligada, cada possibilidade mostra a parte que pode estar faltando ao lado de uma seta em laranja e, embaixo, a frase original em texto puro. Uma falha oferece **Tentar de novo**. Uma revisão sem sugestões diz **Nada para revisar**.
 
 **Abrir conversa** e **Retomar** reconferem acesso e respostas novas. Ao retomar, a conversa original abre com um rascunho editável depois do texto que a pessoa já escreveu. **Já resolvi** e **Dispensar** retiram a revisão daquele pedido. Desligar o interruptor esconde as sugestões e encerra a leitura. A lista fica na Torre e não interrompe a conversa.
+
+Na proposta de encaminhamento, o cartão mostra o Agente, o texto completo com quebras e o acesso à conversa de origem antes de aprovar. Sem texto recebido, a aprovação fica indisponível.
+
+Na recuperação automática, o cartão distingue a reserva da tentativa da primeira resposta do Agente no turno correspondente; uma tentativa sem resposta permanece sem confirmação.

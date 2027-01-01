@@ -102,7 +102,9 @@ export function createPanelVoice(options: PanelVoiceOptions) {
 
       if (result.handled && here(by)) {
         options.used()
-        if (!result.ok) options.show({ type: 'notice', code: result.error })
+        const code = result.ok ? result.notice : result.error
+
+        if (code) options.show({ type: 'notice', code })
       }
 
       return result

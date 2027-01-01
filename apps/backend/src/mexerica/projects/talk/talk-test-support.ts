@@ -20,7 +20,11 @@ import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runti
 
 export const oid = () => new ObjectId().toHexString()
 
-type Runtime = { provider: string; env: Record<string, string> }
+type Runtime = {
+  provider: string
+  env: Record<string, string>
+  defaults?: { model?: string }
+}
 
 export type Session = {
   runtimeId: string
@@ -31,6 +35,9 @@ export type Session = {
   runtime: Runtime
   prompt?: string
   permission?: unknown
+  cancelled?: boolean
+  /** Resolves once the server gives up on this session. */
+  stopped: Promise<void>
 }
 
 export const MARK = 'claude-agent-acp@0.74.0+mexerica-toolless-turn.1'
@@ -42,9 +49,12 @@ export function fakeComputer() {
     instances: new Map<string, LocalRuntimeInstance[]>(),
     answer: 'the answer',
     during: undefined as ((session: Session) => Promise<void>) | undefined,
+    /** Runs once the session is open, before any text is handed over. */
+    opened: undefined as (() => Promise<unknown>) | undefined,
   }
   const client = (runtimeId: string, userId: string) => {
     let session: Session | undefined
+    let stop = () => {}
 
     return {
       initialize: () =>
@@ -58,11 +68,21 @@ export function fakeComputer() {
             },
           },
         }),
-      createSession: (cwd: string, mcpServers: unknown[], system: string, runtime: Runtime) => {
-        session = { runtimeId, userId, cwd, mcpServers, system, runtime }
-        sessions.push(session)
+      createSession: async (
+        cwd: string,
+        mcpServers: unknown[],
+        system: string,
+        runtime: Runtime,
+      ) => {
+        const stopped = new Promise<void>((resolve) => {
+          stop = resolve
+        })
 
-        return Promise.resolve({ sessionId: randomUUID() })
+        session = { runtimeId, userId, cwd, mcpServers, system, runtime, stopped }
+        sessions.push(session)
+        await state.opened?.()
+
+        return { sessionId: randomUUID() }
       },
       prompt: async (
         _id: string,
@@ -86,7 +106,10 @@ export function fakeComputer() {
 
         return { stopReason: 'end_turn' }
       },
-      cancel: () => null,
+      cancel: () => {
+        if (session) session.cancelled = true
+        stop()
+      },
       closeSession: () => Promise.resolve(),
       close: () => null,
     }

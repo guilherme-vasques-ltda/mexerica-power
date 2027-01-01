@@ -23,9 +23,12 @@ import type { TalkMessageDoc, TalkRunDoc, TalkRunState } from './store'
 
 const ANSWER_MS = 4 * 60_000
 const ANSWER_CHARS = 16_000
+/** How often a running answer asks again whether it may go on. */
+const WATCH_MS = 2000
 
 export type TalkRunDeps = TalkAiDeps & {
   connect: NonNullable<Parameters<typeof ownAiAnswerLater>[1]>
+  watchMs?: number
 }
 
 export const talkRunDeps: TalkRunDeps = {
@@ -53,6 +56,27 @@ async function standing(scope: TalkScope, run: TalkRunDoc) {
   const agent = run.agentId === PROJECT_SEAT ? null : await callableAgent(run.agentId, scope)
 
   return project && (run.agentId === PROJECT_SEAT || agent) ? { project, agent } : null
+}
+
+/**
+ * Stops the answer under way once its person leaves the project or the team, whichever server or
+ * path took them out. A check that cannot be made changes nothing: the copy asks again.
+ */
+function watch(scope: TalkScope, run: TalkRunDoc, every = WATCH_MS) {
+  const stop = new AbortController()
+  const timer = setInterval(() => {
+    standing(scope, run)
+      .then((may) => {
+        if (!may) stop.abort()
+      })
+      .catch((error: unknown) => {
+        logError('mexerica.projects.talk_watch_failed', new Error((error as Error).name), {
+          team_id: scope.teamId,
+        })
+      })
+  }, every)
+
+  return { signal: stop.signal, done: () => clearInterval(timer) }
 }
 
 async function copy(
@@ -107,6 +131,7 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
 
   if ('state' in ai) return finish(run, ai.state)
   const sessionId = talkSessionId(run)
+  const watched = watch(scope, run, deps.watchMs)
   let suspect = false
   const answer = await ownAiAnswerLater(
     {
@@ -118,7 +143,7 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
       about: before.agent?.sessionId,
       ready: async () => Boolean(await standing(scope, run)),
       text: async () => {
-        const prompt = await talkPrompt(scope, asked)
+        const prompt = await talkPrompt(scope, before.project, asked)
 
         suspect = prompt.quoted
         // On record before any of it is handed over: without the mark, nothing is sent.
@@ -128,10 +153,10 @@ async function answerRun(scope: TalkScope, run: TalkRunDoc, deps: TalkRunDeps) {
       },
       maxChars: ANSWER_CHARS,
       timeoutMs: ANSWER_MS,
-      signal: new AbortController().signal,
+      signal: watched.signal,
     },
     deps.connect,
-  )
+  ).finally(watched.done)
 
   if (answer === undefined) return finish(run, 'failed')
   await copy(scope, run, asked, answer, suspect)

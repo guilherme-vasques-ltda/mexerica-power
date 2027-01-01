@@ -4,15 +4,22 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { atlasError } from '../../api/errors'
+
 import type { MoveRequest } from './moveStore'
 
+let checkError: Error | undefined
 let checks: Record<string, unknown> = {}
 let failures: unknown[] = []
 const sent: unknown[][] = []
 
 mock.module('../../api', () => ({
   api: {
-    agentCheckConversationMove: async () => checks,
+    agentCheckConversationMove: async () => {
+      if (checkError) throw checkError
+
+      return checks
+    },
     agentMoveConversationRuntime: async (...args: unknown[]) => {
       sent.push(args)
       const failure = failures.shift()
@@ -43,7 +50,8 @@ for (const [key, value] of Object.entries(globals))
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMoveNotice } = await import('./ConversationMoveNotice')
-const { retryWaiting, stopAndMove, moveNoticeSeen, startMove } = await import('./moveFlow')
+const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove, selectProjectChange } =
+  await import('./moveFlow')
 const { forgetMoves, moveKey } = await import('./moveStore')
 
 const apiError = (code: string, message = 'raw server text') =>
@@ -111,6 +119,7 @@ beforeEach(() => {
   forgetMoves()
   body.replaceChildren()
   checks = current
+  checkError = undefined
   failures = []
   sent.length = 0
 })
@@ -122,9 +131,15 @@ test('files that go along move without a question, and the move can be undone', 
   await view.start(request())
   assert.match(view.text(), /The conversation now runs on Studio/u)
   assert.ok(view.has('[role=status]'))
-  assert.deepEqual(sent[0]?.slice(2), ['new', undefined, true, { whenIdle: true }])
+  assert.deepEqual(sent[0]?.slice(2), ['new', undefined, true, undefined, { whenIdle: true }])
   await view.press('Undo')
-  assert.deepEqual(sent[1]?.slice(2), ['old', undefined, undefined, { whenIdle: true, undo: true }])
+  assert.deepEqual(sent[1]?.slice(2), [
+    'old',
+    undefined,
+    undefined,
+    undefined,
+    { whenIdle: true, undo: true },
+  ])
   assert.match(view.text(), /now runs on Laptop/u)
   assert.doesNotMatch(view.text(), /Undo/u)
   await act(() => moveNoticeSeen(moveKey('team', 'one')))
@@ -136,6 +151,7 @@ test('what stays behind is asked about, and cancelling gives the focus back', as
   const view = await show()
 
   await view.start(request())
+  assert.match(view.text(), /conversation history moves to Studio/u)
   assert.match(view.text(), /stay on Laptop: 3 files and 1 unsent commit\./u)
   assert.ok(document.activeElement?.textContent?.includes('Move anyway'))
   await view.press('Cancel')
@@ -147,6 +163,57 @@ test('what stays behind is asked about, and cancelling gives the focus back', as
   assert.equal(sent.length, 1)
 })
 
+test('confirmation refreshes changed file details before moving', async () => {
+  checks = {
+    ...current,
+    files: { count: 2, bytes: 10 },
+    filesDestination: 'ok',
+    unsent: { state: 'changed', files: 1, commits: 0, noRemote: false },
+  }
+  const view = await show()
+
+  await view.start(request())
+  assert.match(view.text(), /2 files/u)
+  checks = {
+    ...checks,
+    files: { count: 600, bytes: 10, overLimit: 'files' },
+  }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  assert.match(view.text(), /over the limit of 500 files or 200 MB/u)
+  assert.match(view.text(), /Move anyway/u)
+})
+
+test('confirmation refreshes computer access before granting it', async () => {
+  checks = { ...current, unsent: { state: 'changed', files: 1, commits: 0, noRemote: false } }
+  const view = await show()
+
+  await view.start(request())
+  checks = {
+    ...checks,
+    canGrant: true,
+    computer: { deviceId: 'device', label: 'Studio computer' },
+    losing: [{ id: 'person', name: 'Teammate' }],
+  }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent[0]?.[3], true)
+})
+
+test('selected project changes travel only after the explicit preview confirmation', async () => {
+  const file = { path: 'src/new.ts', status: 'added', size: 12, sha256: 'a'.repeat(64) }
+
+  checks = { ...current, projectChanges: { files: [file], bytes: 12, skipped: 0 } }
+  const view = await show()
+
+  await view.start(request())
+  assert.equal(sent.length, 0)
+  await act(() => selectProjectChange(moveKey('team', 'one'), file as never, true))
+  await view.press('Move anyway')
+  assert.deepEqual(sent[0]?.[5], [file])
+})
+
 test('a move waits for the response, then goes when it ends', async () => {
   failures = [apiError('conversation_busy')]
   const view = await show()
@@ -156,7 +223,7 @@ test('a move waits for the response, then goes when it ends', async () => {
   assert.match(view.text(), /Moves to Studio when the Agent finishes/u)
   await view.render(false)
   await settle()
-  assert.deepEqual(sent[1]?.[5], { whenIdle: true })
+  assert.deepEqual(sent[1]?.[6], { whenIdle: true })
   assert.match(view.text(), /now runs on Studio/u)
 })
 
@@ -166,7 +233,7 @@ test('a waiting move can stop the response, or be cancelled', async () => {
 
   await view.start(request())
   await view.press('Stop and move now')
-  assert.deepEqual(sent[1]?.[5], {})
+  assert.deepEqual(sent[1]?.[6], {})
   assert.match(view.text(), /now runs on Studio/u)
   await view.start(request())
   await view.press('Cancel')
@@ -184,7 +251,7 @@ test('stopping while a retry is on its way still stops the response', async () =
     stopAndMove(moveKey('team', 'one'))
   })
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
-  assert.deepEqual(sent[2]?.[5], {})
+  assert.deepEqual(sent[2]?.[6], {})
   assert.match(view.text(), /now runs on Studio/u)
 })
 
@@ -195,7 +262,7 @@ test('an older server asks before stopping a response and gets no new fields', a
   await view.start(request('one', { busy: true }))
   assert.match(view.text(), /response in progress will be stopped/u)
   await view.press('Move anyway')
-  assert.equal(sent[0]?.length, 5)
+  assert.equal(sent[0]?.length, 6)
   assert.doesNotMatch(view.text(), /Undo/u)
 })
 
@@ -230,4 +297,53 @@ test('two conversations move on their own', async () => {
   await second.start(request('two', { to: { runtimeId: 'third', name: 'Cloud' } }))
   assert.match(first.text(), /Moves to Studio when the Agent finishes/u)
   assert.match(second.text(), /now runs on Cloud/u)
+})
+
+test('a refreshed preview forgets a service list the destination no longer provides', async () => {
+  const unsent = { state: 'changed', files: 1, commits: 0, noRemote: false }
+
+  checks = { ...current, unsent, services: { revision: 'one', items: [] } }
+  const view = await show()
+
+  await view.start(request())
+  checks = { ...current, unsent }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
+})
+
+test('a failed destination check never silently moves a task', async () => {
+  const view = await show()
+
+  checkError = new Error('offline')
+  await view.start(request())
+  assert.equal(sent.length, 0)
+  assert.match(view.text(), /Check your connection/)
+})
+
+test('a legacy route absence still allows explicit confirmation', async () => {
+  const view = await show()
+
+  checkError = atlasError({ code: 'route_not_found', message: 'Route not found' })
+  await view.start(request('one', { busy: true }))
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
+})
+
+test('a different recipient with the same name needs a new confirmation', async () => {
+  const view = await show()
+
+  checks = {
+    ...current,
+    canGrant: true,
+    computer: { deviceId: 'one', label: 'Studio' },
+    losing: [{ id: 'first', name: 'Alex' }],
+  }
+  await view.start(request())
+  checks = { ...checks, losing: [{ id: 'second', name: 'Alex' }] }
+  await act(() => confirmMove(moveKey('team', 'one')))
+  assert.equal(sent.length, 0)
+  await view.press('Move anyway')
+  assert.equal(sent.length, 1)
 })
