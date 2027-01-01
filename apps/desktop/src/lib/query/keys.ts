@@ -20,6 +20,8 @@ export const queryKeys = {
   localSessions: (limit: number) => ['local-sessions', limit] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  boxUnsent: (teamId: string, deviceId: string) =>
+    [...queryKeys.team(teamId), accountScoped('box-unsent'), deviceId] as const,
   savedAnswers: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'saved-answers', userId] as const,
   savedAnswersOffered: (teamId: string, userId: string) =>

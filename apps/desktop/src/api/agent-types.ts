@@ -62,6 +62,12 @@ export type ConversationMoveFilesStatusView = ConversationMoveFilesSummary & {
 }
 
 /** Who would lose reply if the session moved to a runtime: they cannot use its computer. */
+/** What a computer never sent to GitHub, as counts; `unknown` when it could not be read. */
+export type UnsentWork =
+  | { state: 'clean' }
+  | { state: 'changed'; files: number; commits: number; noRemote: boolean }
+  | { state: 'unknown' }
+
 export type ConversationMoveCheck = {
   computer: { deviceId: string; label: string } | null
   losing: { id: string; name: string }[]
@@ -73,10 +79,7 @@ export type ConversationMoveCheck = {
   /** Mexerica (MEP-2769): the server can leave the response running and undo a move. */
   waitsForTurn?: true
   /** What the project folder has not sent to GitHub and would stay behind. */
-  unsent?:
-    | { state: 'clean' }
-    | { state: 'changed'; files: number; commits: number; noRemote: boolean }
-    | { state: 'unknown' }
+  unsent?: UnsentWork
 }
 
 export type ConversationMoveOptions = { whenIdle?: true; undo?: true }

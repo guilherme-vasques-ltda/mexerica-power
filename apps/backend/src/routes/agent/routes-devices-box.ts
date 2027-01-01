@@ -17,6 +17,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { startIdleNotice } from '@/mexerica/box-idle/store'
 import { boxListFlags } from '@/mexerica/box-team-account'
+import { unsentOnComputer } from '@/mexerica/box-delete/unsent'
 
 import { deviceView } from './device-view'
 import { registerBoxIdleRoute } from './routes-devices-box-idle'
@@ -259,6 +260,24 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
   )
 
   registerBoxIdleRoute(routes, deps)
+
+  // Asked when someone is about to delete it, by whoever may: what would be lost, as counts.
+  routes.get('/devices/:deviceId/box/unsent', zv('param', deviceParam), async (c) => {
+    const actorId = c.get('userId')
+    const teamId = readTeamIdCandidate(c)
+    const box = await requireBoxDeletion(
+      actorId,
+      teamId,
+      c.req.valid('param').deviceId,
+      deps.access,
+    )
+
+    return c.json({
+      unsent: teamId
+        ? await unsentOnComputer(box, teamId, actorId)
+        : { state: 'unknown', reason: 'failed' },
+    })
+  })
 
   routes.delete('/devices/:deviceId/box', zv('param', deviceParam), async (c) => {
     const { deviceId } = c.req.valid('param')
