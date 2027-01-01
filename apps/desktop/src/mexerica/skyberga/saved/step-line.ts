@@ -1,0 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { stepWords } from '../../../../shared/mexerica/skyberga-saved/step-words.ts'
+import { skyLanguage } from '../copy.ts'
+
+import type { SavedStep } from '../../../../shared/mexerica/skyberga-saved/types.ts'
+
+export const wordsOf = (step: SavedStep) => stepWords(step, skyLanguage())
+
+/** The steps in one line, as the list and the questions show them. */
+export const lineOf = (steps: readonly SavedStep[]) =>
+  steps
+    .map(wordsOf)
+    .map((words, at) =>
+      at && /^\p{Lu}\p{Ll}/u.test(words)
+        ? words[0]!.toLocaleLowerCase(skyLanguage()) + words.slice(1)
+        : words,
+    )
+    .join(', ')

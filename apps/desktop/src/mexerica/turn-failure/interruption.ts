@@ -56,6 +56,13 @@ const NEXT_STEPS: [RegExp, () => string][] = [
       ),
   ],
   [
+    /^OpenCode 1 does not open this project in Mexerica\b/u,
+    () =>
+      t(
+        'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.',
+      ),
+  ],
+  [
     /^This computer couldn't reach the model provider's API\./u,
     () =>
       t(

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { ExternalLink, GitPullRequest, ListTree, MessageSquareReply } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { api } from '../../api'
@@ -51,15 +51,18 @@ function prLabel(state: TowerPullRequest['state']) {
 function Face({ row }: { row: FeedRow }) {
   const name = row.requester?.name ?? row.who
   const className = 'size-5 shrink-0 rounded-full'
+  const photo = row.requester?.avatarUrl
+  const [failedPhoto, setFailedPhoto] = useState<string>()
 
-  if (row.requester?.avatarUrl)
+  if (photo && photo !== failedPhoto)
     return (
       <img
         data-public-media=""
-        src={row.requester.avatarUrl}
+        src={photo}
         alt=""
-        title={row.requester.name}
+        title={row.requester?.name}
         className={`${className} object-cover`}
+        onError={() => setFailedPhoto(photo)}
       />
     )
 

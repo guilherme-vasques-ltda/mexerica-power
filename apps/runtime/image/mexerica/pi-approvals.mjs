@@ -8,7 +8,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { windowsBash } from './windows-bash.mjs'
+import { endBashGroups, noteBashGroups, windowsBash } from './windows-bash.mjs'
 
 export const PI_APPROVALS = fileURLToPath(import.meta.url)
 
@@ -113,6 +113,15 @@ export default function approvals(pi) {
     if (event.toolName !== 'bash') return undefined
     const say = (text) => ctx.ui.notify(`${text}\n\n`, 'info')
     const reason = await windowsBash({ say, signal: ctx.signal })
-    return reason ? { block: true, reason } : undefined
+    if (reason) return { block: true, reason }
+    noteBashGroups()
+    ctx.signal?.addEventListener('abort', () => endBashGroups({ all: true }), { once: true })
+    return undefined
+  })
+
+  pi.on('tool_result', ({ toolName, content, isError }, ctx) => {
+    if (toolName !== 'bash' || ctx.signal?.aborted) return
+    const last = content?.findLast(({ type }) => type === 'text')?.text ?? ''
+    endBashGroups({ ended: isError && /Command timed out after \S+ seconds/u.test(last) })
   })
 }

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { config } from '@/config'
 
 import declared from './route-access.json'
 
@@ -50,12 +51,24 @@ const { app } = await import('@/index-app')
 
 const { skybergaEnabled } = await import('@/mexerica/skyberga/legacy')
 const table = { ...declared } as Record<string, Access>
+const cloudSaleRoutes = [
+  'POST /cloud-machines/enroll',
+  'POST /cloud-machines/binding',
+  'POST /cloud-machines/signal',
+  'GET /cloud-sale-simulator/checkout/:token',
+  'POST /cloud-sale-simulator/checkout/:token/action',
+  'GET /teams/:teamId/mexerica-cloud',
+  'GET /teams/:teamId/mexerica-cloud-simulator',
+  'POST /teams/:teamId/mexerica-cloud-simulator/market',
+]
 
 if (!skybergaEnabled()) {
   for (const key of Object.keys(table)) {
     if (key.includes(' /teams/:teamId/skyberga/')) delete table[key]
   }
 }
+if (config.mexericaCloudSale.mode !== 'simulated')
+  for (const key of cloudSaleRoutes) delete table[key]
 
 const endpoints = [
   ...new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path}`)),
@@ -114,6 +127,21 @@ test.each([
 })
 
 describe('route access table', () => {
+  test.skipIf(config.mexericaCloudSale.mode !== 'off')(
+    'the cloud sale routes are absent while the switch is off',
+    async () => {
+      expect(endpoints.filter((key) => cloudSaleRoutes.includes(key))).toEqual([])
+      const responses = await Promise.all([
+        app.request('/cloud-machines/enroll', { method: 'POST' }),
+        app.request('/cloud-machines/binding', { method: 'POST' }),
+        app.request('/cloud-machines/signal', { method: 'POST' }),
+        app.request('/cloud-sale-simulator/checkout/missing'),
+      ])
+
+      expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404])
+    },
+  )
+
   test('declares every route the app serves, and nothing else', () => {
     const undeclared = endpoints.filter((key) => !(key in table))
     const stale = Object.keys(table).filter((key) => !endpoints.includes(key))

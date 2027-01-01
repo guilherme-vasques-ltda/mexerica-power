@@ -170,6 +170,18 @@ function atDeadline(checked: CloudSubscription, now: Date): CloudSubscription {
   return checked.status === status ? checked : { ...checked, status }
 }
 
+/** Ended for good by the provider, with no newer invoice paid: there is nothing left to retry. */
+function endedForGood(current: CloudSubscription, order: StockOrder, { stripe }: RenewalSnapshot) {
+  return (
+    current.status === 'suspended' &&
+    stripe?.subscriptionActive === false &&
+    (stripe.settlement === 'failed' || stripe.invoiceId === current.cycle.invoiceId) &&
+    stripe.orderId === order._id &&
+    stripe.customerId === current.stripeCustomerId &&
+    stripe.subscriptionId === current.cycle.subscriptionId
+  )
+}
+
 export type RenewalAction =
   'notify_due' | 'notify_ending' | 'suspend' | 'resume' | 'retain' | 'review'
 
@@ -187,7 +199,11 @@ export function reconcileCloudSubscription(
     return null
   const checked =
     snapshot && !current.review ? advanceCycle(current, order, snapshot, now, graceMs) : current
-  const subscription = atDeadline(checked, now)
+  const due = atDeadline(checked, now)
+  const subscription: CloudSubscription =
+    snapshot && !due.review && endedForGood(due, order, snapshot)
+      ? { ...due, status: 'retained' }
+      : due
   const actions: RenewalAction[] = []
 
   if (subscription.review && !current.review) actions.push('review')

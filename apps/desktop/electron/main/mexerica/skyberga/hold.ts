@@ -1,33 +1,35 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The three seconds before something is sent or deleted for good. Nobody has to answer: it goes on
-// by itself unless the person cancels. Pausing holds it back and Continue counts again.
+// The short question before something is sent, deleted or paid. Nothing happens without a yes to
+// this very question, given while it was in view. No answer is a no.
 import { randomUUID } from 'node:crypto'
+import { answerOf } from './answer-words.ts'
 import type { BarEnding } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { Go, SkybergaWork } from './work.ts'
 
-export const HOLD_MS = 3000
-const CHECK_MS = 200
-const MAX_GAP_MS = 600
+export const ANSWER_MS = 60_000
 
-export type EndingKind = BarEnding['kind']
-/** `to` is null when there are several places, or none is known. */
-export type HoldFor = Pick<BarEnding, 'kind' | 'count' | 'what' | 'to'>
+/** What a step does that cannot be taken back. */
+export type EndingKind = 'send' | 'delete'
+/** `to` is the name of the thing or of who gets it. Null when none is known. */
+export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to'>
 export type Hold = BarEnding
-type Outcome = 'elapsed' | 'cancelled' | 'interrupted' | 'notice_unavailable'
+type Outcome = 'yes' | 'cancelled' | 'interrupted' | 'notice_unavailable'
 type Sessions = Pick<SkybergaSessionController, 'subscribe'>
 
 export function createHold(
   sessions: Sessions,
   work: Pick<SkybergaWork, 'checkpoint'>,
-  holdMs = HOLD_MS,
+  answerMs = ANSWER_MS,
   showMs = 5000,
 ) {
   const listeners = new Set<(hold: Hold | null) => void>()
   let shown: Hold | null = null
-  let dismiss: ((how: Exclude<Outcome, 'elapsed'>) => void) | null = null
-  let answer: (() => void) | null = null
+  let seen = false
+  let settle: ((how: Outcome) => void) | null = null
+  let painted: (() => void) | null = null
+  let change: Hold['kind'] | null = null
   let last: Promise<unknown> = Promise.resolve()
 
   const show = (hold: Hold | null) => {
@@ -35,58 +37,21 @@ export function createHold(
     for (const listener of listeners) listener(hold)
   }
 
-  function countdown(what: HoldFor, signal: AbortSignal) {
+  function question(what: HoldFor, signal: AbortSignal) {
     return new Promise<Outcome>((resolve) => {
-      const id = randomUUID()
       let timer: ReturnType<typeof setTimeout> | undefined
-      let until: number | undefined
-      let endsAt = Date.now() + holdMs
-      let validUntil = performance.now() + showMs
-      let validDate = Date.now() + showMs
-      const expired = () => performance.now() >= validUntil || Date.now() >= validDate
       const end = (how: Outcome) => {
-        if (!dismiss) return
+        if (settle !== end) return
         clearTimeout(timer)
-        answer = null
         off()
         signal.removeEventListener('abort', interrupt)
-        dismiss = null
+        settle = null
+        painted = null
+        seen = false
         show(null)
         resolve(how)
       }
       const interrupt = () => end('interrupted')
-      const unavailable = () => end('notice_unavailable')
-      const ask = () => {
-        if (expired()) return unavailable()
-        const remaining = until === undefined ? holdMs : until - performance.now()
-        const last = until !== undefined && remaining <= 0
-
-        timer = setTimeout(unavailable, Math.max(0, validUntil - performance.now()))
-        answer = () => {
-          clearTimeout(timer)
-          answer = null
-          if (expired()) return unavailable()
-          if (last) return end('elapsed')
-          const now = performance.now()
-
-          if (until === undefined) {
-            until = now + holdMs
-            endsAt = Date.now() + holdMs
-          }
-          validUntil = now + MAX_GAP_MS
-          validDate = Date.now() + MAX_GAP_MS
-          const left = Math.max(0, until - now)
-
-          timer = setTimeout(ask, Math.ceil(Math.min(CHECK_MS, left % 1000 || left)))
-        }
-        show({
-          ...what,
-          id,
-          check: randomUUID(),
-          seconds: Math.max(1, Math.ceil(remaining / 1000)),
-          endsAt,
-        })
-      }
       const off = sessions.subscribe((snapshot) => {
         if (
           snapshot.state === 'stopped' ||
@@ -99,27 +64,34 @@ export function createHold(
           end(snapshot.pauseReason === 'escape' ? 'cancelled' : 'interrupted')
       })
 
-      dismiss = end
+      settle = end
       if (signal.aborted) return interrupt()
-      if (listeners.size === 0) return unavailable()
+      if (listeners.size === 0) return end('notice_unavailable')
       signal.addEventListener('abort', interrupt, { once: true })
-      ask()
+      timer = setTimeout(() => end('notice_unavailable'), showMs)
+      painted = () => {
+        if (seen) return
+        seen = true
+        clearTimeout(timer)
+        timer = setTimeout(() => end('cancelled'), answerMs)
+      }
+      show({ ...what, id: randomUUID(), check: randomUUID() })
     })
   }
 
-  async function count(
+  async function ask(
     grant: SkybergaGrant,
     what: HoldFor,
     signal: AbortSignal,
-  ): Promise<Go | Exclude<Outcome, 'elapsed'> | null> {
+  ): Promise<Go | Exclude<Outcome, 'yes'> | null> {
     const go = await work.checkpoint(grant, signal)
 
     if (!go) return null
     // After a pause, whoever asked looks at the place again before anything is shown.
     if (go.lookAgain) return 'interrupted'
-    const how = await countdown(what, signal)
+    const how = await question(what, signal)
 
-    return how === 'elapsed' ? go : how
+    return how === 'yes' ? go : how
   }
 
   return {
@@ -128,7 +100,7 @@ export function createHold(
      * when a pause cut it: it is asked again once the place was seen to be the same.
      */
     wait(grant: SkybergaGrant, what: HoldFor, signal: AbortSignal) {
-      const next = last.then(() => count(grant, what, signal))
+      const next = last.then(() => ask(grant, what, signal))
 
       last = next.catch(() => null)
 
@@ -140,17 +112,48 @@ export function createHold(
 
       return () => {
         listeners.delete(listener)
-        if (!listeners.size) dismiss?.('notice_unavailable')
+        if (!listeners.size) settle?.('notice_unavailable')
       }
     },
+    /** The bar painted it, uncovered: from here on a yes counts. */
     shown(id: string, check: string) {
-      if (shown?.id === id && shown.check === check) answer?.()
+      if (shown?.id === id && shown.check === check) painted?.()
     },
     unavailable(id: string) {
-      if (shown?.id === id) dismiss?.('notice_unavailable')
+      if (shown?.id === id) settle?.('notice_unavailable')
+    },
+    accept(id: string) {
+      if (shown?.id === id && seen) settle?.('yes')
     },
     cancel(id: string) {
-      if (shown?.id === id) dismiss?.('cancelled')
+      if (shown?.id === id) settle?.('cancelled')
+    },
+    /**
+     * What the person wrote or said while it was asked. Any words but a plain yes end it as a no.
+     * `change`: they say something else, which is the next request.
+     */
+    answer(text: string): 'answered' | 'change' | null {
+      change = null
+      if (!shown) return null
+      const { kind } = shown
+      const said = answerOf(text, kind)
+
+      // A yes to what was not in view yet is a yes to nothing.
+      if (said === 'yes' && !seen) return 'answered'
+      if (!said) change = kind
+      settle?.(said === 'yes' ? 'yes' : 'cancelled')
+
+      return said ? 'answered' : 'change'
+    },
+    /** Whether these words are a plain yes or no to what is asked now. */
+    answers: (text: string) => shown !== null && answerOf(text, shown.kind) !== null,
+    /** What the person was asked when they said something else instead. Told once. */
+    takeChange() {
+      const was = change
+
+      change = null
+
+      return was
     },
   }
 }

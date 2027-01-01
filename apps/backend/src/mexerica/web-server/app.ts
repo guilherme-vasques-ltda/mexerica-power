@@ -12,7 +12,7 @@ import type { WebServerConfig } from '@/config/web'
 const RETRY_MS = 30_000
 
 export function createWebApp(config: WebServerConfig, routes: string[]) {
-  const files = pageFiles(config.files)
+  const files = pageFiles(config.files, config)
   const store = createStore(config.redisUrl, config.secret)
   const sessions = createSessions(store, config.apiUrl)
   const api = createApi({ config, sessions, store, isPassed: passedBy(routes) })

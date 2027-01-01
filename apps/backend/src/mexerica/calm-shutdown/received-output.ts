@@ -35,10 +35,13 @@ export function newOutput(
   if (!sessionId || typeof n !== 'number' || typeof run !== 'string') return true
   const last = received.get(sessionId)
 
+  const state = update?.sessionUpdate === 'runtime_state' ? update.snapshot?.state : undefined
+
   if (last?.run === run && n <= last.n) return false
+  // Every server that ever held the session hears its state; the words between went to another one.
+  if (state && last?.run === run && n > last.n + 1) return true
   if (!last || last.run !== run || ended.delete(sessionId)) onTurn?.(sessionId, { n: n - 1, run })
-  if (update?.sessionUpdate === 'runtime_state' && update.snapshot?.state === 'idle')
-    ended.add(sessionId)
+  if (state === 'idle') ended.add(sessionId)
   if (gap) incomplete.add(sessionId)
   received.delete(sessionId)
   received.set(sessionId, { n, run })
