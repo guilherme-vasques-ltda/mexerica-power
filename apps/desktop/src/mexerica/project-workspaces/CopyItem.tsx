@@ -33,21 +33,21 @@ export function CopyItem({
   else {
     if (status.operation || status.locked) lines.push(t('Another Git action is running'))
     const summary = statusSummary({
-        id: row.lead.id,
-        branch: null,
-        head: null,
-        dirty: false,
-        staged: status.changed,
-        modified: 0,
-        untracked: 0,
-        ignored: 0,
-        ahead: status.ahead,
-        behind: status.behind,
-        conflicts: [],
-        operation: null,
-        locked: false,
-        missing: false,
-      })
+      id: row.lead.id,
+      branch: null,
+      head: null,
+      dirty: false,
+      staged: status.changed,
+      modified: 0,
+      untracked: 0,
+      ignored: 0,
+      ahead: status.ahead,
+      behind: status.behind,
+      conflicts: [],
+      operation: null,
+      locked: false,
+      missing: false,
+    })
 
     lines.push(...summary.filter((line) => line !== t('Everything is up to date')))
     if (status.ahead === null || status.behind === null) lines.push(t('Status unavailable'))

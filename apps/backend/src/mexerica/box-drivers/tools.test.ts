@@ -93,15 +93,19 @@ describe('Box tools for providers with a driver', () => {
           },
         },
       })
+
       await machines.insert(machine())
       const original = deps.access
+
       deps.access = async (...args) => {
         if (approved && change === 'access') throw new Error('Owner changed')
+
         return original(...args)
       }
       deps.card = async () => {
         approved = true
         if (change === 'machine') await machines.markEnding(machine()._id, NOW)
+
         return 'approved'
       }
       await expect(

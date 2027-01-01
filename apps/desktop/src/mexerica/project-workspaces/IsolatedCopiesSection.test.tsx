@@ -203,16 +203,19 @@ test('compares only matching ready copies side by side and can show all again', 
   const plan = { ...one, id: 'plan', forPlan: true }
   const missing = { ...one, id: 'missing', state: 'missing' as const }
 
-  await mount([one, earlier, otherOrigin, plan, missing, closed, api, site], async ({ body, click }) => {
-    assert.match(body.textContent, /Compare versions/)
-    assert.equal(body.querySelectorAll('li').length, 6)
-    await click('Compare versions')
-    assert.equal(body.querySelectorAll('li').length, 2)
-    assert.match(body.textContent, /Compare versions|Show all/)
-    assert.ok(body.querySelector('.md\\:grid-cols-2'))
-    await click('Show all')
-    assert.equal(body.querySelectorAll('li').length, 6)
-  })
+  await mount(
+    [one, earlier, otherOrigin, plan, missing, closed, api, site],
+    async ({ body, click }) => {
+      assert.match(body.textContent, /Compare versions/)
+      assert.equal(body.querySelectorAll('li').length, 6)
+      await click('Compare versions')
+      assert.equal(body.querySelectorAll('li').length, 2)
+      assert.match(body.textContent, /Compare versions|Show all/)
+      assert.ok(body.querySelector('.md\\:grid-cols-2'))
+      await click('Show all')
+      assert.equal(body.querySelectorAll('li').length, 6)
+    },
+  )
 })
 
 test('unknown comparison counts never say the copy is up to date', async () => {

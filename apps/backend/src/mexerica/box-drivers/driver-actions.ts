@@ -103,6 +103,7 @@ export async function updateDriverBox(
       // The approval can wait while this device changes hands or gets replaced.
       const owner = await deps.access(ctx, deviceId, 'owner')
       const current = await deps.lifecycle.machines.findByDevice(owner.userId, deviceId)
+
       if (
         !current ||
         current.endingAt ||

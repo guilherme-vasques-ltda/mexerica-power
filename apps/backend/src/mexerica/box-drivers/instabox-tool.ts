@@ -73,6 +73,7 @@ export async function updateInstaboxBox(
         await ask({ snapshot: snapshotId })
         const current = await originBox('owner')
         const target = current.box
+
         if (
           !target ||
           current.userId !== device.userId ||
