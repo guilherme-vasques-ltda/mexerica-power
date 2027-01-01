@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">항목</string>
-    <string name="mexerica_vault_entries_new">새 항목</string>
-    <string name="mexerica_vault_entries_search">제목으로 검색</string>
-    <string name="mexerica_vault_entries_all_types">모든 유형</string>
-    <string name="mexerica_vault_entries_empty">아직 항목이 없습니다.</string>
     <string name="mexerica_vault_entries_no_match">일치하는 항목이 없습니다.</string>
     <string name="mexerica_vault_entries_clear">필터 지우기</string>
     <string name="mexerica_vault_entries_unavailable">이 기기에서는 사용할 수 없음</string>

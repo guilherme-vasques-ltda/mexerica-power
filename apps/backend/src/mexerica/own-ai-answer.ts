@@ -9,9 +9,12 @@ import {
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
 
+import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+
 import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
 
+import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
 import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
@@ -20,11 +23,11 @@ export type ToollessClient = Pick<
   OpenAbAcpClient,
   'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
-export type ToollessQuestion = {
+export type ToollessQuestion<Text = string> = {
   provider: OpenAbProvider | undefined
   endpoint: TeamRuntimeEndpoint
   system: string
-  text: string
+  text: Text
   model?: string
   nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
@@ -33,6 +36,8 @@ export type ToollessQuestion = {
   about?: string
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
   ready?: () => Promise<boolean>
+  /** The runtime's reported usage for the turn, when it reports one. */
+  onUsage?: (report: TurnUsageReport) => void
   maxChars: number
   timeoutMs: number
   signal: AbortSignal
@@ -52,10 +57,14 @@ function provesToolless(provider: OpenAbProvider | undefined, init: Record<strin
 const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
   OpenAbAcpClient.connect({ ...endpoint, callTimeoutMs: 15_000, promptTimeoutMs: 30_000 })
 
+/** A text that costs something to make: asked for only once the session is open and `ready`. */
+type LaterText = () => Promise<string>
+type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
+
 /** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
-export async function ownAiAnswer(
-  question: ToollessQuestion,
-  connect: (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient> = dial,
+export async function ownAiAnswerLater(
+  question: ToollessQuestion<string | LaterText>,
+  connect: Connect = dial,
 ): Promise<string | undefined> {
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
@@ -68,7 +77,21 @@ export async function ownAiAnswer(
     if (sessionId) client.cancel(sessionId)
     client.close()
   }
-  const deadline = setTimeout(cancel, timeoutMs)
+  let expired = false
+  let usageReport: TurnUsageReport | undefined
+  const onAgentUpdate = question.onUsage
+    ? (update: PreviewAgentUpdate) => {
+        if (update.kind !== 'turn-usage') return
+        const { kind: _kind, ...report } = update
+
+        usageReport = report
+        question.onUsage?.(report)
+      }
+    : undefined
+  const deadline = setTimeout(() => {
+    expired = true
+    cancel()
+  }, timeoutMs)
 
   signal.addEventListener('abort', cancel, { once: true })
   try {
@@ -100,20 +123,28 @@ export async function ownAiAnswer(
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
     if (question.ready && !(await question.ready())) return
     if (signal.aborted) return
+    const asked = typeof text === 'function' ? await text() : text
+
+    if (signal.aborted || expired) return
     const result = await client.prompt(
       sessionId,
-      text,
+      asked,
       (delta) => {
         answer += delta
         if (answer.length > maxChars) cancel()
       },
-      undefined,
+      onAgentUpdate,
       denyAllPermissions,
       undefined,
       // Desktop reads the session's settings again on each request.
       provider === ENGINE ? { mcpServers: [], systemPrompt: system, runtime } : undefined,
     )
 
+    if (!usageReport && question.onUsage && result.usage && typeof result.usage === 'object')
+      question.onUsage({
+        usage: result.usage,
+        ...(typeof result.stopReason === 'string' ? { stopReason: result.stopReason } : {}),
+      })
     if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
       return redactSignedTokens(answer.trim()) || undefined
   } catch (error) {
@@ -130,3 +161,9 @@ export async function ownAiAnswer(
     }
   }
 }
+
+/** The same with the text already in hand. */
+export const ownAiAnswer: (
+  question: ToollessQuestion,
+  connect?: Connect,
+) => Promise<string | undefined> = ownAiAnswerLater

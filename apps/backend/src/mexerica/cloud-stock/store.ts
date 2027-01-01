@@ -21,6 +21,7 @@ export const STOCK_OFFER = {
 export const SIGNAL_MAX_AGE_MS = 90_000
 /** New sales stop seven calendar days before the provider's paid-through date. */
 export const EXPIRING_WITHIN_MS = 7 * 24 * 60 * 60_000
+export const STOCK_LOW_STOCK_AT = 2
 
 export type MachineSize = { vcpus: number; memoryGb: number; diskGb: number }
 export type MachineTerms = {
@@ -54,6 +55,10 @@ export type StockMachine = {
 
 export type StockOrder = {
   _id: string
+  /** The first order's id groups every computer bought in one checkout. */
+  purchaseId?: string
+  /** Position in the purchase, starting at one. Missing on orders created before quantities. */
+  unit?: number
   teamId: string
   userId: string
   /** As offered to this buyer when reserving; never changed afterwards. */
@@ -63,6 +68,14 @@ export type StockOrder = {
   /** The install of the machine that was reserved. */
   generation: number
   status: 'reserved' | 'linked'
+  /** Stops a delivery transaction from winning after a purchase refund was requested. */
+  refundRequested?: boolean
+  /** Stops a unit handed to a person from linking without review resolution. */
+  deliveryPaused?: boolean
+  /** Why this reserved unit is still waiting after its purchase was confirmed. */
+  linkIssue?: string
+  /** When the current machine-unavailable episode began. */
+  machineUnavailableAt?: Date
   /** The device the team sees once linked. */
   deviceId?: string
   createdAt: Date
@@ -103,17 +116,42 @@ export const stockOrders = () => db().collection<StockOrder>(STOCK_ORDERS)
 
 let indexes: Promise<unknown> | undefined
 
-/** The unique indexes are what hold one order per team and per machine, so writes wait for them. */
+/** Backfills one-unit legacy rows and replaces the old unique team index. */
+export async function migrateStockOrders(): Promise<void> {
+  const orders = stockOrders()
+
+  await Promise.all([
+    orders.updateMany({ unit: { $exists: false } }, { $set: { unit: 1 } }),
+    orders.updateMany({ purchaseId: { $exists: false } }, [{ $set: { purchaseId: '$_id' } }]),
+    orders.updateMany({ 'quote.units': { $exists: false } }, { $set: { 'quote.units': 1 } }),
+  ])
+  await orders.createIndex({ teamId: 1, unit: 1 }, { unique: true })
+
+  const legacy = (await orders.listIndexes().toArray()).find(
+    (index) =>
+      index.unique === true && Object.keys(index.key).length === 1 && index.key.teamId === 1,
+  )
+
+  if (legacy) {
+    try {
+      await orders.dropIndex(legacy.name)
+    } catch (error) {
+      if ((error as { code?: number }).code !== 27) throw error
+    }
+  }
+}
+
+/** Index creation also upgrades the old one-order-per-team records and index. */
 export function ensureStockIndexes(): Promise<unknown> {
   indexes ??= Promise.all([
     stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
-    // One order per team, and one per machine. A released reservation is deleted, not kept here.
-    stockOrders().createIndex({ teamId: 1 }, { unique: true }),
     stockOrders().createIndex({ machineId: 1 }, { unique: true }),
-  ]).catch((error: unknown) => {
-    indexes = undefined
-    throw error
-  })
+  ])
+    .then(migrateStockOrders)
+    .catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
 
   return indexes
 }

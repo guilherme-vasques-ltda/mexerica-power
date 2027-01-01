@@ -208,7 +208,7 @@ export function SettingsPage({
       <div className="flex min-h-0 flex-1">
         <SettingsNav
           key={landing.anchor === CHAT_SETTINGS_ENTRY ? CHAT_SETTINGS_ENTRY : undefined}
-          pages={settingsPageList(navGroups, { full: complete, section })}
+          pages={settingsPageList(navGroups, { full: complete, section, teamName: team?.name })}
           groups={navGroups}
           section={page?.key ?? section}
           onSelect={select}

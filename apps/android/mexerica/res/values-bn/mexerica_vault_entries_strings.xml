@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">এন্ট্রি</string>
-    <string name="mexerica_vault_entries_new">নতুন এন্ট্রি</string>
-    <string name="mexerica_vault_entries_search">শিরোনাম দ্বারা অনুসন্ধান করুন</string>
-    <string name="mexerica_vault_entries_all_types">সব ধরনের</string>
-    <string name="mexerica_vault_entries_empty">এখনো কোনো এন্ট্রি নেই.</string>
     <string name="mexerica_vault_entries_no_match">কিছুই মেলে না।</string>
     <string name="mexerica_vault_entries_clear">ফিল্টার সাফ করুন</string>
     <string name="mexerica_vault_entries_unavailable">এই ডিভাইসে উপলব্ধ নেই</string>

@@ -19,7 +19,6 @@
     <string name="vault_remove">Rimuovi</string>
     <string name="vault_remove_title">Rimuovere %1$s dal tuo caveau?</string>
     <string name="vault_remove_body">Non riceverà più nuovi elementi.</string>
-    <string name="vault_items">Articoli</string>
     <string name="vault_empty">Il tuo caveau è vuoto.</string>
     <string name="vault_shared_with">Condiviso con %1$s</string>
     <string name="vault_add">Aggiungi elemento</string>

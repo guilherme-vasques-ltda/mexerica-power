@@ -213,7 +213,11 @@ final class AgentStore {
             open.task.cancel()
             open.session.leave()
         }
-        conversationPoll = session.map { session in (session, Task { await session.pollWhileIdle() }) }
+        // Opened, or back on screen: read closely at first.
+        listChanges.touch()
+        conversationPoll = session.map { [listChanges] session in
+            (session, Task { await session.pollWhileIdle { await listChanges.pause(slow: ListChanges.runtime) { session.movesOn } } })
+        }
     }
 
     /// Stops following `session` if it is still the one followed.
@@ -1134,7 +1138,7 @@ final class AgentStore {
         session.userId = userId
         recentSessions.insert(session, at: 0)
         // A session still streaming stays, or reopening it would build a second one following the same run.
-        if recentSessions.count > 20, let oldest = recentSessions.lastIndex(where: { !$0.streaming }) {
+        if recentSessions.count > 20, let oldest = recentSessions.lastIndex(where: { !$0.streaming && !$0.holdsUnsent }) {
             recentSessions.remove(at: oldest)
         }
         Task { await session.load() }

@@ -10,6 +10,7 @@ import { rules as recommendedRules } from '@secretlint/secretlint-rule-preset-re
 import { escapesAsSpace, percentAsSpace } from '@/mexerica/secrets/escaped-text'
 
 import { findNuphosSecrets } from './nuphos-rule'
+import { PEM_BLOCK } from './pem-block'
 import { kindRank, mergeFindings } from './scan-merge'
 import { scanView } from './scan-view'
 
@@ -77,8 +78,6 @@ function kindOf(message: { ruleId: string }): string {
 const CHUNK_CHARS = 32_000
 const NEWLINE_SEARCH_CHARS = 4_000
 const OVERLAP_CHARS = 2_000
-const PEM_BLOCK =
-  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:[^-]|-(?!----BEGIN )){0,16384}?-----END [A-Z0-9 ]*PRIVATE KEY-----/g
 
 type Bounds = readonly [number, number]
 

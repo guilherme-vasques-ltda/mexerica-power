@@ -23,9 +23,9 @@ enum class SettingsPage(val icon: Int, val title: Int, val tag: String) {
     companion object {
         /** The same headings as on the computer. */
         val groups = listOf(
-            SettingsGroup(R.string.mexerica_settings_you, listOf(Appearance, Notifications)),
-            SettingsGroup(R.string.mexerica_settings_agents, listOf(Conversation, Voice, Connectors, Vault, Pages)),
-            SettingsGroup(R.string.mexerica_settings_team, listOf(Team, Computers, Security)),
+            SettingsGroup(R.string.mexerica_settings_you, listOf(Appearance, Notifications, Security)),
+            SettingsGroup(R.string.mexerica_settings_agents, listOf(Conversation, Voice, Connectors, Vault, Computers, Pages)),
+            SettingsGroup(null, listOf(Team)),
             SettingsGroup(R.string.mexerica_settings_help, listOf(About)),
             SettingsGroup(null, listOf(Deletion)),
         )

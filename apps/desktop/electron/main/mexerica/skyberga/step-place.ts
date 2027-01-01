@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 337] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -67,6 +67,8 @@ export function createStepPlace({
   let around: string | null = null
   let firstForm: string | null = null
   let sending: Sending | null = null
+  /** What a send was checked against, to tell what its page showed only afterwards. */
+  let checked: Sight | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
@@ -234,12 +236,14 @@ export function createStepPlace({
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
           : null
+      checked = sight
       place.content = sight.content
       place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
       return sight.scrollTo?.(step) ?? 'here'
     },
+    checked: () => checked,
     /** The only place where this step may land. */
     of(index: number, bind = false): Shown | null {
       if (bind) {

@@ -23,6 +23,13 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { SessionResource } from '@/lib/agent/session-resources'
 
+/** What starting a Task on an issue needs to know of it. */
+export type LinkedIssue = {
+  issue: Pick<TaskSource['issue'], 'id' | 'identifier' | 'url'> & { state: { type: string } }
+  scope: { orgId: string }
+}
+type TaskRequest = Pick<TaskConfirmInput, 'projectId' | 'request' | 'locale'>
+
 export const taskResourceKey = (orgOrBinding: string, issueId: string) =>
   `linear/${orgOrBinding}/${issueId}`
 
@@ -31,10 +38,10 @@ const firstMessage = (request: string, identifier: string) => `${request}\n\nLin
 
 export async function prepareLinkedTask(
   owner: Owner,
-  receipt: TaskReceipt,
-  source: TaskSource,
+  receipt: Pick<TaskReceipt, 'sessionId'>,
+  source: LinkedIssue,
   bot: AgentConversation & { agentRuntime: NonNullable<AgentConversation['agentRuntime']> },
-  input: TaskConfirmInput,
+  input: TaskRequest,
 ) {
   const { userId, teamId } = owner
   const { sessionId } = receipt
@@ -94,9 +101,9 @@ export async function prepareLinkedTask(
 
 export async function queueTaskRequest(
   owner: Owner,
-  receipt: TaskReceipt,
-  source: TaskSource,
-  input: TaskConfirmInput,
+  receipt: Pick<TaskReceipt, 'sessionId'>,
+  source: LinkedIssue,
+  input: TaskRequest,
   botLocale?: string,
 ) {
   const { userId } = owner
