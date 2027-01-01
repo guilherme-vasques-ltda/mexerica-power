@@ -18,6 +18,7 @@ import {
 import { join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
+import { PI_NOTICES } from './mexerica/pi-notices.mjs'
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -103,8 +104,9 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
       join(sessionHome, '.agents', 'skills'),
       join(sessionHome, 'personal-skills', '.claude', 'skills'),
     ],
-    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs).
-    extensions: [PI_APPROVALS],
+    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), and reports a
+    // summary of the conversation (mexerica/pi-notices.mjs).
+    extensions: [PI_APPROVALS, PI_NOTICES],
   })
   return dir
 }
@@ -143,6 +145,8 @@ export function writePiMcpServers(agentDir, servers = []) {
           : { command: server.command, args: server.args ?? [], env: pairs(server.env) }),
         // Offered as tools of their own, as every other agent offers them.
         exposure: 'direct',
+        // Mexerica: Pi gives a call 60 seconds, less than a person has to answer a question.
+        timeout: 180,
       },
     ]),
   )
@@ -155,42 +159,51 @@ const KEY = /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza)[\w*-]{4,}|\bBearer
 
 export const redactKeys = (text) => text.replace(KEY, '[redacted]')
 
-/**
- * Why a session's last turn failed, as Pi recorded it, or undefined. pi-acp drops the
- * error a provider answered with (a rejected key, a spent quota) and ends the turn as if
- * it had replied, so the answer is read from the session file Pi keeps.
- */
-export function piTurnError(agentDir, sessionId) {
+/** The file Pi keeps a session in, or undefined before it wrote one. */
+export function piSessionFile(agentDir, sessionId) {
   const sessions = join(agentDir, 'sessions')
   try {
     for (const folder of readdirSync(sessions)) {
       const name = readdirSync(join(sessions, folder)).find((file) =>
         file.endsWith(`_${sessionId}.jsonl`),
       )
-      if (!name) continue
-      // The last message, not the last line: after a prompt over the model's context Pi
-      // appends a context_edit that takes the error out of what it sends next time.
-      // Read from the end, past a line Pi is still writing.
-      const lines = readFileSync(join(sessions, folder, name), 'utf8')
-        .trimEnd()
-        .split('\n')
-      for (const line of lines.reverse()) {
-        let entry
-        try {
-          entry = JSON.parse(line)
-        } catch {
-          continue
-        }
-        if (entry?.type !== 'message') continue
-        const { message } = entry
-        return message?.role === 'assistant' && message.stopReason === 'error'
-          ? redactKeys(String(message.errorMessage || 'The model provider returned an error.'))
-          : undefined
-      }
-      return undefined
+      if (name) return join(sessions, folder, name)
     }
   } catch {
+    // No session yet.
+  }
+  return undefined
+}
+
+/**
+ * Why a session's last turn failed, as Pi recorded it, or undefined. pi-acp drops the
+ * error a provider answered with (a rejected key, a spent quota) and ends the turn as if
+ * it had replied, so the answer is read from the session file Pi keeps.
+ */
+export function piTurnError(agentDir, sessionId) {
+  const file = piSessionFile(agentDir, sessionId)
+  if (!file) return undefined
+  let lines
+  try {
+    lines = readFileSync(file, 'utf8').trimEnd().split('\n')
+  } catch {
     return undefined
+  }
+  // The last message, not the last line: after a prompt over the model's context Pi
+  // appends a context_edit that takes the error out of what it sends next time.
+  // Read from the end, past a line Pi is still writing.
+  for (const line of lines.reverse()) {
+    let entry
+    try {
+      entry = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (entry?.type !== 'message') continue
+    const { message } = entry
+    return message?.role === 'assistant' && message.stopReason === 'error'
+      ? redactKeys(String(message.errorMessage || 'The model provider returned an error.'))
+      : undefined
   }
   return undefined
 }

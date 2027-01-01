@@ -13,6 +13,7 @@ import approvals, {
   piAsks,
   piToolName,
 } from '../image/mexerica/pi-approvals.mjs'
+import { PI_NOTICES } from '../image/mexerica/pi-notices.mjs'
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
@@ -142,7 +143,7 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
   const { baseUrl, apiKey, models } = readJson(join(first.PI_CODING_AGENT_DIR, 'models.json'))
     .providers['mexerica-ai']
 
-  assert.deepEqual(settings.extensions, [PI_APPROVALS])
+  assert.deepEqual(settings.extensions, [PI_APPROVALS, PI_NOTICES])
   assert.equal(settings.defaultProvider, 'mexerica-ai')
   assert.equal(settings.defaultModel, 'mexerica-model')
   assert.deepEqual(
