@@ -1,0 +1,104 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+
+import { fakeMac, fakeSession } from './fake-mac.ts'
+import { createPurchase } from './purchase.ts'
+import { readWorkSteps } from './work-step.ts'
+
+const buy = { action: 'click', role: 'AXButton', label: 'Buy now', ends: 'send', to: '$50 to Lab' }
+
+async function shop() {
+  const mac = fakeMac()
+
+  mac.windows.Safari!.controls.push({
+    role: 'AXButton',
+    label: 'Buy now',
+    press: (now) => {
+      now.sent.push('paid')
+      now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Thank you' })
+    },
+  })
+  mac.front = 'Safari'
+  const session = await fakeSession(mac, { bar: false })
+  let asked = 0
+
+  session.hold.subscribe((now) => {
+    if (!now) return
+    asked++
+    session.hold.shown(now.id, now.check)
+    setTimeout(() => session.hold.accept(now.id), 20)
+  })
+  session.purchase.asked('buy this book for me')
+
+  return {
+    mac,
+    asked: () => asked,
+    async run(...steps: object[]) {
+      const id = randomUUID()
+
+      session.steps.start(session.controller.grant()!, 'turn', id, readWorkSteps(steps)!)
+
+      return (await session.steps.wait(id, 30_000))!
+    },
+  }
+}
+
+test('a purchase whose press never went out is tried again with the same yes', async () => {
+  const r = await shop()
+
+  r.mac.unready = 1
+  const report = await r.run(buy)
+
+  assert.deepEqual([report.status, r.mac.sent, r.asked()], ['done', ['paid'], 1])
+})
+
+test('a purchase that went out is never given back by a later step that did not', async () => {
+  const session = 'one'
+  const purchase = createPurchase(
+    () => session,
+    () => ({ wait: async () => ({ grant: {} as never }), takeChange: () => null }) as never,
+  )
+  const press = (counted: boolean) =>
+    purchase.atLock(
+      'payment',
+      {
+        action: 'click',
+        grant: { sessionId: session },
+        target: { semantic: { redactedLabel: 'Buy now' } },
+      } as never,
+      new AbortController().signal,
+      counted,
+    )
+
+  // By itself, with the question of its own.
+  purchase.asked('buy this')
+  assert.equal(await press(false), 'go')
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), false)
+  // In a list that ended without an answer.
+  purchase.asked('buy this')
+  assert.equal(await press(true), 'go')
+  purchase.settled(true)
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), false)
+  // And one that surely never left.
+  purchase.asked('buy this')
+  assert.equal(await press(true), 'go')
+  purchase.settled(false)
+  assert.equal(purchase.mayPay(), true)
+})
+
+test('one request pays once, also when nobody saw the page answer', async () => {
+  for (const silent of [0, 1]) {
+    const r = await shop()
+
+    if (silent) r.mac.windows.Safari!.controls.at(-1)!.press = (now) => void now.sent.push('paid')
+    await r.run(buy)
+    await r.run({ ...buy, to: '$50 to Lab again' })
+    await r.run({ action: 'type', role: 'AXTextField', label: 'Name', text: 'Ana' })
+    await r.run(buy)
+    assert.deepEqual([r.mac.sent, r.asked()], [['paid'], 1])
+  }
+})

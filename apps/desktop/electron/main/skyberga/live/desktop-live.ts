@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 381] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 382] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -129,6 +129,7 @@ export function registerDesktopLive(
     work: core.work,
     hold: core.hold,
     mayPay: core.purchase.mayPay,
+    paid: core.purchase.settled,
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
