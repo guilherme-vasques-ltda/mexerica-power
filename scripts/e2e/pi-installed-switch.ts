@@ -189,9 +189,12 @@ try {
   await position({ MEXERICA_PI: 'off' })
   await until('the Agent back by itself', async () => (await where()) === engine.id, 2 * 60_000)
   await until('no key to go to Pi', async () => (await piConnections()).runtimeId === null)
+  await page.getByText('Built-in AI — included and tested').first().waitFor({ timeout: 30_000 })
+  await clean('nobody-again', 'agent')
   await talk()
-  await shot(page, 'back-by-itself')
-  passed('nobody again: the Agent is back by itself and the open conversation goes on')
+  passed(
+    'nobody again: the Agent is back by itself, the open screen says so and the conversation goes on',
+  )
 
   await position({}, old)
   await until('no key to go to Pi', async () => (await piConnections()).runtimeId === null)
