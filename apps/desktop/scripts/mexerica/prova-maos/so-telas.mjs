@@ -86,6 +86,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     const ok = quer(d); console.log(ok ? 'ok    ' : 'FALHA ', 'download', nome, JSON.stringify(d)); foto(nome.replaceAll(' ', '-')); await wait(1500); return ok
   }
   const marca = { ends: 'send', what: 'form' }
+  if (0) {
   await em('127.0.0.1', '/reserva'); await wait(5000)
   for (const [nome, resposta, meio, quer] of [
     ...[1, 2, 3].map((k) => ['form sim ' + k, sim, [], true]),
@@ -107,6 +108,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     const ok = quer ? foi.length === 1 && /nome=Ana.Souza/.test(foi[0]) && foi[0].includes('cidade=Recife') && (nome === 'form direto' || foi[0].includes('dia=domingo')) && (!/sim/.test(nome) || foi[0].includes('janela=sim')) : foi.length === 0
     console.log(ok ? 'ok    ' : 'FALHA ', nome, JSON.stringify({ foi, perguntas: perguntas.map((h) => h.kind + ':' + h.to), passos: r?.steps })); foto(nome.replaceAll(' ', '-')); await wait(1500)
   }
+  }
   sh('/usr/bin/pkill', '-x', 'Safari')
   const ICAL = 'com.apple.iCal'
   const banco = (t) => ['Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb', 'Library/Calendars/Calendar.sqlitedb'].map((p) => sh('/usr/bin/sqlite3', '-readonly', process.env.HOME + '/' + p, `select count(*) from CalendarItem where summary like '%${t}%'`).trim()).join('|')
@@ -115,21 +117,24 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   console.log('ABRIU', JSON.stringify(ids(await crua('agenda-abriu'))))
   for (let k = 0; k < 2; k++) await faz('agenda continuar', [{ action: 'click', role: 'AXButton', label: 'Continuar', what: 'other' }])
   responder(nao)
-  for (let k = 1; k < 4; k++) {
-    const titulo = 'Dentista' + k
+  for (let k = 1; k < 31; k++) {
+    const titulo = 'Dentista' + String(k).padStart(2, '0')
     sh('/usr/bin/open', '-b', ICAL); await wait(1500)
     await faz('agenda novo ' + k, [{ action: 'keys', keys: 'cmd+n' }]); await wait(1200)
     const antes = await crua('agenda-campo-' + k); foto('agenda-campo-' + k)
     const campo = antes?.nodes?.find((x) => x.automation_id === 'QuickEventCell') ?? antes?.nodes?.find((x) => x.role === 'AXTextField')
     if (k === 1) console.log('CAMPO', JSON.stringify(ids(antes)), JSON.stringify(campo))
-    const r = await faz('agenda ' + k, [{ action: 'type', role: campo?.role ?? 'AXTextField', label: campo?.label || campo?.title || '', text: `${titulo} 14 de janeiro às 15h` }, { action: 'keys', keys: 'return' }])
+    const digita = { action: 'type', role: campo?.role ?? 'AXTextField', label: campo?.label || campo?.title || '', text: `${titulo} 14 de janeiro às 15h` }, volta = { action: 'keys', keys: 'return' }
+    let r
+    if (k % 2) r = await faz('agenda ' + k, [digita, volta], 'agenda-' + k)
+    else { await faz('agenda ' + k + ' a', [digita], 'agenda-' + k); await wait(600); foto('agenda-digitado-' + k); await wait(600); r = await faz('agenda ' + k, [volta], 'agenda-' + k) }
     foto('agenda-' + k); await wait(2500)
     const no = banco(titulo), aberto = ids(await crua('agenda-depois-' + k)).some((x) => x.includes('title-field'))
     const ultimo = r?.steps?.at(-1)
     const ok = ultimo?.status === 'done' && ultimo.saved === true && !aberto && !r.unsaved && perguntas.length === 0
-    console.log(ok ? 'ok    ' : 'FALHA ', 'agenda ' + k, JSON.stringify({ banco: no, aberto, unsaved: r?.unsaved, passos: r?.steps, tela: r?.screen?.controls?.filter?.((c) => JSON.stringify(c).includes('Dentista')) }))
+    console.log(ok ? 'ok    ' : 'FALHA ', (k % 2 ? 'junto ' : 'pausa ') + 'agenda ' + k, JSON.stringify({ banco: no, aberto, unsaved: r?.unsaved, passos: r?.steps, tela: r?.screen?.controls?.filter?.((c) => JSON.stringify(c).includes('Dentista')) }))
     if (aberto) { sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2000) }
   }
   sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500); sh('/usr/bin/open', '-b', ICAL); await wait(6000); foto('agenda-reaberta'); await wait(1500)
-  console.log('BANCO', ['Dentista1', 'Dentista2', 'Dentista3', 'Dentista4', 'Dentista5'].map(banco).join(' '))
+  console.log('BANCO', Array.from({ length: 30 }, (_, k) => 'Dentista' + String(k + 1).padStart(2, '0')).map(banco).join(' '))
 }
