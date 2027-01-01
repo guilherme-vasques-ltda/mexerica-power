@@ -42,13 +42,23 @@ $cache = [Windows.Automation.CacheRequest]::new()
 $cache.TreeScope = [Windows.Automation.TreeScope]::Element
 $cache.TreeFilter = [Windows.Automation.Automation]::RawViewCondition
 $cache.Add([Windows.Automation.AutomationElement]::ControlTypeProperty)
+$cache.Add([Windows.Automation.AutomationElement]::AutomationIdProperty)
+$cache.Add([Windows.Automation.AutomationElement]::IsOffscreenProperty)
+$cache.Add([Windows.Automation.AutomationElement]::BoundingRectangleProperty)
 $cache.Add([Windows.Automation.AutomationElement]::RuntimeIdProperty)
 $cache.Add([Windows.Automation.ValuePattern]::ValueProperty)
+$bounds = $root.Current.BoundingRectangle
 $context = $cache.Activate()
 try { $sampled = $root.FindAll([Windows.Automation.TreeScope]::Descendants, $sample) }
 finally { $context.Dispose() }
 $chosen = @($sampled | Where-Object { $_.Cached.ControlType -eq [Windows.Automation.ControlType]::TabItem })
-$pages = @($sampled | Where-Object { $_.Cached.ControlType -eq [Windows.Automation.ControlType]::Document })
+$pages = @($sampled | Where-Object {
+  $cached = $_.Cached
+  $frame = $cached.BoundingRectangle
+  return $cached.ControlType -eq [Windows.Automation.ControlType]::Document -and
+    $cached.AutomationId -eq 'RootWebArea' -and !$cached.IsOffscreen -and
+    $frame.Width * $frame.Height -gt $bounds.Width * $bounds.Height / 2
+})
 if ($chosen.Count -ne 1 -or $pages.Count -ne 1) { throw "selected tabs: $($chosen.Count); documents: $($pages.Count)" }
 $cachedId = $chosen[0].GetCachedPropertyValue([Windows.Automation.AutomationElement]::RuntimeIdProperty)
 $address = $pages[0].GetCachedPropertyValue([Windows.Automation.ValuePattern]::ValueProperty)
