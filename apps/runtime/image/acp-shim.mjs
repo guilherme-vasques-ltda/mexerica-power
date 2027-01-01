@@ -50,6 +50,7 @@ import {
   assertNoProjectOpenCodeConfig,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
+import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-forget.mjs'
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
@@ -1179,7 +1180,10 @@ export function runShim({
             _meta: { ...message.result._meta, quota: spent.quota },
           },
         }
-      if (spec.refusal && message.error?.data?.errorName === 'APIError')
+      const refusedByProvider =
+        message.error?.data?.errorName === 'APIError' ||
+        (openCode2 && openCode2Refused(message.error))
+      if (spec.refusal && refusedByProvider)
         failedPrompts.set(promptSession, promptStart.get(promptSession))
       // Hermes fails a turn with a bare `admitted_turn_failed`; why is the last text it sent. Only
       // the provider's status goes in the error: the rest is reply text, which may hold the answer.
@@ -1716,9 +1720,12 @@ export function runShim({
   }
   const promptBlocks = (message) => message.params.prompt.map((block) => JSON.stringify(block))
   const forgetPrompt = async (sessionId, { since, cancelled, text, used }) => {
-    if (!agentEndpoint) return
     const directory = sessionDirectories.get(sessionId)
-    if (!(await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))) return
+    const forgotten = openCode2
+      ? await forgetOpenCode2Prompt(agentEnvironment, sessionId, directory, since)
+      : agentEndpoint &&
+        (await forgetOpenCodePrompt(agentEndpoint, sessionId, directory, since, cancelled))
+    if (!forgotten) return
     // The history is as it was before the prompt. The empty context a refused turn reports
     // is no compaction, and must not hide the next one.
     if (text) pendingInstructions.set(sessionId, text)
