@@ -3,7 +3,7 @@ import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
-import { resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
+import { markTurnProduced, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -509,6 +509,49 @@ test('an answer that can never run reopens the question with one plain line', as
     '> Your earlier answer did not run: Internal error: something broke while reading the answer\n\nPick one.',
   )
 })
+
+test.each([
+  ['a limit that renews', "You've hit your session limit · resets 8am (UTC)"],
+  ['credits that ran out', 'Your workspace is out of credits'],
+])(
+  'an answer its agent acted on before %s stopped it stays answered, and is not kept to run again',
+  async (_what, notice) => {
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+      runAgentForTrigger: async () => {
+        const error = new OpenAbRpcError(
+          `**Internal Error** (code: -32603)\nInternal error: ${notice}`,
+          -32603,
+        )
+
+        markTurnProduced(error)
+        throw error
+      },
+    })
+
+    const { run } = await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q3',
+          category: 'approval',
+          question: 'Send the email?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...base, sessionId: 'target' },
+      'Your question (requestId q3) was answered from the Inbox.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+
+    await expect(run).rejects.toThrow(notice)
+    expect(reopened).toHaveLength(0)
+    expect(waiting).toHaveLength(0)
+  },
+)
 
 test('a notice whose stream closed before its prompt was sent waits for the computer', async () => {
   // A computer's stream, which refuses a send once it is closed.
