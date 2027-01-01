@@ -8,7 +8,7 @@ import {
   projectCited,
 } from '../projects/agents/store'
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
-import { vaultChoices } from '../projects/vault/store'
+import { eraseVaultChoicesOf, vaultChoices } from '../projects/vault/store'
 
 import { eraseOwnProjectRows } from './project-deliverables-data'
 import { sameTeam } from './sign-in-erasure'
@@ -144,11 +144,11 @@ export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {
 export const PROJECT_VAULT_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_project_vault_choices',
   holds:
-    'Per person and project: the ids of the Vault items its work may use; never a name, a value or a key',
+    'Per person and project: the ids of the Vault items its work may use, and the ids of the people a shared one is for; never a name, a value or a key',
   exported: false,
   why: 'A Vault belongs to its person and is never exported, and projects do not migrate yet',
   eraseTeam: (teamId) => vaultChoices().deleteMany({ teamId }),
-  eraseAccount: (userId) => vaultChoices().deleteMany({ userId }),
+  eraseAccount: eraseVaultChoicesOf,
 }
 
 /** When the choices above began on this server, so whoever was in a project then goes on as before. */

@@ -21,9 +21,7 @@ type Said = string[] | 'last' | null
 const MAX_THROUGH = 20
 
 const all = (lists: (string[] | null)[]): string[] | null =>
-  lists.some((list) => list === null)
-    ? null
-    : [...new Set(lists.flatMap((list) => list ?? []))]
+  lists.some((list) => list === null) ? null : [...new Set(lists.flatMap((list) => list ?? []))]
 
 const recordOf = (sessionId: string) =>
   agentConversations().findOne(
