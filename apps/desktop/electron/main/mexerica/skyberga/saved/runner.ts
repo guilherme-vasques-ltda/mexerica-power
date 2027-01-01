@@ -58,6 +58,18 @@ type Deps = {
   shownMs?: number
 }
 
+const COUNT = /\s*[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
+/** What a count is written on. Not a file, whose number is part of its name. */
+const COUNTED = /^AX(?:Button|Link|RadioButton|Tab|MenuButton|StaticText)$/u
+
+/** "Inbox (3)" as "Inbox": tomorrow it is another number. Null when there is none. */
+function withoutCount(step: SavedStep): SavedStep | null {
+  if (step.action !== 'click' || !COUNTED.test(step.role)) return null
+  const label = step.label.replace(COUNT, '')
+
+  return label && label !== step.label ? { ...step, label } : null
+}
+
 /** The steps in the lists the engine takes, and the volume between them. */
 function listsOf(steps: readonly SavedStep[], from: number) {
   const lists: { first: number; steps: SavedStep[] }[] = []
@@ -140,8 +152,18 @@ export function createSavedRunner(deps: Deps) {
       const [step] = list.steps
 
       if (step?.action !== 'volume') {
-        const ended = await engine(request, list, planned, turnId, signal)
+        let ended = await engine(request, list, planned, turnId, signal)
 
+        // Only once what was saved is nowhere on the screen.
+        while (ended.how === 'stopped' && ended.reason === 'missing') {
+          const at = ended.at - list.first
+          const bare = withoutCount(list.steps[at]!)
+
+          if (!bare) break
+          list.steps = [bare, ...list.steps.slice(at + 1)]
+          list.first = ended.at
+          ended = await engine(request, list, planned, turnId, signal)
+        }
         if (ended.how !== 'done') return ended
         continue
       }

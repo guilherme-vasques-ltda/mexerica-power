@@ -291,6 +291,40 @@ test('what pays, deletes or goes to nobody known is not saved, nor the request a
   }
 })
 
+test('a button that counts is found with another count, and never one of two', async () => {
+  const counts = async (then: string[], role = 'AXButton') => {
+    const { bot, host, mac, over, state } = await rig()
+    const pressed: string[] = []
+    const show = (labels: string[]) => {
+      mac.windows.Notes!.controls = labels.map((label) => ({
+        role,
+        label,
+        press: () => {
+          pressed.push(label)
+          mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'Opened' })
+        },
+      }))
+    }
+
+    show(['Inbox (3)', 'Sent'])
+    await bot([open('Notes'), { action: 'click', role, label: 'Inbox (3)' }])
+    await host.hears('salve isso como caixa')
+    assert.equal((await state()).list.length, 1)
+    show(then)
+    await host.hears('caixa')
+    await over()
+    const { card } = await state()
+
+    return [pressed.slice(1), card?.kind === 'stopped' ? card.reason : null]
+  }
+
+  assert.deepEqual(await counts(['Inbox (5)', 'Sent']), [['Inbox (5)'], null])
+  assert.deepEqual(await counts(['Inbox', 'Sent']), [['Inbox'], null])
+  assert.deepEqual(await counts(['Inbox (5)', 'Inbox (7)']), [[], 'missing'])
+  assert.deepEqual(await counts(['Outbox (3)', 'Sent']), [[], 'missing'])
+  assert.deepEqual(await counts(['Inbox (5)', 'Sent'], 'AXCell'), [[], 'missing'])
+})
+
 test('a message is saved with who it is for, and asks each time it is sent again', async () => {
   const { bot, host, hold, mac, over, state } = await rig()
   const asked = new Set<string>()
