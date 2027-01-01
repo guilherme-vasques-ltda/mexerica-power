@@ -61,9 +61,10 @@ try {
   await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
   await app.page.locator('[contenteditable=true]:visible').first().waitFor()
   const panel = await openBar(app)
-  const frame = () => panel.evaluate(async () => (await window.mexericaSkyberga.host.bar())?.watch)
-  const send = (request) => panel.evaluate((r) => window.mexericaSkyberga.host.request(r), request)
-  await panel.evaluate(() => document.querySelector('[data-mode=background]')?.click())
+  const frame = () => panel.evaluate('(async () => (await window.mexericaSkyberga.host.bar())?.watch)()')
+  const send = (request) => panel.evaluate(`window.mexericaSkyberga.host.request(${JSON.stringify(request)})`)
+  const shot = (name) => spawnSync('screencapture', ['-x', join(out, name)], { stdio: 'ignore' })
+  await panel.evaluate(`document.querySelector('[data-mode=background]')?.click()`)
   await until('background mode', () => app.page.evaluate(async () => (await window.mexericaSkyberga.session.getSnapshot())?.mode === 'background'))
   const choose = async (condition, second = false) => {
     await type(panel, condition)
@@ -73,10 +74,10 @@ try {
       choices = view?.choices?.filter(({ title }) => title === 'Status da bancada')
       return choices?.length === (second ? 2 : 1)
     })
-    if (serial < 5) await panel.screenshot({ path: join(out, 'escolher.png') })
+    if (serial < 5) shot('escolher.png')
     await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
     await until('watch starts', async () => (await frame())?.phase === 'watching')
-    if (serial < 5) await panel.screenshot({ path: join(out, 'vigiando.png') })
+    if (serial < 5) shot('vigiando.png')
     await sleep(6100)
   }
   const stop = async () => {
@@ -95,7 +96,7 @@ try {
     let found = true
     try { await until('watch alert', async () => (await frame())?.phase === 'found', 14_000) } catch { found = false }
     emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
-    if (found && i === 0) await panel.screenshot({ path: join(out, 'aviso.png') })
+    if (found && i === 0) shot('aviso.png')
     await stop()
   }
   for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%', 'Exportação não concluída', 'Exportação cancelada', 'Sem resultado', 'Quase concluída', 'Pendente', 'Erro ao exportar', 'A exportação terminará em breve', 'Novo rascunho']) {
