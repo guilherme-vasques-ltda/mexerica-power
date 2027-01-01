@@ -76,8 +76,9 @@ class InboxListParityFixtureDeviceTest {
         override suspend fun pending() = asked
     }
 
+    /** More options than the list answers in one tap, so every row is only its question. */
     private fun question(id: String, text: String, at: String) =
-        InputRequest(id, "preference", text, listOf("Yes", "No"), at)
+        InputRequest(id, "preference", text, listOf("Yes", "No", "Later", "Ask again"), at)
 
     /** A Bot that asked twice through two Tasks, and a Task of its own that asked once, last: its group leads. */
     private val asked = listOf(

@@ -196,6 +196,7 @@ class LaunchWithoutNetworkDeviceTest {
 
     @Test fun savedAccountOpensHomeBeforeTheServerAnswers() {
         consent.remember(token, ada.id, AccountApi.AI_CONSENT_VERSION)
+        rememberLists(token)
         meRelease = CountDownLatch(1)
         val auth = launch()
         assertTrue(meHeld.await(10, TimeUnit.SECONDS))
@@ -234,13 +235,13 @@ class LaunchWithoutNetworkDeviceTest {
         me = "offline"
         val auth = launch()
         compose.waitUntil(10_000) { auth.aiAllowed }
-        // Teams failed with the rest: the list has no team to read until they are read again.
-        showTasks()
-        awaitText("Couldn't load jobs")
+        // Nothing was kept to open Home on, so the launch says the connection is missing.
+        awaitText("Could not reach the server")
         me = "ok"
         compose.onNodeWithText("Try again").performClick()
+        showTasks()
         awaitText("Draft the release notes")
-        assertTrue("teams read again", requests.count { it == "GET /teams" } >= 2)
+        assertTrue("teams read", requests.contains("GET /teams"))
         capture("retry-1-list-after-try-again")
     }
 
@@ -362,8 +363,7 @@ class LaunchWithoutNetworkDeviceTest {
         me = "offline"
         val auth = launch()
         compose.waitUntil(10_000) { auth.aiAllowed }
-        showTasks()
-        awaitText("Couldn't load jobs")
+        awaitText("Could not reach the server")
         compose.onNodeWithText("Plan the launch").assertDoesNotExist()
         assertNotNull("another login keeps its own lists", lists.read(otherToken))
     }
