@@ -29,6 +29,7 @@ export function writeConfig(config: Config): Promise<void> {
   const previous = user
 
   user = config.token ? (config.userInfo ?? null) : null
+  if (user) eraseOutbox(user.id)
   if (previous?.id !== user?.id) dispatchEvent(new Event('mexerica:account-changed'))
   setAccountSession(API_ORIGIN, user ? NO_TOKEN : null, user?.id ?? null)
 
@@ -43,7 +44,8 @@ export const commitConfigIf = async <T>(
 export async function signOutConfig() {
   const was = await current()
 
-  eraseOutbox()
+  // A session the server already ended was forgotten before this: its person may come back.
+  if (was) eraseOutbox()
   await writeConfig({})
 
   return was ? { api: API_ORIGIN, token: NO_TOKEN } : null

@@ -68,8 +68,8 @@ own limit (see [Sign-in sessions](sign-in-sessions.md)).
 A message that could not go stays in this browser's storage until the server takes it, and goes again
 with the same id, so it arrives once. That covers a lost connection, an ended session and a gate in
 front of the page, such as a company sign-in, that answers a call with a redirect or its own refusal
-page: the message box then offers **Sign in again**. Signing out erases these messages, and another
-account in the same browser never sees them.
+page: the message box then offers **Sign in again**. Signing out, or signing in
+with another account, erases them.
 
 Signing in works by email code, password and the providers the server offers, with the second
 factor on the page. The server passes to the API only the routes listed in

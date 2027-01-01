@@ -54,11 +54,11 @@ test('a conversation with too much waiting refuses the next message', async () =
   await assert.rejects(store.enqueue({ ...scope, sessionId: 'b' }, send('big', 'x'.repeat(3e6))))
 })
 
-test('signing out erases the messages and nothing else', async () => {
+test('another account erases what is not its own, and signing out erases the rest', async () => {
   localStorage.setItem('other', 'kept')
   await store.enqueue(scope, send('one'))
   await store.enqueue({ ...scope, userId: 'bia' }, send('two'))
-  await store.eraseExcept(({ userId }) => userId === 'ana')
+  eraseOutbox('ana')
   assert.deepEqual(await store.ids(), ['one'])
   eraseOutbox()
   assert.deepEqual(Object.keys(localStorage), ['other'])

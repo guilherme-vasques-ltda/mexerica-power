@@ -45,9 +45,8 @@ const store: OfflineOutbox = {
   async ids() {
     return keys().flatMap((key) => read(key).map(({ id }) => id))
   },
-  async eraseExcept(signedIn) {
-    for (const key of keys()) if (!signedIn(scopeOf(key))) localStorage.removeItem(key)
-  },
+  // Asked after any way out, also a session that ended by itself. Here `eraseOutbox` decides.
+  eraseExcept: () => Promise.resolve(),
   async list(scope) {
     return read(keyOf(scope))
   },
@@ -79,7 +78,7 @@ const store: OfflineOutbox = {
 export const outboxRoot = () => '/web/outbox'
 export const outboxStore = () => store
 
-/** Signing out takes the messages along, before the page reloads. */
-export function eraseOutbox() {
-  for (const key of keys()) localStorage.removeItem(key)
+/** Signing out takes the messages along, before the page reloads; another account does too. */
+export function eraseOutbox(exceptUserId?: string) {
+  for (const key of keys()) if (scopeOf(key).userId !== exceptUserId) localStorage.removeItem(key)
 }
