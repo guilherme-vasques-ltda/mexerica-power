@@ -33,7 +33,7 @@ export async function browserClosed(
       const name = win32.basename(path).toLowerCase()
 
       if (!name.endsWith('.exe')) return false
-      const list = [...(await getPrograms()).matchAll(/^"([^"\r\n]+)","[0-9]+",/gmu)]
+      const list = [...(await getPrograms()).matchAll(/^"([^"\r\n]+)","\d+",/gmu)]
 
       return list.length > 0 && !list.some(([, image]) => image?.toLowerCase() === name)
     }
