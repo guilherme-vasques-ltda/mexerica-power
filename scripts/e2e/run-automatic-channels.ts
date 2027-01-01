@@ -1,7 +1,6 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`. What an Agent may do
-// in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: the real server,
-// OpenAB and CLIs, and a simulated model. SHOTS=1 also opens the Desktop on what a refusal
-// leaves, in the language of LOCALE.
+// Mexerica: `[SHOTS=1] [LOCALE=pt-BR] node --experimental-strip-types scripts/e2e/run-automatic-channels.ts`.
+// What an Agent may do in a channel in a turn nobody is watching, the same list on Pi and on OpenCode: only
+// the model is simulated. SHOTS opens the Desktop, in the language of LOCALE, on what a refusal leaves.
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
