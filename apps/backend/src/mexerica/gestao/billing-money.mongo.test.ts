@@ -496,6 +496,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('money and credits from managemen
     },
   )
 
+  test('a refund asked while the team is being erased is not left behind', async () => {
+    const sale = await bought()
+    const gestao = panel(() => ({ refundPayment: async () => ({ status: 'pending' }) }))
+
+    await teams().updateOne({ _id: new ObjectId(sale.teamId) }, { $set: { deletedAt: NOW } })
+    const shown = await gestao.show({ ...refund(sale, 1), teamName: sale.teamId })
+    const answers: number[] = []
+
+    for (const entry of CLOUD_STOCK_TEAM_DATA) {
+      await entry.eraseTeam?.(sale.teamId)
+      if (['mexerica_cloud_checkouts', 'mexerica_cloud_billing_actions'].includes(entry.collection))
+        answers.push((await gestao.post('/v1/billing/act', shown)).status)
+    }
+    expect(answers).toEqual([404, 404])
+    expect(await cloudBillingActions().countDocuments({ teamId: sale.teamId })).toBe(0)
+  })
+
   test('credits are granted once, and only whole amounts are accepted', async () => {
     const sale = await bought()
     const granted = new Map<string, number>()

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 export type WorkTreeActions = {
   /** The question the work waits on, when it asked one. */
   question: (row: WorkRow) => string | undefined
-  canStop: (row: WorkRow) => boolean
+  canStop: (row: Pick<WorkRow, 'conversation' | 'finished'>) => boolean
   /** The viewer may write to this work, so they may start it again. */
   canResume: (row: WorkRow) => boolean
   /** Something is open under the row and takes the place of its buttons. */
@@ -13,6 +13,6 @@ export type WorkTreeActions = {
   onReply: (row: WorkRow) => void
   onRetry: (row: WorkRow) => void
   onResume: (row: WorkRow) => void
-  onStop: (row: WorkRow) => void
-  below: (row: WorkRow) => ReactNode
+  onStop: (row: Pick<WorkRow, 'conversation' | 'hasChildren'>) => void
+  below: (row: Pick<WorkRow, 'conversation'>) => ReactNode
 }

@@ -63,6 +63,7 @@ class LeftoverAttachmentsProcessDeviceTest {
             val path = chain.request().url.encodedPath
             val body = when {
                 path == "/auth/ai-consent" -> """{"version":"${AccountApi.AI_CONSENT_VERSION}","accepted":true}"""
+                path == "/auth/legal-consent" -> """{"version":"v","terms":{"requiredVersion":"v","accepted":true},"privacy":{"requiredVersion":"v","accepted":true},"allAccepted":true}"""
                 path == "/auth/me" -> Http.json.encodeToString(NuphosUser.serializer(), NuphosUser.preview)
                 path == "/teams" -> """{"teams":[{"id":"$team","name":"Fixture"}]}"""
                 path == "/agent/conversations" -> """{"conversations":[],"hasMore":false}"""

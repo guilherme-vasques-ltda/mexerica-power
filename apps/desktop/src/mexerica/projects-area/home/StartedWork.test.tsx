@@ -69,6 +69,7 @@ async function mount(nodes: ProjectWork[] | null, inSight: boolean, more: object
       nodes ? (
         <StartedWorkContext
           value={{
+            teamId: 't',
             nodes,
             onOpen: (id) => calls.push(`open ${id}`),
             onShow: inSight ? (id) => calls.push(`show ${id}`) : undefined,
@@ -139,4 +140,32 @@ test('outside a project, not listed yet, still starting or only messaged, the ba
     assert.equal(view.text(), 'badge')
     await view.close()
   }
+})
+
+test('the person stops one part, or everything after a question that says how many', async () => {
+  const mine = SPLIT.map((one) => ({
+    ...one,
+    conversation: { ...one.conversation, isOwner: true },
+  }))
+  const view = await mount(mine, false)
+  const buttons = () =>
+    [...view.box.querySelectorAll('button')].map(
+      (one) => one.getAttribute('aria-label') ?? one.textContent ?? '',
+    )
+
+  // What is over has nothing to stop.
+  assert.deepEqual(
+    buttons().filter((name) => name.startsWith('Stop')),
+    ['Stop “Banner”', 'Stop “Prices”', 'Stop all'],
+  )
+  await view.press('', 'Stop all')
+  assert.match(view.text(), /2 jobs stop\. What is done stays\./)
+  await view.press('[role=group]', 'Cancel')
+  assert.doesNotMatch(view.text(), /2 jobs stop/)
+  await view.close()
+
+  const theirs = await mount(SPLIT, false)
+
+  assert.doesNotMatch(theirs.text(), /Stop/)
+  await theirs.close()
 })
