@@ -4,7 +4,7 @@
 import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
 import { careOf } from './careful-labels.ts'
-import { standsIn } from './decision-client.ts'
+import { redactAxLabel, standsIn } from './decision-client.ts'
 import { endingOfButton, endingOfLabel, targetIn } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
 import { norm } from './named-alike.ts'
@@ -173,7 +173,12 @@ export function keyThatEnds(
     ...step,
     ends,
     under,
-    mark: { what: page ? 'form' : 'other', to: says ? targetIn(name) : name, ends },
+    // This one leaves the computer: the question says the name as it is.
+    mark: {
+      what: page ? 'form' : 'other',
+      to: says ? redacted(targetIn(name)) : redacted(name),
+      ends,
+    },
   }
 }
 
@@ -202,6 +207,7 @@ function maySend(at: AxFacts): Ending | null {
   return at.role === 'AXButton' && !care.undoes && !care.denies ? { ends: 'send', name } : null
 }
 
+const redacted = (name: string | null) => (name && redactAxLabel(name)) || null
 const allNames = ({ label, title, description }: AxFacts) =>
   JSON.stringify([label, title, description])
 

@@ -5,8 +5,11 @@ import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts
 export const forBar = (to: string | null | undefined) => (isBarDestination(to) ? to.trim() : null)
 
 const NUMBER = String.raw`\p{Nd}+(?:[.,\u00a0\u202f]\p{Nd}+)*`
+/** Only real currencies: a postal code may also follow three capital letters. */
+const CODE =
+  '(?:USD|EUR|BRL|GBP|ARS|MXN|CLP|COP|PEN|UYU|PYG|JPY|CNY|TWD|KRW|INR|BDT|PKR|IDR|THB|PLN|RUB|UAH|CAD|AUD|NZD|CHF|HKD|SGD)'
 const AMOUNT = new RegExp(
-  `(?<![\\p{L}\\p{Nd}])(?:\\p{Lu}{0,3}\\p{Sc}|\\p{Lu}{3})\\s?${NUMBER}|${NUMBER}\\s?(?:\\p{Sc}|\\p{Lu}{3}(?!\\p{L}))`,
+  `(?<![\\p{L}\\p{Nd}])(?:\\p{Lu}{0,3}\\p{Sc}|${CODE})\\s?${NUMBER}|${NUMBER}\\s?(?:\\p{Sc}|${CODE}(?!\\p{L}))`,
   'gu',
 )
 
@@ -21,3 +24,31 @@ export function amountIn(label: string) {
 
   return /\p{Nd}/u.test(label) ? forBar(label.trim().replace(/^\S+\s+/u, '')) : null
 }
+
+/** What says that an amount is the whole of it, and not a part, a saving or the shipping. */
+const TOTAL = new Set(
+  (
+    'total|total a pagar|total do pedido|total da compra|valor total|total geral|total del pedido|' +
+    'importe total|total general|order total|grand total|total due|amount due|total à payer|' +
+    'montant total|totale|totale ordine|gesamt|gesamtbetrag|gesamtsumme|razem|do zapłaty|итого|' +
+    'к оплате|разом|до сплати|합계|총액|合計|总计|合计|總計|ยอดรวม|कुल|মোট|کل'
+  ).split('|'),
+)
+
+/** How much a text says the total is, when it says just that: "Total: R$ 80,00". */
+export function totalIn(text: string) {
+  const [amount, another] = amountsIn(text)
+
+  if (!amount || another) return null
+  const rest = text.replace(amount, ' ').replace(/[\s:：]+/gu, ' ')
+
+  return TOTAL.has(rest.trim().toLowerCase()) ? amount : null
+}
+
+const PARTS =
+  'sem juros|parcel|econom|descont|subtotal|frete|entrega|save|saving|discount|shipping|instal|ahorr|' +
+  'descuent|envío|cuota|livraison|remise|versand|rabatt'
+
+/** Whether a card speaks of an instalment, a saving or the shipping, which is not what is paid now. */
+export const isPart = (text: string) =>
+  /\p{Nd}\s*x(?!\p{L})/iu.test(text) || new RegExp(PARTS, 'iu').test(text)
