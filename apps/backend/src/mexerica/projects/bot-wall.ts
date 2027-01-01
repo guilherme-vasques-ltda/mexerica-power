@@ -75,8 +75,15 @@ export async function projectLine(observer: string): Promise<Set<string> | null>
   return new Set([observer, ...inside.map((one) => one.sessionId)])
 }
 
-/** The projects' Bots of these teams, with the work they opened, that an agent may not reach. */
-export async function hiddenProjectBots(teamIds: string[], observer: string): Promise<string[]> {
+/**
+ * The projects' Bots of these teams, with the work they opened, that an agent may not reach; with
+ * `reading: false`, the work Berga only reads too.
+ */
+export async function hiddenProjectBots(
+  teamIds: string[],
+  observer: string,
+  { reading = true } = {},
+): Promise<string[]> {
   if (teamIds.length === 0) return []
   const teamId = { $in: teamIds }
   const [from, marked] = await Promise.all([
@@ -94,9 +101,12 @@ export async function hiddenProjectBots(teamIds: string[], observer: string): Pr
       .toArray(),
   ])
   const own = projectBotAbove(from)
+  // As in `insideProjectWall`: work is read, and the Bot of a deleted project is one like any other.
+  const forBerga = (one: (typeof marked)[number]) =>
+    isBerga(from) && !isProjectBot(one) && (reading || one.projectBotId === one.sessionId)
 
   return marked.flatMap((one) =>
-    projectBotAbove(one) === own || (!isProjectBot(one) && isBerga(from)) ? [] : [one.sessionId],
+    projectBotAbove(one) === own || forBerga(one) ? [] : [one.sessionId],
   )
 }
 

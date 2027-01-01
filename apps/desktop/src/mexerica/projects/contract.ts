@@ -7,7 +7,7 @@ import { checkedNote } from './note-contract.ts'
 import type { NoteDraft } from './note-contract.ts'
 import { parseCategory } from './category-contract.ts'
 import { decisionRequest, isDecisionRequest } from './decision-request.ts'
-import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
+import { driveFolderChange, driveFoldersOf } from './drive-folder-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { DecisionRequest } from '../../../shared/mexerica/project-decisions.ts'
@@ -25,7 +25,10 @@ export type ServerProject = {
   id: string
   name: string
   category?: ProjectCategory
+  /** A folder of the team's Drive. */
   driveFolder?: string
+  /** The folder made in the reader's own Drive: a server sends it to nobody else. */
+  personalDriveFolder?: string
   /** Under the home folder of the computer a task runs on, e.g. `Mexerica/loja`. */
   folder: string
   repos: ProjectRepo[]
@@ -255,7 +258,7 @@ export function parseProject(value: unknown): ServerProject | null {
     id: p.id,
     name: p.name,
     ...(category ? { category } : {}),
-    ...driveFolderOf(p.driveFolder),
+    ...driveFoldersOf(p),
     folder: p.folder,
     repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',

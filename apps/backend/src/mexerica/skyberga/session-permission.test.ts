@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { expect, mock, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -18,6 +19,8 @@ import { stepsToolDefinition } from './steps-tool'
 import * as wiring from './wiring'
 
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 

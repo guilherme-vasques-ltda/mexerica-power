@@ -19,6 +19,7 @@ useDb({
   db: () => ({
     collection: () => ({
       findOne: () => Promise.resolve(stored),
+      updateOne: () => Promise.resolve({ modifiedCount: 1 }),
       findOneAndUpdate: () => Promise.resolve(windowOpen ? stored : null),
     }),
   }),
@@ -104,6 +105,7 @@ describe('flushHeldDeliveries', () => {
       webhookSource: 'github',
       webhookEvent: 'push',
       deliveryId: 'gh-1',
+      fireId: expect.any(String),
     })
 
     fires.length = 0
@@ -120,6 +122,7 @@ describe('flushHeldDeliveries', () => {
     expect(fireOptions[0]).toEqual({
       runKind: 'webhook',
       deliveryIds: ['gh-1', 'evt-2'],
+      fireId: expect.any(String),
     })
   })
 
@@ -135,6 +138,6 @@ describe('flushHeldDeliveries', () => {
     await flushHeldDeliveries(String(stored._id), enqueue)
 
     expect(fires).toEqual([spoofed])
-    expect(fireOptions[0]).toEqual({ runKind: 'webhook' })
+    expect(fireOptions[0]).toEqual({ runKind: 'webhook', fireId: expect.any(String) })
   })
 })

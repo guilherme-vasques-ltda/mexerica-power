@@ -110,8 +110,9 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   // The owner's personal skills go to this conversation's own home and are offered to
   // Claude Code as an additional directory, so no other conversation on the runtime
   // loads them. The home is derived from the conversation id, never taken from the
-  // session. Only Claude supplies the options that enable personal skills.
-  const home = options ? sessionHome : undefined
+  // session. Only Claude's options and the shim's Pi (acp-shim.mjs) ask for them.
+  const home =
+    options || params?._meta?.['ai.nuphos/session']?.personalSkills ? sessionHome : undefined
 
   // A prompt re-syncs the team bundle too (#3365): one round trip, answered 304 when
   // nothing changed.
@@ -190,12 +191,13 @@ export async function nuphosSyncRuntimeSkills(params, run) {
     Promise.all([team.sync(5_000), syncPersonal(5_000, true)]).catch(() => {})
   // Present even when empty, so a skill synced for a later turn is picked up.
   await fs.mkdir(skills, { recursive: true })
-  options.additionalDirectories = [
-    ...(options.additionalDirectories ?? []).filter((dir) => dir !== personal),
-    personal,
-  ]
+  if (options)
+    options.additionalDirectories = [
+      ...(options.additionalDirectories ?? []).filter((dir) => dir !== personal),
+      personal,
+    ]
 
-  return { synced: Promise.resolve(team.synced) }
+  return { synced: Promise.resolve(team.synced), skills: team.names() }
 }
 
 // Run inside the native adapter once a session has discovered its controls,

@@ -6,6 +6,7 @@ import { fieldClass } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
 import { CategoryField } from '../../projects/CategoryField'
 import { PROJECT_LIMITS } from '../../projects/contract'
+import { DriveFolderStays } from '../../projects/DriveFolderField'
 import { visibilityOptions } from '../../projects/new/visibility-options'
 import { VisibilityRadios } from '../../projects/new/VisibilityRadios'
 import { useProjectCategoriesEnabled } from '../../projects/queries'
@@ -82,6 +83,7 @@ export function GeneralPanel({
             </div>
           </div>
         )}
+        <DriveFolderStays project={project} draft={draft} />
         {project.visibility === 'private' && draft.visibility !== 'private' && (
           <p role="status" className="project-home-note">
             {t(

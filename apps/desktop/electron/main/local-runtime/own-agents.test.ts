@@ -246,6 +246,40 @@ test('a server runtime image lists its OpenCode on a first start, like a Box', a
   assert.deepEqual(listed(await start()), ['claude-code', 'codex', 'opencode'])
 })
 
+/** The harness with Pi's adapter in its bundle, and an account that may use IA do Mexerica or not. */
+const withPi = (offered: boolean) => (deps: LocalRuntimeControllerDeps) => ({
+  ...deps,
+  offersPi: async () => offered,
+  bundle: () => {
+    const bundle = deps.bundle()
+    const adapter = bundle?.adapters.codex
+
+    return bundle && adapter ? { ...bundle, adapters: { ...bundle.adapters, pi: adapter } } : bundle
+  },
+})
+
+test('a signed-out Pi that answers through IA do Mexerica is listed once, also in a kept list', async (t) => {
+  const { start, listed, reported, root } = box(t, false, withPi(true))
+  const file = path.join(root, 'users', 'alice', 'agents.json')
+
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, '{"agents":["opencode"]}')
+  const controller = await start()
+
+  assert.deepEqual(listed(controller), ['opencode', 'pi'])
+  assert.deepEqual(reported(controller), ['opencode', 'pi'])
+  assert.equal(controller.status().agents.pi?.cli.loggedIn, false)
+  await controller.instanceRequest({ method: 'remove', provider: 'pi' })
+  await controller.shutdown()
+  assert.deepEqual(listed(await start()), ['opencode'])
+})
+
+test('without IA do Mexerica, a Pi nobody signed in is not listed', async (t) => {
+  const { start, listed } = box(t, false, withPi(false))
+
+  assert.deepEqual(listed(await start()), ['claude-code', 'codex'])
+})
+
 test('a Box does not list again the agents it removed before the upgrade', async (t) => {
   const { start, listed, root, owner, claudeLogin } = box(t, true)
 
