@@ -187,6 +187,10 @@ mock.module('./wiki', () => ({
   openProjectWiki: () => {},
   WikiSettings: () => null,
 }))
+mock.module('../project-talk/ProjectTalk', () => ({
+  ProjectTalk: (props: { onTasks: () => void }) =>
+    createElement('button', { 'data-talk': '', onClick: props.onTasks }, 'Tasks'),
+}))
 const { ProjectsPage } = await import('./ProjectsPage')
 
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
@@ -547,5 +551,24 @@ test('work from Capy read a while ago stays, with a discreet note of when', asyn
   } finally {
     behindSince = undefined
     await view.close()
+  }
+})
+
+test('a shared project opens on its conversation, with its groups one step further', async () => {
+  wikiFeatures = ['talk']
+  const talk = await render(P, 'ana')
+  const groups = await render(`${P}/groups`, 'ana')
+
+  try {
+    assert.ok(talk.container.querySelector('[data-talk]'))
+    await act(() => button(talk.container, 'Tasks').click())
+    assert.deepEqual(talk.opened, [['filter', `${P}/groups`]])
+    assert.equal(groups.container.querySelector('[data-talk]'), null)
+    await act(() => button(groups.container, 'Back to the conversation').click())
+    assert.deepEqual(groups.opened, [['filter', P]])
+  } finally {
+    await talk.close()
+    await groups.close()
+    wikiFeatures = []
   }
 })
