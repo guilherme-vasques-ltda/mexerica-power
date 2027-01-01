@@ -233,13 +233,13 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const { name, ends, pays } = namesOf({ selector, called })
+  const [{ name, ends, pays }] = namesOf({ selector, called })
     .map((name) => {
       const ends = endingOf(call, said, what, name)
 
       return { name, ends, pays: ends === 'send' && paysNow(name, false) }
     })
-    .reduce((most, one) => (weight(one) > weight(most) ? one : most))
+    .toSorted((a, b) => weight(b) - weight(a)) as [{ name: string } & Effect]
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
   const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
@@ -270,8 +270,8 @@ function readStep(value: unknown, place: string | null, called?: string): WorkSt
   return step ? { direct: null, selector, step, ...rest } : null
 }
 
-const weight = ({ ends, pays }: { ends: EndingKind | null; pays: boolean }) =>
-  pays ? 3 : ends === 'delete' ? 2 : ends ? 1 : 0
+type Effect = { ends: EndingKind | null; pays: boolean }
+const weight = ({ ends, pays }: Effect) => (pays ? 3 : ends === 'delete' ? 2 : ends ? 1 : 0)
 
 /** The step by the name its control has in the window: what it does may be less than it seemed. */
 export function asCalled(step: WorkStep, called: string): WorkStep {

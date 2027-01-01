@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- Which control a step means is decided in one place. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -185,9 +186,9 @@ export function createAxResolver(decide: Decide) {
       if (told) {
         const one = told.length === 1 && all.find(({ node }) => node === told[0])
 
-        if (one) return { target: one.ax, risk: query.floor }
-
-        return { error: told.length > 1 ? 'target_ambiguous' : 'target_not_found' }
+        return one
+          ? { target: one.ax, risk: query.floor }
+          : { error: told.length > 1 ? 'target_ambiguous' : 'target_not_found' }
       }
       const ranked = all
         .filter(({ node }) => node.role === query.role)
