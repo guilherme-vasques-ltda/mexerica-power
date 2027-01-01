@@ -175,6 +175,41 @@ test('a retired model is never offered, saved or sent a test', async () => {
   }
 })
 
+test('an inconclusive tool test keeps the key and model confirmed without retrying', async () => {
+  const ui = await fixture()
+
+  try {
+    respond = async ({ action }) => {
+      if (action === 'list') return { status: 'ok', models: ['gpt-6-nova'] }
+
+      return { status: action === 'tools' ? 'unsupported' : 'ok' }
+    }
+    await ui.click('Fetch models')
+    await ui.click('Test key')
+    await ui.click('Test tools')
+    assert.match(ui.row('Connected'), /Confirmed/)
+    assert.match(ui.row('Model available'), /Confirmed/)
+    assert.match(ui.row('Tools'), /Not verified.*could not confirm whether the model can use tools/)
+    assert.equal(ui.container.querySelector('[role="alert"]'), null)
+    assert.ok(
+      [...ui.container.querySelectorAll('[role="status"]')].some(
+        (line) => line.textContent === 'Test inconclusive',
+      ),
+    )
+    assert.equal(requests.filter((r) => r.action === 'tools').length, 1)
+
+    respond = async () => ({ status: 'cancelled' })
+    await ui.click('Test tools')
+    assert.match(ui.row('Tools'), /Not verified.*could not confirm/)
+    respond = async () => ({ status: 'ok' })
+    await ui.click('Test tools')
+    assert.match(ui.row('Tools'), /Confirmed/)
+    assert.doesNotMatch(ui.container.textContent ?? '', /Test inconclusive/)
+  } finally {
+    await ui.close()
+  }
+})
+
 test('only a passed tool test confirms tools, for the model it ran on', async () => {
   const ui = await fixture()
 
