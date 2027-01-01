@@ -1173,6 +1173,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** now writes straight into the cell you ask for in a LibreOffice spreadsheet, and reads it back to check.",
+        "pt-BR": "No Mac, a **Skyberga** agora escreve direto na célula que você pediu numa planilha do LibreOffice e lê de novo para conferir.",
+        "pt-PT": "No Mac, a **Skyberga** agora escreve diretamente na célula que pediu numa folha de cálculo do LibreOffice e volta a lê-la para confirmar.",
+        "es": "En el Mac, **Skyberga** ahora escribe directamente en la celda que le pides en una hoja de cálculo de LibreOffice y la vuelve a leer para comprobarlo.",
+        "es-AR": "En la Mac, **Skyberga** ahora escribe directo en la celda que le pedís en una planilla de LibreOffice y la vuelve a leer para comprobarlo.",
+        "fr": "Sur Mac, **Skyberga** écrit maintenant directement dans la cellule demandée d’un classeur LibreOffice et la relit pour vérifier.",
+        "it": "Sul Mac, **Skyberga** ora scrive direttamente nella cella che chiedi in un foglio di LibreOffice e la rilegge per controllare.",
+        "de": "Auf dem Mac schreibt **Skyberga** jetzt direkt in die gewünschte Zelle einer LibreOffice-Tabelle und liest sie zur Kontrolle noch einmal.",
+        "pl": "Na Macu **Skyberga** wpisuje teraz wartość prosto do wskazanej komórki arkusza LibreOffice i odczytuje ją, aby sprawdzić.",
+        "ru": "На Mac **Skyberga** теперь пишет прямо в нужную ячейку таблицы LibreOffice и перечитывает её для проверки.",
+        "uk": "На Mac **Skyberga** тепер пише просто в потрібну клітинку таблиці LibreOffice і перечитує її для перевірки.",
+        "id": "Di Mac, **Skyberga** kini menulis langsung ke sel yang Anda minta di lembar kerja LibreOffice, lalu membacanya lagi untuk memeriksa.",
+        "ja": "Mac で、**Skyberga** が LibreOffice の表の指定したセルに直接書き込み、読み直して確かめるようになりました。",
+        "ko": "Mac에서 **Skyberga**가 LibreOffice 스프레드시트의 요청한 셀에 바로 입력하고 다시 읽어 확인합니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 现在会直接写入您指定的 LibreOffice 表格单元格，并重新读取以核对。",
+        "zh-TW": "在 Mac 上，**Skyberga** 現在會直接寫入您指定的 LibreOffice 試算表儲存格，並重新讀取以核對。",
+        "th": "บน Mac **Skyberga** เขียนลงในเซลล์ที่คุณขอในสเปรดชีต LibreOffice ได้โดยตรง แล้วอ่านซ้ำเพื่อตรวจสอบ",
+        "hi": "Mac पर **Skyberga** अब LibreOffice स्प्रेडशीट में आपके बताए सेल में सीधे लिखता है और जाँचने के लिए उसे फिर पढ़ता है।",
+        "bn": "Mac-এ **Skyberga** এখন LibreOffice স্প্রেডশিটে আপনার বলা ঘরে সরাসরি লেখে এবং মিলিয়ে দেখতে আবার পড়ে।",
+        "ur": "Mac پر **Skyberga** اب LibreOffice اسپریڈشیٹ میں آپ کے بتائے خانے میں براہِ راست لکھتا ہے اور جانچ کے لیے اسے دوبارہ پڑھتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai ko'ág̃a directo pe celda rejeruréva planilla LibreOffice-pe ha omoñe'ẽ jey ohechajey hag̃ua."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "**Skyberga asks before sending, deleting or paying.** On Mac, before sending a message, Skyberga shows the text that is about to go and who gets it. The buttons now say what they do, such as **Don’t send** and **Send message**. Without a yes, nothing happens. Everything else goes on without asking.",
         "pt-BR": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**. Sem um sim, nada acontece. O resto continua sem perguntar.",
         "pt-PT": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**. Sem um sim, nada acontece. O resto continua sem perguntar.",
