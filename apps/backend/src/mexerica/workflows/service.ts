@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { cancelRun, recordLateResult } from './cancel'
 import { confirmationStart } from './confirmation/start'
@@ -49,8 +50,8 @@ export type StartRunInput = {
   automationRevision?: number
   /** A Bot starts it in a turn its owner did not ask for. */
   askedByOthers?: true
-  /** It follows words an Agent wrote with its person's access. */
-  agentWritten?: true
+  /** Known by a Bot's own tool (`askMark`). Without it, who sends the request decides. */
+  agentWritten?: boolean
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -119,7 +120,8 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     tokens: 0,
     startedBy: input.startedBy,
     ...(input.askedByOthers ? { askedByOthers: true } : {}),
-    ...(input.agentWritten ? { agentWritten: true } : {}),
+    ...(definition.enabledByAgent || input.agentWritten ? { agentWritten: true } : {}),
+    ...(input.agentWritten === undefined ? agentWrittenMark() : {}),
     history: [],
     version: 1,
     queuedAt: now,

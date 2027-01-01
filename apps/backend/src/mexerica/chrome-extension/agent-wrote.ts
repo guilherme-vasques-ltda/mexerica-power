@@ -6,7 +6,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
 import { reminders } from '@/lib/agent/reminders'
-import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
+import { byAgentRequest } from '@/mexerica/own-request/agent-written'
 
 import type { AskChat, ChromeAsk } from './asker'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -63,7 +63,7 @@ export async function agentWroteNow(sessionId: string): Promise<boolean> {
 
 /** For what is made now: in the turn of a conversation, or by whoever sends the request. */
 export const agentWroteHere = async (callerSessionId?: string): Promise<boolean> =>
-  callerSessionId ? agentWroteNow(callerSessionId) : 'agentWritten' in agentWrittenMark()
+  callerSessionId ? agentWroteNow(callerSessionId) : byAgentRequest()
 
 /** For a message that opens a turn. Other Agents' messages carry the mark of the turn they come from. */
 export async function followsAgentWriting(metadata: MessageMetadata): Promise<boolean> {
