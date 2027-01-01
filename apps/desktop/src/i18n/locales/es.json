@@ -8682,6 +8682,7 @@
   "Paste this into {field} and save:": "Pega esto en {field} y guarda:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Pega este mensaje en tu chat con Grok. Le pide a Grok que cree la rutina que recibe el aviso de Mexerica.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Pega la clave de acceso de este servicio. Se prueba antes de guardarla y se guarda solo en el almacén seguro de este equipo.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Pega la clave de acceso de este servicio. Se prueba antes de guardarla, queda en un archivo de este equipo y nunca se envía al servidor de Mexerica.",
   "Paste your Otto key": "Pega tu clave de Otto",
   "Paste your Recall.ai API key": "Pega la clave de acceso de Recall.ai",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Pega tu clave. Se guarda solo en el Llavero de este Mac.",

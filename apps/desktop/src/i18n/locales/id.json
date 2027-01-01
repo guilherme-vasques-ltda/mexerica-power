@@ -8682,6 +8682,7 @@
   "Paste this into {field} and save:": "Tempel ini ke {field} dan simpan:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Tempelkan pesan ini di obrolan Anda dengan Grok. Pesan ini meminta Grok membuat rutinitas yang menerima pemberitahuan dari Mexerica.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Tempel kunci akses layanan ini. Kunci diuji sebelum disimpan dan hanya disimpan di penyimpanan aman komputer ini.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Tempel kunci akses layanan ini. Kunci diuji sebelum disimpan, tetap berada dalam file di komputer ini, dan tidak pernah dikirim ke server Mexerica.",
   "Paste your Otto key": "Tempel kunci Otto Anda",
   "Paste your Recall.ai API key": "Tempel kunci API Recall.ai Anda",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Tempel kunci Anda. Kunci hanya disimpan di Keychain Mac ini.",

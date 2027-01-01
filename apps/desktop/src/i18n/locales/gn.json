@@ -8682,6 +8682,7 @@
   "Paste this into {field} and save:": "Emboja kóva {field}-pe ha eñongatu:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Emoĩ ko mensaje nde chat-pe Grok ndive. Oñeñeʼẽ Grok-pe omoĩ rutina Mexerica aviso-pe ojapo.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Emboja ko servicio clave jeikerã. Oñeha’ã oñeñongatu mboyve ha oñeñongatu ko komputadóra credencial tenda seguro-pe añoite.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Emboja ko servicio llave jeike rehegua. Oñeha’ã oñeñongatu mboyve, opyta peteĩ archivo-pe ko komputador-pe ha araka’eve noñemondói Mexerica servidor-pe.",
   "Paste your Otto key": "Emoĩ ne clave Otto rehegua",
   "Paste your Recall.ai API key": "Emboja nde tecla Recall.ai API",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Emboja nde llave. Oñeñongatu Llavero-pe añoite ko Mac-pe.",

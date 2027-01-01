@@ -8682,6 +8682,7 @@
   "Paste this into {field} and save:": "Cole isto em {field} e salve:",
   "Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.": "Cole esta mensagem na sua conversa com o Grok. Ela pede ao Grok para criar a rotina que recebe o aviso do Mexerica.",
   "Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.": "Cole a chave de acesso deste serviço. Ela é testada antes de salvar e fica só no cofre deste computador.",
+  "Paste this service’s access key. It is tested before it is saved, stays in a file on this computer and is never sent to Mexerica’s server.": "Cole a chave de acesso deste serviço. Ela é testada antes de ser salva, fica em um arquivo neste computador e nunca é enviada ao servidor do Mexerica.",
   "Paste your Otto key": "Cole sua chave do Otto",
   "Paste your Recall.ai API key": "Cole a chave de acesso do Recall.ai",
   "Paste your key. It is kept only in the Keychain on this Mac.": "Cole a sua chave. Ela fica guardada só no Chaveiro deste Mac.",
