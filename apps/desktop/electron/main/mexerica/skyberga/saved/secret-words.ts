@@ -7,7 +7,7 @@ const STARTS = `
   security\\scode security\\squestion security\\sanswer verification\\s?code access\\scode auth\\w*\\scode code$ codes$
   api\\skey access\\skey private\\skey secret\\skey license\\skey recovery seed$ mnemonic card$ credit\\scard debit\\scard
   card\\snumber expir expiry ssn$ social\\ssecurity tax\\sid passport routing\\snumber iban$ account\\snumber
-  senha palavra-passe palavra\\spasse segredo codigo chave$ chaves$ pix$ cartao validade vencimento cpf$ cnpj$ rg$
+  senha palavra-passe palavra\\spasse segredo codigo cod$ mm\\s?/\\s?(?:aa|yy|jj|гг) chave$ chaves$ pix$ cartao validade vencimento cpf$ cnpj$ rg$
   cnh$ nif$ documento passaporte recuperacao frase\\ssecreta resposta\\ssecreta pergunta\\sde\\sseguranca numero\\sda\\sconta
   contrasena contrasen clave$ claves$ tarjeta caducidad dni$ nie$ cuit$ cuil$ curp$ rut$ pasaporte recuperacion
   respuesta\\sde\\sseguridad pregunta\\sde\\sseguridad cedula numero\\sde\\scuenta

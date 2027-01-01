@@ -152,9 +152,49 @@ test('what sends, pays or deletes is refused, and so is what the engine does not
   assert.equal(why({ action: 'keys', keys: 'cmd+delete' }), 'ends')
   assert.equal(why({ action: 'menu', menu: 'File > Move to Trash' }), 'ends')
   // Alone a Return is only a key. After a message it sends it.
-  assert.equal(why({ action: 'keys', keys: 'return' }), null)
+  // It sends whatever was left written in the window.
+  assert.equal(why({ action: 'keys', keys: 'return' }), 'ends')
+  assert.equal(
+    why({ action: 'open_app', app: 'Messenger' }, { action: 'keys', keys: 'return' }),
+    'ends',
+  )
+  assert.equal(why(type('Search', 'Oi'), { action: 'keys', keys: 'return' }), null)
   assert.equal(why(type('Mensagem', 'Oi'), { action: 'keys', keys: 'return' }), 'ends')
   assert.equal(why({ action: 'keys', keys: 'ctrl+cmd+q' }), 'other')
   assert.equal(why(), 'nothing')
   assert.equal(why(...Array<SavedStep>(21).fill(click('Vendas'))), 'long')
+})
+
+test('a card or a document is found among other numbers, and dates and phones stay', () => {
+  for (const text of [
+    '4111 1111 1111 1111 12/29 123',
+    '4111111111111111 12/29 123',
+    '1 4111 1111 1111 1111',
+    '529.982.247-25 12/03/1990',
+    '11.222.333/0001-81 30110-000',
+  ])
+    assert.equal(why(type('Mensagem', text)), 'secret', text)
+  for (const text of [
+    '31/12/2026 01/01/2027',
+    '(31) 99999-0000',
+    '2026 2027 2028',
+    '10.000,00 20.000,00 30.000,00',
+    'Lista: 10 20 30 40 50 60 70',
+  ])
+    assert.equal(why(type('Mensagem', text)), null, text)
+})
+
+test('an address in the middle of a text follows the rule of addresses', () => {
+  for (const text of [
+    'https://lab.test/magic/9fK2xQ81LmZ0',
+    'Veja https://lab.test/reset?c=Ab3dE9.',
+    'lab.test/magic/9fK2xQ81LmZ0',
+  ])
+    assert.equal(why(type('Mensagem', text)), 'secret', text)
+  assert.equal(why(type('Mensagem', 'Veja https://lab.test/docs/meu-relatorio, obrigado')), null)
+})
+
+test('a short label for a code or an expiry date is a secret too', () => {
+  for (const label of ['Cód. de segurança', 'Cod. seguridad', 'MM/AA', 'MM / YY'])
+    assert.equal(why(type(label, '123')), 'secret', label)
 })

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
-import { fieldClass } from '../../../components/ui/input-group'
+import { fieldClass, InputGroup, InputGroupInput } from '../../../components/ui/input-group'
 import { MAX_SAVED_STEPS, NAME_MAX } from '../../../../shared/mexerica/skyberga-saved/types.ts'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { sky } from '../copy.ts'
@@ -27,6 +27,8 @@ import type { SendSaved } from './useSaved.ts'
 type Draft = { key: number; text: string; was?: SavedStep }
 /** What is wrong, and the step it is about. Without one, it is about the name. */
 type Problem = { text: string; key: number | null; name: boolean }
+
+const STEP = 'flex h-7 min-w-0 flex-1 items-center rounded-md px-1.5'
 
 const edited = ({ text, was }: Draft): EditedStep =>
   was && wordsOf(was) === text ? { step: was } : { text, ...(was && { was }) }
@@ -77,19 +79,18 @@ function StepRow({
         ) : (
           <Plus aria-hidden size={14} className="shrink-0 text-tertiary" />
         )}
-        <input
-          aria-label={sky('Step')}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? id : undefined}
-          dir="auto"
-          spellCheck={false}
-          value={draft.text}
-          onChange={(event) => onText(event.target.value)}
-          className={clsx(
-            'h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none focus:ring-1 focus:ring-line-focus',
-            problem && 'ring-1 ring-status-danger',
-          )}
-        />
+        <InputGroup className={clsx(STEP, problem && 'ring-1 ring-status-danger')}>
+          <InputGroupInput
+            aria-label={sky('Step')}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? id : undefined}
+            dir="auto"
+            spellCheck={false}
+            value={draft.text}
+            onChange={(event) => onText(event.target.value)}
+            className="text-[13px]"
+          />
+        </InputGroup>
         <IconButton size="sm" label={sky('Remove step')} icon={<X />} onClick={onRemove} />
       </div>
       {problem && (
@@ -257,20 +258,22 @@ export function SavedEditor({
             <div className="flex h-10 items-center gap-2 px-1.5">
               <span className="w-3.5" />
               <Plus aria-hidden size={14} className="shrink-0 text-tertiary" />
-              <input
-                aria-label={sky('New step')}
-                placeholder={sky('New step, like “open Slack”')}
-                dir="auto"
-                spellCheck={false}
-                value={added}
-                onChange={(event) => setAdded(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-                  event.preventDefault()
-                  add()
-                }}
-                className="h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-[13px] outline-none placeholder:text-tertiary focus:ring-1 focus:ring-line-focus"
-              />
+              <InputGroup className={STEP}>
+                <InputGroupInput
+                  aria-label={sky('New step')}
+                  placeholder={sky('New step, like “open Slack”')}
+                  dir="auto"
+                  spellCheck={false}
+                  value={added}
+                  onChange={(event) => setAdded(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    add()
+                  }}
+                  className="text-[13px] placeholder:text-tertiary"
+                />
+              </InputGroup>
             </div>
           )}
         </div>

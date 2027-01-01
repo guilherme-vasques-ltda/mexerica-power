@@ -15,7 +15,8 @@ const UUID = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/iu
 /** `AB12-CD34-EF56`: how recovery codes and licences are written. */
 const GROUPS =
   /(?<![\p{L}\p{N}-])(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9]{3,8}(?:-[a-z0-9]{3,8}){1,11}(?![\p{L}\p{N}-])/iu
-const LONG_DIGITS = /(?<!\p{Nd})\p{Nd}(?:[ ./-]?\p{Nd}){10,18}(?!\p{Nd})/gu
+const DIGIT_RUN = /\p{Nd}+(?:[ ./-]\p{Nd}+)*/gu
+const WEB = /(?:https?:\/\/|(?<![@\p{L}\p{N}.-])(?:[a-z0-9-]+\.)+[a-z]{2,}\/)[^\s"'<>]+/giu
 const PHRASE_LENGTHS = new Set([12, 15, 18, 21, 24])
 
 /** The name of a field or of what was said about a value, such as "contraseña:". */
@@ -57,6 +58,37 @@ const isPersonalNumber = (found: string) => {
   return (isCard(digits) && !found.includes('/')) || isCpf(digits) || isCnpj(digits)
 }
 
+/** A card or a document among other numbers, such as the date written after it. */
+function holdsPersonalNumber(run: string) {
+  if (isPersonalNumber(run)) return true
+  const groups = run.match(/\p{Nd}+[ ./-]?/gu) ?? []
+
+  // The longest way to write one has five groups: 11.222.333/0001-81.
+  return groups.some((first, from) =>
+    [1, 2, 3, 4, 5].some((size) => {
+      const found = groups
+        .slice(from, from + size)
+        .join('')
+        .replace(/[ ./-]$/u, '')
+      const digits = asciiDigits(found)
+      const written = size === 1 || asciiDigits(first).length === 4
+
+      return (written && !found.includes('/') && isCard(digits)) || isCpf(digits) || isCnpj(digits)
+    }),
+  )
+}
+
+/** An address in the middle of a text, held to the same rule as one of its own. */
+function holdsSecretAddress(text: string) {
+  return (text.match(WEB) ?? []).some((found) => {
+    const said = found.replace(/[).,;:!?]+$/u, '')
+    const url = /^https?:/iu.test(said) ? said : `https://${said}`
+    const clean = cleanUrl(url)
+
+    return !clean || clean.replace(/\/$/u, '') !== url.replace(/\/$/u, '')
+  })
+}
+
 /** A secret in the text itself, wherever it was written. */
 export function holdsSecret(raw: string): boolean {
   const text = raw.normalize('NFKC').replace(/\p{Cf}/gu, '')
@@ -64,7 +96,8 @@ export function holdsSecret(raw: string): boolean {
 
   if (/^\p{Nd}{6}$/u.test(bare) || /^\p{Nd}{3}[ -]\p{Nd}{3}$/u.test(bare)) return true
   if (UUID.test(text) || GROUPS.test(text) || isRecoveryPhrase(text)) return true
-  if ([...text.matchAll(LONG_DIGITS)].some(([found]) => isPersonalNumber(found))) return true
+  if ([...text.matchAll(DIGIT_RUN)].some(([found]) => holdsPersonalNumber(found))) return true
+  if (holdsSecretAddress(text)) return true
   // An e-mail address is the one thing that rule hides and a request may keep.
   const known = text.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/gu, 'x')
 

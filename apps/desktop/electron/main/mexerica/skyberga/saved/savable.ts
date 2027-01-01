@@ -5,7 +5,7 @@ import {
   MAX_SAVED_STEPS,
   isSavedStep,
 } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
-import { readWorkSteps } from '../work-step.ts'
+import { goesOut, readWorkSteps } from '../work-step.ts'
 
 import { cleanUrl, spellsSecret, stepHoldsSecret } from './secrets.ts'
 
@@ -32,7 +32,7 @@ export function unsavable(steps: readonly SavedStep[]): Problem | null {
   const read = readWorkSteps(steps.filter(forEngine))
 
   if (!read) return { why: 'other' }
-  const ends = read.findIndex((step) => step.ends !== null)
+  const ends = read.findIndex(goesOut)
 
   return ends >= 0 ? { why: 'ends', at: places[ends] } : null
 }

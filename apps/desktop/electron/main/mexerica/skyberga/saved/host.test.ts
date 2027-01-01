@@ -510,3 +510,24 @@ test('it waits for what is being done, and off it hears nothing', async () => {
   await new Promise((done) => setTimeout(done, 50))
   assert.ok(sent.length > 0 && sent.every(isSavedState))
 })
+
+test('a draft the person left in a message is never sent by a saved request', async () => {
+  const { command, host, mac, over } = await rig((now) => {
+    const messenger = now.windows.Messenger!
+
+    messenger.controls[0]!.value = 'left here'
+    messenger.key = (at, key) => {
+      if (key === 'return') at.sent.push(String(messenger.controls[0]!.value))
+    }
+  })
+  const reply = await command({
+    type: 'save',
+    name: 'modo foco',
+    steps: [{ step: open('Messenger') }, { step: { action: 'keys', keys: 'return' } }],
+  })
+
+  assert.ok(!reply.ok && reply.problem === 'ends')
+  await host.hears('modo foco')
+  await over()
+  assert.deepEqual(mac.sent, [])
+})
