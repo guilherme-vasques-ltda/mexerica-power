@@ -1,10 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-<<<<<<< HEAD
-/* eslint max-lines: ["error", 334] -- One driver, with every way it reads and acts. */
-=======
-/* eslint max-lines: ["error", 330] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 350] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
->>>>>>> fix/sky-see-and-click
 import { fileMark } from './save-sheet.ts'
 import { clipboard, screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
