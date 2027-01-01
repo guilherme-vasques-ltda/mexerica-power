@@ -2,10 +2,16 @@
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
-import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
+import {
+  keyThatEnds,
+  keyThatPays,
+  leftButton,
+  nameAt,
+} from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { mayPay } from '../../mexerica/skyberga/form-buttons.ts'
 import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
-import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
+import { isBrowser, NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
 import {
   isCalendar,
@@ -21,7 +27,7 @@ import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep, StillThere } from '../../mexerica/skyberga/live-actions.ts'
 import type { MessageShown } from '../../mexerica/skyberga/message-text.ts'
-import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
+import type { Sight, StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
 
@@ -47,6 +53,12 @@ export function createLiveQuestion(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ) => Promise<MessageShown> = async () => NOT_READ,
+  /** What the window shows, read only for a key on a button of a page. */
+  page: {
+    look: (grant: SkybergaGrant, signal: AbortSignal) => Promise<Sight | null>
+    /** Whether the person asked to buy or pay. */
+    mayPay: () => boolean
+  } | null = null,
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -93,29 +105,49 @@ export function createLiveQuestion(
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
         const on = window && action.action === 'keys' ? focus(window) : null
-        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
+        const pays = (at: AxFacts | null) =>
+          page && read && isBrowser(window?.bundleId ?? '')
+            ? keyThatPays(read, at, () => page.look(grant, signal))
+            : null
+        const paying = await pays(on)
+
+        if (paying === 'unclear') return refused('target_changed')
+        let step = paying ?? (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
           const there: StillThere = async () => true
+          let late: AxFacts | null = null
 
           there.asks = (surface, facts) => {
             window = surface
             step =
               (read && keyThatEnds(read, facts)) ??
               (returns(action) ? ending(fieldInFocus(facts)) : null)
+            // The cursor is known only now, and the page was not read for it.
+            if (!step && !on && page && facts && mayPay(facts.role, nameAt(facts))) late = facts
 
-            return step !== null
+            return step !== null || late !== null
           }
           const outcome = await direct(action, grant, signal, there)
 
+          if (late) {
+            const paying = await pays(late)
+
+            if (paying === 'unclear') return refused('target_changed')
+            if (!paying) return direct(action, grant, signal)
+            step = paying
+          }
           if (!step) return outcome
         }
         if (locked()) return refused('locked')
         const at = window
         const byKey = step.under === undefined
+        const question = questionOf(step, { window: at ?? undefined })
+
+        if (question.kind === 'pay' && page?.mayPay() === false) return refused('locked')
         const held = await askShowing(
-          questionOf(step, { window: at ?? undefined }),
+          question,
           async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
           (shown) => hold.wait(grant, shown, signal),
         )
