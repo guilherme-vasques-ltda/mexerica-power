@@ -101,6 +101,10 @@ export const SHIM_SOURCES = [
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/pi-approvals.mjs',
+  'mexerica/pi-files.mjs',
+  'mexerica/file-media.mjs',
+  'mexerica/file-payload.mjs',
+  'mexerica/pdf-text.mjs',
   'mexerica/pi-notices.mjs',
   'mexerica/pi-usage.mjs',
   'mexerica/windows-bash.mjs',
@@ -499,13 +503,17 @@ export async function prepare({
     cpSync(join(RUNTIME_DIR, 'hermes-providers.json'), join(out, 'hermes-providers.json'))
     cpSync(join(RUNTIME_DIR, 'pi-login.mjs'), join(out, 'pi-login.mjs'))
     cpSync(join(RUNTIME_DIR, 'pi-session.mjs'), join(out, 'pi-session.mjs'))
-    for (const file of [
-      'pi-approvals.mjs',
-      'pi-notices.mjs',
-      'windows-bash.mjs',
-      'windows-bash-words.mjs',
+    for (const name of [
+      'pi-approvals',
+      'pi-files',
+      'file-media',
+      'file-payload',
+      'pdf-text',
+      'pi-notices',
+      'windows-bash',
+      'windows-bash-words',
     ])
-      cpSync(join(RUNTIME_DIR, 'mexerica', file), join(out, 'mexerica', file))
+      cpSync(join(RUNTIME_DIR, `mexerica/${name}.mjs`), join(out, `mexerica/${name}.mjs`))
     // How Pi's and DSH's wrappers launch a `.cmd` on Windows.
     cpSync(join(RUNTIME_DIR, 'cmd-shell.mjs'), join(out, 'cmd-shell.mjs'))
     cpSync(join(RUNTIME_DIR, 'browser-login.mjs'), join(out, 'browser-login.mjs'))

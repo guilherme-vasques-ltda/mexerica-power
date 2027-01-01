@@ -18,6 +18,7 @@ import {
 import { join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
+import { PI_FILES } from './mexerica/pi-files.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
 
 /** The settings a sign-in writes: the model every conversation starts on. */
@@ -104,9 +105,10 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
       join(sessionHome, '.agents', 'skills'),
       join(sessionHome, 'personal-skills', '.claude', 'skills'),
     ],
-    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), and reports a
-    // summary of the conversation (mexerica/pi-notices.mjs).
-    extensions: [PI_APPROVALS, PI_NOTICES],
+    // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), sends the
+    // PDF, audio and video the person attached (mexerica/pi-files.mjs), and reports a summary of
+    // the conversation (mexerica/pi-notices.mjs).
+    extensions: [PI_APPROVALS, PI_FILES, PI_NOTICES],
   })
   return dir
 }

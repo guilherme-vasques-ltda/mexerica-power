@@ -56,6 +56,7 @@ import {
   searchAsks,
 } from './mexerica/search-asks.mjs'
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
+import { piFileMessage } from './mexerica/pi-files.mjs'
 import { piNotice } from './mexerica/pi-notices.mjs'
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
@@ -895,7 +896,7 @@ export function runShim({
     if (provider === 'pi') {
       const { sessionId } = message.params ?? {}
       // Mexerica: pi-acp's own notices are no part of the answer (mexerica/pi-notices.mjs).
-      message = piNotice(piApprovalRequest(message), () =>
+      message = piNotice(piFileMessage(piApprovalRequest(message)), () =>
         spec.turnError(agentEnvironment, sessionId),
       )
       if (!message) return
