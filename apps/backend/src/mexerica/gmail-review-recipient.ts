@@ -87,21 +87,18 @@ export async function recipientSource(
 ): Promise<RecipientSource | undefined> {
   if (!config.mexericaOutsideCheck.enabled) return undefined
   const address = to.toLowerCase()
+  const clock = { now: Date.now }
+  const deadline = clock.now() + 1000
+  const outsideLookup = Promise.resolve().then(() => deps.outside(origin.own, [address]))
+  // One unavailable observation must not hide the other or delay it past the deadline.
+  const [message, [seen]] = await Promise.all([
+    before(clock, deadline, inRequest(origin, address, deps)).catch(() => false),
+    before(clock, deadline, outsideLookup).catch(() => []),
+  ])
+  // The destination register records where this account saw the address, not
+  // necessarily in this conversation or as the cause of this particular send.
+  const outside =
+    seen && (!seen.expiresAt || seen.expiresAt.getTime() > clock.now()) ? seen.from : undefined
 
-  try {
-    const [message, [seen]] = await before(
-      { now: Date.now },
-      Date.now() + 1000,
-      Promise.all([inRequest(origin, address, deps), deps.outside(origin.own, [address])]),
-    )
-    // The destination register records where this account saw the address, not
-    // necessarily in this conversation or as the cause of this particular send.
-    const outside =
-      seen && (!seen.expiresAt || seen.expiresAt.getTime() > Date.now()) ? seen.from : undefined
-
-    return { message, ...(outside ? { outside } : {}) }
-  } catch {
-    // No message, address or error text in logs. The owner still has to decide.
-    return { message: false }
-  }
+  return { message, ...(outside ? { outside } : {}) }
 }

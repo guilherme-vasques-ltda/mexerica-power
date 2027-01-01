@@ -86,6 +86,27 @@ test('expired or unavailable evidence is unknown', async () => {
   ).toEqual({ message: false })
 })
 
+test('a failed or late lookup does not discard the other observation', async () => {
+  const request = fixture(`Send to ${to}`)
+  const unavailable = () => {
+    throw new Error('unavailable')
+  }
+
+  expect(await recipientSource(origin, to, { ...request, outside: unavailable })).toEqual({
+    message: true,
+  })
+  expect(
+    await recipientSource(origin, to, {
+      ...request,
+      turn: async () => unavailable(),
+      outside: async () => [{ from: 'file' }],
+    }),
+  ).toEqual({ message: false, outside: 'file' })
+  expect(
+    await recipientSource(origin, to, { ...request, outside: () => new Promise(() => {}) }),
+  ).toEqual({ message: true })
+})
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Gmail recipient observations in MongoDB', () => {
   beforeAll(connectDb)
   afterAll(async () => {
