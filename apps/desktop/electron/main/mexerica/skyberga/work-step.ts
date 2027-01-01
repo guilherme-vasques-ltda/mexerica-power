@@ -280,6 +280,8 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
         : said
 
     now = afterStep(now, step)
+    // The search is done: another Return goes to whatever it opened.
+    if (returns(said.direct)) searching = false
 
     return step
   })

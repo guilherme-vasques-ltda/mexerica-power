@@ -307,7 +307,7 @@ function vistas(qual) {
     console.log('VISTA', qual, i, v.t, v.title, v.site, v.tab, v.cut, v.nos.length, i ? JSON.stringify([...mais, ...menos].slice(0, 30)) : JSON.stringify(v.nos.slice(0, 60)))
   })
 }
-for (const [nome, caso] of Object.entries(SO === 'lista' ? {} : { enter: tres.enter }))
+for (const [nome, caso] of Object.entries(SO === 'lista' ? {} : { enter: tres.enter, ...tres }))
   for (const [resposta, vezes] of [['sim', 10], ['nao', 3], ['silencio', 1], ['sem pedir', nome === 'pagar' ? 2 : 0]]) {
     let bons = 0
     for (let n = 1; n <= vezes; n++) {

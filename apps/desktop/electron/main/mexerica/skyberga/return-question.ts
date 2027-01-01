@@ -9,12 +9,20 @@ import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 const WRITES = /^AX(?:TextArea|TextField|ComboBox)$/u
+/** What an app answers when it does not say which of its controls has the cursor. */
+const UNSAID = /^AX(?:Window|WebArea|Group|ScrollArea|Unknown)$/u
 
 /** The field that takes the next key, as a step that wrote in it. Null when it is none. */
 export function fieldInFocus(focus: AxFacts | null): WorkStep | null {
-  if (!focus || focus.nameField || !WRITES.test(focus.role)) return null
-  const label = [focus.label, focus.title, focus.description].filter(Boolean).join(' ')
-  const role = focus.role === 'AXTextArea' ? 'AXTextArea' : 'AXTextField'
+  if (!focus || focus.nameField) return null
+  const unsaid = UNSAID.test(focus.role)
+
+  if (!unsaid && !WRITES.test(focus.role)) return null
+  // The title of a window is not the name of a field.
+  const label = unsaid
+    ? ''
+    : [focus.label, focus.title, focus.description].filter(Boolean).join(' ')
+  const role = unsaid || focus.role === 'AXTextArea' ? 'AXTextArea' : 'AXTextField'
 
   const typed = (name: string) =>
     readWorkSteps([{ action: 'type', role, label: name, text: 'x' }])?.[0] ?? null
