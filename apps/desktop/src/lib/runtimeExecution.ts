@@ -71,6 +71,8 @@ export type RuntimeExecution = {
   lastOutcome?: unknown
   epoch?: string
   revision?: number
+  /** When the running work last changed, from the session list of a newer server. */
+  changedAt?: string
 }
 
 /** Which failed request a snapshot reports; the runtime gives its outcome no id of its own. */
@@ -145,12 +147,18 @@ export function acceptRuntimeSnapshot(
   current: RuntimeExecution | undefined,
   next: RuntimeExecution,
 ): RuntimeExecution {
-  return current?.epoch &&
-    current.epoch === next.epoch &&
-    typeof current.revision === 'number' &&
-    typeof next.revision === 'number' &&
-    next.revision < current.revision
-    ? current
+  if (
+    !current?.epoch ||
+    current.epoch !== next.epoch ||
+    typeof current.revision !== 'number' ||
+    typeof next.revision !== 'number'
+  )
+    return next
+  if (next.revision < current.revision) return current
+
+  // Only the list says when it changed; the same state read elsewhere does not undo that.
+  return next.revision === current.revision && current.changedAt && !next.changedAt
+    ? { ...next, changedAt: current.changedAt }
     : next
 }
 

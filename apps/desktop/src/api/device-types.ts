@@ -284,3 +284,9 @@ export type SshJoinProblem = 'no-ssh' | 'host-key' | 'auth' | 'unreachable' | 'b
 /** On success, the joined computer's id when the machine reported it. */
 export type SshJoinResult =
   { ok: true; deviceId: string | null } | { ok: false; problem: SshJoinProblem }
+
+/** What a computer never sent to GitHub, as counts; `unknown` when it could not be read. */
+export type UnsentWork =
+  | { state: 'clean' }
+  | { state: 'changed'; files: number; commits: number; noRemote: boolean }
+  | { state: 'unknown' }

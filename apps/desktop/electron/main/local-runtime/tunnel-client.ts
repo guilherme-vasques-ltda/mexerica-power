@@ -129,6 +129,7 @@ export class RuntimeTunnelClient {
         folderCheck: Boolean(this.deps.connectFile),
         projectBotFolder: Boolean(this.deps.projectFolders),
         unsentCheck: Boolean(this.deps.connectFile),
+        unsentInAgentCheck: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),

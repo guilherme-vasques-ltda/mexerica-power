@@ -22,14 +22,14 @@ export type UnsentDeps = {
 type Moving = Pick<AgentConversation, 'workspace' | 'teamId' | 'runtimeId' | 'mexericaProjectId'>
 
 /** Longer than the computer's own limit, so its answer arrives first. */
-const UNSENT_TIMEOUT_MS = 8_000
+export const UNSENT_TIMEOUT_MS = 8_000
 
-const unknown = (reason: 'offline' | 'unsupported' | 'failed'): UnsentState => ({
+export const unknown = (reason: 'offline' | 'unsupported' | 'failed'): UnsentState => ({
   state: 'unknown',
   reason,
 })
 
-const presenceStatus = async (userId: string, deviceId: string) => {
+export const presenceStatus = async (userId: string, deviceId: string) => {
   const presence = await runtimePresenceStore().get(userId, deviceId)
 
   return presence ? (presence.status ?? ({} as LocalRuntimeStatus)) : null
@@ -38,7 +38,7 @@ const presenceStatus = async (userId: string, deviceId: string) => {
 const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0
 
-function unsentAnswer(answer: string): UnsentState {
+export function unsentAnswer(answer: string): UnsentState {
   const { unsent } = JSON.parse(answer) as { unsent?: Record<string, unknown> }
   const { files, commits, noRemote } = unsent ?? {}
 

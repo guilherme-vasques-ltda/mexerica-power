@@ -2,6 +2,9 @@ import clsx from 'clsx'
 
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 
+import { useQuietText } from '../work-tree/quietWork'
+import { useMinute } from '../work-tree/useMinute'
+
 import { PART_STATUSES, wordTone } from './partStatusView'
 import { ProgressWheel } from './ProgressWheel'
 
@@ -16,6 +19,7 @@ export function PartLine({
   ends,
   title,
   reason,
+  sessionId,
   standing,
   who,
   onOpen,
@@ -27,6 +31,8 @@ export function PartLine({
   ends?: readonly PartStatus[]
   title: string
   reason?: string
+  /** The work behind it, to say when it has shown nothing new for a while. */
+  sessionId?: string
   standing: ReactNode
   who: { id: string; name?: string; avatar?: string; avatarBackground?: string }
   onOpen?: () => void
@@ -37,6 +43,8 @@ export function PartLine({
 }) {
   const { Icon, tone } = PART_STATUSES[status]
   const moving = status === 'running'
+  const quiet = useQuietText(moving && !ends ? sessionId : undefined, useMinute())
+  const note = reason ?? quiet
   const content = (
     <>
       {ends ? (
@@ -57,7 +65,7 @@ export function PartLine({
           >
             {title}
           </span>
-          {reason && <span className="block break-words text-[12px] text-secondary">{reason}</span>}
+          {note && <span className="block break-words text-[12px] text-secondary">{note}</span>}
         </span>
         <span className={clsx('shrink-0 text-[12.5px]', wordTone(status))}>{standing}</span>
       </span>
