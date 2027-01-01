@@ -71,35 +71,35 @@ test('the same request cannot restart a cancelled send with a new work id', asyn
 })
 
 for (const confirmed of [true, false]) {
-  test(`the countdown counts a repeated ${confirmed ? 'confirmed' : 'uncertain'} delivery only once`, async () => {
+  test(`the question comes once for a repeated ${confirmed ? 'confirmed' : 'uncertain'} delivery`, async () => {
     const { run, mac, hold } = await rig((desktop) => {
       if (!confirmed)
         desktop.windows.Messenger!.controls[1]!.press = () => desktop.sent.push('attempt')
     })
-    const counts = new Map<string, number>()
+    const asked = new Set<string>()
 
     hold.subscribe((notice) => {
-      if (notice) counts.set(notice.id, notice.count)
+      if (notice) asked.add(notice.id)
     })
     const result = await run([...send, ...send.slice(1)])
 
-    assert.deepEqual([...counts.values()], [1])
+    assert.equal(asked.size, 1)
     assert.equal(result?.status, 'uncertain')
     assert.equal((await run(send))?.steps.at(-1)?.reason, 'already_handled')
     assert.deepEqual(mac.sent, [confirmed ? 'message:Ticket' : 'attempt'])
   })
 }
 
-test('a shortcut that depends on the current app gets its own countdown', async () => {
+test('a shortcut that depends on the current app gets its own question', async () => {
   const { run, mac, hold } = await rig((desktop) => {
     const chat = desktop.windows.Messenger!
 
     chat.key = (now) => chat.controls[1]!.press!(now)
   })
-  const counts = new Map<string, number>()
+  const asked = new Set<string>()
 
   hold.subscribe((notice) => {
-    if (notice) counts.set(notice.id, notice.count)
+    if (notice) asked.add(notice.id)
   })
   const result = await run([
     ...send,
@@ -108,7 +108,7 @@ test('a shortcut that depends on the current app gets its own countdown', async 
   ])
 
   assert.equal(result?.status, 'done')
-  assert.deepEqual([...counts.values()], [1, 1])
+  assert.equal(asked.size, 2)
   assert.deepEqual(mac.sent, ['message:Ticket', 'message:Second ticket'])
 })
 

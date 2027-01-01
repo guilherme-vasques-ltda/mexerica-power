@@ -233,9 +233,7 @@ export function barView(input: BarInput): BarView {
   const spoken = goesOn && update.hearsStop
   const title = spoken ? say('{action}… say “stop”', { action: part.title }) : part.title
   const short = ending
-    ? ending.count > 1
-      ? say('Items: {count}', { count: String(ending.count) })
-      : say(THING[ending.what])
+    ? say(THING[ending.what])
     : needs
       ? say('I need you')
       : (part.short ?? part.title)
