@@ -9,6 +9,7 @@ import { sameSurface } from './surface-policy.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { MessageFrom } from './execution-adapter.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
@@ -28,6 +29,7 @@ import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readNativeMessage,
   readsFields,
   prepareNativeExecution,
   spareExecutor,
@@ -226,26 +228,33 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
+  /** The window in front, for a helper to read a field of, when it is still `target`. */
+  async function inPlace(target: SurfaceIdentity, signal: AbortSignal, act: boolean) {
+    const active = grant()
+
+    if (!active || (act && active.mode !== 'act') || !current(active) || signal.aborted) return null
+    const sample = await probe.read(signal)
+
+    return sample && sameSurface(sample, target) && current(active)
+      ? { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId }
+      : null
+  }
+
   const checkDraft = async (
     target: SurfaceIdentity,
     draft: DraftCheck,
     keys: string | undefined,
     signal: AbortSignal,
   ) => {
-    const active = grant()
+    const at = await inPlace(target, signal, true)
 
-    if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
-    const sample = await probe.read(signal)
+    return !!at && checkNativeDraft(executorPath, at, draft, keys, signal)
+  }
+  /** Only on the Mac: the other helpers do not know how. */
+  const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
+    const at = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
 
-    if (!sample || !sameSurface(sample, target) || !current(active)) return false
-
-    return checkNativeDraft(
-      executorPath,
-      { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
-      draft,
-      keys,
-      signal,
-    )
+    return at && readNativeMessage(executorPath, at, from, signal)
   }
 
   return {
@@ -258,7 +267,7 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
-    reading: { checkDraft, readsBack: readsFields(executorPath) },
+    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,

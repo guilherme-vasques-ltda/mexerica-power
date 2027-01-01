@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
@@ -35,6 +35,52 @@ const QUESTION = {
   approve: ['Press it?', 'Press “{to}”?'],
 } as const
 
+/** Each button says what it does: nobody has to read the question again to know what "yes" is. */
+const ANSWERS = {
+  send: ["Don't send", 'Send'],
+  delete: ["Don't delete", 'Delete'],
+  pay: ["Don't pay", 'Pay'],
+  approve: ['No', 'Yes'],
+} as const
+
+function MessageText({ text }: { text: string }) {
+  const body = useRef<HTMLParagraphElement>(null)
+  const [cut, setCut] = useState(false)
+  const [all, setAll] = useState(false)
+
+  useLayoutEffect(() => {
+    const element = body.current
+
+    if (element && !all) setCut(element.scrollHeight > element.clientHeight)
+  }, [text, all])
+
+  return (
+    <>
+      <p
+        ref={body}
+        data-bar-message
+        dir="auto"
+        tabIndex={all ? 0 : undefined}
+        className={`whitespace-pre-wrap break-words text-[13px] leading-[18px] text-secondary ${all ? 'max-h-48 overflow-y-auto' : 'line-clamp-3'}`}
+      >
+        “{text}”
+      </p>
+      {cut && (
+        <Button
+          data-bar-all
+          size="sm"
+          variant="ghost"
+          className="-my-1 -ml-2 self-start"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {sky(all ? 'Show less' : 'See all')}
+        </Button>
+      )}
+    </>
+  )
+}
+
 function answerAt(button: HTMLButtonElement | null) {
   if (!button || button.disabled || document.visibilityState !== 'visible') return null
   const bar = button.closest('[data-skyberga-bar]')
@@ -54,8 +100,9 @@ function answerAt(button: HTMLButtonElement | null) {
 
 export function HoldNotice({ ending, answer }: Props) {
   const button = useRef<HTMLButtonElement>(null)
-  const { id, check, kind, to } = ending
+  const { id, check, kind, what, to, message } = ending
   const [plain, named] = QUESTION[kind]
+  const [no, yes] = ANSWERS[kind]
 
   useEffect(() => {
     let frame: number
@@ -99,26 +146,32 @@ export function HoldNotice({ ending, answer }: Props) {
   return (
     <div
       data-bar-ending={kind}
-      className="flex items-center gap-3 border-t border-line-control px-3 py-2"
+      className="flex flex-col gap-1 border-t border-line-control px-3 py-2"
     >
       <p
         data-bar-question
         role="alert"
-        className="min-w-0 flex-1 break-words text-[13px] font-semibold leading-[18px] text-main"
+        className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
         {to ? sky(named, { to }) : sky(plain)}
       </p>
-      <div className="flex shrink-0 gap-2">
+      {message && <MessageText key={id} text={message} />}
+      {message === null && (
+        <p data-bar-message className="text-[13px] leading-[18px] text-secondary">
+          {sky('It has a password or a code. Check it in the window.')}
+        </p>
+      )}
+      <div className="mt-1 flex flex-wrap justify-end gap-2">
         <Button
           data-bar-cancel
           size="sm"
           variant="secondary"
           onClick={() => answer({ type: 'holdCancel', id })}
         >
-          {sky('No')}
+          {sky(no)}
         </Button>
         <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
-          {sky('Yes')}
+          {sky(kind === 'send' && what === 'message' ? 'Send message' : yes)}
         </Button>
       </div>
     </div>

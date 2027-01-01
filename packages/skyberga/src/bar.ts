@@ -61,7 +61,21 @@ export type BarEnding = {
   kind: 'send' | 'delete' | 'pay' | 'approve'
   what: (typeof WORK_KINDS)[number]
   to: string | null
+  /**
+   * The message about to go, as its field has it now. Null when it holds a password or a code, which
+   * is never shown. Left out when it was not read. It stays on this computer.
+   */
+  message?: string | null
 }
+/** More than anyone reads in the bar: a longer one is not shown in part. */
+export const MESSAGE_MAX = 20_000
+/** What could make a message look like another one: marks that turn the text or cannot be seen. */
+const HIDDEN = /[^\P{Cc}\n]|[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/u
+export const isShownMessage = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= MESSAGE_MAX &&
+  value.trim().length > 0 &&
+  !HIDDEN.test(value)
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
   | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }

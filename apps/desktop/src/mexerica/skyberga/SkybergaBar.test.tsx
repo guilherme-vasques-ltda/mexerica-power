@@ -198,6 +198,31 @@ test('the question names the thing, and each button answers only this question',
   }
 })
 
+test('each button says what it does, and the message shows as it will go', async () => {
+  const base = { to: 'Team', id: crypto.randomUUID(), check: crypto.randomUUID() }
+
+  for (const [kind, what, no, yes] of [
+    ['send', 'message', "Don't send", 'Send message'],
+    ['send', 'form', "Don't send", 'Send'],
+    ['delete', 'file', "Don't delete", 'Delete'],
+    ['pay', 'form', "Don't pay", 'Pay'],
+    ['approve', 'other', 'No', 'Yes'],
+  ] as const) {
+    const r = await mount(fixtures.idle!, { ending: { ...base, kind, what } })
+    const words = (name: string) =>
+      r.container.querySelector(`[data-bar-${name}]`)?.textContent ?? null
+
+    assert.deepEqual([words('cancel'), words('yes'), words('message')], [no, yes, null])
+  }
+  const ending = { ...base, kind: 'send', what: 'message' } as const
+  const r = await mount(fixtures.idle!, { ending: { ...ending, message: 'Good\nmorning!' } })
+  const shown = () => r.container.querySelector('[data-bar-message]')?.textContent
+
+  assert.equal(shown(), '“Good\nmorning!”')
+  await r.render({ ending: { ...ending, message: null } })
+  assert.equal(shown(), 'It has a password or a code. Check it in the window.')
+})
+
 test('a new question waits for its buttons to stay visible through a frame after a resize', async () => {
   const ending = {
     kind: 'send',

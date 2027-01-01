@@ -77,27 +77,46 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
+        guard let field = place(app, window, request), let value = written(field) else { return false }
+        return fingerprint(value) == text
+    }
+
+    /// The very field this was written in, whatever it holds now.
+    func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return false }
+              let area = frame(window), area.contains(bounds.rect) else { return nil }
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
         guard let field = candidate, !secure(field), let enclosing = container(field),
-              CFEqual(enclosing, window) else { return false }
+              CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
                   key == "return" || key == "enter" || LiveKeys.draftShortcuts.contains(keys),
                   let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
-            else { return false }
+            else { return nil }
         }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
-              identity.matches(field), let value = written(field),
-              fingerprint(value) == text else { return false }
-        return true
+              identity.matches(field) else { return nil }
+        return field
     }
+}
+
+/// The window with the focus of the app in front, when it is the one asked about. `read` runs in
+/// between: what it answers counts only if nothing of that changed meanwhile.
+private func inFront<T>(_ request: Request, deadline: UInt64,
+                        _ read: (AXUIElement, AXUIElement) -> T?) -> T? {
+    let ahead = { NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid }
+    guard allowedProcess(request), let area = windowFrame(request), ahead() else { return nil }
+    let app = AXUIElementCreateApplication(request.pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    guard let window = element(attr(app, kAXFocusedWindowAttribute)),
+          let bounds = frame(window), near(bounds, area), let answer = read(app, window) else { return nil }
+    return allowedProcess(request) && windowFrame(request) == area && ahead() &&
+        DispatchTime.now().uptimeNanoseconds < deadline ? answer : nil
 }
 
 private struct DraftProbe: Decodable {
@@ -114,16 +133,42 @@ private struct DraftProbe: Decodable {
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
                               keys: keys, menu: nil, drop: nil, amount: nil, hold: nil)
-        guard allowedProcess(request), let area = windowFrame(request),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.15)
-        guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-              let bounds = frame(window), near(bounds, area), draft.matches(app, window, request)
-        else { return false }
-        return allowedProcess(request) && windowFrame(request) == area &&
-            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid &&
-            DispatchTime.now().uptimeNanoseconds < deadline
+        return inFront(request, deadline: deadline) { draft.matches($0, $1, request) ? true : nil } == true
+    }
+}
+
+/// The text of the message about to go, for the question on the bar. A key sends the field with the
+/// cursor. A button sends the field that was written in or, when that is not known, a text area with
+/// the cursor: a field of one line may be the subject. Never a password.
+private struct MessageProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let draft: DraftCheck?
+    let byKey: Bool
+
+    func read() -> String? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act",
+                              action: "click", role: draft?.role ?? "AXTextArea",
+                              deadlineNs: String(deadline),
+                              bounds: draft?.bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1),
+                              controlIdentity: nil, draft: draft, eventTag: 0, button: nil, text: nil,
+                              direction: nil, keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        return inFront(request, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled(),
+                  let field = (byKey ? nil : draft?.place(app, window, request)) ?? focused(app, window)
+            else { return nil }
+            return written(field)
+        }
+    }
+
+    private func focused(_ app: AXUIElement, _ window: AXUIElement) -> AXUIElement? {
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              byKey ? textRoles.contains(role) : role == "AXTextArea",
+              let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
+        return field
     }
 }
 
@@ -1233,6 +1278,14 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
           let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
           probe.matches() else { exit(1) }
     print("match")
+    exit(0)
+}
+if CommandLine.arguments.dropFirst() == ["--read-message"] {
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
+          let text = probe.read(), text.utf16.count <= 20_000,
+          let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
     exit(0)
 }
 if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
