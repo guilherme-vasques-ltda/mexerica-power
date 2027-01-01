@@ -85,6 +85,8 @@ export async function answerEnding(
   answer: DecisionAnswer | 'dismissed',
   actorId: string,
 ): Promise<void> {
+  if (actorId !== userId)
+    throw new AppError(403, 'forbidden', 'Only the owner can decide about this computer')
   const letGo =
     answer === 'dismissed' ||
     (!answer.text?.trim() &&

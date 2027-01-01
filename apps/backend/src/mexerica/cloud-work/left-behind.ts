@@ -46,7 +46,15 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
   if (!deletion) return
-  const tasks = await tasksOn(userId, cloudDeviceId(owner), deletion.sessionIds)
+  const here = await tasksOn(userId, cloudDeviceId(owner), deletion.sessionIds)
+  const told = row.lastTask
+  // Archived, a moved Task no longer points here, and brought back it still has its files here.
+  const moved =
+    told && !here.some(({ sessionId }) => sessionId === told)
+      ? await agentConversations().findOne({ sessionId: told })
+      : null
+  const tasks = moved ? [...here, moved] : here
+  const last = tasks[0]
 
   if (!tasks.every(finished)) {
     if (row.expiresAt) {
@@ -57,11 +65,6 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
 
     return
   }
-  // None left to see, but one was there before: its person is still told first.
-  const last =
-    tasks[0] ??
-    (row.lastTask ? await agentConversations().findOne({ sessionId: row.lastTask }) : undefined)
-
   if (!last) return endCloudWork(owner, deps)
   if (row.expiresAt) return
   await machines.setLastTask(row._id, last.sessionId)

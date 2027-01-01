@@ -12,6 +12,8 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { closeDb, connectDb, db } from '@/lib/db'
 
+import { resolveByReply } from '../chat-connect-reply'
+import { resolveOpenCardsFromChat } from '../decision-cards/chat-reply'
 import { botDeletions } from '../bot-deletion/store'
 import { cloudMachines } from '../box-drivers/machines'
 import { mayRing } from '../silence/ring'
@@ -286,6 +288,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
       bench.pass(48 * HOUR)
       await sweep()
       expect(bench.api.sandboxes.size).toBe(1)
+    })
+
+    test.each([
+      ['answered', 2],
+      ['by hand', 2],
+      ['answered', 1],
+    ])('a moved Task brought back, %s, %i moved, keeps it', async (how, count) => {
+      for (const task of tasks) await archive(task, false)
+      // The last archived is the one told about.
+      for (const task of tasks.slice(-count)) {
+        await moveAway(task)
+      }
+      await sweep()
+      for (const task of tasks) {
+        await archive(task)
+        await Bun.sleep(5)
+        await sweep()
+      }
+      await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
+      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
+
+      expect(sessionId).toBe(tasks.at(-1)!)
+      if (how === 'by hand') await archive(sessionId, false)
+      else
+        await answerDecision({
+          conversation: await conversation(sessionId),
+          requestId: request.id,
+          answer: { choices: [request.options![0]!] },
+          actor,
+          teamId,
+        })
+      await sweep()
+      expect(await inbox()).toEqual([])
+      bench.pass(48 * HOUR)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(1)
+      await archive(sessionId)
+      await sweep()
+      expect(await inbox()).toHaveLength(1)
+      bench.pass(25 * HOUR)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+
+    test('only its person answers it: no colleague, no message, no reply', async () => {
+      await sweep()
+      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
+      const other = { id: new ObjectId().toHexString(), displayName: 'Bruno' }
+      const args = {
+        conversation: await conversation(sessionId),
+        requestId: request.id,
+        actor: other,
+        teamId,
+      }
+      const code = (asked: Promise<unknown>) =>
+        asked.then(
+          () => 'accepted',
+          (error: { code: string }) => error.code,
+        )
+
+      for (const choice of request.options!)
+        expect(await code(answerDecision({ ...args, answer: { choices: [choice] } }))).toBe(
+          'forbidden',
+        )
+      expect(await code(dismissDecision(args))).toBe('forbidden')
+      expect(await resolveByReply(sessionId, userId, request.id, request.options![1])).toBe(false)
+      await resolveOpenCardsFromChat(
+        { sessionId, userId, teamId },
+        { actorUserId: userId, messageId: 'm', acceptedAt: new Date(Date.now() + 1_000) },
+      )
+      expect(await inbox()).toHaveLength(1)
+      expect((await conversation(sessionId)).archivedAt).toBeDefined()
     })
 
     test.each(['answered', 'dismissed'])('let go, %s, it goes on its day', async (how) => {
