@@ -254,6 +254,8 @@ export async function filled(
   const before = steps.slice(0, index)
   const end = steps.findIndex((step, at) => at >= index && step.step?.action !== 'type_text')
 
+  console.log('PORQUE', JSON.stringify({ wrote: !!wrote, window: !!wrote?.window, paused: wrote?.paused, page: sight.page, site: [wrote?.window?.site, sight.window.site], sup: wrote?.window && sameSurface(wrote.window, sight.window), tab: [wrote?.tab, sight.tab], before: before.length, end, campos: wrote?.fields.map((x) => [x.selector, x.step?.args && Object.keys(x.step.args)]) }))
+
   if (
     !wrote?.window ||
     wrote.paused ||
@@ -271,6 +273,7 @@ export async function filled(
   const typed = [...earlier, ...steps.slice(0, end)].filter((step) => isField(step, sight.own))
   const others = typed.filter((step) => !isBody(step))
 
+  console.log('PORQUE2', JSON.stringify({ form: form && { form: form.form, name: form.name, pair: form.pair }, pair: sight.pair, typed: typed.length, others: others.length, earlier: earlier.length, le: await sight.holds?.(earlier, wrote.generation), draft: earlier.map((x) => sight.draft?.(x)) }))
   const holds =
     !!form?.form &&
     // A text and one more field may be a conversation and its list, or a reply and its subject.

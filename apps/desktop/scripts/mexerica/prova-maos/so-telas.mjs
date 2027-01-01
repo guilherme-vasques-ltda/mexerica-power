@@ -89,6 +89,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   await em('127.0.0.1', '/reserva'); await wait(5000)
   for (const [nome, resposta, meio, quer] of [
     ...[1, 2, 3].map((k) => ['form sim ' + k, sim, [], true]),
+    ['form direto', sim, [], true], ['form radio', sim, [], true],
     ['form nao', nao, [], false],
     ['form outro botao', sim, [{ ...C('AXButton', 'Calcular frete'), what: 'other' }], false],
   ]) {
@@ -97,8 +98,8 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     await wait(3000)
     const a0 = await faz(nome + ' pronto', [{ action: 'keys', keys: 'up' }]); console.log('PRONTO', a0?.status, JSON.stringify(driver.surface()?.windowTitle))
     await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }], 'turno-' + nome.replaceAll(' ', '-'))
-    await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }], 'turno-' + nome.replaceAll(' ', '-'))
-    await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }], 'turno-' + nome.replaceAll(' ', '-'))
+    if (nome !== 'form direto') await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }], 'turno-' + nome.replaceAll(' ', '-'))
+    if (!['form direto', 'form radio'].includes(nome)) await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }], 'turno-' + nome.replaceAll(' ', '-'))
     if (meio.length) await faz(nome + ' d', meio, 'turno-' + nome.replaceAll(' ', '-'))
     eventos.length = 0
     const r = await faz(nome + ' e', [{ ...C('AXButton', 'Reservar'), ...marca }], 'turno-' + nome.replaceAll(' ', '-')); await wait(1500)
