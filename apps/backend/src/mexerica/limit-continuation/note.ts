@@ -106,8 +106,26 @@ export function continuationOf(
 export class CannotContinueError extends Error {
   constructor(readonly steps = '') {
     super(
-      `The usage limit stopped the agent halfway, and it no longer has that turn, so it did not go on by itself. ${steps ? `${STEPS}${steps}. ` : ''}Ask it to continue if you want it to.`,
+      [
+        'The usage limit stopped the agent halfway, and it no longer has that turn, so it did not go on by itself.',
+        ...(steps ? [`${STEPS}${steps}.`] : []),
+        'Ask it to continue if you want it to.',
+      ].join(' '),
     )
     this.name = 'CannotContinueError'
   }
 }
+
+/** What the conversation says of a cut turn: the limit and what comes next, or only what to do. */
+export const sayingNext = <T extends { message: string }>(
+  interruption: T,
+  error: unknown,
+  next?: string,
+): T =>
+  next
+    ? {
+        ...interruption,
+        message:
+          error instanceof CannotContinueError ? next : [interruption.message, next].join(' '),
+      }
+    : interruption

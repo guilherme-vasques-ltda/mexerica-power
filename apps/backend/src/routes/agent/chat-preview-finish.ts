@@ -23,7 +23,7 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
-import { CannotContinueError } from '@/mexerica/limit-continuation/note'
+import { sayingNext } from '@/mexerica/limit-continuation/note'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
@@ -192,16 +192,11 @@ export async function persistInterruptedPreviewTurn(args: {
   emit: (frame: Record<string, unknown>) => void
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
-  const classified = classifyPreviewInterruption(args.error, run.abortController.signal.aborted)
-  const interruption = args.next
-    ? {
-        ...classified,
-        message:
-          args.error instanceof CannotContinueError
-            ? args.next
-            : `${classified.message} ${args.next}`,
-      }
-    : classified
+  const interruption = sayingNext(
+    classifyPreviewInterruption(args.error, run.abortController.signal.aborted),
+    args.error,
+    args.next,
+  )
 
   if (!(run.abortController.signal.reason instanceof TurnPaused))
     noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
