@@ -49,7 +49,6 @@ export async function reserveForCheckout(
       {
         purchase: order._id,
         team: teamId,
-        customerId: order.userId,
         kind: 'reserved',
         time: now,
         actor: 'customer',

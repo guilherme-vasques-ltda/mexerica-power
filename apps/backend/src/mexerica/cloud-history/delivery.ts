@@ -4,7 +4,7 @@ import type { StockOrder } from '../cloud-stock/store'
 import type { ClientSession } from 'mongodb'
 
 export const recordDeliveredComputer = (
-  order: Pick<StockOrder, '_id' | 'teamId' | 'userId' | 'purchaseId'>,
+  order: Pick<StockOrder, '_id' | 'teamId' | 'purchaseId'>,
   deviceId: string,
   time: Date,
   session: ClientSession,
@@ -13,7 +13,6 @@ export const recordDeliveredComputer = (
     {
       purchase: order.purchaseId ?? order._id,
       team: order.teamId,
-      customerId: order.userId,
       kind: 'delivered',
       time,
       actor: 'system',

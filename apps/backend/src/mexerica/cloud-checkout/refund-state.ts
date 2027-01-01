@@ -158,7 +158,7 @@ export async function recordRefundRequest(
 
       if (!requested.matchedCount) throw new AbortRefund()
       await saveMinimalRequest({ ...sale, refundRequestedAt: now }, now, session)
-      await recordRefundRequested(sale, units[0]?.userId, now, session)
+      await recordRefundRequested(sale, now, session)
       result = 'requested'
     })
   } catch (error) {

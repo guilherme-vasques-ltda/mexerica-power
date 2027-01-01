@@ -10,6 +10,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { stockDenial } from '../cloud-binding/gate'
 import { attachInTime } from '../cloud-checkout/attach'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { cloudHistory } from '../cloud-history/store'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { TEST_SIMULATOR_OFFER, simulatorOfferFor } from '../cloud-sale-simulator/offer'
 import { createCloudSaleSimulator } from '../cloud-sale-simulator/ports'
@@ -263,6 +264,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         stockMachines().deleteMany({ provider }),
         agentDevices().deleteMany({ 'box.teamId': teamId }),
         cloudNotifyMe().deleteMany({ teamId }),
+        cloudHistory().deleteMany({ team: teamId }),
         teams().deleteOne({ _id: team }),
         users().deleteMany({ _id: { $in: [owner, buyer, other, viewer] } }),
       ])
@@ -356,7 +358,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test('a changed offer is shown, the old values are refused and the new ones hold from then on', async () => {
       await retained()
       const old = await reviewed()
+      const written = async (kind: string) =>
+        (await cloudHistory().find({ team: teamId }).sort({ _id: 1 }).toArray())
+          .filter((entry) => entry.kind === kind)
+          .map(({ paymentQuote }) => paymentQuote?.version ?? null)
 
+      expect(await written('paid')).toEqual([1])
+      expect(await written('renewed')).toEqual([])
+      expect(await written('cancelled')).toHaveLength(1)
+      expect(await written('kept')).toHaveLength(1)
       version = 2
       const current = await reviewed()
 
@@ -380,6 +390,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await passes(new Date(end.getTime() + 1_000))
       expect((await sale()).renewal).toMatchObject({ status: 'active' })
       expect((await sale()).renewal!.cycle.periodStart).toEqual(end)
+      expect(await written('paid')).toEqual([1])
+      expect(await written('resumed')).toEqual([2])
+      expect(await written('plan_changed')).toEqual([2])
+      expect(await written('renewed')).toEqual([2])
+      expect(await written('cancelled')).toHaveLength(1)
     })
 
     test('a right payment whose plan is granted late still brings the computer back', async () => {

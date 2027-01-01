@@ -129,14 +129,22 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
     const history = {
       purchase: sale._id,
       team: sale.teamId,
-      customerId: fresh.order.userId,
       time: now,
       actor: 'provider' as const,
     }
     const invoiceId = snapshot?.stripe?.invoiceId ?? renewal.cycle.invoiceId
     const paymentQuote = snapshot?.stripe ? paymentQuoteOf(snapshot.stripe.quote) : undefined
     const payment = paymentQuote ? { paymentQuote } : {}
-    const cycleChanged = renewal.cycle.invoiceId !== sale.renewal?.cycle.invoiceId
+    const cycleChanged = renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+    const previously = fresh.subscription.status
+    const cancelAt = snapshot?.stripe?.cancelAt
+    const cancelled =
+      previously !== 'ending' &&
+      previously !== 'retained' &&
+      (!!cancelAt ||
+        renewal.status === 'ending' ||
+        renewal.status === 'retained' ||
+        (snapshot?.stripe?.settlement === 'paid' && !snapshot.stripe.subscriptionActive))
 
     if (resumePaid)
       await appendCloudHistory(
@@ -195,17 +203,12 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         },
         session,
       )
-    if (
-      (renewal.status === 'ending' && sale.renewal?.status !== 'ending') ||
-      (sale.renewal &&
-        (snapshot?.stripe?.cancelAt ||
-          (snapshot?.stripe?.settlement === 'paid' && !snapshot.stripe.subscriptionActive)))
-    )
+    if (cancelled)
       await appendCloudHistory(
         {
           ...history,
           kind: 'cancelled',
-          idempotencyKey: `cancelled:${snapshot?.stripe?.cancelAt?.toISOString() ?? invoiceId}`,
+          idempotencyKey: `cancelled:${cancelAt?.toISOString() ?? renewal.cycle.invoiceId}`,
         },
         session,
       )

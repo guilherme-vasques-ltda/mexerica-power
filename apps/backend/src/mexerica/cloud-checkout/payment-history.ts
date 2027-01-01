@@ -9,7 +9,6 @@ import type { ProviderCheckout } from './ports'
 
 export async function recordPaidPayment(
   record: CheckoutRecord,
-  customerId: string,
   stripe: NonNullable<ProviderCheckout['stripe']>,
   paidAt: Date,
 ) {
@@ -25,7 +24,6 @@ export async function recordPaidPayment(
       {
         purchase: record._id,
         team: record.teamId,
-        customerId,
         kind: 'paid',
         time: paidAt,
         actor: 'provider',

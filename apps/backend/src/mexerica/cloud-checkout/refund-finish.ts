@@ -77,9 +77,7 @@ export async function finishRefund(
       if (!closed.matchedCount) return
     } else return
 
-    const units = await ordersInPurchase(orderId, session)
-
-    await recordRefunded(sale, units[0]?.userId, request, now, session)
+    await recordRefunded(sale, request, now, session)
     await cloudRefundRequests().deleteOne({ _id: orderId }, { session })
     outcome = 'refunded'
   })

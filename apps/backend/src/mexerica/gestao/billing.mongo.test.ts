@@ -7,7 +7,7 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { cloudHistory, CLOUD_HISTORY } from '../cloud-history/store'
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { stockOrders } from '../cloud-stock/store'
+import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { OWNER_TOKEN, NOW, setup, signedRequest } from './app-test-support'
 
@@ -122,7 +122,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('management billing operations', 
     await cloudHistory().insertOne({
       purchase: purchaseIds[0]!,
       team: teamId,
-      customerId: personId,
       kind: 'paid',
       time: stateAt,
       actor: 'provider',
@@ -290,6 +289,71 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('management billing operations', 
     expect(JSON.stringify(safeBody)).not.toContain('fixture-secret')
     expect(JSON.stringify(safeBody)).not.toContain('203.0.113.9')
     expect(JSON.stringify(safeBody)).not.toContain('203.0.113.10')
+  })
+
+  test('a state says what the purchase is now, and nobody who paid is left out', async () => {
+    const app = appWith(provider)
+    const first = purchaseIds[0]!
+    const stateOf = async () => {
+      const found = await post(app, '/v1/billing/customers', { search: first })
+      const { customers } = (await found.json()) as { customers: { state: string }[] }
+
+      return customers.map(({ state }) => state)
+    }
+    const change = (set: Record<string, unknown>, unset: Record<string, ''> = {}) =>
+      cloudCheckouts().updateOne(
+        { _id: first },
+        { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+      )
+
+    await change({ phase: 'open', paymentConfirmedAt: now }, { confirmedAt: '' })
+    expect(await stateOf()).toEqual(['pending'])
+    await change({ review: 'plan_not_granted' })
+    expect(await stateOf()).toEqual(['needs_support'])
+    await change({ phase: 'linked', paymentReview: 'resume_payment_unapplied' }, { review: '' })
+    expect(await stateOf()).toEqual(['needs_support'])
+    await change({ phase: 'closed', 'renewal.status': 'retained' }, { paymentReview: '' })
+    expect(await stateOf()).toEqual(['ended'])
+    await change({ phase: 'released', refundRequestedAt: now }, { renewal: '' })
+    await stockOrders().deleteOne({ _id: first })
+    expect(await stateOf()).toEqual(['refund_requested'])
+    await change({ review: 'refund_disputed' })
+    expect(await stateOf()).toEqual(['needs_support'])
+    const byTeam = await post(app, '/v1/billing/customers', { search: 'Fixture Billing Team' })
+
+    expect(((await byTeam.json()) as { total: number }).total).toBe(2)
+  })
+
+  test('a computer comes with its machine only while this customer holds it', async () => {
+    const app = appWith(provider)
+    const first = purchaseIds[0]!
+    const machineId = `machine-${first}`
+    const computers = async () => {
+      const found = await post(app, '/v1/billing/customer', { teamId, purchaseId: first })
+
+      return ((await found.json()) as { computers: { id: string; machine: unknown }[] }).computers
+    }
+
+    await stockMachines().insertOne({
+      _id: machineId,
+      provider: 'fixture-provider',
+      providerRef: `reference-${first}`,
+      region: 'eu',
+      generation: 1,
+      verified: true,
+      blocked: false,
+      orderId: first,
+      createdAt: now,
+    })
+    try {
+      expect(await computers()).toMatchObject([
+        { id: first, machine: { id: machineId, providerRef: `reference-${first}` } },
+      ])
+      await stockMachines().updateOne({ _id: machineId }, { $set: { orderId: 'somebody-else' } })
+      expect(await computers()).toMatchObject([{ id: first, machine: null }])
+    } finally {
+      await stockMachines().deleteOne({ _id: machineId })
+    }
   })
 
   test('switch-off returns 404 without creating the history collection or index', async () => {

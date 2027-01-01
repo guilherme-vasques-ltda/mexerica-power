@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { teams, users } from '@/lib/identity/shared'
 
+import { machinesWithAddresses } from '../cloud-agent/address'
 import { cloudHistory } from '../cloud-history/store'
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { saleSummaries } from '../cloud-checkout/summary'
@@ -30,12 +31,18 @@ async function computersFor(sale: CheckoutRecord, orders: StockOrder[], now: Dat
   const machines = await stockMachines()
     .find({ _id: { $in: ids } })
     .toArray()
-  const summaries = await saleSummaries(1000)
-  const purchaseSales = summaries.filter(
-    (summary) => (summary.purchaseId ?? summary.orderId) === sale._id,
-  )
+  const [sales, addresses] = await Promise.all([
+    saleSummaries(1, sale._id),
+    machinesWithAddresses(ids),
+  ])
+  const view = stockView({ machines, orders }, sales, new Set(), now, addresses)
+  // A machine given back may already serve somebody else: then only the order is this customer's.
+  const held = new Map(machines.map((machine) => [machine.orderId, machine._id]))
 
-  return stockView({ machines, orders }, purchaseSales, new Set(), now).orders
+  return view.orders.map((order) => ({
+    ...order,
+    machine: view.machines.find(({ id }) => id === held.get(order.id)) ?? null,
+  }))
 }
 
 export async function billingCustomer(input: {
@@ -110,7 +117,7 @@ export async function billingCustomer(input: {
             endsAt: sale.cycle.periodEnd.toISOString(),
           }
         : null,
-    ...(ends ? { endsAt: (sale.renewal?.keepUntil ?? periodEnd)?.toISOString() ?? null } : {}),
+    ...(ends ? { endsAt: periodEnd?.toISOString() ?? null } : {}),
     ...(!ends ? { renewsAt: periodEnd?.toISOString() ?? null } : {}),
     renewals,
     state,
@@ -119,12 +126,12 @@ export async function billingCustomer(input: {
     computers,
     payments: safePayments,
     paymentsCursor: payments?.nextCursor ?? null,
-    history: history.map(
-      ({ purchase: _purchase, team: _team, customerId: _customerId, ...entry }) => ({
-        ...entry,
-        time: entry.time.toISOString(),
-        ...(entry.keepUntil ? { keepUntil: entry.keepUntil.toISOString() } : {}),
-      }),
-    ),
+    history: history.map(({ kind, actor, paymentQuote, ...entry }) => ({
+      kind,
+      actor,
+      ...(paymentQuote ? { paymentQuote } : {}),
+      time: entry.time.toISOString(),
+      ...(entry.keepUntil ? { keepUntil: entry.keepUntil.toISOString() } : {}),
+    })),
   }
 }

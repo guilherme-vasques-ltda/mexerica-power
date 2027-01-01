@@ -4,15 +4,17 @@
 import { cloudCheckouts } from './store'
 import { stockOrders } from '../cloud-stock/store'
 
-export async function saleSummaries(limit = 500) {
+/** The newest sales, or only the one asked for. */
+export async function saleSummaries(limit = 500, purchaseId?: string) {
+  const only = purchaseId === undefined ? {} : { _id: purchaseId }
   const [active, history] = await Promise.all([
     cloudCheckouts()
-      .find({ phase: { $in: ['pending', 'sent', 'open', 'linked'] } })
+      .find({ ...only, phase: { $in: ['pending', 'sent', 'open', 'linked'] } })
       .sort({ createdAt: -1 })
       .limit(limit)
       .toArray(),
     cloudCheckouts()
-      .find({ phase: { $in: ['released', 'closed'] } })
+      .find({ ...only, phase: { $in: ['released', 'closed'] } })
       .sort({ createdAt: -1 })
       .limit(limit)
       .toArray(),

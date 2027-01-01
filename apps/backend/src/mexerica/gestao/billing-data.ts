@@ -39,19 +39,38 @@ export const BILLING_STATES: BillingState[] = [
   'needs_support',
 ]
 
-export const hasPlan = (sale: CheckoutRecord) => Boolean(sale.confirmedAt || sale.renewal)
+/** Anyone who paid, whether or not the plan was granted or delivered. */
+export const hasPlan = (sale: CheckoutRecord) =>
+  Boolean(sale.confirmedAt || sale.renewal || sale.paymentConfirmedAt || sale.refundRequestedAt)
+
+const HELD_REFUNDS = ['refund_disputed', 'refund_incomplete']
+
+/** These reviews clear by themselves; any other waits for a person. */
+const PASSING_REVIEWS = ['payment_not_confirmed', 'session_unconfirmed', 'refunded']
+
+const needsPerson = (sale: CheckoutRecord) =>
+  Boolean(
+    sale.manualReview ||
+    sale.paymentReview ||
+    (sale.renewal?.review && sale.phase !== 'closed') ||
+    (sale.phase === 'open' && sale.review && !PASSING_REVIEWS.includes(sale.review)) ||
+    HELD_REFUNDS.includes(sale.review ?? ''),
+  )
 
 export function billingState(sale: CheckoutRecord): BillingState {
   if (sale.refundedAt) return 'refunded'
-  if (sale.refundRequestedAt) return 'refund_requested'
-  if (sale.manualReview) return 'needs_support'
-  if (sale.renewal) return sale.renewal.status
+  if (sale.refundRequestedAt && !HELD_REFUNDS.includes(sale.review ?? '')) return 'refund_requested'
+  if (needsPerson(sale)) return 'needs_support'
   if (sale.phase === 'closed') return 'ended'
+  if (sale.renewal) return sale.renewal.status
   if (sale.phase === 'released') return 'released'
   if (sale.confirmedAt) return 'active'
 
   return 'pending'
 }
+
+/** Left out of lists, where nothing reads them. */
+const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
 
 function cursorFrom(value: string | undefined) {
   if (!value) return null
@@ -158,7 +177,10 @@ export async function billingCustomers(input: {
 
   if (ids && !ids.length) return { customers: [], total: 0, nextCursor: null }
   const filter = ids ? { _id: { $in: ids } } : {}
-  const records = await cloudCheckouts().find(filter).sort({ createdAt: -1, _id: -1 }).toArray()
+  const records = await cloudCheckouts()
+    .find(filter, { projection: LIGHT })
+    .sort({ createdAt: -1, _id: -1 })
+    .toArray()
   const active = records.filter((sale) => hasPlan(sale))
   const filtered = active.filter((sale) => !input.state || billingState(sale) === input.state)
   const cursor = cursorFrom(input.cursor)
@@ -201,7 +223,7 @@ export async function billingCustomers(input: {
 }
 
 export async function billingSummary(now = new Date()) {
-  const sales = await cloudCheckouts().find({}).toArray()
+  const sales = await cloudCheckouts().find({}, { projection: LIGHT }).toArray()
   const counts = Object.fromEntries(BILLING_STATES.map((state) => [state, 0])) as Record<
     BillingState,
     number

@@ -42,7 +42,6 @@ const noSessions: SessionDeps = {
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud purchase history', () => {
   const team = new ObjectId().toHexString()
-  const customerId = new ObjectId().toHexString()
   const purchase = `purchase-${team}`
   const registryEntry = MEXERICA_TEAM_DATA.find((entry) => entry.collection === CLOUD_HISTORY)!
 
@@ -120,7 +119,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud purchase history', () => {
     const event = {
       purchase,
       team,
-      customerId,
       kind: 'paid' as const,
       time: now,
       actor: 'provider' as const,
@@ -302,13 +300,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud purchase history', () => {
     )
   })
 
-  test('account erasure removes its id without deleting history; team erasure removes entries', async () => {
+  test('team erasure removes its entries', async () => {
     await withTransaction((session) =>
       appendCloudHistory(
         {
           purchase,
           team,
-          customerId,
           kind: 'reserved',
           time: now,
           actor: 'customer',
@@ -317,10 +314,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud purchase history', () => {
         session,
       ),
     )
-
-    await registryEntry.eraseAccount?.(customerId)
-    expect(await cloudHistory().findOne({ purchase })).toMatchObject({ purchase, team })
-    expect(await cloudHistory().findOne({ purchase })).not.toHaveProperty('customerId')
 
     await registryEntry.eraseTeam?.(team)
     expect(await cloudHistory().countDocuments({ team })).toBe(0)

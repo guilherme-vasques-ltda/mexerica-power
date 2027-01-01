@@ -91,7 +91,7 @@ async function activate(
 
     if (paidAt) {
       paymentConfirmedThisPass = paidAt
-      if (found.stripe) await recordPaidPayment(currentRecord, order.userId, found.stripe, paidAt)
+      if (found.stripe) await recordPaidPayment(currentRecord, found.stripe, paidAt)
     }
     const reading = await load(order)
 
@@ -125,9 +125,7 @@ async function activate(
         ports,
         now,
         found.payment === 'paid',
-        found.stripe?.settlement === 'failed'
-          ? { invoiceId: found.stripe.invoiceId, customerId: orders[0]?.userId }
-          : undefined,
+        found.stripe?.settlement === 'failed' ? found.stripe.invoiceId : undefined,
       )
 
     if (

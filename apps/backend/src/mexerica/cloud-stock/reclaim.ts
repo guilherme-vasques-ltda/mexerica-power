@@ -265,7 +265,6 @@ export async function reclaimStockMachine(
       {
         purchase: sale._id,
         team: sale.teamId,
-        customerId: order.userId,
         kind: 'reclaimed',
         time: now,
         actor: 'operator',
@@ -278,7 +277,6 @@ export async function reclaimStockMachine(
         {
           purchase: sale._id,
           team: sale.teamId,
-          customerId: order.userId,
           kind: 'ended',
           time: now,
           actor: 'system',

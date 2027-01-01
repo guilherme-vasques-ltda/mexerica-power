@@ -24,7 +24,7 @@ export async function flag(
   ports: SalePorts,
   now: Date,
   saidPaid = false,
-  paymentFailed?: { invoiceId: string; customerId?: string },
+  failedInvoiceId?: string,
 ) {
   const sessionUnconfirmedAt = record.sessionUnconfirmedAt ?? now
   const paymentUnconfirmedAt = record.paymentUnconfirmedAt ?? now
@@ -48,16 +48,15 @@ export async function flag(
       },
       { session },
     )
-    if (paymentFailed)
+    if (failedInvoiceId)
       await appendCloudHistory(
         {
           purchase: record._id,
           team: record.teamId,
-          ...(paymentFailed.customerId ? { customerId: paymentFailed.customerId } : {}),
           kind: 'payment_failed',
           time: now,
           actor: 'provider',
-          idempotencyKey: `payment_failed:${paymentFailed.invoiceId}`,
+          idempotencyKey: `payment_failed:${failedInvoiceId}`,
         },
         session,
       )

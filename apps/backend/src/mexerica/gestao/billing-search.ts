@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { users, teams } from '@/lib/identity/shared'
 
+import { cloudCheckouts } from '../cloud-checkout/store'
 import { purchaseIdOf } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -46,9 +47,18 @@ export async function purchaseIdsFor(search: string): Promise<string[]> {
     { _id: pattern },
     { purchaseId: pattern },
   ]
-  const orders = await stockOrders()
-    .find({ $or: orderFilter }, { projection: { _id: 1, purchaseId: 1 } })
-    .toArray()
+  // A released reservation leaves no order, so the purchase itself is searched too.
+  const [orders, sales] = await Promise.all([
+    stockOrders().find({ $or: orderFilter }).toArray(),
+    cloudCheckouts()
+      .find(
+        {
+          $or: [{ _id: pattern }, { teamId: { $in: teamIds } }, { machineId: { $in: machineIds } }],
+        },
+        { projection: { _id: 1 } },
+      )
+      .toArray(),
+  ])
 
-  return [...new Set(orders.map((order) => order.purchaseId ?? order._id))]
+  return [...new Set([...orders.map(purchaseIdOf), ...sales.map(({ _id }) => _id)])]
 }

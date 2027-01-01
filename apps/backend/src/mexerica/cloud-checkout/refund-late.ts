@@ -55,7 +55,7 @@ export async function recordLatePaymentRequest(
       session,
       found,
     )
-    await recordRefundRequested(sale, undefined, now, session)
+    await recordRefundRequested(sale, now, session)
     requested = true
   })
 

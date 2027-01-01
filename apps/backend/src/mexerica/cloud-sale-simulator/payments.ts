@@ -22,8 +22,6 @@ function cursorOf(value: string | undefined): { date: Date; id: string } | null 
   }
 }
 
-const statusOf = (settlement: SalePayment['status']): SalePayment['status'] => settlement
-
 export async function simulatorPayments(
   purchaseId: string,
   cursor?: string,
@@ -43,7 +41,9 @@ export async function simulatorPayments(
       const status: SalePayment['status'] =
         simulated?.refundStatus === 'pending' && invoice === simulated.invoices.at(-1)
           ? 'refund_pending'
-          : statusOf(stripe.settlement === 'review' ? 'pending' : stripe.settlement)
+          : stripe.settlement === 'review'
+            ? 'pending'
+            : stripe.settlement
       const quote = stripe.quote
 
       return [
@@ -59,8 +59,7 @@ export async function simulatorPayments(
       ]
     })
     .sort(
-      (left, right) =>
-        right.date.getTime() - left.date.getTime() || right.id.localeCompare(left.id),
+      (left, right) => right.date.getTime() - left.date.getTime() || (right.id > left.id ? 1 : -1),
     )
     .filter(
       (payment) =>

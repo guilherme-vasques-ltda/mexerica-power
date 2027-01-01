@@ -9,9 +9,7 @@ export const CLOUD_HISTORY_TEAM_DATA: TeamDataEntry[] = [
     collection: CLOUD_HISTORY,
     holds: 'Purchase lifecycle events for billing history',
     exported: false,
-    why: 'Private server-side billing history',
+    why: 'Private server-side billing history; it names no person',
     eraseTeam: (teamId) => cloudHistory().deleteMany({ team: sameTeam(teamId) }),
-    eraseAccount: (userId) =>
-      cloudHistory().updateMany({ customerId: sameTeam(userId) }, { $unset: { customerId: '' } }),
   },
 ]

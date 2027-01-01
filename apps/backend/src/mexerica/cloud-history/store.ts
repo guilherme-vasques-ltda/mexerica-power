@@ -30,7 +30,6 @@ export type CloudHistoryKind =
 export type CloudHistoryEntry = {
   purchase: string
   team: string
-  customerId?: string
   kind: CloudHistoryKind
   time: Date
   actor: 'customer' | 'operator' | 'system' | 'provider'
