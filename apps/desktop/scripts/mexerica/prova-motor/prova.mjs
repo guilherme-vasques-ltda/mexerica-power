@@ -12,6 +12,7 @@ import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
 import { paginaDe, trazerCodigo } from './pagina.mjs'
 import { abrirSite } from './site.mjs'
 import { abrirPlanilha, lerPlanilha, planilhaVazia, sistema } from './sistema.mjs'
+import { checkPreferences } from './preferences.mjs'
 
 const { values: opcoes } = parseArgs({
   options: {
@@ -24,6 +25,8 @@ const { values: opcoes } = parseArgs({
 const pasta = path.resolve(opcoes.saida)
 
 mkdirSync(pasta, { recursive: true })
+if (process.platform === 'darwin' && process.env.RUNNER_ENVIRONMENT === 'github-hosted')
+  checkPreferences()
 const registro = path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
