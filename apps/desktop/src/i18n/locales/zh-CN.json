@@ -12689,6 +12689,7 @@
   "The conversation stays the same. Only the files go back to what they were before this Bot reply.": "对话保持不变。只有文件恢复到这条智能体回复之前的样子。",
   "The conversation, files and settings are deleted for good. There is no undo.": "对话、文件和设置将被永久删除，无法撤销。",
   "The copy is not encrypted: anyone who can open its folder can read it.": "副本未加密：任何能打开其所在文件夹的人都能读取。",
+  "The corner browser is off in Skyberga settings.": "角落浏览器已在 Skyberga 设置中关闭。",
   "The cost could not be measured, so no other attempt was started.": "无法测量费用，因此没有开始新的尝试。",
   "The cost goes to your account with that AI. The key stays on this computer and is not used for your teammates' messages.": "费用由你在该 AI 的账户承担。密钥只保存在这台电脑上，不会用于队友的消息。",
   "The cost is an estimate from fal.ai, and the charge may differ.": "费用是 fal.ai 的估算，实际收费可能不同。",

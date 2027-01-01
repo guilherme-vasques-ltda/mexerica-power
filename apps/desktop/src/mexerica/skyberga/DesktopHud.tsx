@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 import { isWindows } from '../../lib/platform'
+import { t } from '../../i18n'
 import { pcPanel } from './pc.ts'
 
 import { NO_ACTIVITY } from './bar-view.ts'
@@ -55,10 +56,12 @@ const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_not_repeated',
 ])
 const noticeText = (code: Notice) =>
-  sky(
-    NOTICE[code] ??
-      'This instant command is not available on this device. Try asking Skyberga normally.',
-  )
+  code === 'quick_corner_disabled'
+    ? t('The corner browser is off in Skyberga settings.')
+    : sky(
+        NOTICE[code] ??
+          'This instant command is not available on this device. Try asking Skyberga normally.',
+      )
 
 // The chat owns the microphone and the account. No general Desktop API in this partition.
 const usePanelDictation: UseSkybergaDictation = ({ onText }) => {

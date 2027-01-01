@@ -12689,6 +12689,7 @@
   "The conversation stays the same. Only the files go back to what they were before this Bot reply.": "La conversation reste la même. Seuls les fichiers reviennent à leur état d’avant cette réponse de l’Agent.",
   "The conversation, files and settings are deleted for good. There is no undo.": "La conversation, les fichiers et les réglages sont supprimés définitivement. C’est irréversible.",
   "The copy is not encrypted: anyone who can open its folder can read it.": "La copie n’est pas chiffrée : toute personne qui ouvre son dossier peut la lire.",
+  "The corner browser is off in Skyberga settings.": "Le navigateur dans le coin est désactivé dans les réglages de Skyberga.",
   "The cost could not be measured, so no other attempt was started.": "Le coût n’a pas pu être mesuré, aucune autre tentative n’a donc été lancée.",
   "The cost goes to your account with that AI. The key stays on this computer and is not used for your teammates' messages.": "Le coût est facturé à votre compte chez cette IA. La clé reste sur cet ordinateur et ne sert pas aux messages de vos collègues.",
   "The cost is an estimate from fal.ai, and the charge may differ.": "Le coût est une estimation de fal.ai, et le montant facturé peut être différent.",
