@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
+import { usageCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError, logEvent } from '@/lib/observability'
 import { keepUndeliveredComputerWait } from '@/mexerica/computer-wait/notice'
 import { isLateApprovalNotice, markLateApprovalDelivery } from '@/mexerica/decision-cards/store'
@@ -229,7 +230,9 @@ export async function keepUndelivered(
     ))
   )
     return
-  const channelId = channelIdOf(message)
+  // An answer the agent acted on before its usage ran out was read too; its chat says the reply failed.
+  const acted = usageCutTurn(error)
+  const channelId = channelIdOf(message) ?? (acted ? message.answers?.channelId : undefined)
 
   if (channelId) {
     logEvent('warn', 'agent.channel.wake_undelivered', {
@@ -251,7 +254,7 @@ export async function keepUndelivered(
     await keepUndeliveredComputerWait({ ...message, computerWait: message.computerWait }, reason)
   else if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
   // An answer whose turn a restart cut off was read: it stays answered (#5109), see requeuedAfter.
-  if (message.answers && reason !== LOST_TURN)
+  if (message.answers && reason !== LOST_TURN && !acted)
     await reopenUndeliveredAnswer(data, message.answers, reason)
 }
 
