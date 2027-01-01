@@ -1,92 +1,148 @@
-// Which of the person's own Vault items this project's work may use (MEP-2945). Names only: a value is
-// never shown here, and turning one on does not share it with a computer.
-import { useMutation, useQuery } from '@tanstack/react-query'
+// The keys of the Vault a project's work may use: the person's own (MEP-2945) and the ones its people
+// share there (MEP-3041). Names only: a value is never shown here.
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 
-import { parseProjectVault } from '../../../../shared/mexerica/project-vault'
+import { ConfirmDialog } from '../../../components/ConfirmDialog'
 import { Button } from '../../../components/ui/button'
-import { Switch } from '../../../components/ui/Switch'
 import { toast } from '../../../components/ui/toast'
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
-import { queryClient } from '../../../lib/query/client'
-import { request } from '../../projects/client'
-import { projectKeys } from '../../projects/queries'
 import { requestSettingsSection } from '../../settings-link/openSettings'
 
-import type { ProjectVault } from '../../../../shared/mexerica/project-vault'
+import { AddKeys } from './vault/AddKeys'
+import { inWords } from './vault/in-words'
+import { Own, Shared } from './vault/lists'
+import { useProjectVault } from './vault/useProjectVault'
+
+import type { ProjectVault, ProjectVaultSharing } from '../../../../shared/mexerica/project-vault'
+import type { Place } from './vault/AddKeys'
+import type { Key } from './vault/lists'
+
+/** What waits for a yes; `done` tells whoever asked how it ended. */
+type Asking =
+  { kind: 'share'; keys: Key[]; done: (shared: boolean) => void } | { kind: 'remove'; key: Key }
 
 export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: string }) {
-  const userId = useCurrentUser()?.id ?? ''
-  const key = [...projectKeys.all(teamId, userId), 'vault', projectId] as const
-  const vault = useQuery(
-    {
-      queryKey: key,
-      queryFn: async () =>
-        parseProjectVault(await request(teamId, { kind: 'projectVault', projectId })),
-      enabled: Boolean(teamId && userId),
-      // Items come and go in the Vault itself.
-      staleTime: 0,
-    },
-    queryClient,
-  )
-  const choose = useMutation(
-    {
-      mutationFn: async (items: string[]) =>
-        parseProjectVault(await request(teamId, { kind: 'chooseVault', projectId, items })),
-      onSuccess: (saved) => {
-        queryClient.setQueryData<ProjectVault>(key, saved)
-      },
-      onError: (error) => {
-        toast.apiError(t('Could not save your choice'), error)
-      },
-    },
-    queryClient,
-  )
+  const { userId, vault, choose, place, saving } = useProjectVault(teamId, projectId)
+  const [adding, setAdding] = useState<'one' | 'several' | null>(null)
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const { data } = vault
+  const sharing = data?.sharing
+
+  /** One at a time: each answer is what the next one starts from. */
+  async function put(keys: Key[], to: 'own' | 'shared' | 'none', on: boolean, audience?: string) {
+    try {
+      let last: ProjectVault | undefined
+
+      for (const { id } of keys)
+        last = await place.mutateAsync({ item: id, to, on, ...(audience ? { audience } : {}) })
+      if (last?.sharing?.closing)
+        toast.info(
+          t('A computer did not answer'),
+          t('What an Agent had open there goes within 10 minutes.'),
+        )
+
+      return true
+    } catch {
+      // Said where it failed.
+      return false
+    }
+  }
+
+  const share = (keys: Key[]) =>
+    new Promise<boolean>((done) => {
+      setAsking({ kind: 'share', keys, done })
+    })
+
+  async function add(names: string[], to: Place) {
+    const now = (await vault.refetch()).data
+    const keys = (now?.items ?? []).filter(({ name }) => names.includes(name))
+
+    if (keys.length < names.length) {
+      toast.error(t('Could not add the key to the project'))
+
+      return false
+    }
+
+    return to === 'shared' ? share(keys) : put(keys, 'own', true)
+  }
 
   return (
     <div className="project-home-stack">
       <p className="project-home-note">
         {t('Keys and passwords this project’s work may use. The value never shows in the chat.')}
       </p>
-      <section>
-        <h3>{t('Only mine')}</h3>
-        {vault.data && !vault.data.before && (
-          <p className="project-home-note">
-            {t('Only you use them, even in a team project. Nobody else sees your choice.')}
-          </p>
-        )}
-        {vault.isPending && (
-          <p className="project-home-note" role="status">
-            {t('Loading…')}
-          </p>
-        )}
-        {vault.isError && (
-          <div role="alert">
-            <p className="project-home-note">{t('Could not load your Vault items.')}</p>
-            <Button size="sm" variant="ghost" onClick={() => void vault.refetch()}>
-              {t('Try again')}
-            </Button>
-          </div>
-        )}
-        {vault.data && (
-          <Items
-            vault={vault.data}
-            saving={choose.isPending}
-            onChoose={(items) => choose.mutate(items)}
+      {sharing && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setAdding('one')}>
+            <Plus aria-hidden className="size-4" />
+            {t('Add key')}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setAdding('several')}>
+            {t('Paste several')}
+          </Button>
+        </div>
+      )}
+      {sharing && adding && (
+        <AddKeys
+          key={adding}
+          userId={userId}
+          mode={adding}
+          outside={data.items.filter(
+            (item) => !item.added && !sharing.items.some(({ id }) => id === item.id),
+          )}
+          saving={saving}
+          onAdd={add}
+          onClose={() => setAdding(null)}
+        />
+      )}
+      {vault.isPending && (
+        <p className="project-home-note" role="status">
+          {t('Loading…')}
+        </p>
+      )}
+      {vault.isError && (
+        <div role="alert">
+          <p className="project-home-note">{t('Could not load your Vault items.')}</p>
+          <Button size="sm" variant="ghost" onClick={() => void vault.refetch()}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
+      {sharing && (
+        <Shared
+          sharing={sharing}
+          saving={saving}
+          onSwitch={(key, on) => void put([key], 'shared', on)}
+          onAllow={(key) => void share([key])}
+          onRemove={(key) => setAsking({ kind: 'remove', key })}
+        />
+      )}
+      {data && (
+        <section>
+          <h3>{t('Only mine')}</h3>
+          {!data.before && (
+            <p className="project-home-note">{t('Only you use them, even in a team project.')}</p>
+          )}
+          <Own
+            vault={data}
+            saving={saving}
+            onKeepAll={() => choose.mutate(data.items.map(({ id }) => id))}
+            onSwitch={(key, on) => {
+              if (sharing) void put([key], 'own', on)
+              else
+                choose.mutate(
+                  data.items
+                    .filter((item) => (item.id === key.id ? on : item.on))
+                    .map(({ id }) => id),
+                )
+            }}
+            onRemove={sharing ? (key) => setAsking({ kind: 'remove', key }) : undefined}
           />
-        )}
-      </section>
-      <section>
-        <p className="project-home-note">
-          {t(
-            'Turning a key on does not share it with a computer: that is done in the Vault. Turning it off holds from the next time it is opened; one already open is removed when that request ends, or sooner if someone else writes.',
-          )}
-        </p>
-        <p className="project-home-note">
-          {t(
-            'This says what the project may ask for. It does not keep apart Agents that run on the same computer.',
-          )}
-        </p>
+        </section>
+      )}
+      <p className="project-home-note">
+        {t('A key only works on the computers it is shared with in the Vault.')}{' '}
         <button
           type="button"
           className="project-home-link"
@@ -96,75 +152,64 @@ export function VaultPanel({ teamId, projectId }: { teamId: string; projectId: s
         >
           {t('Open the Vault')}
         </button>
-      </section>
+      </p>
+      {sharing && asking && (
+        <Ask
+          asking={asking}
+          audience={sharing.audience}
+          onAnswer={async (yes) => {
+            setAsking(null)
+            if (asking.kind === 'share')
+              asking.done(yes && (await put(asking.keys, 'shared', true, sharing.audience.version)))
+            else if (yes) await put([asking.key], 'none', false)
+          }}
+        />
+      )}
     </div>
   )
 }
 
-function Items({
-  vault: { items, before, opened },
-  saving,
-  onChoose,
+function Ask({
+  asking,
+  audience,
+  onAnswer,
 }: {
-  vault: ProjectVault
-  saving: boolean
-  onChoose: (items: string[]) => void
+  asking: Asking
+  audience: ProjectVaultSharing['audience']
+  onAnswer: (yes: boolean) => Promise<void>
 }) {
-  if (items.length === 0)
-    return <p className="project-home-note">{t('You have no keys in the Vault yet.')}</p>
+  const removing = asking.kind === 'remove'
+  const names = removing ? asking.key.name : inWords(asking.keys.map(({ name }) => name))
 
   return (
-    <>
-      {before && (
-        <div role="status" className="grid justify-items-start gap-2">
-          <p className="project-home-note">
-            {t(
-              'You have not chosen yet, so this project uses every key you share with the computer, as before. Other people in the project can use them too, when they ask an Agent. Once you choose, only the keys turned on are used, and only by you.',
-            )}
-          </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={saving}
-            onClick={() => onChoose(items.map((item) => item.id))}
-          >
-            {t('Keep them all, only for me')}
-          </Button>
-        </div>
-      )}
-      {opened && (
-        <p className="project-home-note" role="status">
-          {t(
-            'Other people can see this project now, so it stopped using your keys. Turn on the ones it may use.',
-          )}
-        </p>
-      )}
-      <ul className="project-home-rows">
-        {items.map(({ id, name, on }) => (
-          <li key={id}>
-            <div className="justify-between">
-              <span className="grid min-w-0">
-                <strong className="break-all font-mono" dir="ltr">
-                  {name}
-                </strong>
-                <small>{on ? t('Agents may use it') : t('Agents do not use it')}</small>
-              </span>
-              <Switch
-                checked={on}
-                saving={saving}
-                label={t('Let this project use {name}', { name })}
-                onChange={(next) =>
-                  onChoose(
-                    items
-                      .filter((item) => (item.id === id ? next : item.on))
-                      .map((item) => item.id),
-                  )
-                }
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </>
+    <ConfirmDialog
+      open
+      title={
+        removing
+          ? t('Take {name} out of the project?', { name: names })
+          : t('Share {name} with the project?', { name: names })
+      }
+      description={
+        removing ? (
+          t(
+            'It stays in your Vault. If an Agent has it open, it goes in seconds, or within 10 minutes if that computer is offline.',
+          )
+        ) : (
+          <>
+            <span className="block">
+              {audience.team
+                ? t('Everyone in the team can use it, and so can whoever joins later.')
+                : t('Who can use it: {names}.', { names: inWords(audience.people) })}
+            </span>
+            <span className="mt-2 block">
+              {t('They see its name and that it is yours. Their Agents can work with its value.')}
+            </span>
+          </>
+        )
+      }
+      confirmLabel={removing ? t('Remove') : t('Share')}
+      onConfirm={() => void onAnswer(true)}
+      onClose={() => void onAnswer(false)}
+    />
   )
 }

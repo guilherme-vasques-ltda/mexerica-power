@@ -36,11 +36,14 @@ export function VaultItemForm({
   thisDeviceId,
   devices,
   replacing = '',
+  onlyNew = false,
   onSaved,
   onCancel,
 }: Devices & {
   /** The item whose value is typed again. */
   replacing?: string
+  /** Mexerica: a name the Vault already has is refused, never replaced (MEP-3041). */
+  onlyNew?: boolean
   onSaved: (name: string) => void
   onCancel: () => void
 }) {
@@ -56,7 +59,8 @@ export function VaultItemForm({
 
   const save = useMutation({
     // A change made elsewhere since the list was read is refused, then the list refreshes.
-    mutationFn: () => api.vaultSet(name.trim(), value, chosen, existing?.updatedAt ?? null),
+    mutationFn: () =>
+      api.vaultSet(name.trim(), value, chosen, onlyNew ? null : (existing?.updatedAt ?? null)),
     onSuccess: () => {
       toast.success(t('Saved {name}', { name: name.trim() }))
       onSaved(name.trim())
@@ -109,7 +113,10 @@ export function VaultItemForm({
         />
       </div>
       <p className="text-[12px] text-tertiary">
-        {t('Saving an existing name replaces its value.')}
+        {onlyNew
+          ? existing &&
+            t('Your Vault already has this name. Choose another, or pick it from the list.')
+          : t('Saving an existing name replaces its value.')}
       </p>
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="secondary" onClick={onCancel}>
@@ -121,6 +128,7 @@ export function VaultItemForm({
           disabled={
             !name.trim() ||
             !value ||
+            (onlyNew && Boolean(existing)) ||
             !personalReaders(devices, chosen, thisDeviceId).length ||
             save.isPending
           }
