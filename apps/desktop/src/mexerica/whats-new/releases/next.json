@@ -625,32 +625,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "On Windows with a recent Git, the app reads project folders again: working copies, sending to GitHub and the notice of files not sent before a conversation moves.",
-        "pt-BR": "No Windows com um Git recente, o app volta a ler as pastas de projeto: cópias de trabalho, envio ao GitHub e o aviso de arquivos não enviados antes de mover uma conversa.",
-        "pt-PT": "No Windows com um Git recente, a app volta a ler as pastas de projeto: cópias de trabalho, envio para o GitHub e o aviso de ficheiros não enviados antes de mover uma conversa.",
-        "es": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, envío a GitHub y el aviso de archivos sin enviar antes de mover una conversación.",
-        "es-AR": "En Windows con un Git reciente, la app vuelve a leer las carpetas de proyecto: copias de trabajo, envío a GitHub y el aviso de archivos sin enviar antes de mover una conversación.",
-        "fr": "Sous Windows avec une version récente de Git, l’app lit de nouveau les dossiers de projet : copies de travail, envoi vers GitHub et avis des fichiers non envoyés avant de déplacer une conversation.",
-        "it": "Su Windows con un Git recente, l’app legge di nuovo le cartelle dei progetti: copie di lavoro, invio a GitHub e avviso dei file non inviati prima di spostare una conversazione.",
-        "de": "Unter Windows mit einem aktuellen Git liest die App Projektordner wieder: Arbeitskopien, Senden an GitHub und der Hinweis auf nicht gesendete Dateien, bevor eine Unterhaltung verschoben wird.",
-        "pl": "W systemie Windows z nowym Gitem aplikacja znów odczytuje foldery projektów: kopie robocze, wysyłanie do GitHub i informację o niewysłanych plikach przed przeniesieniem rozmowy.",
-        "ru": "В Windows с новой версией Git приложение снова читает папки проектов: рабочие копии, отправку в GitHub и предупреждение о неотправленных файлах перед переносом разговора.",
-        "uk": "У Windows із новою версією Git застосунок знову читає теки проєктів: робочі копії, надсилання в GitHub і попередження про ненадіслані файли перед перенесенням розмови.",
-        "id": "Di Windows dengan Git terbaru, aplikasi kembali membaca folder proyek: salinan kerja, pengiriman ke GitHub, dan pemberitahuan file yang belum terkirim sebelum percakapan dipindahkan.",
-        "ja": "新しい Git を入れた Windows で、プロジェクトのフォルダーを再び読み取れるようになりました。作業コピー、GitHub への送信、会話を移す前の未送信ファイルのお知らせが対象です。",
-        "ko": "최신 Git을 쓰는 Windows에서 앱이 프로젝트 폴더를 다시 읽습니다. 작업 사본, GitHub로 보내기, 대화를 옮기기 전 보내지 않은 파일 알림이 해당됩니다.",
-        "zh-CN": "在装有新版 Git 的 Windows 上，应用又能读取项目文件夹了：工作副本、发送到 GitHub，以及移动对话前的未发送文件提示。",
-        "zh-TW": "在裝有新版 Git 的 Windows 上，應用程式又能讀取專案資料夾了：工作副本、傳送到 GitHub，以及移動對話前的未傳送檔案提示。",
-        "th": "บน Windows ที่ใช้ Git รุ่นใหม่ แอปอ่านโฟลเดอร์โปรเจกต์ได้อีกครั้ง ทั้งสำเนางาน การส่งไปยัง GitHub และการแจ้งไฟล์ที่ยังไม่ได้ส่งก่อนย้ายการสนทนา",
-        "hi": "नए Git वाले Windows पर ऐप प्रोजेक्ट फ़ोल्डर फिर से पढ़ता है: काम की कॉपियाँ, GitHub पर भेजना और बातचीत ले जाने से पहले न भेजी गई फ़ाइलों की सूचना।",
-        "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, GitHub-এ পাঠানো এবং কথোপকথন সরানোর আগে না পাঠানো ফাইলের নোটিশ।",
-        "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، GitHub پر بھیجنا اور گفتگو منتقل کرنے سے پہلے نہ بھیجی گئی فائلوں کی اطلاع۔",
-        "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemondo GitHub-pe ha marandu archivo noñemondóiva rehegua oñembohasa mboyve peteĩ ñemongeta."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "The routines of **Complete Agents** can now search the internet with your own Exa or Firecrawl key. Turn it on in **Web research**. A search with a CPF, a CNPJ, an amount or a password is refused before it leaves.",
