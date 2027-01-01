@@ -24,7 +24,7 @@ import { currentEntry } from '../official-mcp/membership'
 
 import { ana, bia, issueHarness, team } from './tests/project-issues.harness.fixture'
 import { issueConsents } from './sync-store'
-import { syncHarness } from './sync.harness.fixture'
+import { pull, syncHarness } from './sync.harness.fixture'
 
 const h = issueHarness()
 const s = syncHarness(h)
@@ -106,11 +106,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a Bot could not do', () => 
 
   test('stays undone when the Bot itself becomes a plain conversation', async () => {
     const botId = await addBot()
-    const { key } = await started({ parentSessionId: botId })
+    const { project, key } = await h.linked({ kind: 'team', id: h.linear().red })
+    const issue = h.linear().issues[1]!
+    const followed = {
+      id: 'linear',
+      key: `linear/${h.linear().org}/${issue.id}`,
+      provider: 'linear',
+      integrationId: h.linear().org,
+      resourceId: issue.id,
+      title: 'X-1',
+      url: 'https://linear.app/sample/issue/X-1',
+      state: 'unstarted',
+      linkedAt: new Date().toISOString(),
+    }
 
+    await s.addTask(project._id, ana, {
+      parentSessionId: botId,
+      linkedResources: [followed, pull(1, 'merged')],
+    })
+    s.landed.add('github/1/2/1')
     await allow(key.id, botId, ['read'])
-    expect(await setConversationAvatar(botId, null, ana)).toBeTruthy()
+    await s.sweep()
     await s.tick()
+    expect(await setConversationAvatar(botId, null, ana)).toBeTruthy()
+    await s.tick(24 * 60 * 60_000)
+    await s.tick(24 * 60 * 60_000)
     expect(s.writes()).toEqual([])
   })
 

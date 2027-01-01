@@ -21,6 +21,7 @@ import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
+import { holdAgain } from '@/mexerica/berga/sent-tools'
 import {
   leaderTools,
   offeredEmailFollowUp,
@@ -48,7 +49,9 @@ import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { lockWebTools } from '@/mexerica/chrome-extension/web-lock'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
+import { PLAN_FIRST_TOOLS, inPlanFirst } from '@/mexerica/plan-first/lock'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { offeredOnly } from '@/mexerica/tool-allow-list'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
@@ -341,10 +344,13 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
   // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
   const reserved = await inReservedBoundary(ctx.sessionId)
-  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
-    reserved
-      ? reservedToolModules(guardProjectReads(modules, turn))
-      : guardProjectReads(modules, turn)
+  const planFirst = await inPlanFirst(ctx.sessionId)
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) => {
+    const own = guardProjectReads(modules, turn)
+    const bounded = reserved ? reservedToolModules(own) : own
+
+    return planFirst ? offeredOnly(bounded, PLAN_FIRST_TOOLS) : bounded
+  }
 
   return toolModulesForRuntime(
     brandModules(
@@ -363,7 +369,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
             ...checkOwnReads(
               lockWebTools(
-                guardDestinations(await withReactionTools(extras, ctx), ctx),
+                guardDestinations(holdAgain(await withReactionTools(extras, ctx), ctx), ctx),
                 ctx.sessionId,
               ),
               ctx,

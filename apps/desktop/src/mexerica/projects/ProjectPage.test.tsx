@@ -53,6 +53,11 @@ const opened: string[] = []
 const driveCalls: DriveOperation[] = []
 let driveStatus = 200
 let driveFolders: Record<string, string[]> = {}
+const made = () => ({
+  ok: true,
+  value: { ...saved, personalDriveFolder: 'Projetos/Loja', revision: saved.revision + 1 },
+})
+let folderAnswer: () => { ok: boolean; status?: number; message?: string; value?: unknown } = made
 /** What the page asked of the server, past the reads every screen makes. */
 const sent = () => calls.filter((op) => op.kind !== 'capabilities' && op.kind !== 'list')
 const messages: string[] = []
@@ -75,6 +80,7 @@ Object.assign(dom, {
 
         return { ok: true, value: { ...saved, ...draft, revision: saved.revision } }
       }
+      if (op.kind === 'makeDriveFolder') return folderAnswer()
       if (op.kind === 'startFromScratch')
         return {
           ok: true,
@@ -183,6 +189,7 @@ afterEach(async () => {
   driveCalls.length = 0
   driveStatus = 200
   driveFolders = {}
+  folderAnswer = made
   opened.length = 0
   calls.length = 0
   messages.length = 0
@@ -369,6 +376,97 @@ test('a renamed or emptied Drive folder says so and can be removed', async () =>
 
   assert.equal(operation?.kind, 'update')
   assert.equal(operation.project.driveFolder, null)
+})
+
+const withFolders = () =>
+  Object.assign(capabilities, { projectDriveFolder: 1, projectOwnFolder: 1 })
+const kinds = () => sent().map((op) => op.kind)
+const driveButtons = () =>
+  [...(driveField()?.querySelectorAll('button') ?? [])].map((item) => item.textContent)
+
+test('a new project gets its folder in the Drive of who sees it', async () => {
+  withFolders()
+  await render()
+  await settle()
+  await type(NAME, 'Feira/Bairro')
+  await click('More options')
+  await settle()
+  assert.match(
+    driveField()?.textContent ?? '',
+    /Only you open it\..*My Drive\/Projects\/Feira-Bairro/,
+  )
+  await pick('Everyone in the team')
+  assert.match(
+    driveField()?.textContent ?? '',
+    /Everyone in the team opens it\..*Team Drive\/Projects/,
+  )
+  await pick('People I choose')
+  assert.match(driveField()?.textContent ?? '', /gets none of its own/)
+  assert.deepEqual(driveButtons(), ['Choose folder'])
+  await pick('Only me')
+  await click('Create project')
+  await settle()
+  assert.deepEqual(kinds(), ['create', 'makeDriveFolder'])
+  assert.deepEqual(messages, ['Project created'])
+})
+
+test('no folder is made for a project that wants none, or for chosen people', async () => {
+  withFolders()
+  await render()
+  await settle()
+  await type(NAME, 'Feira')
+  await click('More options')
+  await settle()
+  await click('No folder')
+  assert.match(driveField()?.textContent ?? '', /starts without a folder/)
+  await click('Create project')
+  await settle()
+  assert.deepEqual(kinds(), ['create'])
+})
+
+test('a project whose folder failed is there all the same, and says so', async () => {
+  withFolders()
+  folderAnswer = () => ({ ok: false, status: 409, message: 'storage_folder_limit' })
+  await render()
+  await settle()
+  await type(NAME, 'Feira')
+  await click('Create project')
+  await settle()
+  assert.deepEqual(kinds(), ['create', 'makeDriveFolder'])
+  assert.deepEqual(messages, [
+    'Project created',
+    'The project was created, but its folder in Drive was not.',
+  ])
+})
+
+test('a folder of its own opens in the person’s Drive, and an empty one is not missing', async () => {
+  withFolders()
+  driveFolders = { Projetos: ['Loja'] }
+  await render({ ...saved, visibility: 'private', personalDriveFolder: 'Projetos/Loja' })
+  await settle()
+  assert.match(
+    driveField()?.textContent ?? '',
+    /Only you open this folder\.My Drive\/Projetos\/Loja/,
+  )
+  // Just made, it is empty and in its place: nothing is wrong with it.
+  assert.doesNotMatch(body.textContent, /renamed in Drive/)
+  assert.deepEqual(driveButtons(), ['Open folder', 'Change'])
+  await click('Open folder')
+  assert.match(
+    decodeURIComponent(opened[0] ?? ''),
+    /link:\["personal","owner","Projetos\/Loja",null\]/,
+  )
+})
+
+test('a team folder of a project closed since says who opens it and offers another', async () => {
+  withFolders()
+  driveFolders = { '': ['Marca'] }
+  await render({ ...saved, visibility: 'private', driveFolder: 'Marca' })
+  await settle()
+  assert.match(driveField()?.textContent ?? '', /even people who do not see the project/)
+  await click('Create one only I open')
+  await settle()
+  assert.deepEqual(kinds(), ['makeDriveFolder'])
 })
 
 test('the Drive folder stays hidden on an older server or without Drive access', async () => {

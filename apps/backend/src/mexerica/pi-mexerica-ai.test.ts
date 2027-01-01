@@ -1,0 +1,47 @@
+import { describe, expect, test } from 'bun:test'
+
+import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-routing'
+
+import { withMexericaAiModels } from './pi-mexerica-ai'
+
+import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
+
+describe('Pi through IA do Mexerica', () => {
+  test('offers its routes beside its own models, and says no reason to be empty', () => {
+    expect(withMexericaAiModels({ models: [], reason: 'signed-out' }, ['mexerica'])).toEqual({
+      models: [{ id: 'mexerica-ai/mexerica', name: 'mexerica' }],
+    })
+    expect(
+      withMexericaAiModels({ models: [{ id: 'openrouter/a', name: 'A' }] }, ['mexerica']).models,
+    ).toHaveLength(2)
+  })
+
+  const at = (provider: string, box: boolean, mexericaAi = false) =>
+    ({
+      id: provider,
+      provider,
+      status: 'active',
+      kind: 'local',
+      local: {
+        online: true,
+        signedIn: true,
+        ownerUserId: 'owner',
+        ...(box ? { box: { provider: 'instabox' } } : {}),
+        ...(mexericaAi ? { mexericaAi } : {}),
+      },
+    }) as unknown as RuntimeInstance
+
+  for (const box of [true, false])
+    test(`a new Agent starts on it instead of OpenCode (${box ? 'cloud' : 'own'} computer)`, () => {
+      const both = [at('opencode', box), at('pi', box, true)]
+
+      expect(defaultConversationRuntimeId(both, 'owner')).toBe('pi')
+      expect(defaultConversationRuntimeId(both, 'owner', { recentIds: ['opencode'] })).toBe(
+        'opencode',
+      )
+      expect(defaultConversationRuntimeId([at('opencode', box)], 'owner')).toBe('opencode')
+      expect(
+        defaultConversationRuntimeId([at('claude-code', box), at('pi', box, true)], 'owner'),
+      ).toBe('claude-code')
+    })
+})

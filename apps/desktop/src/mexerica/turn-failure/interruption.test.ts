@@ -30,6 +30,12 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     interruptionText('Loading the session…'),
     'A conversa ainda está abrindo. Sua mensagem sai assim que ela estiver pronta.',
   )
+  assert.match(
+    interruptionText(
+      'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
+    ) ?? '',
+    /Atualize o Mexerica/,
+  )
   assert.equal(interruptionText('Some other runtime line'), undefined)
 })
 

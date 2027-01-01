@@ -15,7 +15,8 @@ import { WorkflowsEntry } from '../projects-area/workflows/WorkflowsEntry'
 import { CategoryField } from './CategoryField'
 import { parseCategory } from './category-contract'
 import { PROJECT_LIMITS } from './contract'
-import { DriveFolderField } from './DriveFolderField'
+import { makesFolder } from './drive-folder-words'
+import { DriveFolderField, DriveFolderStays } from './DriveFolderField'
 import { FormActions } from './FormActions'
 import { createFromForm } from './new/createFromForm'
 import { NewProjectFields } from './new/NewProjectFields'
@@ -33,11 +34,13 @@ import { draftOf, draftProblem, saveProject, withNewRepos } from './save'
 import { projectSaveFailed } from './save-error'
 import { startErrorText } from './start/errorText'
 import { useStartChoice } from './start/useStartChoice'
+import { useDriveFolderMaker } from './useDriveFolderMaker'
 import { useFolderSection } from './useProjectSections'
 import { useRemoveProject } from './useRemoveProject'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
+import type { CreateOutcome } from './new/createFromForm'
 import type { ProjectKind } from './new/KindCards'
 import type { NoteInProgress } from './ProjectNotes'
 
@@ -60,6 +63,7 @@ export function ProjectForm({
   const notesEnabled = useProjectNotesEnabled(teamId)
   const categoriesEnabled = useProjectCategoriesEnabled(teamId)
   const driveFolderEnabled = useProjectDriveFolderEnabled(teamId)
+  const folders = useDriveFolderMaker(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(() =>
     project ? draftOf(project) : { ...draftOf(), visibility: 'private' },
   )
@@ -92,7 +96,7 @@ export function ProjectForm({
 
   const save = useMutation(
     {
-      mutationFn: async () => {
+      mutationFn: async (): Promise<CreateOutcome> => {
         const { category, driveFolder, ...fields } = draft
         const input = {
           ...fields,
@@ -102,7 +106,13 @@ export function ProjectForm({
 
         if (project) return { saved: await saveProject(teamId, project.id, revision, input) }
 
-        return await createFromForm(teamId, input, kind, start)
+        return await createFromForm(
+          teamId,
+          input,
+          kind,
+          start,
+          folders.offered && makesFolder(draft),
+        )
       },
       onSuccess: async (outcome) => {
         // The page may stay open: the form goes on from this save.
@@ -116,6 +126,7 @@ export function ProjectForm({
             t('The project was created, but its folder could not be prepared on this computer.'),
           )
         else toast.success(project ? t('Project saved') : t('Project created'), note?.unsaved)
+        if (outcome.folderFailed) folders.failedWith(outcome.saved.id)
         if (!project) onCreated(outcome.saved.id)
         else if (note?.unsaved) {
           setJustSaved(true)
@@ -213,17 +224,17 @@ export function ProjectForm({
               memberIds={draft.memberIds}
               onChange={change}
             />
+            <DriveFolderStays project={project} draft={draft} />
           </fieldset>
           {driveFolderEnabled && (
             <DriveFolderField
               teamId={teamId}
               userId={userId}
-              folder={
-                (draft.driveFolder === undefined ? project.driveFolder : draft.driveFolder) ?? ''
-              }
-              editable={editable}
+              project={project}
+              draft={draft}
               disabled={busy}
               onChange={(driveFolder) => change({ driveFolder })}
+              onMade={savedBelow}
             />
           )}
         </>
@@ -237,6 +248,7 @@ export function ProjectForm({
           onChange={change}
           start={start}
           onStart={changeStart}
+          makesFolders={folders.offered}
           busy={busy}
         />
       )}

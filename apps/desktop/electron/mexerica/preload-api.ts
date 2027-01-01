@@ -73,6 +73,7 @@ import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
 import { reservedBotsPreloadApi } from './reserved-bots-preload'
 import { specialistsPreloadApi } from './specialists-preload'
+import { planFirstPreloadApi } from './plan-first-preload'
 import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
@@ -422,6 +423,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
+    ...planFirstPreloadApi,
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
     ...researchPreloadApi,

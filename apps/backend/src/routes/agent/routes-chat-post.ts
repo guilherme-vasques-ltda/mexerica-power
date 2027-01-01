@@ -29,7 +29,7 @@ import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost, askRuntime } from './chat-post-admission'
-import { shouldInitializePermissionMode } from './chat-permission-mode'
+import { isFirstTurn, shouldInitializePermissionMode } from './chat-permission-mode'
 import { persistAppTurn } from './chat-post-run'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
 import {
@@ -91,6 +91,13 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
+
+  // A reconnection only reads the turn that is already running, which holds its own lock.
+  if (body.resume) delete body.planFirst
+  const planned = body.planFirst !== undefined
+
+  if (planned && !(fromSignedInApp(c) && teamId && isFirstTurn(body, conversationForResume)))
+    throw new AppError(409, 'plan_first_unavailable', 'Only a new request can wait for a plan')
 
   if (
     requiredReview &&
@@ -238,7 +245,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
 
       return queuedChatReply(body, { status: 'queued', streamId })
     }
-    const chatRuntime = await resolveChatTurnRuntime(resumeParams, Boolean(media))
+    const chatRuntime = await resolveChatTurnRuntime(resumeParams, Boolean(media), planned)
 
     if (isQueued(chatRuntime)) return queuedChatReply(body, queuedReply(streamId, chatRuntime))
     const runtimeProvider = chatRuntime.runtime
@@ -246,7 +253,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       resumeParams,
       appClick(c.var, conversationForResume),
       isAgentCaller(c),
-      Boolean(media),
+      Boolean(media) || planned,
       asked,
       keepAdopting,
     ).catch((error: unknown) => tellOlderDesktop(c, body, error))
