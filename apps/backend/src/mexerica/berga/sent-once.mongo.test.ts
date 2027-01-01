@@ -7,8 +7,10 @@ import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { mcpHeldAgain } from '../destinations/mcp'
+import { turnPauses } from '../turn-pause/store'
 
 import { attemptBrief, retryBrief } from './dispatch-brief'
+import { reserveResume } from './dispatch-slots'
 import { bergaRequests } from './dispatch-store'
 import { resumeCrashedStep } from './run-crash'
 import { noteBergaRunEnd } from './run-crash-hook'
@@ -103,6 +105,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     await bergaRequests().deleteMany({ userId: USER })
     await agentConversations().deleteMany({ userId: USER })
     await agentMessages().deleteMany({ userId: USER })
+    await turnPauses().deleteMany({ ownerUserId: USER })
   })
   afterAll(closeDb)
 
@@ -219,6 +222,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
       expect((await stepOf(who.sessionId)).status).toBe('running')
       expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
     }
+  })
+
+  test('a request paused and resumed holds them too, with no crash in between', async () => {
+    answers('rejected')
+    const pausedAt = new Date()
+    const who = { userId: USER, sessionId: await open({}, { pausedAt, pauseRevision: 1 }) }
+    const doc = (await bergaRequests().findOne({ 'steps.sessionId': who.sessionId }))!
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    expect(await reserveResume(doc, pausedAt, 1)).toBe(true)
+    await Bun.sleep(2)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
+  })
+
+  test('a paused turn the person lets go on holds them too, and one still paused does not', async () => {
+    answers('rejected')
+    for (const status of ['resuming', 'resumed', 'paused'] as const) {
+      const who = { userId: USER, sessionId: await open() }
+
+      await heldAgain(who, 'pay_invoice', { invoice: '1' })
+      await Bun.sleep(2)
+      await turnPauses().insertOne({
+        _id: crypto.randomUUID(),
+        sessionId: who.sessionId,
+        ownerUserId: USER,
+        teamId: TEAM,
+        turnKey: 'turn',
+        status,
+        pausedAt: new Date(),
+      } as never)
+      await Bun.sleep(2)
+      const held = await heldAgain(who, 'pay_invoice', { invoice: '1' })
+
+      if (status === 'paused') expect(held).toBeUndefined()
+      else expect(held).toContain('Not done')
+    }
+  })
+
+  test('going on after a usage limit cut the turn holds them too', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+
+    await heldAgain(who, 'pay_invoice', { invoice: '1' })
+    await Bun.sleep(2)
+    await agentMessages().insertOne({
+      sessionId: who.sessionId,
+      userId: USER,
+      index: 1,
+      role: 'user',
+      messageId: 'first-after-limit-1',
+      parts: [],
+      createdAt: new Date(),
+    } as never)
+    await Bun.sleep(2)
+    expect(await heldAgain(who, 'pay_invoice', { invoice: '1' })).toContain('Not done')
   })
 
   test('a payment is remembered however much is made after it', async () => {
