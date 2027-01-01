@@ -55,11 +55,29 @@ export function readOwnAgents(dir: string): LocalAgentProvider[] | undefined {
   }
 }
 
-export function writeOwnAgents(dir: string, agents: Iterable<LocalAgentProvider>): void {
+/** Whether this list was already offered the Pi that answers through IA do Mexerica. */
+function offeredPi(dir: string): boolean {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, FILE), 'utf8')).piOffered === true
+  } catch {
+    return false
+  }
+}
+
+/** `piOffered` stays once set, so a Pi someone removed is not listed again. */
+export function writeOwnAgents(
+  dir: string,
+  agents: Iterable<LocalAgentProvider>,
+  piOffered = offeredPi(dir),
+): void {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const file = path.join(dir, FILE)
 
-  writeFileSync(`${file}.tmp`, JSON.stringify({ agents: [...agents] }), { mode: 0o600 })
+  writeFileSync(
+    `${file}.tmp`,
+    JSON.stringify({ agents: [...agents], ...(piOffered ? { piOffered } : {}) }),
+    { mode: 0o600 },
+  )
   renameSync(`${file}.tmp`, file)
 }
 
@@ -140,6 +158,19 @@ export class OwnAgents {
 
       listed = LOCAL_AGENT_PROVIDERS.filter((_, index) => adopted[index])
       writeOwnAgents(dir, listed)
+    }
+    if (
+      this.deps.bundle()?.adapters.pi &&
+      !offeredPi(dir) &&
+      (await this.deps.offersPi?.().catch(() => false))
+    ) {
+      const env = await this.deps.userEnv()
+      const home = prepareHomeFor(this.deps, 'pi', userId, env)
+
+      if ((await this.deps.probeCli('pi', env, home)).installed) {
+        listed = [...new Set([...listed, 'pi' as const])]
+        writeOwnAgents(dir, listed, true)
+      }
     }
     if (userId === this.userId) for (const provider of listed) this.listed.add(provider)
   }

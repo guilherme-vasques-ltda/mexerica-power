@@ -20,6 +20,8 @@ export type IssuePageOperation =
       locale?: string
     })
   | { kind: 'projectIssueBots' }
+  | (On & { kind: 'projectIssueSplit'; requestId: string; botId?: string; locale?: string })
+  | { kind: 'projectIssueSplitCancel'; requestId: string }
 
 export type IssuesOperation = At &
   (
@@ -186,5 +188,16 @@ export function issuesRequest(
     }
     case 'projectIssueBots':
       return { method: 'GET', path: `${base}/bots` }
+    case 'projectIssueSplitCancel':
+      throw new Error('Stopping a split is not a request to the server')
+    case 'projectIssueSplit': {
+      const { botId, locale } = op
+
+      return {
+        method: 'POST',
+        path: `${issue(op.issueId)}/split`,
+        body: { ...(botId ? { botId } : {}), ...(locale ? { locale } : {}) },
+      }
+    }
   }
 }
