@@ -154,7 +154,7 @@ export function Workspace({
     retry: (sessionId) => retry([sessionId]),
   }
   const groups = useMemo(() => groupIssues(data.top, groupBy, meta), [data.top, groupBy, meta])
-  const failed = data.tasks.some((task) => task.sync === 'failed')
+  const failed = data.tasks.some((task) => task.own && task.sync === 'failed')
   const freshness = useFreshness(data.list.dataUpdatedAt, state.link.sync.enabled)
   const name = linkName(state.link)
   const clear = () => setChoices(START)

@@ -3,6 +3,7 @@ import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
 import { storageRefusal } from './files/storage-refusal.ts'
+import { linearRefusal } from './linear/refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { pagesRefusal } from './pages/refusal.ts'
 import { skillProblemText } from './skill-problem.ts'
@@ -123,6 +124,7 @@ export function localizedServerError(code: string | undefined, message: string):
   return (
     drivePlaceError(code) ??
     storageRefusal(code) ??
+    linearRefusal(code, message) ??
     pagesRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??

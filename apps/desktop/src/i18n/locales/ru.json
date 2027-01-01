@@ -13128,6 +13128,7 @@
   "This folder is not on GitHub. Its files stay on {name}.": "Этой папки нет на GitHub. Её файлы останутся на {name}.",
   "This folder was not found on this computer.": "Эта папка не найдена на этом компьютере.",
   "This frame could not be captured.": "Не удалось сделать снимок этого кадра.",
+  "This goes past the limit of your Linear plan.": "Это превышает лимит вашего тарифа Linear.",
   "This host resolves to a private or reserved IP address, which is not allowed.": "Этот хост преобразуется в частный или зарезервированный IP-адрес, что запрещено.",
   "This image could not be read. Try a PNG, JPEG or WebP.": "Это изображение не удалось прочитать. Попробуйте PNG, JPEG или WebP.",
   "This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.": "Это изображение больше 5 МБ. Включите «Уменьшать большие изображения» или выберите изображение поменьше.",

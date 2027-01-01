@@ -75,8 +75,9 @@ export function Banners({
   onRetry: (sessionIds: string[]) => void
   onChoose: (task: IssueTask, anchor: Element) => void
 }) {
+  // Someone else's Task is theirs to fix; its issue already carries the mark.
   const behind = tasks.filter(
-    (task) => task.sync === 'failed' || (task.sync === 'pending' && task.errorCode),
+    (task) => task.own && (task.sync === 'failed' || (task.sync === 'pending' && task.errorCode)),
   )
   const choosing = tasks.find((task) => task.sync === 'choose' && task.own)
 
@@ -90,7 +91,6 @@ export function Banners({
     )
   if (behind.length) {
     const identifier = issues.find((issue) => issue.id === behind[0]!.issueId)?.identifier
-    const mine = behind.filter((task) => task.own).map((task) => task.sessionId)
 
     return (
       <Banner
@@ -106,11 +106,13 @@ export function Banners({
             : t('The Task goes on.')
         }
       >
-        {mine.length > 0 && (
-          <Button variant="secondary" size="sm" onClick={() => onRetry(mine)}>
-            {t('Try now')}
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onRetry(behind.map((task) => task.sessionId))}
+        >
+          {t('Try now')}
+        </Button>
       </Banner>
     )
   }

@@ -13128,6 +13128,7 @@
   "This folder is not on GitHub. Its files stay on {name}.": "이 폴더는 GitHub에 없습니다. 파일은 {name}에 남습니다.",
   "This folder was not found on this computer.": "이 컴퓨터에서 이 폴더를 찾을 수 없습니다.",
   "This frame could not be captured.": "이 프레임을 캡처할 수 없습니다.",
+  "This goes past the limit of your Linear plan.": "Linear 요금제 한도를 초과합니다.",
   "This host resolves to a private or reserved IP address, which is not allowed.": "이 호스트는 허용되지 않는 사설 또는 예약된 IP 주소로 확인됩니다.",
   "This image could not be read. Try a PNG, JPEG or WebP.": "이 이미지를 읽을 수 없습니다. PNG, JPEG 또는 WebP를 사용해 보세요.",
   "This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.": "이 이미지는 5 MB보다 큽니다. “큰 이미지 줄이기”를 켜거나 더 작은 이미지를 선택하세요.",

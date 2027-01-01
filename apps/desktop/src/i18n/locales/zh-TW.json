@@ -13128,6 +13128,7 @@
   "This folder is not on GitHub. Its files stay on {name}.": "此資料夾不在 GitHub 上。裡面的檔案留在 {name}。",
   "This folder was not found on this computer.": "在這台電腦上找不到此資料夾。",
   "This frame could not be captured.": "無法擷取這個畫面。",
+  "This goes past the limit of your Linear plan.": "這超出了你的 Linear 方案限制。",
   "This host resolves to a private or reserved IP address, which is not allowed.": "此主機解析為私人或保留 IP 位址，不允許存取。",
   "This image could not be read. Try a PNG, JPEG or WebP.": "無法讀取此圖片。請改用 PNG、JPEG 或 WebP 格式。",
   "This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.": "這張圖片超過 5 MB。請開啟「縮小大尺寸圖片」或選擇較小的圖片。",

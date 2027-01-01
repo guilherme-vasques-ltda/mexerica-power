@@ -13128,6 +13128,7 @@
   "This folder is not on GitHub. Its files stay on {name}.": "このフォルダは GitHub にありません。ファイルは {name} に残ります。",
   "This folder was not found on this computer.": "このフォルダはこのコンピュータに見つかりませんでした。",
   "This frame could not be captured.": "このフレームはキャプチャできませんでした。",
+  "This goes past the limit of your Linear plan.": "Linear プランの上限を超えています。",
   "This host resolves to a private or reserved IP address, which is not allowed.": "このホストは許可されていないプライベートまたは予約済み IP アドレスに解決されます。",
   "This image could not be read. Try a PNG, JPEG or WebP.": "この画像を読み込めませんでした。PNG、JPEG、WebP をお試しください。",
   "This image is larger than 5 MB. Turn on “Reduce large images” or choose a smaller image.": "この画像は 5 MB を超えています。「大きい画像を縮小」をオンにするか、小さい画像を選んでください。",
