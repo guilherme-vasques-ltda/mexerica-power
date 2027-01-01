@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "AI ব্যস্ত বা আপনার অপেক্ষায় আছে। শেষ হলে আবার চেষ্টা করুন।",
   "The AI is offline. Try again when it is back.": "AI অফলাইনে আছে। ফিরে এলে আবার চেষ্টা করুন।",
   "The AI is taking a while to start.": "এআই শুরু করতে দেরি করছে।",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "এই এজেন্টের AI প্রতিটি কাজের আগে জিজ্ঞাসা করে না, তাই এই তালিকা এর জন্য প্রযোজ্য নয়।",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "এই এজেন্টের AI এই তালিকা মেনে চলে না, তাই এটি এর জন্য প্রযোজ্য নয়।",
   "The AI of this conversation cannot write summaries.": "এই কথোপকথনের AI সারাংশ লিখতে পারে না।",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "এই কথোপকথনের AI এখন পাওয়া যাচ্ছে না। এর কম্পিউটার চালু ও সাইন ইন করা আছে কি না দেখুন।",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI পুরো PDF পায় এবং হয়তো সবটা পড়বে না। উত্তরে বলা থাকে কোন অংশগুলো ব্যবহার করা হয়েছে।",

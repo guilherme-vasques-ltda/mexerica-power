@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "AI กำลังทำงานหรือรอคุณอยู่ ลองอีกครั้งเมื่อเสร็จแล้ว",
   "The AI is offline. Try again when it is back.": "AI ออฟไลน์อยู่ ลองอีกครั้งเมื่อกลับมา",
   "The AI is taking a while to start.": "AI ใช้เวลานานกว่าจะเริ่ม",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "AI ของเอเจนต์นี้ไม่ถามก่อนทำแต่ละอย่าง รายการนี้จึงไม่มีผลกับเอเจนต์นี้",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "AI ของเอเจนต์นี้ไม่ได้ใช้รายการนี้ รายการนี้จึงไม่มีผลกับเอเจนต์นี้",
   "The AI of this conversation cannot write summaries.": "AI ของการสนทนานี้เขียนสรุปไม่ได้",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "AI ของการสนทนานี้ใช้ไม่ได้ในขณะนี้ ตรวจสอบว่าคอมพิวเตอร์ของ AI เปิดอยู่และลงชื่อเข้าใช้แล้ว",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI จะได้รับ PDF ทั้งไฟล์และอาจอ่านไม่ครบทั้งหมด คำตอบจะบอกว่าใช้ส่วนใดบ้าง",

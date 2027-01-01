@@ -10,8 +10,25 @@ export function refusedChannel(tool: string | null): 'post' | 'use' | undefined 
   return tool === 'channel_post' ? 'post' : 'use'
 }
 
-export function refusedChannelText(wanted: 'post' | 'use', locale?: string | null): string {
-  const code = `channel_${wanted}_needs_full_access`
+const needsFullAccessText = (what: string, locale?: string | null): string => {
+  const code = `${what}_needs_full_access`
 
   return localizedErrorMessage(code, ERROR_COPY[code]!.en, normalizeLanguage(locale) ?? 'en')
 }
+
+export const refusedChannelText = (wanted: 'post' | 'use', locale?: string | null) =>
+  needsFullAccessText(`channel_${wanted}`, locale)
+
+/** The same for a command or a file of its own, on the AIs an automation cannot be allowed one by one. */
+export function refusedWork(
+  kind: unknown,
+  provider: string | undefined,
+): 'command' | 'file' | undefined {
+  if (provider !== 'pi' && provider !== 'opencode') return undefined
+  if (kind === 'execute') return 'command'
+
+  return kind === 'edit' ? 'file' : undefined
+}
+
+export const refusedWorkText = (wanted: 'command' | 'file', locale?: string | null) =>
+  needsFullAccessText(wanted, locale)
