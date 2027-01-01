@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 405] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 419] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -26,6 +26,7 @@ import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveQuestion } from './live-question.ts'
+import { readShown } from '../../mexerica/skyberga/message-text.ts'
 import { createLiveHandoff } from './live-handoff.ts'
 import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
@@ -130,7 +131,20 @@ export function registerDesktopLive(
       )
     },
   })
-  const question = createLiveQuestion(core.hold, driver.surface, driver.focus)
+  const question = createLiveQuestion(
+    core.hold,
+    driver.surface,
+    driver.focus,
+    undefined,
+    (window, byKey, grant, signal) =>
+      readShown(
+        { checkCapture: (now) => runtime.checkCapture(now), ...driver.reading },
+        grant,
+        window,
+        { byKey },
+        signal,
+      ),
+  )
   const direct = question.guard(liveDirectFor(core))
   const liveDeps = liveDirectDeps(core)
   const behind = createBehind(core, liveDeps)

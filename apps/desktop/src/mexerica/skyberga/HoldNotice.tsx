@@ -171,7 +171,9 @@ export function HoldNotice({ ending, answer }: Props) {
           {sky(no)}
         </Button>
         <Button ref={button} data-bar-yes size="sm" onClick={() => answer({ type: 'holdYes', id })}>
-          {sky(kind === 'send' && what === 'message' ? 'Send message' : yes)}
+          {sky(
+            kind === 'send' && (what === 'message' || message !== undefined) ? 'Send message' : yes,
+          )}
         </Button>
       </div>
     </div>

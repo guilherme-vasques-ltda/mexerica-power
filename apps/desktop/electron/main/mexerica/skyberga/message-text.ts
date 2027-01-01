@@ -2,7 +2,13 @@
 // The message the question shows before it goes: what its field holds now, never what the AI wrote.
 import { isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
 import { holdsSecret } from './saved/secrets.ts'
+import { sameSurface } from './surface-policy.ts'
 import { textFingerprint } from './step-draft.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { MessageFrom } from './execution-adapter.ts'
+import type { HoldFor } from './hold.ts'
+import type { CaptureAdmission, SurfaceIdentity } from './safety-gate.ts'
 
 /** The rules for secrets are for short texts, so a long one is read in parts that overlap. */
 const PART = 2000
@@ -33,4 +39,63 @@ export function messageShown(raw: string | null): MessageShown {
   if (!isShownMessage(text)) return { mark }
 
   return { message: hasSecret(text) ? null : text, mark }
+}
+
+export type MessageDeps = {
+  checkCapture: (grant: SkybergaGrant) => CaptureAdmission
+  readMessage: (
+    window: SurfaceIdentity,
+    from: MessageFrom,
+    signal: AbortSignal,
+  ) => Promise<string | null>
+}
+export const NOT_READ: MessageShown = { mark: null }
+
+/** The message in this window, only while it may be looked at. The app may be busy the first time. */
+export async function readShown(
+  { checkCapture, readMessage }: MessageDeps,
+  grant: SkybergaGrant,
+  window: SurfaceIdentity,
+  from: MessageFrom,
+  signal: AbortSignal,
+): Promise<MessageShown> {
+  const here = () => {
+    const now = checkCapture(grant)
+
+    return !signal.aborted && now.kind === 'allowed' && sameSurface(now.surface, window)
+  }
+
+  if (!here()) return NOT_READ
+  const read = () => readMessage(window, from, signal).catch(() => null)
+  const raw = (await read()) ?? (await read())
+
+  return here() ? messageShown(raw) : NOT_READ
+}
+
+/** Only a question about sending has a message. */
+export const withMessage = (question: HoldFor, { message }: MessageShown): HoldFor =>
+  question.kind === 'send' && message !== undefined ? { ...question, message } : question
+
+/**
+ * Asks, and asks again when the message is another one by the time of the yes: that yes was not for
+ * it. `changed` when it can no longer be read.
+ */
+export async function askShowing<Held>(
+  question: HoldFor,
+  read: () => Promise<MessageShown>,
+  ask: (question: HoldFor) => Promise<Held>,
+): Promise<Held | 'changed'> {
+  if (question.kind !== 'send') return ask(question)
+  let shown = await read()
+
+  for (;;) {
+    const held = await ask(withMessage(question, shown))
+
+    if (!held || typeof held !== 'object') return held
+    const now = await read()
+
+    if (now.mark === shown.mark) return held
+    if (now.mark === null) return 'changed'
+    shown = now
+  }
 }

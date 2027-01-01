@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- One driver, with every way it reads and acts. */
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -228,15 +229,18 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
-  /** The window in front, for a helper to read a field of, when it is still `target`. */
+  /** This window, for a helper to read a field of: the one in front or, in the background, its own. */
   async function inPlace(target: SurfaceIdentity, signal: AbortSignal, act: boolean) {
     const active = grant()
 
     if (!active || (act && active.mode !== 'act') || !current(active) || signal.aborted) return null
-    const sample = await probe.read(signal)
+    const sample = await probe.read(signal, active.mode === 'background' ? target : undefined)
 
     return sample && sameSurface(sample, target) && current(active)
-      ? { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId }
+      ? {
+          at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+          behind: !sample.focused,
+        }
       : null
   }
 
@@ -246,15 +250,17 @@ export function desktopDriver(
     keys: string | undefined,
     signal: AbortSignal,
   ) => {
-    const at = await inPlace(target, signal, true)
+    const there = await inPlace(target, signal, true)
 
-    return !!at && checkNativeDraft(executorPath, at, draft, keys, signal)
+    return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
   }
   /** Only on the Mac: the other helpers do not know how. */
   const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
-    const at = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
+    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
 
-    return at && readNativeMessage(executorPath, at, from, signal)
+    return (
+      there && readNativeMessage(executorPath, { ...there.at, behind: there.behind }, from, signal)
+    )
   }
 
   return {

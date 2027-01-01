@@ -130,7 +130,7 @@ export type MessageFrom = { draft?: DraftCheck; byKey: boolean }
 /** The text of the message about to go, or null when it was not read. Only this process gets it. */
 export async function readNativeMessage(
   executable: string,
-  target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean },
   from: MessageFrom,
   signal: AbortSignal,
 ) {

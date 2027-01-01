@@ -105,16 +105,20 @@ private struct DraftCheck: Decodable {
     }
 }
 
-/// The window with the focus of the app in front, when it is the one asked about. `read` runs in
-/// between: what it answers counts only if nothing of that changed meanwhile.
-private func inFront<T>(_ request: Request, deadline: UInt64,
+/// The window with the focus of the app in front, when it is the one asked about. In the background it
+/// may be covered, and then it is the only one of its app in that place. `read` runs in between: what
+/// it answers counts only if nothing of that changed meanwhile.
+private func inPlace<T>(_ request: Request, deadline: UInt64,
                         _ read: (AXUIElement, AXUIElement) -> T?) -> T? {
-    let ahead = { NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid }
+    let behind = request.mode == "background"
+    let ahead = { behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid }
     guard allowedProcess(request), let area = windowFrame(request), ahead() else { return nil }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
-    guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-          let bounds = frame(window), near(bounds, area), let answer = read(app, window) else { return nil }
+    let open = behind ? attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        : [element(attr(app, kAXFocusedWindowAttribute))].compactMap { $0 }
+    let found = open.filter { frame($0).map { near($0, area) } ?? false }
+    guard found.count == 1, let answer = read(app, found[0]) else { return nil }
     return allowedProcess(request) && windowFrame(request) == area && ahead() &&
         DispatchTime.now().uptimeNanoseconds < deadline ? answer : nil
 }
@@ -133,7 +137,7 @@ private struct DraftProbe: Decodable {
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
                               keys: keys, menu: nil, drop: nil, amount: nil, hold: nil)
-        return inFront(request, deadline: deadline) { draft.matches($0, $1, request) ? true : nil } == true
+        return inPlace(request, deadline: deadline) { draft.matches($0, $1, request) ? true : nil } == true
     }
 }
 
@@ -144,18 +148,19 @@ private struct MessageProbe: Decodable {
     let pid: Int32
     let startTime: String
     let windowId: CGWindowID
+    let behind: Bool
     let draft: DraftCheck?
     let byKey: Bool
 
     func read() -> String? {
         let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
-        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: "act",
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: behind ? "background" : "act",
                               action: "click", role: draft?.role ?? "AXTextArea",
                               deadlineNs: String(deadline),
                               bounds: draft?.bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1),
                               controlIdentity: nil, draft: draft, eventTag: 0, button: nil, text: nil,
                               direction: nil, keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
-        return inFront(request, deadline: deadline) { app, window in
+        return inPlace(request, deadline: deadline) { app, window in
             guard !IsSecureEventInputEnabled(),
                   let field = (byKey ? nil : draft?.place(app, window, request)) ?? focused(app, window)
             else { return nil }

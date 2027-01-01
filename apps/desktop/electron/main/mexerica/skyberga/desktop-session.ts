@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 383] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -51,6 +51,8 @@ import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
 import { asksFirst } from './click-question.ts'
+import { sameWindow } from './window-view.ts'
+import { NOT_READ, readShown } from './message-text.ts'
 import { createWork } from './work.ts'
 import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
@@ -298,7 +300,23 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
     startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
     atLock: purchase.atLock,
-    question: asksFirst(() => hold),
+    question: asksFirst(
+      () => hold,
+      async ({ grant, target }, signal) => {
+        const checkCapture = (now: typeof grant) => runtime.checkCapture(now)
+        const now = checkCapture(grant)
+
+        return now.kind === 'allowed' && sameWindow(now.surface, target)
+          ? readShown(
+              { checkCapture, ...driver.reading },
+              grant,
+              now.surface,
+              { byKey: false },
+              signal,
+            )
+          : NOT_READ
+      },
+    ),
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime

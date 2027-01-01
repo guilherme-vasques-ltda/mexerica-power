@@ -1,19 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Reads fields back, to prove that they still show what was written there, with their window in
-// front. Only fingerprints of the texts are compared.
+// front. Only fingerprints of the texts are compared. The message of a send is read for its question.
+import { NOT_READ, readShown } from './message-text.ts'
 import { sameSurface } from './safety-gate.ts'
 
-import type { CaptureAdmission } from './safety-gate.ts'
+import type { MessageDeps, MessageShown } from './message-text.ts'
 import type { DraftCheck } from './step-draft.ts'
 import type { Place } from './step-place.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-export type ReadBackDeps = {
+export type ReadBackDeps = MessageDeps & {
   allowAct: () => boolean
   appsAllowed: () => boolean
-  checkCapture: (grant: SkybergaGrant) => CaptureAdmission
   checkDraft: (
     target: StepWindow,
     draft: DraftCheck,
@@ -50,8 +50,26 @@ export function createReadBack(deps: ReadBackDeps) {
     return matches && here()
   }
 
+  /** What a send takes, for its question. A form has many fields, so none of them is shown. */
+  async function message(
+    step: WorkStep,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+    place: Place | null,
+  ): Promise<MessageShown> {
+    const live = deps.signalFor(grant)
+
+    if (step.ends !== 'send' || step.mark?.what === 'form' || !live || !place) return NOT_READ
+    if (!deps.allowAct() || !deps.appsAllowed()) return NOT_READ
+    const byKey = step.direct?.action === 'keys' && step.under === undefined
+    const from = { byKey, ...(place.draft && { draft: place.draft }) }
+
+    return readShown(deps, grant, place.window, from, AbortSignal.any([live, signal]))
+  }
+
   return {
     matchesDraft,
+    message,
     /** A sight that can also read fields back, only under the grant that wrote them. */
     holding(sight: Sight, grant: SkybergaGrant, signal: AbortSignal) {
       sight.holds = async (fields, generation) => {
