@@ -23,6 +23,7 @@ const named = new RegExp(
     `(?<![\\p{L}\\p{M}\\p{N}])(?:${words}|${resultCaptions})|${joinedWords})(?<suffix>[\\s:#№º°.-]*)$`,
   'iu',
 )
+
 /** Words for a secret or an ID document. What is saved on request refuses a field named so. */
 export const SECRET_WORDS = [
   'pass|pin\\b|senha|contrase|kennwort|parol|tarjet|kart|cvv|cvc|card|cart|cpf|cnpj|secret|segredo',

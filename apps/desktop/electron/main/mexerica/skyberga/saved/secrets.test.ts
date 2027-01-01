@@ -23,7 +23,7 @@ export const SECRET_TEXTS = [
   '11.222.333/0001-81',
   '3f2b8c1a-9d4e-4f6a-b7c2-1a2b3c4d5e6f',
   'abc123def456ghi789jkl012mno',
-  'sk-' + 'abcdefghij0123456789abcd',
+  ['sk', 'abcdefghij0123456789abcd'].join('-'),
   'https://person:hunter@example.com/',
   'パスワード: abc',
   '密码：abc',
