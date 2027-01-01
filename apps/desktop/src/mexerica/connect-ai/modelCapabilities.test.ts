@@ -101,7 +101,7 @@ test('text alone never claims tools; only a passed tool test does', () => {
     tools: 'unsupported',
   })
 
-  assert.equal(missed.tools.level, 'no')
+  assert.deepEqual(missed.tools, { level: 'unverified', reason: 'inconclusive' })
 })
 
 test('tools on a Responses-only model and a retired model are said to be unavailable', () => {

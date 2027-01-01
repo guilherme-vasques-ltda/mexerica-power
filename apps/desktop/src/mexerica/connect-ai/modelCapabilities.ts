@@ -86,7 +86,7 @@ function toolsFact(
   if (tools === 'checking') return { level: 'checking', reason: 'checking' }
   if (tools === 'ok')
     return { level: 'yes', reason: limit === 'no-reasoning' ? 'proven-no-reasoning' : 'proven' }
-  if (tools === 'unsupported') return { level: 'no', reason: 'not-requested' }
+  if (tools === 'unsupported') return { level: 'unverified', reason: 'inconclusive' }
   if (tools === 'restricted') return { level: 'limited', reason: 'tools-restricted' }
   if (limit === 'no-reasoning') return { level: 'limited', reason: 'no-reasoning' }
 
