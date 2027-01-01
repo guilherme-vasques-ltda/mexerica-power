@@ -35,9 +35,10 @@ const ROLES: Record<string, string> = {
   Custom: 'AXGroup',
 }
 
-function roleOf({ role, is_password, automation_id, actions }: Row) {
+function roleOf({ role, is_password, automation_id, actions }: Row, underCombo = false) {
   if (typeof role !== 'string') return role
   if (is_password === true) return 'AXSecureTextField'
+  if (underCombo && role === 'Button' && automation_id === 'DropDown') return 'AXMenuButton'
   if (role === 'Document') return automation_id === 'RootWebArea' ? 'AXWebArea' : 'AXTextArea'
   // Only a field of several lines scrolls.
   if (role === 'Edit' && Array.isArray(actions) && actions.includes('scroll')) return 'AXTextArea'
@@ -57,20 +58,29 @@ const rows = (value: unknown, change: (row: Row) => Row) =>
 
 /** The same window, in the names of the Mac. */
 export function windowsAx(window: Row | null): Row | null {
-  return (
-    window && {
-      ...window,
-      windowsRead: true,
-      elements: rows(window.elements, (row) => ({
-        ...row,
-        role: roleOf(row),
-        ...nameOf(row),
-        // The driver leaves out the silent containers on top, so their children start the tree.
-        ...(row.parent_index === undefined ? { depth: 0 } : {}),
-      })),
-      observations: rows(window.observations, (row) => ({ ...row, role: roleOf(row) })),
-    }
+  if (!window) return null
+  const combos = new Set(
+    Array.isArray(window.elements)
+      ? window.elements.flatMap((row: Row | null) =>
+          row?.role === 'ComboBox' && typeof row.element_index === 'number'
+            ? [row.element_index]
+            : [],
+        )
+      : [],
   )
+
+  return {
+    ...window,
+    windowsRead: true,
+    elements: rows(window.elements, (row) => ({
+      ...row,
+      role: roleOf(row, typeof row.parent_index === 'number' && combos.has(row.parent_index)),
+      ...nameOf(row),
+      // The driver leaves out the silent containers on top, so their children start the tree.
+      ...(row.parent_index === undefined ? { depth: 0 } : {}),
+    })),
+    observations: rows(window.observations, (row) => ({ ...row, role: roleOf(row) })),
+  }
 }
 
 const PAGE_TEXT = new Set([

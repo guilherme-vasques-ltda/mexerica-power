@@ -408,6 +408,12 @@ static class Control {
       case "Document": return item.Current.AutomationId == "RootWebArea" ? "AXWebArea" : "AXTextArea";
       case "Hyperlink": return "AXLink";
       case "Text": return "AXStaticText";
+      case "Button":
+        if (item.Current.AutomationId == "DropDown") {
+          var parent = TreeWalker.RawViewWalker.GetParent(item);
+          if (parent != null && parent.Current.ControlType == ControlType.ComboBox) return "AXMenuButton";
+        }
+        return "AXButton";
       case "ListItem": case "DataItem": case "TreeItem": return "AXRow";
       case "DataGrid": case "Table": return "AXTable";
       case "Tree": return "AXOutline";

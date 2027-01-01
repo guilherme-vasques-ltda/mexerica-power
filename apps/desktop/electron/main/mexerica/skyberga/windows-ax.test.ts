@@ -14,6 +14,27 @@ test('the memory a browser tab uses is not part of its name', () => {
   assert.equal(named('Button', 'Form - Memory usage - 19.8 MB'), 'Form - Memory usage - 19.8 MB')
 })
 
+test('the Open command is distinct from the Open arrow inside a Windows combo', () => {
+  const window = windowsAx({
+    elements: [
+      { element_index: 0, role: 'ComboBox' },
+      { parent_index: 0, role: 'Button', automation_id: 'DropDown', label: 'Open' },
+      { role: 'Button', automation_id: '1', label: 'Open' },
+      { role: 'Button', automation_id: 'DropDown', label: 'Other' },
+    ],
+  })
+  const controls = window?.elements as { role: string; label?: string; automation_id?: string }[]
+
+  assert.deepEqual(
+    controls
+      .filter(({ role, label }) => role === 'AXButton' && label === 'Open')
+      .map(({ automation_id }) => automation_id),
+    ['1'],
+  )
+  assert.equal(controls[1]?.role, 'AXMenuButton')
+  assert.equal(controls[3]?.role, 'AXButton')
+})
+
 test('a Windows window reads in the names of the Mac, and a password keeps its lock', () => {
   const window = windowsAx({
     pid: 1,
