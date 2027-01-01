@@ -44,7 +44,7 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
       const [order, what, day] = orders[(round + part) % orders.length]
 
       live.changed = ''
-      const opened = await call([{ action: 'open_url', url: `${host('pedidos')}?muda=${order}${long ? '&longa' : ''}` }])()
+      const opened = await call([{ action: 'open_url', url: `${host('pedidos')}?muda=${order}&parte=${key}${long ? '&longa' : ''}` }])()
       const took = opened.steps?.[0]?.ms
 
       if (!opened.screen || took > 6000)
