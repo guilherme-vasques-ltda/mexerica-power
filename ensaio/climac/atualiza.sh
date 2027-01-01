@@ -34,5 +34,12 @@ estado() { echo "$("$V" --version) $(launchctl print "$U" 2>/dev/null | grep -E 
 falhou() { estado; tail -60 "$L"; tail -30 "$E/servidor.log"; echo FALHOU; exit 1; }
 I=$SECONDS; until estado | grep -q 'state = running.*runtime: 0.41.0'; do [ $((SECONDS-I)) -lt 180 ] || falhou; sleep 3; done; sleep 30; echo "sem versao nova, fica:"; estado; estado | grep -q '0.41.0 .*runtime: 0.41.0' || falhou
 anuncia 0.42.0; I=$SECONDS; until "$V" --version 2>/dev/null | grep -q '0.42.0$'; do [ $((SECONDS-I)) -lt 300 ] || falhou; sleep 2; done; echo "instalou sozinha em $((SECONDS-I)) s"
+sleep 25; if ! estado | grep -q 'runtime: 0.42.0'; then
+  echo "--- diagnostico"; date; ps -axo pid,ppid,pgid,etime,stat,command | grep -iE 'mexerica|launchctl|host.mjs' | grep -v grep | cut -c1-220
+  launchctl print "$U" | head -60; cat "$HOME"/.local/share/mexerica/*/auto-update-tried "$HOME"/.local/share/mexerica/auto-update-tried 2>/dev/null
+  log show --last 2m --style compact --predicate 'process == "launchd" AND eventMessage CONTAINS "mexerica"' 2>/dev/null | tail -40 | cut -c1-260
+  for q in $(pgrep -f 'mexerica update') $(pgrep launchctl); do echo "amostra $q"; sample "$q" 1 2>/dev/null | head -60; done
+  echo "--- kickstart pela janela"; launchctl kickstart -k "$U"; echo "saida $?"; sleep 20; estado
+fi
 until estado | grep -q 'state = running.*runtime: 0.42.0'; do [ $((SECONDS-I)) -lt 420 ] || falhou; sleep 3; done; estado; sleep 60; echo "um minuto depois:"; estado; estado | grep -q '0.42.0 .*state = running.*runtime: 0.42.0' || falhou
 sort "$E/servidor.log" | uniq -c | tail -20; echo SERVICO-OK
