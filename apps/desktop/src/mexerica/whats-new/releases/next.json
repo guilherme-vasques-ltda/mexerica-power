@@ -1637,6 +1637,32 @@
         "ur": "بلٹ اِن AI پر موجود ایجنٹ اب **دستیاب نہیں** نہیں دکھاتا، جب اس کا کمپیوٹر آن ہو اور وہ جواب دے سکتا ہو۔",
         "gn": "Peteĩ Agente oĩva IA oúva ndive-pe ndojehechaukavéima **Ndojeguerekói** ramo, icomputadora hendy jave ha ikatu jave ombohovái."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The Control tower now uses the same names for each job's state as the rest of the app, such as **Waiting for you**, **Running** and **Done**.",
+        "pt-BR": "A Torre de controle agora usa, para a situação de cada Trabalho, os mesmos nomes do resto do aplicativo, como **Aguardando você**, **Em execução** e **Concluído**.",
+        "pt-PT": "A Torre de controlo usa agora, para o estado de cada Trabalho, os mesmos nomes do resto da aplicação.",
+        "es": "La Torre de control ahora usa, para el estado de cada trabajo, los mismos nombres que el resto de la aplicación.",
+        "es-AR": "La Torre de control ahora usa, para el estado de cada trabajo, los mismos nombres que el resto de la aplicación.",
+        "fr": "La Tour de contrôle utilise désormais, pour l’état de chaque travail, les mêmes noms que le reste de l’application.",
+        "it": "La Torre di controllo ora usa, per lo stato di ogni lavoro, gli stessi nomi del resto dell’app.",
+        "de": "Der Kontrollturm verwendet für den Status jeder Arbeit jetzt dieselben Namen wie der Rest der App.",
+        "pl": "Wieża kontrolna używa teraz dla stanu każdej pracy tych samych nazw co reszta aplikacji.",
+        "ru": "Диспетчерская вышка теперь называет состояние каждой работы теми же словами, что и остальное приложение.",
+        "uk": "Диспетчерська вежа тепер називає стан кожної роботи тими самими словами, що й решта застосунку.",
+        "id": "Menara kendali kini memakai nama yang sama dengan bagian lain aplikasi untuk status setiap pekerjaan.",
+        "ja": "管制塔で、各作業の状態がアプリのほかの画面と同じ名前で表示されるようになりました。",
+        "ko": "이제 관제탑에서 각 작업의 상태를 앱의 다른 화면과 같은 이름으로 표시합니다.",
+        "zh-CN": "控制塔现在使用与应用其他部分相同的名称来显示每项工作的状态。",
+        "zh-TW": "控制塔現在使用與應用程式其他部分相同的名稱來顯示每項工作的狀態。",
+        "th": "หอควบคุมใช้ชื่อสถานะของงานแต่ละรายการเหมือนกับส่วนอื่นของแอปแล้ว",
+        "hi": "नियंत्रण टावर अब हर काम की स्थिति के लिए वही नाम दिखाता है जो बाकी ऐप में हैं।",
+        "bn": "কন্ট্রোল টাওয়ার এখন প্রতিটি কাজের অবস্থার জন্য অ্যাপের বাকি অংশের মতো একই নাম ব্যবহার করে।",
+        "ur": "کنٹرول ٹاور اب ہر کام کی حالت کے لیے وہی نام استعمال کرتا ہے جو باقی ایپ میں ہیں۔",
+        "gn": "Torre de control oipuru ko'ág̃a peteĩteĩ tembiapo rekorã umi téra ojepurúva app pukukue javeve."
+      }
     }
   ]
 }
