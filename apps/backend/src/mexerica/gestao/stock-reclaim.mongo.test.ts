@@ -16,7 +16,12 @@ import { issueEnrollment, redeemEnrollment } from '../cloud-agent/enrollment'
 import { agentMachines } from '../cloud-agent/store'
 import { SIGNAL_DOMAIN } from '../cloud-agent/contract'
 import { verifyMachineRequest } from '../cloud-agent/signal'
-import { cloudCheckouts, ensureCheckoutIndexes } from '../cloud-checkout/store'
+import {
+  cloudCheckouts,
+  cloudOperatorNotices,
+  ensureCheckoutIndexes,
+} from '../cloud-checkout/store'
+import { advancePendingCheckouts } from '../cloud-checkout/worker'
 import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { linkPaidOrder, reserveMachine, teamOrder } from '../cloud-stock/orders'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
@@ -32,6 +37,7 @@ import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, channelText, signChannel
 
 import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { SessionDeps } from '../cloud-binding/sessions'
+import type { ProviderCheckout, RetainedPaymentPort, SalePorts } from '../cloud-checkout/ports'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
 const OPERATOR_ID = 'op-stock-reclaim-test'
@@ -59,6 +65,47 @@ const teamIds: ObjectId[] = []
 const machineIds: string[] = []
 const orderIds: string[] = []
 const deviceIds: string[] = []
+
+function paymentProvider(
+  paymentAt: Date,
+  events: string[] = [],
+  payment: ProviderCheckout['payment'] = 'paid',
+): RetainedPaymentPort {
+  return {
+    find: async (orderId) => {
+      const sale = await cloudCheckouts().findOne({ _id: orderId })
+
+      if (!sale?.session || !sale.cycle) return 'absent'
+      const cycle = {
+        ...sale.cycle,
+        invoiceId: payment === 'pending' ? 'invoice-pending' : sale.cycle.invoiceId,
+        periodStart: payment === 'paid' ? sale.cycle.periodStart : paymentAt,
+        periodEnd: new Date(paymentAt.getTime() + 60_000),
+      }
+
+      return {
+        ...sale.session,
+        state: 'complete',
+        payment,
+        cycle,
+        stripe: {
+          ...cycle,
+          orderId: sale._id,
+          customerId: sale.session.stripeCustomerId,
+          quote: sale.quote,
+          amountPaidMinor: sale.quote.amountMinor,
+          paidAt: payment === 'paid' ? paymentAt : null,
+          settlement: payment === 'paid' ? 'paid' : 'pending',
+          subscriptionActive: true,
+        },
+        autumn: null,
+      }
+    },
+    notifyOperator: async (kind, orderId) => {
+      events.push(`notify:${kind}:${orderId}`)
+    },
+  }
+}
 
 function keyPair() {
   const pair = generateKeyPairSync('ed25519')
@@ -99,10 +146,13 @@ function management(
   role: 'owner' | 'viewer' = 'owner',
   verifier = true,
   confirmReentry?: VerifyReentryWipe,
+  paymentPort?: RetainedPaymentPort | null,
 ) {
   let now = NOW
   const events: string[] = []
   const records: unknown[] = []
+  const provider =
+    paymentPort === null ? undefined : (paymentPort ?? paymentProvider(START, events))
   const { app } = createGestaoApp({
     settings: () => ({ origin: 'https://panel.example.test', channelKeys: [KEY] }),
     authorize: () =>
@@ -132,8 +182,9 @@ function management(
                 return action === 'stock.reclaim' && proof === 'fictitious-passkey'
               },
               ...(confirmReentry ? { confirmReentry } : {}),
+              ...(provider ? { paymentPort: provider } : {}),
               reclaim: (operator, machineId, reference, at) =>
-                reclaimStockMachine(operator, machineId, reference, at, NO_SESSIONS),
+                reclaimStockMachine(operator, machineId, reference, at, NO_SESSIONS, provider),
             }
           : {}),
       },
@@ -291,6 +342,7 @@ const machineRequest = (pair: ReturnType<typeof keyPair>, at: Date) => {
 async function clean() {
   await Promise.all([
     cloudCheckouts().deleteMany({ _id: { $in: orderIds } }),
+    cloudOperatorNotices().deleteMany({ orderId: { $in: orderIds } }),
     stockOrders().deleteMany({ _id: { $in: orderIds } }),
     stockMachines().deleteMany({ _id: { $in: machineIds } }),
     agentMachines().deleteMany({ _id: { $in: machineIds } }),
@@ -604,6 +656,160 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     expect(resumedOrder?.access).toMatchObject({ revision: 2 })
     expect(resumedOrder?.access?.suspendedAt).toBeUndefined()
     expect(renewal.keepUntil?.getTime()).toBe(NOW.getTime() + KEEP_MS)
+  })
+
+  test('reclaim requires an authoritative provider answer and a configured port', async () => {
+    const machine = await preparedMachine()
+    const { order, renewal } = await paidOrder(machine.machineId)
+    const after = new Date(renewal.keepUntil!.getTime() + 1_000)
+    const body = {
+      id: machine.machineId,
+      reference: (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef,
+      passkey: 'fictitious-passkey',
+    }
+    const absentPort = management('owner', true, undefined, null)
+
+    absentPort.setNow(after)
+    expect(
+      (await absentPort.app.fetch(request('/v1/stock/reclaim', 'POST', after, body))).status,
+    ).toBe(404)
+    const base = paymentProvider(START)
+    const failedPort = management('owner', true, undefined, {
+      ...base,
+      find: async () => {
+        throw new Error('provider unavailable')
+      },
+    })
+
+    failedPort.setNow(after)
+    const failed = await failedPort.app.fetch(request('/v1/stock/reclaim', 'POST', after, body))
+
+    expect(failed.status).toBe(409)
+    expect(await failed.json()).toEqual({ error: { code: 'provider_unavailable' } })
+    const unansweredPort = management('owner', true, undefined, {
+      ...base,
+      find: async () => 'absent',
+    })
+
+    unansweredPort.setNow(after)
+    const unanswered = await unansweredPort.app.fetch(
+      request('/v1/stock/reclaim', 'POST', after, body),
+    )
+
+    expect(unanswered.status).toBe(409)
+    expect(await unanswered.json()).toEqual({ error: { code: 'provider_unavailable' } })
+    expect((await cloudCheckouts().findOne({ _id: order._id }))?.paymentReview).toBeUndefined()
+  })
+
+  test('paid or pending after keepUntil is reviewed and notified once before reclaim', async () => {
+    const machine = await preparedMachine()
+    const { order, renewal } = await paidOrder(machine.machineId)
+    const after = new Date(renewal.keepUntil!.getTime() + 1_000)
+    const notifications: string[] = []
+    const manager = management(
+      'owner',
+      true,
+      undefined,
+      paymentProvider(new Date(renewal.keepUntil!.getTime() + 1), notifications),
+    )
+    const body = {
+      id: machine.machineId,
+      reference: (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef,
+      passkey: 'fictitious-passkey',
+    }
+
+    manager.setNow(after)
+    const response = await manager.app.fetch(request('/v1/stock/reclaim', 'POST', after, body))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: { code: 'payment_requires_review' } })
+    expect(await cloudCheckouts().findOne({ _id: order._id })).toMatchObject({
+      paymentReview: 'payment_after_keep_until',
+      renewal: { review: true },
+    })
+    expect(notifications).toEqual([`notify:needs_person:${order._id}`])
+    const pendingMachine = await preparedMachine()
+    const { order: pendingOrder, renewal: pendingRenewal } = await paidOrder(
+      pendingMachine.machineId,
+    )
+    const pendingAt = new Date(pendingRenewal.keepUntil!.getTime() + 1)
+    const pendingManager = management(
+      'owner',
+      true,
+      undefined,
+      paymentProvider(pendingAt, notifications, 'pending'),
+    )
+    const pendingBody = {
+      id: pendingMachine.machineId,
+      reference: (await stockMachines().findOne({ _id: pendingMachine.machineId }))!.providerRef,
+      passkey: 'fictitious-passkey',
+    }
+
+    const pendingReadAt = new Date(pendingAt.getTime() + 1_000)
+
+    pendingManager.setNow(pendingReadAt)
+    const pending = await pendingManager.app.fetch(
+      request('/v1/stock/reclaim', 'POST', pendingReadAt, pendingBody),
+    )
+
+    expect(pending.status).toBe(409)
+    expect(await pending.json()).toEqual({ error: { code: 'payment_requires_review' } })
+    expect((await cloudCheckouts().findOne({ _id: pendingOrder._id }))?.paymentReview).toBe(
+      'payment_after_keep_until',
+    )
+    expect(notifications).toEqual([
+      `notify:needs_person:${order._id}`,
+      `notify:needs_person:${pendingOrder._id}`,
+    ])
+  })
+
+  test('the sale pass reviews and notifies a payment that arrives after reclaim', async () => {
+    const machine = await preparedMachine()
+    const { order, renewal } = await paidOrder(machine.machineId)
+    const keepUntil = renewal.keepUntil!
+    const reclaimAt = new Date(keepUntil.getTime() + 100)
+    const manager = management()
+    const body = {
+      id: machine.machineId,
+      reference: (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef,
+      passkey: 'fictitious-passkey',
+    }
+
+    manager.setNow(reclaimAt)
+    const reclaimed = await manager.app.fetch(request('/v1/stock/reclaim', 'POST', reclaimAt, body))
+
+    expect(reclaimed.status).toBe(200)
+    const paymentAt = new Date(keepUntil.getTime() + 200)
+    const notifications: string[] = []
+    const provider = paymentProvider(paymentAt, notifications)
+    const unused = async () => {
+      throw new Error('unused provider operation')
+    }
+    const ports: SalePorts = {
+      environment: 'test',
+      verify: { stripe: () => null, autumn: () => null },
+      offer: unused,
+      preview: unused,
+      attach: unused,
+      find: provider.find,
+      refund: unused,
+      notifyOperator: provider.notifyOperator,
+    }
+    const readAt = new Date(paymentAt.getTime() + 100)
+
+    await advancePendingCheckouts(ports, readAt)
+    expect(await cloudCheckouts().findOne({ _id: order._id })).toMatchObject({
+      phase: 'closed',
+      paymentReview: 'payment_after_reclaim',
+      renewal: { review: true },
+    })
+    expect(notifications.filter((event) => event.startsWith('notify:needs_person:'))).toEqual([
+      `notify:needs_person:${order._id}`,
+    ])
+    await advancePendingCheckouts(ports, new Date(readAt.getTime() + 1))
+    expect(notifications.filter((event) => event.startsWith('notify:needs_person:'))).toEqual([
+      `notify:needs_person:${order._id}`,
+    ])
   })
 
   test('viewer, missing proof, and an unwired verifier cannot reclaim', async () => {

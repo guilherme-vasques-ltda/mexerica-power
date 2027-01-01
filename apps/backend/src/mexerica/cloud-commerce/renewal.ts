@@ -102,7 +102,8 @@ function advanceCycle(
 ): CloudSubscription {
   const { cycle, stripe, autumn } = snapshot
   const resumeWindowOpen =
-    current.status === 'retained' && Boolean(current.keepUntil && now < current.keepUntil)
+    current.status === 'retained' &&
+    Boolean(current.keepUntil && stripe?.paidAt && stripe.paidAt < current.keepUntil)
   const link = {
     ...cycle,
     orderId: order._id,
@@ -135,7 +136,7 @@ function advanceCycle(
   if (same) return ending ? scheduleEnd(current) : current
   if (
     current.status === 'ending' ||
-    (current.status === 'retained' && (!current.keepUntil || now >= current.keepUntil)) ||
+    (current.status === 'retained' && !resumeWindowOpen) ||
     !settledInvoice(stripe, now) ||
     !autumn.granted ||
     !(cycle.periodStart <= now && now < cycle.periodEnd)

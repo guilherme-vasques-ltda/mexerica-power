@@ -81,6 +81,8 @@ export type CheckoutRecord = {
   refundedAt?: Date
   /** First provider-confirmed payment time, whether or not the plan was granted. */
   paymentConfirmedAt?: Date
+  /** A payment after the retention deadline needs an operator before this machine can move. */
+  paymentReview?: string
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */

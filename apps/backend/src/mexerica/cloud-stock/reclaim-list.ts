@@ -20,6 +20,7 @@ export function reclaimableSale(sale: CheckoutRecord | null, now: Date) {
     !sale.renewal.review &&
     !sale.review &&
     !sale.manualReview &&
+    !sale.paymentReview &&
     !sale.refundRequestedAt &&
     !sale.refundedAt,
   )

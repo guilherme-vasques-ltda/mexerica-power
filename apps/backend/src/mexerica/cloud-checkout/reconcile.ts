@@ -16,6 +16,7 @@ import { replaceUnavailableUnits } from './replace'
 import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
 import { cloudCheckouts } from './store'
+import { watchRetainedPayment } from './retained-payment'
 import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
@@ -208,9 +209,20 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts, now: Date
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
   if (record.refundedAt) return
   if (record.refundRequestedAt) return requestAndProcessRefund(record._id, ports, now, true)
-  if (record.manualReview) return
-  if (record.phase === 'closed') return
+  if (record.phase === 'closed')
+    return watchRetainedPayment(record, ports, now, 'payment_after_reclaim')
   if (record.phase === 'released') return watchReleased(record, ports, now)
+  if (record.manualReview) return
+  if (record.phase === 'linked') {
+    if (
+      record.renewal?.status === 'retained' &&
+      record.renewal.keepUntil &&
+      record.renewal.keepUntil <= now
+    )
+      return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
+
+    return
+  }
   const orders = await ordersInPurchase(record._id)
   const order = orders.find((unit) => unit.status !== 'closed')
 
@@ -252,8 +264,6 @@ export async function advanceCheckout(
   )
 
   if (!before) return before
-  if (before.phase === 'closed') return before
-  if (before.phase === 'linked') return before
   if (before.phase === 'pending' || before.phase === 'sent') await sendCheckout(orderId, ports, now)
   const record = await read()
 

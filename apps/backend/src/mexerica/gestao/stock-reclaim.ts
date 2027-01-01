@@ -7,6 +7,7 @@ import { stockMachines } from '../cloud-stock/store'
 
 import type { Operation, OperationResult } from './operations'
 import type { listReclaimableMachines as ListReclaimable } from '../cloud-stock/reclaim-list'
+import type { RetainedPaymentPort } from '../cloud-checkout/ports'
 import type { reclaimStockMachine as Reclaim } from '../cloud-stock/reclaim'
 
 export type ConfirmReclaim = (asked: {
@@ -19,6 +20,7 @@ export type ConfirmReclaim = (asked: {
 
 export type ReclaimDeps = {
   confirmReclaim?: ConfirmReclaim
+  paymentPort?: RetainedPaymentPort
   listReclaimable?: typeof ListReclaimable
   reclaim?: typeof Reclaim
 }
@@ -37,6 +39,7 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
   const list = deps.listReclaimable ?? listReclaimableMachines
   const reclaim = deps.reclaim ?? reclaimStockMachine
   const confirm = deps.confirmReclaim
+  const paymentPort = deps.paymentPort
   const operations: Record<string, Operation> = {
     'GET /v1/stock/reclaimable': {
       action: 'stock.reclaimable.read',
@@ -49,7 +52,7 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
     },
   }
 
-  if (!confirm) return operations
+  if (!confirm || !paymentPort) return operations
 
   operations['POST /v1/stock/reclaim'] = {
     action: 'stock.reclaim',
@@ -89,6 +92,8 @@ export function reclaimOperations(deps: ReclaimDeps = {}): Record<string, Operat
             machineId,
             body.reference,
             now,
+            undefined,
+            paymentPort,
           ),
         }
       } catch (error) {

@@ -4,6 +4,10 @@ import { AppError } from '@/lib/errors'
 
 import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import {
+  markRetainedPaymentReview,
+  retainedPaymentResult,
+} from '../cloud-checkout/retained-payment'
 import { bindingOf } from '../cloud-commerce/renewal-state'
 import { fullyDelivered, reclaimableSale } from './reclaim-list'
 import { renewGeneration } from './machines'
@@ -12,6 +16,7 @@ import { ordersInPurchase, purchaseIdOf } from './orders'
 import { ensureStockIndexes, stockMachines, stockOrders } from './store'
 
 import type { CloudSubscription } from '../cloud-commerce/renewal'
+import type { RetainedPaymentPort } from '../cloud-checkout/ports'
 import type { Operator } from './operator'
 import type { SessionDeps } from '../cloud-binding/sessions'
 
@@ -24,6 +29,7 @@ export async function reclaimStockMachine(
   reference: string,
   now: Date,
   sessions?: SessionDeps,
+  paymentPort?: RetainedPaymentPort,
 ) {
   await admit(operator, 'stock.machine.reclaim', now)
   await ensureStockIndexes()
@@ -31,6 +37,41 @@ export async function reclaimStockMachine(
 
   if (!initial) throw denied('unknown_machine', 404)
   if (initial.providerRef !== reference) throw denied('reference_mismatch')
+  if (!initial.orderId && initial.reentryRequired)
+    return { machineId, generation: initial.generation, alreadyReclaimed: true }
+  if (initial.orderId) {
+    const previousOrder = await stockOrders().findOne({
+      _id: initial.orderId,
+      machineId,
+      status: 'linked',
+    })
+    const previousSale = previousOrder
+      ? await cloudCheckouts().findOne({ _id: purchaseIdOf(previousOrder) })
+      : null
+
+    if (!previousOrder || !previousSale || !reclaimableSale(previousSale, now))
+      throw denied('not_reclaimable')
+    if (!paymentPort) throw denied('provider_unavailable')
+    let providerCheckout
+
+    try {
+      providerCheckout = await paymentPort.find(previousSale._id)
+    } catch {
+      throw denied('provider_unavailable')
+    }
+    const paymentResult = retainedPaymentResult(
+      previousSale,
+      providerCheckout,
+      previousSale.renewal!.keepUntil!,
+      now,
+    )
+
+    if (paymentResult === 'unknown') throw denied('provider_unavailable')
+    if (paymentResult === 'late') {
+      await markRetainedPaymentReview(previousSale, 'payment_after_keep_until', paymentPort, now)
+      throw denied('payment_requires_review')
+    }
+  }
   let orderId: string | undefined
   let alreadyReclaimed = false
 
