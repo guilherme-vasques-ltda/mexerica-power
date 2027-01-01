@@ -37,6 +37,18 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
+### Linear issues in a project (Desktop, on supported servers)
+
+- **Where it is:** in a project, the panel beside the chat has two tabs, **Jobs** and **Issues**. The **Issues** tab lists the open issues by state, each with its linked Job or **Start Job**; choosing an issue opens its page, and **See list and board** opens the full screen over the chat. The app remembers the tab of each project. A server without the feature shows the panel without tabs.
+- **Link:** whoever made the project, or an administrator, chooses **Link to Linear** and picks **One team**, **One project** or **Everything**. A Linear account connected in **Connectors** is needed first. **Unlink from Linear** is in **Linear in this project**.
+- **What each person sees:** only what their own Linear account allows. The team's Linear account only reads: changing anything needs your own account. Viewers read.
+- **What you change by hand** (create, edit, move, comment, react, start a Job) always goes to Linear with your own account.
+- **What the Agent writes by itself:** for Jobs of a person who said yes, the issue moves to in progress when the Job starts (and is assigned to that person if nobody has it), gets the pull request attached and moves to review, and is completed once the work is merged. When only part was merged, or the Job finished without a pull request, it gets a short fixed comment and stays open. A Job started without an issue gets a new one, titled with the job's title, when the link has a single team to create it in; with more than one you choose the issue. Jobs opened by automations or delegated by another Job get no new issue. Nothing said in the conversation is written to Linear.
+- **The yes:** each person answers **Can your Jobs update Linear in your name?** for themselves; whoever links the project has said yes by doing so. Leaving the team ends it.
+- **Turn it off:** in **Linear in this project**, **The Agent keeps Linear up to date** and **Create an issue for each new Job** apply to the project (maker or administrator), and **Use my account for my Jobs** is each person's own. An Agent not allowed to use Linear on the Linear connector page writes nothing either.
+- **Sub-issues:** on an issue's page you can create them (several lines create several), link existing ones, move them and take them out.
+- **Agent splits** (*Agente divide*): the Agent reads the issue and suggests parts; you edit, add or untick them, and nothing is created until you confirm. You can also start a Job on each new sub-issue with an Agent you choose. It uses only your own AI connection (Claude Code on your computer or your own key). Up to 50 per person per day, and one at a time per issue.
+
 ### Formal pull request reviews
 
 In the Desktop pull request page on an up-to-date server, each GitHub review stays tied to the version that was reviewed. **Compare changes** on an earlier review opens the difference between that version and the latest one in GitHub. A dismissed review stays in the history. An incomplete review history or an unknown version is marked unverified. Only approvals of the current version count in the review summary.

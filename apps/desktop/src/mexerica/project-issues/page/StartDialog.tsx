@@ -7,23 +7,28 @@ import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
-import { useBoard } from '../context'
 
 import { botsQuery } from './queries'
 import { useStart } from './useStart'
 
 import type { Issue } from '../../../../shared/mexerica/project-issues/model'
+import type { Bot } from '../context'
+import type { Where } from '../queries'
 
 export function StartDialog({
+  at,
+  faces,
   issue,
   onClose,
   onStarted,
 }: {
+  at: Where
+  /** How each Agent looks, by its id. */
+  faces: ReadonlyMap<string, Bot>
   issue: Issue
   onClose: () => void
   onStarted: (sessionId: string) => void
 }) {
-  const { at, bots: faces } = useBoard()
   const bots = useQuery(botsQuery(at), queryClient)
   const [chosen, setChosen] = useState<string>()
   const [request, setRequest] = useState(() =>
