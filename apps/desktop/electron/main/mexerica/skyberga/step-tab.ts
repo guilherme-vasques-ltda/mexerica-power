@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 312] -- Which tab and which form a step belongs to are read in one place. */
 // Which tab of a browser the steps are in, and what was typed there. The helper numbers the page's
 // element and its address apart, and only the numbers leave it: `started/helper:element:address`.
 import { isBody, isBrowser, isField, recipientOf } from './recipient.ts'
@@ -111,7 +112,7 @@ export async function stillInTab(place: Tabbed | null, look: () => Promise<Tabbe
 }
 
 /**
- * What the app itself typed in one tab, with nothing but scrolling and looking since. `window` is
+ * What the app itself typed in one tab, with nothing since but scrolling, looking and choosing in it. `window` is
  * that tab's, as read after it, and `generation` ends with a pause. `paused`: a field of this tab
  * was typed before one, and is read back no more.
  */
@@ -185,6 +186,21 @@ const placed = (wrote: Wrote | undefined, window: StepWindow, tab: string | unde
 const scrolls = ({ step, direct }: WorkStep) =>
   step?.action === 'scroll' || direct?.action === 'window_scroll'
 
+const MOVES = /^(?:(?:shift\+)?tab|up|down|left|right|space)$/iu
+
+/**
+ * It only scrolls, chooses an option or moves the cursor in the form. What was typed is read back
+ * before the form goes, so a page that changed with it still sends nothing.
+ */
+const staysInForm = (step: WorkStep) =>
+  scrolls(step) ||
+  (!step.ends &&
+    ((step.step?.action === 'click' &&
+      step.step.args.button !== 'right' &&
+      !step.step.args.to &&
+      /^AX(?:RadioButton|CheckBox)$/u.test(step.selector?.role ?? '')) ||
+      (step.direct?.action === 'keys' && MOVES.test(step.direct.keys))))
+
 function adding(wrote: Wrote | undefined, field: WorkStep, tab: string, generation: number): Wrote {
   const here = sameTab(wrote?.tab, tab) ? wrote : undefined
   const same = here?.generation === generation ? here : undefined
@@ -209,7 +225,7 @@ export function heldTabs(
       hold: at,
       wrote: ok && at ? adding(tabs.wrote, step, at, generation) : undefined,
     }
-  const wrote = scrolls(step) ? tabs.wrote : undefined
+  const wrote = staysInForm(step) ? tabs.wrote : undefined
 
   if (step.direct?.action !== 'window_scroll') return { moved: true, wrote }
 
@@ -227,7 +243,7 @@ export function placeFrom(shown: Shown & { wrote?: Wrote }): Shown {
 
 /**
  * Whether the button of a form has its fields from earlier calls: the page they were typed in, only
- * scrolled since, told apart from a message as in one call, and each still showing that text. A yes
+ * scrolled or chosen in since, told apart from a message as in one call, and each still showing that text. A yes
  * marks what was shown, so that the fields are read again after the count.
  */
 export async function filled(
@@ -249,7 +265,7 @@ export async function filled(
     wrote.window.site !== sight.window.site ||
     !sameSurface(wrote.window, sight.window) ||
     !sameTab(wrote.tab, sight.tab) ||
-    !before.every((step) => step.step?.action === 'type_text' || scrolls(step)) ||
+    !before.every((step) => step.step?.action === 'type_text' || staysInForm(step)) ||
     (steps[end]?.step?.action !== 'click' && steps[end - 1]?.step?.action !== 'type_text')
   )
     return false
