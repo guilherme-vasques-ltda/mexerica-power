@@ -17,7 +17,11 @@ export function cellCall(
 
   if (role !== 'AXTextField' || !ADDRESS.test(redactedLabel) || /[\n\r\t]/u.test(intent.args.text))
     return null
-  const { text: _text, ...where } = args
+  // The tool refuses a call with anything it does not know.
+  const { session, pid, window_id, element_token } = args
 
-  return { tool: 'set_value' as const, args: { ...where, value: intent.args.text } }
+  return {
+    tool: 'set_value' as const,
+    args: { session, pid, window_id, element_token, value: intent.args.text },
+  }
 }
