@@ -3,6 +3,8 @@
 // the button or the key and leaves that part to the person, with no question. In doubt it stops too.
 // Both ways out of this computer look here right before the press, whoever asked for it: a list of
 // steps, a click that came alone or Live.
+import { approves } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
+import { answerOf } from './answer-words.ts'
 import { endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { sendsForm } from './form-buttons.ts'
 import { menuPath } from './live-keys.ts'
@@ -24,9 +26,15 @@ type Node = AxSnapshot['nodes'][number]
 type Box = NonNullable<Node['frame']>
 
 const PRESSED = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u
+/** Where a Return only opens or chooses what is under the cursor. */
+const OPENS = /^AX(?:Row|Cell|Tab|List|Table|Outline)$/u
 const namesOf = ({ label, title, description }: Omit<AxFacts, 'role'>) =>
   [label, title, description].filter((name): name is string => !!name?.trim())
-const ends = (one: AxFacts) => namesOf(one).some((name) => endingOfLabel(name, one.role) !== null)
+/** "Yes", "OK" or "Confirm" does whatever the screen asks about, such as deleting three files. */
+const agrees = (name: string, role: string) =>
+  PRESSED.test(role) && (answerOf(name, 'send') === 'yes' || (role !== 'AXLink' && approves(name)))
+const ends = (one: AxFacts) =>
+  namesOf(one).some((name) => endingOfLabel(name, one.role) !== null || agrees(name, one.role))
 /** A button of a page with fields that is not known to do something else. */
 const mayEnd = (one: AxFacts) =>
   ends(one) || (one.role === 'AXButton' && !namesOf(one).some((name) => !sendsForm(name)))
@@ -74,10 +82,13 @@ function hasForm(nodes: readonly Node[]) {
 
 /** Whether a click may send, pay or delete. */
 export function clickEnds(
-  { action, args }: ActionIntent,
+  { action, args, target }: ActionIntent,
   { nodes }: Pick<AxSnapshot, 'nodes'>,
   token: string,
 ): boolean {
+  // In a field of one line, a line break sends the form, also as Shift+Enter.
+  if (action === 'type_text')
+    return target.semantic.role !== 'AXTextArea' && /[\r\n]/u.test(args.text)
   if (action !== 'click' || args.button === 'right') return false
   if (args.to) return endingOfDrop(args.to.redactedLabel) !== null
   const node = nodes.find(({ element_token: one }) => one === token)
@@ -94,17 +105,34 @@ export function inputEnds(input: WindowInput, focus: AxFacts | null, bundleId: s
     return endingOfLabel(menuPath(input.menu).at(-1) ?? '', 'AXMenuItem') !== null
   if (input.action !== 'live_keys') return false
   const [key] = readWorkSteps([{ action: 'keys', keys: input.keys }]) ?? []
-  const field = fieldInFocus(focus)
-  const files = /(?:^|[\\/])explorer(?:\.exe)?$/iu.test(bundleId)
 
-  // Alt+S sends in some mail apps. Outside a field, Delete takes away what is selected.
-  if (!key || key.ends || /^(?:alt|opt)\+s$/iu.test(input.keys)) return true
-  if (/^(?:delete|backspace|forwarddelete)$/iu.test(input.keys)) return !field && !focus?.nameField
-  if (!returns(key.direct) && !/^space$/iu.test(input.keys)) return false
-  if (focus && PRESSED.test(focus.role)) return mayEnd(focus)
-  // There it opens what is selected, or ends a name.
-  if (!returns(key.direct) || files) return false
-  if (!focus) return true
+  if (!key || key.ends || !focus) return true
+  const parts = input.keys.toLowerCase().split('+')
+  const last = parts.at(-1) ?? ''
+  const letter = /^[a-z0-9]$/u.test(last)
+  const writes = FIELDS.has(focus.role) || !!focus.nameField
 
-  return !!field && sendsOnReturn([field, key], NO_DRAFTS, bundleId)[1]?.ends !== null
+  // Alt and a letter press the button that has it underlined. Ctrl+D deletes in Explorer and Outlook.
+  if (letter && (parts.includes('opt') || parts.includes('alt'))) return true
+  if (/^(?:cmd|ctrl)\+d$/u.test(parts.join('+'))) return true
+  // Outside a field, Delete takes away what is selected, and a letter alone chooses "Yes" or "Delete".
+  if (/^(?:delete|backspace|forwarddelete)$/u.test(last)) return !writes
+  if (letter && parts.every((part) => part === last || part === 'shift')) return !writes
+  if (!returns(key.direct) && last !== 'space') return false
+  if (PRESSED.test(focus.role)) return mayEnd(focus)
+  if (writes || OPENS.test(focus.role)) {
+    const field = fieldInFocus(focus)
+    const files = /(?:^|[\\/])explorer(?:\.exe)?$/iu.test(bundleId)
+
+    // There it opens what is selected, or ends a name.
+    return (
+      returns(key.direct) &&
+      !files &&
+      !!field &&
+      sendsOnReturn([field, key], NO_DRAFTS, bundleId)[1]?.ends !== null
+    )
+  }
+
+  // A box to tick, a number or a part with no name: a Return there presses the button of the form.
+  return returns(key.direct) || ends(focus)
 }

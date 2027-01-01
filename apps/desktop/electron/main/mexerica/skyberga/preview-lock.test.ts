@@ -10,7 +10,7 @@ import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { fakeReading } from './fake-reading.ts'
-import { previewLocked } from './preview-lock.ts'
+import { clickEnds, inputEnds, previewLocked } from './preview-lock.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -105,6 +105,61 @@ test('a key or a menu: nothing goes out', async () => {
 
       assert.deepEqual([sent, asks], [[], []], JSON.stringify([step, focus]))
     }
+})
+
+test('a box that asks about deleting: its yes stops, and its no does not', async () => {
+  for (const [button, sent] of [
+    ['Sim', []],
+    ['OK', []],
+    ['Yes', []],
+    ['Confirmar', []],
+    ['Não', ['click']],
+  ] as const) {
+    const { mac, steps, controller } = await setUp(button, null)
+    const safari = mac.windows.Safari!
+    const id = randomUUID()
+
+    safari.controls = [
+      { role: 'AXStaticText', label: 'Deseja excluir 3 itens permanentemente?' },
+      { ...safari.controls.at(-1)!, inside: undefined },
+    ]
+    steps.start(controller.grant()!, 'turn', id, readWorkSteps([click(button)])!)
+    await steps.wait(id, 20_000)
+    assert.deepEqual(mac.sent, sent, button)
+  }
+})
+
+test('a key that presses a button it is not on, or deletes, stops', () => {
+  const ends = (keys: string, focus: AxFacts | null, bundle = 'chrome.exe') =>
+    inputEnds({ action: 'live_keys', keys }, focus, bundle)
+
+  for (const role of ['AXCheckBox', 'AXRadioButton', 'AXIncrementor', 'AXSecureTextField'])
+    assert.equal(ends('return', { role, label: 'Aceito' }), true, role)
+  const row = { role: 'AXRow', label: 'report.txt' }
+
+  assert.equal(ends('cmd+d', row, 'explorer.exe'), true)
+  assert.equal(ends('delete', null), true)
+  for (const keys of ['alt+e', 'opt+s']) assert.equal(ends(keys, FIELD), true, keys)
+  assert.equal(ends('y', { role: 'AXWindow' }), true)
+  assert.equal(ends('return', { role: 'AXWindow' }, 'explorer.exe'), true)
+  // What only opens, moves or copies goes on.
+  assert.equal(ends('return', row, 'explorer.exe'), false)
+  for (const keys of ['tab', 'down', 'f5', 'cmd+c', 'cmd+v', 'backspace'])
+    assert.equal(ends(keys, FIELD), false, keys)
+})
+
+test('a text with a line break stops in a field of one line', () => {
+  const ends = (role: string, text: string) =>
+    clickEnds(
+      { action: 'type_text', args: { text }, target: { semantic: { role } } } as never,
+      { nodes: [] },
+      'one',
+    )
+
+  for (const role of ['AXComboBox', 'AXTextField'])
+    assert.equal(ends(role, 'Ana\nSouza'), true, role)
+  assert.equal(ends('AXTextArea', 'Ana\nSouza'), false)
+  assert.equal(ends('AXComboBox', 'Ana Souza'), false)
 })
 
 test('a click that came alone, from Live or "click this": nothing goes out', async () => {
