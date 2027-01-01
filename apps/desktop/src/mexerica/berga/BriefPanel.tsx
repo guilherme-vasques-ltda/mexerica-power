@@ -11,6 +11,7 @@ import { BriefSettings } from './BriefSettings'
 import { BriefStatus } from './BriefStatus'
 import { DirectorBriefCard } from './director/DirectorBriefCard'
 import { KeepDaily } from './KeepDaily'
+import { NoticeReply } from './NoticeReply'
 import { useBrief } from './useBrief'
 
 import type { BriefScope, BriefWrite as Write } from './brief-model'
@@ -123,6 +124,14 @@ function BriefItems({
                 onKeep={() => write.mutate({ kind: 'prefs', prefs: { keepDaily: true } })}
               />
             )}
+            {item.replyRevision && (
+              <NoticeReply
+                key={item.replyRevision}
+                id={item.id}
+                revision={item.replyRevision}
+                write={write}
+              />
+            )}
           </BriefNotice>
         ),
       )}
@@ -186,7 +195,7 @@ export function BriefPanel({
   )
   const writer: Write = {
     pending: write.isPending,
-    mutate: (change) => (change.kind === 'opened' ? note : write).mutate(change),
+    mutate: (change, options) => (change.kind === 'opened' ? note : write).mutate(change, options),
   }
 
   return (

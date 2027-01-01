@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">Pin Agente rehegua.</string>
-    <string name="pins_unpin_bot">Ojepe\'a pin Agente.</string>
+    <string name="pins_pin_bot">Ejoko Agente yvate</string>
+    <string name="pins_unpin_bot">Eipe’a Agente yvate guive</string>
     <string name="pins_pin">Emboja</string>
     <string name="pins_unpin">Eipe’a</string>
     <string name="pins_no_messages">Ndaipóri gueteri marandu</string>

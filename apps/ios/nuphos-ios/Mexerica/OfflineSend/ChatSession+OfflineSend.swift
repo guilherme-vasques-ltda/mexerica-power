@@ -80,7 +80,7 @@ extension ChatSession {
         let text = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let message = text.isEmpty ? ChatMessage(role: .user, parts: []) : .user(text)
         guard keepCopy(message, submission) else {
-            failedSubmission = submission
+            keepUnsent(submission)
             return
         }
         Analytics.shared.track("agent_message_queued", teamID: teamId)

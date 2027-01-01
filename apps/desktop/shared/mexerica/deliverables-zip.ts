@@ -9,9 +9,9 @@ export const ZIP_LIMITS = {
 } as const
 
 export const UNTITLED_FALLBACK = 'sem-titulo'
-const FORBIDDEN = /[<>:"/\\|?*\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u
-const SLASH_LOOKALIKES = /[\u2044\u2215\u2216\u29F8\u29F9]/u
-const RESERVED = /^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]) *(?=\.|$)/iu
+export const FORBIDDEN = /[<>:"/\\|?*\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u
+export const SLASH_LOOKALIKES = /[\u2044\u2215\u2216\u29F8\u29F9]/u
+export const RESERVED = /^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³]) *(?=\.|$)/iu
 const encoder = new TextEncoder()
 
 const unsafe = (char: string) =>

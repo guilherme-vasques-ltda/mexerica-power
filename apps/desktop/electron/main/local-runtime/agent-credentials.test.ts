@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
@@ -270,4 +271,102 @@ test('a reset of OpenCode logs out in the agent home, and a logout that fails pr
   )
   // Only OpenCode is logged out; another agent is only checked.
   assert.deepEqual(steps, ['check'])
+})
+
+test('signing out leaves alone what a linked folder in the agent’s home points at', (t) => {
+  const own = home(t, {})
+  const agent = path.join(own.root, 'agent')
+  const cases = [
+    ['dsh', '.dsh', '.dsh/.credentials.yaml', 'version: 1\n'],
+    ['grok', '.grok', '.grok/auth.json', '{}'],
+    ['pi', '.pi', '.pi/agent/auth.json', '{}'],
+    ['opencode', '.config', '.config/opencode/opencode.json', '{"provider":{"openrouter":{}}}'],
+  ] as const
+
+  mkdirSync(agent)
+  for (const [provider, folder, file, contents] of cases) {
+    const target = path.join(own.root, 'owner', file)
+
+    mkdirSync(path.dirname(target), { recursive: true })
+    writeFileSync(target, contents)
+    symlinkSync(path.join(own.root, 'owner', folder), path.join(agent, folder), 'junction')
+    deleteAgentCredentials(provider, agent)
+    assert.equal(readFileSync(target, 'utf8'), contents, provider)
+  }
+})
+
+test('signing OpenCode out leaves alone a linked gateway data folder', (t) => {
+  const own = home(t, { 'owner/.local/share/opencode/auth.json': '{}' })
+  const agent = path.join(own.root, 'agent')
+
+  mkdirSync(agent)
+  symlinkSync(path.join(own.root, 'owner'), path.join(own.root, 'openab-home-opencode'), 'junction')
+  deleteAgentCredentials('opencode', agent)
+  assert.deepEqual(own.left(), ['owner/.local/share/opencode/auth.json'])
+})
+
+test('signing out leaves alone conversation homes reached through a link', (t) => {
+  const own = home(t, { 'owner/session-homes/one/.grok/auth.json': '{}' })
+  const agent = path.join(own.root, 'agent')
+
+  mkdirSync(agent)
+  symlinkSync(path.join(own.root, 'owner'), path.join(agent, '.mexerica'), 'junction')
+  deleteAgentCredentials('grok', agent)
+  assert.deepEqual(own.left(), ['owner/session-homes/one/.grok/auth.json'])
+})
+
+test('reset does not launch OpenCode against linked data or configuration', async (t) => {
+  for (const name of [
+    '.local',
+    '.config',
+    '.local/share/opencode/opencode.db',
+    '.config/opencode/opencode.json',
+  ]) {
+    const own = home(t, { 'outside/file': '{"provider":{"openrouter":{}}}' })
+    const link = path.join(own.root, 'agent', name)
+    const folder = !name.includes('/')
+
+    mkdirSync(path.dirname(link), { recursive: true })
+    symlinkSync(
+      path.join(own.root, folder ? 'outside' : 'outside/file'),
+      link,
+      folder ? 'junction' : 'file',
+    )
+    let calls = 0
+    const agent = path.join(own.root, 'agent')
+
+    deleteAgentCredentials('opencode', agent)
+    const error = await credentialsLeft('opencode', agent, {
+      userEnv: async () => ({}),
+      logout: async () => {
+        calls++
+
+        return false
+      },
+      probeCli: async () => {
+        calls++
+
+        return undefined as never
+      },
+    })
+
+    assert.equal(calls, 0, name)
+    assert.ok(error, name)
+    assert.deepEqual(own.json('outside/file'), { provider: { openrouter: {} } })
+  }
+})
+
+test('reset skips a linked agent home and MiniMax companion folder', (t) => {
+  const file = '.minimax/auth/prod/en/mcode-public/auth-state.json'
+  const own = home(t, { ['outside/' + file]: '{}', 'outside/auth.json': '{}' })
+  const agent = path.join(own.root, 'agent')
+
+  symlinkSync(path.join(own.root, 'outside'), agent, 'junction')
+  deleteAgentCredentials('codex', agent)
+  const second = path.join(own.root, 'another')
+
+  mkdirSync(second)
+  symlinkSync(path.join(own.root, 'outside/.minimax'), path.join(second, '.minimax'), 'junction')
+  deleteAgentCredentials('minimax', second)
+  assert.equal(own.left().length, 2)
 })

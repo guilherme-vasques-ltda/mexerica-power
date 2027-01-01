@@ -3,7 +3,13 @@ import { MexericaApiError, MexericaClient } from './api/mexerica-client'
 import { installMexericaAnnotator } from './content/annotator'
 import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
+import { setDetectCode } from './mexerica/detected-code'
+import { chromeFilesNote, takenFromPage } from './mexerica/chrome-files'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
+import { answeredSince, HAND_OVER_MS, wasHandedOver } from './mexerica/handed-over'
+import { createMentionsNotice, mentionsNoticeDue } from './mexerica/mentions-notice'
+import { checkConversation, checkNewChat, REFUSED_CALL } from './mexerica/model-check'
+import { modelAllowed } from '../../../packages/model-policy/src/model-policy'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
@@ -14,6 +20,7 @@ import {
   MAX_ATTACHMENTS,
 } from './panel/attachments'
 import { ExtensionServerBridge } from './panel/bridge'
+import { renderBrowserTabs } from './panel/browser-tabs'
 import { applyChatSseFrame, createStreamTurnState, toChatWireMessage } from './panel/chat-stream'
 import { renderMessagesList } from './panel/chat-view'
 import { startVoiceRecording } from './panel/voice'
@@ -27,6 +34,7 @@ import {
   cleanPageRead,
   formatPageContextForPrompt,
   isWebUrl,
+  panelSessionKey,
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import {
@@ -55,7 +63,9 @@ import type {
   SessionConfigOption,
   TeamSummary,
   TransferUploadPart,
+  ServerApprovalCard,
 } from './api/mexerica-client'
+import type { ModelVerdict } from './mexerica/model-check'
 import type { BridgeStatus } from './panel/bridge'
 import type { StreamTurnState } from './panel/chat-stream'
 import type { ApprovalCardData } from './panel/chat-view'
@@ -81,6 +91,8 @@ type PendingAttachment = {
   size: number
   tag?: string
   previewUrl?: string
+  /** It shows, or came from, a page open in Chrome. */
+  fromChrome?: true
 }
 
 /** A message that never left for the server; `key` is the chat it was written in. */
@@ -136,6 +148,15 @@ let pendingHandoffs: { callId: string; message: string }[] = []
 let bridgeStatus: BridgeStatus = 'disconnected'
 let bgPortConnected = false
 let managedTabs: ManagedTabInfo[] = []
+/** Kept while this panel is open: a change of language draws the panel again. */
+let mentionsNotice = false
+/** The refusal shown last; the banner offers another model while it says that. */
+let modelRefusal = ''
+let tabsSessionKey = ''
+let tabsListOpen = false
+let tabControlError = ''
+let allowedPrimaryTab: number | null = null
+const tabControlRequests = new Map<number, string>()
 let workingLabel = ''
 
 let attachedPage: PageRead | null = null
@@ -173,9 +194,9 @@ let bgReconnectTimer: ReturnType<typeof setTimeout> | null = null
 let bgReconnectBackoff = 500
 
 function currentSessionKey(): string {
-  return boundTabId !== null
-    ? `tab-${boundTabId}-${activeSessionId}`
-    : `link-${linkId}-${activeSessionId}`
+  const panel = boundTabId !== null ? `tab-${boundTabId}` : `link-${linkId}`
+
+  return panelSessionKey(panel, [auth ? accountKey(auth) : null, activeTeamId, activeSessionId])
 }
 
 function currentConversationTitle(): string {
@@ -212,13 +233,17 @@ function activeEntityInfo():
   }
 }
 
-function postBg(msg: PanelToBgMessage): void {
-  if (!bgPort) return
+function postBg(msg: PanelToBgMessage): boolean {
+  if (!bgPort) return false
   try {
     bgPort.postMessage(msg)
+
+    return true
   } catch {
     bgPortConnected = false
     updateStatusIndicator()
+
+    return false
   }
 }
 
@@ -242,6 +267,13 @@ function connectBgPort(): void {
     port.onDisconnect.addListener(() => {
       if (bgPort === port) bgPort = null
       bgPortConnected = false
+      allowedPrimaryTab = null
+      if (tabControlRequests.size > 0) {
+        tabControlRequests.clear()
+        tabControlError = t('tabControlNotConfirmed')
+        renderTabsBar()
+      }
+      void bridge.syncMeta({ tabId: undefined })
       updateStatusIndicator()
       const delay = bgReconnectBackoff
 
@@ -260,6 +292,7 @@ function connectBgPort(): void {
 /** Must reach the background before any call: without it the panel has no tab of its own there. */
 function sendPanelInitToBg(): void {
   if (!settings) return
+  resetTabsForSession()
   postBg({
     type: 'panel-init',
     tabId: boundTabId,
@@ -270,15 +303,63 @@ function sendPanelInitToBg(): void {
   })
 }
 
+/** The background restarts on its own: what cannot wait for the next try connects again now. */
+function ensureBgPort(): void {
+  if (bgPortConnected) return
+  connectBgPort()
+  sendPanelInitToBg()
+}
+
+/** Calls whose model is being confirmed; a stop reaches them here, before the background knows them. */
+const checkingCalls = new Set<string>()
+/** A read that hangs must not hold the steps of the other conversations. */
+const CHECK_WAIT_MS = 10_000
+let lastCheck: Promise<unknown> = Promise.resolve()
+
+function stopSessionWork(): void {
+  for (const callId of checkingCalls) {
+    void bridge.reply(callId, { ok: false, code: 'stopped', error: 'The person stopped this.' })
+  }
+  checkingCalls.clear()
+  postBg({ type: 'stop-session' })
+}
+
 const bridge = new ExtensionServerBridge(linkId, {
-  onCall: (call) => {
-    if (!bgPortConnected) {
-      connectBgPort()
-      sendPanelInitToBg()
+  onCall: async (call) => {
+    checkingCalls.add(call.callId)
+    const before = lastCheck
+    const check = client
+      ? Promise.race([
+          checkConversation(client, activeTeamId, call.sessionId),
+          new Promise<'unknown'>((resolve) => {
+            setTimeout(resolve, CHECK_WAIT_MS, 'unknown')
+          }),
+        ])
+      : Promise.resolve('unknown' as const)
+
+    lastCheck = Promise.all([before, check])
+    // Calls go on in the order they came, however long each check takes.
+    await before
+    const verdict = await check
+
+    // Stopped or cancelled meanwhile.
+    if (!checkingCalls.delete(call.callId)) return
+    if (verdict !== 'allowed') {
+      if (call.sessionId === activeSessionId) showModelRefusal(verdict)
+      void bridge.reply(call.callId, {
+        ok: false,
+        code: 'unsupported',
+        error: REFUSED_CALL[verdict],
+      })
+
+      return
     }
+    ensureBgPort()
     postBg({ type: 'execute-call', call })
   },
   onCancel: (callId) => {
+    checkingCalls.delete(callId)
+    ensureBgPort()
     postBg({ type: 'cancel-call', callId })
   },
   onStatus: (status) => {
@@ -334,8 +415,23 @@ function handleBgMessage(msg: BgToPanelMessage): void {
     return
   }
   if (msg.type === 'session-tabs') {
-    managedTabs = msg.tabs.filter((tab) => tab.background)
+    if (msg.sessionKey !== currentSessionKey()) return
+    resetTabsForSession()
+    managedTabs = msg.tabs.filter((tab) => tab.control || isWebUrl(tab.url))
+    allowedPrimaryTab = msg.availablePrimary
     renderTabsBar()
+    scheduleTabMetaSync()
+
+    return
+  }
+  if (msg.type === 'tab-control-result') {
+    if (msg.sessionKey !== currentSessionKey()) return
+    for (const [tabId, requestId] of tabControlRequests) {
+      if (requestId !== msg.requestId) continue
+      tabControlRequests.delete(tabId)
+      tabControlError = msg.ok ? '' : t('tabControlNotConfirmed')
+      renderTabsBar()
+    }
 
     return
   }
@@ -393,7 +489,7 @@ window.addEventListener('unload', () => {
   cancelActiveVoice()
   detachActiveRunUiOnly()
   bridge.stop()
-  postBg({ type: 'stop-session' })
+  stopSessionWork()
 })
 
 async function destroyAnnotatorInTab(tabId: number): Promise<void> {
@@ -472,6 +568,7 @@ async function finishAnnotationCapture(
         blob,
         size: blob.size,
         previewUrl: annotatedUrl,
+        fromChrome: true,
       })
       syncAttachmentTags()
     }
@@ -565,7 +662,7 @@ function installStorageSyncListener(): void {
         // Server changed in Options; sign out stale token bound to the old server.
         detachActiveRunUiOnly()
         bridge.stop()
-        postBg({ type: 'stop-session' })
+        stopSessionWork()
         void saveAuth(null)
       }
     }
@@ -579,9 +676,7 @@ function scheduleTabMetaSync(): void {
     void resolveCurrentTab().then((tab) => {
       if (!client || !activeTeamId) return
       void bridge.syncMeta({
-        tabId: tab?.id ?? undefined,
-        pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-        pageTitle: tab?.title,
+        ...pageMetaForAgent(tab),
       })
     })
   }, 250)
@@ -592,7 +687,7 @@ function installTabSyncListener(): void {
   tabSyncListenerInstalled = true
   chrome.tabs.onActivated.addListener((info) => {
     if (boundTabId !== null && info.tabId !== boundTabId) return
-    scheduleTabMetaSync()
+    postBg({ type: 'list-session-tabs' })
   })
   chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (boundTabId !== null) {
@@ -601,9 +696,24 @@ function installTabSyncListener(): void {
       return
     }
     if (changeInfo.url || changeInfo.title || changeInfo.status === 'complete') {
-      scheduleTabMetaSync()
+      postBg({ type: 'list-session-tabs' })
     }
   })
+}
+
+/**
+ * The address and title stay out: the server tells them to every Agent the person writes to, on any
+ * model. An Agent reads them when it looks at the page.
+ */
+function pageMetaForAgent(tab: chrome.tabs.Tab | null) {
+  const mayRead =
+    bgPortConnected &&
+    tabsSessionKey === currentSessionKey() &&
+    tab !== null &&
+    tab.id === allowedPrimaryTab &&
+    !tabControlRequests.has(allowedPrimaryTab)
+
+  return { tabId: mayRead ? tab.id : undefined }
 }
 
 /** Nothing of a session stays for the next one: neither its work nor what was prepared in it. */
@@ -613,7 +723,7 @@ function leaveSession(): void {
   modelLoadGen += 1
   if (client) {
     bridge.stop()
-    postBg({ type: 'stop-session' })
+    stopSessionWork()
   }
   auth = null
   client = null
@@ -634,6 +744,10 @@ function leaveSession(): void {
   browserApprovals = []
   pendingHandoffs = []
   managedTabs = []
+  tabsSessionKey = ''
+  tabControlRequests.clear()
+  tabControlError = ''
+  allowedPrimaryTab = null
   workingLabel = ''
   errorBanner = ''
   compactNotices.clear()
@@ -777,17 +891,7 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   returnUnsentMessages()
   downloadGroups = downloads
   conversationLockedRuntimeId = loaded?.runtimeId ?? ''
-  if (loaded?.approvalCards?.length) {
-    loadedServerApprovals = loaded.approvalCards
-      .filter((c) => c.status === 'waiting')
-      .map((c) => ({
-        callId: c.toolCallId,
-        kind: 'server' as const,
-        title: c.title || t('serverApprovalTitle'),
-        detail: c.summary || c.toolCallId,
-        waitId: c.waitId,
-      }))
-  }
+  if (loaded) showWaitingApprovals(loaded.approvalCards)
   // Not awaited: the chat shows now, and the model picker fills when its list arrives.
   void refreshModelOptions()
   if (loaded && !loaded.runtimeId) void placeLegacyConversation(sessionId, teamId, convGen)
@@ -797,6 +901,18 @@ async function openExistingConversation(sessionId: string, teamId: string): Prom
   }
 
   return true
+}
+
+function showWaitingApprovals(cards: ServerApprovalCard[] = []): void {
+  loadedServerApprovals = cards
+    .filter((c) => c.status === 'waiting')
+    .map((c) => ({
+      callId: c.toolCallId,
+      kind: 'server' as const,
+      title: c.title || t('serverApprovalTitle'),
+      detail: c.summary || c.toolCallId,
+      waitId: c.waitId,
+    }))
 }
 
 /** Only a live read assigns a computer to a legacy Task without one; its models exist after that. */
@@ -871,17 +987,12 @@ async function refreshModelOptions(): Promise<void> {
 
 async function connectBridgeAndBg(): Promise<void> {
   if (!client || !activeTeamId) return
-  const tab = await resolveCurrentTab()
-
   sendPanelInitToBg()
   bridge.start(client, {
     teamId: activeTeamId,
     sessionId: activeSessionId,
-    tabId: tab?.id ?? undefined,
     driverMode: settings.driverMode,
     backgroundMode: settings.backgroundMode,
-    pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-    pageTitle: tab?.title,
   })
 }
 
@@ -967,6 +1078,7 @@ function renderMainShell(): void {
     </div>
     <div id="error-banner" class="error-banner" role="alert" hidden></div>
 
+    <div id="mentions-slot" class="access-slot" hidden></div>
     <div id="access-slot" class="access-slot" hidden></div>
     <section id="chat-list" class="chat-list"></section>
 
@@ -1004,6 +1116,7 @@ function renderMainShell(): void {
   populateSelectors()
   bindShellEvents()
   renderAccessCard()
+  void renderMentionsNotice()
   refreshChatArea()
   renderComposerTray()
   renderTabsBar()
@@ -1017,10 +1130,27 @@ function renderAccessCard(): void {
   const slot = document.getElementById('access-slot')
 
   if (!slot) return
-  const unanswered = settings.browserAccess === undefined
+  // One card at a time: both would push the message box out of a short panel.
+  const unanswered = settings.browserAccess === undefined && !mentionsNotice
 
   slot.hidden = !unanswered
   slot.replaceChildren(...(unanswered ? [createAccessCard()] : []))
+}
+
+async function renderMentionsNotice(): Promise<void> {
+  mentionsNotice ||= await mentionsNoticeDue(settings.xMentionsEnabled)
+  const slot = document.getElementById('mentions-slot')
+
+  if (!slot || !mentionsNotice) return
+  renderAccessCard()
+  slot.hidden = false
+  slot.replaceChildren(
+    createMentionsNotice(settings.xMentionsEnabled, () => {
+      mentionsNotice = false
+      slot.hidden = true
+      renderAccessCard()
+    }),
+  )
 }
 
 function populateSelectors(): void {
@@ -1076,7 +1206,8 @@ async function selectConversationTarget(target: string): Promise<boolean> {
     sessionKey: currentSessionKey(),
     sessionTitle: currentConversationTitle(),
   })
-  await bridge.syncMeta({ sessionId: activeSessionId })
+  renderTabsBar()
+  await bridge.syncMeta({ sessionId: activeSessionId, ...pageMetaForAgent(null) })
 
   return true
 }
@@ -1294,6 +1425,7 @@ function populateRuntimeAndModelSelectors(): void {
         opt.value = choice.value
         opt.textContent = choice.name || choice.value
         opt.selected = choice.value === selectedModelValue
+        opt.disabled = !modelAllowed(choice.value)
         modelSel.appendChild(opt)
       }
       modelSel.disabled = false
@@ -1335,7 +1467,8 @@ function bindShellEvents(): void {
       sessionKey: currentSessionKey(),
       sessionTitle: currentConversationTitle(),
     })
-    void bridge.syncMeta({ sessionId: activeSessionId })
+    renderTabsBar()
+    void bridge.syncMeta({ sessionId: activeSessionId, ...pageMetaForAgent(null) })
   })
 
   document.getElementById('btn-prefs')?.addEventListener('click', () => {
@@ -1358,7 +1491,7 @@ function bindShellEvents(): void {
   })
 
   document.getElementById('btn-stop-work')?.addEventListener('click', () => {
-    postBg({ type: 'stop-session' })
+    stopSessionWork()
     if (activeRun && client) {
       void client.abortChat(activeRun.streamId)
       activeRun.abort.abort()
@@ -1401,6 +1534,12 @@ function bindShellEvents(): void {
 
   modelSel.addEventListener('change', async () => {
     selectedModelValue = modelSel.value
+    const wasRefused = Boolean(modelRefusal) && errorBanner === modelRefusal
+
+    if (wasRefused) {
+      errorBanner = ''
+      updateErrorBanner()
+    }
     if (isExistingConversation && client && activeTeamId && selectedModelValue) {
       const modelOpt = modelConfigOptions.find((o) => o.kind === 'model')
 
@@ -1418,9 +1557,13 @@ function bindShellEvents(): void {
         } catch (err) {
           errorBanner = err instanceof Error ? err.message : String(err)
           updateErrorBanner()
+
+          return
         }
       }
     }
+    // A mention on X that the last model could not answer goes out on this one.
+    if (wasRefused) void consumePendingXMention()
   })
 
   drvSel.addEventListener('change', async () => {
@@ -1458,6 +1601,7 @@ function bindShellEvents(): void {
   input.addEventListener('paste', async (ev) => {
     const items = Array.from(ev.clipboardData?.items ?? [])
     const pasted: File[] = []
+    const fromPage = takenFromPage(ev.clipboardData)
 
     for (const item of items) {
       if (item.kind === 'file') {
@@ -1472,7 +1616,7 @@ function bindShellEvents(): void {
         }
       }
     }
-    if (pasted.length > 0) await addPendingFiles(pasted)
+    if (pasted.length > 0) await addPendingFiles(pasted, fromPage)
   })
 
   const shellEl = root.querySelector('.panel-shell') as HTMLElement | null
@@ -1505,7 +1649,7 @@ function bindShellEvents(): void {
       dropOverlay.hidden = true
       const dropped = Array.from(ev.dataTransfer?.files ?? [])
 
-      if (dropped.length > 0) void addPendingFiles(dropped)
+      if (dropped.length > 0) void addPendingFiles(dropped, takenFromPage(ev.dataTransfer))
     })
   }
 
@@ -1571,7 +1715,7 @@ function syncAttachmentTags(): void {
   attachedFiles = assignAttachmentTags(attachedFiles)
 }
 
-async function addPendingFiles(files: File[]): Promise<void> {
+async function addPendingFiles(files: File[], fromPage = false): Promise<void> {
   const startClient = client
   const remaining = Math.max(0, MAX_ATTACHMENTS - attachedFiles.length)
 
@@ -1599,6 +1743,7 @@ async function addPendingFiles(files: File[]): Promise<void> {
       blob: file,
       size: file.size,
       previewUrl,
+      ...(fromPage ? { fromChrome: true as const } : {}),
     })
   }
   syncAttachmentTags()
@@ -1961,7 +2106,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
   try {
     const queue = await readPendingXMentions()
     const pending = queue.find((item) => {
-      if (item.account && item.account !== account) return false
+      if (item.account !== account) return false
       if (expectedId && item.id !== expectedId) return false
       if (boundTabId !== null && item.tabId !== undefined && item.tabId !== boundTabId) {
         return false
@@ -2037,6 +2182,13 @@ async function runCompact(command: 'alone' | 'mixed', input: HTMLTextAreaElement
   input.value = ''
   if (!isExistingConversation && messages.length === 0) return show(t('compactNothing'))
   show(t('compactRunning'), true)
+  const verdict = await checkConversation(client, activeTeamId, sessionId)
+
+  if (verdict !== 'allowed') {
+    show('')
+
+    return showModelRefusal(verdict)
+  }
   const ask = (names: string[]) =>
     new Promise<boolean>((resolve) => {
       const question = renewalCard(names, (yes) => {
@@ -2060,7 +2212,7 @@ async function handleSendOrStop(
 
     if (client) void client.abortChat(run.streamId)
     run.abort.abort()
-    postBg({ type: 'stop-session' })
+    stopSessionWork()
 
     return
   }
@@ -2082,9 +2234,10 @@ async function handleSendOrStop(
   const capturedFiles = overrideText !== undefined ? [] : [...attachedFiles]
   const turnTeamId = activeTeamId
   const turnSessionId = activeSessionId
-  const turnRuntimeId = isExistingConversation ? undefined : activeRuntimeId || undefined
+  const turnIsNew = !isExistingConversation
+  const turnRuntimeId = turnIsNew ? activeRuntimeId || undefined : undefined
   const turnInitialConfig =
-    !isExistingConversation && selectedModelValue ? { model: selectedModelValue } : undefined
+    turnIsNew && selectedModelValue ? { model: selectedModelValue } : undefined
 
   const runToken = crypto.randomUUID()
   const runStreamId = crypto.randomUUID()
@@ -2170,6 +2323,7 @@ async function handleSendOrStop(
       if (legend) textBlocks.push(legend)
     }
     if (userText) textBlocks.push(userText)
+    if (!capturedPage) textBlocks.push(...chromeFilesNote(capturedFiles))
     if (textBlocks.length > 0) parts.push({ type: 'text', text: textBlocks.join('\n\n') })
     if (transferPart) parts.push(transferPart)
 
@@ -2184,12 +2338,24 @@ async function handleSendOrStop(
     runCtx.abort.signal.throwIfAborted()
     await bridge.syncMeta({
       sessionId: turnSessionId,
-      pageUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
-      pageTitle: tab?.title,
+      ...pageMetaForAgent(tab),
     })
+
+    const { verdict, runtimeId }: Awaited<ReturnType<typeof checkNewChat>> = turnIsNew
+      ? await checkNewChat(client, turnTeamId, {
+          runtimeId: turnRuntimeId,
+          model: turnInitialConfig?.model,
+        })
+      : { verdict: await checkConversation(client, turnTeamId, turnSessionId, true) }
 
     if (!isCurrentRun()) runCtx.abort.abort()
     runCtx.abort.signal.throwIfAborted()
+    if (verdict !== 'allowed') {
+      giveBack()
+      showModelRefusal(verdict)
+
+      return
+    }
     posted = true
     const wireTail = [toChatWireMessage(userMsg)]
     let sendResult: { status: 'streamed' } | { status: 'queued'; streamId: string }
@@ -2200,7 +2366,7 @@ async function handleSendOrStop(
         teamId: turnTeamId,
         streamId: runStreamId,
         messages: wireTail,
-        runtimeId: turnRuntimeId,
+        runtimeId: runtimeId ?? turnRuntimeId,
         initialSessionConfig: turnInitialConfig,
         internalAtlasUrl: tab?.url && isWebUrl(tab.url) ? tab.url : undefined,
         signal: runCtx.abort.signal,
@@ -2240,6 +2406,7 @@ async function handleSendOrStop(
       await recoverInterruptedStream(runCtx)
     }
 
+    await followHandedOver(runCtx)
     if (!isCurrentRun()) return
     await finalizeCompletedRun(runCtx)
   } catch (err) {
@@ -2377,6 +2544,34 @@ async function resumeStreamLoop(runCtx: ActiveRunContext, initialOffset: number)
   }
 }
 
+/** A server that is being replaced ends the stream; the answer goes on in another, as a new run. */
+async function followHandedOver(runCtx: ActiveRunContext): Promise<void> {
+  const current = () => activeRun?.token === runCtx.token && !runCtx.abort.signal.aborted
+  let deadline = Date.now() + HAND_OVER_MS
+
+  while (client && current() && wasHandedOver(runCtx.state) && Date.now() < deadline) {
+    runCtx.statusNotice = t('reconnectingStatus')
+    refreshChatArea()
+    await sleepAbortable(1000, runCtx.abort.signal)
+    if (!current()) return
+    const detail = await client.getConversation(runCtx.sessionId, runCtx.teamId).catch(() => null)
+
+    if (!current()) return
+    if (detail?.activeRun) {
+      messages = detail.messages
+      showWaitingApprovals(detail.approvalCards)
+      runCtx.streamId = detail.activeRun.streamId
+      runCtx.state = createStreamTurnState()
+      await resumeStreamLoop(runCtx, 0)
+      deadline = Date.now() + HAND_OVER_MS
+    } else if (detail && answeredSince(runCtx.state, detail.messages)) {
+      messages = detail.messages
+      runCtx.state = { ...createStreamTurnState(), terminal: 'complete' }
+    }
+  }
+  runCtx.statusNotice = ''
+}
+
 async function attachToActiveServerRun(
   teamId: string,
   sessionId: string,
@@ -2401,6 +2596,7 @@ async function attachToActiveServerRun(
 
   try {
     await resumeStreamLoop(runCtx, resumeFrom)
+    await followHandedOver(runCtx)
     if (activeRun?.token === runToken) await finalizeCompletedRun(runCtx)
   } finally {
     if (activeRun?.token === runToken) {
@@ -2437,7 +2633,7 @@ async function finalizeCompletedRun(runCtx: ActiveRunContext): Promise<void> {
       },
     ]
   } else if (runCtx.state.terminal === 'paused') {
-    errorBanner = runCtx.state.pauseReason || t('turnPaused')
+    errorBanner = (!wasHandedOver(runCtx.state) && runCtx.state.pauseReason) || t('turnPaused')
     updateErrorBanner()
   }
 
@@ -2612,6 +2808,7 @@ function refreshChatArea(): void {
   const list = document.getElementById('chat-list')
 
   if (!list) return
+  setDetectCode(settings.detectCode)
   renderMessagesList({
     container: list,
     messages,
@@ -2724,43 +2921,61 @@ function renderComposerTray(): void {
   }
 }
 
+function resetTabsForSession(): void {
+  const sessionKey = currentSessionKey()
+
+  if (tabsSessionKey === sessionKey) return
+  tabsSessionKey = sessionKey
+  managedTabs = []
+  tabControlRequests.clear()
+  tabControlError = ''
+  allowedPrimaryTab = null
+}
+
 function renderTabsBar(): void {
   const bar = document.getElementById('bg-tabs-bar')
 
   if (!bar) return
-  if (managedTabs.length === 0) {
-    bar.hidden = true
-    bar.replaceChildren()
+  resetTabsForSession()
+  renderBrowserTabs(bar, {
+    tabs: managedTabs,
+    open: tabsListOpen,
+    error: tabControlError,
+    pending: new Set(tabControlRequests.keys()),
+    onToggle: (open) => {
+      tabsListOpen = open
+    },
+    onFocus: (tabId) => postBg({ type: 'focus-tab', tabId }),
+    onCloseAll: () => postBg({ type: 'close-session-tabs' }),
+    onControl: (tab) => {
+      if (!bgPortConnected) {
+        tabControlError = t('tabControlNotConfirmed')
+        renderTabsBar()
 
-    return
-  }
-  bar.hidden = false
-  bar.replaceChildren()
-  const label = document.createElement('span')
+        return
+      }
+      if (tabControlRequests.has(tab.tabId)) return
+      const requestId = crypto.randomUUID()
 
-  label.className = 'bg-tabs-label'
-  label.textContent = t('bgTabsCount', { n: managedTabs.length })
-  bar.appendChild(label)
+      tabControlRequests.set(tab.tabId, requestId)
+      tabControlError = ''
+      if (tab.tabId === allowedPrimaryTab) {
+        void bridge.syncMeta({ tabId: undefined })
+      }
+      const posted = postBg({
+        type: tab.control === 'person' ? 'return-tab' : 'take-tab',
+        tabId: tab.tabId,
+        sessionKey: tabsSessionKey,
+        requestId,
+      })
 
-  for (const tab of managedTabs.slice(0, 4)) {
-    const btn = document.createElement('button')
-
-    btn.type = 'button'
-    btn.className = 'bg-tab-chip'
-    btn.textContent = (tab.title || tab.url).slice(0, 22)
-    btn.title = tab.url
-    btn.addEventListener('click', () => postBg({ type: 'focus-tab', tabId: tab.tabId }))
-    bar.appendChild(btn)
-  }
-
-  const closeAll = document.createElement('button')
-
-  closeAll.type = 'button'
-  closeAll.className = 'bg-tab-close'
-  closeAll.innerHTML = ICONS.x
-  closeAll.title = t('closeBgTabs')
-  closeAll.addEventListener('click', () => postBg({ type: 'close-session-tabs' }))
-  bar.appendChild(closeAll)
+      if (!posted) {
+        tabControlRequests.delete(tab.tabId)
+        tabControlError = t('tabControlNotConfirmed')
+      }
+      renderTabsBar()
+    },
+  })
 }
 
 function updateStatusIndicator(): void {
@@ -2785,6 +3000,22 @@ function updateWorkingBanner(): void {
   text.textContent = workingLabel
 }
 
+/** Says why nothing went out, with the way to another model. */
+function showModelRefusal(verdict: Exclude<ModelVerdict, 'allowed'>): void {
+  modelRefusal = t(verdict === 'refused' ? 'modelRefused' : 'modelUnknown')
+  errorBanner = modelRefusal
+  updateErrorBanner()
+  // It may have been changed elsewhere: the list has to show the one refused.
+  void refreshModelOptions()
+}
+
+function openModelPicker(): void {
+  const drawer = document.getElementById('prefs-drawer')
+
+  if (drawer) drawer.hidden = false
+  document.getElementById('sel-model')?.focus()
+}
+
 function updateErrorBanner(): void {
   const banner = document.getElementById('error-banner')
 
@@ -2795,7 +3026,16 @@ function updateErrorBanner(): void {
 
   banner.hidden = !text
   // Screen readers read each change aloud.
-  if (banner.textContent !== text) banner.textContent = text
+  if (banner.firstChild?.textContent === text) return
+  banner.textContent = text
+  if (!text || text !== modelRefusal) return
+  const choose = document.createElement('button')
+
+  choose.type = 'button'
+  choose.className = 'error-banner-action'
+  choose.textContent = t('modelChoose')
+  choose.addEventListener('click', openModelPicker)
+  banner.append(choose)
 }
 
 function updateSendButton(): void {

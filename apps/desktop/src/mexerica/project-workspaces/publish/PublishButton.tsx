@@ -48,6 +48,7 @@ export function PublishButton({
       </Button>
       {open && (
         <PublishDialog
+          key={`${teamId}/${record.id}`}
           record={record}
           teamId={teamId}
           suggestedMessage={suggestedMessage}

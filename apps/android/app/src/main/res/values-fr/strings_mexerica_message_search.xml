@@ -3,7 +3,7 @@
 <resources>
     <string name="mexerica_home_filter_messages">Messages</string>
     <string name="mexerica_home_filter_unread">Non lus</string>
-    <string name="mexerica_home_search_placeholder_messages">Rechercher Agents, travaux et messages</string>
+    <string name="mexerica_home_search_placeholder_messages">Rechercher des Agents, des travaux et des messages</string>
     <string name="mexerica_home_nothing_body_messages">Aucun Agent, travail, question ou message avec « %1$s »</string>
     <string name="mexerica_search_failed">Impossible de rechercher dans les messages. Vérifiez votre connexion.</string>
     <string name="mexerica_search_indexing">Les anciens messages sont encore en cours d’ajout à la recherche.</string>

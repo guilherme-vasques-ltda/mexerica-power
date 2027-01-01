@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">ใช้พาสคีย์</string>
-    <string name="fixed_bot_make_failed">ไม่สามารถเปลี่ยนเป็น เอเจนต์ ได้ ลองอีกครั้ง</string>
+    <string name="fixed_bot_make_failed">ไม่สามารถเปลี่ยนเป็นเอเจนต์ได้ ลองอีกครั้ง</string>
     <string name="fixed_bot_turn_task_failed">ไม่สามารถเปลี่ยนเป็นภารกิจได้ ลองอีกครั้ง</string>
-    <string name="fixed_bot_open_failed">ไม่สามารถเปิด เอเจนต์ นี้ได้ ลองอีกครั้ง</string>
+    <string name="fixed_bot_open_failed">ไม่สามารถเปิดเอเจนต์นี้ได้ ลองอีกครั้ง</string>
     <string name="fixed_agent_rename_owner_only">เฉพาะเจ้าของเท่านั้นที่เปลี่ยนชื่องานนี้ได้</string>
     <string name="fixed_agent_archive_participant_only">เฉพาะผู้ที่อยู่ในภารกิจนี้เท่านั้นที่สามารถเก็บถาวรได้</string>
     <string name="fixed_title_length">ชื่อต้องมี 1–120 ตัวอักษร</string>

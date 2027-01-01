@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">میرے اسٹوریج کو جوڑیں</string>
-    <string name="mexerica_my_storage_intro">اپنی ایجنٹ کی نئی فائلوں کو ایک بالٹی میں رکھیں جو آپ کی ہے۔ Mexerica محفوظ کرنے سے پہلے بالٹی کی جانچ کرتا ہے، اور آپ کی خفیہ کلید کبھی بھی ایپ پر واپس نہیں آتی ہے۔</string>
+    <string name="mexerica_my_storage_intro">اپنے ایجنٹوں کی نئی فائلیں اپنے بکٹ میں رکھیں۔ Mexerica محفوظ کرنے سے پہلے بکٹ کی جانچ کرتا ہے، اور آپ کی خفیہ کلید کبھی بھی ایپ پر واپس نہیں آتی ہے۔</string>
     <string name="mexerica_my_storage_choose">سروس کا انتخاب کریں</string>
     <string name="mexerica_my_storage_testing">ٹیسٹ کیا جا رہا ہے</string>
     <string name="mexerica_my_storage_bucket">بالٹی کا نام</string>

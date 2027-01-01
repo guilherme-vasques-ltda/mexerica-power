@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
 import { forgetMigratedConnection } from '@/mexerica/composio-google-migrated'
+import { queueRevocation } from '@/mexerica/composio-revocation-queue'
 import { revokeOrQueueGoogleAccount } from '@/mexerica/google-direct-revocations'
 import { endAccountImages } from '@/mexerica/images/bot-gone'
 import { eraseAccountResearch } from '@/mexerica/research/store'
@@ -36,7 +37,15 @@ async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
       logError('composio_trigger.pause_on_disconnect_failed', error, { provider: doc.provider })
     })
 
-    return deleteComposioAccount(doc.composioAccountId)
+    // The record is already gone: one the provider did not end is asked again from the queue.
+    return deleteComposioAccount(doc.composioAccountId).catch(async (error: unknown) => {
+      await queueRevocation(
+        doc.composioAccountId!,
+        { teamId: doc.teamId ?? '', userId: doc.userId },
+        'connection_removed',
+      )
+      throw error
+    })
   }
   if (!doc.encryptedAccessToken) return
   const token = open(doc.provider, doc.encryptedAccessToken)

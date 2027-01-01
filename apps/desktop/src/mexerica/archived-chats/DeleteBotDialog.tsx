@@ -71,10 +71,10 @@ function keptLines({ keepsTasks, keepsGroups, keepsDocuments }: BotDeletionPrevi
   const lines: Line[] = []
 
   if (keepsTasks > 0) lines.push([t('Tasks'), keepsTasks])
-  if (keepsGroups > 0) lines.push([t('Group chats'), keepsGroups])
+  if (keepsGroups > 0) lines.push([t('Channels'), keepsGroups])
   if (keepsDocuments > 0) lines.push([t('Personal documents it could open'), keepsDocuments])
   if (keepsBotData()) lines.push([`${t('Local databases')} · ${t('This computer')}`])
-  lines.push([t('Files shared with groups or the team')])
+  lines.push([t('Files shared with channels or the team')])
 
   return lines
 }
@@ -132,12 +132,12 @@ export function DeleteBotDialog({
             <p className="text-main">
               {t('The conversation, files and settings are deleted for good. There is no undo.')}
             </p>
-            <p className="text-secondary">{t('Tasks, groups and shared files stay.')}</p>
+            <p className="text-secondary">{t('Tasks, channels and shared files stay.')}</p>
             <Collapsible.Root>
               <Collapsible.Trigger className="group flex items-center gap-1 text-[12.5px] text-tertiary hover:text-secondary">
                 <ChevronRight
                   aria-hidden
-                  className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-data-[panel-open]:-rotate-90"
+                  className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
                 />
                 {t('View details')}
               </Collapsible.Trigger>

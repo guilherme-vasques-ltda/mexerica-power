@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">Anda sedang offline</string>
+    <string name="mexerica_no_connection_server">Tidak dapat menghubungi server</string>
+    <string name="mexerica_no_connection_check">Periksa koneksi internet Anda dan coba lagi.</string>
+    <string name="mexerica_no_connection_opens">Mexerica akan terbuka sendiri saat internet kembali.</string>
+</resources>

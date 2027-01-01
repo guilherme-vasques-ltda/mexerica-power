@@ -82,7 +82,7 @@ const ES = {
   'Always protected': 'Siempre protegidas',
   'They come with Mexerica and cannot be removed.': 'Vienen con Mexerica y no se pueden quitar.',
   'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.':
-    'La lista de apps siempre protegidas no llegó de Mexerica. Cierra Ajustes y ábrelos de nuevo.',
+    'La lista de apps siempre protegidas no llegó de Mexerica. Cierra Configuración y ábrela de nuevo.',
   'Always protected, cannot be removed': 'Siempre protegida, no se puede quitar',
   'Show fewer': 'Mostrar menos',
   'See all {n} apps': 'Ver las {n} apps',
@@ -322,7 +322,7 @@ export const SETTINGS_LOCALES: Record<
     'They come with Mexerica and cannot be removed.':
       'Elles sont fournies avec Mexerica et ne peuvent pas être retirées.',
     'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.':
-      'La liste des apps toujours protégées n’est pas arrivée de Mexerica. Fermez les Réglages et rouvrez-les.',
+      'La liste des apps toujours protégées n’est pas arrivée de Mexerica. Fermez les Paramètres et rouvrez-les.',
     'Always protected, cannot be removed': 'Toujours protégée, ne peut pas être retirée',
     'Show fewer': 'Afficher moins',
     'See all {n} apps': 'Voir les {n} apps',
@@ -1941,7 +1941,7 @@ export const SETTINGS_LOCALES: Record<
     'Always protected': 'Siempre protegidas',
     'They come with Mexerica and cannot be removed.': 'Vienen con Mexerica y no se pueden quitar.',
     'The list of always protected apps did not arrive from Mexerica. Close Settings and open it again.':
-      'La lista de apps siempre protegidas no llegó de Mexerica. Cerrá Ajustes y abrilós de nuevo.',
+      'La lista de apps siempre protegidas no llegó de Mexerica. Cerrá Configuración y abrila de nuevo.',
     'Always protected, cannot be removed': 'Siempre protegida, no se puede quitar',
     'Show fewer': 'Mostrar menos',
     'See all {n} apps': 'Ver las {n} apps',

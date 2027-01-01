@@ -196,6 +196,7 @@ struct MexericaChatConnectCard: View {
 
     private func choose(_ service: MexericaChatConnect.Service) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
             FlowLayout(spacing: 8) {
                 ForEach(existing) { row in
                     QuestionPill(title: String(localized: "Use \(row.displayName)")) { pick(row) }

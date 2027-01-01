@@ -8,16 +8,19 @@ import { json, parsed } from '../bot-storage/http'
 import { actorFor, missing, permissions } from './access'
 import { sourceOf } from './approved-source'
 import { readComments, writeComment } from './comments'
-import { conflict, documents, ensureIndexes, readContent } from './storage'
+import { ensureIndexes } from './document-indexes'
+import { fence, manager, readManaged, revision, waitingRequests, waitsFor } from './review-access'
+import { adjustment, decide } from './review-decisions'
+import { conflict, documents, readContent } from './storage'
 
 import type { Actor } from './access'
+import type { ReviewAccess as Access } from './review-access'
 import type { DocumentRow } from './storage'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context, Hono } from 'hono'
 
 type Env = { Variables: AuthVariables }
-type Access = { ctx: BotStorageContext; actor: Actor }
 export type Invitation = {
   invitedAt?: string
   openedAt?: string
@@ -30,38 +33,13 @@ export type Invitation = {
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('invite'), version: z.number().int().positive() }).strict(),
   z.object({ action: z.literal('revoke'), id: z.string().uuid() }).strict(),
-  z.object({ action: z.enum(['accept', 'decline']), id: z.string().uuid() }).strict(),
+  z
+    .object({ action: z.enum(['accept', 'decline', 'recover', 'prepared']), id: z.string().uuid() })
+    .strict(),
 ])
 
-const revision = (row: DocumentRow, version: number) =>
-  row.head.version === version ? row.head : row.history.find((v) => v.version === version)
 const url = (token: string) =>
   `${(config.agent.publicBackendUrl ?? config.auth.publicBaseUrl).replace(/\/$/u, '')}/mexerica-storage/review/${token}`
-
-async function manager(actor: Actor, row: DocumentRow) {
-  const live = await actorFor(actor.teamId, actor.userId)
-  const rights = await permissions(live)(row)
-
-  if (row.scope === 'bot' || row.archived || !rights?.canManage) return missing()
-
-  return { actor: live, payer: rights.payer }
-}
-
-async function readManaged(actor: Actor, id: string) {
-  const row = await documents().findOne({ teamId: actor.teamId, _id: id })
-
-  if (!row) return missing()
-  await manager(actor, row)
-
-  return row
-}
-
-const fence = (row: DocumentRow) => ({
-  _id: row._id,
-  teamId: row.teamId,
-  sequence: row.sequence,
-  archived: false,
-})
 
 async function invite(actor: Actor, row: DocumentRow, version: number) {
   if (
@@ -91,47 +69,27 @@ async function invite(actor: Actor, row: DocumentRow, version: number) {
   return { ok: true }
 }
 
-async function decide({ ctx, actor }: Access, row: DocumentRow, id: string, accept: boolean) {
-  const comment = row.comments.find((c) => c.external === 'pending' && c.id === id)
-
-  if (!comment) return conflict()
-  const rev = revision(row, comment.version)
-  const text = accept ? (await readComments(ctx, row.teamId, [comment]))[0]?.text : ''
-  const content = accept && rev ? await readContent(ctx, row.teamId, rev) : ''
-
-  const source = accept ? await sourceOf(actor, row, rev) : undefined
-
-  if (accept && (!rev || !text)) return conflict()
-  await manager(actor, row)
-  const saved = await documents().updateOne(
-    { ...fence(row), comments: { $elemMatch: { id, external: 'pending' } } },
-    { $set: { 'comments.$.external': accept ? 'accepted' : 'declined' }, $inc: { sequence: 1 } },
-  )
-
-  if (!saved.matchedCount) return conflict()
-
-  return accept
-    ? { title: rev?.title, version: comment.version, content, text, source }
-    : { ok: true }
-}
-
-async function pending({ ctx, actor }: Access) {
+async function pending({ ctx, actor }: Access, includeAccepted: boolean) {
+  await ensureIndexes()
   const items = []
   const may = permissions(actor)
-  const rows = documents().find({
-    teamId: actor.teamId,
-    archived: false,
-    scope: { $ne: 'bot' },
-    'comments.external': 'pending',
-  })
+  const waiting = waitsFor(actor.teamId)
 
-  for await (const row of rows) {
+  for await (const row of documents().find(waitingRequests(actor.teamId))) {
     if (!(await may(row))?.canManage) continue
-    const messages = await readComments(
-      ctx,
-      row.teamId,
-      row.comments.filter((c) => c.external === 'pending'),
-    )
+    const accepted = new Set<string>()
+    const shown = []
+
+    for (const comment of row.comments) {
+      const on = await waiting(row, comment)
+
+      if (on === 'anyone') shown.push(comment)
+      else if (includeAccepted && on?.userId === actor.userId) {
+        shown.push(comment)
+        accepted.add(comment.id)
+      }
+    }
+    const messages = await readComments(ctx, row.teamId, shown)
 
     await manager(actor, row)
     if (!(await documents().findOne(fence(row), { projection: { _id: 1 } }))) continue
@@ -151,6 +109,7 @@ async function pending({ ctx, actor }: Access) {
         createdAt: message.createdAt,
         text: message.text,
         unavailable: !rev || !message.text,
+        ...(accepted.has(message.id) && { accepted: true }),
       })
     }
   }
@@ -165,7 +124,9 @@ export function registerReviews(
 ) {
   const path = `${base}/documents/:id/review`
 
-  app.get(`${base}/reviews`, async (c) => c.json(await pending(await enter(c))))
+  app.get(`${base}/reviews`, async (c) =>
+    c.json(await pending(await enter(c), c.req.query('recover') === 'true')),
+  )
   app.get(path, async (c) => {
     const { actor } = await enter(c)
     const row = await readManaged(actor, c.req.param('id') ?? '')
@@ -202,6 +163,9 @@ export function registerReviews(
 
       return c.json({ ok: true })
     }
+
+    if (body.action === 'recover' || body.action === 'prepared')
+      return c.json(await adjustment(access, row, body.id, body.action === 'prepared'))
 
     return c.json(await decide(access, row, body.id, body.action === 'accept'))
   })

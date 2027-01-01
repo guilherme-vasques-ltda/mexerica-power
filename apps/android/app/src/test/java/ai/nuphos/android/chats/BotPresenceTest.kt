@@ -73,8 +73,18 @@ class BotPresenceTest {
         }
     }
 
+    @Test fun missingToolOnAConnectedHost() {
+        val missing = BotPresence("offline", "agent_unavailable")
+        val reason = "The computer is connected, but the tool is unavailable."
+        assertEquals(BotPresence.Tone.Down to "Unavailable", missing.tag)
+        assertEquals("$reason Switch this Agent to another runtime.", missing.note(BotPresence.Viewer(true)))
+        assertEquals("$reason Ask Mia to switch this Agent to another runtime.", missing.note(BotPresence.Viewer(false, "Mia")))
+        assertEquals("$reason Ask the Agent’s owner to fix this.", missing.note(BotPresence.Viewer(false)))
+    }
+
     @Test fun onlyAnOfflineComputerShowsTheStrip() {
         for (presence in listOf(online, """{"state":"busy"}""", """{"state":"offline","reason":"sign_in_required"}""",
+            """{"state":"offline","reason":"agent_unavailable"}""",
             """{"state":"offline","reason":"usage_limit"}""", """{"state":"offline","reason":"runtime_deleted"}""", null)) {
             assertNull(presence, ChannelAgent.offlineStrip(listOf(agent("b", "Scribe", presence)), botId = null))
         }

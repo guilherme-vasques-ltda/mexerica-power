@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pins_pin_bot">Agent anheften</string>
-    <string name="pins_unpin_bot">Löse Agent</string>
+    <string name="pins_unpin_bot">Agent lösen</string>
     <string name="pins_pin">Anheften</string>
     <string name="pins_unpin">Lösen</string>
     <string name="pins_no_messages">Noch keine Nachrichten</string>

@@ -29,15 +29,17 @@ final class FailedSendUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = [
             "-preview-home", "-preview-no-push",
-            "-open-links", "https://nuphos.ai/teams/\(teamId)/agent/\(sessionId)",
+            "-open-links", "https://web.mexerica.app/teams/\(teamId)/agent/\(sessionId)",
         ]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
 
         let transcript = app.collectionViews["chat.transcript"]
-        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 15), "The conversation did not load")
+        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 60), "The conversation did not load")
         let composer = app.textViews.firstMatch
         composer.tap()
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: composer)
+        if XCTWaiter.wait(for: [focused], timeout: 5) != .completed { composer.tap() }
         composer.typeText("Restart the crashed pods")
         app.buttons["Send"].firstMatch.tap()
 

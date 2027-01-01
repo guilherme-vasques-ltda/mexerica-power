@@ -10,8 +10,13 @@ import { sky } from './copy.ts'
 import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
+import { SaveButton, SavedCard } from './saved/SavedCard'
+import { SavedNames } from './saved/SavedNames'
+import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
+import { useResultLease } from './useStepResult.ts'
 
+import type { NumbersAct } from './NumbersRow'
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
@@ -27,7 +32,15 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
   quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
+  quick_corner_disabled: 'The corner browser is off in Skyberga settings.',
   quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
+  quick_undone: 'I put the earlier text back. Clicks, sends and saved files stay as they are.',
+  quick_undo_none:
+    'I have no earlier text to put back here. I do not undo clicks, sends or saved files. If the app can, press ⌘Z.',
+  quick_undo_changed:
+    'That text is no longer as I left it, so I changed nothing. I do not undo clicks, sends or saved files.',
+  quick_undo_unsure:
+    'I tried to put the earlier text back, but could not confirm it. Check the screen: it may be in another field.',
   quick_point_first:
     'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
   quick_find_term_not_written:
@@ -48,6 +61,10 @@ const NOTICE: Partial<Record<Notice, SkyKey>> = {
 const DONE_WITH: ReadonlySet<Notice> = new Set([
   'quick_find_term_not_written',
   'quick_not_repeated',
+  'quick_undone',
+  'quick_undo_none',
+  'quick_undo_changed',
+  'quick_undo_unsure',
 ])
 const noticeText = (code: Notice) =>
   sky(
@@ -89,6 +106,7 @@ export function DesktopHud() {
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
   const [reply, setReply] = useState<PanelReply | null>(null)
+  const result = useResultLease(conversationId ?? undefined)
   // Until main says so, a pause is not known to have reached everything.
   const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
@@ -106,18 +124,33 @@ export function DesktopHud() {
       off?.()
     }
   }, [bridge])
+  const { state: saved, send: sendSaved } = useSaved(bridge?.api.saved)
+  const card = saved?.card ?? null
+  const canSave = saved?.on === true && saved.now !== null && card === null
+  const answered = reply?.status === 'done' && reply.text !== ''
   const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
   const bar = useMemo(
     () => ({
       update,
       onProof,
+      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
+        bridge?.host.request(request),
+      onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
+      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
       onPoint:
         pcPanel && !(isWindows && update.point)
           ? undefined
           : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onNumbers: pcPanel
+        ? undefined
+        : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
+      onNumberText: (text: string) =>
+        bridge?.host.sendText
+          ? void bridge.host.sendText(text)
+          : bridge?.host.request({ type: 'send', text }),
     }),
-    [bridge, update, onProof],
+    [bridge, update, onProof, saved, sendSaved, answered],
   )
 
   useEffect(() => {
@@ -172,7 +205,24 @@ export function DesktopHud() {
           theme="inherit"
           useDictation={useDictation}
           onContentSize={resizeContent}
-          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
+          result={result}
+          reply={
+            card ? (
+              <SavedCard
+                card={card}
+                send={sendSaved}
+                onEdit={() => host.request({ type: 'settings', part: 'saved' })}
+              />
+            ) : (
+              reply && (
+                <HudReply
+                  reply={reply}
+                  onClose={() => setReply(null)}
+                  action={canSave && <SaveButton send={sendSaved} />}
+                />
+              )
+            )
+          }
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

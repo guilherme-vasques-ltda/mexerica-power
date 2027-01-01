@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">Este Agente já não é seu nesta equipa.</string>
     <string name="mexerica_bot_voice_problem_failed">Não foi possível guardar. Tente novamente.</string>
     <string name="mexerica_bot_voice_unknown">Não foi possível ler as definições de voz deste Agente. Tente novamente.</string>
-    <string name="mexerica_bot_voice_read_unavailable">A voz deste Agente não está disponível agora. Verifique em Definições &amp;gt; Voz.</string>
+    <string name="mexerica_bot_voice_read_unavailable">A voz deste Agente não está disponível agora. Verifique em Definições &gt; Voz.</string>
     <string name="mexerica_bot_voice_read_enabled">Ler respostas</string>
     <string name="mexerica_bot_voice_read_help">Toque no altifalante por baixo de uma resposta para ouvir o Agente.</string>
     <string name="mexerica_bot_voice_live_enabled">Falar em direto</string>

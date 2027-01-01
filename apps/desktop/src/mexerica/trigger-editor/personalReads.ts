@@ -6,6 +6,7 @@ import { askHome, HomeError } from '../home/client.ts'
 import { toast } from '../../components/ui/toast'
 
 import type {
+  PersonalDelayMinutes,
   PersonalReadArea,
   PersonalReadOperation,
   PersonalReadScope,
@@ -38,9 +39,11 @@ export type PersonalReadHistory = {
   at: string
   areas: PersonalReadArea[]
   hasResult?: boolean
+  skippedForDelay?: true
   outcome: 'denied' | 'failed' | 'pending' | 'read'
 }
 export type PersonalReadView = {
+  maxDelayMinutes?: PersonalDelayMinutes | null
   protectedMode: boolean
   editorRevision: number
   context: {
@@ -139,7 +142,10 @@ export function fieldCaption(scope: PersonalReadScope) {
   if (scope.area === 'notes') return t('Title, category and full text')
   if (scope.area === 'tasks') return t('Title, due date, priority and list')
 
-  return [scope.name && t('Name'), scope.dateLabel && `${scope.dateLabel} · ${t('Day and month')}`]
+  return [
+    scope.name && t('Name|person'),
+    scope.dateLabel && `${scope.dateLabel} · ${t('Day and month')}`,
+  ]
     .filter(Boolean)
     .join(' · ')
 }

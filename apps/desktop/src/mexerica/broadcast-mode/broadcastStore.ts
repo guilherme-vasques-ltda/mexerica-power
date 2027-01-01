@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { coverPrivateMedia } from './privateMediaStore.ts'
+
 export const BROADCAST_MODE_STORAGE_KEY = 'mexerica.broadcast-mode.v1'
 
 const listeners = new Set<() => void>()
@@ -17,11 +19,13 @@ function readStoredValue(): boolean {
 
 let enabled: boolean = readStoredValue()
 
+coverPrivateMedia(enabled)
+
 function notify() {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeBroadcastMode(listener: () => void): () => void {
   listeners.add(listener)
 
   return () => {
@@ -36,6 +40,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 
     if (next !== enabled) {
       enabled = next
+      coverPrivateMedia(next)
       notify()
     }
   })
@@ -48,6 +53,7 @@ export function getBroadcastMode(): boolean {
 export function setBroadcastMode(next: boolean): void {
   if (enabled === next) return
   enabled = next
+  coverPrivateMedia(next)
   try {
     if (typeof localStorage !== 'undefined') {
       if (next) localStorage.setItem(BROADCAST_MODE_STORAGE_KEY, '1')
@@ -64,5 +70,5 @@ export function toggleBroadcastMode(): void {
 }
 
 export function useBroadcastModeEnabled(): boolean {
-  return useSyncExternalStore(subscribe, getBroadcastMode, () => false)
+  return useSyncExternalStore(subscribeBroadcastMode, getBroadcastMode, () => false)
 }

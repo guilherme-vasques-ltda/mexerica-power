@@ -23,13 +23,24 @@ export const changeSchema = z.discriminatedUnion('action', [
     evidence: z.string().trim().min(1).max(1200),
   }),
   z.strictObject({
-    action: z.enum(['approve', 'pause', 'resume', 'accept', 'return', 'cancel']),
+    action: z.literal('return'),
+    revision,
+    reason: line.optional(),
+  }),
+  z.strictObject({
+    action: z.enum(['approve', 'pause', 'resume', 'accept', 'cancel']),
     revision,
   }),
 ])
 
 type Stamp = { userId: string; at: Date }
-type Step = { title: string; evidence?: Stamp & { text: string }; accepted?: Stamp }
+type Evidence = Stamp & { text: string }
+type Step = {
+  title: string
+  evidence?: Evidence
+  lastReturn?: { evidence: Evidence; reason?: string }
+  accepted?: Stamp
+}
 
 export type TaskPlan = {
   revision: number
@@ -57,7 +68,17 @@ function recordStep(plan: TaskPlan, change: z.infer<typeof changeSchema>, who: S
     steps[index] = { ...step, evidence: { ...who, text: change.evidence } }
   } else {
     if (!step.evidence) conflict()
-    steps[index] = change.action === 'accept' ? { ...step, accepted: who } : { title: step.title }
+    if (change.action === 'return') {
+      steps[index] = {
+        title: step.title,
+        lastReturn: {
+          evidence: step.evidence,
+          ...(change.reason && { reason: change.reason }),
+        },
+      }
+    } else {
+      steps[index] = { ...step, accepted: who }
+    }
   }
 
   return { ...plan, steps, status: steps.every((s) => s.accepted) ? 'completed' : 'active' }
@@ -114,6 +135,7 @@ export function changePlan(
 export function view(plan: TaskPlan | undefined, { owner, canSubmit }: Actor) {
   return {
     version: 1,
+    supportsReturnReason: true,
     owner,
     canSubmit,
     plan: plan
@@ -124,6 +146,10 @@ export function view(plan: TaskPlan | undefined, { owner, canSubmit }: Actor) {
           steps: plan.steps.map((step) => ({
             title: step.title,
             evidence: step.evidence?.text,
+            lastReturn: step.lastReturn && {
+              evidence: step.lastReturn.evidence.text,
+              reason: step.lastReturn.reason,
+            },
             accepted: Boolean(step.accepted),
           })),
         }

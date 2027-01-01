@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">बैकअप प्रदाता</string>
     <string name="mexerica_voice_reserve_activate">बैकअप चालू करें</string>
     <string name="mexerica_voice_reserve_save_first">बैकअप सेट करने से पहले मुख्य आवाज़ सहेजें।</string>
-    <string name="mexerica_voice_reserve_all_help">यह सिर्फ़ उन एजेंट पर लागू होता है जिनकी सहेजी गई मुख्य आवाज़ %1$s है; बाकी अलग-अलग विफल होते हैं और जैसे हैं वैसे रहते हैं।</string>
+    <string name="mexerica_voice_reserve_all_help">यह सिर्फ़ उन एजेंटों पर लागू होता है जिनकी सहेजी गई मुख्य आवाज़ %1$s है; बाकी अलग-अलग विफल होते हैं और जैसे हैं वैसे रहते हैं।</string>
     <string name="mexerica_voice_reserve_undo_note">पिछला बैकअप अपने आप वापस नहीं आता: चाहें तो उसे सेट करके फिर से अनुमति दें।</string>
     <string name="mexerica_voice_reserve_notice_title">बैकअप चालू करें?</string>
     <string name="mexerica_voice_reserve_notice_primary">मुख्य प्रदाता: %1$s</string>

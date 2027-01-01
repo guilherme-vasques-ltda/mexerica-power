@@ -2,6 +2,7 @@ import { describe, expect, setSystemTime, test } from 'bun:test'
 
 import { verifyNuphosToken } from '@/lib/identity/token'
 import { useCredentialListing } from '@/lib/test/doubles/claude-code-credential-listing'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
 
@@ -10,6 +11,8 @@ import { CREDENTIALS_MCP_SURFACE, credentialsMcpTools } from './credentials-mcp-
 import { scopedPathAllowed, verifyPreviewMcpToken } from './mcp-token'
 
 import type { ClaudeCodeCredentialEntry, UnselectedCredentialEntry } from './credential-listing'
+
+usePlanFirst(noPlanFirst)
 
 const listing: { entries: ClaudeCodeCredentialEntry[]; unselected: UnselectedCredentialEntry[] } = {
   entries: [],

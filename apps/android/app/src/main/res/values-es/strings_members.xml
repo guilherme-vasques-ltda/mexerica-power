@@ -53,4 +53,5 @@
     <string name="mex_team_call">Llamar</string>
     <string name="mex_team_local_language">Idioma guardado solo en este dispositivo.</string>
     <string name="mex_team_admin_rule">Solo un administrador actual puede otorgar acceso de administrador.</string>
+    <string name="mex_guest_notice">El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Aquí solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario.</string>
 </resources>

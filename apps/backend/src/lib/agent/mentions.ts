@@ -93,7 +93,7 @@ type Mentioning = { id: string; text: string; metadata: MessageMetadata }
 export async function noteMentions(
   conversation: AgentConversation & { teamId: string },
   message: Mentioning,
-): Promise<void> {
+): Promise<string[]> {
   const { sender } = message.metadata
   const author = sender.type === 'user' ? sender.id : undefined
   const people = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
@@ -106,7 +106,7 @@ export async function noteMentions(
     ? await allowedMembers(conversation.teamId, actor, recipients)
     : recipients
 
-  if (mentioned.length === 0 && !author) return
+  if (mentioned.length === 0 && !author) return mentioned
   const replies = await Promise.all(mentioned.map((id) => canReplyIn(conversation, id)))
   const inbox = mentioned.filter((_, index) => replies[index])
   const at = new Date()
@@ -131,7 +131,7 @@ export async function noteMentions(
       ]),
     },
   )
-  if (mentioned.length === 0) return
+  if (mentioned.length === 0) return mentioned
   // An unnamed chat's name is each reader's own view; the push goes to all of them alike.
   const name = chatName(conversation)
   const where = name ? ` in ${name}` : ''
@@ -143,6 +143,8 @@ export async function noteMentions(
     title: `${senderLabel(sender)} mentioned you${where}`,
     body: message.text.slice(0, PUSH_BODY_CHARS),
   })
+
+  return mentioned
 }
 
 /** The poster's face on an alert that opens a channel: mutable-content wakes the iOS extension that draws it. */
@@ -163,12 +165,18 @@ export async function notePost(
   // A Slack channel's people are in Slack, which tells them itself (#3702).
   if (channel.external) return
   try {
-    await noteMentions(channel, post)
+    const mentioned = await noteMentions(channel, post)
+
     if (!byAgent) return
+    const watchers = (await readingWatchers(channel)).filter((id) => !mentioned.includes(id))
+    const actor = post.metadata.sender.onBehalfOf?.id
+    const watching = actor ? await allowedMembers(channel.teamId, actor, watchers) : watchers
+
+    if (!watching.length) return
     const bot = await agentConversations().findOne({ sessionId: post.metadata.sender.id })
 
     // A nudge still alerts someone who cannot read the conversation, so they are left out here.
-    notifyNudge(await readingWatchers(channel), {
+    notifyNudge(watching, {
       kind: 'other',
       sessionId: channel.sessionId,
       teamId: channel.teamId,

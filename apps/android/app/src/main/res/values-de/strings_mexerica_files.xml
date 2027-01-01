@@ -5,7 +5,7 @@
     <string name="mexerica_files_takes_up">Nimmt %1$s ein</string>
     <string name="mexerica_files_usage">%1$d%% belegt · %2$s von %3$s · %4$s frei</string>
     <string name="mexerica_files_usage_near">Fast kein Platz mehr. Lösche Dateien oder leere den Papierkorb, um etwas freizugeben.</string>
-    <string name="mexerica_files_usage_full">Kein Platz mehr. Der Agent kann keine neuen Dateien behalten, bis du einige freigeben.</string>
+    <string name="mexerica_files_usage_full">Kein Platz mehr. Der Agent kann keine neuen Dateien behalten, bis du Speicherplatz freigibst.</string>
     <string name="mexerica_files_usage_zero">Auf diesem Konto ist kein Platz für Dateien vorhanden. Der Agent kann keine neuen Dateien behalten.</string>
     <string name="mexerica_files_biggest">Verbraucht am meisten Platz</string>
     <string name="mexerica_files_folder_received">Erhalten</string>
@@ -15,7 +15,7 @@
     <string name="mexerica_files_folder_backups">Backups</string>
     <string name="mexerica_files_folder_exports">Exporte</string>
     <string name="mexerica_files_trash">Müll</string>
-    <string name="mexerica_files_trash_note">Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder löschst du sie endgültig.</string>
+    <string name="mexerica_files_trash_note">Dateien im Papierkorb belegen weiterhin Speicherplatz. Stelle sie wieder her oder lösche sie endgültig.</string>
     <string name="mexerica_files_empty_trash">Papierkorb leeren</string>
     <string name="mexerica_files_empty_trash_title">Papierkorb leeren?</string>
     <string name="mexerica_files_delete_many_title">Diese Dateien endgültig löschen?</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">In Papierkorb verschieben</string>
     <string name="mexerica_files_restore">Wiederherstellen</string>
     <string name="mexerica_files_download">Herunterladen</string>
-    <string name="mexerica_files_deletion_title">Der Agent fordert du auf, Dateien endgültig zu löschen</string>
+    <string name="mexerica_files_deletion_title">Der Agent bittet darum, Dateien endgültig zu löschen</string>
     <string name="mexerica_files_deletion_lost">Was verloren geht: %1$s, %2$s. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="mexerica_files_and_more">und %1$d mehr</string>
     <string name="mexerica_files_already_confirmed">Du hast bereits bestätigt. Der Löschvorgang wurde abgebrochen, bevor er abgeschlossen war.</string>

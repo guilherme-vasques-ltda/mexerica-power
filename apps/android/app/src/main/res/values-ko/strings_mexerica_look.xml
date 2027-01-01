@@ -43,10 +43,10 @@
     <string name="mexerica_look_language">언어</string>
     <string name="mexerica_look_voice">음성 및 마이크</string>
     <string name="mexerica_look_search_settings">설정 검색</string>
-    <string name="mexerica_look_search_items">항목 검색</string>
     <string name="mexerica_look_count_waiting">%1$d개 대기 중</string>
     <string name="mexerica_look_move_up">위로 이동</string>
     <string name="mexerica_look_move_down">아래로 이동</string>
     <string name="mexerica_look_security">보안</string>
     <string name="mexerica_look_remove">%1$s 제거</string>
+    <string name="mexerica_search_add_draft_title">검색어를 초안에 추가할까요?</string>
 </resources>

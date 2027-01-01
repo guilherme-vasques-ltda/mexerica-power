@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createAxResolver, members as windowMembers } from './ax-resolver.ts'
 import { windowSelector } from './driver-window.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { secondLook } from './second-look.ts'
@@ -21,7 +21,7 @@ type Resolver = ReturnType<typeof createAxResolver>
 type Button = 'left' | 'right' | 'double'
 type Core = Pick<
   NonNullable<ReturnType<typeof createDesktopSession>>,
-  'controller' | 'current' | 'driver' | 'pointed' | 'runtime' | 'values'
+  'controller' | 'current' | 'driver' | 'lookInFront' | 'pointed' | 'runtime' | 'values'
 >
 
 const HERE = new Set(
@@ -74,9 +74,25 @@ const HOLDERS = new Set(
 export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
   const byName = createAxResolver(decide)
   const places = new Map<string, { at: PointAt; valid?: (snapshot: AxSnapshot) => boolean }>()
+  const numbers = new Map<string, { identity: string; valid: (snapshot: AxSnapshot) => boolean }>()
   const resolver: Resolver = {
     ...byName,
+    // After a question the control is found again, and the window must still be as it was numbered.
+    reobserve(snapshot, initial) {
+      const held = [...numbers.values()].find(({ identity }) => identity === initial.identity)
+
+      return held && !held.valid(snapshot) ? null : byName.reobserve(snapshot, initial)
+    },
     async resolve(snapshot, query, signal) {
+      const number = numbers.get(query.requestId)
+
+      if (number) {
+        const found = windowMembers(snapshot).find(({ ax }) => ax.identity === number.identity)
+
+        return found && !signal.aborted && number.valid(snapshot)
+          ? { target: found.ax, risk: query.floor }
+          : { error: 'target_changed' }
+      }
       const place = places.get(query.requestId)
 
       if (!place) return byName.resolve(snapshot, query, signal)
@@ -91,6 +107,20 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
 
   return {
     resolver,
+    /** One step on the control that got a number, and on nothing else. */
+    async numbered<T>(
+      requestId: string,
+      identity: string,
+      valid: (snapshot: AxSnapshot) => boolean,
+      step: () => Promise<T>,
+    ): Promise<T> {
+      numbers.set(requestId, { identity, valid })
+      try {
+        return await step()
+      } finally {
+        numbers.delete(requestId)
+      }
+    },
     async at<T>(
       requestId: string,
       at: PointAt,
@@ -120,11 +150,22 @@ async function click(
   if (core.controller.snapshot(grant)?.state === 'paused_human') return 'quick_paused'
   if (grant.mode !== 'act') return 'quick_not_allowed'
   const place = await cursor()
-  const admitted = await secondLook(core.driver.surface, () => core.runtime.checkCapture(grant))
+  const signal = core.controller.signalFor(grant)
+
+  if (!signal) return 'quick_point_first'
+  let seen: Awaited<ReturnType<Core['lookInFront']>> = null
+  const admitted = await secondLook(
+    async () => {
+      seen = await core.lookInFront(signal)
+
+      return seen
+    },
+    (front) => core.runtime.checkCapture(grant, front),
+  )
 
   if (admitted.kind === 'policy_denied') return 'quick_protected_app'
   if (admitted.kind !== 'allowed') return 'quick_point_first'
-  const window = core.driver.metadata(admitted.surface)
+  const window = core.driver.metadata(admitted.surface, seen)
 
   if (!window || !sameSurface(admitted.surface, window)) return 'quick_point_first'
   const now = await cursor()

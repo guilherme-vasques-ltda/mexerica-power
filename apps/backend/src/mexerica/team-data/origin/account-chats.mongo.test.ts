@@ -144,10 +144,17 @@ async function world() {
     participantIds: [ana.toHexString()],
     agentSessionIds: [mine[1], theirs[1]],
     guestAgentIds: [mine[1]],
+    leadAgentSessionId: mine[1],
+    compactionSummary: secret('ana', 'group'),
+    compactionMessageCount: 2,
     firstMessage: secret('ana', 'group'),
     title: secret('ana', 'group'),
   })
 
+  await col('mexerica_conversation_rewinds').insertOne({
+    sessionId: group,
+    aside: { compactionSummary: secret('ana', 'group'), compactionMessageCount: 1 },
+  })
   await say(group, bia, 'm1', secret('ana', 'group'), from(ana))
   await say(
     group,
@@ -298,6 +305,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
       agentSessionIds: [w.theirs[1]],
       guestAgentIds: [],
     })
+    expect(room).not.toHaveProperty('leadAgentSessionId')
+    expect(room).not.toHaveProperty('compactionSummary')
+    expect(
+      await col('mexerica_conversation_rewinds').findOne({ sessionId: w.group }),
+    ).toMatchObject({
+      aside: {},
+    })
+    expect(
+      await count('mexerica_conversation_rewinds', {
+        sessionId: w.group,
+        'aside.compactionSummary': { $exists: true },
+      }),
+    ).toBe(0)
     expect(await count('mexerica_message_search_index', { sessionId: w.group })).toBe(1)
     const texts = await dump(['agent_messages'])
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pins_pin_bot">Fissa Agente</string>
-    <string name="pins_unpin_bot">Sblocca Agente</string>
+    <string name="pins_unpin_bot">Rimuovi Agente fissato</string>
     <string name="pins_pin">Fissa</string>
     <string name="pins_unpin">Sgancia</string>
     <string name="pins_no_messages">Nessun messaggio ancora</string>

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { servedContentType } from './content-headers'
 import { S3StorageProvider } from './s3-provider'
 
 import { config } from '@/config'
@@ -62,6 +63,38 @@ test('presigned URLs use the public endpoint when one is set', async () => {
   }
 })
 
+test('a download is served with the type on the record, not the one it was stored with', async () => {
+  const original = config.fileTransfer.s3
+
+  config.fileTransfer.s3 = {
+    bucket: 'test-transfers',
+    region: 'us-east-1',
+    accessKeyId: 'test',
+    secretAccessKey: 'test-secret',
+    endpoint: undefined,
+    publicEndpoint: undefined,
+  }
+  try {
+    const provider = S3StorageProvider.fromConfig()
+    const ref = { bucket: 'test-transfers', region: 'us-east-1', key: 'object' }
+    const served = async (contentType?: string) =>
+      new URL((await provider.presignDownload(ref, 'a.png', 60, contentType)).url).searchParams.get(
+        'response-content-type',
+      )
+
+    expect(await served(servedContentType('image/png'))).toBe('image/png')
+    expect(await served(servedContentType(null))).toBe('application/octet-stream')
+    expect(await served(servedContentType('image/png\r\nx: y'))).toBe('application/octet-stream')
+    expect(await served(servedContentType('image/png;x, image/svg+xml'))).toBe('image/png')
+    expect(await served(servedContentType('image/png, image/svg+xml'))).toBe(
+      'application/octet-stream',
+    )
+    expect(await served()).toBeNull()
+  } finally {
+    config.fileTransfer.s3 = original
+  }
+})
+
 test('an internal endpoint without a public one is refused instead of signing unreachable URLs', () => {
   const original = config.fileTransfer.s3
 
@@ -106,3 +139,43 @@ test('a public endpoint signs fine, and the same internal one is allowed with a 
     config.fileTransfer.s3 = original
   }
 })
+
+test.each([502, 503])(
+  'a head request rides out one second of %d responses',
+  async (status) => {
+    const original = config.fileTransfer.s3
+    let firstSeen = 0
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => {
+        firstSeen ||= Date.now()
+
+        return Date.now() - firstSeen < 1000
+          ? new Response(null, { status })
+          : new Response(null, { headers: { 'content-length': '0' } })
+      },
+    })
+
+    config.fileTransfer.s3 = {
+      bucket: 'test-transfers',
+      region: 'us-east-1',
+      accessKeyId: 'test',
+      secretAccessKey: 'test-secret',
+      endpoint: `http://127.0.0.1:${String(server.port)}`,
+      publicEndpoint: 'https://files.example.test',
+    }
+    try {
+      const head = await S3StorageProvider.fromConfig().headObject({
+        bucket: 'test-transfers',
+        region: 'us-east-1',
+        key: 'object',
+      })
+
+      expect(head?.size).toBe(0)
+    } finally {
+      config.fileTransfer.s3 = original
+      await server.stop(true)
+    }
+  },
+  20_000,
+)

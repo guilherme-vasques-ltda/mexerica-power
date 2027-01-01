@@ -3,14 +3,26 @@ import { z } from 'zod'
 import { readStreamWithLimit } from '../websearch/stream-limit'
 
 import { normalizeModel } from './catalog'
+import { perMillion, priceOf, risesWithPrompt } from './prices'
 
-import type { ModelFacts, ModelPrice, SourceReading } from './catalog'
+import type { ModelFacts, SourceReading } from './catalog'
+import type { ModelPrice } from './prices'
 
 /** Two public lists, read without a key and without sending anything. */
 export const MODELS_DEV_URL = 'https://models.dev/api.json'
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/models'
 
 const MODELS_DEV_PROVIDERS = ['anthropic', 'openai', 'google'] as const
+
+/** Makers read from models.dev for their own prices alone, by the name OpenRouter gives them. */
+const PRICED_MAKERS = {
+  xai: 'x-ai',
+  zai: 'z-ai',
+  deepseek: 'deepseek',
+  moonshotai: 'moonshotai',
+  minimax: 'minimax',
+  mistral: 'mistralai',
+} as const
 
 /** OpenRouter lists hundreds of models; only these makers' are kept. */
 export const OPENROUTER_AUTHORS: ReadonlySet<string> = new Set([
@@ -41,7 +53,8 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>
 const amount = z.number().finite().nonnegative().optional().catch(undefined)
 const count = z.number().int().positive().optional().catch(undefined)
 const words = z.string().trim().min(1).max(200).optional().catch(undefined)
-const outputs = z.array(z.string()).optional().catch(undefined)
+const modalities = z.array(z.string()).optional().catch(undefined)
+const list = z.array(z.unknown()).optional().catch(undefined)
 
 const modelsDevModel = z.object({
   name: words,
@@ -49,10 +62,16 @@ const modelsDevModel = z.object({
   release_date: words,
   limit: z.object({ context: count }).optional().catch(undefined),
   cost: z
-    .object({ input: amount, output: amount, cache_read: amount, cache_write: amount })
+    .object({
+      input: amount,
+      output: amount,
+      cache_read: amount,
+      cache_write: amount,
+      tiers: list,
+    })
     .optional()
     .catch(undefined),
-  modalities: z.object({ output: outputs }).optional().catch(undefined),
+  modalities: z.object({ input: modalities, output: modalities }).optional().catch(undefined),
 })
 const modelsDevProvider = z.object({ models: z.record(z.string(), z.unknown()) })
 const modelsDevShape = z.object({
@@ -67,13 +86,18 @@ const openRouterModel = z.object({
   name: words,
   created: count,
   context_length: count,
-  architecture: z.object({ output_modalities: outputs }).optional().catch(undefined),
+  architecture: z
+    .object({ input_modalities: modalities, output_modalities: modalities })
+    .optional()
+    .catch(undefined),
   pricing: z
     .object({
       prompt: words,
       completion: words,
       input_cache_read: words,
       input_cache_write: words,
+      request: words,
+      overrides: list,
     })
     .optional()
     .catch(undefined),
@@ -82,6 +106,9 @@ const openRouterModel = z.object({
 const isChat = (model: string, output: string[] | undefined) =>
   !/(?:^|-)embedding(?:-|$)/u.test(model) && (!output || output.includes('text'))
 
+const imageInput = (inputs: string[] | undefined) =>
+  inputs?.length ? inputs.includes('image') : undefined
+
 function dateOf(value: string | number | undefined) {
   if (value === undefined) return
   const date = new Date(typeof value === 'number' ? value * 1000 : value)
@@ -89,28 +116,14 @@ function dateOf(value: string | number | undefined) {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-function priceOf(
-  input: number | undefined,
-  output: number | undefined,
-  cacheRead?: number,
-  cacheWrite?: number,
-): ModelPrice | undefined {
-  if (input === undefined || output === undefined) return
-
-  return {
-    input,
-    output,
-    ...(cacheRead === undefined ? {} : { cacheRead }),
-    ...(cacheWrite === undefined ? {} : { cacheWrite }),
-  }
-}
-
-/** OpenRouter prices one token, as text; -1 means it varies. */
-function perMillion(value: string | undefined) {
-  const price = value === undefined ? Number.NaN : Number(value)
-
-  return Number.isFinite(price) && price >= 0 ? Number((price * 1e6).toFixed(6)) : undefined
-}
+const makerPrice = (cost: z.infer<typeof modelsDevModel>['cost']) =>
+  priceOf(
+    cost?.input,
+    cost?.output,
+    cost?.cache_read,
+    cost?.cache_write,
+    Boolean(cost?.tiers?.length),
+  )
 
 /** One entry per model: the plain name's facts win over a dated or `:batch` variant's. */
 function onePerModel(rows: { raw: string; facts: ModelFacts }[]) {
@@ -148,12 +161,8 @@ export function parseModelsDev(raw: unknown): SourceReading {
             provider,
             name: model?.name ?? key,
             contextWindow: model?.limit?.context,
-            price: priceOf(
-              model?.cost?.input,
-              model?.cost?.output,
-              model?.cost?.cache_read,
-              model?.cost?.cache_write,
-            ),
+            imageInput: imageInput(model?.modalities?.input),
+            price: makerPrice(model?.cost),
             releasedAt: dateOf(model?.release_date),
             ...(model?.status === 'deprecated' ? { deprecated: true } : {}),
           },
@@ -166,7 +175,28 @@ export function parseModelsDev(raw: unknown): SourceReading {
     return onePerModel(rows)
   })
 
-  return checked('models.dev', models)
+  return { ...checked('models.dev', models), makerPrices: makerPrices(raw) }
+}
+
+/** A maker that does not read has no price here; it never fails the reading. */
+function makerPrices(raw: unknown) {
+  const prices = new Map<string, ModelPrice>()
+
+  for (const [key, maker] of Object.entries(PRICED_MAKERS)) {
+    const provider = modelsDevProvider.safeParse((raw as Record<string, unknown>)[key])
+
+    const models = Object.entries(provider.data?.models ?? {})
+
+    // The plain name first: a dated one's price never takes its place.
+    for (const [name, value] of models.toSorted(([a], [b]) => a.length - b.length)) {
+      const price = makerPrice(modelsDevModel.safeParse(value).data?.cost)
+      const id = `${maker}/${normalizeModel(name)}`
+
+      if (price && !prices.has(id)) prices.set(id, price)
+    }
+  }
+
+  return prices
 }
 
 export function parseOpenRouter(raw: unknown): SourceReading {
@@ -184,6 +214,9 @@ export function parseOpenRouter(raw: unknown): SourceReading {
     if (!name || !isChat(name, facts?.architecture?.output_modalities)) return []
     // A variant's price is its own, not the model's.
     const pricing = model.includes(':') ? undefined : facts?.pricing
+    // Charged by the request: its token rates alone, often zero, would mislead.
+    const perRequest = Number(pricing?.request) > 0
+    const variablePrice = [pricing?.prompt, pricing?.completion].some((rate) => Number(rate) === -1)
 
     return [
       {
@@ -197,12 +230,19 @@ export function parseOpenRouter(raw: unknown): SourceReading {
               .replace(/\([a-z]+\)$/u, '')
               .trim() || model,
           contextWindow: facts?.context_length,
-          price: priceOf(
-            perMillion(pricing?.prompt),
-            perMillion(pricing?.completion),
-            perMillion(pricing?.input_cache_read),
-            perMillion(pricing?.input_cache_write),
-          ),
+          imageInput: model.includes(':')
+            ? undefined
+            : imageInput(facts?.architecture?.input_modalities),
+          ...(variablePrice && { variablePrice: true as const }),
+          price: perRequest
+            ? undefined
+            : priceOf(
+                perMillion(pricing?.prompt),
+                perMillion(pricing?.completion),
+                perMillion(pricing?.input_cache_read),
+                perMillion(pricing?.input_cache_write),
+                risesWithPrompt(pricing?.overrides),
+              ),
           releasedAt: dateOf(facts?.created),
         },
       },

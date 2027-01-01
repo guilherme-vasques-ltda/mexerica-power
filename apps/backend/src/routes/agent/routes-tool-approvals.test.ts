@@ -71,6 +71,7 @@ beforeEach(() => {
   redisEnabled = false
   receipts.clear()
   resetLocalPreviewWaits()
+  conversation.approvalCards = undefined
 })
 
 const approvalPath = (toolCallId: string, session = 'bot') =>
@@ -252,4 +253,36 @@ test('mobile chat cannot approve a native wait without consulting that specific 
   expect((await fetchSummary(wait.waitId)).status).toBe(200)
   expect(await approveFromChat()).toMatchObject({ waitId: wait.waitId })
   expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(false)
+})
+
+test('retrying one recorded choice returns its receipt while the other request stays open', async () => {
+  const first = await agentPermission()
+  const second = await agentPermission()
+
+  conversation.approvalCards = [first, second].map((wait) => ({
+    waitId: wait.waitId,
+    toolCallId: wait.ref!,
+    actorUserId: OWNER,
+    toolName: 'Bash',
+    askedAt: new Date(wait.createdAt),
+    status: 'waiting',
+    chatClosable: true,
+  }))
+  const resolutionId = crypto.randomUUID()
+  const reject = { waitId: second.waitId, decision: 'reject', resolutionId }
+
+  expect((await decide(reject)).status).toBe(200)
+  expect((await decide(reject)).status).toBe(200)
+  expect((await decide({ ...reject, decision: 'allow' })).status).toBe(409)
+  const outcome = await awaitPreviewDecision(second)
+
+  expect(outcome).toMatchObject({ decision: { payload: { decision: 'rejected', resolutionId } } })
+  const recorded = conversation.approvalCards[1]!
+
+  Object.assign(recorded, { status: 'finished', resolutionId, decision: 'reject' })
+  expect((await decide(reject)).status).toBe(200)
+  expect((await decide({ decision: 'allow', waitId: first.waitId })).status).toBe(200)
+  expect(await awaitPreviewDecision(first)).toMatchObject({
+    decision: { payload: { decision: 'approved' } },
+  })
 })

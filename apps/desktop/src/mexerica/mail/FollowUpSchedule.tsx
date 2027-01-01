@@ -20,6 +20,7 @@ import { mailError, mailErrorCode } from './errors'
 import { modeLabel } from './follow-up-label'
 import { FollowUpDecisionPicker } from './FollowUpDecisionPicker'
 import { mailKeys } from './keys'
+import { useMailState } from './queries'
 
 import type { DecisionLink } from '../../../shared/mexerica/project-decisions'
 import type { Message } from '../../../shared/mexerica/mail-contract'
@@ -73,12 +74,16 @@ export function Schedule({
   )
   const proposedMode = intent?.mode === 'approval' ? 'approval' : 'reply'
   const [mode, setMode] = useState<Mode>(mine ? 'mine' : (current?.mode ?? proposedMode))
+  const mail = useMailState(scope, managed === true && mine)
+  const canLinkDecision =
+    managed === true &&
+    (mode === 'reply' || (mode === 'mine' && mail.data?.mail.ownReplyDecisionLinks === true))
   const [date, setDate] = useState(
     current ? localDateTime(new Date(current.dueAt), timeZone) : (intent?.localTime ?? ''),
   )
   const [linkedDecision, setLinkedDecision] = useState<DecisionLink | null>()
   const [linkIncomplete, setLinkIncomplete] = useState(false)
-  const [agree, setAgree] = useState(false)
+  const [consent, setConsent] = useState('')
   const [busy, setBusy] = useState(false)
   const [openedAt] = useState(() => Date.now())
   const instants = localInstants(date, timeZone)
@@ -86,12 +91,17 @@ export function Schedule({
   const due = at === undefined ? Number.NaN : Date.parse(at)
   const valid = due > openedAt
   const zones = [...new Set([timeZone, clock, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
-  const available = managed ?? true
+  const available = managed === true
+  const identity = [scope.userId, scope.teamId, message.accountId, address, message.id, peer]
+  const schedule = [mode, reference, at, timeZone, available, current?.version, reviewedCheck]
+  const decision = linkedDecision === undefined ? current?.linkedDecision : linkedDecision
+  const terms = JSON.stringify([identity, schedule, decision, linkIncomplete])
+  const agree = consent === terms
   const enabled =
     valid &&
     agree &&
     !busy &&
-    !linkIncomplete &&
+    (!canLinkDecision || !linkIncomplete) &&
     (mode !== 'approval' || numbers.includes(reference))
   const save = async () => {
     if (!enabled || !at) return
@@ -108,7 +118,7 @@ export function Schedule({
         ...(available ? { localTime: date, reviewedCheck } : {}),
         timeZone,
         sentConsent: true,
-        ...(available && mode === 'reply' && linkedDecision !== undefined
+        ...(canLinkDecision && linkedDecision !== undefined
           ? { decisionLink: linkedDecision }
           : {}),
         ...(mode === 'approval' ? { reference } : {}),
@@ -187,7 +197,7 @@ export function Schedule({
             ))}
           </div>
         )}
-        {managed === true && mode === 'reply' && (
+        {canLinkDecision && (
           <FollowUpDecisionPicker
             scope={scope}
             current={
@@ -251,7 +261,7 @@ export function Schedule({
           <p className="flex items-start gap-2 rounded-lg bg-surface-canvas p-2 text-xs text-secondary">
             <Clock3 aria-hidden className="size-3.5 shrink-0 text-diff-added" />
             <span>
-              {t('Reminder')} ·{' '}
+              {t('Next check')} ·{' '}
               <bdi className="font-medium tabular-nums text-primary">
                 {new Date(mine ? Math.max(openedAt, due - 3600000) : due).toLocaleString(locale, {
                   timeZone,
@@ -262,8 +272,20 @@ export function Schedule({
             </span>
           </p>
         )}
+        <p role="status" className="text-xs text-secondary">
+          {available
+            ? t(
+                'Berga checks even with the app closed, then about every 15 minutes while pending. Focus, quiet hours and Do not disturb pause checks.',
+              )
+            : t('Keep the Control tower or your private Berga chat open for checks.')}
+        </p>
         <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line-control p-3 text-[13px] leading-snug text-secondary transition-colors duration-150 focus-within:border-line-focus hover:bg-state-hover motion-reduce:transition-none">
-          <Checkbox checked={agree} onCheckedChange={setAgree} className="shrink-0" />
+          <Checkbox
+            checked={agree}
+            disabled={!valid || busy || linkIncomplete}
+            onCheckedChange={(checked) => setConsent(checked ? terms : '')}
+            className="shrink-0"
+          />
           {t('Let Berga check this conversation, including Sent. Nothing will be sent.')}
         </label>
       </ModalBody>

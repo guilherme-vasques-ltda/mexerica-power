@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url'
 import { BrowserWindow, session } from 'electron'
 
 import { brandText } from '../../src/mexerica/brand.ts'
+import { COPY_TRANSFER_ARG } from '../../shared/mexerica/copy-transfer.ts'
 import { apiUrl } from '../api-endpoint'
+import { supportsTransferClipboard } from '../mexerica/copy-transfer-support.ts'
 import { raiseWindow } from '../window-raise'
 
 import {
@@ -181,6 +183,7 @@ export function createWindow(
       webviewTag: true,
       additionalArguments: [
         bootConfigAdditionalArg(),
+        ...(supportsTransferClipboard() ? [COPY_TRANSFER_ARG] : []),
         ...(skybergaCapabilities().skyberga ? ['--mexerica-skyberga=app'] : []),
       ],
     },

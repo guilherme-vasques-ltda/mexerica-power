@@ -3,6 +3,8 @@
 
 import { db } from '@/lib/db'
 
+import type { EncryptedSecret } from '@/lib/byos/secrets'
+
 export const CLOUD_AGENT_MACHINES = 'mexerica_cloud_agent_machines'
 
 export type AgentMachine = {
@@ -17,6 +19,8 @@ export type AgentMachine = {
   lastClaimAt?: number
   /** A hash of the address the server saw the machine come from, never the address. */
   egressHash?: string
+  /** The last address the server saw, sealed with the server's secret key. */
+  encryptedAddress?: EncryptedSecret
   /** Once set, only a reinstall (a new generation) clears it. */
   quarantine?: string
 }

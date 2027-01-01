@@ -10,10 +10,11 @@ import type {
   GoogleCalendarState,
 } from '../../../shared/mexerica/google-calendar.ts'
 import type { CalendarSource } from './calendarSources.ts'
+import type { ShownEvent } from './savingState.ts'
 
 export type GoogleOccurrence = {
   key: string
-  google: GoogleCalendarEvent
+  google: ShownEvent
   start: Date
   allDay: boolean
   status: 'scheduled'
@@ -39,7 +40,7 @@ export function googleSpan(event: Pick<GoogleCalendarEvent, 'start' | 'end' | 'a
  * covers. An event the app cannot place is left out.
  */
 export function googleOccurrences(
-  events: readonly GoogleCalendarEvent[],
+  events: readonly ShownEvent[],
   start: Date,
   end: Date,
 ): GoogleOccurrence[] {
@@ -54,9 +55,12 @@ export function googleOccurrences(
     if (!placed) return []
     const at = google.allDay && span.start < start ? start : span.start
 
+    // A change not confirmed shows the event twice: at Google's time and at the asked one.
+    const copy = google.save?.side === 'google' ? ':google' : ''
+
     return [
       {
-        key: `${googleSourceKey(google)}:${google.calendarId ?? ''}:${google.id}@${String(at.getTime())}`,
+        key: `${googleSourceKey(google)}:${google.calendarId ?? ''}:${google.id}@${String(at.getTime())}${copy}`,
         google,
         start: at,
         allDay: google.allDay,
@@ -73,7 +77,7 @@ export function googleOccurrences(
  */
 export function googleFilterSources(
   events: readonly GoogleCalendarEvent[],
-  sources: readonly GoogleCalendarSource[],
+  sources: readonly Pick<GoogleCalendarSource, 'kind' | 'id' | 'name'>[],
 ): CalendarSource[] {
   const listed = new Map<string, CalendarSource>()
   const add = (key: string, kind: 'google' | 'feed', name: string) => {

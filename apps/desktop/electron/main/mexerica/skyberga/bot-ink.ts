@@ -39,7 +39,8 @@ const denied = { ok: false, error: 'ink_target_not_allowed' } as const
 const undrawn = { ok: false, drawnIds: [], erased: 0, cleared: 0 }
 
 export function createBotInk(options: {
-  surface: (grant: SkybergaGrant) => InkSurface | null
+  /** A new look at the window each time, waited for without holding the process. */
+  surface: (grant: SkybergaGrant) => Promise<InkSurface | null> | InkSurface | null
   overlay: {
     watchInk: (frameId: string, window: InkWindow) => Promise<boolean>
     onInkLoss: (listener: (id?: string) => void) => () => void
@@ -67,19 +68,24 @@ export function createBotInk(options: {
     for (const listen of listeners) listen(drawn)
   }
 
-  function observe(grant: SkybergaGrant) {
+  async function observe(grant: SkybergaGrant) {
     try {
-      return options.surface(grant)
+      return await options.surface(grant)
     } catch {
       return null
     }
   }
-  const valid = (candidate: Frame, grant: SkybergaGrant) => {
-    if (now() >= candidate.expiresAt || !sameGrant(candidate.grant, grant)) return false
-    const next = observe(grant)
+  /** Whether this is still the drawing in course, over the window it was asked for. */
+  const valid = async (candidate: Frame, grant: SkybergaGrant) => {
+    const live = () =>
+      frame === candidate && now() < candidate.expiresAt && sameGrant(candidate.grant, grant)
+
+    if (!live()) return false
+    const next = await observe(grant)
     const before = candidate.surface
 
     return (
+      live() &&
       !!next &&
       sameSurface(before, next) &&
       before.displayId === next.displayId &&
@@ -88,6 +94,23 @@ export function createBotInk(options: {
       before.bounds.width === next.bounds.width &&
       before.bounds.height === next.bounds.height
     )
+  }
+  /** Looks again while the drawing is up, one look at a time. */
+  const watch = (candidate: Frame, deadline = Infinity) => {
+    let looking = false
+
+    clearInterval(timer)
+    timer = setInterval(() => {
+      if (frame !== candidate) return
+      if (now() >= deadline) return void clear('session')
+      if (looking) return
+      looking = true
+      void valid(candidate, candidate.grant).then((still) => {
+        looking = false
+        if (!still && frame === candidate) void clear('session')
+      })
+    }, 300)
+    timer.unref()
   }
   const controller = createInkController({
     facts: () => ({
@@ -100,17 +123,17 @@ export function createBotInk(options: {
       windowBounds: frame?.surface.bounds ?? null,
     }),
     overlay: {
-      ink: (ops) => {
+      ink: async (ops) => {
         const current = frame
 
-        return current && valid(current, current.grant)
+        return current && (await valid(current, current.grant))
           ? options.overlay.ink(
               ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: current.holdMs ?? INK_MS } : op)),
               current.surface.displayId,
               current.surface,
               current.ticket.frameId,
             )
-          : Promise.resolve(undrawn)
+          : undrawn
       },
       clearInk: (reason) => options.overlay.clearInk(reason),
     },
@@ -135,15 +158,19 @@ export function createBotInk(options: {
   return {
     async issue(grant: SkybergaGrant, turnId: string) {
       if (pending) return null
-      if (frame?.turnId === turnId && valid(frame, grant)) return frame.ticket
       pending = true
       try {
+        const last = frame
+
+        if (last?.turnId === turnId && (await valid(last, grant))) return last.ticket
         const clearing = clear('session')
         const generation = epoch
 
         await clearing
         if (epoch !== generation) return null
-        const surface = observe(grant)
+        const surface = await observe(grant)
+
+        if (epoch !== generation) return null
         const width = Math.round(surface?.bounds.width ?? 0)
         const height = Math.round(surface?.bounds.height ?? 0)
 
@@ -164,14 +191,10 @@ export function createBotInk(options: {
         const candidate = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
 
         frame = candidate
-        timer = setInterval(() => {
-          if (frame && !valid(frame, frame.grant)) void clear('session')
-        }, 300)
-        timer.unref()
+        watch(candidate)
         if (
           !(await options.overlay.watchInk(ticket.frameId, surface)) ||
-          frame !== candidate ||
-          !valid(candidate, grant)
+          !(await valid(candidate, grant))
         ) {
           if (frame === candidate) await clear('session')
 
@@ -189,11 +212,6 @@ export function createBotInk(options: {
 
       if (!candidate || candidate.turnId !== turnId || pending || !input.ok) return denied
       if (input.request.ops.some((op) => 'keep' in op && op.keep)) return denied
-      if (!valid(candidate, grant)) {
-        await clear('session')
-
-        return denied
-      }
       const { ticket } = candidate
       const { frameId, windowId, frameSize } = input.request
 
@@ -206,19 +224,19 @@ export function createBotInk(options: {
         return denied
       pending = true
       try {
+        if (!(await valid(candidate, grant))) {
+          if (frame === candidate) await clear('session')
+
+          return denied
+        }
         const deadline = now() + holdMs
 
         candidate.holdMs = holdMs
         candidate.expiresAt = Math.max(candidate.expiresAt, deadline)
-
-        clearInterval(timer)
-        timer = setInterval(() => {
-          if (frame && (now() >= deadline || !valid(frame, frame.grant))) void clear('session')
-        }, 300)
-        timer.unref()
+        watch(candidate, deadline)
         const result = await controller.submit(request, grant)
 
-        if (frame !== candidate || !valid(candidate, grant)) {
+        if (!(await valid(candidate, grant))) {
           if (frame === candidate) await clear('session')
 
           return denied

@@ -7,6 +7,8 @@
 // when the Bot runs on this computer the room opens with this device's own
 // key and there is nothing to confirm. Failures reach the renderer as a
 // stable `private_*` code it shows in the person's language.
+import { accountGone } from '../account-request.ts'
+
 import { asFailure, fail } from './private-room-failure.ts'
 import { readRoom } from './private-room-read.ts'
 import { decide, hostChanged, startRoom } from './private-room-start.ts'
@@ -37,7 +39,10 @@ const guarded =
   }
 
 async function device() {
-  const mine = await thisPrivateDevice()
+  const mine = await thisPrivateDevice().catch((error: unknown) => {
+    if (accountGone(error)) throw error
+    throw fail('private_keys_unreadable', 'This device’s vault key could not be read.')
+  })
 
   if (!mine)
     throw fail(

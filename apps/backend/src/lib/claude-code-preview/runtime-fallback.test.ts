@@ -1,14 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { requeueTurnQueue, waitingOutRefusal } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useConversationRuntimeMove } from '@/lib/test/doubles/conversation-runtime-move'
 import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
+import { useRedis } from '@/lib/test/doubles/redis'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
+import { continuationOf } from '@/mexerica/limit-continuation/note'
+import { cloudDeviceId, cloudWorkRuntime } from '@/mexerica/cloud-work/device'
 
 import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { RuntimeInstance } from './runtime-instances'
@@ -22,6 +29,7 @@ const TEAM_ID = '69e989027ab63e8d6a0ffcb6'
 const HOUR = 60 * 60_000
 
 let list: string[]
+let fallbackSource: string
 let conversation: AgentConversation
 let usedPercent: Record<string, number>
 let offline: boolean
@@ -62,12 +70,13 @@ useModels({
     find: () => ({
       toArray: async () =>
         list.map((fallbackRuntimeId, index) => ({
-          runtimeId: index ? list[index - 1] : 'a',
+          runtimeId: index ? list[index - 1] : fallbackSource,
           fallbackRuntimeId,
         })),
     }),
   }),
 })
+useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useAgentDb({
   getConversationBySessionId: async () => conversation,
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
@@ -121,9 +130,12 @@ useConversationRuntimeMove({
 const { fallBackAfterFailure, fallBackBeforeTurn, lowOnUsage, runtimeFailed } =
   await import('./runtime-fallback')
 const { OpenAbRpcError } = await import('./openab-acp-errors')
+const { markTurnActed } = await import('./runtime-refusal')
+const installDeviceStore = useAgentDeviceStore({})
 
 beforeEach(() => {
   list = ['b', 'c']
+  fallbackSource = 'a'
   usedPercent = {}
   offline = false
   offlineCode = 'runtime_offline'
@@ -153,7 +165,54 @@ beforeEach(() => {
   } as AgentConversation
 })
 
+test('an offline Mexerica Cloud work stays on its explicitly selected computer', async () => {
+  const cloud = cloudWorkRuntime({
+    teamId: TEAM_ID,
+    userId: conversation.userId,
+    workId: conversation.sessionId,
+  })
+
+  fallbackSource = cloud
+  conversation = { ...conversation, runtimeId: cloud, agentRuntime: 'pi' }
+  offline = true
+  expect(await fallBackBeforeTurn(conversation, conversation.userId)).toBe(conversation)
+  expect(moves).toEqual([])
+  expect(listedFor).toEqual([])
+})
+
+test('a fallback cannot use a computer reserved for another Mexerica Cloud work', async () => {
+  const owner = { teamId: TEAM_ID, userId: conversation.userId, workId: 'cloud-work' }
+  const cloud = cloudWorkRuntime(owner)
+  const deviceId = cloudDeviceId(owner)
+  const createdAt = new Date()
+
+  installDeviceStore({
+    getAgentDevice: () =>
+      Promise.resolve({
+        deviceId,
+        userId: owner.userId,
+        label: 'Mexerica Cloud',
+        platform: 'linux',
+        allowLocalExec: true,
+        createdAt,
+        updatedAt: createdAt,
+        cloudWork: { workId: owner.workId, teamId: TEAM_ID },
+      }),
+  })
+  list = [cloud, 'c']
+  instances = [instance('a'), computer(cloud), instance('c')]
+  offline = true
+  expect((await fallBackBeforeTurn(conversation, conversation.userId))?.runtimeId).toBe('c')
+  expect(moves.map(({ to }) => to)).toEqual(['c'])
+})
+
 afterEach(resetTurnRunner)
+
+const sessionLimit = () =>
+  new OpenAbRpcError(
+    '**Internal Error** (code: -32603)\nInternal error: You’ve hit your session limit · resets 8am (UTC)',
+    -32603,
+  )
 
 const stops = () =>
   updates.flatMap((update) => {
@@ -169,6 +228,25 @@ test('a window under 10% counts as low unless it resets within 30 minutes', () =
   expect(lowOnUsage(quota('a', 95, '2026-10-29T00:10:00Z'), now)).toBe(false)
   expect(lowOnUsage(quota('a', 85), now)).toBe(false)
   expect(lowOnUsage({ ...quota('a', 100), available: false }, now)).toBe(false)
+})
+
+test('a weekly or monthly window is low only under 5%, whatever the short one has left', () => {
+  const windows = (...list: [label: string, usedPercent: number][]) => ({
+    ...quota('a', 0),
+    windows: list.map(([label, usedPercent]) => ({
+      id: label,
+      label,
+      usedPercent,
+      resetsAt: null,
+    })),
+  })
+
+  for (const label of ['Weekly', 'Weekly · Opus', 'Monthly', 'Billing cycle']) {
+    expect(lowOnUsage(windows([label, 93]))).toBe(false)
+    expect(lowOnUsage(windows([label, 96]))).toBe(true)
+  }
+  expect(lowOnUsage(windows(['5-hour', 93], ['Weekly', 40]))).toBe(true)
+  expect(lowOnUsage(windows(['5-hour', 40], ['Weekly', 93]))).toBe(false)
 })
 
 test('without a fallback list nothing is checked or moved', async () => {
@@ -240,6 +318,54 @@ test('the owner’s failed turn goes on by itself on the agent it moved to', asy
   await Bun.sleep(10)
   expect(moves.map((move) => move.to)).toEqual(['b'])
   expect(continued).toEqual([{ actor: 'owner', sender: 'nuphos', source: 'agent.resource' }])
+})
+
+test('a failed turn that had acted moves, and waits to be asked to go on', async () => {
+  const error = new AppError(503, 'runtime_offline', '')
+
+  markTurnActed(error)
+  await fallBackAfterFailure('session', error, 'owner')
+
+  await Bun.sleep(10)
+  expect(moves.map((move) => move.to)).toEqual(['b'])
+  expect(continued).toEqual([])
+})
+
+test('a cut turn that waits for the limit goes on with the new agent, and only once', async () => {
+  const cut = { id: 'm1', renderedText: 'send both', source: 'app', receivedAt: '2026-12-31' }
+  const note = continuationOf(cut, 'The usage limit renewed.', 'send_email x1')
+
+  await requeueTurnQueue('owner', 'session', [], note, {
+    usage: { until: new Date(Date.now() + HOUR).toISOString() },
+  })
+  await fallBackAfterFailure('session', sessionLimit(), 'owner')
+
+  await Bun.sleep(10)
+  const waiting = await listPendingUserMessages('owner', 'session')
+
+  await drainPendingUserMessages('owner', 'session')
+  expect(continued).toEqual([])
+  expect(waiting).toHaveLength(1)
+  expect(waiting[0]!.usageHold).toBeUndefined()
+  expect(waitingOutRefusal(waiting[0], false)).toBe(false)
+  expect(waiting[0]!.renderedText).toStartWith('The Agent moved to another AI')
+  expect(waiting[0]!.renderedText).toContain('so it moved to you')
+  expect(waiting[0]!.renderedText).toContain('Steps already run: send_email x1')
+})
+
+test('a cut turn keeps waiting for the limit when no agent could take it', async () => {
+  const cut = { id: 'm2', renderedText: 'send both', source: 'app', receivedAt: '2026-12-31' }
+  const until = new Date(Date.now() + HOUR).toISOString()
+
+  list = []
+  await requeueTurnQueue('owner', 'session', [], continuationOf(cut, 'Renewed.', ''), {
+    usage: { until },
+  })
+  await fallBackAfterFailure('session', sessionLimit(), 'owner')
+
+  const waiting = await drainPendingUserMessages('owner', 'session')
+
+  expect(waiting[0]!.usageHold).toEqual({ until })
 })
 
 test('a teammate’s failed turn moves but waits for them to send again', async () => {
@@ -458,4 +584,18 @@ test('Claude Code on a model its endpoint does not serve counts as the agent fai
       ),
     ),
   ).toBe(true)
+})
+
+test('an Agent that came from the embedded engine never changes connection by itself on Pi', async () => {
+  conversation.agentRuntime = 'pi'
+  conversation.mexericaPiMove = { runtimeId: 'engine' }
+  offline = true
+  usedPercent = { a: 99 }
+  expect(await fallBackBeforeTurn(conversation, 'owner')).toBe(conversation)
+  await fallBackAfterFailure('session', new AppError(503, 'runtime_offline', ''), 'owner')
+  expect(moves).toEqual([])
+  expect(continued).toEqual([])
+
+  delete conversation.mexericaPiMove
+  expect((await fallBackBeforeTurn(conversation, 'owner'))?.runtimeId).toBe('b')
 })

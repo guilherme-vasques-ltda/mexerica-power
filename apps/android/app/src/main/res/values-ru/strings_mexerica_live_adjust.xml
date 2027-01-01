@@ -5,7 +5,7 @@
     <string name="mexerica_live_pace_changing">Меняем темп…</string>
     <string name="mexerica_live_pace_refused">Темп не изменился. Звонок продолжается.</string>
     <string name="mexerica_live_pace_not_kept">Темп изменён в этом звонке, но не сохранён для следующих.</string>
-    <string name="mexerica_live_pace_kept">Сохраняется и для следующих звонков с этим Агентом.</string>
+    <string name="mexerica_live_pace_kept">Сохраняется и для следующих вызовов этого Агента.</string>
     <string name="mexerica_live_pace_once">Только для этого звонка.</string>
     <string name="mexerica_live_voice_next_bot">Со следующего звонка этому Агенту.</string>
     <string name="mexerica_live_voice_next_usual">Со следующего звонка. Это ваш обычный голос: он изменится и у Агентов без своего голоса.</string>

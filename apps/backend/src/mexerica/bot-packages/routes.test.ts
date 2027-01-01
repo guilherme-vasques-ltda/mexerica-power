@@ -21,7 +21,7 @@ describe('bot package routes contract', () => {
     const path = '/mexerica-bot-packages/capabilities'
     const res = await app.request(path, { headers: { 'x-in': '1' } })
 
-    expect(await res.json()).toMatchObject({ botPackages: { version: 1 } })
+    expect(await res.json()).toMatchObject({ botPackages: { version: 1, routineReview: true } })
     expect((await app.request(path)).status).toBe(403)
   })
 

@@ -26,7 +26,7 @@
     <string name="mexerica_live_preview">पूर्वावलोकन सुनें</string>
     <string name="mexerica_live_preview_stop">पूर्वावलोकन बंद करो</string>
     <string name="mexerica_live_loading">लोड हो रहा है...</string>
-    <string name="mexerica_live_call">एजेंट पर कॉल करें</string>
+    <string name="mexerica_live_call">एजेंट को कॉल करें</string>
     <string name="mexerica_live_connecting">कनेक्ट हो रहा है...</string>
     <string name="mexerica_live_mute">मूक</string>
     <string name="mexerica_live_unmute">अनम्यूट करें</string>

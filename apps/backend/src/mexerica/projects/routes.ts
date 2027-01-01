@@ -10,19 +10,22 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
-import { registerSelection, wikiCapabilities } from './selection'
+import { linearEnabled } from '../linear/availability'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
-
+import { createIssueRoutes } from '../project-issues/routes'
+import { createConfirmationFollowRoutes } from '../workflows/confirmation/follow-routes'
 import { createWorkflowRoutes } from '../workflows/routes'
 
 import { createAreaRoutes } from './area-routes'
 import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
-import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
 import { projectCrudRoutes } from './crud-routes'
 import { createDecisionRoutes } from './decision-routes'
+import { deliverableCapabilities } from './deliverables/availability'
+import { createDriveFolderRoutes } from './drive-folder-routes'
+import { createFolderRoutes } from './folders-routes'
 import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { ruleReceiptRoutes } from './rule-receipt-routes'
@@ -39,12 +42,17 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import { readProject } from './service'
+import { createSelectedProject, selectedProjectSchema } from './selected-project'
+import { registerSelection, wikiCapabilities } from './selection'
+import { readProject, serializeProject } from './service'
 import { mongoProjectStore } from './store'
+import { createVaultRoutes } from './vault/routes'
+import { createWikiRoutes } from './wiki/routes'
 
 import type { OwnsThread } from './area-refs'
-import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from './route-env'
+import type { ProjectActor, ProjectDeps } from './service'
+import type { LinearDeps } from '../linear/connections'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
@@ -63,6 +71,7 @@ const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
   userId: c.get('userId'),
   role: c.get('teamRole'),
+  signedIn: Boolean(c.get('sessionId')) && !c.get('cliToken'),
 })
 const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
 const bot = zv('param', z.object({ sessionId: z.string().min(1).max(128) }))
@@ -91,7 +100,12 @@ export function createProjectRoutes(
     deliverableComments?: () => boolean
     workflows?: () => boolean
     drive?: () => boolean
+    wiki?: () => boolean
+    vault?: () => boolean
+    talk?: () => boolean
     owns?: OwnsThread
+    linear?: LinearDeps
+    issues?: () => boolean
   } = {},
 ) {
   const live = { ...liveDeps, ...deps }
@@ -106,6 +120,8 @@ export function createProjectRoutes(
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
   const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
+  const wikiOn = deps.wiki ?? (() => config.projectWiki)
+  const vaultOn = deps.vault ?? (() => config.projectVault)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -120,19 +136,27 @@ export function createProjectRoutes(
     await next()
   })
   registerSelection(app)
-  app.use(
-    '*',
+  const limit = (maxSize: number) =>
     bodyLimit({
-      maxSize: 64_000,
+      maxSize,
       onError: () => {
         throw new AppError(413, 'payload_too_large', 'The project is too large')
       },
-    }),
+    })
+  const projectLimit = limit(64_000)
+  // Eight excerpts of 4,000 characters, in a script that takes three bytes for each.
+  const selectionLimit = limit(256_000)
+
+  app.use('*', (c, next) =>
+    (c.req.path.endsWith('/from-selection') ? selectionLimit : projectLimit)(c, next),
   )
 
   app.get('/capabilities', (c) =>
     c.json({
       ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...(notesOn() && areaOn() && config.projectDecisionWrites && actor(c).role !== 'VIEWER'
+        ? { projectFromSelection: 1 }
+        : {}),
       ...projectCapabilities(
         notesOn(),
         areaOn(),
@@ -143,9 +167,28 @@ export function createProjectRoutes(
         driveOn(),
         config.mexericaDeliverableApprovals,
         config.projectDecisionWrites,
+        (deps.issues ?? linearEnabled)(),
+        wikiOn(),
       ),
+      ...(vaultOn() ? { projectVault: 1 } : {}),
+      ...(areaOn() && (deps.talk?.() ?? config.projectTalk) ? { projectTalk: 1 } : {}),
+      ...(deliverablesOn() ? deliverableCapabilities(actor(c).teamId) : {}),
     }),
   )
+  app.post('/from-selection', zv('json', selectedProjectSchema), async (c) => {
+    if (
+      !notesOn() ||
+      !areaOn() ||
+      !config.projectDecisionWrites ||
+      !c.get('sessionId') ||
+      c.get('cliToken')
+    )
+      throw new AppError(404, 'not_found', 'Not found')
+    const who = actor(c)
+    const project = await createSelectedProject(live, who, c.req.valid('json'))
+
+    return c.json(serializeProject(project, who), 201)
+  })
   app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)
@@ -245,7 +288,12 @@ export function createProjectRoutes(
   )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
+  app.route('/', createVaultRoutes(live, vaultOn))
+  app.route('/', createDriveFolderRoutes(actor, driveOn))
+  app.route('/', createIssueRoutes(live, deps.linear))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
+  app.route('/', createConfirmationFollowRoutes(live.now, workflowsOn))
+  app.route('/', createWikiRoutes({ enabled: wikiOn }))
   app.route('/', projectCrudRoutes(live, actor))
 
   return app

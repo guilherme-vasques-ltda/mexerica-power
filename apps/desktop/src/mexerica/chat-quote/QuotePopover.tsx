@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CircleHelp, Quote } from 'lucide-react'
+import { CircleHelp, Image, Quote } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -24,18 +24,22 @@ export function QuotePopover({
   onQuote,
   onAskExcerpt,
   onSave,
+  onImage,
+  onSelectProject,
 }: {
   rootRef: RefObject<HTMLElement | null>
   active: boolean
+  onImage?: (selection: { messageId: string; text: string }) => void
   onSave?: (selection: { messageId: string; text: string }) => void
   onQuote?: (quote: QuoteSelectionTarget) => void
   onAskExcerpt?: (quote: QuoteSelectionTarget) => void
+  onSelectProject?: (quote: QuoteSelectionTarget) => void
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
-  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave)
+  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave || onImage || onSelectProject)
   const shown = enabled ? candidate : null
 
   const clearSettleTimer = useCallback(() => {
@@ -178,6 +182,9 @@ export function QuotePopover({
   }, [shown])
 
   if (!shown || typeof document === 'undefined') return null
+  const imageAction = shown.conclusion ? onImage : undefined
+
+  if (!onQuote && !onAskExcerpt && !onSave && !onSelectProject && !imageAction) return null
 
   const fallbackPosition = computePopoverPosition(shown.rect, FALLBACK_POPOVER_SIZE, {
     width: window.innerWidth,
@@ -228,15 +235,40 @@ export function QuotePopover({
           {t('Ask about this excerpt')}
         </button>
       )}
+      {imageAction && (
+        <button
+          ref={onQuote || onAskExcerpt ? undefined : buttonRef}
+          type="button"
+          className="flex min-h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-main hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() =>
+            choose(() => imageAction({ messageId: shown.messageId, text: shown.fullText }))
+          }
+        >
+          <Image className="size-3.5 shrink-0 text-secondary" aria-hidden />
+          {t('Prepare image')}
+        </button>
+      )}
       {onSave && (
         <button
           type="button"
-          ref={onQuote || onAskExcerpt ? undefined : buttonRef}
+          ref={onQuote || onAskExcerpt || imageAction ? undefined : buttonRef}
           className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => choose(() => onSave({ messageId: shown.messageId, text: shown.fullText }))}
         >
           {t('Wiki')}
+        </button>
+      )}
+      {onSelectProject && (
+        <button
+          type="button"
+          ref={onQuote || onAskExcerpt || imageAction || onSave ? undefined : buttonRef}
+          className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(onSelectProject)}
+        >
+          {t('Create project')}
         </button>
       )}
     </div>,

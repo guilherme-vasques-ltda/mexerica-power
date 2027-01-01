@@ -35,11 +35,11 @@
     <string name="shell_desktop_trackpad">পয়েন্টারের জন্য টানুন। ক্লিকে ট্যাপ করুন; স্ক্রলে দুই আঙুল।</string>
     <string name="reply_failed_tools">এই মডেল টুল গ্রহণ করে না. অন্য মডেল চয়ন করুন.</string>
     <string name="reply_failed_offline">এজেন্টের কম্পিউটার বন্ধ বা কানেক্ট করা নেই।</string>
-    <string name="reply_failed_auth">এজেন্ট-এর কী বা প্রদানকারী প্রত্যাখ্যাত হয়েছে।</string>
+    <string name="reply_failed_auth">এজেন্টের কী বা প্রদানকারী প্রত্যাখ্যাত হয়েছে।</string>
     <string name="reply_failed_usage">ব্যবহারের সীমা শেষ।</string>
-    <string name="reply_failed_timeout">এজেন্ট উত্তর দিতে দেরি করেছে।</string>
-    <string name="reply_failed_opencode_config">এই কম্পিউটারে Mexerica পুরোনো। অ্যাপ আপডেট করুন।</string>
-    <string name="reply_failed_no_model">কোনো মডেল বাছা হয়নি। এই এজেন্ট-এর জন্য AI যুক্ত বা মডেল বাছুন।</string>
+    <string name="reply_failed_timeout">এজেন্ট উত্তর দিতে বেশি সময় নিয়েছে।</string>
+    <string name="reply_failed_opencode_config">এই কম্পিউটারের Mexerica এই এজেন্টের জন্য পুরোনো। অ্যাপ আপডেট করুন।</string>
+    <string name="reply_failed_no_model">কোনো মডেল বাছা হয়নি। একটি AI সংযুক্ত করুন বা এই এজেন্টের জন্য একটি মডেল বেছে নিন, তারপর আবার বার্তা পাঠান।</string>
     <string name="reply_failed_unknown">এজেন্ট উত্তর দিতে পারেনি।</string>
     <string name="reply_failed_chat_model_incompatible">এই মডেলে কথোপকথন করা যায় না। অন্য একটি মডেল বেছে নিন।</string>
 </resources>

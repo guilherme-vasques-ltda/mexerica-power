@@ -475,5 +475,6 @@ enum MexericaOfflineSendTests {
         check(DeliveryFailure(URLError(.networkConnectionLost)).mayHaveArrived && DeliveryFailure(URLError(.timedOut)).passing, "a lost answer may have arrived")
         check(!DeliveryFailure(CocoaError(.fileReadNoSuchFile)).passing, "a missing copy needs its person")
         check(!DeliveryFailure(status: 409).passing && !DeliveryFailure(status: 422).passing, "other refusals need their person")
+        check(DeliveryFailure(status: 403, code: "legal_consent_required").passing && !DeliveryFailure(status: 403).passing, "new Terms hold the message until they are accepted")
     }
 }

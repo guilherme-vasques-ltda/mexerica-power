@@ -43,6 +43,34 @@ function cases() {
     expect(await waiting()).toEqual(['hello'])
   })
 
+  test('a pending recovery does not take the next scheduled run’s queue slot', async () => {
+    const fire = buildPendingUserMessage({
+      renderedText: 'Prepare the internal report.',
+      source: 'agent.resource',
+      metadata: {
+        version: 1,
+        source: 'agent.resource',
+        sender: { type: 'system', id: 'trigger:1', displayName: 'Schedule' },
+        resourceUrl: '/teams/team/triggers/1',
+        sentAt: new Date().toISOString(),
+      },
+    })
+    const recovery = {
+      ...fire,
+      id: 'recovery',
+      routineRecovery: 'decision-1',
+      ownTurn: true as const,
+    }
+
+    await enqueue(recovery)
+    await enqueue(recovery)
+    await enqueue(fire)
+    expect((await listPendingUserMessages(USER, SESSION)).map(({ id }) => id)).toEqual([
+      'recovery',
+      fire.id,
+    ])
+  })
+
   test('a different message under its id is refused, and the first one stays', async () => {
     expect(await enqueue(send('first'))).toBe(true)
     await expect(enqueue(send('second'))).rejects.toMatchObject({
@@ -87,8 +115,19 @@ describe('same id in one process', cases)
 
 const client = REDIS_URL ? new Redis(REDIS_URL) : null
 
+// Drop replies after Redis executes the command, so the retry runs the real script.
+let lostReplies = 0
+
 useRedis({
-  withRedis: (async (op: (connection: Redis) => unknown) => (client ? op(client) : null)) as never,
+  withRedis: async (op) => {
+    if (!client) return null
+    const result = await op(client)
+
+    if (!lostReplies) return result
+    lostReplies--
+
+    return null
+  },
   claimRun: async () => true,
 })
 describe.skipIf(!client)('same id in Redis', () => {
@@ -104,6 +143,17 @@ describe.skipIf(!client)('same id in Redis', () => {
       config.redis.enabled = saved
       client?.disconnect()
     }
+  })
+  test('a refused copy cannot withdraw the waiting message even if every enqueue reply is lost', async () => {
+    expect(await enqueue(send('first'))).toBe(true)
+    lostReplies = 3
+    try {
+      expect(await enqueue(send('second'))).toBe(false)
+      expect(lostReplies).toBe(0)
+    } finally {
+      lostReplies = 0
+    }
+    expect(await waiting()).toEqual(['first'])
   })
   cases()
 })

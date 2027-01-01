@@ -20,7 +20,7 @@ describe('people at the private entry', () => {
   const post = (path: string, body: unknown, session = OWNER_TOKEN) =>
     signedRequest(path, { method: 'POST', body: JSON.stringify(body), session })
 
-  test('restricted management opens only the People package to its designated owner', async () => {
+  test('restricted management opens stock for its designated owner and People when enabled', async () => {
     const settings = {
       moderationOperator: 'u-owner',
       publicationReview: true,
@@ -38,6 +38,8 @@ describe('people at the private entry', () => {
         'moderation.decide',
         'publication_review.read',
         'publication_review.decide',
+        'stock.read',
+        'stock.write',
       ],
     })
     expect((await off.fetch(post('/v1/people/list', {}))).status).toBe(404)
@@ -53,6 +55,8 @@ describe('people at the private entry', () => {
         'accounts.search',
         'people.read',
         'people.act',
+        'stock.read',
+        'stock.write',
       ]),
     })
     expect((await on.fetch(post('/v1/people/list', {}))).status).toBe(200)
@@ -189,5 +193,28 @@ describe('people at the private entry', () => {
       (await unrecorded.app.fetch(post('/v1/people/actions/confirm', { ticket: 'good' }))).status,
     ).toBe(503)
     expect(unrecorded.applied).toEqual([])
+  })
+})
+
+describe('people directory and contact gate', () => {
+  const request = (op: string, session = OWNER_TOKEN) =>
+    signedRequest(`/v1/people/${op}`, { method: 'POST', body: '{}', session })
+
+  test('the private area and its grants are checked before any lookup', async () => {
+    const off = setup({ peopleEnabled: false }).app
+    const enabled = setup().app
+
+    for (const path of ['team', 'details', 'teams', 'contact/ask', 'contact/confirm']) {
+      expect((await off.fetch(request(path))).status).toBe(404)
+      const unauthorized = await enabled.fetch(request(path, 'x'.repeat(43)))
+
+      expect(unauthorized.status).toBe(401)
+    }
+    expect((await enabled.fetch(request('details'))).status).toBe(400)
+    expect((await enabled.fetch(request('team'))).status).toBe(400)
+    const bad = await enabled.fetch(request('contact/ask'))
+
+    expect(bad.status).toBe(409)
+    expect(await bad.json()).toMatchObject({ error: { code: 'invalid_contact' } })
   })
 })

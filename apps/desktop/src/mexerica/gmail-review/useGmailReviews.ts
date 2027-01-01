@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+
+import { pollChat } from '../chat-relist/chatPace'
 
 import type { PendingReview, ReviewList, ReviewReceipt } from './contract'
 
@@ -11,21 +14,35 @@ export const gmailReviewKey = (userId: string, teamId: string, sessionId: string
 
 /**
  * The chat's reviews, refreshed on focus and every few seconds while the window is
- * in front. Null means the server does not offer the review: asking then stops.
+ * in front, less often while nothing happens in the chat. Null means the server does not offer the review: asking then stops.
  */
 export function useGmailReviewList(args: { userId: string; teamId: string; sessionId: string }) {
   const { userId, teamId, sessionId } = args
 
-  return useQuery<ReviewList | null>({
+  const list = useQuery<ReviewList | null>({
     queryKey: gmailReviewKey(userId, teamId, sessionId),
     queryFn: () => window.api.mexericaGmailReviews(sessionId, teamId),
     enabled: Boolean(userId),
-    refetchInterval: (query) => (query.state.data === null ? false : POLL_MS),
-    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     retry: false,
     gcTime: 0,
   })
+  const { refetch } = list
+  const asks = Boolean(userId) && list.data !== null
+
+  useEffect(() => {
+    if (!asks) return
+
+    return pollChat(
+      { teamId, sessionId },
+      () => {
+        if (document.hasFocus()) void refetch({ cancelRefetch: false })
+      },
+      POLL_MS,
+    )
+  }, [asks, refetch, teamId, sessionId])
+
+  return list
 }
 
 /** Still being sent, or not read yet: ask again. A pending one went nowhere. */

@@ -7,6 +7,7 @@ import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { connectionId } from './connections'
 import { listCalendars } from './google'
 import { GoogleCalendarError } from './google-http'
+import { personFields } from './meeting'
 import { googleCalendarConnections, ready } from './store'
 import { accessTokenFor, notFound, reconnect } from './tokens'
 
@@ -56,6 +57,10 @@ export type CalendarEventView = {
   recurring: boolean
   canEdit: boolean
   htmlLink: string | null
+  /** This, `busyOnly` and `version` go to the person only, never to a Bot. */
+  meetingLink?: string | null
+  busyOnly?: true
+  version?: string
 }
 
 export const MAX_WINDOW_DAYS = 62
@@ -200,6 +205,7 @@ export function eventView(
   event: GoogleEvent,
   connection: GoogleCalendarConnection,
   calendar: Pick<CalendarView, 'id' | 'name'> & Partial<Pick<CalendarView, 'accessRole'>>,
+  actor: CalendarActor,
 ): CalendarEventView {
   const allDay = Boolean(event.start?.date)
   const writable = calendar.accessRole === 'owner' || calendar.accessRole === 'writer'
@@ -229,6 +235,12 @@ export function eventView(
       event.locked !== true &&
       (event.organizer?.self !== false || event.guestsCanModify === true),
     htmlLink: event.htmlLink ?? null,
+    ...(actor.kind === 'person'
+      ? {
+          ...personFields(event, calendar.accessRole),
+          ...(event.etag ? { version: event.etag } : {}),
+        }
+      : {}),
   }
 }
 

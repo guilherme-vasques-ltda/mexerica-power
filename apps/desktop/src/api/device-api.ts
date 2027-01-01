@@ -49,7 +49,8 @@ export const deviceApi = {
   onLocalRuntimeState: (cb: (state: LocalRuntimeState) => void) =>
     window.api.onLocalRuntimeState(cb),
   localRuntimeRefresh: () => window.api.localRuntimeRefresh(),
-  localRuntimeAdopt: (provider: LocalAgentProvider) => window.api.localRuntimeAdopt(provider),
+  localRuntimeAdopt: (provider: LocalAgentProvider, offer?: string) =>
+    window.api.localRuntimeAdopt(provider, offer),
   localRuntimeFindInstalled: () => window.api.localRuntimeFindInstalled(),
   localRuntimeLocateAgent: (provider: LocalAgentProvider) =>
     window.api.localRuntimeLocateAgent(provider),
@@ -79,6 +80,7 @@ export const deviceApi = {
   instaboxSizes: (teamId: string, accountId: string) => window.api.instaboxSizes(teamId, accountId),
   boxPause: (deviceId: string, teamId: string) => window.api.boxPause(deviceId, teamId),
   boxResume: (deviceId: string, teamId: string) => window.api.boxResume(deviceId, teamId),
+  boxUnsent: (deviceId: string, teamId: string) => window.api.boxUnsent(deviceId, teamId),
   boxDelete: (deviceId: string, teamId: string) => window.api.boxDelete(deviceId, teamId),
   deviceRemove: (deviceId: string, teamId: string) => window.api.deviceRemove(deviceId, teamId),
   deviceAppUpdate: (deviceId: string, teamId: string) =>

@@ -90,6 +90,7 @@ test('a shared plan requires approval, evidence and acceptance in step order, ev
 
   expect(await (await get()).json()).toEqual({
     version: 1,
+    supportsReturnReason: true,
     owner: true,
     canSubmit: true,
     plan: null,
@@ -117,6 +118,7 @@ test('a shared plan requires approval, evidence and acceptance in step order, ev
   expect((await post({ action: 'cancel', revision: 13 })).status).toBe(409)
   expect(await (await get('read-only')).json()).toEqual({
     version: 1,
+    supportsReturnReason: true,
     owner: false,
     canSubmit: false,
     plan: {
@@ -125,7 +127,12 @@ test('a shared plan requires approval, evidence and acceptance in step order, ev
       revision: 13,
       steps: [
         { title: 'Outline', evidence: 'Draft 1', accepted: true },
-        { title: 'Review', evidence: 'Reviewed', accepted: true },
+        {
+          title: 'Review',
+          evidence: 'Reviewed',
+          accepted: true,
+          lastReturn: { evidence: 'Draft 1' },
+        },
         { title: 'Publish', evidence: 'Published', accepted: true },
       ],
     },
@@ -133,6 +140,46 @@ test('a shared plan requires approval, evidence and acceptance in step order, ev
   expect(task.mexericaTaskPlan?.steps[0]?.evidence?.userId).toBe('invitee')
   expect(task.mexericaTaskPlan?.steps[0]?.accepted?.userId).toBe('owner')
   expect(serializeConversationDoc(task)).not.toHaveProperty('mexericaTaskPlan')
+})
+
+test('two returns keep only the most recent returned evidence and require a new submission', async () => {
+  const { task, post, get } = harness()
+
+  await post(draft)
+  await post({ action: 'approve', revision: 1 })
+  await post({ ...evidence, revision: 2 }, 'invitee')
+  const firstReturn = { action: 'return', revision: 3, reason: '  Add the outline link.  ' }
+
+  expect((await post(firstReturn, 'invitee')).status).toBe(403)
+  expect((await post(firstReturn)).status).toBe(200)
+  const reader = await (await get('read-only')).json()
+
+  expect(reader).toHaveProperty('plan.steps[0]', {
+    title: 'Outline',
+    lastReturn: { evidence: 'Draft 1', reason: 'Add the outline link.' },
+    accepted: false,
+  })
+  expect(task.mexericaTaskPlan?.steps[0]?.lastReturn?.evidence.userId).toBe('invitee')
+  expect((await post({ action: 'accept', revision: 4 })).status).toBe(409)
+  expect((await post({ action: 'return', revision: 4 })).status).toBe(409)
+
+  await post({ ...evidence, evidence: 'Draft 2', revision: 4 }, 'invitee')
+  expect((await post(firstReturn)).status).toBe(409)
+  const secondReturn = { action: 'return', revision: 5 }
+  const results = await Promise.all([post(secondReturn), post(secondReturn)])
+
+  expect(results.map((result) => result.status).toSorted((a, b) => a - b)).toEqual([200, 409])
+  expect((await post({ action: 'accept', revision: 6 })).status).toBe(409)
+  await post({ ...evidence, evidence: 'Draft 3', revision: 6 }, 'invitee')
+  const accepted = await post({ action: 'accept', revision: 7 })
+
+  expect(accepted.status).toBe(200)
+  expect(await accepted.json()).toHaveProperty('plan.steps[0]', {
+    title: 'Outline',
+    evidence: 'Draft 3',
+    lastReturn: { evidence: 'Draft 2' },
+    accepted: true,
+  })
 })
 
 test('only an app session with the right role can submit or review a plan', async () => {
@@ -174,6 +221,12 @@ test('malformed drafts and concurrent requests cannot insert, replace or skip ev
     { ...draft, approved: true },
     { ...evidence, revision: 1, evidence: '   ' },
     { ...evidence, revision: 1, evidence: 'x'.repeat(1201) },
+    { action: 'return', revision: 1, reason: '   ' },
+    { action: 'return', revision: 1, reason: 'One\nTwo' },
+    { action: 'return', revision: 1, reason: 'x'.repeat(301) },
+    { action: 'return', revision: 1, reason: null },
+    { action: 'return', revision: 1, evidence: 'Injected evidence' },
+    { action: 'accept', revision: 1, reason: 'Wrong action' },
   ])
     expect((await post(bad)).status).toBe(400)
 

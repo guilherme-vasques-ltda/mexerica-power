@@ -259,6 +259,30 @@ test('a delegation key is stable and scoped to its parent, owner and team', () =
     expect(delegationThreadId({ ...actor, ...changed }, 'request-1')).not.toBe(id)
 })
 
+test('a required Berga review cannot use the native thread creation or send tools', async () => {
+  source.metadata = { source: 'agent.berga' }
+  source.claudeCodePreviewContext = {
+    activeTurnKey: 'review-turn',
+    requiredReviewer: { runtimeId: 'runtime-1', modelId: 'reviewer-b' },
+  }
+
+  const attempts = await Promise.allSettled([
+    createAgentThread(actor, 'Review this', 'Review'),
+    sendAgentThreadMessage(actor, 'target', 'Review this', true),
+  ])
+
+  for (const result of attempts)
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: { code: 'berga_reviewer_handoff' },
+    })
+  expect(shells).toHaveLength(0)
+  expect(claims).toHaveLength(0)
+  delete source.claudeCodePreviewContext.activeTurnKey
+  await expect(sendAgentThreadMessage(actor, 'target', 'A new request')).resolves.toBeDefined()
+  expect(claims).toHaveLength(1)
+})
+
 test('retrying a delegation preserves its task and delivery id; changed prompts are refused', async () => {
   let stored: AgentConversation | undefined
 

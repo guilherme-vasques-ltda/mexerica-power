@@ -9,6 +9,6 @@
     <string name="mexerica_reactions_too_many">Ko marandu oguereko hetaiterei reacción.</string>
     <string name="mexerica_reactions_failed">Ndaikatúi oñeñongatu reacción.</string>
     <string name="mexerica_reactions_bot_setting">Agente reacciones ha emoji</string>
-    <string name="mexerica_reactions_bot_setting_help">Agente-kuéra ombohovái emoji ndive. Embogue jehai añóntegua hag̃ua.</string>
+    <string name="mexerica_reactions_bot_setting_help">Umi Agente ombohovái ne marandu emoji rupive, oipuru emoji iñembohováipe ha ohecha mba’éichapa rereacciona imba’éva rehe. Embogue reipotáramo ñembohovái texto añoite, Agente reacción’ỹre. Ikatu gueteri rereacciona marandu rehe.</string>
     <string name="mexerica_reactions_setting_failed">Ndaikatúi oñeñongatu ñemboheko.</string>
 </resources>

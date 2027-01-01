@@ -8,6 +8,7 @@ import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 
+import { endSetAside } from '../../credential-ends'
 import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
@@ -21,6 +22,7 @@ import { journalDomain } from './journal'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { countPendingRows } from './pending-rows'
+import { pauseLeftBoxes } from './leaving-boxes'
 import { finishRemovedUse } from './removed-use'
 import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamBindings } from './team-bindings'
@@ -229,6 +231,12 @@ export async function originErasurePass(now = new Date()) {
 
   await finishRemovedUse().catch((error: unknown) => {
     logError('gestao.removal.cleanup_failed', error)
+  })
+  await pauseLeftBoxes().catch((error: unknown) => {
+    logError('mexerica.leaving_box.pause_failed', error)
+  })
+  await endSetAside().catch((error: unknown) => {
+    logError('personal_credential.end_failed', error)
   })
   if (!enabled) return
   try {

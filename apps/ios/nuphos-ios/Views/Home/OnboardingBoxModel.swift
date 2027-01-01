@@ -79,7 +79,7 @@ struct OnboardingBox: View, Animatable {
                 .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.12)))
         }
         .overlay {
-            Image("InstaBoxMark")
+            Image(BotAvatars.brandLogos ? "InstaBoxMark" : ServiceMarks.Kind.computer.asset)
                 .resizable().renderingMode(.template).scaledToFit()
                 .foregroundStyle(.white.opacity(0.95))
                 .frame(width: side * 0.3)

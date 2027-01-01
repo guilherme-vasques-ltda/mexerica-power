@@ -61,7 +61,7 @@
     <string name="mexerica_whatsapp_refusal_runtime_transport">このエージェントを実行しているコンピューターを利用できません</string>
     <string name="mexerica_whatsapp_refusal_runtime_signed_out">このエージェントを実行しているコンピューターで Claude アカウントにサインインしてください</string>
     <string name="mexerica_whatsapp_refusal_runtime_outdated">このエージェントを実行しているコンピューターをアップデートしてください</string>
-    <string name="mexerica_whatsapp_refusal_other">このエージェントを実行する場所を確認してください</string>
+    <string name="mexerica_whatsapp_refusal_other">このエージェントを実行している場所を確認してください</string>
     <string name="mexerica_whatsapp_disconnect">接続を解除</string>
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp の接続を解除しますか？</string>
     <string name="mexerica_whatsapp_disconnect_body">エージェントはこの番号の読み取りと返信をやめます。</string>

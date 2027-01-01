@@ -46,6 +46,8 @@ export type DeliverableDoc = {
   revision: number
   createdAt: Date
   updatedAt: Date
+  /** When its title, text or link last changed; missing on a row saved before MEP-2645. */
+  textChangedAt?: Date
   /** Set while it is in the trash: when, by whom, and when it is deleted for good. */
   deletedAt?: Date
   deletedBy?: string

@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
+import ai.nuphos.android.data.SharingTransport
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.ChannelAgent
+import ai.nuphos.android.model.PersonMention
+import ai.nuphos.android.model.TeamMember
 import androidx.compose.ui.text.input.TextFieldValue
 
 /** Session links only: mentioning a conversation never changes credentials. */
@@ -12,6 +15,8 @@ data class SessionMentionSource(
     /** A chat's own agents: picked by name, as a person is, so the agent knows it was addressed (#6301). */
     val chatAgentIds: Set<String> = emptySet(),
     val agents: List<ChannelAgent> = emptyList(),
+    /** A chat's other people, offered before anything else (#8656). A Task's composer has none. */
+    val people: suspend () -> List<TeamMember> = { emptyList() },
     /** Every Bot and Task it may offer, listed before an `@` so typing only filters them. */
     val list: suspend () -> List<AgentConversation>,
 )
@@ -54,22 +59,71 @@ object SessionMention {
     fun pickedLink(source: SessionMentionSource, sessionId: String): String? =
         if (sessionId in source.chatAgentIds) null else link(source.teamId, sessionId)
 
-    /** Infer only complete picked labels on a restored draft. Bare names keep legacy routing. */
-    fun botMentions(text: String, agents: List<ChannelAgent>, picks: Map<String, Pair<String, String>>) = buildMap {
-        for (bot in agents.filter { it.supportsMentions }) {
-            for (reference in listOf(true, false)) {
-                val label = bot.mentionLabel(reference)
-                if (text.contains(label)) put(label, bot.sessionId to if (reference) "reference" else "wake")
+    /**
+     * The picks still in [text], and the agents a restored draft names. An `@` counts only as a whole
+     * name, longest first. A bare quoted name is ordinary writing, so only a pick makes it a citation.
+     * [taken]: names picked for a person or a link, which an agent's bare name leaves alone.
+     */
+    fun botMentions(text: String, agents: List<ChannelAgent>, picks: Map<String, Pair<String, String>>,
+        taken: Set<String> = emptySet()): Map<String, Pair<String, String>> {
+        val known = buildMap {
+            for (bot in agents.filter { it.supportsMentions }) {
+                for (reference in listOf(true, false)) {
+                    for (label in listOf(bot.mentionLabel(reference, agents), bot.fullLabel(reference))) {
+                        if (label == "“${bot.mentionName}”" || (label == "@${bot.mentionName}" && bot.mentionName in taken)) continue
+                        put(label, bot.sessionId to if (reference) "reference" else "wake")
+                    }
+                }
             }
+            putAll(picks)
         }
-        for ((label, mention) in picks) if (text.contains(label)) put(label, mention)
+        val calls = known.keys.filter { it.startsWith("@") }
+        val called = whole(text, (calls + (agents.map { it.mentionName } + taken).map { "@$it" }).toSet())
+        return known.filterKeys { if (it.startsWith("@")) it in called else it in text }
     }
 
     fun link(teamId: String, sessionId: String): String = ai.nuphos.android.session.ConversationLink(teamId, sessionId).url
 
-    /** The draft as it is sent: each picked `@Title` becomes the link it stands for. */
-    fun expand(text: String, links: Map<String, String>): String =
-        links.keys.sortedByDescending { it.length }.fold(text) { draft, name -> draft.replace(name, links.getValue(name)) }
+    /** The chat's people but the viewer, who cannot mention themself, and anyone removed from the team. */
+    suspend fun chatPeople(sharing: SharingTransport, viewerId: String?): List<TeamMember> {
+        if (viewerId == null) return emptyList()
+        val ids = sharing.read().participants.filterNot { it.removed || it.deactivated }.mapTo(mutableSetOf()) { it.id } - viewerId
+        // Most chats are the viewer's own with a Bot: nobody to look up.
+        return if (ids.isEmpty()) emptyList() else sharing.members().filter { it.id in ids && !it.isRemoved }
+    }
+
+    /** Up to six, as on desktop (composerMention.ts `matchMembers`), beside the five Bots and Tasks of [results]:
+     *  neither takes the other's places, and typing reaches whoever is past the sixth. */
+    fun people(rows: List<TeamMember>, query: String): List<TeamMember> =
+        rows.filter { person -> personName(person).isNotEmpty() &&
+            listOf(person.name, person.username, person.email).any { it.contains(query, ignoreCase = true) } }.take(6)
+
+    /** What `@` calls someone: the name the server looks for in a post, so not [TeamMember.displayName]. */
+    fun personName(person: TeamMember): String = person.name.ifEmpty { person.email }
+
+    /** The [picked] people whose `@Name` is still in the draft, once each; one deleted from it is not mentioned.
+     *  Of two with one name, as many as the draft names, the last picked first. */
+    fun mentioned(text: String, picked: List<PersonMention>, links: Map<String, String> = emptyMap()): List<PersonMention> {
+        val named = whole(text, links.keys + picked.map { "@" + it.name })
+        return picked.groupBy { "@" + it.name }.flatMap { (name, people) -> people.takeLast(named[name] ?: 0) }.distinctBy { it.id }
+    }
+
+    /** How often the text has each of these as a whole name. */
+    private fun whole(text: String, picks: Set<String>): Map<String, Int> =
+        names(picks)?.findAll(text).orEmpty()
+            // `@Ann` typed on into `@Annabel` is not Ann, while `@Ann請看` still is.
+            .filterNot { match -> match.value.last().isLatinOrDigit() && text.getOrNull(match.range.last + 1)?.isLatinOrDigit() == true }
+            .groupingBy { it.value }.eachCount()
+
+    private fun Char.isLatinOrDigit() = isDigit() || (isLetter() && Character.UnicodeScript.of(code) == Character.UnicodeScript.LATIN)
+
+    /** Finds any of these picks, the longest that fits, so `@Notes` is not found inside `@Notes v2`. */
+    private fun names(picks: Set<String>): Regex? =
+        if (picks.isEmpty()) null else Regex("(?<![\\p{L}\\p{N}_])(?:" + picks.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")")
+
+    /** The draft as it is sent: each picked `@Title` becomes the link it stands for, and a picked person's `@Name` stays. */
+    fun expand(text: String, links: Map<String, String>, picked: List<PersonMention> = emptyList()): String =
+        names(links.keys + picked.map { "@" + it.name })?.replace(text) { links[it.value] ?: it.value } ?: text
 
     /** A post as it reads: a bare link to a conversation the viewer knows shows
      *  as its `@Title`, still a link, as desktop shows it as a chip. A link

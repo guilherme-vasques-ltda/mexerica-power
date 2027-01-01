@@ -16,6 +16,9 @@ import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
 import { answerFailed, dropUnsent } from './unsentAnswers.ts'
 
+import { sidePollMs } from '../../mexerica/chat-relist/listPace.ts'
+import { clearAnswerFiles } from '../../mexerica/decision-answer-files/drafts.ts'
+
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentConversation } from '../../api/agent-types'
 import type { DecisionCardRef, ReplyQuestion } from '../../components/agent/panel/replyTarget.ts'
@@ -122,16 +125,22 @@ export function answerDecision(
   sessionId: string,
   requestId: string,
   answer: DecisionAnswer,
+  onRefused?: (code: string | undefined) => void,
 ): Promise<boolean> {
   return answeringInbox(
     requestId,
     api.agentAnswerDecision(sessionId, requestId, teamId, answer).then(() => {
+      clearAnswerFiles({ teamId, sessionId, requestId })
       refreshInputRequests()
     }),
   ).then(
     () => true,
     // Shown on the question's card, which is back in its list.
-    () => false,
+    (error: unknown) => {
+      onRefused?.(parseAtlasError(error).code)
+
+      return false
+    },
   )
 }
 
@@ -209,10 +218,10 @@ export function useAnswerFailure(requestId: string): string | undefined {
  * The team's waiting conversations: the one listing the badge counts and the Inbox lists,
  * polled also in the background. A new `reloadKey` reloads it at once.
  */
-export function useInboxListing(teamId: string, reloadKey?: unknown, includeOnboarding = false) {
+export function useInboxListing(teamId: string, reloadKey?: unknown) {
   const listing = useQuery({
-    ...inboxListingQuery(teamId, includeOnboarding),
-    refetchInterval: INBOX_POLL_MS,
+    ...inboxListingQuery(teamId),
+    refetchInterval: () => sidePollMs(teamId, INBOX_POLL_MS),
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,
     refetchIntervalInBackground: true,
@@ -234,7 +243,7 @@ export function useInboxCount(
   teamId: string,
   chats: readonly AgentConversation[] | undefined,
 ): number {
-  const { data: listing, dataUpdatedAt } = useInboxListing(teamId, undefined, true)
+  const { data: listing, dataUpdatedAt } = useInboxListing(teamId)
   const onDevice = useAnsweredOnDevice()
   const picks = useAgentAvatarPicks()
   const states = useAgentRuntimeStates()

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- The engine card's channel (MEP-1078) sits with the others. */
+/* eslint max-lines: ["error", 315] -- The engine card's channel (MEP-1078) sits with the others. */
 import { randomBytes } from 'node:crypto'
 
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
@@ -23,6 +23,7 @@ import {
 
 import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SettingsOptions as Options } from './settings-native.ts'
+import type { Surface } from './safety-gate.ts'
 import type { SessionOwner } from './session-controller.ts'
 import type { FocusTarget } from './settings-wire.ts'
 import type { IpcMain, IpcMainInvokeEvent, WebContents, WebFrameMain } from 'electron'
@@ -64,6 +65,7 @@ export function registerSkybergaSettingsIpc(
   const channels: string[] = []
   const probes = settingsProbes(options)
   let disposed = false
+  const look = () => options.look?.(AbortSignal.timeout(1000)).catch(() => null)
 
   const owner = (sender: WebContents, frame: WebFrameMain | null) =>
     disposed ? null : frameOf(sender, frame, options.trusted(sender))
@@ -174,8 +176,10 @@ export function registerSkybergaSettingsIpc(
       ? null
       : probes.test(user, source, current),
   )
-  handle(SETTINGS_IPC.crop, 1, (user, event, ref) => {
-    if (!isCropRef(ref) || !event.senderFrame) return null
+  handle(SETTINGS_IPC.crop, 1, async (user, event, ref) => {
+    const frame = event.senderFrame
+
+    if (!isCropRef(ref) || !frame) return null
     const snapshot = options.controller.snapshot(user)
     const capturedAt =
       snapshot?.state === 'confirming_crop' && ref === snapshot.selection.cropPreviewRef
@@ -186,16 +190,16 @@ export function registerSkybergaSettingsIpc(
     const expiresAt = capturedAt + CROP_TTL_MS
 
     if (now() >= expiresAt) return null
-    const bytes = options.controller.readCropPreview(user, ref)
+    const bytes = options.controller.readCropPreview(user, ref, await look())
 
     if (!bytes) return null
     bytes.fill(0)
     for (const [url, item] of previews) {
-      if (item.frame === event.senderFrame && item.ref === ref && now() < item.expiresAt) return url
+      if (item.frame === frame && item.ref === ref && now() < item.expiresAt) return url
     }
     if (previews.size >= 32) return null
     const url = `${CROP_SCHEME}://preview/${randomBytes(32).toString('hex')}`
-    const entry = { ref, user, sender: event.sender, frame: event.senderFrame, expiresAt }
+    const entry = { ref, user, sender: event.sender, frame, expiresAt }
 
     previews.set(url, entry)
 
@@ -212,6 +216,12 @@ export function registerSkybergaSettingsIpc(
   })
 
   options.protocol.handle(CROP_SCHEME, (request) => {
+    const looked = look()
+
+    return looked ? looked.then((seen) => preview(request, seen)) : preview(request)
+  })
+
+  function preview(request: Request, seen?: Surface | null) {
     const item = isCropUrl(request.url) ? previews.get(request.url) : undefined
 
     if (
@@ -224,7 +234,7 @@ export function registerSkybergaSettingsIpc(
 
       return new Response(null, { status: 404 })
     }
-    const bytes = options.controller.readCropPreview(item.user, item.ref)
+    const bytes = options.controller.readCropPreview(item.user, item.ref, seen)
 
     if (!bytes) {
       previews.delete(request.url)
@@ -242,7 +252,7 @@ export function registerSkybergaSettingsIpc(
     bytes.fill(0)
 
     return response
-  })
+  }
 
   return {
     requestFocus(sender: WebContents, target: FocusTarget) {

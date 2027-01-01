@@ -15,6 +15,7 @@ Object.assign(globalThis, {
 const { createRoot } = await import('react-dom/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { usePhraseCompletion } = await import('./usePhraseCompletion')
+const { setBroadcastMode } = await import('../broadcast-mode/broadcastStore')
 const { clearPhrases, forgetAllPhrases, knownPhrases, learnPhrase, PHRASES_KEY, setPhrasesOn } =
   await import('./store')
 
@@ -189,6 +190,21 @@ test('Esc puts it away until the box is empty, and does not reach the screen beh
   await box.type('me manda')
   expect((await box.key('ArrowRight')).taken).toBe(false)
   expect((await box.key('ArrowLeft')).taken).toBe(true)
+})
+
+test('nothing is suggested, nor completed by Tab, while the screen is shared', async () => {
+  learnPhrase('ana', phrase)
+  learnPhrase('ana', phrase)
+  const box = await composer()
+
+  await box.type('Me manda')
+  expect(box.el.dataset.phrase).toBe(' o resumo da semana')
+  await act(async () => setBroadcastMode(true))
+  expect(box.el.dataset.phrase).toBeUndefined()
+  expect((await box.key('Tab')).taken).toBe(false)
+  expect(box.el.textContent).toBe('Me manda')
+  await act(async () => setBroadcastMode(false))
+  expect(box.el.dataset.phrase).toBe(' o resumo da semana')
 })
 
 test('pasted, restored or suggested text is not learned, nor what was refused', async () => {

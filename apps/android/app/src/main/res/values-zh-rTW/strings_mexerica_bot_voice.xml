@@ -9,7 +9,7 @@
     <string name="mexerica_voice_tab_files">轉錄與翻譯</string>
     <string name="mexerica_bot_voice_bots">你的智慧體</string>
     <string name="mexerica_bot_voice_all">全部 (%1$d)</string>
-    <string name="mexerica_bot_voice_unnamed">未命名智慧體</string>
+    <string name="mexerica_bot_voice_unnamed">智慧體</string>
     <string name="mexerica_bot_voice_pick_bot">選擇一個智慧體來變更其工具。</string>
     <string name="mexerica_bot_voice_inherited">跟隨預設</string>
     <string name="mexerica_bot_voice_custom">個別設定</string>
@@ -26,7 +26,7 @@
     <string name="mexerica_bot_voice_problem_gone">此智慧體在這個團隊中已不再屬於你。</string>
     <string name="mexerica_bot_voice_problem_failed">無法儲存。請再試一次。</string>
     <string name="mexerica_bot_voice_unknown">無法讀取此智慧體的語音設定。請再試一次。</string>
-    <string name="mexerica_bot_voice_read_unavailable">此智慧體的語音目前無法使用。請在 設定 &amp;gt; 語音 中確認。</string>
+    <string name="mexerica_bot_voice_read_unavailable">此智慧體的語音目前無法使用。請在 設定 &gt; 語音 中確認。</string>
     <string name="mexerica_bot_voice_read_enabled">朗讀回覆</string>
     <string name="mexerica_bot_voice_read_help">輕觸回覆下方的喇叭即可聽智慧體說話。</string>
     <string name="mexerica_bot_voice_live_enabled">即時交談</string>

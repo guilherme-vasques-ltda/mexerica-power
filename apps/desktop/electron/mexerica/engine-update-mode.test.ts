@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import test from 'node:test'
 
+import { homebrewOnly } from './engine-probe.ts'
 import { engineMode } from './engine-update-mode.ts'
 
 const env = { HOME: '/home/ana' }
@@ -26,4 +27,24 @@ test("a desktop app's copy and engines with no command are left alone", () => {
   )
   for (const provider of ['antigravity', 'hermes', 'cursor'] as const)
     assert.equal(engineMode(provider, own(provider), env, 'darwin'), 'manual')
+})
+
+test('Claude Code from a Homebrew cask is left to Homebrew, and the one from npm is not', () => {
+  const cask = '/opt/homebrew/Caskroom/claude-code/2.1.0/claude'
+  const at = (provider: 'claude-code' | 'codex', real: string) =>
+    engineMode(provider, '/opt/homebrew/bin/x', env, 'darwin', () => real)
+
+  assert.equal(at('claude-code', cask), 'manual')
+  assert.equal(at('claude-code', '/opt/homebrew/lib/node_modules/claude-code/cli.js'), 'self')
+  assert.equal(at('codex', '/opt/homebrew/Caskroom/codex/1.0.0/codex'), 'self')
+  assert.equal(
+    homebrewOnly(
+      'claude-code',
+      {},
+      'darwin',
+      () => '/opt/homebrew/bin/claude',
+      () => cask,
+    ),
+    true,
+  )
 })

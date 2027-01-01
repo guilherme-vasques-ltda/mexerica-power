@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // index.ts boots the server (and the db, and OTel) at import time, so the
 // SIGTERM sequence cannot be driven from a test process. What CAN be pinned is
 // the part resolveShutdownBudget's own tests are blind to: which budget field
@@ -208,4 +209,28 @@ test('loops stop before the drain and storage closes right before exit', () => {
   expect(lastDrain).toBeLessThan(closeDb)
   // Nothing may run between closing storage and exiting.
   expect(SHUTDOWN_BODY.slice(closeDb).trim()).toBe('closeDb()])')
+})
+
+// Refusing a message in the same instant readiness turns off lost it: the load balancer needs up
+// to a whole check to see it (MEP-2656).
+test('readiness turns off first and messages are refused only after the load balancer grace', () => {
+  const leaving = SHUTDOWN_BODY.indexOf('markLeaving()')
+  const grace = SHUTDOWN_BODY.indexOf('setTimeout(r, shutdownBudget.lbGraceMs)')
+  const refusing = SHUTDOWN_BODY.indexOf('markShuttingDown()')
+  const drain = SHUTDOWN_BODY.indexOf('drainInFlightAgentRuns(')
+
+  expect(leaving).toBeGreaterThan(0)
+  expect(grace).toBeGreaterThan(leaving)
+  expect(refusing).toBeGreaterThan(grace)
+  expect(drain).toBeGreaterThan(refusing)
+})
+
+test('live calls end before the turns are handed over, and app streams close within the HTTP drain', () => {
+  const calls = SHUTDOWN_BODY.indexOf('await callsEnded')
+  const drain = SHUTDOWN_BODY.indexOf('await stopHttpWithDeadline(')
+  const pending = SHUTDOWN_BODY.slice(drain, SHUTDOWN_BODY.indexOf('\n  )', drain))
+
+  expect(calls).toBeGreaterThan(0)
+  expect(calls).toBeLessThan(SHUTDOWN_BODY.indexOf('await publishRuntimeHandoffs()'))
+  expect(pending).toContain('streamsClosed')
 })

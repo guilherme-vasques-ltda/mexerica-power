@@ -118,10 +118,22 @@ const entries: Record<string, ReactNode> = {
   'workspace-set-pills': <SetPills managing={false} />,
   'workspace-set-manage': <SetPills managing />,
   'skill-updates': (
-    <GithubSkillUpdatesDialog teamId="demo" scope="team" disabled={false} onUpdated={noop} />
+    <GithubSkillUpdatesDialog
+      teamId="demo"
+      scope="team"
+      disabled={false}
+      onUpdated={noop}
+      onReview={noop}
+    />
   ),
   'skill-updates-empty': (
-    <GithubSkillUpdatesDialog teamId="demo" scope="team" disabled={false} onUpdated={noop} />
+    <GithubSkillUpdatesDialog
+      teamId="demo"
+      scope="team"
+      disabled={false}
+      onUpdated={noop}
+      onReview={noop}
+    />
   ),
   'link-skill': (
     <LinkSkillDialog teamId="demo" scope="team" name="pdf" open onClose={noop} onLinked={noop} />

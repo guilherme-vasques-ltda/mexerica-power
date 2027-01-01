@@ -80,7 +80,7 @@ export function BotSettingsDetail({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button size="sm" variant="ghost" onClick={() => leaveSettings(onBack)}>
-          <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+          <ChevronLeft aria-hidden className="size-3.5" />
           {backLabel}
         </Button>
         {onOpenConversation && openChat && (
@@ -137,7 +137,7 @@ export function BotSettingsDetail({
             rows={sessions.isError ? undefined : rows}
             runtimeId={runtime?.value?.id ?? listed.runtimeId}
             initialTab={tab}
-            sections={(place) => (
+            sections={(place, openTab) => (
               <>
                 {place === 'skills' && (
                   <BotSkills
@@ -168,6 +168,7 @@ export function BotSettingsDetail({
                   listed={listed}
                   tab={place}
                   onShowChat={openChat && (() => leaveSettings(openChat))}
+                  onOpenAutomations={() => openTab('automations')}
                 />
               </>
             )}

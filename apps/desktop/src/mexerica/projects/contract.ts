@@ -2,12 +2,13 @@
 // The renderer names an operation; only main builds the path (`projectRequest`), so none crosses IPC.
 import { parseRules } from '../../../shared/mexerica/project-home.ts'
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
+import { cloudWorkRequest } from '../computers/cloud-work-request.ts'
 
 import { checkedNote } from './note-contract.ts'
 import type { NoteDraft } from './note-contract.ts'
 import { parseCategory } from './category-contract.ts'
 import { decisionRequest, isDecisionRequest } from './decision-request.ts'
-import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
+import { driveFolderChange, driveFoldersOf } from './drive-folder-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { DecisionRequest } from '../../../shared/mexerica/project-decisions.ts'
@@ -15,6 +16,9 @@ import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
 import type { ProjectHttpRequest } from './http-request.ts'
+import type { CloudWorkOperation } from '../../../shared/mexerica/cloud-work.ts'
+import type { SelectedProjectDraft } from './selected-project.ts'
+import { selectedProjectRequest } from './selected-project.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
@@ -23,7 +27,10 @@ export type ServerProject = {
   id: string
   name: string
   category?: ProjectCategory
+  /** A folder of the team's Drive. */
   driveFolder?: string
+  /** The folder made in the reader's own Drive: a server sends it to nobody else. */
+  personalDriveFolder?: string
   /** Under the home folder of the computer a task runs on, e.g. `Mexerica/loja`. */
   folder: string
   repos: ProjectRepo[]
@@ -45,9 +52,11 @@ export type ProjectDraft = Pick<
 
 export type ProjectOperation =
   | { kind: 'capabilities' }
+  | CloudWorkOperation
   | { kind: 'wikiSelection'; sessionId: string; messageId: string; text: string }
   | { kind: 'list' }
   | { kind: 'create'; project: ProjectDraft }
+  | { kind: 'createSelectedProject'; draft: SelectedProjectDraft }
   | { kind: 'update'; id: string; expectedRevision: number; project: ProjectDraft }
   | { kind: 'remove'; id: string }
   | { kind: 'moveBot'; sessionId: string; projectId: string | null }
@@ -155,6 +164,10 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   switch (unchecked?.kind) {
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
+    case 'cloudWorkStatus':
+    case 'cloudWorkControl':
+    case 'cloudWorkSend':
+      return cloudWorkRequest(teamId, unchecked, projectId)
     case 'wikiSelection': {
       const { sessionId, messageId, text } = unchecked
 
@@ -174,6 +187,8 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
       return { method: 'GET', path: base }
     case 'create':
       return { method: 'POST', path: base, body: checkedDraft(unchecked.project) }
+    case 'createSelectedProject':
+      return selectedProjectRequest(base, unchecked.draft)
     case 'update': {
       const { expectedRevision } = unchecked
 
@@ -250,7 +265,7 @@ export function parseProject(value: unknown): ServerProject | null {
     id: p.id,
     name: p.name,
     ...(category ? { category } : {}),
-    ...driveFolderOf(p.driveFolder),
+    ...driveFoldersOf(p),
     folder: p.folder,
     repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',

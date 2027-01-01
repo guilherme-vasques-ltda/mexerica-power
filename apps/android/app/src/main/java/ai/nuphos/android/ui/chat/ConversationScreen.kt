@@ -1,6 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
+import ai.nuphos.android.model.refKind
+import ai.nuphos.android.data.TransferDownloads
+import ai.nuphos.android.model.RefKind
+import androidx.compose.ui.text.AnnotatedString
+import ai.nuphos.android.ui.chats.ChannelFiles
+import ai.nuphos.android.ui.components.rememberAttachmentRefs
+import ai.nuphos.android.ui.components.annotate
+import ai.nuphos.android.ui.components.attachmentChips
+import ai.nuphos.android.ui.components.AttachmentRefState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.HorizontalDivider
@@ -133,6 +142,7 @@ import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.model.ChatTime
 import ai.nuphos.android.model.MessageAttribution
 import ai.nuphos.android.session.ChatSession
+import ai.nuphos.android.mexerica.chatapproval.distributionReview
 import ai.nuphos.android.mexerica.moderation.LocalModeration
 import ai.nuphos.android.mexerica.moderation.ModerationDialogs
 import ai.nuphos.android.mexerica.moderation.ReportTarget
@@ -586,6 +596,7 @@ fun ConversationScreen(
                         session.agentRuntime == null && session.runtimeDeviceLabel == null -> stringResource(R.string.agent_choose_runtime)
                         else -> ai.nuphos.android.model.RuntimeIdentity.detail(session.agentRuntime, session.runtimeDeviceLabel)
                     }
+                    ai.nuphos.android.mexerica.keptchats.KeptChatNote(session.showsOnlyWords)
                     ai.nuphos.android.mexerica.offline.OfflineStrip(session.offline, onDelivered = session::reloadFromServer)
                     ai.nuphos.android.mexerica.voice.VoiceRequestsControl(session)
                     ai.nuphos.android.mexerica.voice.VoiceSuspensionNotice(session)
@@ -687,10 +698,11 @@ internal fun ChatRowView(
     when (row) {
         is ChatRow.Timestamp -> TimestampLabel(row.date)
         is ChatRow.Event -> AgentEventRow(row, onLink, onOpenChannel) {
-            UserAttachments(row.content, session)
+            UserAttachments(row.content, session, userRefs(row.content, session))
         }
         is ChatRow.Answered -> AnsweredLine(row, onLink)
         is ChatRow.User -> {
+            val refs = userRefs(row, session)
             val other = viewerId != null && (row.sender?.let { it.type == "user" && it.id != viewerId } ?: !session.isOwner)
             val report = reports && other
             val member = row.sender?.takeIf { report && !it.removed && session.teamId != null }?.id
@@ -698,8 +710,8 @@ internal fun ChatRowView(
                 row.messageId, session, selectable = row.text.isNotEmpty(), reactable = row.reactable,
                 reportable = report, member = member,
             ) { selecting ->
-                UserMessageContent(row.sender, row.text, selectable = selecting) { UserAttachments(row, session) }
-            } else UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+                UserMessageContent(row.sender, row.text, selectable = selecting, refs = refs) { UserAttachments(row, session, refs) }
+            } else UserMessageContent(row.sender, row.text, refs = refs) { UserAttachments(row, session, refs) }
         }
         is ChatRow.AssistantText -> Column {
             val closing = BotSticker.closing(row.id, row.messageId, session.shownMessages)
@@ -715,10 +727,10 @@ internal fun ChatRowView(
                     reportable = reports && !row.streaming,
                 ) { selecting ->
                     CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
-                        MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting)
+                        MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting, detectCode = true)
                     }
                 } else CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
-                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank())
+                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank(), detectCode = true)
                 }
             }
             closing?.let { BotStickerView(it.sticker) }
@@ -1041,19 +1053,34 @@ private val COMPOSER_BOTTOM_FILL = 32.dp
 
 /** Sender, attachments and text, the same 6 dp apart as iOS. A part that isn't there takes no space. */
 @Composable
-internal fun UserMessageContent(sender: MessageAttribution?, text: String, selectable: Boolean = true, attachments: @Composable () -> Unit) {
+internal fun UserMessageContent(sender: MessageAttribution?, text: String, selectable: Boolean = true, refs: AttachmentRefState? = null, attachments: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
         sender?.let { MessageSenderLabel(it) }
         attachments()
-        if (text.isNotEmpty()) UserMessageBubble(text, selectable)
+        if (text.isNotEmpty()) UserMessageBubble(text, selectable, refs)
     }
 }
 
 @Composable
-private fun UserAttachments(row: ChatRow.User, session: ChatSession) {
+private fun userRefs(row: ChatRow.User, session: ChatSession): AttachmentRefState {
+    val allowed = session.canReadAttachments
+    val names = remember(row.images, row.imageNames, row.uploads, allowed) {
+        List(row.images.size) { row.imageNames.getOrNull(it)?.takeIf { name -> refKind(name) == RefKind.Image } ?: "image.png" } +
+            if (allowed) row.uploads.flatMap { it.names } else emptyList()
+    }
+    return key(session, row.messageId, row.images, row.uploads, allowed) { rememberAttachmentRefs(names, row.text) }
+}
+
+@Composable
+private fun UserAttachments(row: ChatRow.User, session: ChatSession, refs: AttachmentRefState) {
     ai.nuphos.android.mexerica.voice.VoiceMarkLabel(row, session)
-    MessageImages(row.images, row.messageId, alignEnd = true, names = row.imageNames)
-    row.uploads.forEach { attachment ->
+    MessageImages(row.images, row.messageId, alignEnd = true, names = row.imageNames, refs = refs)
+    if (row.uploads.isNotEmpty() && session.canReadAttachments && refs.refs.drop(row.images.size).any { it != null && it in refs.referenced }) {
+        key(session, row.messageId, row.uploads) {
+            ChannelFiles(row.uploads, true, session::transferGroup, { session.canReadAttachments }, remember { TransferDownloads() },
+                refs = refs, refOffset = row.images.size)
+        }
+    } else row.uploads.forEach { attachment ->
         key(attachment.groupId, session) {
             TransferCard(attachment, { session.transferGroup(attachment.groupId) }, session.canReadAttachments, { session.canReadAttachments })
         }
@@ -1248,9 +1275,16 @@ private fun ToolLineRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
  */
 private suspend fun tick() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(1000) }
 
+/** Answers a waiting call outside its own conversation, which has no turn open on this device. */
+internal class ApprovalAnswer(val planStatus: ai.nuphos.android.mexerica.planstatus.PlanStatusRequest?, val enabled: Boolean,
+                              val decide: (ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer) -> Unit)
+
 /** iOS `ApprovalActions`: Approve once or Deny, for the newest call waiting on someone; an older one says it waits. */
 @Composable
-private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: ChatSession) {
+private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: ChatSession, answer: ApprovalAnswer? = null) {
+    fun decide(decision: ChatSession.ApprovalDecision) =
+        if (answer != null) answer.decide(if (decision == ChatSession.ApprovalDecision.Deny) ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer.Deny else ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer.Once)
+        else session.decide(part.toolCallId, decision)
     val reason = part.authorization?.get("reason")?.stringValue
     val body = MaterialTheme.colorScheme.secondary
     // The card hugs its content, as the iOS VStack does.
@@ -1261,18 +1295,24 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
-        val plan = session.planStatusRequest(part.toolCallId)
-        if (enabled && plan != null) {
+        part.distributionReview?.let { review ->
+            Text(review, Modifier.fillMaxWidth().testTag("distribution-review"), style = IosText.caption,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = body)
+        }
+        val plan = if (answer != null) answer.planStatus else session.planStatusRequest(part.toolCallId)
+        if (enabled && plan != null && answer != null) {
+            ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, answer.enabled, answer.decide)
+        } else if (enabled && plan != null) {
             ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, !session.readOnly && session.canReply) { session.decidePlanStatus(plan, it) }
         } else if (enabled) {
-            val canAnswer = !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
+            val canAnswer = answer?.enabled ?: !session.readOnly && (if (session.isNative) session.canReply else session.canSubmit)
             part.approval?.takeIf { it.explainable && canAnswer }?.let { approval ->
                 ai.nuphos.android.mexerica.approvalexplain.ApprovalExplain(approval.id) { session.explainApproval(approval.id, it) }
             }
             val heading = MaterialTheme.colorScheme.primary
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.FilledTonalButton(
-                    onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Deny) },
+                    onClick = { decide(ChatSession.ApprovalDecision.Deny) },
                     enabled = canAnswer,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("deny:${part.toolCallId}"),
                     shape = NuphosRadius.button,
@@ -1283,7 +1323,7 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
                 ) {
                     Text(stringResource(R.string.deny), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 }
-                Button(onClick = { session.decide(part.toolCallId, ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
+                Button(onClick = { decide(ChatSession.ApprovalDecision.Once) }, enabled = canAnswer,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("approve-once:${part.toolCallId}"), shape = NuphosRadius.button,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = heading, contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -1300,7 +1340,7 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
  * call that waits for approval or failed keeps the tinted card with its command.
  */
 @Composable
-private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, onOpen: (ChatPart.Tool) -> Unit) {
+internal fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, onOpen: (ChatPart.Tool) -> Unit, answer: ApprovalAnswer? = null) {
     val tint = when (part.state) {
         ChatPart.Tool.State.ApprovalRequested -> IosOrange
         ChatPart.Tool.State.OutputError -> MaterialTheme.colorScheme.error
@@ -1319,12 +1359,12 @@ private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
                     color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ElapsedBadge(part)
             }
-            part.command?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
+            part.command?.takeIf { part.distributionReview == null }?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
                 Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis, style = IosText.caption,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = MaterialTheme.colorScheme.secondary)
             }
         }
-        if (part.state == ChatPart.Tool.State.ApprovalRequested) ApprovalActions(part, canDecide, session)
+        if (part.state == ChatPart.Tool.State.ApprovalRequested) ApprovalActions(part, canDecide, session, answer)
         else {
             val trigger = part.authorization?.get("triggeredBy")
             val note = when {
@@ -1423,10 +1463,9 @@ internal fun TimestampLabel(date: java.time.Instant) {
 
 /** iOS `UserBubble` (ConversationView.swift:609-672): `Theme.bubble` (sunken), radius 18, 16 by 12 inside. */
 @Composable
-internal fun UserMessageBubble(text: String, selectable: Boolean = true) {
-    var expanded by remember(text) { mutableStateOf(false) }
-    val preview = remember(text) { MessagePreview.head(text) }
-    val folded = preview != null && !expanded
+internal fun UserMessageBubble(text: String, selectable: Boolean = true, refs: AttachmentRefState? = null) {
+    val finds = ai.nuphos.android.mexerica.codedetect.DetectCodePreference.on
+    val parts = remember(text, finds) { ai.nuphos.android.mexerica.codedetect.shownParts(text, finds) }
     Surface(
         modifier = Modifier.padding(start = 56.dp).widthIn(max = 640.dp).testTag("user-bubble"),
         shape = RoundedCornerShape(18.dp),
@@ -1434,20 +1473,33 @@ internal fun UserMessageBubble(text: String, selectable: Boolean = true) {
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Selection must never copy an abbreviated preview as the full message.
-            if (folded) Text(preview.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
-            else if (selectable) SelectionContainer(Modifier.testTag("user-selectable")) { Text(text, color = MaterialTheme.colorScheme.onSurface) }
-            else Text(text, color = MaterialTheme.colorScheme.onSurface)
-            // iOS: a plain button, footnote (13) medium in the muted colour, no larger than its words.
-            if (preview != null) Text(
-                if (expanded) stringResource(R.string.chat_show_less) else stringResource(R.string.chat_show_more),
-                style = IosText.footnote.copy(fontWeight = FontWeight.Medium),
-                color = LocalMuted.current,
-                modifier = Modifier.testTag("user-bubble-toggle")
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded },
-            )
+            parts.forEach { part ->
+                if (part.language == null) UserMessageWords(part.text, selectable, refs)
+                else ai.nuphos.android.mexerica.codedetect.DetectedCodeBlock(part.text, part.language)
+            }
         }
     }
+}
+
+@Composable
+private fun UserMessageWords(text: String, selectable: Boolean, refs: AttachmentRefState?) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    val preview = remember(text) { MessagePreview.head(text) }
+    val folded = preview != null && !expanded
+    val chips = if (refs == null) emptyMap() else attachmentChips(refs, MaterialTheme.colorScheme.surface)
+    fun words(shown: String) = refs?.annotate(shown) ?: AnnotatedString(shown)
+    // Selection must never copy an abbreviated preview as the full message.
+    if (folded) Text(words(preview.orEmpty()), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
+    else if (selectable) SelectionContainer(Modifier.testTag("user-selectable")) { Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips) }
+    else Text(words(text), color = MaterialTheme.colorScheme.onSurface, inlineContent = chips)
+    // iOS: a plain button, footnote (13) medium in the muted colour, no larger than its words.
+    if (preview != null) Text(
+        if (expanded) stringResource(R.string.chat_show_less) else stringResource(R.string.chat_show_more),
+        style = IosText.footnote.copy(fontWeight = FontWeight.Medium),
+        color = LocalMuted.current,
+        modifier = Modifier.testTag("user-bubble-toggle")
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded },
+    )
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

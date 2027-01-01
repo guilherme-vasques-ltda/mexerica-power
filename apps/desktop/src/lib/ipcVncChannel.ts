@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../api'
 
 import type { DesktopTarget } from '../api/local-terminal-types'
@@ -48,6 +49,8 @@ export class IpcVncChannel {
   paused = false
   /** The status the backend answered with instead of the desktop, once closed. */
   refused: number | undefined
+  /** Why, in the computer's words. */
+  reason: string | undefined
   private readonly id: string
   private readonly stop: () => void
 
@@ -66,6 +69,7 @@ export class IpcVncChannel {
         else if (!this.paused) this.onmessage?.({ data: toBytes(event.data) })
       } else {
         this.refused = event.refused
+        this.reason = event.reason
         this.finish()
       }
     })

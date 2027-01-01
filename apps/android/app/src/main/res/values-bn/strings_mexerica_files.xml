@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">%1$s নেয়</string>
     <string name="mexerica_files_usage">%1$d%% ব্যবহৃত · %3$s-এর মধ্যে %2$s · %4$s খালি</string>
     <string name="mexerica_files_usage_near">প্রায় স্থান ফুরিয়ে গেছে। কিছু খালি করতে ফাইল মুছুন বা ট্র্যাশ খালি করুন।</string>
-    <string name="mexerica_files_usage_full">কোন জায়গা অবশিষ্ট নেই। আপনি কিছু খালি না করা পর্যন্ত এজেন্ট নতুন ফাইল রাখতে পারে না।</string>
-    <string name="mexerica_files_usage_zero">এই অ্যাকাউন্টে ফাইলের জন্য কোন স্থান নেই। এজেন্ট নতুন ফাইল রাখতে পারে না।</string>
+    <string name="mexerica_files_usage_full">কোনো জায়গা বাকি নেই। আপনি কিছু খালি না করা পর্যন্ত এজেন্ট নতুন ফাইল রাখতে পারবে না।</string>
+    <string name="mexerica_files_usage_zero">এই অ্যাকাউন্টে ফাইলের জন্য কোনো জায়গা নেই। এজেন্ট নতুন ফাইল রাখতে পারে না।</string>
     <string name="mexerica_files_biggest">সবচেয়ে বেশি জায়গা নিচ্ছে</string>
     <string name="mexerica_files_folder_received">গৃহীত</string>
     <string name="mexerica_files_folder_generated">উৎপন্ন</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">ট্র্যাশে সরান</string>
     <string name="mexerica_files_restore">পুনরুদ্ধার করুন</string>
     <string name="mexerica_files_download">ডাউনলোড করুন</string>
-    <string name="mexerica_files_deletion_title">এজেন্ট ভালোর জন্য ফাইল মুছে ফেলতে বলে</string>
+    <string name="mexerica_files_deletion_title">এজেন্ট ফাইল স্থায়ীভাবে মুছে ফেলতে চায়</string>
     <string name="mexerica_files_deletion_lost">কি হারিয়ে যাবে: %1$s, %2$s। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="mexerica_files_and_more">এবং %1$d আরো</string>
     <string name="mexerica_files_already_confirmed">আপনি ইতিমধ্যে নিশ্চিত করেছেন। এটি শেষ হওয়ার আগেই মুছে ফেলা বন্ধ হয়ে গেছে।</string>

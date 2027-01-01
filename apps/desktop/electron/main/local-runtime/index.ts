@@ -8,6 +8,7 @@ import { createMetaImageConnection } from '../mexerica/chat-images/meta-image-co
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
 import { createGoogleAccess } from '../mexerica/google-access.ts'
+import { terminalLogins } from '../mexerica/terminal-login.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
@@ -18,10 +19,13 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { ownerRef, PROJECT_FOLDERS_FILE } from '../../mexerica/project-folders-core.ts'
+import { projectBotFolders } from '../../mexerica/project-bot-folder/keeper.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
+import { screenRenderStreams } from '../../mexerica/screen-render/host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
@@ -30,8 +34,12 @@ import { leaves } from '../account-leave-core.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
-import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiSwitch } from '../mexerica/pi-switch.ts'
+import { createPiVideo } from '../mexerica/pi-video.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
+import { withPiImages } from '../mexerica/pi-image-connections.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -41,6 +49,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
+import { pairedWith, piHome } from '../mexerica/pi-pair.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
@@ -94,6 +103,7 @@ import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
 import { terminalKey } from '../../mexerica/terminal-key/electron.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
@@ -204,6 +214,7 @@ imageConnections.changed = () => {
   vision.refresh()
   chatImages.refresh()
 }
+const piVideo = createPiVideo()
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -223,6 +234,25 @@ const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { 
 const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
 
+/** Mexerica (MEP-2839): the folders the signed-in account picked for its projects on this computer. */
+function pickedFolders() {
+  const { api, userId } = authSession.context()
+
+  return userId
+    ? {
+        file: path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+        owner: ownerRef(api, userId),
+      }
+    : undefined
+}
+
+export const piSwitch = createPiSwitch(
+  () => controller,
+  () => {
+    broadcastState()
+    tunnel?.sendStatus()
+  },
+)
 const controller: LocalRuntimeController = new LocalRuntimeController({
   bundle: findBundle,
   dataDir,
@@ -247,7 +277,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess(), mexericaAi),
+            withMexericaAi(
+              piVideo.wrap(new OpenabProcess({ projectFolders: pickedFolders() })),
+              mexericaAi,
+            ),
             agentCredentials.broker,
             () =>
               createHelperWrapper(
@@ -264,13 +297,14 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     Promise.resolve(terminalKey.probe(agentHome) ?? mexericaAi.probe(provider, agentHome)),
   ),
   providerKeys,
+  offersPi: async () => (await offeredModels(authSession.context())).length > 0,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
     const appTunnel = appUpdateTunnel(withBotData(withDeviceHosts(runtimeStatus)), agentInstances, {
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
-      install: installUpdate,
+      install: () => void installUpdate(),
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
@@ -291,6 +325,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     }
 
     tunnel = new RuntimeTunnelClient({
+      pi: piSwitch,
       onRevoked: () => {
         embeddedEngine?.close()
         enginePoints?.forget(dataDir())
@@ -304,6 +339,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       refuseData: memoryLimit.refuse,
       activity: sleep.taskActivity,
       projectMemory: { userId: () => controller.state().userId, read: projectPromptMemory },
+      projectFolders: projectBotFolders(),
       connectBackend: (reclaim) => {
         if (!deviceRegistrationAllowed(isDev))
           throw new Error('Development builds do not register computers with Nuphos Cloud')
@@ -322,7 +358,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
       connectBotData,
-      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
+      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams(), ...screenRenderStreams() },
       connectRuntime: turnCheckpoints.wrap(
         terminalKey.wrapConnect((purpose, provider, instanceId) => {
           if ((provider as string) === 'mexerica-engine')
@@ -435,9 +471,15 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         legacy: legacyCards,
         modelList,
         cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
+        piConnection: pairedWith(dataDir()),
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
+withPiImages(imageConnections, (userId, api) => {
+  const session = imageSession()
+
+  return session?.userId === userId && session.api === api ? piHome(dataDir(), userId) : undefined
+})
 export const googleAccess = createGoogleAccess({
   store: providerKeys,
   currentConnection: directGoogleAccess({
@@ -507,8 +549,25 @@ watchUpdater(() => {
   tunnel?.sendStatus()
 })
 
-export const adoptLocalAgent = (provider: unknown) =>
-  controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
+const terminalOffers = terminalLogins()
+
+export async function adoptLocalAgent(provider: unknown, offer?: unknown) {
+  const adopt = () => controller.instanceRequest({ method: 'adopt', provider })
+
+  if (offer !== undefined)
+    await terminalOffers.confirm(
+      provider,
+      offer,
+      app.getPath('home'),
+      dataDir(),
+      controller.state(),
+      authSession.context(),
+      adopt,
+    )
+  else await adopt()
+
+  return getLocalRuntimeState()
+}
 
 const logins = localLogins({
   changed: broadcastState,
@@ -535,12 +594,15 @@ export const locateAgent = (provider: LocalAgentProvider, file: string) =>
 
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  removeLeftVaultFiles()
   keepBackendProxyIn(path.join(dataDir(), 'backend-proxy'))
   loadLocatedClis(dataDir())
   ;(browserStreams as { start?: () => void }).start?.()
   watchChromeBridge(() => tunnel?.sendStatus())
   sleep.initSleepPrevention(broadcastState)
-  startEngineUpdates(userEnv)
+  startEngineUpdates(userEnv, (provider, restart = false) =>
+    controller.refresh(restart, [provider]),
+  )
   // One pass on its own, well after launch: the size of the workspace is worth
   // knowing, and not worth slowing a start for.
   startDiskMaintenance({
@@ -576,8 +638,11 @@ export function initLocalRuntime(): void {
           server: account.api,
         }),
       )
-    else if (previous && leaves(account, previous)) enginePoints?.forget(dataDir())
+    // Starting with nobody signed in: whoever left did so before this began to follow.
+    else if (previous ? leaves(account, previous) : authSession.settled())
+      enginePoints?.forget(dataDir())
     mexericaAi.follow(account.token ? account.userId : null)
+    piSwitch.signedIn(JSON.stringify([account.api, userId]))
     const ready = controller.setUser(userId)
 
     if (MEXERICA_ENGINE_ENABLED && userId && account.token) {
@@ -595,6 +660,7 @@ export function initLocalRuntime(): void {
     }
   }
 
+  includeBundledPi(bundleRoot(), dataDir())
   enginePoints?.keepSwept(dataDir())
   authSession.subscribe(follow)
   follow(authSession.context())
@@ -624,6 +690,9 @@ export function stopLocalRuntime(): Promise<void> {
 }
 export function getLocalRuntimeState(): LocalRuntimeViewState {
   const state = controller.state()
+
+  if (deviceRegistrationAllowed(isDev))
+    terminalOffers.preview(app.getPath('home'), dataDir(), state, authSession.context())
 
   return {
     ...state,

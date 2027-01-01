@@ -5,7 +5,6 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { buildOwnerIdentityLine } from '@/mexerica/memory-guidance'
-import { refuseOwnerLockedTarget } from '@/mexerica/memory-control/unattended-guard'
 import { reservedMemoryGate } from '@/mexerica/reserved-bots/memory'
 
 import { playbookToItem } from './records-api'
@@ -75,7 +74,7 @@ export function createSaveMemoryTool(deps: {
       `Both scopes take effect immediately; the user (or any teammate, for team memories) can inspect and remove them in the Memories view. ` +
       `Before saving either scope, search with memory_get(query) for a memory on the same subject: if a saved personal memory is now wrong or outdated, save the corrected version with \`supersedes\` set to the old id instead of stacking a near-duplicate; if a Playbook for the same problem class already exists, load it with memory_get and mention the overlap to the user instead. ` +
       `For personal memories, always provide \`title\` and \`keywords\` — they are what a future memory_get search matches. Never save a plan approval or an instruction to proceed; the Plan records its own approval, so save what the work established instead. ` +
-      `Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.`,
+      `A clarification is for the current work. Do not save it as a lasting personal memory unless the owner explicitly asks to keep that fact. The owner can also review and save their message in the app. Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.`,
     inputSchema: z
       .object({
         label,
@@ -145,18 +144,6 @@ export function createSaveMemoryTool(deps: {
         }
       }),
     execute: async (input) => {
-      // What the owner wrote or approved is never replaced by a Bot (MEP-716).
-      const locked =
-        input.supersedes && ObjectId.isValid(input.supersedes)
-          ? refuseOwnerLockedTarget(
-              await agentMemories().findOne(
-                { _id: new ObjectId(input.supersedes), ownerUserId: userId },
-                { projection: { origin: 1 } },
-              ),
-            )
-          : null
-
-      if (locked) return locked
       // Mexerica (MEP-1574): a reserved Bot keeps what it learns to itself; sharing is the owner's call.
       const reserved = await reservedMemoryGate({ userId, conversationId, input })
 
@@ -288,15 +275,18 @@ export function createSaveMemoryTool(deps: {
       // Supersede landed (both the new-insert and identical-existing paths
       // tombstone the old record) — unless the "new" IS the old record, in
       // which case nothing was corrected.
-      if (input.supersedes && result.memoryId !== input.supersedes) {
-        onMemorySuperseded?.(input.supersedes, recordScope)
-      }
+      const previousId = input.supersedes?.toLowerCase()
+      const retired = previousId && result.memoryId !== previousId
+
+      if (retired) onMemorySuperseded?.(previousId, recordScope)
       if (result.existing) {
         return {
           ok: true,
           scope: recordScope,
           memoryId: result.memoryId,
-          message: 'An identical memory is already saved — nothing new was written.',
+          message: retired
+            ? 'Replaced the outdated memory with an existing one.'
+            : 'An identical memory is already saved — nothing new was written.',
         }
       }
       const now = new Date().toISOString()

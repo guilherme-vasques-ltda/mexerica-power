@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Externalises the per-stream agent SSE buffer to Redis so a client can
 // resume against any replica, not just the one driving the LLM call. The
 // owning replica appends each frame to a capped Redis Stream and refreshes
@@ -12,6 +13,7 @@ export {
   requestAgentRunCancellation,
   startAgentRunOwnership,
 } from './run-store/ownership'
+export { markAgentRunAdopting, withAdoptingStream } from './run-store/queued-orphan'
 export { reserveActiveAgentRunForSession } from './run-store/reservation'
 export { addRunChannels, knownRunChannels, readRunChannels } from './run-store/run-channels'
 export { streamAgentRunFromRedis } from './run-store/stream'

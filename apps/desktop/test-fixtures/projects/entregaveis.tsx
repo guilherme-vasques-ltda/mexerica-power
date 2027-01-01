@@ -22,8 +22,11 @@ import {
   author,
   conversations,
   items,
+  project,
 } from './entregaveis-data'
 import { commentAnswer } from './entregaveis-comments'
+import { correctionAnswer } from './entregaveis-corrections'
+import { driveAnswer, shortcutAnswer } from './entregaveis-drive'
 import { historyAnswer } from './entregaveis-history'
 
 const now = '2026-12-19T18:30:00.000Z'
@@ -36,19 +39,6 @@ localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
 document.documentElement.classList.add(theme)
 
-const project = {
-  id: PROJECT_ID,
-  name: 'Loja da Ana',
-  folder: 'Mexerica/loja-da-ana',
-  repos: [],
-  instructions: '',
-  visibility: 'team',
-  memberIds: [],
-  createdBy: 'demo',
-  canEdit: true,
-  revision: 1,
-}
-
 const failure = (status: number, code: string, message: string) => ({
   ok: false,
   status,
@@ -56,6 +46,7 @@ const failure = (status: number, code: string, message: string) => ({
 })
 
 const api = {
+  mexericaDrive: driveAnswer,
   mexericaProjects: async (_teamId: string, raw: ProjectOperation) => {
     if (raw.kind === 'capabilities')
       return {
@@ -69,6 +60,9 @@ const api = {
           deliverables: screen === 'noserver' ? 0 : 1,
           deliverableComments: params.has('nocomments') ? 0 : 1,
           deliverableHistory: params.has('nohistory') ? 0 : 1,
+          deliverableApprovals: params.has('nohistory') ? 0 : 1,
+          deliverableShortcuts: params.has('noshortcuts') ? 0 : 1,
+          deliverableCorrections: params.has('nocorrections') ? 0 : 1,
         },
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
@@ -152,6 +146,9 @@ const api = {
     const commented = commentAnswer(op, screen)
 
     if (commented) return commented
+    const extra = shortcutAnswer(op) ?? correctionAnswer(op, screen)
+
+    if (extra) return extra
     const history = historyAnswer(op, screen)
 
     if (history) return history
@@ -198,6 +195,7 @@ const { DeliverablesPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablesPage')
 const { DeliverablePage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverablePage')
+const { CardScreen, CorrectionsScreen, DriveScreen } = await import('./entregaveis-screens')
 const { ProjectsPage } = await import('../../src/mexerica/projects-area/ProjectsPage')
 const { DeliverableHistoryPage } =
   await import('../../src/mexerica/projects-area/deliverables/DeliverableHistory')
@@ -254,8 +252,14 @@ export function Demo() {
             deliverableId={DETAIL[screen] ?? PLAN_ID}
             onOpenConversation={() => undefined}
           />
+        ) : subpage === 'corrections' ? (
+          <CorrectionsScreen />
         ) : subpage === 'trash' ? (
           <DeliverableTrashPage teamId={TEAM} projectId={PROJECT_ID} />
+        ) : screen === 'drive' ? (
+          <DriveScreen />
+        ) : screen === 'card' ? (
+          <CardScreen />
         ) : screen === 'task' ? (
           <ProjectsPage
             teamId={TEAM}

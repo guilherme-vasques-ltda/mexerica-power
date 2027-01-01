@@ -18,14 +18,14 @@
     <string name="mexerica_bot_voice_apply_all">سب پر لاگو کریں</string>
     <string name="mexerica_bot_voice_apply_help">یہ ترتیبات آپ کے تمام ایجنٹ (%1$d) پر لاگو ہوتی ہیں، صرف “%2$s” میں۔ بعد میں ہر ایجنٹ بدلا جا سکتا ہے۔</string>
     <string name="mexerica_bot_voice_missed">جو ایجنٹ نہیں بدلے: %1$d۔ ان کی ترتیبات پہلے جیسی ہیں۔</string>
-    <string name="mexerica_bot_voice_problem_read">آپ کے ایجنٹ کی ترتیبات پڑھی نہیں جا سکیں۔ جو محفوظ تھا وہ برقرار ہے۔</string>
+    <string name="mexerica_bot_voice_problem_read">آپ کے ایجنٹوں کی ترتیبات پڑھی نہیں جا سکیں۔ جو محفوظ تھا وہ برقرار ہے۔</string>
     <string name="mexerica_bot_voice_problem_conflict">ایک ایجنٹ کہیں اور بدلا گیا، اس لیے کچھ بھی اوور رائٹ نہیں ہوا۔ اس کی ترتیبات دوبارہ پڑھی گئیں: دیکھ کر پھر کوشش کریں۔</string>
     <string name="mexerica_bot_voice_problem_key">کنکشن شامل کریں میں اس سروس کے لیے کام کرنے والی کلید شامل کریں۔</string>
     <string name="mexerica_bot_voice_problem_invalid">یہ انتخاب اب دستیاب نہیں۔ کوئی اور چنیں۔</string>
     <string name="mexerica_bot_voice_problem_gone">یہ ایجنٹ اس ٹیم میں اب آپ کا نہیں ہے۔</string>
     <string name="mexerica_bot_voice_problem_failed">محفوظ نہیں ہو سکا۔ پھر کوشش کریں۔</string>
     <string name="mexerica_bot_voice_unknown">اس ایجنٹ کی آواز کی ترتیبات پڑھی نہیں جا سکیں۔ پھر کوشش کریں۔</string>
-    <string name="mexerica_bot_voice_read_unavailable">اس ایجنٹ کی آواز ابھی دستیاب نہیں۔ ترتیبات &amp;gt; آواز میں دیکھیں۔</string>
+    <string name="mexerica_bot_voice_read_unavailable">اس ایجنٹ کی آواز ابھی دستیاب نہیں۔ ترتیبات &gt; آواز میں دیکھیں۔</string>
     <string name="mexerica_bot_voice_read_enabled">جوابات پڑھ کر سنائیں</string>
     <string name="mexerica_bot_voice_read_help">ایجنٹ کو سننے کے لیے جواب کے نیچے اسپیکر پر ٹیپ کریں۔</string>
     <string name="mexerica_bot_voice_live_enabled">لائیو بات کریں</string>

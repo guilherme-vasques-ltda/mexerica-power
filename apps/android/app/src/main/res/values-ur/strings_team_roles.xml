@@ -5,11 +5,11 @@
     <string name="team_role_viewer">دیکھنے والا</string>
     <string name="team_role_summary_administrator">سب کچھ جو ایک ایڈیٹر کرسکتا ہے، اس کے علاوہ اراکین، انضمام اور ٹیم کی ترتیبات۔</string>
     <string name="team_role_summary_editor">ٹیم کے مشترکہ کام میں ترمیم کرتا ہے اور اس کی اسناد کا استعمال کرتا ہے، لیکن انضمام کو جوڑ نہیں سکتا یا اراکین کا نظم نہیں کر سکتا۔</string>
-    <string name="team_role_summary_viewer">ٹیم کا کام دیکھتا ہے، ایجنٹ کے ساتھ چیٹ کرتا ہے اور صرف پڑھنے کے لیے ڈیٹا بیس کے سوالات چلاتا ہے، لیکن مشترکہ کام میں ترمیم نہیں کر سکتا یا کلاؤڈ، Kubernetes یا Git اسناد کا استعمال نہیں کر سکتا۔</string>
+    <string name="team_role_summary_viewer">ٹیم کا کام دیکھتا ہے، ایجنٹوں کے ساتھ چیٹ کرتا ہے اور صرف پڑھنے کے لیے ڈیٹا بیس کے سوالات چلاتا ہے، لیکن مشترکہ کام میں ترمیم نہیں کر سکتا یا کلاؤڈ، Kubernetes یا Git اسناد کا استعمال نہیں کر سکتا۔</string>
     <string name="team_role_can">کر سکتے ہیں</string>
     <string name="team_role_cannot">نہیں کر سکتے</string>
     <string name="team_capability_view_team">ٹیم کے اراکین، بورڈز، ڈیش بورڈز اور منسلک اکاؤنٹس دیکھیں</string>
-    <string name="team_capability_chat">ایجنٹ کے ساتھ چیٹ کریں اور ٹاسکس میں کام کریں</string>
+    <string name="team_capability_chat">ایجنٹوں کے ساتھ چیٹ کریں اور ٹاسکس میں کام کریں</string>
     <string name="team_capability_query_databases">ٹیم کے ڈیٹا بیس پر صرف پڑھنے کے سوالات چلائیں</string>
     <string name="team_capability_use_credentials">ٹیم کے کلاؤڈ، Kubernetes اور Git کی اسناد استعمال کریں</string>
     <string name="team_capability_edit_shared_work">بورڈز، ڈیزائنز، آرکیٹیکچر ڈایاگرام اور ٹیم ڈیش بورڈز بنائیں اور ان میں ترمیم کریں</string>

@@ -98,7 +98,8 @@ Object.assign(dom, {
     atlasCancelRuntimeLogin: async () => {
       calls.cancelled += 1
     },
-    localRuntimeAdopt: async (provider: string) => {
+    localRuntimeAdopt: async (provider: string, offer?: string) => {
+      if (provider === 'codebuddy') assert.equal(offer, 'offer')
       calls.adopted.push(provider)
     },
   },
@@ -425,6 +426,79 @@ test("a new Codex here may take this computer's own sign-in, which lists that ag
       assert.match(view.container.textContent ?? '', /Codex is ready on Atlas Studio/)
       await act(() => view.button('Done')!.click())
       assert.deepEqual(view.done, [null])
+    } finally {
+      await view.close()
+    }
+  } finally {
+    loginState = 'connected'
+    local = null
+  }
+})
+
+test("a new CodeBuddy here may take this computer's own sign-in, though it has no other method", async () => {
+  const own = "Use this computer's sign-in"
+  /** Adds a CodeBuddy up to its sign-in, with its own agent listed or not. */
+  const signIn = async (adopted: boolean) => {
+    const container = dom.document.createElement('div') as unknown as HTMLElement
+    const root = createRoot(container)
+
+    dom.document.body.append(container as never)
+    local = {
+      agents: {
+        codebuddy: { adopted, terminalOffer: 'offer', cli: { installed: true, loggedIn: false } },
+      },
+    } as unknown as LocalRuntimeState
+    await act(() =>
+      root.render(
+        createElement(BoxAgentSetup, {
+          teamId: 't1',
+          device: { deviceId: 'd1', ownerUserId: 'u1', label: 'Atlas Studio' },
+          provider: 'codebuddy',
+          agents: [],
+          onDone: () => {},
+        } as unknown as Parameters<typeof BoxAgentSetup>[0]),
+      ),
+    )
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+    // The started step keeps its check a moment before the sign-in shows.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)))
+
+    return {
+      container,
+      button: [...container.querySelectorAll('button')].find((b) => b.textContent === own),
+      close: async () => {
+        await act(() => root.unmount())
+        container.remove()
+      },
+    }
+  }
+
+  loginState = 'awaiting_authorization'
+  calls.removed = []
+  calls.adopted = []
+  try {
+    const listed = await signIn(true)
+
+    assert.equal(listed.button, undefined, 'an agent already uses the sign-in')
+    await listed.close()
+
+    const view = await signIn(false)
+
+    try {
+      assert.ok(view.button, 'offered beside the browser sign-in')
+      assert.deepEqual(calls.adopted, [], 'never taken without a click')
+      await act(async () => {
+        view.button!.click()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      })
+      assert.deepEqual(calls.adopted, ['codebuddy'])
+      assert.deepEqual(calls.removed, ['i1'], 'the new runtime is not left behind')
+      assert.match(view.container.textContent ?? '', /CodeBuddy is ready on Atlas Studio/)
     } finally {
       await view.close()
     }

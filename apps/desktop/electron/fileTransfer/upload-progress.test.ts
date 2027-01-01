@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,6 +22,8 @@ test('streams bytes and reports progress separately from finalization', async ()
         const request = new Request('https://example.invalid/fixture', init)
 
         assert.equal(request.method, 'PUT')
+        assert.equal(request.headers.has('content-length'), false)
+        assert.equal(request.headers.get('content-type'), 'text/plain')
         assert.equal((await request.arrayBuffer()).byteLength, 128 * 1024)
 
         return new Response(null, { status: 200 })

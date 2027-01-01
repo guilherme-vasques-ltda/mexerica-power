@@ -14,11 +14,14 @@ export function PushedFiles({
   teamId,
   channelId,
   groupIds,
+  hideDelivered,
 }: {
   teamId: string
   /** Posted in a chat: read through it. Otherwise with the team's access. */
   channelId?: string
   groupIds: readonly string[]
+  /** The question history already lists filenames for files the Agent consumed. */
+  hideDelivered?: boolean
 }) {
   // Kept only while mounted, so reopening a chat reads again. Meanwhile files that came, or are gone,
   // are not read again; a read that failed is, on focus and once the network is back.
@@ -30,7 +33,7 @@ export function PushedFiles({
           if (transferIsGone(error)) return null
           throw error
         }),
-      staleTime: Infinity,
+      staleTime: hideDelivered ? 0 : Infinity,
       gcTime: 0,
       // A server on this computer answers without a network. 'always' alone would skip reconnecting.
       networkMode: 'always' as const,
@@ -40,7 +43,7 @@ export function PushedFiles({
   // Drawn together, once each was answered or failed: a later read of one never hides the others.
   const groups = reads.every((read) => read.isFetched || read.failureCount > 0)
     ? // Gone or expired: the words still stand on their own.
-      reads.flatMap((read) => read.data ?? [])
+      reads.flatMap(({ data }) => (data && (!hideDelivered || !data.deliveredAt) ? [data] : []))
     : []
 
   return <DownloadGroups groups={groups} teamId={teamId} channelId={channelId} />

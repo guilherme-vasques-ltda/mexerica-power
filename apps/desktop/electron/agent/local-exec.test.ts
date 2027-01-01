@@ -52,7 +52,11 @@ test('on Windows, a timed-out command ends its tree through taskkillTree', async
   const result = runLocalCommand('ping -n 300 127.0.0.1', { timeoutMs: 50 })
 
   await new Promise((resolve) => setTimeout(resolve, 200))
-  assert.deepEqual(spawns, [['cmd.exe', ['/c', 'ping -n 300 127.0.0.1']]], 'taskkill was spawned')
+  assert.deepEqual(
+    spawns,
+    [['cmd.exe', ['/d', '/s', '/c', '"ping -n 300 127.0.0.1"']]],
+    'taskkill was spawned',
+  )
   assert.deepEqual(
     taskkills.map(([file, args]) => [file, args]),
     [['C:\\Windows\\System32\\taskkill.exe', ['/pid', '4242', '/T', '/F']]],

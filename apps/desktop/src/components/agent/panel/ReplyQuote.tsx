@@ -2,8 +2,8 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { stripMarkdown } from '../../../lib/agentStopNotification'
 import { useQuoteJump } from '../../../mexerica/chat-quote/jumpToMessage'
+import { quotePreview } from '../../../mexerica/chat-quote/quotePreview'
 
 import type { AgentMessageReply } from '../../../api'
 
@@ -30,7 +30,7 @@ export function ReplyQuote({
   standalone?: boolean
 }) {
   const { id } = reply
-  const text = stripMarkdown(reply.text)
+  const { text, quotedBy } = quotePreview(reply)
   const quoteJump = useQuoteJump()
 
   return (
@@ -48,10 +48,15 @@ export function ReplyQuote({
         mine ? 'bg-white/15' : 'bg-black/5',
       )}
     >
-      <span className="max-w-full truncate font-medium opacity-90">{reply.authorName}</span>
+      <span className="max-w-full truncate font-medium opacity-90">
+        {quotedBy ?? reply.authorName}
+      </span>
       {/* A run with no break point (a CSV header, a URL) wraps anywhere: otherwise
           its width is the line's own and it spills out of the bubble and the chat. */}
-      <span className="line-clamp-2 w-full whitespace-pre-line [overflow-wrap:anywhere] opacity-80">
+      <span
+        dir="auto"
+        className="line-clamp-2 w-full whitespace-pre-line [overflow-wrap:anywhere] opacity-80"
+      >
         {text}
       </span>
       {id && <span className="sr-only"> — {t('Jump to original message')}</span>}

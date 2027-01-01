@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { CODING_PLUGIN_DATA } from '@/mexerica/team-data/coding-plugin-data'
 
 import { settleOwnerRequest } from '../owner-typed'
 
@@ -442,6 +443,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       // Two clean ones, or none at all: nowhere.
       expect(await posted(() => [{}, {}])).toEqual([false, false])
       expect(await posted(() => [{ title: 'Only this' }])).toEqual([false])
+    })
+
+    test('erasing plugin data clears conversation marks only for the requested account or team', async () => {
+      const removedTeam = randomUUID()
+      const otherTeam = randomUUID()
+      const removedOwner = randomUUID()
+      const otherOwner = randomUUID()
+      const now = new Date()
+      const conversations = [
+        { teamId: removedTeam, userId: removedOwner },
+        { teamId: otherTeam, userId: removedOwner },
+        { teamId: removedTeam, userId: otherOwner },
+        { teamId: otherTeam, userId: otherOwner },
+      ].map((scope) => ({
+        ...scope,
+        sessionId: randomUUID(),
+        title: 'Bot',
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: now,
+        lastActiveAt: now,
+      }))
+      const entry = CODING_PLUGIN_DATA.find((item) => item.collection === 'mexerica_coding_reads')!
+      const holds = () =>
+        Promise.all(
+          conversations.map(async (row) => !!(await mongoStore.sessionReadAt(row, row.sessionId))),
+        )
+
+      try {
+        await agentConversations().insertMany(conversations)
+        for (const row of conversations)
+          await mongoStore.markRead(row, randomUUID(), [row.sessionId])
+        expect(await holds()).toEqual([true, true, true, true])
+        await entry.eraseAccount!(removedOwner)
+        expect(await holds()).toEqual([false, false, true, true])
+        await entry.eraseTeam!(removedTeam)
+        expect(await holds()).toEqual([false, false, false, true])
+      } finally {
+        const scope = { teamId: { $in: [removedTeam, otherTeam] } }
+
+        await agentConversations().deleteMany(scope)
+        await pluginReads().deleteMany(scope)
+      }
     })
   },
 )

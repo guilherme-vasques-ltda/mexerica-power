@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A tool call waiting for approval ("Approve once / Deny" in the app), listed
 // and decided over MCP through the same runtime request the app's card resolves.
 // The runtime keys each one to the person whose turn it is, so a caller only
@@ -9,6 +10,7 @@ import {
   resolvePreviewDecision,
 } from '@/lib/claude-code-preview/decision-waiter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { mcpEventData } from '@/mexerica/mcp-answer'
 import { logError } from '@/lib/observability'
 
 import type { LiveTurn } from '@/lib/agent/live-turn'
@@ -91,8 +93,7 @@ export async function answerToolAuthorization(
     data: {
       requestId,
       decision,
-      via: 'mcp',
-      ...(ctx.client?.name ? { client: ctx.client.name } : {}),
+      ...mcpEventData(ctx),
     },
   })
 

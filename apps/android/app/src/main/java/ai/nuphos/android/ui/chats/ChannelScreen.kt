@@ -1,6 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
+import ai.nuphos.android.model.linkAttachmentRefs
+import ai.nuphos.android.model.splitAtTables
+import ai.nuphos.android.model.TextSegment
+
+import ai.nuphos.android.mexerica.listchanges.ListChanges
+import ai.nuphos.android.mexerica.nuphosClearOfTopBar
 import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
 import ai.nuphos.android.mexerica.nextprompt.NextPrompt
@@ -178,12 +184,12 @@ fun ChannelScreen(
         }
     }
     val viewerId = auth.user?.id
-    // Which of this chat's agents are in a turn, checked every 3 s, only while on screen.
+    // Which of this chat's agents are in a turn, checked every 3 s, less often while nothing happens, only while on screen.
     LaunchedEffect(store, session, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 store.loadAgentTurns(session.agents.map { it.sessionId })
-                delay(3_000)
+                session.pace.pause(slowMs = ListChanges.RUNTIME_MS) { session.agents.isEmpty() || session.botWorking }
             }
         }
     }
@@ -218,7 +224,9 @@ fun ChannelScreen(
     LaunchedEffect(bot, lifecycle) {
         if (bot == null) return@LaunchedEffect
         if (bot.needsLoad) bot.load()
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { bot.pollWhileIdle() }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            bot.pollWhileIdle { session.pace.pause(slowMs = ListChanges.RUNTIME_MS) { session.botWorking || bot.isStreaming } }
+        }
     }
     // Opens a Task over this chat, so Back returns here.
     fun openTask(id: String) {
@@ -294,7 +302,7 @@ fun ChannelScreen(
         onOpenBot = { id -> showMembers = false; memberBotId = id }) { showMembers = false }
     val quotas = ai.nuphos.android.ui.agent.rememberRuntimeQuotas(auth.token, session.teamId)
     var desktopBot by remember(session.channelId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
-    var editingBot by remember(session.channelId) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
+    var editingBot by remember(session.channelId, session.teamId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
     // The Bot's details: this chat's own Bot, or one of yours from a group chat's members.
     val shown = if (detailsOpen) bot else memberBot
     if (shown != null && auth.token != null) {
@@ -348,6 +356,9 @@ fun ChannelScreen(
             title = editingTitle,
             avatar = editingAvatar,
             background = editingBackground,
+            onUploadPhoto = { image ->
+                store.uploadBotPhoto(editing.sessionId, session.teamId, image).also { session.refresh(force = true) }
+            },
             instructions = editingRow?.instructions,
             onSave = { nextTitle, nextFace, nextInstructions ->
                 store.saveBot(editing.sessionId, nextTitle, nextFace, nextInstructions)
@@ -404,7 +415,8 @@ fun ChannelScreen(
                 )
         } else null
     } else null
-    val items = ChannelPost.items(session.posts, session.events, typing, session.questions, cards, fallback = fallbackBot)
+    val items = ChannelPost.items(session.posts, session.events, typing, session.questions, cards, fallback = fallbackBot,
+        approvals = if (bot == null) emptyList() else session.approvals.list)
     val switching = switchingBot
     if (switching != null && auth.token != null && auth.aiAllowed) {
         val workspaceRevision = store.workspaceRevision
@@ -485,7 +497,8 @@ fun ChannelScreen(
                         AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed
                     }, viewer = auth.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) },
                         workOf = { id -> openBotTask?.takeIf { id == botFace?.id } },
-                        pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope)
+                        pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope,
+                        approvalSession = bot, onOpenApproval = { openBotTask?.invoke() })
                     }
                 }
             }
@@ -513,6 +526,7 @@ fun ChannelScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            ai.nuphos.android.mexerica.keptchats.KeptChatNote(session.showsOnlyWords)
             // A Bot whose computer is offline: the strip a Task shows, with its Switch for the Bot's owner.
             // Not while its paused computer is woken by a post instead, nor, for the Bot's owner, before the devices say which it is.
             val wakeShown = pausedBox != null || session.wakingPostId != null || session.wakeFailed
@@ -726,7 +740,8 @@ private fun BotRuntimeCard(
     val installation = if (RuntimeEngine.enabled) store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId } else null
     val canChoose = owns && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"))
     if (showModel && canChoose && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
-    val quota = if (owns) runtimeId?.let(quotas::get) else null
+    val quota = if (owns) runtimeId?.let(quotas::get)
+        ?.forModel(models?.config?.options?.firstOrNull { it.kind == "model" }?.currentValue) else null
     ai.nuphos.android.ui.chat.SummaryCard {
         Row(
             Modifier.fillMaxWidth(),
@@ -960,6 +975,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                                 downloads: TransferDownloads = remember { TransferDownloads() }, viewer: ai.nuphos.android.model.Reactor? = null,
                                 workOf: (String) -> (() -> Unit)? = { null },
                                 pageOf: (String) -> ai.nuphos.android.mexerica.pages.BotPage? = { null },
+                                approvalSession: ai.nuphos.android.session.ChatSession? = null, onOpenApproval: () -> Unit = {},
                                 /** Where a post sent again from here runs, past this screen. */
                                 sendScope: kotlinx.coroutines.CoroutineScope? = null) {
     val state = rememberLazyListState()
@@ -1062,6 +1078,9 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit
                         is ChannelItem.Card -> ai.nuphos.android.ui.chat.ToolCardView(item.card, onLink) { ai.nuphos.android.mexerica.pages.PageOnCard(pageOf(item.card.id)) }
+                        is ChannelItem.Approval -> approvalSession?.let {
+                            ai.nuphos.android.mexerica.chatapproval.ChatApprovalCard(item.approval, it, session.approvals, sendScope ?: scope, allowed, onOpenApproval)
+                        }
                         // A Bot's chat: what the Bot and the agents under it wait on, where it was asked.
                         is ChannelItem.Question -> item.question.let { question -> ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) {
                             BotQuestionCard(question, onOpen = { onLink(question.link(session.teamId)) },
@@ -1081,7 +1100,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
         // iOS TranscriptList: a filled, neutral capsule (secondarySystemBackground, label tint) with no shadow.
         if (!atLatest) Surface(
             onClick = { scope.launch { state.animateScrollToItem(0) } },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).size(40.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp).nuphosClearOfTopBar().size(40.dp)
                 .semantics { contentDescription = scrollToLatest },
             shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface,
         ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.chat_lucide_arrow_down), null, Modifier.size(18.dp)) } }
@@ -1202,10 +1221,17 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                     modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.primaryContainer)
                         .padding(horizontal = 5.dp, vertical = 1.dp))
             }
+            // Only loaded posts by people can open references. Never reuse another post's openers.
+            val refs = key(session, post.id, post.uploads) {
+                ai.nuphos.android.ui.components.rememberAttachmentRefs(
+                    if (post.isAgent || post.sending || !allowed()) emptyList() else post.uploads.flatMap { it.names },
+                    post.text,
+                )
+            }
             // A person's files show above their words, as on iOS.
-            if (post.uploads.isNotEmpty()) ChannelFiles(post.uploads, mine, session::transferGroup, allowed, downloads)
+            if (post.uploads.isNotEmpty()) ChannelFiles(post.uploads, mine, session::transferGroup, allowed, downloads, refs = refs, emptyIsGone = true)
             // A post on its way shows the photos and files it is uploading: up to four 84dp thumbnails, 6 apart,
-            // 12 corners, as iOS (ChannelView.swift:781-788).
+            // 12 corners.
             if (post.sending) session.sendingAttachments[post.id]?.takeIf { it.isNotEmpty() }?.let { attachments ->
                 Row(Modifier.testTag("channel-sending-attachments"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     attachments.take(4).forEach { attachment ->
@@ -1213,33 +1239,49 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                     }
                 }
             }
-            // A bubble is as wide as its words, up to the column's width. A table takes the column's width:
-            // its renderer can't answer the intrinsic measurement that sizing to the words needs.
-            // iOS (ChannelView.swift:763-778): yours in ink at 14%, others' sunken, ink at 30% while a quote's jump
-            // flashes it; 18 corners with a 6 on the sender's side of a run's first bubble, and 4 where bubbles meet.
-            if (post.text.isNotEmpty() || post.replyTo != null) Surface(
-                modifier = (if (remember(post.text) { containsMarkdownTable(post.text) }) Modifier else Modifier.width(IntrinsicSize.Max)).testTag("channel-bubble"),
-                shape = bubbleShape(first, mine, meets),
-                color = bubbleColor(flashed, mine)) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // The post this one answers, at the top of its bubble; tapping it goes there.
-                    post.replyTo?.let { reply -> ReplyQuote(reply) { onQuote(reply) } }
-                    if (post.text.isNotEmpty()) {
-                        val store = LocalAgentStore.current
-                        val shown = ai.nuphos.android.ui.chat.SessionMention.named(post.text, store::title)
-                        val chips = rememberEntityChips(shown, session.entities, onLink)
-                        if (selecting) androidx.compose.foundation.text.selection.SelectionContainer(Modifier.testTag("post-selectable")) {
-                            MarkdownText(shown, onLink = onLink, compact = true, chips = chips)
-                        } else MarkdownText(shown, onLink = onLink, compact = true, chips = chips)
+            if (post.text.isNotEmpty() || post.replyTo != null) {
+                val store = LocalAgentStore.current
+                val shown = ai.nuphos.android.ui.chat.SessionMention.named(post.text, store::title)
+                val linked = remember(shown, refs) { linkAttachmentRefs(shown, refs.referenced) }
+                val chips = rememberEntityChips(shown, session.entities, onLink) +
+                    ai.nuphos.android.ui.components.attachmentChips(refs, MaterialTheme.colorScheme.surface)
+                val segments = remember(linked, post.isAgent) {
+                    if (post.isAgent) splitAtTables(linked) else listOf(TextSegment(false, linked))
+                }
+                val content: @Composable () -> Unit = {
+                    segments.forEachIndexed { index, segment ->
+                        val reply = post.replyTo?.takeIf { index == 0 }
+                        if (!segment.table || reply != null) {
+                            // Unsplit tables (e.g. in a message with link definitions) cannot be measured intrinsically.
+                            val width = if (containsMarkdownTable(segment.text)) Modifier else Modifier.width(IntrinsicSize.Max)
+                            Surface(
+                                modifier = width.testTag("channel-bubble"),
+                                shape = bubbleShape(first && index == 0, mine, meets),
+                                color = bubbleColor(flashed, mine),
+                            ) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (reply != null) ReplyQuote(reply) { onQuote(reply) }
+                                    if (!segment.table && segment.text.isNotEmpty()) {
+                                        MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips, detectCode = true)
+                                    }
+                                }
+                            }
+                        }
+                        if (segment.table) Box(Modifier.bleedEnd(48.dp)) {
+                            MarkdownText(segment.text, onLink = onLink, compact = true, chips = chips, detectCode = true)
+                        }
                     }
                 }
+                if (selecting) androidx.compose.foundation.text.selection.SelectionContainer(Modifier.testTag("post-selectable")) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+                } else content()
             }
             // A post on its way shows how far its files have got as a thin bar under it, as iOS (ChannelView.swift:685).
             if (post.sending) session.sendingProgress[post.id]?.let { progress ->
                 ai.nuphos.android.ui.chat.UploadProgressBar(progress, Modifier.testTag("channel-upload-progress"))
             }
             // An agent's files show below its words, every group in one grid.
-            if (post.downloads.isNotEmpty()) ChannelFiles(post.downloads.map { TransferUpload(it, emptyList()) }, mine, session::transferGroup, allowed, downloads)
+            if (post.downloads.isNotEmpty()) ChannelFiles(post.downloads.map { TransferUpload(it, emptyList()) }, mine, session::transferGroup, allowed, downloads, emptyIsGone = true)
             // The objects it names, under its words (#6602).
             if (post.refs.isNotEmpty()) EntityTray(post.refs, session.entities) { onLink(it.ref.url) }
             // Under the bubble on its side, as on Desktop; the add button joins the chips once there are some.
@@ -1255,6 +1297,13 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
         if (!mine) Spacer(Modifier.width(48.dp))
     }
     }
+}
+
+/** Takes [extra] past the column's end, into the side a bubble leaves free. */
+private fun Modifier.bleedEnd(extra: Dp) = layout { measurable, constraints ->
+    val bleed = extra.roundToPx()
+    val placeable = measurable.measure(if (constraints.hasBoundedWidth) constraints.copy(maxWidth = constraints.maxWidth + bleed) else constraints)
+    layout(minOf(placeable.width, constraints.maxWidth), placeable.height) { placeable.placeRelative(0, 0) }
 }
 
 /** The widest a transcript row reads, as iOS `readableWidth()`. */
@@ -1556,12 +1605,19 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
                 waking = waking)
         } },
         canSubmit = writable && auth.aiAllowed && store.selectedTeam?.id == session.teamId,
-        // `@` offers the chat's own agents first, by name, then the viewer's other Bots and tasks, as their links (#6301).
+        // `@` offers participants, then the chat's own agents, by name, then the viewer's other Bots and tasks, as their links (#6301).
         // Their presence changes with every read and the menu does not show it, so it does not re-read the list.
         mentions = if (store.selectedTeam?.id != session.teamId) null
         else session.agents.map { it.copy(presence = null) }.let { agents ->
-            remember(store, session.teamId, session.botId, agents) {
-                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents) {
+            val token = auth.token
+            val viewer = auth.user?.id
+            remember(store, session.teamId, session.channelId, session.botId, agents, token, viewer) {
+                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents,
+                    people = {
+                        if (token == null) emptyList()
+                        else ai.nuphos.android.ui.chat.SessionMention.chatPeople(
+                            ai.nuphos.android.data.SessionSharingApi(token, session.teamId, session.channelId), viewer)
+                    }) {
                     ai.nuphos.android.ui.chat.SessionMention.chatFirst(agents, store.mentionableSessions(session.teamId))
                 }
             }

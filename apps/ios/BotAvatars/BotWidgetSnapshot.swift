@@ -30,6 +30,8 @@ struct BotWidgetSnapshot: Codable, Equatable {
         /// Plain text, first paragraph, at most 280 characters.
         var lastMessage: String?
         var state: State
+        /// Mexerica: a reserved Bot, whose words never stay on this device.
+        var closed: Bool? = nil
 
         var id: String { "\(teamId)/\(sessionId)" }
     }
@@ -92,11 +94,23 @@ struct BotWidgetSnapshot: Codable, Equatable {
         coordinate(.forMerging) { url in
             guard var snapshot = load(url),
                   let index = snapshot.bots.firstIndex(where: { $0.sessionId == sessionId || $0.botId == sessionId }) else { return }
-            snapshot.bots[index].lastMessage = plain(text)
+            snapshot.bots[index].lastMessage = snapshot.bots[index].closed == true ? nil : plain(text)
             if snapshot.bots[index].state != .waiting {
                 snapshot.bots[index].state = .unread
                 snapshot.bots[index].lastActiveAt = .now
             }
+            snapshot.save(url)
+        }
+    }
+
+    /// Mexerica: the words an earlier version kept, which does not say whose were reserved.
+    static func forgetEarlierPosts(storage: UserDefaults = .standard) {
+        let key = "mexerica.widgets.wordsOfOpenBotsOnly"
+        guard !storage.bool(forKey: key) else { return }
+        storage.set(true, forKey: key)
+        coordinate(.forMerging) { url in
+            guard var snapshot = load(url) else { return }
+            for index in snapshot.bots.indices { snapshot.bots[index].lastMessage = nil }
             snapshot.save(url)
         }
     }
@@ -131,7 +145,14 @@ struct BotWidgetSnapshot: Codable, Equatable {
 
     private func save(_ url: URL) {
         guard let data = try? JSONEncoder.snapshot.encode(self) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var folder = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if canImport(Darwin)
+        // A copy of what the server holds: it stays out of the device's backup.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        #endif
         try? data.write(to: url, options: .atomic)
         Self.reload()
     }

@@ -44,4 +44,17 @@ class LaunchConsentTest {
         consent.clear()
         assertFalse(consent.accepted("token-a", "user-a"))
     }
+
+    @Test fun termsOpenOnlyForTheirLoginAndForAsLongAsTheLists() {
+        var now = 1_800_000_000_000L
+        val terms = LaunchTerms(memory) { now }
+        terms.remember("synthetic-secret-token", "user-a")
+        assertTrue(terms.accepted("synthetic-secret-token", "user-a"))
+        assertFalse(terms.accepted("token-b", "user-a") || terms.accepted("synthetic-secret-token", "user-b"))
+        assertFalse(memory.value!!.contains("synthetic-secret-token"))
+        now += LaunchChats.LIFETIME_MS
+        assertFalse("an old answer still opens", terms.accepted("synthetic-secret-token", "user-a"))
+        now -= LaunchChats.LIFETIME_MS + 120_000
+        assertFalse("a date ahead of the clock was trusted", terms.accepted("synthetic-secret-token", "user-a"))
+    }
 }

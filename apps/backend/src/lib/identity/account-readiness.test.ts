@@ -450,6 +450,11 @@ test('both shown notices pass auth on their own consent and unknown ones are ref
   expect((await chat('2026-11-23')).status).toBe(200)
   // The later notice covers the earlier one, so the old client keeps working.
   expect((await chat('2026-09-28')).status).toBe(200)
+  // The same for the next notice: asked once, and every earlier client keeps working.
+  expect((await chat('2026-12-30')).status).toBe(403)
+  await saveAIConsent(String(USER), { version: '2026-12-30', accepted: true })
+  for (const version of ['2026-12-30', '2026-11-23', '2026-09-28'])
+    expect((await chat(version)).status).toBe(200)
   expect((await chat('2026-12-31')).status).toBe(403)
   await expect(
     saveAIConsent(String(USER), { version: '2026-12-31', accepted: true }),

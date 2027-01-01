@@ -15,12 +15,14 @@ import { VersionDiff } from '../../text-compare/VersionDiff'
 import { useCapability } from '../../projects/queries'
 import { Approval, VersionList } from './VersionApproval'
 import { isDeliverableConflict, isDeliverableForbidden, isDeliverableMissing } from './client'
+import { CorrectionsButton } from './CorrectionParts'
 import { DeliverableMissing, DeliverableSkeleton } from './DeliverableParts'
 import { DeliverableSubpage } from './DeliverableSubpage'
 import { DeliverableSummaryAction } from './DeliverySummary'
 import { listVersions, readVersion, restoreVersion } from './history'
 import { authorName } from './labels'
 import { openDeliverablesPage } from './navigation'
+import { ShortcutButton } from './ShortcutButton'
 import {
   deliverableKeys,
   deliverableQuery,
@@ -39,6 +41,8 @@ export function DeliverableActions({ teamId, item }: { teamId: string; item: Del
   return (
     <>
       <DeliverableSummaryAction teamId={teamId} item={item} size="sm" />
+      <ShortcutButton teamId={teamId} projectId={item.projectId} deliverableId={item.id} />
+      <CorrectionsButton teamId={teamId} item={item} />
       {enabled && (
         <Button
           size="sm"

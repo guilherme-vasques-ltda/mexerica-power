@@ -32,7 +32,7 @@
     <string name="mexerica_notes_delete_confirm">यह नोट हटाएं?</string>
     <string name="mexerica_notes_empty_title">अभी कोई नोट नहीं</string>
     <string name="mexerica_notes_no_match">कोई मिलता नोट नहीं मिला</string>
-    <string name="mexerica_notes_empty_body">अपने और अपने एजेंट के लिए विचार, निर्णय और मीटिंग नोट्स सहेजें।</string>
+    <string name="mexerica_notes_empty_body">अपने और अपने एजेंटों के लिए विचार, निर्णय और मीटिंग नोट्स सहेजें।</string>
     <string name="mexerica_notes_unavailable_title">नोट्स अभी उपलब्ध नहीं हैं</string>
     <string name="mexerica_notes_unavailable_body">इस कार्यक्षेत्र में व्यक्तिगत नोट्स अभी चालू नहीं हैं।</string>
     <string name="mexerica_notes_load_error">आपके नोट्स लोड नहीं हो सके। फिर से प्रयास करें।</string>
@@ -57,7 +57,7 @@
     <string name="mexerica_people_save_error">यह संपर्क सहेजा नहीं जा सका। फिर से प्रयास करें।</string>
     <string name="mexerica_people_conflict">यह संपर्क दूसरे डिवाइस पर बदल गया है। नवीनतम संस्करण लोड हो रहा है।</string>
     <string name="mexerica_tower_title">कंट्रोल टॉवर</string>
-    <string name="mexerica_tower_subtitle">आपके एजेंट को काम सौंपता है</string>
+    <string name="mexerica_tower_subtitle">आपके एजेंटों को काम सौंपता है</string>
     <string name="mexerica_tower_waiting_count">%1$d आपकी प्रतीक्षा में</string>
     <string name="mexerica_tower_chat_berga">Berga से बात करें</string>
     <string name="mexerica_tower_proposals">प्रस्ताव</string>

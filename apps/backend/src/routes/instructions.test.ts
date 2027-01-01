@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useDb } from '@/lib/test/doubles/db'
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -23,6 +25,9 @@ let currentRole: NuphosTeamRole = 'ADMINISTRATOR'
 type ConversationTurn = { run?: 'here' | 'elsewhere' } | null
 let conversationTurn: ConversationTurn = null
 
+useDb({
+  db: () => ({ collection: () => ({ findOne: async () => ({ instructionsOff: true }) }) }) as never,
+})
 useModels({ agentInstructions: () => collection })
 useAgentDb({
   getConversationBySessionId: async (sessionId) => ({ sessionId, userId: 'owner' }),
@@ -53,6 +58,7 @@ type Listing = {
   team: { id: string; title: string; enabled: boolean }[]
   personal: { id: string; title: string }[]
   canManageTeam: boolean
+  off: { team: boolean; personal: boolean }
 }
 
 function as(userId: string, role: NuphosTeamRole): void {
@@ -228,4 +234,16 @@ describe('instructions API', () => {
       agentRuns.delete('other')
     }
   })
+})
+
+test('a live agent sees the team pause even after saving an enabled personal instruction', async () => {
+  conversationTurn = { run: 'elsewhere' }
+  expect(
+    (await create({ scope: 'personal', title: 'Format', content: 'Answer briefly.' })).status,
+  ).toBe(201)
+  const result = await list()
+
+  expect(result.off).toEqual({ team: true, personal: true })
+  expect(result.personal[0]).toMatchObject({ title: 'Format', enabled: true })
+  expect((await app.request('/policy')).status).toBe(403)
 })

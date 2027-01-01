@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">केवल मैं</string>
     <string name="mexerica_catalog_project_confirmed">परियोजना की पुष्टि की गई</string>
     <string name="mexerica_catalog_remove_title">यह कनेक्शन हटाएँ?</string>
-    <string name="mexerica_catalog_remove_body">एजेंट तुरंत %1$s तक पहुंच खो देता है, और खाता सेवा से डिस्कनेक्ट हो जाता है।</string>
+    <string name="mexerica_catalog_remove_body">एजेंट तुरंत %1$s तक पहुंच खो देते हैं, और खाता सेवा से डिस्कनेक्ट हो जाता है।</string>
     <string name="mexerica_catalog_remove_failed">कनेक्शन नहीं हटाया जा सका</string>
     <string name="mexerica_catalog_remove_changed">कनेक्शन बदल गया; सूची फिर लोड हुई। फिर प्रयास करें।</string>
     <string name="mexerica_catalog_stays_private">खाता सीधे Google कनेक्शन से लाया गया: यह केवल आपके पास रहता है।</string>

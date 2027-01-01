@@ -50,7 +50,13 @@ let session = ''
 let locked = false
 
 /** What the agent does with each try, in order; it answers once this runs out. */
-type Try = { fails?: 'busy' | 'error'; at?: 'before' | 'after'; moves?: string[] }
+type Try = {
+  fails?: 'busy' | 'error'
+  at?: 'before' | 'after'
+  moves?: string[]
+  /** Its line dropped before the prompt was written, so the same turn starts over. */
+  startsOver?: boolean
+}
 let tries: Try[] = []
 /** What the agent was given and answered, and the stream each try ran on. */
 let answered: string[] = []
@@ -90,6 +96,7 @@ if (redis) {
           if (step.moves) await move(step.moves)
           throw failure()
         }
+        if (step.startsOver) await handOff.deliver()
         if (!(await handOff.deliver())) {
           state.finish()
 
@@ -259,6 +266,12 @@ describe.skipIf(!redis)('a message moved while its turn starts', () => {
       expect(answered).toEqual(['b', 'c'])
       expect(streams.map(({ name }) => name)).toEqual(['a', 'b', 'c'])
     })
+
+  test('a turn that starts over before its agent had the message still gives it', async () => {
+    tries = [{ startsOver: true }]
+    sessionReleased(OWNER, session)
+    await allOnce(['a', 'b', 'c'])
+  })
 
   test('refused without being moved, it runs first, as before', async () => {
     tries = [{ fails: 'busy' }]

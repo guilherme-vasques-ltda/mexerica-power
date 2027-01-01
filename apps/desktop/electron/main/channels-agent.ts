@@ -4,6 +4,7 @@ import { BrowserWindow, dialog } from 'electron'
 import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
 import { deleteConversationWithImages } from '../mexerica/chat-images'
+import { getConversationKept, listConversationsKept } from '../mexerica/kept-chats/requests'
 import { catalogApproval } from '../mexerica/mcp-catalog'
 import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
@@ -120,15 +121,11 @@ export const agentChannels = {
       sort?: agent.ConversationsSort
       pendingDecision?: boolean
     },
-  ) => agent.listConversations(teamId, options),
+  ) => listConversationsKept(teamId, options),
   'agent:moveConversationRuntime': (
     _e: unknown,
-    sessionId: string,
-    teamId: string,
-    runtimeId: string,
-    grantComputerUse?: boolean,
-    carryFiles?: boolean,
-  ) => agent.moveConversationRuntime(sessionId, teamId, runtimeId, grantComputerUse, carryFiles),
+    ...args: Parameters<typeof agent.moveConversationRuntime>
+  ) => agent.moveConversationRuntime(...args),
   'agent:retryConversationMoveFiles': (_e: unknown, sessionId: string, teamId: string) =>
     agent.retryConversationMoveFiles(sessionId, teamId),
   'agent:renameConversation': (_e: unknown, sessionId: string, title: string, teamId?: string) =>
@@ -175,12 +172,8 @@ export const agentChannels = {
     agent.reorderQueue(...args),
   'agent:slackPickup': (_e: unknown, sessionId: string, teamId?: string) =>
     agent.pickUpConversationInSlack(sessionId, teamId),
-  'agent:getConversation': (
-    _e: unknown,
-    sessionId: string,
-    teamId?: string,
-    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
-  ) => agent.getConversation(sessionId, teamId, options),
+  'agent:getConversation': (_e: unknown, ...args: Parameters<typeof getConversationKept>) =>
+    getConversationKept(...args),
   'agent:getConversationMessages': (
     _e: unknown,
     sessionId: string,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, spyOn, test } from 'bun:test'
 
 import * as runtimeQuota from '@/lib/claude-code-preview/runtime-quota'
@@ -70,6 +71,13 @@ describe('a Bot that cannot reply is offline, with why', () => {
 
   test('its runtime, or the computer it ran on, is gone', () => {
     expect(presence({})).toEqual({ state: 'offline', reason: 'runtime_deleted' })
+  })
+
+  test('the server no longer runs its model, once the answer under way ends', () => {
+    const instance = computer({ modelOff: true })
+
+    expect(presence({ instance }, true)).toEqual({ state: 'busy' })
+    expect(presence({ instance })).toEqual({ state: 'offline', reason: 'runtime_disabled' })
   })
 
   test('its computer is offline, even mid-turn', () => {
@@ -267,4 +275,38 @@ describe('an Antigravity Bot with one model family used up', () => {
       resetsAt: RESETS,
     })
   })
+})
+
+test('a connected host missing the tool shares only a fixed reason, even mid-turn', () => {
+  const instance = computer({
+    online: false,
+    agentUnavailable: true,
+    signedIn: false,
+    probeError: '/private/details',
+  })
+
+  expect(presence({ instance }, true)).toEqual({ state: 'offline', reason: 'agent_unavailable' })
+  expect(botPresence({ runtime: { instance }, busy: false, ownerRemoved: true })).toEqual({
+    state: 'offline',
+    reason: 'owner_removed',
+  })
+  expect(
+    presence({ instance: computer({ online: false, probeError: '/private/details' }) }),
+  ).toEqual({ state: 'offline', reason: 'computer_offline' })
+  expect(presence({ instance: computer() })).toEqual({ state: 'online' })
+})
+
+test('a Bot on the built-in AI is online: its runtime is read though lists for older apps leave it out', async () => {
+  const instance = {
+    ...computer(),
+    id: 'local_owner_mac_mexerica-engine',
+    provider: 'mexerica-engine' as const,
+  }
+  const [runtime] = await botRuntimes(
+    'team',
+    [{ userId: 'owner', runtimeId: instance.id }],
+    async (_team, _user, includeEngine) => (includeEngine ? [instance] : []),
+  )
+
+  expect(presence(runtime ?? null)).toEqual({ state: 'online' })
 })

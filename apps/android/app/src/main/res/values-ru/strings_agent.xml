@@ -15,7 +15,7 @@
     <string name="agent_restore">Восстановить</string>
     <string name="agent_archive">Архив</string>
     <string name="agent_rename_task">Переименовать работу</string>
-    <string name="agent_rename_bot">Переименовать Агент</string>
+    <string name="agent_rename_bot">Переименовать Агента</string>
     <string name="agent_title">Название</string>
     <string name="agent_save">Сохранить</string>
     <string name="agent_watch_failed">Не удалось обновить отслеживание</string>
@@ -31,8 +31,8 @@
     <string name="agent_unlink">Отсоединить</string>
     <string name="agent_unlinking">Отвязка…</string>
     <string name="agent_turn_into_task">Превратить в работу</string>
-    <string name="agent_make_bot">Сделайте это Агент</string>
-    <string name="agent_archive_bot">Архив Агент</string>
+    <string name="agent_make_bot">Сделать это Агентом</string>
+    <string name="agent_archive_bot">Архивировать Агента</string>
     <string name="agent_collapsed">Свёрнуто</string>
     <string name="agent_expanded">Развёрнуто</string>
     <plurals name="agent_show_sub_agents">
@@ -56,13 +56,13 @@
     <string name="agent_unlink_task_body">«%1$s» появится отдельно в списке работ. Сообщения и доступ сохранятся.</string>
     <string name="agent_select_runtime_before_start">Выберите доступный движок ИИ перед началом новой задачи.</string>
     <string name="agent_show_task_actions">Показать действия работы</string>
-    <string name="agent_archive_bot_title">Архивировать Агент?</string>
+    <string name="agent_archive_bot_title">Архивировать Агента?</string>
     <string name="agent_archive_bot_body">«%1$s» и ваши чаты с ним будут архивированы вместе.</string>
     <string name="agent_archiving">Архивирование…</string>
     <string name="agent_bot_state_archived">в архиве</string>
     <string name="agent_bot_state_not_archived">не в архиве</string>
     <string name="agent_bot_state_unknown">неизвестно, так как запрос не получил ответа</string>
-    <string name="agent_archive_bot_unfinished">Архивирование Агент не завершилось</string>
+    <string name="agent_archive_bot_unfinished">Архивирование Агента не завершилось</string>
     <string name="agent_chats_restored">Чаты восстановлены</string>
     <string name="agent_bot_not_archived">Агент не архивирован</string>
     <string name="agent_bot_archive_state">«%1$s»: %2$s.</string>

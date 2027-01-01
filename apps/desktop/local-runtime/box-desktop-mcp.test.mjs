@@ -64,6 +64,11 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
     '    await nuphosSyncRuntimeSkills(params);',
     '  async handleElicitation(params) {\n    try {',
+    '    const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
+    '        activePrompt.currentTurn = turn;',
+    '        activePrompt.currentTurn = turn;',
+    '  nuphosThreadHomes.set(threadId, home)',
+    '  nuphosThreadHomes.set(threadId, nuphosThreadHome(meta, processEnv))',
     handoff(''),
     handoff(' ?? []'),
     handoff(''),
@@ -76,6 +81,47 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     /request\.mcpServers \?\? \[\]\), request\._meta\?\.\['ai\.nuphos\/codex'\]\?\.env/u,
   )
   assert.match(patched, /function nuphosBoxDesktopMcpServers\(/u)
+  // It keeps for good the folders a session opens with, so the linked ones come with each turn only.
+  assert.doesNotMatch(patched, /await mexericaLinkedRepos\(params\)/u)
+  assert.match(
+    patched,
+    /sessionState\.additionalDirectories = await mexericaLinkedForCodex\(sessionState\.cwd, mexericaThreadBots\.get\(params\.sessionId\)\)/u,
+  )
+  // The project's folder leaves the settings a goal goes on with as each turn starts, and only it.
+  const takesBack = patched.match(/(?<=activePrompt\.currentTurn = turn;\n).+/gu)
+
+  assert.equal(takesBack?.length, 2)
+  for (const line of takesBack) {
+    const sent = []
+    const start = (folders) =>
+      // The line as the adapter runs it.
+      new Function('sessionState', 'mexericaKept', 'logger', line).call(
+        {
+          codexAcpClient: {
+            mexericaApplyPermissions: (settings) => {
+              sent.push(settings)
+
+              return Promise.resolve()
+            },
+          },
+        },
+        { sessionId: 't', additionalDirectories: folders },
+        ['/linked'],
+        console,
+      )
+
+    start(['/linked'])
+    assert.deepEqual(sent, [])
+    start(['/linked', '/project'])
+    assert.deepEqual(sent, [{ sessionId: 't', additionalDirectories: ['/linked'] }])
+  }
+  // On Windows the runtime's own files reach the bundle with that system's line endings.
+  const windows = source.replace(/( {2}nuphosThreadHomes\.set\(threadId, [^\n]+\))\n/gu, '$1\r\n')
+
+  assert.equal(
+    patchDesktopAdapter(windows, 'codex').match(/mexericaThreadBots\.set\(/gu)?.length,
+    2,
+  )
   // The env Codex's session carries names the session, as Claude's does.
   const servers = nuphosBoxDesktopMcpServers(bridge, { NUPHOS_SESSION_ID: 'c1' }, box)
 

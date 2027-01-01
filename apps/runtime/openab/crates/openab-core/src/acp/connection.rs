@@ -15,6 +15,9 @@ use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio::task::JoinHandle;
 use tracing::{debug, error, info, trace};
 
+#[path = "mexerica/quiet_updates.rs"]
+pub(crate) mod quiet_updates;
+
 /// Bounds both prompt-scoped and idle ACP notification buffering. When full,
 /// the reader applies backpressure to the agent stdout pipe instead of growing
 /// process memory without limit.
@@ -144,6 +147,8 @@ impl ContentBlock {
 
 #[derive(Default)]
 struct HibernationFence {
+    // Only the first Stop arms a deadline. The turn owns its lifetime.
+    stop: Option<Arc<()>>,
     activity_seq: u64,
     hibernating: bool,
     pending_approvals: usize,
@@ -409,6 +414,16 @@ impl SessionActivity {
         self.last_active_ms.store(Self::now_ms(), Ordering::Release);
     }
 
+    /// A weak token expires when this prompt finishes, even if the next one
+    /// starts immediately. Incoming frames cannot extend its deadline.
+    pub(super) fn begin_stop(&self) -> Option<std::sync::Weak<()>> {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if !self.in_flight() || fence.stop.is_some() {
+            return None;
+        }
+        Some(Arc::downgrade(fence.stop.insert(Arc::new(()))))
+    }
+
     pub fn set_in_flight(&self, in_flight: bool) {
         if in_flight {
             // A new prompt's failure should show that prompt's output, not an earlier one's.
@@ -416,10 +431,15 @@ impl SessionActivity {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clear();
-            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
-            fence.activity_seq = fence.activity_seq.wrapping_add(1);
         }
-        self.prompt_in_flight.store(in_flight, Ordering::Release);
+        {
+            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+            if in_flight {
+                fence.activity_seq = fence.activity_seq.wrapping_add(1);
+            }
+            fence.stop = None;
+            self.prompt_in_flight.store(in_flight, Ordering::Release);
+        }
         self.execution
             .operation(if in_flight { "prompt" } else { "none" });
         if !in_flight {
@@ -550,6 +570,14 @@ impl SessionActivity {
         self.autonomous_activity_ms.store(0, Ordering::Release);
     }
 
+    /// The session just opened: the earlier messages an agent repeats while it loads one are no
+    /// turn of its own.
+    fn session_opened(&self) {
+        self.agent_relay_ms.store(0, Ordering::Release);
+        self.clear_autonomous_activity();
+        self.execution.initialized();
+    }
+
     pub(crate) fn acquire_lease(&self) {
         self.active_leases.fetch_add(1, Ordering::AcqRel);
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
@@ -614,6 +642,8 @@ impl SessionActivity {
                     Ordering::Acquire,
                 );
             }
+        } else if quiet_updates::is_quiet_update(msg) {
+            // Not a turn of the agent's own.
         } else if msg.method.as_deref() == Some("session/update") && !self.in_flight() {
             self.agent_relay_ms.store(now, Ordering::Release);
             self.autonomous_activity_ms.store(now, Ordering::Release);
@@ -1960,8 +1990,10 @@ impl AcpConnection {
 
         // Restoring a session does everything opening one does (auth, skills, MCP servers, the
         // model list) plus reading its transcript, so it gets at least the same budget.
+        // `initialize` waits on the agent's cold start, which a loaded disk stretches well
+        // past an ordinary request.
         let timeout_secs = match method {
-            "session/new" | "session/load" | "session/resume" => 120,
+            "initialize" | "session/new" | "session/load" | "session/resume" => 120,
             _ => 30,
         };
         let resp = tokio::time::timeout(std::time::Duration::from_secs(timeout_secs), rx)
@@ -2063,7 +2095,7 @@ impl AcpConnection {
                 info!(count = self.config_options.len(), "parsed configOptions");
             }
         }
-        self.activity.execution.initialized();
+        self.activity.session_opened();
         Ok(session_id)
     }
 
@@ -2405,7 +2437,7 @@ impl AcpConnection {
         if let Some(result) = resp.result.as_ref() {
             self.config_options = parse_config_options(result);
         }
-        self.activity.execution.initialized();
+        self.activity.session_opened();
         Ok(())
     }
 
@@ -3457,6 +3489,24 @@ mod reader_loop_tests {
         assert!(activity.agent_permission_wait_age() >= first);
         activity.end_agent_permission_wait();
         assert!(activity.agent_permission_wait_age().is_none());
+    }
+
+    #[test]
+    fn stop_deadline_belongs_only_to_the_prompt_that_received_it() {
+        let activity = SessionActivity::new();
+        assert!(activity.begin_stop().is_none());
+        activity.set_in_flight(true);
+        let first = activity.begin_stop().unwrap();
+        activity.touch();
+        assert!(activity.begin_stop().is_none());
+        assert!(first.upgrade().is_some());
+        activity.set_in_flight(false);
+        assert!(first.upgrade().is_none());
+        activity.set_in_flight(true);
+        let next = activity.begin_stop().unwrap();
+        assert!(!first.ptr_eq(&next));
+        assert!(first.upgrade().is_none());
+        assert!(next.upgrade().is_some());
     }
 
     #[test]

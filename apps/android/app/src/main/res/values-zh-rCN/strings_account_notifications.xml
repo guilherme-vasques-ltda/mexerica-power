@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">无法加载电脑。</string>
     <string name="computer_access_title">访问电脑</string>
     <string name="computer_access_intro_title">智能体无需询问就能做什么</string>
-    <string name="computer_access_intro">默认在你自己电脑上开启，在团队电脑上关闭。你在这里开启的事项，智能体会在你不在时自行处理；关闭的事项会先在聊天中询问，没有得到你的回答就不会运行。</string>
+    <string name="computer_access_intro">在你自己的电脑上默认开启，在团队电脑上默认关闭。在这里启用的操作，智能体在你不在时会自动执行；关闭的操作会先在聊天中询问你，未经你的回复不会运行任何内容。</string>
     <string name="computer_access_empty">这个团队里没有你管理的电脑。</string>
     <string name="computer_access_help">当你用手机接管电脑屏幕时，智能体会暂停。停止一轮对话会立即切断它在这台电脑上的访问。</string>
     <string name="computer_access_screen">查看屏幕</string>

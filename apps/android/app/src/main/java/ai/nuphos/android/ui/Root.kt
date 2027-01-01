@@ -11,9 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import ai.nuphos.android.ui.profile.ConsentScreen
 import ai.nuphos.android.ui.profile.ConsentRecoveryScreen
+import ai.nuphos.android.mexerica.legal.AsksForConnection
 import ai.nuphos.android.mexerica.legal.LegalConsentScreen
+import ai.nuphos.android.mexerica.legal.NoConnectionScreen
 import ai.nuphos.android.data.AccountApi
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -52,13 +55,14 @@ fun NuphosRoot(auth: AuthSession) {
     CompositionLocalProvider(LocalAuthSession provides auth) {
         // A request that needs a recent code waits on this dialog (data/StepUp.kt).
         StepUpDialogHost()
+        if (auth.unverified && !auth.waitingForConnection) AsksForConnection(auth)
         Surface(Modifier.fillMaxSize()) {
             val destination = when (auth.state) {
                 AuthSession.State.Restoring -> "restoring"
                 is AuthSession.State.SignedOut, AuthSession.State.SigningIn -> "login"
                 is AuthSession.State.SignedIn -> when {
-                    auth.legalConsentError != null -> "legal-consent"
-                    !auth.legalConsentLoaded -> "restoring"
+                    auth.waitingForConnection || auth.reconnecting -> "no-connection"
+                    !auth.legalConsentLoaded && auth.legalConsentError == null -> "restoring"
                     !auth.legalConsentAccepted -> "legal-consent"
                     auth.aiAllowed -> "home"
                     auth.consentBusy && auth.consentVersion == null -> "restoring"
@@ -79,13 +83,18 @@ fun NuphosRoot(auth: AuthSession) {
                         if (user != null && key == "home" && auth.aiAllowed) {
                             val token = auth.token.orEmpty()
                             // A new Nuphos Cloud account takes the cloud tour first (#5679).
-                            MobileOnboardingEntry(user, token, currentToken = { auth.token }, onSignOut = { auth.signOut() }) { firstBotChat ->
-                                // Asked once Home shows, so the system prompt never covers the cloud tour.
-                                LaunchedEffect(Unit) { host?.requestNotificationPermission() }
-                                SignedInHost(user, token, firstBotChat = firstBotChat)
+                            // A switch can finish before a frame is drawn; nothing of one account's Home
+                            // may carry into the next one's.
+                            key(user.id) {
+                                MobileOnboardingEntry(user, token, currentToken = { auth.token }, onSignOut = { auth.signOut() }) { firstBotChat ->
+                                    // Asked once Home shows, so the system prompt never covers the cloud tour.
+                                    LaunchedEffect(Unit) { host?.requestNotificationPermission() }
+                                    SignedInHost(user, token, firstBotChat = firstBotChat)
+                                }
                             }
                         }
                         // Outgoing Home must never turn into a consent form during the fade.
+                        else if (user != null && key == "no-connection") NoConnectionScreen(user)
                         else if (user != null && key == "legal-consent") LegalConsentScreen(user)
                         else if (user != null && key == "consent" && auth.consentVersion == AccountApi.AI_CONSENT_VERSION) ConsentScreen(user)
                         else if (user != null && key == "consent-recovery") ConsentRecoveryScreen(user)
@@ -103,7 +112,7 @@ internal fun SignedInHost(
     user: NuphosUser,
     token: String,
     firstBotChat: ai.nuphos.android.data.OnboardingBotChat? = null,
-    agentFactory: (String, android.content.Context) -> AgentStore = ::AgentStore,
+    agentFactory: (String, android.content.Context) -> AgentStore = { key, context -> AgentStore(key, context, accountId = user.id) },
 ) {
     val context = LocalContext.current.applicationContext
     val agent = remember(token, AiAccess.revision) { agentFactory(token, context) }

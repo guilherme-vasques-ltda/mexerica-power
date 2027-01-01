@@ -76,6 +76,7 @@ export const agentWordScenarios: Scenario[] = [
         // The Audit log names the Agent an earlier scenario made, whose own name says Bot.
         const lines = (await main.innerText())
           .replaceAll('E2E Bot', '')
+          .replaceAll('Archive Bot', '')
           .split('\n')
           .filter((line) => /\bbots?\b/i.test(line))
 

@@ -13,6 +13,7 @@ import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { pauseOver } from '@/mexerica/box-idle/pausing'
 import { protectBox } from '@/mexerica/vault-readers'
 
 import { boxConnection } from './box-instabox-account'
@@ -260,6 +261,7 @@ export async function destroyBox(userId: string, deviceId: string): Promise<bool
  * time. A Box still being created is not woken.
  */
 export async function wakeBox(userId: string, deviceId: string): Promise<boolean> {
+  await pauseOver(userId, deviceId)
   if (await isDevicePresent(userId, deviceId)) return true
   const device = await getAgentDevice(userId, deviceId)
 

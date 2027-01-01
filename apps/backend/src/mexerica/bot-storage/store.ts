@@ -63,6 +63,14 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { 'origin.transferItemId': 1, spaceId: 1 },
       { unique: true, partialFilterExpression: { 'origin.kind': 'transfer' } },
     ),
+    // One saved copy of a Captain's delivery in a person's space.
+    storageFiles().createIndex(
+      { spaceId: 1, 'origin.delivery': 1 },
+      {
+        unique: true,
+        partialFilterExpression: { 'origin.kind': 'capy', 'origin.delivery': { $exists: true } },
+      },
+    ),
     storageConnections().createIndex({ teamId: 1, userId: 1 }),
     // One connection per person, team and bucket; the head says which one takes new files.
     storageConnections().createIndex(

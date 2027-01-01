@@ -49,7 +49,10 @@ export function useTaskPlan(scope: PlanScope) {
           queryClient.setQueryData(queryKey, (current) => (current ? next : current))
         }
       },
-      onError: (error: unknown) => toast.apiError(t('Could not save the plan'), error),
+      onError: (error: unknown) =>
+        toast.apiError(t('Could not save the plan'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
     },
     queryClient,
   )

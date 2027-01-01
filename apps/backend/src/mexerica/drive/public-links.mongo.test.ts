@@ -27,6 +27,8 @@ import { createDeliverable } from '../projects/deliverables/service'
 
 import { revokeDriveMembership } from './departure'
 import { publicLinks } from './public-link-store'
+import { waitingRequests } from './review-access'
+import { guest } from './reviews'
 import { documents } from './storage'
 
 import type { DriveDoc, DriveInput } from './contract'
@@ -55,7 +57,9 @@ const app = new Hono()
 
 function call(user: string, path: string, method = 'GET', body?: unknown) {
   // A group is read as the member of its team.
-  const query = path.startsWith('/channels/') ? `?teamId=${team}` : ''
+  const query = path.startsWith('/channels/')
+    ? `${path.includes('?') ? '&' : '?'}teamId=${team}`
+    : ''
 
   return app.request(`/agent${path}${query}`, {
     method,
@@ -100,6 +104,10 @@ const shared = async (user: string, space: string, kind: string, item: string) =
 }
 const links = async (user: string, space: string) =>
   (await json<{ links: Link[] }>(call(user, `${space}/links`))).links
+
+type InventoryItem = Link & { name: string; folder: string; direct: boolean; via: string[] }
+const inventory = async (user: string, space: string) =>
+  (await json<{ items: InventoryItem[] }>(call(user, `${space}/links?inventory=true`))).items
 // No Authorization anywhere below: this is anyone on the internet.
 const visit = (path: string) => app.request(path, { headers: { 'Accept-Language': 'pt-BR' } })
 
@@ -205,6 +213,125 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     await rm(root, { recursive: true, force: true })
   })
 
+  test('the inventory follows independent direct and folder routes even after the last link ends', async () => {
+    const doc = await write(owner, { title: 'Summer', folder: 'Campaign/Briefs' })
+    const folder = await shared(owner, personal, 'folder', 'Campaign')
+    const direct = await shared(owner, personal, 'document', doc.id)
+    const future = await upload(owner, personal, 'Campaign/Briefs', 'Later.txt')
+    const through = `${folder.path}/documents/${doc.id}`
+    const readItem = async (id: string) =>
+      (await inventory(owner, personal)).find((item) => item.item === id)
+    const revoke = (id: string) => json(call(owner, `${personal}/links/${id}`, 'DELETE'))
+
+    expect(await readItem(doc.id)).toMatchObject({
+      name: 'Summer',
+      folder: 'Campaign/Briefs',
+      id: direct.id,
+      direct: true,
+      via: ['Campaign'],
+    })
+    expect(await readItem(future)).toMatchObject({
+      name: 'Later.txt',
+      direct: false,
+      via: ['Campaign'],
+    })
+    expect((await visit(direct.path)).status).toBe(200)
+    expect((await visit(through)).status).toBe(200)
+
+    await revoke(direct.id)
+    expect(await readItem(doc.id)).toMatchObject({ direct: false, via: ['Campaign'] })
+    expect(await readItem(doc.id)).not.toHaveProperty('url')
+    expect((await visit(direct.path)).status).toBe(404)
+    expect((await visit(through)).status).toBe(200)
+    await revoke(folder.id)
+    expect(await inventory(owner, personal)).toEqual([])
+    expect((await visit(through)).status).toBe(404)
+
+    const secondDirect = await shared(owner, personal, 'document', doc.id)
+    const secondFolder = await shared(owner, personal, 'folder', 'Campaign')
+
+    await revoke(secondFolder.id)
+    expect(await readItem(doc.id)).toMatchObject({ id: secondDirect.id, direct: true, via: [] })
+    expect((await visit(`${secondFolder.path}/documents/${doc.id}`)).status).toBe(404)
+    expect((await visit(secondDirect.path)).status).toBe(200)
+    await revoke(secondDirect.id)
+    expect(await inventory(owner, personal)).toEqual([])
+    expect((await visit(secondDirect.path)).status).toBe(404)
+    expect(await json(call(owner, `${docs}/${doc.id}`))).toMatchObject({ title: 'Summer' })
+  })
+
+  test('the inventory fences team and personal data and omits address and control for a viewer', async () => {
+    const secondTeam = new ObjectId()
+    const at = new Date()
+
+    await teams().insertOne({
+      _id: secondTeam,
+      name: 'Other team',
+      avatarUrl: '',
+      ownerID: new ObjectId(editor),
+      contactEmails: [],
+      createdAt: at,
+      updatedAt: at,
+      members: [{ userId: new ObjectId(editor), role: 'ADMINISTRATOR', joinedAt: at }],
+    })
+    try {
+      const teamDoc = await write(owner, { scope: 'team', title: 'Shared document' })
+      const personalDoc = await write(owner, { title: 'Personal document' })
+      const link = await shared(owner, teamDrive, 'document', teamDoc.id)
+      const readOnly = await inventory(viewer, teamDrive)
+
+      await shared(owner, personal, 'document', personalDoc.id)
+      expect(readOnly).toEqual([
+        {
+          kind: 'document',
+          name: 'Shared document',
+          item: teamDoc.id,
+          folder: '',
+          direct: true,
+          via: [],
+        },
+      ])
+      expect(await inventory(editor, personal)).toEqual([])
+      const groupDoc = await write(owner, { scope: 'group', ref: group, title: 'Group document' })
+
+      await shared(owner, groupDrive, 'document', groupDoc.id)
+      expect(await inventory(editor, groupDrive)).toMatchObject([
+        { kind: 'document', name: 'Group document', direct: true },
+      ])
+      expect(await inventory(viewer, groupDrive)).toEqual([
+        {
+          kind: 'document',
+          name: 'Group document',
+          item: groupDoc.id,
+          folder: '',
+          direct: true,
+          via: [],
+        },
+      ])
+      await agentConversations().updateOne(
+        { teamId: team, sessionId: group },
+        { $set: { generalAccess: 'none' } },
+      )
+      expect((await call(viewer, `${groupDrive}/links?inventory=true`)).status).toBe(404)
+      expect(
+        await inventory(editor, `/teams/${secondTeam.toHexString()}/mexerica-storage`),
+      ).toEqual([])
+      expect(
+        (
+          await call(
+            owner,
+            `/teams/${secondTeam.toHexString()}/mexerica-storage/links?inventory=true`,
+          )
+        ).status,
+      ).toBe(404)
+      expect((await call(viewer, `${teamDrive}/links/${link.id}`, 'DELETE')).status).toBe(403)
+      expect((await visit(link.path)).status).toBe(200)
+    } finally {
+      await storageSpaces().deleteMany({ teamId: secondTeam.toHexString() })
+      await teams().deleteOne({ _id: secondTeam })
+    }
+  })
+
   async function issue(doc: string, version = 1) {
     const url = `${docs}/${doc}/review`
 
@@ -219,8 +346,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ text }).toString(),
     })
-  const pending = (user: string) =>
-    json<{ items: { id: string; text: string }[] }>(call(user, `/teams/${team}/drive/reviews`))
+  const pending = (user: string, recover = true) =>
+    json<{ items: { id: string; text: string; accepted?: boolean }[] }>(
+      call(user, `/teams/${team}/drive/reviews${recover ? '?recover=true' : ''}`),
+    )
 
   test('a renamed approved copy keeps the source while a changed body or revoked receipt loses approval', async () => {
     const projectId = crypto.randomUUID()
@@ -365,7 +494,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       'Trocar a data',
     )
     const decision = (user: string) =>
-      call(user, url, 'POST', { action: 'accept', id: items[0]!.id })
+      call(user, `${url}?recover=true`, 'POST', { action: 'accept', id: items[0]!.id })
 
     expect((await decision(viewer)).status).toBe(404)
     const pair = await Promise.all([decision(owner), decision(editor)])
@@ -376,8 +505,178 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       content: 'versão 3 <b>texto</b>',
       text: 'Trocar a data',
     })
+    const [winner, other] = pair[0]!.ok ? [owner, editor] : [editor, owner]
+    const followup = (user: string, action: 'recover' | 'prepared' | 'decline') =>
+      call(user, url, 'POST', { action, id: items[0]!.id })
+
+    expect((await pending(winner)).items).toMatchObject([{ id: items[0]!.id, accepted: true }])
+    expect((await pending(winner, false)).items).toHaveLength(0)
+    expect((await pending(other)).items).toHaveLength(0)
+    expect((await followup(other, 'recover')).status).toBe(404)
+    expect((await followup(other, 'prepared')).status).toBe(404)
+    expect((await followup(winner, 'decline')).status).toBe(409)
+    expect((await decision(winner)).status).toBe(409)
+
+    await documents().updateOne({ _id: doc.id }, { $set: { archived: true } })
+    expect((await followup(winner, 'recover')).status).toBe(404)
+    expect((await pending(winner)).items).toHaveLength(0)
+    await documents().updateOne({ _id: doc.id }, { $set: { archived: false } })
+
+    const recovered = { version: 3, content: 'versão 3 <b>texto</b>', text: 'Trocar a data' }
+
+    expect(await json(followup(winner, 'recover'))).toMatchObject(recovered)
+    expect(await json(followup(winner, 'recover'))).toMatchObject(recovered)
+    expect(JSON.stringify(await json(call(winner, `${docs}/${doc.id}`)))).not.toContain(
+      'adjustment',
+    )
+
+    await json(followup(winner, 'prepared'))
+    await json(followup(winner, 'prepared'))
+    expect((await pending(winner)).items).toHaveLength(0)
+    expect((await followup(winner, 'recover')).status).toBe(409)
+  })
+
+  const role = (user: string, value: 'EDITOR' | 'VIEWER') =>
+    teams().updateOne(
+      { _id: new ObjectId(team), 'members.userId': new ObjectId(user) },
+      { $set: { 'members.$.role': value } },
+    )
+  const requested = async () => {
+    const doc = await write(owner, { scope: 'team', content: 'agreed' })
+    const { url, path } = await issue(doc.id)
+
+    // Not over HTTP, where one address may only send a few a minute.
+    await guest(ctx, path.split('/').at(-1)!, 'Trocar a data')
+    const { id: request } = (await documents().findOne({ _id: doc.id }))!.comments.at(-1)!
+    const act = (user: string, action: string, recover = true) =>
+      call(user, `${url}${recover ? '?recover=true' : ''}`, 'POST', { action, id: request })
+
+    return { doc: doc.id, request, act }
+  }
+
+  test('a request accepted by an older app can still be resumed', async () => {
+    const { request, act } = await requested()
+
+    await json(act(owner, 'accept', false))
+    expect((await pending(owner, false)).items).toHaveLength(0)
+    expect((await pending(owner)).items).toMatchObject([{ id: request, accepted: true }])
+    expect((await pending(editor)).items).toHaveLength(0)
+    expect(await json(act(owner, 'recover'))).toMatchObject({ content: 'agreed' })
+  })
+
+  test('a request waits for a new decision while whoever accepted it cannot manage the document', async () => {
+    const { request, act } = await requested()
+
+    try {
+      await json(act(editor, 'accept'))
+      expect((await act(owner, 'accept')).status).toBe(409)
+      await role(editor, 'VIEWER')
+      for (const recover of [true, false]) {
+        const { items } = await pending(owner, recover)
+
+        expect(items).toMatchObject([{ id: request, text: 'Trocar a data' }])
+        expect(items[0]).not.toHaveProperty('accepted')
+      }
+      // The acceptance is not handed over: only a decision of one's own opens the draft.
+      expect((await act(owner, 'recover')).status).toBe(404)
+      expect((await act(owner, 'prepared')).status).toBe(404)
+      expect((await act(editor, 'accept')).status).toBe(404)
+
+      // Back before anyone decided: the acceptance is still the latest decision.
+      await role(editor, 'EDITOR')
+      expect((await pending(owner)).items).toHaveLength(0)
+      expect((await act(owner, 'accept')).status).toBe(409)
+      expect((await act(owner, 'decline')).status).toBe(409)
+      expect((await pending(editor)).items).toMatchObject([{ id: request, accepted: true }])
+
+      // Back after someone decided: the new decision stands.
+      await role(editor, 'VIEWER')
+      const pair = await Promise.all([act(owner, 'accept'), act(owner, 'decline')])
+
+      expect(pair.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
+      await role(editor, 'EDITOR')
+      expect((await pending(editor)).items).toHaveLength(0)
+      expect((await act(editor, 'recover')).status).toBe(404)
+      expect((await act(editor, 'prepared')).status).toBe(404)
+      expect((await pending(owner)).items).toHaveLength(pair[0]!.ok ? 1 : 0)
+    } finally {
+      await role(editor, 'EDITOR')
+    }
+  })
+
+  test('a prepared request never comes back, and a declined one stays declined', async () => {
+    const done = await requested()
+    const refused = await requested()
+
+    try {
+      await json(done.act(editor, 'accept'))
+      await json(done.act(editor, 'prepared'))
+      await json(refused.act(editor, 'accept'))
+      await teams().updateOne(
+        { _id: new ObjectId(team) },
+        { $pull: { members: { userId: new ObjectId(editor) } } },
+      )
+      expect((await pending(owner)).items).toMatchObject([{ id: refused.request }])
+      expect((await done.act(owner, 'accept')).status).toBe(409)
+      await json(refused.act(owner, 'decline'))
+      expect((await pending(owner)).items).toHaveLength(0)
+    } finally {
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': { $ne: new ObjectId(editor) } },
+        {
+          $push: {
+            members: { userId: new ObjectId(editor), role: 'EDITOR', joinedAt: new Date() },
+          },
+        },
+      )
+    }
+    expect((await pending(editor)).items).toHaveLength(0)
+    expect((await refused.act(editor, 'recover')).status).toBe(404)
+  })
+
+  test('an accepted request out of reach shows as unavailable and can be finished', async () => {
+    const lost = await requested()
+    const old = await requested()
+
+    await json(lost.act(owner, 'accept'))
+    await json(old.act(owner, 'accept'))
+    const { comments } = (await documents().findOne({ _id: lost.doc }))!
+
+    await storageFiles().updateOne(
+      { _id: comments[0]!.fileId! },
+      { $set: { trashedAt: new Date() } },
+    )
+    await documents().updateOne({ _id: old.doc }, { $set: { 'head.version': 2 } })
+    const { items } = await pending(owner)
+
+    expect(new Set(items.map((item) => item.id))).toEqual(new Set([lost.request, old.request]))
+    for (const item of items) expect(item).toMatchObject({ accepted: true, unavailable: true })
+    expect((await old.act(owner, 'recover')).status).toBe(409)
+    await json(lost.act(owner, 'prepared'))
+    await json(old.act(owner, 'prepared'))
     expect((await pending(owner)).items).toHaveLength(0)
   })
+
+  test('the list reads only the documents with a waiting request, among thousands', async () => {
+    const waiting = await requested()
+    const accepted = await requested()
+    const prepared = await requested()
+
+    await json(accepted.act(owner, 'accept'))
+    await json(prepared.act(owner, 'accept'))
+    await json(prepared.act(owner, 'prepared'))
+    const { review: _review, ...row } = (await documents().findOne({ _id: waiting.doc }))!
+
+    await documents().insertMany(
+      Array.from({ length: 5000 }, () => ({ ...row, _id: crypto.randomUUID(), comments: [] })),
+    )
+    const { executionStats } = (await documents()
+      .find(waitingRequests(team))
+      .explain('executionStats')) as { executionStats: Record<string, number> }
+
+    expect(executionStats).toMatchObject({ nReturned: 2, totalDocsExamined: 2 })
+    expect((await pending(owner)).items).toHaveLength(2)
+  }, 60_000)
 
   test('revoke, expire, decline and disable independently of ordinary reading', async () => {
     const doc = await write(owner, {})

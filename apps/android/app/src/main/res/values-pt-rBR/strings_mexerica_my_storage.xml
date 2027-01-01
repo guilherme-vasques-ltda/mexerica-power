@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Conectar meu armazenamento</string>
-    <string name="mexerica_my_storage_intro">Os arquivos novos dos seus Agentes vão para um espaço de armazenamento seu. O Mexerica testa antes de salvar.</string>
+    <string name="mexerica_my_storage_intro">Guarde os arquivos novos dos seus Agentes num bucket que é seu. O Mexerica testa o bucket antes de salvar, e a sua chave secreta nunca volta para o app.</string>
     <string name="mexerica_my_storage_choose">Escolha o serviço</string>
     <string name="mexerica_my_storage_testing">Em teste</string>
     <string name="mexerica_my_storage_bucket">Nome do espaço</string>

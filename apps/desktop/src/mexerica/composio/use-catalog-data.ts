@@ -10,6 +10,7 @@ import { useCalendly } from '../calendly/use-calendly'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 import { useBoxAccountsCard } from '../box-accounts/use-box-accounts-card'
 import { useOttoCard } from '../otto/use-otto-card'
+import { useInboxCard } from '../personal-inbox/use-inbox-card'
 import { useTodoistCard } from '../todoist/use-todoist-card'
 
 import { categoryOf, categoryOrder } from './catalog-categories'
@@ -103,6 +104,7 @@ export function useCatalogData({
   )
   const agendas = useAgendasCard(teamId, matches)
   const todoist = useTodoistCard(teamId, matches)
+  const inbox = useInboxCard(teamId, matches)
   const mintlify = useMintlifySearchCard(caps, rows, matches)
   const calendly = useCalendly(teamId).data
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
@@ -178,7 +180,7 @@ export function useCatalogData({
     : []
   const tabs = useCardView({ connections, team, services, order })
   const credentials = usePersonalCredentialsQuery()
-  const cardReads = [official, agendas, otto, todoist, boxAccounts].map(({ read }) => read)
+  const cardReads = [official, agendas, otto, todoist, inbox, boxAccounts].map(({ read }) => read)
   const reads = [capabilities, credentials, ...accountReads, ...cardReads]
 
   return {
@@ -207,6 +209,7 @@ export function useCatalogData({
       official,
       agendas,
       todoist,
+      inbox,
       mintlify,
       /** The whole list is at hand, so the categories can count it. */
       complete: list.data !== undefined,

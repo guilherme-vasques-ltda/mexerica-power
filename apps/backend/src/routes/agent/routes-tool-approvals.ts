@@ -54,8 +54,10 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
 
   const summary = wait?.nativeCuaSummary
-  // Any other request keeps its stream open, so its card is there to be read.
-  const call = wait?.kind === 'authorization-rule' && !isAgentCaller(c) ? wait.toolCall : undefined
+  const call =
+    !isAgentCaller(c) && (wait?.kind === 'authorization-rule' || wait?.approvalCard)
+      ? wait.toolCall
+      : undefined
 
   if (!wait || (!summary && !call))
     throw new AppError(404, 'not_found', 'No pending approval summary')
@@ -143,7 +145,14 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     })
 
   if (card && card.status !== 'waiting') {
-    const reply = await late()
+    if (
+      card.status === 'finished' &&
+      resolutionId &&
+      card.resolutionId === resolutionId &&
+      card.decision === decision
+    )
+      return c.json({ ok: true })
+    const reply = card.status === 'finished' ? null : await late()
 
     if (reply) return c.json(reply)
     throw new AppError(409, 'request_expired', 'This request has expired or was already decided')
@@ -153,6 +162,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     sessionId,
     toolCallId,
     waitId,
+    resolutionId,
     decision,
     appClick: appClick(c.var, conversation, duration),
   })
@@ -161,9 +171,33 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
   if (result === 'expired') {
     // The deadline may have won just after the conversation was loaded.
-    if (card && (await takePreviewDecision(userId, sessionId, card.waitId))?.timedOut)
+    const settled = card && (await takePreviewDecision(userId, sessionId, card.waitId))
+
+    if (card && settled?.timedOut)
       await finishApprovalWait({ userId, sessionId, waitId: card.waitId }, 'timed_out')
-    const reply = card ? await late() : null
+    if (waitId && resolutionId) {
+      if (
+        settled?.payload.resolutionId === resolutionId &&
+        settled.payload.decision === (decision === 'allow' ? 'approved' : 'rejected')
+      )
+        return c.json({ ok: true })
+      // The waiter can persist and remove the decision between the initial reads.
+      const fresh = await getReadableConversation(sessionId, userId, teamId)
+
+      if (
+        fresh?.approvalCards?.some(
+          (entry) =>
+            entry.waitId === waitId &&
+            entry.toolCallId === toolCallId &&
+            entry.actorUserId === userId &&
+            entry.status === 'finished' &&
+            entry.resolutionId === resolutionId &&
+            entry.decision === decision,
+        )
+      )
+        return c.json({ ok: true })
+    }
+    const reply = card && (!settled || settled.timedOut) ? await late() : null
 
     if (reply) return c.json(reply)
     throw new AppError(409, 'request_expired', 'This request has expired or was already decided')

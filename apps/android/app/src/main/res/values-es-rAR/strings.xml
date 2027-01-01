@@ -34,12 +34,12 @@
     <string name="bypass_permissions">Acceso total</string>
     <string name="shell_desktop_trackpad">Arrastra para mover el puntero. Tocá para hacer clic y desliza con dos dedos para desplazarte.</string>
     <string name="reply_failed_tools">Este modelo no acepta herramientas. Elegí otro modelo.</string>
-    <string name="reply_failed_offline">La computadora del Agente está apagado o sin conexión.</string>
+    <string name="reply_failed_offline">La computadora del Agente está apagada o sin conexión.</string>
     <string name="reply_failed_auth">Se rechazó la clave o el proveedor del Agente.</string>
     <string name="reply_failed_usage">Se alcanzó el límite de uso.</string>
     <string name="reply_failed_timeout">El Agente tardó demasiado en responder.</string>
-    <string name="reply_failed_opencode_config">Mexerica en este computadora está desactualizado para este Agente. Actualiza la app.</string>
-    <string name="reply_failed_no_model">No hay ningún modelo elegido. Conectá una IA o elegí un modelo para este Agente y vuelve a enviar el mensaje.</string>
+    <string name="reply_failed_opencode_config">Mexerica en esta computadora está desactualizado para este Agente. Actualizá la app.</string>
+    <string name="reply_failed_no_model">No hay ningún modelo elegido. Conectá una IA o elegí un modelo para este Agente y volvé a enviar el mensaje.</string>
     <string name="reply_failed_unknown">El Agente no pudo responder.</string>
     <string name="reply_failed_chat_model_incompatible">Este modelo no permite conversar. Elegí otro modelo.</string>
 </resources>

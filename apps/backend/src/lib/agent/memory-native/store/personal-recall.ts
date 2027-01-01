@@ -1,14 +1,24 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 
-import { recallAlternatives } from '@/mexerica/memory-guidance'
+import { relevantToQuestion, skipPersonalContext } from '@/mexerica/automatic-context'
+import { bestAnswers } from '@/mexerica/memory-evidence'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
+import { factQuery, ticketMention } from '@/mexerica/memory-question'
+import { UNRESOLVED_RECALL_SUBJECT } from '@/mexerica/memory-recall-language'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { memoryFreshness } from '../freshness'
 import { segmentCjk } from '../search-text'
 
 import { availableTo } from './availability'
+import { lexicalRecall } from './personal-recall-lexical'
+import {
+  noRelevantSubjects,
+  rankRecallQuery,
+  recallSubjectScope,
+  recordAboutSubject,
+} from './personal-recall-subject'
 import { recordText } from './search'
 import { agentMemories, findSecretBearingContent, LIVE_RECORD_FILTER } from './shared'
 
@@ -189,12 +199,31 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
       }
     })
 
-export async function personalRecall(input: Owner & { query: string }) {
-  if (!input.userId || !input.teamId) return []
-  const filter = { ...personal(input), $and: [await availableTo(input.userId, input.teamId)] }
-  const words = input.query.trimStart().startsWith('/')
-    ? []
-    : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
+export async function personalRecall(input: Owner & { query: string; subject?: string }) {
+  if (!input.userId || !input.teamId || skipPersonalContext(input.query)) return []
+  const eligibility = () => availableTo(input.userId, input.teamId).catch(() => {})
+  const allowed = await eligibility()
+
+  if (!allowed) return []
+  const policyUnavailable = new Error('Personal recall policy unavailable')
+  const filter = { ...personal(input), $and: [allowed] }
+  const subject = input.subject
+  const subjectWords = subject ? terms(subject, 12) : []
+  const query = factQuery(input.query)
+  const { words, rank, groups } = rankRecallQuery(query, subjectWords, terms, subject)
+  const windowSize = groups.length ? 8 : 2
+  const ticket = query.startsWith('/') ? undefined : ticketMention(query)
+  const candidates = ticket
+    ? { recallTerms: { $exists: true }, $or: [{ title: ticket.pattern }, { text: ticket.pattern }] }
+    : { recallTerms: { $in: words } }
+  const scoped =
+    subject === UNRESOLVED_RECALL_SUBJECT
+      ? noRelevantSubjects
+      : subject
+        ? await recallSubjectScope(filter, subject, subjectWords, rank).catch(
+            () => noRelevantSubjects,
+          )
+        : undefined
   const projection = {
     type: 1,
     text: 1,
@@ -211,43 +240,59 @@ export async function personalRecall(input: Owner & { query: string }) {
       .sort({ profileSlot: 1 })
       .limit(SLOTS)
       .toArray(),
-    words.length
+    (words.length || ticket) && scoped !== noRelevantSubjects
       ? searchHybrid<AgentMemoryRecord>({
           collection: agentMemories(),
           viewer: JSON.stringify([input.teamId, input.userId]),
-          query: input.query,
+          query,
           automatic: true,
-          limit: 2,
+          limit: windowSize,
           fields: { text: 1, title: 1 },
           text: recordText,
           projection: { ...projection, title: 1 },
-          scope: async () => ({
-            ...personal(input),
-            $and: [await availableTo(input.userId, input.teamId)],
-            recallTerms: { $exists: true },
-          }),
+          scope: async (refresh) => {
+            const current = refresh || subject ? await eligibility() : allowed
+
+            if (!current) throw policyUnavailable
+
+            return {
+              ...personal(input),
+              $and: [current, ...(scoped ? [scoped] : [])],
+              recallTerms: { $exists: true },
+            }
+          },
           lexical: (current) =>
-            agentMemories()
-              .aggregate<AgentMemoryRecord>(
-                [
-                  { $match: { ...current, recallTerms: { $in: words } } },
-                  {
-                    $project: {
-                      ...projection,
-                      updatedAt: 1,
-                      revision: 1,
-                      hits: { $size: { $setIntersection: ['$recallTerms', words] } },
-                    },
+            lexicalRecall(
+              [
+                { $match: { ...current, ...candidates } },
+                {
+                  $project: {
+                    ...projection,
+                    title: 1,
+                    updatedAt: 1,
+                    revision: 1,
+                    hits: rank,
                   },
-                  { $sort: { hits: -1, _id: -1 } },
-                  { $limit: 2 },
-                ],
-                { maxTimeMS: 150, allowDiskUse: false },
-              )
-              .toArray(),
+                },
+                { $sort: { hits: -1, _id: -1 } },
+                { $limit: windowSize },
+              ],
+              ticket?.number,
+            ),
+        }).catch((error: unknown) => {
+          if (error === policyUnavailable) return []
+
+          throw error
         })
       : [],
   ])
 
-  return [...items(profile, 'profile'), ...items(relevant, 'relevant')]
+  const verified =
+    scoped && subject ? relevant.filter((row) => recordAboutSubject(row, subject)) : relevant
+
+  const matches = relevantToQuestion(query, Boolean(scoped))
+  const selected = verified.filter((row) => matches(recordText(row)))
+  const answers = bestAnswers(groups, selected, recordText).slice(0, 2)
+
+  return [...items(profile, 'profile'), ...items(answers, 'relevant')]
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_detect_code">پیغامات میں کوڈ</string>
+    <string name="mexerica_detect_code_help">پیغامات میں کوڈ اور ڈیٹا پہچان کر انہیں ترتیب سے کوڈ بلاک میں دکھاتا ہے۔</string>
+    <string name="mexerica_code_show_all">سب دکھائیں</string>
+    <string name="mexerica_code_show_less">کم دکھائیں</string>
+    <string name="mexerica_code_code">کوڈ</string>
+    <string name="mexerica_code_visualize">دیکھیں</string>
+    <string name="mexerica_code_show_more">مزید دکھائیں</string>
+    <string name="mexerica_code_empty">خالی</string>
+    <string name="mexerica_code_items">%1$d آئٹمز</string>
+    <string name="mexerica_code_open">کھلا</string>
+    <string name="mexerica_code_closed">بند</string>
+</resources>

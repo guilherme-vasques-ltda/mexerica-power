@@ -126,9 +126,6 @@ struct PoolState {
     /// When Stop was last asked for a thread, including while its session was
     /// still opening and there was nothing yet to send the cancel to.
     stopped_at: HashMap<String, std::time::Instant>,
-    /// When Stop was first asked during a thread's current turn. A caller that repeats Stop
-    /// moves `stopped_at` on every call, so the grace after an ignored Stop counts from here.
-    stop_began: HashMap<String, std::time::Instant>,
     /// Per-session working directory overrides (from control directives).
     /// thread_key → canonical workspace path.
     session_workdirs: HashMap<String, String>,
@@ -1047,6 +1044,22 @@ impl OrderedFile {
     }
 }
 
+/// One stop request per running task. The string id matches no pending request.
+fn stop_task_requests(session_id: &str, snapshot: &serde_json::Value) -> Vec<serde_json::Value> {
+    let tasks = snapshot["asyncTasks"].as_object().into_iter().flatten();
+    tasks
+        .filter(|(_, task)| task["state"] == "running")
+        .map(|(id, _)| {
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": format!("openab-stop:{id}"),
+                "method": "_session/async_task/stop",
+                "params": {"sessionId": session_id, "asyncTaskId": id}
+            })
+        })
+        .collect()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MappingWriteStatus {
     Persisted,
@@ -1805,6 +1818,10 @@ fn read_prev_meta_snapshot_blocking(meta_path: &Path) -> std::io::Result<(bool, 
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((false, None)),
         Err(error) => Err(error),
     }
+}
+
+fn stopped_while_starting() -> anyhow::Error {
+    anyhow!("Stopped before the agent started")
 }
 
 fn collect_fresh_markers(
@@ -2610,38 +2627,6 @@ fn classify_hung(
 /// `session/cancel` would otherwise work on, with whatever it started, until its turn ends.
 const STOP_GRACE_SECS: u64 = 30;
 
-/// True when Stop came after the turn began and the turn is still going once the grace is over.
-/// `turn_age` is the time since the last client prompt, which a later turn resets.
-fn stop_ignored(stopped: Option<std::time::Instant>, turn_age: std::time::Duration) -> bool {
-    stopped.is_some_and(|at| {
-        let since = at.elapsed();
-        since > std::time::Duration::from_secs(STOP_GRACE_SECS) && since < turn_age
-    })
-}
-
-/// Decide whether a locked, in-flight session should be force-evicted by
-/// `cleanup_idle`. Open human approvals protect a live turn from hung eviction,
-/// while an explicit `Stop` ignored past the stop grace still overrides.
-fn classify_hung_or_stop_ignored(
-    in_flight: bool,
-    has_pending_approval: bool,
-    turn_age: std::time::Duration,
-    hung_threshold: std::time::Duration,
-    permission_wait_age: Option<std::time::Duration>,
-    stopped: Option<std::time::Instant>,
-) -> Option<&'static str> {
-    let hung_turn = !has_pending_approval
-        && classify_hung(in_flight, turn_age, hung_threshold, permission_wait_age);
-    let ignored_stop = in_flight && stop_ignored(stopped, turn_age);
-    if hung_turn {
-        Some("hung")
-    } else if ignored_stop {
-        Some("stop ignored")
-    } else {
-        None
-    }
-}
-
 /// Emit the force-evict warning with **both** ids redacted.
 ///
 /// `key` is a pool key `<platform>:<channel_id>` (`acp_<uuid>`) and `session_id` is `sess_<uuid>`;
@@ -2811,7 +2796,6 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
         state.hibernating.remove(key);
     }
     state.stopped_at.remove(key);
-    state.stop_began.remove(key);
     // Do NOT remove the creating gate: it is concurrency control, not session
     // state. Removing it while a holder still owns the old gate Arc would let
     // a concurrent get_or_create mint a fresh gate and run two creations for
@@ -3214,7 +3198,6 @@ impl SessionPool {
             hibernating: HashMap::new(),
             creating: HashMap::new(),
             stopped_at: HashMap::new(),
-            stop_began: HashMap::new(),
             session_workdirs,
             persisted_workdirs,
             session_mcp_servers: HashMap::new(),
@@ -5728,10 +5711,12 @@ impl SessionPool {
         restore_only: bool,
     ) -> Result<SessionGuard, SessionStartError> {
         const MAX_RECONCILE_RETRIES: usize = 4;
+        let began = std::time::Instant::now();
         for _ in 0..=MAX_RECONCILE_RETRIES {
             if let Some(guard) = self
                 .get_or_restore_once(
                     thread_id,
+                    began,
                     working_dir_override,
                     mcp_servers,
                     session_meta,
@@ -5748,6 +5733,7 @@ impl SessionPool {
     async fn get_or_restore_once(
         &self,
         thread_id: &str,
+        began: std::time::Instant,
         working_dir_override: Option<&str>,
         mcp_servers: &[serde_json::Value],
         session_meta: Option<&serde_json::Value>,
@@ -6361,17 +6347,20 @@ impl SessionPool {
         let mut new_conn = match spare {
             Some(conn) => conn,
             None => {
-                spawn_initialized(
-                    &AgentCommand {
-                        command: &self.config.command,
-                        args: &self.config.args,
-                        working_dir: &effective_workdir,
-                        env: &spawn_env,
-                        inherit_env: &self.config.inherit_env,
-                    },
-                    &LOCKED_STATE_RETRY_DELAYS,
+                let agent = AgentCommand {
+                    command: &self.config.command,
+                    args: &self.config.args,
+                    working_dir: &effective_workdir,
+                    env: &spawn_env,
+                    inherit_env: &self.config.inherit_env,
+                };
+                self.unless_stopped(
+                    thread_id,
+                    began,
+                    spawn_initialized(&agent, &LOCKED_STATE_RETRY_DELAYS),
                 )
-                .await?
+                .await
+                .ok_or_else(stopped_while_starting)??
             }
         };
 
@@ -6420,15 +6409,17 @@ impl SessionPool {
                     {
                         tokio::time::sleep(*delay).await;
                     }
-                    match new_conn
-                        .session_load(
-                            sid,
-                            &effective_workdir,
-                            &session_mcp_servers,
-                            session_meta.as_ref(),
-                        )
-                        .await
-                    {
+                    let load = new_conn.session_load(
+                        sid,
+                        &effective_workdir,
+                        &session_mcp_servers,
+                        session_meta.as_ref(),
+                    );
+                    let Some(loaded) = self.unless_stopped(thread_id, began, load).await else {
+                        drop_connection_blocking(new_conn).await;
+                        return Err(stopped_while_starting().into());
+                    };
+                    match loaded {
                         Ok(()) => {
                             info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
                             resumed = true;
@@ -6476,15 +6467,17 @@ impl SessionPool {
                     }
                 }
             } else {
-                match new_conn
-                    .session_load(
-                        sid,
-                        &effective_workdir,
-                        &session_mcp_servers,
-                        session_meta.as_ref(),
-                    )
-                    .await
-                {
+                let load = new_conn.session_load(
+                    sid,
+                    &effective_workdir,
+                    &session_mcp_servers,
+                    session_meta.as_ref(),
+                );
+                let Some(loaded) = self.unless_stopped(thread_id, began, load).await else {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(stopped_while_starting().into());
+                };
+                match loaded {
                     Ok(()) => {
                         info!(thread_id = %crate::redact::redact_session_ids(thread_id), session_id = %crate::redact::redact_session_ids(sid), "session resumed via session/load");
                         resumed = true;
@@ -6511,16 +6504,21 @@ impl SessionPool {
                 drop_connection_blocking(new_conn).await;
                 return Err(anyhow!("Agent does not support restoring the saved session").into());
             }
-            if let Err(e) = new_conn
-                .session_new(
-                    &effective_workdir,
-                    &session_mcp_servers,
-                    session_meta.as_ref(),
-                )
-                .await
-            {
-                drop_connection_blocking(new_conn).await;
-                return Err(e.into());
+            let new = new_conn.session_new(
+                &effective_workdir,
+                &session_mcp_servers,
+                session_meta.as_ref(),
+            );
+            match self.unless_stopped(thread_id, began, new).await {
+                Some(Ok(_)) => {}
+                Some(Err(e)) => {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(e.into());
+                }
+                None => {
+                    drop_connection_blocking(new_conn).await;
+                    return Err(stopped_while_starting().into());
+                }
             }
 
             // Surface the reset banner both for restored sessions and for stale
@@ -7419,21 +7417,46 @@ impl SessionPool {
         conn.get_usage().await
     }
 
+    /// Runs one step of starting an agent, dropping it if Stop is asked after `began`: `None`.
+    /// The agent has no session to cancel yet, so its process has to end instead.
+    async fn unless_stopped<T>(
+        &self,
+        thread_id: &str,
+        began: std::time::Instant,
+        step: impl std::future::Future<Output = T>,
+    ) -> Option<T> {
+        let stopped = async {
+            while !self.stopped_since(thread_id, began).await {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+        };
+        tokio::select! {
+            output = step => Some(output),
+            () = stopped => None,
+        }
+    }
+
     /// Cancel the current in-flight operation for a session.
     /// Uses pre-stored cancel handles to avoid locking the connection (which is held during streaming).
-    pub async fn cancel_session(&self, thread_id: &str) -> Result<()> {
+    pub async fn cancel_session(self: &Arc<Self>, thread_id: &str) -> Result<()> {
         let (stdin, session_id) = {
             let mut state = self.state.write().await;
             let now = std::time::Instant::now();
             state.stopped_at.insert(thread_id.to_string(), now);
-            let turn_age = state.activity.get(thread_id).map(|activity| activity.age());
-            if let Some(age) = turn_age {
-                let turn_began = now.checked_sub(age).unwrap_or(now);
-                if state.stop_began.get(thread_id).is_none_or(|at| *at < turn_began) {
-                    state.stop_began.insert(thread_id.to_string(), now);
-                }
-            }
             if let Some(activity) = state.activity.get(thread_id) {
+                if let Some(stop) = activity.begin_stop() {
+                    let deadline = tokio::time::Instant::now()
+                        + std::time::Duration::from_secs(STOP_GRACE_SECS);
+                    let pool = Arc::downgrade(self);
+                    let key = thread_id.to_owned();
+                    let expected = Arc::downgrade(activity);
+                    tokio::spawn(async move {
+                        tokio::time::sleep_until(deadline).await;
+                        if let Some(pool) = pool.upgrade() {
+                            pool.end_if_stop_ignored(&key, expected, stop).await;
+                        }
+                    });
+                }
                 if activity.in_flight() || activity.execution.snapshot()["state"] == "active" {
                     activity.execution.operation("cancelling");
                 }
@@ -7451,6 +7474,80 @@ impl SessionPool {
         };
         tracing::info!(session_id = %crate::redact::redact_session_ids(&session_id), "sending session/cancel");
         send_session_cancel(&stdin, &session_id).await
+    }
+
+    /// An explicit Stop also applies while waiting for permission. Use the shared
+    /// teardown handle so Windows jobs and Unix process groups follow the same path.
+    async fn end_if_stop_ignored(
+        &self,
+        key: &str,
+        expected: std::sync::Weak<SessionActivity>,
+        stop: std::sync::Weak<()>,
+    ) {
+        if stop.strong_count() == 0 {
+            return;
+        }
+        let (guard, reconcile) = self.lock_mapping_persist_and_reconcile().await;
+        let mut state = self.state.write().await;
+        let Some(activity) = state.activity.get(key) else {
+            return;
+        };
+        if !expected.ptr_eq(&Arc::downgrade(activity)) {
+            return;
+        }
+        let Some(conn) = state.active.get(key).cloned() else {
+            return;
+        };
+        if conn.try_lock().is_ok() || stop.strong_count() == 0 {
+            return;
+        }
+        let session = state.cancel_handles.get(key).map(|(_, id)| id.as_str());
+        warn_force_evicting_hung(
+            key,
+            session,
+            STOP_GRACE_SECS,
+            STOP_GRACE_SECS,
+            "stop ignored",
+        );
+        let teardown = state.teardown_handles.get(key).cloned();
+        let removed = apply_hung_eviction(&mut state, key, &conn);
+        revoke_facade_token_for_key(&mut state, key, self.session_registrar.as_ref());
+        let mapping = self.snapshot_mapping_state(&state);
+        let meta = self.snapshot_meta(&state, None);
+        drop(state);
+        if let Some(handle) = teardown {
+            handle.terminate_detached();
+        }
+        drop(removed);
+        drop_connections_blocking(vec![conn]).await;
+        if reconcile.is_ok() {
+            let _ = self.save_mapping_owned(guard, mapping).await;
+        } else {
+            drop(guard);
+            warn!("skipping Stop mapping write while rollback remains unresolved");
+        }
+        let _ = self.save_meta(meta).await;
+    }
+
+    /// Ask the agent to stop every background task the session still runs.
+    pub async fn stop_background_tasks(&self, thread_id: &str) -> Result<()> {
+        let (stdin, session_id, snapshot) = {
+            let state = self.state.read().await;
+            let (Some((stdin, session_id)), Some(activity)) = (
+                state.cancel_handles.get(thread_id).cloned(),
+                state.activity.get(thread_id),
+            ) else {
+                return Ok(());
+            };
+            (stdin, session_id, activity.execution.snapshot())
+        };
+        use tokio::io::AsyncWriteExt;
+        for data in stop_task_requests(&session_id, &snapshot) {
+            let mut w = stdin.lock().await;
+            w.write_all(format!("{data}\n").as_bytes()).await?;
+            w.flush().await?;
+        }
+        Ok(())
     }
 
     /// Whether Stop was asked for this thread at or after `since`. A turn that has
@@ -8124,7 +8221,7 @@ impl SessionPool {
         let hung_threshold = std::time::Duration::from_secs(self.hung_threshold_secs);
         let relay_grace = std::time::Duration::from_secs(AGENT_RELAY_GRACE_SECS);
 
-        let (snapshot, activity_map, cancel_map, pgid_map, teardown_map, stopped_map) = {
+        let (snapshot, activity_map, cancel_map, pgid_map, teardown_map) = {
             let state = self.state.read().await;
             let snapshot: ActiveSnapshot = state
                 .active
@@ -8137,7 +8234,6 @@ impl SessionPool {
                 state.cancel_handles.clone(),
                 state.pgids.clone(),
                 state.teardown_handles.clone(),
-                state.stop_began.clone(),
             )
         };
 
@@ -8151,14 +8247,15 @@ impl SessionPool {
             let expected_seq = activity.map(SessionActivity::activity_seq);
             let Ok(conn) = conn.try_lock() else {
                 if let Some(activity) = activity_map.get(&key) {
-                    if let Some(reason) = classify_hung_or_stop_ignored(
-                        activity.in_flight(),
-                        activity.has_pending_approval(),
-                        activity.age(),
-                        hung_threshold,
-                        activity.prompt_permission_wait_age(),
-                        stopped_map.get(&key).copied(),
-                    ) {
+                    if !activity.has_pending_approval()
+                        && classify_hung(
+                            activity.in_flight(),
+                            activity.age(),
+                            hung_threshold,
+                            activity.prompt_permission_wait_age(),
+                        )
+                    {
+                        let reason = "hung";
                         let session_id = cancel_map.get(&key).map(|(_, sid)| sid.clone());
                         warn_force_evicting_hung(
                             &key,
@@ -8569,6 +8666,21 @@ fn meta_working_dir(meta: Option<&serde_json::Value>) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_running_background_tasks_are_asked_to_stop() {
+        let snapshot = serde_json::json!({"asyncTasks": {
+            "a": {"state": "running"}, "b": {"state": "completed"}
+        }});
+        let requests = super::stop_task_requests("s1", &snapshot);
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0]["method"], "_session/async_task/stop");
+        assert_eq!(
+            requests[0]["params"],
+            serde_json::json!({"sessionId": "s1", "asyncTaskId": "a"})
+        );
+        assert!(super::stop_task_requests("s1", &serde_json::json!({})).is_empty());
+    }
+
     async fn wait_notified(notify: &tokio::sync::Notify, label: &str) {
         tokio::time::timeout(std::time::Duration::from_secs(10), notify.notified())
             .await
@@ -8655,7 +8767,6 @@ mod tests {
             persisted: HashMap::new(),
             creating: HashMap::new(),
             stopped_at: HashMap::new(),
-            stop_began: HashMap::new(),
             session_workdirs: HashMap::new(),
             persisted_workdirs: HashMap::new(),
             session_mcp_servers: HashMap::new(),
@@ -8899,12 +9010,12 @@ mod tests {
     /// #2872: a Stop pressed while the session is still opening has no agent to reach yet.
     #[tokio::test]
     async fn a_stop_before_the_session_exists_is_remembered() {
-        let pool = super::SessionPool::new(
+        let pool = Arc::new(super::SessionPool::new(
             crate::config::AgentConfig::default(),
             1,
             60,
             HashMap::new(),
-        );
+        ));
         let before = std::time::Instant::now();
 
         assert!(
@@ -11028,19 +11139,12 @@ for line in sys.stdin:
             "open approval wait must protect a locked in-flight session from hung eviction"
         );
 
-        // An explicit Stop ignored past the 30s stop grace must still trigger eviction
-        // even while an approval wait is open.
-        assert_eq!(
-            super::classify_hung_or_stop_ignored(
-                true,
-                true,
-                std::time::Duration::from_secs(60),
-                std::time::Duration::from_secs(1),
-                Some(std::time::Duration::from_secs(50)),
-                Some(std::time::Instant::now() - std::time::Duration::from_secs(35)),
-            ),
-            Some("stop ignored")
-        );
+        // Explicit Stop still arms a deadline during approval. A repeated
+        // request or another agent frame must not extend it.
+        let stop = activity.begin_stop().expect("first Stop");
+        activity.touch();
+        assert!(activity.begin_stop().is_none());
+        assert_eq!(stop.strong_count(), 1);
 
         // Once the approval resolves, a locked turn that stays wedged past the hung
         // threshold is evicted normally by `cleanup_idle`.
@@ -11854,6 +11958,62 @@ for raw in sys.stdin:
                 .all(|dir| !dir.path().join("lock_errors.log").exists()),
             "none of the 4 suspension paths may run session/load before previous process exits"
         );
+    }
+
+    /// What an agent says while its session opens, its commands, its context and the messages it
+    /// repeats, never keeps the next message from reaching it with what changed since.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_connector_given_right_after_the_session_opens_restarts_the_agent() {
+        const TALKATIVE_AGENT: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+def update(**fields):
+    send(method="session/update", params={"sessionId": "sess_talk", "update": fields})
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+        continue
+    if method == "session/load":
+        update(sessionUpdate="agent_message_chunk", content={"type": "text", "text": "earlier"})
+    send(id=req["id"], result={"sessionId": "sess_talk"})
+    update(sessionUpdate="usage_update", used=0, size=128000)
+    update(sessionUpdate="available_commands_update", availableCommands=[])
+"#;
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, TALKATIVE_AGENT, 2, 60, None);
+        let key = "acp:talkative";
+        let mut agents = std::collections::HashSet::new();
+
+        for connector in ["first", "second", "third"] {
+            let servers = [serde_json::json!({
+                "name": connector,
+                "type": "http",
+                "url": "https://example.invalid/mcp"
+            })];
+            let guard = pool
+                .acquire_session(key, None, &servers, None)
+                .await
+                .unwrap();
+            let (pid, started_with) = pool
+                .with_leased_connection(&guard, |conn| {
+                    Box::pin(async move { Ok((conn.child_pgid(), conn.mcp_servers.clone())) })
+                })
+                .await
+                .unwrap();
+            assert_eq!(started_with, servers, "the agent to have {connector}");
+            agents.insert(pid);
+            drop(guard);
+            // Let what it says after opening be read.
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        }
+        assert_eq!(agents.len(), 3);
     }
 
     /// Reproduces the exact race between MCP/env context-change respawn in
@@ -18148,6 +18308,50 @@ for raw in sys.stdin:
         drop(g2);
 
         restarted.shutdown().await;
+    }
+
+    /// An agent that is still starting has no session to cancel: Stop ends its process instead.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stop_ends_an_agent_that_is_still_initializing() {
+        let dir = tempfile::tempdir().unwrap();
+        let asked = dir.path().join("asked");
+        let pool = std::sync::Arc::new(super::SessionPool::new(
+            crate::config::AgentConfig {
+                command: "/bin/sh".into(),
+                // Reads `initialize` and never answers it.
+                args: vec!["-c".into(), "read line; echo $$ > asked; read line".into()],
+                working_dir: dir.path().display().to_string(),
+                ..Default::default()
+            },
+            1,
+            60,
+            HashMap::new(),
+        ));
+        let key = "acp:stopped-while-initializing";
+
+        let (started, ()) = tokio::join!(
+            tokio::time::timeout(
+                std::time::Duration::from_secs(20),
+                pool.get_or_create(key, None, &[], None),
+            ),
+            async {
+                while std::fs::read_to_string(&asked).map_or(true, |pid| pid.trim().is_empty()) {
+                    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+                }
+                assert!(pool.cancel_session(key).await.is_err());
+            }
+        );
+
+        assert!(started.expect("Stop should end the start").is_err());
+        let pid: i32 = std::fs::read_to_string(&asked).unwrap().trim().parse().unwrap();
+        for _ in 0..100 {
+            if unsafe { libc::kill(pid, 0) } != 0 {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("the agent that was starting is still running");
     }
 
     /// Reproduces Important #1 (R30): when `session_meta.json` is overwritten

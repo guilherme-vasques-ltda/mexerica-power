@@ -9,6 +9,7 @@ import { selectedRow } from '../../mexerica/search/askBergaCommand'
 import { openExtraSearchByIndex } from '../../mexerica/search/extraSearchOpen'
 import { FoundPdfViewer } from '../../mexerica/search/FoundPdfViewer'
 import { isSource, splitSessions } from '../../mexerica/search/searchFilter'
+import { useQuickQuestionOffered } from '../../mexerica/quick-question/useQuickQuestionOffer.ts'
 import { SearchCommandRows } from '../../mexerica/search/SearchCommandRows'
 import { SourceNotices, SourceResults } from '../../mexerica/search/sources/SourceResults'
 import { useSourceList } from '../../mexerica/search/sources/useSourceList'
@@ -19,6 +20,8 @@ import { useSearchExtras } from '../../mexerica/search/useSearchExtras'
 import { useSearchCommands } from '../../mexerica/search/useSearchCommands'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
+import { wearsChannelMark } from '../../mexerica/channels/channel'
+import { ChannelRowMark } from '../../mexerica/channels/ChannelMark'
 import { ChatIcon } from '../channels/channelParts'
 import { onBotsPage } from '../sidebar/chat-item'
 
@@ -83,7 +86,14 @@ export function SearchResults({
   const results = useSearchResults(teamId, userId, mode, query, loadPeople, owner?.id)
   const [selected, setSelected] = useState<number | null>(null)
   const listId = useId()
-  const commands = useSearchCommands(mode === 'sessions' && !owner, ask !== null, query, otherTeams)
+  const quickQuestion = useQuickQuestionOffered(teamId, userId)
+  const commands = useSearchCommands(
+    mode === 'sessions' && !owner,
+    ask !== null,
+    query,
+    otherTeams,
+    quickQuestion,
+  )
   // As the sidebar lists them: chats and Bots under Bots, everything else under Tasks.
   const sessions = useMemo(
     () => splitSessions(results.sessions, filter, ({ conversation }) => onBotsPage(conversation)),
@@ -220,7 +230,9 @@ export function SearchResults({
         query={query}
         selected={at === selectedIndex}
         avatar={
-          conversation.kind === 'channel' ? (
+          wearsChannelMark(conversation) && conversation.kind === 'channel' ? (
+            <ChannelRowMark size={24} />
+          ) : conversation.kind === 'channel' ? (
             <ChatIcon faces={conversation.faces} title={conversation.title} size={24} />
           ) : (
             // A Task wears its runtime's mark, as in the sidebar.

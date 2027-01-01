@@ -16,7 +16,7 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-const { PointAndAskCard, SEND_FOCUS_GUARD_MS } = await import('./PointAndAskCard')
+const { ENTER_GUARD_MS, PointAndAskCard } = await import('./PointAndAskCard')
 const { ProtectedShield } = await import('./ProtectedShield')
 const { CROP_TTL_MS } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures, FIXTURE_NOW } =
@@ -116,7 +116,7 @@ async function mount(extra: Partial<Props> = {}, loaded = true) {
   }
 }
 
-test('the preview says who it would go to, what was covered, and that it is still local', async () => {
+test('the preview says who it would go to and what was covered, and the time only near its end', async () => {
   const { container, image } = await mount()
 
   assert.equal(
@@ -125,20 +125,16 @@ test('the preview says who it would go to, what was covered, and that it is stil
   )
   assert.match(container.textContent, /You pointed at “Enviar”\./)
   assert.equal(image()?.getAttribute('src'), PREVIEW)
-  assert.equal(container.querySelector('figcaption')?.textContent, 'Local crop')
-  assert.match(
-    container.textContent,
-    /It has not left this Mac yet\. It only goes to Mike if you send it\./,
-  )
+  assert.match(container.textContent, /It only goes to Mike if you send it\./)
   assert.equal(container.querySelector('[data-redactions="3"]')?.textContent, '3 parts covered.')
-  assert.equal(container.querySelector('[role="timer"]')?.textContent, 'Erased in 60 s')
+  assert.equal(container.querySelector('[role="timer"]'), null)
   // Geometry, window and process ids stay in main.
   assert.doesNotMatch(container.innerHTML, /selection-demo|display-1|321/)
 })
 
 test('the count of covered parts reads right for none, one and many', async () => {
   for (const [count, text] of [
-    [0, 'No part needed covering.'],
+    [0, undefined],
     [1, '1 part covered.'],
     [7, '7 parts covered.'],
   ] as const) {
@@ -178,29 +174,64 @@ test('⌘↵ sends with the crop; a held ⌘↵ does not', async () => {
   assert.deepEqual(sent, [{ text: 'explica', withCrop: true }])
 })
 
-test('Enter in the question only moves focus to the button; it sends nothing', async () => {
-  const { sent, button, question, press } = await mount({ initialText: 'explica' })
+test('Enter in the question sends it with the crop, once there is a question', async () => {
+  const { sent, clock, question, press, type } = await mount()
 
   assert.equal(dom.document.activeElement, question(), 'the popup opens on the question')
+  clock.now += ENTER_GUARD_MS
   await press(question(), 'Enter')
-  assert.deepEqual(sent, [])
-  assert.equal(dom.document.activeElement, button('Send with the crop'))
+  assert.deepEqual(sent, [], 'an empty Enter sends nothing')
+  await type('o que é isso?')
+  await press(question(), 'Enter', { repeat: true })
+  await press(question(), 'Enter', { isComposing: true })
+  assert.deepEqual(sent, [], 'neither a held Enter nor one that ends a composition')
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [{ text: 'o que é isso?', withCrop: true }])
 })
 
-test('Enter on the focused button sends, but not in its first 250 ms nor on a repeat', async () => {
-  const { sent, clock, button, question, press } = await mount({ initialText: 'explica' })
-  const send = button('Send with the crop')
+test('an Enter that was already on its way when the crop appeared sends nothing', async () => {
+  const { sent, clock, question, press } = await mount({ initialText: 'explica' })
 
+  clock.now += ENTER_GUARD_MS - 1
   await press(question(), 'Enter')
-  await press(send, 'Enter')
-  clock.now += SEND_FOCUS_GUARD_MS - 1
-  await press(send, 'Enter')
-  assert.deepEqual(sent, [], 'the same keystroke cannot both move focus and send')
-  clock.now += 1
-  await press(send, 'Enter', { repeat: true })
   assert.deepEqual(sent, [])
-  await press(send, 'Enter')
+  clock.now += 1
+  await press(question(), 'Enter')
   assert.deepEqual(sent, [{ text: 'explica', withCrop: true }])
+})
+
+test('the Enter that accepts a word still being composed sends nothing, the next one sends', async () => {
+  const { sent, clock, question, press } = await mount({ initialText: 'これは何' })
+
+  clock.now += ENTER_GUARD_MS
+  for (const init of [{ isComposing: true }, { isComposing: true, metaKey: true }]) {
+    await press(question(), 'Enter', init)
+    assert.deepEqual(sent, [])
+  }
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [{ text: 'これは何', withCrop: true }])
+})
+
+test('the wait before Enter counts from the crop on screen, not from the card', async () => {
+  const { sent, clock, question, press, draw } = await mount({ initialText: 'explica' }, false)
+
+  clock.now += 5000
+  await draw('load')
+  await press(question(), 'Enter')
+  clock.now += ENTER_GUARD_MS - 1
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [])
+  clock.now += 1
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [{ text: 'explica', withCrop: true }])
+})
+
+test('Enter sends nothing while the crop is not on screen', async () => {
+  const { sent, clock, question, press } = await mount({ initialText: 'explica' }, false)
+
+  clock.now += ENTER_GUARD_MS
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [])
 })
 
 test('Text only sends the words and no image, and needs words', async () => {

@@ -23,6 +23,7 @@ import { awaitQueuedTurn } from '@/routes/agent/run-registry'
 import { removeAccess, seedProject } from './access-test-support'
 import { cancelledStageView } from './cancel'
 import { resetStageRunners, setStageRunners } from './ports'
+import { recover } from './recovery'
 import { workflowStageRunners } from './runners'
 import {
   cancelRun,
@@ -188,7 +189,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
       lastOutput: 'Late work',
     })
     expect(late?.cancelledStage?.settled).toBe('finished')
-    expect(late?.receipts ?? []).toEqual([])
+    expect(late?.receipts).toMatchObject([
+      {
+        stageKey: 'first',
+        attempt: 0,
+        round: 0,
+        status: 'recorded',
+        completion: 'late',
+        output: 'Late work',
+      },
+    ])
     expect(late?.history.at(-1)).toMatchObject({
       from: 'cancelled',
       to: 'cancelled',
@@ -288,8 +298,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cancelling a workflow run', () =
     await deliver(key)
     const old = (await wakeUp(key))!
 
-    await pauseRun(team, id, now(), userId)
-    await resumeRun(team, id, now(), userId)
+    const paused = await pauseRun(team, id, now(), userId)
+
+    await expect(resumeRun(team, id, now(), userId)).rejects.toMatchObject({
+      code: 'workflow_repeat_check_required',
+    })
+    await recover(team, id, userId, { choice: 'retry', version: paused.version, checked: true })
     await sweepWorkflows(now())
     const again = await read(run)
 

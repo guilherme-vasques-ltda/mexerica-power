@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_private_title">نجی گفتگو</string>
     <string name="mexerica_private_warning">شروع سے پہلے: یہ گفتگو صرف آپ کی ڈیوائسز اور ایجنٹ کمپیوٹر پر ہے۔</string>
-    <string name="mexerica_private_warning_body">تمام ڈیوائسز اور ایجنٹ کمپیوٹر کھونے پر تاریخ واپس نہیں آئے گی۔ صرف متن۔</string>
+    <string name="mexerica_private_warning_body">اگر آپ اپنی تمام ڈیوائسز اور ایجنٹ کمپیوٹر کھو دیں تو تاریخ واپس نہیں آئے گی۔ صرف متن — کوئی تصویر، فائل یا ردعمل نہیں۔</string>
     <string name="mexerica_private_understand">میں سمجھ گیا</string>
     <string name="mexerica_private_new">نئی نجی گفتگو</string>
     <string name="mexerica_private_no_bot">ابھی کوئی ایجنٹ دستیاب نہیں۔</string>
@@ -12,8 +12,8 @@
     <string name="mexerica_private_message_hint">پیغام</string>
     <string name="mexerica_private_notification">نیا پیغام</string>
     <string name="mexerica_private_host_confirm_title">اپنے ایجنٹ کمپیوٹر کی تصدیق کریں</string>
-    <string name="mexerica_private_host_confirm_body">نام: %1$s\nID: %2$s\nفنگر پرنٹ: %3$s\n\nتصدیق کریں کہ یہ آپ کے ایجنٹ کمپیوٹر سے میل کھاتا ہے۔</string>
+    <string name="mexerica_private_host_confirm_body">نام: %1$s\nID: %2$s\nفنگر پرنٹ: %3$s\n\nتصدیق کریں کہ یہ آپ کے ایجنٹ کمپیوٹر سے میل کھاتا ہے۔ روم کلید صرف اسی ڈیوائس کے لیے خفیہ کی جائے گی۔</string>
     <string name="mexerica_private_host_confirm_use">یہ کمپیوٹر استعمال کریں</string>
-    <string name="mexerica_private_host_pin_changed">اس ایجنٹ کمپیوٹر کی کلید بدل گئی۔ کچھ نہیں بھیجا گیا۔ ڈیسک ٹاپ پر والٹ چیک کریں۔</string>
-    <string name="mexerica_private_host_ambiguous">آپ کے ایجنٹ کمپیوٹر کی محفوظ شناخت نہیں ہو سکی۔ کچھ نہیں بھیجا گیا۔</string>
+    <string name="mexerica_private_host_pin_changed">اس ایجنٹ کمپیوٹر کی کلید بدل گئی۔ کچھ نہیں بھیجا گیا۔ دوبارہ کوشش کرنے سے پہلے ڈیسک ٹاپ پر والٹ ڈیوائسز چیک کریں۔</string>
+    <string name="mexerica_private_host_ambiguous">آپ کے ایجنٹ کمپیوٹر کی محفوظ شناخت نہیں ہو سکی۔ کچھ نہیں بھیجا گیا۔ ڈیسک ٹاپ پر والٹ ڈیوائسز چیک کریں۔</string>
 </resources>

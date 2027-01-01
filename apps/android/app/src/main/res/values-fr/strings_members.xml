@@ -53,4 +53,5 @@
     <string name="mex_team_call">Appeler</string>
     <string name="mex_team_local_language">Langue enregistrée uniquement sur cet appareil.</string>
     <string name="mex_team_admin_rule">Seul un administrateur en fonction peut accorder les droits d’administration.</string>
+    <string name="mex_guest_notice">Le propriétaire de l’Agent peut lire ce qui est publié dans cette discussion tant que l’Agent y est. Ici, il ne fait que répondre et réagir, sans les comptes, les fichiers ni les outils de son propriétaire.</string>
 </resources>

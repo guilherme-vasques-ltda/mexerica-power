@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-31",
+  "items": [
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, this computer’s Agents now start even when Microsoft Visual C++ is not installed on it.",
+        "pt-BR": "No Windows, os Agentes deste computador agora ligam mesmo quando ele não tem o Microsoft Visual C++ instalado.",
+        "pt-PT": "No Windows, os Agentes deste computador ligam agora mesmo quando ele não tem o Microsoft Visual C++ instalado.",
+        "es": "En Windows, los Agentes de este equipo ahora arrancan aunque no tenga instalado Microsoft Visual C++.",
+        "es-AR": "En Windows, los Agentes de esta computadora ahora arrancan aunque no tenga instalado Microsoft Visual C++.",
+        "fr": "Sous Windows, les Agents de cet ordinateur démarrent maintenant même si Microsoft Visual C++ n’y est pas installé.",
+        "it": "Su Windows, gli Agenti di questo computer ora partono anche se Microsoft Visual C++ non è installato.",
+        "de": "Unter Windows starten die Agenten auf diesem Computer jetzt auch dann, wenn Microsoft Visual C++ nicht installiert ist.",
+        "pl": "W systemie Windows Agenci na tym komputerze uruchamiają się teraz także wtedy, gdy nie ma na nim zainstalowanego Microsoft Visual C++.",
+        "ru": "В Windows Агенты на этом компьютере теперь запускаются, даже если на нём не установлен Microsoft Visual C++.",
+        "uk": "У Windows Агенти на цьому комп’ютері тепер запускаються, навіть якщо на ньому не встановлено Microsoft Visual C++.",
+        "id": "Di Windows, Agen di komputer ini kini tetap mulai meski Microsoft Visual C++ tidak terpasang.",
+        "ja": "Windows で、Microsoft Visual C++ がインストールされていなくても、このコンピューターのエージェントが起動するようになりました。",
+        "ko": "Windows에서 Microsoft Visual C++가 설치되어 있지 않아도 이제 이 컴퓨터의 에이전트가 시작됩니다.",
+        "zh-CN": "在 Windows 上，即使这台电脑没有安装 Microsoft Visual C++，其中的智能体现在也能启动。",
+        "zh-TW": "在 Windows 上，即使這台電腦沒有安裝 Microsoft Visual C++，其中的智慧體現在也能啟動。",
+        "th": "บน Windows ตอนนี้เอเจนต์บนคอมพิวเตอร์เครื่องนี้เริ่มทำงานได้ แม้ไม่ได้ติดตั้ง Microsoft Visual C++",
+        "hi": "Windows पर, Microsoft Visual C++ इंस्टॉल न होने पर भी इस कंप्यूटर के एजेंट अब शुरू होते हैं।",
+        "bn": "Windows-এ Microsoft Visual C++ ইনস্টল করা না থাকলেও এই কম্পিউটারের এজেন্টরা এখন চালু হয়।",
+        "ur": "Windows پر، Microsoft Visual C++ انسٹال نہ ہونے پر بھی اس کمپیوٹر کے ایجنٹ اب شروع ہوتے ہیں۔",
+        "gn": "Windows-pe, umi Agente ko computadora-pegua oñepyrũ ko’ág̃a ndorekói jepe Microsoft Visual C++ instalado."
+      }
+    }
+  ]
+}

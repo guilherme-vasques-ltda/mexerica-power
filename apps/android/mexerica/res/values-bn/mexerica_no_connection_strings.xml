@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">আপনি অফলাইনে আছেন</string>
+    <string name="mexerica_no_connection_server">সার্ভারে পৌঁছানো যায়নি</string>
+    <string name="mexerica_no_connection_check">আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন।</string>
+    <string name="mexerica_no_connection_opens">ইন্টারনেট ফিরে এলে Mexerica নিজে থেকেই খুলবে।</string>
+</resources>

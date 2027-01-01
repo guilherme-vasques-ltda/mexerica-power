@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_private_title">Приватна розмова</string>
-    <string name="mexerica_private_warning">Перед початком: ця розмова зберігається лише на ваших пристроях і комп’ютері Агент.</string>
-    <string name="mexerica_private_warning_body">При втраті всіх пристроїв і комп’ютера Агент історія не відновиться. Лише текст — без фото, файлів і реакцій.</string>
+    <string name="mexerica_private_warning">Перед початком: ця розмова зберігається лише на ваших пристроях і комп’ютері вашого Агента.</string>
+    <string name="mexerica_private_warning_body">Якщо ви втратите всі пристрої та комп’ютер вашого Агента, історія не відновиться. Лише текст — без фото, файлів і реакцій.</string>
     <string name="mexerica_private_understand">Зрозуміло</string>
     <string name="mexerica_private_new">Нова приватна розмова</string>
-    <string name="mexerica_private_no_bot">Немає доступного Агент.</string>
-    <string name="mexerica_private_no_bot_device">Комп’ютера Агент ще немає в сейфі. Відкрийте там Mexerica і схваліть його.</string>
+    <string name="mexerica_private_no_bot">Ще немає доступних Агентів.</string>
+    <string name="mexerica_private_no_bot_device">Комп’ютера вашого Агента ще немає в сейфі. Спочатку відкрийте на ньому Mexerica і схваліть його.</string>
     <string name="mexerica_private_approve_first">Спочатку схваліть цей пристрій у Mexerica Desktop (пристрої сейфа).</string>
     <string name="mexerica_private_failed">Не вдалося виконати. Спробуйте ще раз.</string>
     <string name="mexerica_private_message_hint">повідомлення</string>
     <string name="mexerica_private_notification">Нове повідомлення</string>
-    <string name="mexerica_private_host_confirm_title">Підтвердіть комп’ютер Агент</string>
-    <string name="mexerica_private_host_confirm_body">Назва: %1$s\nID: %2$s\nВідбиток: %3$s\n\nПеревірте, що відбиток збігається з комп’ютером Агент.</string>
+    <string name="mexerica_private_host_confirm_title">Підтвердьте комп’ютер вашого Агента</string>
+    <string name="mexerica_private_host_confirm_body">Назва: %1$s\nID: %2$s\nВідбиток: %3$s\n\nПеревірте, що цей відбиток збігається з тим, який показано на комп’ютері вашого Агента. Ключ кімнати буде загорнуто лише для цього пристрою.</string>
     <string name="mexerica_private_host_confirm_use">Використовувати цей комп’ютер</string>
-    <string name="mexerica_private_host_pin_changed">Ключ комп’ютера Агент змінився. Нічого не надіслано. Перевірте пристрої сейфа.</string>
-    <string name="mexerica_private_host_ambiguous">Не вдалося безпечно визначити комп’ютер Агент. Нічого не надіслано.</string>
+    <string name="mexerica_private_host_pin_changed">Ключ комп’ютера вашого Агента змінився після того, як ви його підтвердили, тому нічого не надіслано. Перевірте пристрої в сейфі на Desktop, перш ніж спробувати ще раз.</string>
+    <string name="mexerica_private_host_ambiguous">Не вдалося безпечно визначити комп’ютер вашого Агента. Нічого не надіслано. Перевірте пристрої в сейфі на Desktop.</string>
 </resources>

@@ -47,8 +47,12 @@ export async function request(teamId: string, op: BergaOperation): Promise<unkno
 }
 
 export type BergaCapabilities = {
+  council: boolean
   requestPause: boolean
+  missedRequests?: true
   berga: boolean
+  requiredReviewer: boolean
+  corrections: boolean
   autopilot: boolean
   autopilotAssisted: boolean
   autopilotSchedule: boolean
@@ -78,7 +82,11 @@ function capabilitiesOf(
 
   return {
     berga,
+    council: berga && value.council === 1,
+    requiredReviewer: berga && value.requiredReviewer === 1,
+    corrections: berga && value.corrections === 1,
     requestPause: berga && value.requestPause === 1,
+    ...(berga && value.missedRequests === 1 ? { missedRequests: true as const } : {}),
     autopilot,
     autopilotAssisted: autopilot && value.autopilotAssisted === 1,
     autopilotSchedule,
@@ -130,6 +138,14 @@ export async function readAttention(teamId: string) {
 }
 
 export const stopRequest = (teamId: string, id: string) => request(teamId, { kind: 'stop', id })
+
+/** Stops one step; the rest of its request goes on. */
+export const stopStep = (teamId: string, id: string, index: number) =>
+  request(teamId, { kind: 'stopStep', id, index })
+
+/** Starts one step a ceiling holds. The receipt is of the state on screen, so a second click changes nothing. */
+export const startStep = (teamId: string, id: string, index: number, receipt: string) =>
+  request(teamId, { kind: 'startStep', id, index, receipt })
 
 export async function changeRequestPause(
   teamId: string,

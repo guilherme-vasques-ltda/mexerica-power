@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import android.content.Context
@@ -39,7 +40,22 @@ class LaunchLists(private val store: Store, private val clock: () -> Long = Syst
         )
     }
 
-    fun read(token: String): Lists? = decode(store.read(key(token)))
+    fun read(token: String): Lists? {
+        val kept = decode(store.read(key(token))) ?: return null
+        if (fresh(kept)) return kept
+        forget(token)
+        return null
+    }
+
+    /** A date ahead of the clock counts as expired: it says nothing about when the server answered. */
+    private fun fresh(kept: Lists) = clock() - kept.savedAt in -60_000L until LaunchChats.LIFETIME_MS
+
+    /** Drops what expired and what belongs to no login still saved on this device. */
+    fun retain(tokens: Collection<String>) {
+        val kept = tokens.map(::key)
+        store.keys().filter { it.startsWith(KEY_PREFIX) }
+            .filter { it !in kept || decode(store.read(it))?.let(::fresh) != true }.forEach { store.write(it, null) }
+    }
 
     fun remember(token: String, lists: Lists) {
         store.write(key(token), json.encodeToString(Lists.serializer(), lists.bounded().copy(savedAt = clock())))

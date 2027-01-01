@@ -10,10 +10,13 @@ import { AppError } from '@/lib/errors'
 import { countedUpsert } from '@/mexerica/counted-upsert'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
+import { falPassCollection, falRequestCollection } from './relay-store'
+
 import type { ImageChoiceStore, ImageOrder, ImageOrderStore, ImageUsageStore } from './types'
 import type { voiceKeyCollection } from '@/mexerica/voice/key-store'
 
-type ChoiceDoc = { _id: string; bots: string[]; updatedAt: Date }
+/** `bots` may ask for an image; `relayBots` may send their own requests to fal.ai (`relay.ts`). */
+type ChoiceDoc = { _id: string; bots?: string[]; relayBots?: string[]; updatedAt: Date }
 type UsageDoc = {
   /** `${botId}:${day}`. */
   _id: string
@@ -46,6 +49,8 @@ export async function eraseAccountImages(userId: string): Promise<void> {
   await imageChoiceCollection().deleteOne({ _id: userId })
   await imageOrderCollection().deleteMany({ ownerUserId: userId })
   await imageUsageCollection().deleteMany({ payerUserId: userId })
+  await falPassCollection().deleteMany({ ownerUserId: userId })
+  await falRequestCollection().deleteMany({ ownerUserId: userId })
 }
 
 const duplicate = (error: unknown) => error instanceof MongoServerError && error.code === 11000
@@ -64,10 +69,11 @@ const settler =
 
 export function mongoImageChoiceStore(
   deletionRequested = accountDeletionRequested,
+  list: 'bots' | 'relayBots' = 'bots',
 ): ImageChoiceStore {
   const settled = settler(deletionRequested)
   const bots = async (userId: string) =>
-    (await imageChoiceCollection().findOne({ _id: userId }))?.bots ?? []
+    (await imageChoiceCollection().findOne({ _id: userId }))?.[list] ?? []
 
   return {
     bots,
@@ -75,7 +81,7 @@ export function mongoImageChoiceStore(
       if (!allowed) {
         await imageChoiceCollection().updateOne(
           { _id: userId },
-          { $pull: { bots: botId }, $set: { updatedAt: new Date() } },
+          { $pull: { [list]: botId }, $set: { updatedAt: new Date() } },
         )
 
         return
@@ -86,7 +92,7 @@ export function mongoImageChoiceStore(
         throw new AppError(409, 'image_bots_limit', 'Too many Bots may create images')
       await imageChoiceCollection().updateOne(
         { _id: userId },
-        { $addToSet: { bots: botId }, $set: { updatedAt: new Date() } },
+        { $addToSet: { [list]: botId }, $set: { updatedAt: new Date() } },
         { upsert: true },
       )
       await settled(userId, () => imageChoiceCollection().deleteOne({ _id: userId }))

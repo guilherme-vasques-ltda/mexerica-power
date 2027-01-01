@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">کمپیوٹر لوڈ نہیں ہو سکے۔</string>
     <string name="computer_access_title">کمپیوٹر رسائی</string>
     <string name="computer_access_intro_title">ایجنٹ بغیر پوچھے کیا کر سکتا ہے</string>
-    <string name="computer_access_intro">آپ کے اپنے کمپیوٹر پر بطور ڈیفالٹ آن، ٹیم کمپیوٹر پر آف۔ آپ یہاں جو کچھ آن کرتے ہیں، ایجنٹ خود ہی کرتا ہے جب آپ دور ہوتے ہیں۔ بات چیت میں سب سے پہلے آپ سے کچھ بھی پوچھتا ہے، اور آپ کے جواب کے بغیر کچھ نہیں چلتا ہے۔</string>
+    <string name="computer_access_intro">آپ کے اپنے کمپیوٹر پر بطور ڈیفالٹ آن، ٹیم کمپیوٹر پر آف۔ آپ یہاں جو کچھ آن کرتے ہیں، ایجنٹ خود ہی کرتا ہے جب آپ دور ہوتے ہیں۔ جو بند ہو اس کے لیے پہلے چیٹ میں آپ سے پوچھا جاتا ہے، اور آپ کے جواب کے بغیر کچھ نہیں چلتا۔</string>
     <string name="computer_access_empty">اس ٹیم میں آپ کا کوئی کمپیوٹر نہیں ہے۔</string>
     <string name="computer_access_help">جب آپ فون سے کمپیوٹر اسکرین چلاتے ہیں تو ایجنٹ رک جاتا ہے۔ باری روکنے پر اس کی رسائی فوراً ختم ہو جاتی ہے۔</string>
     <string name="computer_access_screen">سکرین دیکھیں</string>

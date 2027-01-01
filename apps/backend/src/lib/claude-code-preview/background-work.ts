@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
 
 import type { BackgroundWorkLoss } from '@/lib/agent/db'
+import type { PromptTurnArgs } from './prompt-turn-args'
 import type { TeamSession } from './team-openab-runtime'
 
 /**
@@ -65,21 +67,23 @@ export async function consumeBackgroundWorkLost(
 }
 
 /**
- * What Nuphos prompts with ahead of the user's own words, once this turn knows
- * whether its inner session is new and what became of the conversation's
- * background work. The mark is consumed here, after runtime admission, so a
- * refused turn keeps it pending.
+ * What Nuphos prompts with ahead of the user's own words, given what became of
+ * the conversation's earlier inner session, returned with that loss. The mark is
+ * consumed here; the runtime can still refuse the prompt, so `putBack` collects
+ * how to restore it for the resend.
  */
 export async function backgroundWorkPrompt(
   session: TeamSession,
-  fresh: boolean,
-  args: { message: string; freshSessionMessage?: (uncertain?: boolean) => string },
-): Promise<string> {
+  args: Pick<PromptTurnArgs, 'message' | 'freshSessionMessage' | 'freshDriveEdit'>,
+  putBack: (() => Promise<unknown>)[] = [],
+): Promise<{ lost: BackgroundWorkLoss | null; message: string }> {
   const lost = await consumeBackgroundWorkLost(session)
 
-  if (!args.freshSessionMessage || !(fresh || lost)) return args.message
+  if (lost) putBack.push(() => markBackgroundWorkLost(session, lost))
+  if (!args.freshSessionMessage || !lost) return { lost, message: args.message }
 
-  // A session this turn had to create is confirmed new, whatever a pending
-  // mark only suspected.
-  return args.freshSessionMessage(!fresh && lost === 'unreachable')
+  const edit = await args.freshDriveEdit?.()
+  const message = args.freshSessionMessage(lost === 'unreachable')
+
+  return { lost, message: edit ? `${edit}\n\n${message}` : message }
 }

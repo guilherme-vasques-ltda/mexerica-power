@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useId, useRef, useState } from 'react'
 
 const FOCUSABLE =
@@ -5,7 +6,11 @@ const FOCUSABLE =
 
 function focusables(root: Element): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => el.tabIndex >= 0 && el.checkVisibility() && !el.closest('[inert]'),
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      el.checkVisibility() &&
+      !el.closest('[inert]'),
   )
 }
 
@@ -64,6 +69,8 @@ export function useModalFocus(open: boolean, firstControl = true) {
     const panel = panelRef.current
 
     if (!open || !panel) return
+    // A dialog that takes another's place finds the other's control gone, and the focus already back.
+    const origin = returnTo?.isConnected ? returnTo : document.activeElement
     const frame = requestAnimationFrame(() => focusIntoModal(panel, bodyRef.current, firstControl))
     const onTab = (event: KeyboardEvent) => trapTab(event, panel)
 
@@ -77,8 +84,8 @@ export function useModalFocus(open: boolean, firstControl = true) {
       const active = document.activeElement
       const lost = !active || active === document.body || panel.contains(active)
 
-      if (lost && returnTo instanceof HTMLElement && returnTo.isConnected) {
-        returnTo.focus({ preventScroll: true })
+      if (lost && origin instanceof HTMLElement && origin.isConnected) {
+        origin.focus({ preventScroll: true })
       }
     }
   }, [open, returnTo, firstControl])

@@ -2,8 +2,8 @@
 <resources>
     <string name="widget_bot_name">Agente</string>
     <string name="widget_bots_name">Agenti</string>
-    <string name="widget_bot_description">Stato di un Agente. Mostra l’Agente che ha bisogno di te o scegline uno.</string>
-    <string name="widget_bots_description">Stato dei tuoi Agenti, prima quelli che hanno bisogno di te.</string>
+    <string name="widget_bot_description">L’ultimo post di un Agente. Mostra l’Agente che ha bisogno di te, oppure scegline uno.</string>
+    <string name="widget_bots_description">Gli ultimi post dei tuoi Agenti, prima quelli che hanno bisogno di te.</string>
     <string name="widget_bot_pick_hint">Lascia vuoto per mostrare l’Agente che ha bisogno di te.</string>
     <string name="widget_bots_pick_hint">Lascia vuoto per mostrare prima gli Agenti che hanno bisogno di te.</string>
     <string name="widget_caught_up">Tutto aggiornato</string>
@@ -12,7 +12,7 @@
     <string name="widget_no_bots">Ancora nessun Agente</string>
     <string name="widget_create_bot">Crea un Agente in Mexerica per vedere qui i suoi ultimi post.</string>
     <string name="widget_sign_in">Accedi a Mexerica</string>
-    <string name="widget_signed_out_message">I tuoi Agenti e il loro stato appaiono qui.</string>
+    <string name="widget_signed_out_message">I tuoi Agenti e i loro ultimi post appaiono qui.</string>
     <string name="widget_working">Lavorando…</string>
     <string name="widget_new_post">Nuovo post</string>
     <string name="widget_no_new_posts">Nessun nuovo post</string>

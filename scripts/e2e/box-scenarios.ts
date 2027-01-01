@@ -250,9 +250,11 @@ export const boxScenarios: Scenario[] = [
           )
 
         if (sent)
+          // The start is asked again after each 15 s without an answer, so this can pass a minute.
           await until(
             'the wake to give up',
             logged('agent.box.heal_failed', `"device_id":"${deviceId}"`),
+            120_000,
           )
         remove()
         // The queued message is told it cannot run now, here rather than in the next scenario.

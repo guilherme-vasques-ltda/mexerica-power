@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">ผู้ให้บริการสำรอง</string>
     <string name="mexerica_voice_reserve_activate">เปิดสำรอง</string>
     <string name="mexerica_voice_reserve_save_first">บันทึกเสียงหลักก่อนตั้งค่าสำรอง</string>
-    <string name="mexerica_voice_reserve_all_help">ใช้เฉพาะกับ เอเจนต์ ที่บันทึกเสียงหลักเป็น %1$s เท่านั้น ส่วนที่เหลือจะล้มเหลวแยกกันและคงเดิม</string>
+    <string name="mexerica_voice_reserve_all_help">ใช้เฉพาะกับเอเจนต์ที่บันทึกเสียงหลักเป็น %1$s เท่านั้น ส่วนที่เหลือจะล้มเหลวแยกกันและคงเดิม</string>
     <string name="mexerica_voice_reserve_undo_note">สำรองเดิมจะไม่กลับมาเอง: ตั้งค่าและอนุญาตอีกครั้งหากต้องการ</string>
     <string name="mexerica_voice_reserve_notice_title">เปิดสำรองหรือไม่</string>
     <string name="mexerica_voice_reserve_notice_primary">ผู้ให้บริการหลัก: %1$s</string>

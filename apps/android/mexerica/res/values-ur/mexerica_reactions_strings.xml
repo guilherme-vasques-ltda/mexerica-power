@@ -9,6 +9,6 @@
     <string name="mexerica_reactions_too_many">اس پیغام پر بہت زیادہ ردعمل ہیں۔</string>
     <string name="mexerica_reactions_failed">ردعمل محفوظ نہیں ہو سکا۔</string>
     <string name="mexerica_reactions_bot_setting">ایجنٹ ردعمل اور ایموجی</string>
-    <string name="mexerica_reactions_bot_setting_help">ایجنٹ آپ کے پیغامات پر ایموجی سے ردعمل دیتے ہیں۔ صرف متن کے لیے اسے بند کریں۔</string>
+    <string name="mexerica_reactions_bot_setting_help">ایجنٹ آپ کے پیغامات پر ایموجی سے ردعمل دیتے ہیں، اپنے جوابات میں ایموجی استعمال کرتے ہیں اور دیکھتے ہیں کہ آپ نے ان کے پیغامات پر کیا ردعمل دیا۔ ایجنٹوں کے ردعمل کے بغیر سادہ متن والے جوابات کے لیے اسے بند کریں۔ آپ اب بھی پیغامات پر ردعمل دے سکتے ہیں۔</string>
     <string name="mexerica_reactions_setting_failed">یہ سیٹنگ محفوظ نہیں ہو سکی۔</string>
 </resources>

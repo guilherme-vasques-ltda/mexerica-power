@@ -57,6 +57,9 @@ class FakeConversations {
   find(filter: Doc) {
     return { toArray: async () => this.docs.filter((doc) => matches(doc, filter)) }
   }
+  async findOne(filter: Doc) {
+    return this.docs.find((doc) => matches(doc, filter)) ?? null
+  }
   async updateOne(filter: Doc, update: Update, options?: { upsert?: boolean }) {
     const doc = this.docs.find((d) => matches(d, filter))
 

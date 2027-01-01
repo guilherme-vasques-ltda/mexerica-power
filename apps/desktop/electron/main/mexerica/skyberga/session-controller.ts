@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1940] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2008] -- Keep generation changes, approval, and dispatch in one state machine. */
+import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -51,7 +52,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { isSurfaceIdentity, matchesProtectedApp, sameGrant, sameSurface } from './safety-gate.ts'
-import type { CaptureAdmission, CaptureSurface } from './safety-gate.ts'
+import type { CaptureAdmission, CaptureSurface, Surface } from './safety-gate.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
@@ -63,6 +64,8 @@ import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
 import type { PointAim } from './pointing-wire.ts'
 import { createSharedInput } from './shared-input.ts'
+import { cropTab, sameTab } from './crop-tab.ts'
+import type { CropTab } from './crop-tab.ts'
 import {
   blockerError,
   gateError,
@@ -123,7 +126,8 @@ export type SessionDependencies = {
   actionGate: (intent: ActionIntent) => CuaGateResult
   reviewAction?: (intent: ActionIntent, signal: AbortSignal) => Promise<CuaGateResult>
   onActionDispatched?: (intent: ActionIntent) => void
-  captureGate: (grant: SkybergaGrant) => CaptureAdmission
+  /** `seen` is the window the caller has just looked at, so that asking does not hold the process. */
+  captureGate: (grant: SkybergaGrant, seen?: Surface | null) => CaptureAdmission
   resolve?: (
     intent: ActionIntent,
     signal: AbortSignal,
@@ -151,21 +155,30 @@ export type SessionDependencies = {
   capturePointing: CapturePointing
   previewLost?: () => void
   confirmCrop: ConfirmCrop
+  /** The window in front, looked at without holding the process, before a crop is sent. */
+  look?: (signal: AbortSignal) => Promise<Surface | null>
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
   /** The mode a new session opens in: the last one the person chose. Show me without it. */
   startMode?: () => Mode
+  /** What to ask before a step nobody asked about yet, when it sends or deletes. */
+  question?: (
+    intent: ActionIntent,
+    aim?: Observation['aim'],
+    agreed?: StepBinding['agreed'],
+  ) => ((signal: AbortSignal) => Promise<boolean | 'changed'>) | null
   /**
    * What happens at the fixed lock, with no card: the step is left to the person, or it is a
-   * purchase they asked for and did not cancel.
+   * purchase they asked for and said yes to.
    */
   atLock?: (
     lock: ApprovalChallenge['lock'] | null,
     intent: ActionIntent,
     signal: AbortSignal,
-    counted: boolean,
-  ) => Promise<'go' | 'left' | 'cancelled'>
+    agreed?: StepBinding['agreed'],
+    aim?: Observation['aim'],
+  ) => Promise<'go' | 'left' | 'cancelled' | 'changed'>
   /** The person chose this mode. */
   modeChosen?: (mode: Mode) => void
   now?: () => number
@@ -228,7 +241,7 @@ export class SkybergaSessionController {
   private drag?: { bounds: PointBounds; expiresAt: number }
   private pointAnswer?: { reply: PointReply; window: PointWindow | null }
   private pasting?: AbortSignal
-  private crop?: Crop & { surface: CaptureSurface }
+  private crop?: Crop & { surface: CaptureSurface; tab: CropTab | null }
   private pendingCrop?: PendingCapture
   private recipient?: Recipient
   private cropRecipient?: Recipient
@@ -396,11 +409,11 @@ export class SkybergaSessionController {
   }
 
   /** Trusted pointing gesture source. The pin IPC is for the final region only. */
-  setPointDragRegion(scope: PointScope, region: unknown): boolean {
+  setPointDragRegion(scope: PointScope, region: unknown, seen?: Surface | null): boolean {
     const grant = this.grant()
 
     if (!grant || !this.current(scope) || this.state?.state !== 'pointing') return false
-    const bounds = isPointRegion(region) && this.captureAdmission(grant) ? region : null
+    const bounds = isPointRegion(region) && this.captureAdmission(grant, seen) ? region : null
 
     if (!bounds && !this.drag) return region === null
     this.drag = bounds
@@ -681,7 +694,8 @@ export class SkybergaSessionController {
   async capturePointing({
     endOnFailure = false,
     aim,
-  }: { endOnFailure?: boolean; aim?: PointAim } = {}): Promise<boolean> {
+    seen,
+  }: { endOnFailure?: boolean; aim?: PointAim; seen?: Surface | null } = {}): Promise<boolean> {
     // Letting go quickly: what was under way is still being stopped.
     if (this.cleanup) await this.cleanup
     const grant = this.grant()
@@ -701,7 +715,7 @@ export class SkybergaSessionController {
       this.state?.state !== 'pointing'
     )
       return failed()
-    const before = this.captureAdmission(grant)
+    const before = this.captureAdmission(grant, seen)
 
     if (!before) return failed()
 
@@ -720,7 +734,7 @@ export class SkybergaSessionController {
       if (signal.aborted) return false
       if (!crop) return failed()
       const now = this.now()
-      const after = this.captureAdmission(grant)
+      const after = this.captureAdmission(grant, crop.seen)
 
       if (
         signal.aborted ||
@@ -745,6 +759,7 @@ export class SkybergaSessionController {
         selection: structuredClone(crop.selection),
         bytes: crop.bytes,
         surface: before,
+        tab: sameTab(cropTab(seen), cropTab(crop.seen)) ? cropTab(seen) : null,
       }
 
       crop = null
@@ -767,14 +782,23 @@ export class SkybergaSessionController {
     }
   }
 
-  readCropPreview(owner: SessionOwner, ref: string): Uint8Array | null {
+  /** The window of a crop in sight: the same in everything, or the same tab with another title. */
+  private cropStands(
+    crop: { surface: CaptureSurface; tab: CropTab | null },
+    surface: CaptureSurface,
+    seen?: Surface | null,
+  ): boolean {
+    return sameSurface(crop.surface, surface) || sameTab(crop.tab, cropTab(seen))
+  }
+
+  readCropPreview(owner: SessionOwner, ref: string, seen?: Surface | null): Uint8Array | null {
     if (!this.owns(owner) || !isCropRef(ref)) return null
     const index = this.pins.findIndex(({ pin }) => pin.cropRef === ref)
     const pinned = this.pins[index]
 
     if (pinned) {
       const grant = this.grant()
-      const current = grant && this.captureAdmission(grant)
+      const current = grant && this.captureAdmission(grant, seen)
       const age = this.now() - pinned.pin.capturedAt
 
       if (!current) return null
@@ -797,11 +821,11 @@ export class SkybergaSessionController {
     )
       return null
     const grant = this.grant()
-    const surface = grant && this.captureAdmission(grant)
+    const surface = grant && this.captureAdmission(grant, seen)
 
     if (
       !surface ||
-      !sameSurface(surface, crop.surface) ||
+      !this.cropStands(crop, surface, seen) ||
       this.now() >= crop.selection.createdAt + CROP_TTL_MS
     ) {
       const blocker = this.reason()
@@ -949,8 +973,10 @@ export class SkybergaSessionController {
     {
       signal,
       place,
+      moved,
       draft,
-      counted,
+      agreed,
+      held,
       goesOn,
       retried,
       onLocked,
@@ -991,8 +1017,10 @@ export class SkybergaSessionController {
         dispatched: false,
         done: false,
         ...(place !== undefined && { place }),
+        ...(moved && { moved }),
         ...(draft && { draft }),
-        ...(counted && { counted }),
+        ...(agreed && { agreed }),
+        ...(held && { held }),
         ...(goesOn && { goesOn }),
         ...(retried && { retried }),
         ...(onLocked && { onLocked }),
@@ -1355,14 +1383,26 @@ export class SkybergaSessionController {
     pending?.job.abort()
   }
 
+  /** Undefined leaves the look to the gate, which then holds the title to be the same. */
+  private async lookAtCrop(
+    look: NonNullable<SessionDependencies['look']>,
+  ): Promise<Surface | undefined> {
+    return (await look(this.generationAbort.signal).catch(() => null)) ?? undefined
+  }
+
   private async confirm(
     input: Extract<SessionCommand, { type: 'confirmPointingCrop' }>,
   ): Promise<CommandReply> {
+    const asked = this.crop
+    const seen =
+      asked && input.confirmed && this.deps.look ? await this.lookAtCrop(this.deps.look) : undefined
+    // From here to the pause nothing waits. Whatever happened during the look is seen here.
     const current = this.state
     const crop = this.crop
     const recipient = this.cropRecipient
 
     if (
+      asked !== crop ||
       current?.state !== 'confirming_crop' ||
       !crop ||
       !recipient ||
@@ -1370,14 +1410,14 @@ export class SkybergaSessionController {
     )
       return denied('invalid_command')
     const grant = this.grant()
-    const surface = input.confirmed && grant && this.captureAdmission(grant)
+    const surface = input.confirmed && grant && this.captureAdmission(grant, seen)
     const confirmed =
       current === this.state &&
       crop === this.crop &&
       recipient === this.recipient &&
       confirmsCurrentCrop(current, input, this.now()) &&
       !!surface &&
-      sameSurface(crop.surface, surface)
+      this.cropStands(crop, surface, seen)
     const bytes = confirmed ? Uint8Array.from(crop.bytes) : null
     let failed = false
 
@@ -1405,6 +1445,7 @@ export class SkybergaSessionController {
           signal,
           selectionId: input.selectionId,
           expiresAt: current.selection.createdAt + CROP_TTL_MS,
+          ...(input.cropOnly && { cropOnly: input.cropOnly }),
         })
         if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
       } catch {
@@ -1447,7 +1488,7 @@ export class SkybergaSessionController {
     approval?.wake('approval_invalid')
   }
 
-  private captureAdmission(grant: SkybergaGrant): CaptureSurface | null {
+  private captureAdmission(grant: SkybergaGrant, seen?: Surface | null): CaptureSurface | null {
     try {
       const current = this.grant()
 
@@ -1457,7 +1498,7 @@ export class SkybergaSessionController {
         current &&
         sameGrant(current, grant)
       ) {
-        const result = this.deps.captureGate(grant)
+        const result = this.deps.captureGate(grant, seen)
 
         if (result.kind === 'allowed' && isSurfaceIdentity(result.surface)) {
           const { windowId, appPid, identity, bundleId, appName } = result.surface
@@ -1570,6 +1611,7 @@ export class SkybergaSessionController {
       return this.failJob(job, 'target_changed')
     if (job.place !== undefined && observed.place?.() !== job.place)
       return this.failJob(job, 'target_changed')
+    if (job.moved?.(observed.tab?.())) return this.failJob(job, 'target_changed')
     const initial = { ...observed, intent: structuredClone(observed.intent) }
     const observedGate = this.admit(
       initial.intent,
@@ -1603,18 +1645,44 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
-    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    if (initial.leaves) {
+      job.onLocked?.()
+      this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
+      this.publish('idle', 'none')
+
+      return
+    }
+    if (initial.lock === null) {
+      const question = this.deps.question?.(initial.intent, initial.aim, job.agreed)
+
+      if (!question) return this.dispatch(job, observed, signal)
+      // The bar only asks while nothing else is shown on it.
+      this.publish('idle', 'none')
+      const yes = await question(AbortSignal.any([signal, job.over.signal]))
+
+      if (job.done || signal.aborted) return
+      if (yes === 'changed') return this.failJob(job, 'target_changed')
+      if (yes) return this.reobserved(job, initial, signal)
+      this.finishInterrupted(job)
+      this.publish('idle', 'none')
+
+      return
+    }
     if (this.deps.atLock) {
       const either = AbortSignal.any([signal, job.over.signal])
+
+      this.publish('idle', 'none')
       const how = await this.deps.atLock(
         initial.lock ?? null,
         initial.intent,
         either,
-        job.counted === true,
+        job.agreed,
+        initial.aim,
       )
 
       if (job.done || signal.aborted) return
       if (how === 'go') return this.reobserved(job, initial, signal)
+      if (how === 'changed') return this.failJob(job, 'target_changed')
       if (how === 'left') job.onLocked?.()
       if (how === 'cancelled') this.finishInterrupted(job)
       else this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
@@ -1678,8 +1746,10 @@ export class SkybergaSessionController {
       !fresh ||
       !isFreshGeometry(fresh.geometryExpiresAt, this.monotonicNow()) ||
       (job.place !== undefined && fresh.place?.() !== job.place) ||
+      job.moved?.(fresh.tab?.()) ||
       !sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
+      aimKey(fresh.aim) !== aimKey(initial.aim) ||
       (initial.intent.browser === null &&
         (!fresh.elementToken || fresh.elementToken === initial.elementToken))
     )
@@ -1710,7 +1780,8 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
-    const bound = job.draft ? { ...observed, draft: job.draft } : observed
+    const { draft, held } = job
+    const bound = { ...observed, ...(draft && { draft }), ...(held && { held }) }
     const stopped = () => signal.aborted || job.done || job.dispatched || rejection !== undefined
     const allowed = (checked?: CuaGateResult) => {
       if (stopped()) return false
@@ -1734,9 +1805,13 @@ export class SkybergaSessionController {
           { action, overlay: target },
           observed.geometryExpiresAt,
         )
-      if (stopped() || !allowed(await review())) return false
-      if (job.place !== undefined && observed.still?.() === false) {
-        rejection = 'target_changed'
+      const checked = stopped() ? undefined : await review()
+
+      if (stopped() || !allowed(checked)) return false
+      const still = job.place === undefined || (await observed.still?.(signal, job.moved)) !== false
+
+      if (!allowed(checked) || !still || job.moved?.(observed.tab?.())) {
+        rejection ??= 'target_changed'
 
         return false
       }

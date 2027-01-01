@@ -15,10 +15,13 @@ import type { UIMessage } from 'ai'
 
 import { systemSender } from '@/lib/agent/message-metadata'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import * as emptyReply from '@/mexerica/empty-reply/settle'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
+
+usePlanFirst(noPlanFirst)
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }
 const USER = 'user-1'

@@ -7,6 +7,9 @@ import SwiftUI
 final class VoiceOffer {
     static let shared = VoiceOffer()
     private var capabilities: VoiceCapabilities?
+    private var standard: Bool?
+    /// Whether this iPhone recognizes its language offline, checked once per offer.
+    private var deviceReady = false
     /// The person's saved keys, read only when the server takes keys.
     private var keys: [VoiceKey] = []
     /// The keys could not be read with this offer: never shown as "no key", read again on the next refresh.
@@ -71,13 +74,16 @@ final class VoiceOffer {
     /// The provider that turns this sign-in's dictation into text, or nil for the server's own dictation.
     /// Waits for a read already on its way, so a take right after opening the app uses the saved key.
     /// A provider the person picked that cannot be used now is refused, never swapped.
-    func dictationProvider(for token: String) async throws -> String? {
+    /// One that never arrived is asked for again: without it, a server with no dictation would be sent the recording.
+    func dictationProvider(for token: String, consent: Bool) async throws -> String? {
         if session == token, let loading { await loading.value }
+        if consent, account?.token == token, session != token || !loaded { await refresh(token: token, consent: consent) }
         let confirmed = account?.token == token
         let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
         let read = session == token && loaded
         switch VoiceToTextChoice.route(confirmed: confirmed, read: read, chosen: chosen,
-                                       offered: read ? capabilities : nil, keys: read ? keys : []) {
+                                       offered: read ? capabilities : nil, keys: read ? keys : [],
+                                       onlyDevice: onlyDevice(for: token)) {
         case .server: return nil
         case .provider(let provider): return provider
         case .device: return VoiceToTextChoice.device
@@ -87,6 +93,14 @@ final class VoiceOffer {
             throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Settings > Voice."))
         }
     }
+
+    /// This sign-in's server takes no recording at all, so dictation happens on this iPhone.
+    func onlyDevice(for token: String?) -> Bool {
+        token != nil && session == token && VoiceToTextChoice.onlyDevice(read: loaded, offered: capabilities, standard: standard)
+    }
+
+    /// Nobody can turn a recording into text here: no microphone is offered.
+    func cannotDictate(for token: String?) -> Bool { onlyDevice(for: token) && !deviceReady }
 
     /// When this sign-in's offer was last read from the server, nil when it never was.
     func readAt(for token: String?) -> Date? {
@@ -102,6 +116,7 @@ final class VoiceOffer {
 
     /// Why a chat without a team cannot dictate now with this sign-in, nil when it can.
     func personalDictationHold(for token: String?, consent: Bool) -> PersonalDictationHold? {
+        if onlyDevice(for: token), account?.token == token { return nil }
         let offer = capabilities(for: token, consent: consent)
         let confirmed = token != nil && account?.token == token
         let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
@@ -142,8 +157,8 @@ final class VoiceOffer {
     }
 
     private func load(_ token: String, generation asked: Int) async {
-        let offered: VoiceCapabilities?
-        do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
+        let offered: VoiceCapabilities?, says: Bool?
+        do { (offered, says) = try await VoiceAPI.capabilities(token: token) } catch { return }
         guard session == token, generation == asked else { return }
         var saved = VoiceKeysRead.read([])
         if offered?.keys.isEmpty == false {
@@ -151,8 +166,11 @@ final class VoiceOffer {
                 saved = .after(read: nil, refusedStatus: refused.status)
             } catch { saved = .failed }
         }
+        let ready = await OnDeviceSpeech.checkAvailable()
         guard session == token, generation == asked else { return }
         capabilities = offered
+        standard = says
+        deviceReady = ready
         keys = saved.keys ?? []
         keysFailed = saved.keys == nil
         loaded = true
@@ -162,6 +180,7 @@ final class VoiceOffer {
     private func clear() {
         generation += 1
         capabilities = nil
+        standard = nil
         keys = []
         keysFailed = false
         session = nil

@@ -66,6 +66,31 @@ test('a base URL is HTTPS, or HTTP to this computer, and never carries credentia
   assert.throws(() => parseCustomProvider({ ...gateway, models: ['two words'] }))
 })
 
+test('a pasted endpoint URL is read as its base URL, also when already saved', (t) => {
+  const dir = tempDir(t)
+
+  for (const endpoint of ['/responses', '/chat/completions', '/responses/'])
+    assert.equal(
+      parseCustomProvider({ baseUrl: `https://gw.example.com/v1${endpoint}` }).baseUrl,
+      'https://gw.example.com/v1',
+    )
+  for (const baseUrl of [
+    'https://gw.example.com/responses-proxy/v1',
+    'https://gw.example.com/v1?next=/responses',
+    'https://responses',
+    'https://chat/completions',
+  ])
+    assert.equal(parseCustomProvider({ baseUrl }).baseUrl, baseUrl)
+
+  // Saved as it was pasted, before the endpoint was cut off.
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(
+    path.join(dir, 'custom-providers.json'),
+    JSON.stringify({ opencode: { baseUrl: `${gateway.baseUrl}/responses`, models: ['m'] } }),
+  )
+  assert.equal(readCustomProviders(dir).opencode?.baseUrl, gateway.baseUrl)
+})
+
 const realFetch = globalThis.fetch
 
 test('compatible OpenCode credentials are bound to protocol, destination, account and instance', async (t) => {
@@ -250,7 +275,7 @@ test('Codex refuses a provider that does not serve the Responses API, asked with
     )
   assert.deepEqual(seen, [
     { url: '/v1/responses', auth: 'Bearer sk-gw-secret', body: '{}' },
-    { url: '/v1/chat/completions/responses', auth: 'Bearer sk-gw-secret', body: '{}' },
+    { url: '/v1/responses', auth: 'Bearer sk-gw-secret', body: '{}' },
   ])
   assert.equal(store.items.size, 0)
   assert.equal(readCustomProviders(dir).codex, undefined)
@@ -501,10 +526,11 @@ test('Claude Code gets the gateway and its models in its own settings, not the k
   assert.deepEqual(settings.env, { ANTHROPIC_BASE_URL: gateway.baseUrl })
   assert.deepEqual(settings.availableModels, gateway.models)
   assert.equal(settings.model, 'glm-4.6')
-  assert.equal(
-    (await customProviderLaunch(store, 'claude-code', home))?.env.ANTHROPIC_AUTH_TOKEN,
-    'sk-gw',
-  )
+  // A restricted turn reads no settings: the key never goes without the gateway's address.
+  assert.deepEqual((await customProviderLaunch(store, 'claude-code', home))?.env, {
+    ANTHROPIC_AUTH_TOKEN: 'sk-gw',
+    ANTHROPIC_BASE_URL: gateway.baseUrl,
+  })
 
   // An added agent keeps a directory of its own and never picks the provider up.
   const added = path.join(dir, 'instances', 'i1')

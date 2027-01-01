@@ -12,10 +12,10 @@ import type { MessageMetadata } from './message-metadata'
 import type { Filter } from 'mongodb'
 
 /** What a person picked or typed: for one question, or per question of a card that asks several. */
-export type DecisionAnswer = {
-  choices?: string[]
-  text?: string
-  questions?: { choices?: string[]; text?: string }[]
+export type QuestionAnswer = { choices?: string[]; text?: string; attachments?: string[] }
+
+export type DecisionAnswer = QuestionAnswer & {
+  questions?: QuestionAnswer[]
   /** Given in the Inbox, not on the card where it was asked. */
   answeredIn?: 'inbox'
 }
@@ -25,15 +25,24 @@ export type DecisionAnswer = {
  * answered in: a private channel whose only members are the two.
  */
 export async function ownerBotChat(botId: string, owner: string): Promise<string | undefined> {
-  const chats = (
-    await agentConversations()
-      .find(privateBotChat(botId, owner), {
-        projection: { sessionId: 1, userId: 1, participantIds: 1 },
-      })
-      .toArray()
-  ).filter((chat) => conversationParticipantIds(chat).length === 1)
+  const chats = await ownerBotChats(botId, owner)
 
   return chats.length === 1 ? chats[0]!.sessionId : undefined
+}
+
+/** Every open 1:1 chat the owner has with this Bot, the last used first. */
+export async function ownerBotChats(
+  botId: string,
+  owner: string,
+): Promise<Pick<AgentConversation, 'sessionId'>[]> {
+  const chats = await agentConversations()
+    .find(privateBotChat(botId, owner), {
+      projection: { sessionId: 1, userId: 1, participantIds: 1 },
+      sort: { lastActiveAt: -1 },
+    })
+    .toArray()
+
+  return chats.filter((chat) => conversationParticipantIds(chat).length === 1)
 }
 
 function privateBotChat(botId: string, owner: string): Filter<AgentConversation> {
@@ -69,8 +78,12 @@ export async function questionsBotField(
 /** The person answering, as their posts name them. */
 export type Actor = { id: string; displayName: string; avatarURL?: string }
 
-function said({ choices, text }: { choices?: string[]; text?: string }): string {
-  return text?.trim() || choices?.join(', ') || '(no answer)'
+function said({ choices, text, attachments }: QuestionAnswer): string {
+  return (
+    text?.trim() ||
+    choices?.join(', ') ||
+    (attachments?.length ? '(files attached)' : '(no answer)')
+  )
 }
 
 /** Each question the card asked, with what was said to it. */

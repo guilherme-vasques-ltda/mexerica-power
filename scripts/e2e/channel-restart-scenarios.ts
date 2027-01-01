@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Bot whose agent host restarts while it answers a post in its chat (#4061).
 import assert from 'node:assert/strict'
 import { rmSync, writeFileSync } from 'node:fs'
@@ -7,6 +8,7 @@ import { agentLog } from './agent-log.ts'
 import { poster } from './channel-helpers.ts'
 import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
+import { transcriptPost } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -51,7 +53,7 @@ export const channelRestartScenarios: Scenario[] = [
         async () => linesAfter(since).join(',') === 'offline',
       )
       await post('New request E2E_DELIVERY:after-restart')
-      const answer = page.getByText('POSTED E2E_DELIVERY:after-restart', { exact: true })
+      const answer = transcriptPost(page, 'POSTED E2E_DELIVERY:after-restart')
 
       await answer.waitFor({ timeout: 60_000 })
       await until(

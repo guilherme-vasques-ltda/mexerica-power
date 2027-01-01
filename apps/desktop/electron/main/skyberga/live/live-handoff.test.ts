@@ -156,7 +156,7 @@ for (const missing of [true, false]) {
     const unavailable = workNews({ ...report, steps: [{ ...last, reason: 'notice_unavailable' }] })
 
     assert.match(human, /cancelled by the user/)
-    assert.match(unavailable, /not done.*Cancel visible/)
+    assert.match(unavailable, /not done.*show the question/)
     assert.doesNotMatch(unavailable, /cancelled by the user|user cancelled|clicked|sent item/)
     assert.deepEqual(r.told, [missing ? unavailable : human])
     assert.match(r.told[0]!, /Do not retry/)

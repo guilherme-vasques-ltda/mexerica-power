@@ -17,7 +17,7 @@ const config: LiveConfig = {
   videoEnabled: true,
   maxFps: 1,
 }
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10))
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 async function rig(t: TestContext, selected = config) {
   const calls = {
@@ -173,25 +173,29 @@ test('an interruption that reaches Live before the session still comes back', as
   assert.equal(r.live.snapshot()?.broadcast.active, true)
 })
 
-const OUT = 1100
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+async function passResumeDelay(t: TestContext) {
+  t.mock.timers.tick(1100)
+  await settle()
+}
 
 test('leaving a password field brings the session and Live back with no click', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const r = await rig(t)
 
   r.enterPassword()
   await settle()
   assert.equal(r.session().pauseReason, 'secureInput')
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'secure_input')
-  await wait(OUT)
+  await passResumeDelay(t)
   assert.equal(r.calls.opened, 1, 'nothing opens in the password field')
   r.leavePassword()
-  await wait(OUT)
+  await passResumeDelay(t)
   assert.equal(r.session().state, 'idle')
   assert.equal(r.live.snapshot()?.broadcast.active, true)
 })
 
 test('Live comes back when it saw the password field or the protected app first', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   for (const first of ['secure_input', 'protected_app'] as const) {
     const r = await rig(t)
 
@@ -201,13 +205,14 @@ test('Live comes back when it saw the password field or the protected app first'
     assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'secure_input', first)
     assert.equal(r.comesBack(), 'screen', first)
     r.leavePassword()
-    await wait(OUT)
+    await passResumeDelay(t)
     assert.equal(r.session().state, 'idle', first)
     assert.equal(r.live.snapshot()?.broadcast.active, true, first)
   }
 })
 
 test('a lost connection brings Live back with the session, also around a password field', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   type Rig = Awaited<ReturnType<typeof rig>>
   const ways: Record<string, (r: Rig) => void> = {
     alone: (r) => r.loseLink(),
@@ -229,19 +234,20 @@ test('a lost connection brings Live back with the session, also around a passwor
     const r = await rig(t)
 
     away(r)
-    await wait(OUT)
+    await passResumeDelay(t)
     assert.equal(r.calls.opened, 1, name)
     r.leavePassword()
-    await wait(OUT)
+    await passResumeDelay(t)
     assert.equal(r.calls.opened, 1, `${name}: nothing opens without the connection`)
     await r.findLink()
-    await wait(OUT)
+    await passResumeDelay(t)
     assert.equal(r.session().state, 'idle', name)
     assert.equal(r.live.snapshot()?.broadcast.active, true, name)
   }
 })
 
 test('a pause of the person outlasts a lost connection and a password field', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const r = await rig(t)
 
   r.work.pause()
@@ -249,19 +255,20 @@ test('a pause of the person outlasts a lost connection and a password field', as
   r.enterPassword()
   r.leavePassword()
   await r.findLink()
-  await wait(OUT)
+  await passResumeDelay(t)
   assert.equal(r.session().state, 'paused_human')
   assert.equal(r.calls.opened, 1)
 })
 
 test('work cut by a password field, and a pause of the person, still wait for Continue', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const working = await rig(t)
 
   working.work.step('Writing')
   working.enterPassword()
   await settle()
   working.leavePassword()
-  await wait(OUT)
+  await passResumeDelay(t)
   assert.equal(working.session().state, 'paused_human')
   assert.equal(working.calls.opened, 1)
 
@@ -271,7 +278,7 @@ test('work cut by a password field, and a pause of the person, still wait for Co
   paused.enterPassword()
   await settle()
   paused.leavePassword()
-  await wait(OUT)
+  await passResumeDelay(t)
   assert.equal(paused.session().state, 'paused_human')
   assert.equal(paused.calls.opened, 1)
 })

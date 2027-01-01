@@ -247,3 +247,25 @@ test('a report keeps its data, and a retry cannot change it', async () => {
   await report(data)
   await expect(report({ ...data, merged: true })).rejects.toThrow('cannot be reused')
 })
+
+test('a key in a report is hidden in every stored copy, by its shape or by its field', async () => {
+  const key = `ghp_${'abcDEF123456'.repeat(3)}`
+  const value = 'Ab1/'.repeat(10)
+  const send = (sessionId: string) =>
+    reportTask('u', 't', sessionId, {
+      reportId: 'hidden',
+      status: 'done',
+      summary: `used ${key}`,
+      data: { steps: [{ token: key, [key]: 'tried' }], SecretAccessKey: value, note: 'kept' },
+    })
+
+  await send('child')
+  // The same report again is a retry, not another one.
+  await send('child')
+  await send('parent')
+  const stored = JSON.stringify(store.rows)
+
+  expect(stored).not.toContain(key)
+  expect(stored).not.toContain(value)
+  expect(stored).toContain('"note":"kept"')
+})

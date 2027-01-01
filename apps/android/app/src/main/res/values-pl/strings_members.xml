@@ -53,4 +53,5 @@
     <string name="mex_team_call">Wywołaj</string>
     <string name="mex_team_local_language">Język zapisano tylko na tym urządzeniu.</string>
     <string name="mex_team_admin_rule">Tylko obecny administrator może nadać uprawnienia administratora.</string>
+    <string name="mex_guest_notice">Właściciel Agenta może czytać to, co jest publikowane w tym czacie, dopóki Agent w nim jest. Tutaj tylko odpowiada i reaguje, bez kont, plików i narzędzi właściciela.</string>
 </resources>

@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">فون نے اس ایجنٹ کو منقطع کیا۔ دوبارہ جوڑیں۔</string>
     <string name="mexerica_whatsapp_state_unknown">حیثیت نامعلوم</string>
     <string name="mexerica_whatsapp_risk_title">جوڑنے سے پہلے</string>
-    <string name="mexerica_whatsapp_risk_body">یہ WhatsApp Web استعمال کرتا ہے۔ یہ آفیشل نہیں؛ WhatsApp نمبر محدود یا بلاک کر سکتا ہے۔ دوسرا نمبر استعمال کریں۔</string>
+    <string name="mexerica_whatsapp_risk_body">یہ کنکشن WhatsApp Web استعمال کرتا ہے۔ یہ WhatsApp کا آفیشل انٹیگریشن نہیں، اور WhatsApp نمبر محدود یا بلاک کر سکتا ہے۔ ایسا نمبر استعمال کریں جو کھونے سے فرق نہ پڑے، اپنا مرکزی نمبر نہیں۔ موصول شدہ پیغامات اس سرور پر محفوظ ہوتے ہیں تاکہ ایجنٹ انہیں پڑھ سکے۔</string>
     <string name="mexerica_whatsapp_risk_accept">میں سمجھ گیا</string>
     <string name="mexerica_whatsapp_risk_newer">نمبر جوڑنے کے لیے ایپ اپ ڈیٹ کریں۔</string>
     <string name="mexerica_whatsapp_pair_title">کوڈ سے جوڑیں</string>

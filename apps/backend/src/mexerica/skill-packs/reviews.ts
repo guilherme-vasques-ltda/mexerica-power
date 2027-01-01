@@ -57,6 +57,15 @@ export const reviews: Reviews = {
   find: (id) => packReviews().findOne({ _id: id }),
 }
 
+/** What this person was shown last, newest first, while it has not expired. */
+export const recentReviews = (
+  shown: Pick<PackReview, 'userId' | 'scope' | 'packId' | 'kind'>,
+): Promise<PackReview[]> =>
+  packReviews()
+    .find({ ...shown, expiresAt: { $gt: new Date() } })
+    .sort({ expiresAt: -1 })
+    .toArray()
+
 /** The reviewed commit of every named skill, or a refusal: review it again. */
 export async function reviewedCommits(
   store: Reviews,

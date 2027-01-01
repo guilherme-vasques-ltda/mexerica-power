@@ -142,6 +142,10 @@ test('folder and file changes go to the space of each scope, with names in the b
       body: { kind: 'folder', item: 'a/b' },
     },
   )
+  assert.deepEqual(driveRequest('team', { kind: 'publicLinks', target: group, inventory: true }), {
+    method: 'GET',
+    path: `${space}/links?teamId=team&inventory=true`,
+  })
   assert.deepEqual(driveRequest('team', { kind: 'deletePublicLink', target: group, id: 'l' }), {
     method: 'DELETE',
     path: `${space}/links/l?teamId=team`,

@@ -295,6 +295,12 @@ test('a device whose key could not be kept is taken back out of the vault', asyn
   assert.deepEqual(backend.devices, [])
 })
 
+test('a computer with a very long name still joins the vault', async (t) => {
+  t.mock.method(os, 'hostname', () => 'm'.repeat(80))
+  await vault.enroll()
+  assert.equal(backend.devices[0]?.name, `${'m'.repeat(54)} (Desktop)`)
+})
+
 test('two enrolls at once add one device', async () => {
   await Promise.all([vault.enroll(), vault.enroll()])
   assert.equal(backend.devices.length, 1)

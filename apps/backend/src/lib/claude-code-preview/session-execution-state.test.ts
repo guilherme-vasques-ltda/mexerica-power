@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
@@ -213,6 +214,30 @@ for (const [failure, state] of [
   })
 }
 
+test('the queue learns of a missing tool without exposing probe diagnostics in public state', async () => {
+  const conversation = {
+    sessionId: 'missing',
+    teamId: 'team',
+    agentRuntime: 'claude-code',
+  } as AgentConversation
+  let missing = 0
+
+  try {
+    for (const cause of ['agent_unreported', 'no_presence']) {
+      refusal = new AppError(409, 'runtime_offline', '/private/tool', { cause })
+      const result = await conversationExecutionState(conversation, () => {
+        missing++
+      })
+
+      expect(result.state).toBe('disconnected')
+      expect(JSON.stringify(result)).not.toContain('/private')
+      expect(missing).toBe(1)
+    }
+  } finally {
+    refusal = undefined
+  }
+})
+
 // A state query that is only slow is not a failure for admission: it waits, and
 // the two tests below cover it. These are answers the runtime did give.
 for (const [failure, message] of [
@@ -390,3 +415,51 @@ test('admission waits out a slow state answer that status readers give up on', a
     await server.stop(true)
   }
 }, 20_000)
+
+test('a session with a snapshot too large to keep whole still reports its state and takes a message', async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch(request, server) {
+      if (server.upgrade(request)) return
+
+      return new Response('upgrade required', { status: 400 })
+    },
+    websocket: {
+      message(ws, data) {
+        const frame = JSON.parse(String(data))
+        const result =
+          frame.method === 'initialize'
+            ? { protocolVersion: 1 }
+            : {
+                schemaVersion: 2,
+                epoch: 'runtime',
+                revision: 1,
+                state: 'idle',
+                phase: 'idle',
+                label: 'Ready',
+                tools: [{ id: 'shell', title: 'x'.repeat(600_000) }],
+                actions: { send: true, cancel: false, steer: false },
+              }
+
+        ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result }))
+      },
+    },
+  })
+  const conversation = {
+    sessionId: 'large',
+    teamId: 'team',
+    agentRuntime: 'claude-code',
+  } as AgentConversation
+
+  endpoint = `ws://127.0.0.1:${server.port}/acp`
+  try {
+    for (const read of [conversationExecutionState, probeExecutionState]) {
+      const snapshot = await read(conversation)
+
+      expect(snapshot.state).toBe('idle')
+      expect(snapshot.actions?.send).toBe(true)
+    }
+  } finally {
+    await server.stop(true)
+  }
+})

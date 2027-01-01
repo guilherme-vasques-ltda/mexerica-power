@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">你已离线</string>
+    <string name="mexerica_no_connection_server">无法连接服务器</string>
+    <string name="mexerica_no_connection_check">请检查网络连接后重试。</string>
+    <string name="mexerica_no_connection_opens">网络恢复后，Mexerica 会自动打开。</string>
+</resources>

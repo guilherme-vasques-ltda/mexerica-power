@@ -1,32 +1,76 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 
-/**
- * A card that parks the turn closes its stream. Its request is on record before its buttons are
- * sent, so a turn that closed at once could drop them and leave nobody able to answer: the pause
- * waits for the buttons. Without them the stream stays open and the request ends by its deadline.
- */
+type Frame = Record<string, unknown>
+
+/** A turn can outlive its stream. Retain each open card's presentation through that handoff. */
 export function pauseWhenShown(pause: (wait: PreviewWait) => void) {
-  const shown = new Set<unknown>()
-  const held = new Map<unknown, PreviewWait>()
+  const inputs = new Map<string, Frame>()
+  const requests = new Map<string, Frame>()
+  const waiting = new Map<string, PreviewWait>()
+  const shown = new Set<string>()
+  const paused = new Set<string>()
+  const answered = new Set<string>()
+
+  const pauseAfterButtons = (waitId: string) => {
+    const wait = waiting.get(waitId)
+
+    if (!wait || paused.has(waitId) || !shown.has(waitId)) return
+    paused.add(waitId)
+    pause(wait)
+  }
 
   return {
-    /** Seen just before it joins the stream, so the pause comes right after. */
-    frame: ({ type, toolCallId }: Record<string, unknown>) => {
-      if (type !== 'tool-approval-request') return
-      shown.add(toolCallId)
-      queueMicrotask(() => {
-        const wait = held.get(toolCallId)
+    /** Seen before it joins the stream. True if the frame must not be sent. */
+    frame: (frame: Frame, parked = false) => {
+      const { type, toolCallId } = frame
 
-        if (held.delete(toolCallId) && wait) pause(wait)
-      })
+      if (typeof toolCallId !== 'string') return false
+      if (type === 'tool-input-available') inputs.set(toolCallId, frame)
+      if (type === 'tool-output-available' || type === 'tool-output-error')
+        inputs.delete(toolCallId)
+      if (type !== 'tool-approval-request') return false
+      const waitId =
+        typeof frame.approvalId === 'string' ? frame.approvalId.replace(/^openab:/, '') : toolCallId
+
+      if (answered.has(waitId)) return true
+      if (parked) {
+        requests.set(waitId, frame)
+
+        return true
+      }
+      shown.add(waitId)
+      queueMicrotask(() => pauseAfterButtons(waitId))
+
+      return false
     },
     waiting: (wait: PreviewWait) => {
-      if (wait.kind !== 'authorization-rule' || shown.has(wait.waitId)) pause(wait)
-      else held.set(wait.waitId, wait)
+      if (answered.has(wait.waitId)) return
+      if (wait.kind !== 'authorization-rule') pause(wait)
+      else {
+        waiting.set(wait.waitId, wait)
+        pauseAfterButtons(wait.waitId)
+      }
     },
-    /** Answered some other way before the buttons came: nothing is left to pause for. */
-    answered: ({ waitId }: PreviewWait) => {
-      held.delete(waitId)
+    answered: ({ waitId, ref }: PreviewWait) => {
+      answered.add(waitId)
+      waiting.delete(waitId)
+      requests.delete(waitId)
+      shown.delete(waitId)
+      inputs.delete(ref ?? waitId)
+    },
+    resumed: (emit: (frame: Frame) => void) => {
+      paused.clear()
+      for (const frame of requests.values()) {
+        const input = inputs.get(frame.toolCallId as string)
+
+        if (input) emit(input)
+        emit(frame)
+      }
+      requests.clear()
+      queueMicrotask(() => {
+        for (const waitId of waiting.keys()) pauseAfterButtons(waitId)
+      })
     },
   }
 }

@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_replies_title">Запропоновані відповіді</string>
     <string name="mexerica_replies_own_ai">Ці підказки використовують ваш власний ШІ.</string>
-    <string name="mexerica_replies_toggle">Пропонувати відповіді в моїх чатах із Агент</string>
+    <string name="mexerica_replies_toggle">Пропонувати відповіді в моїх чатах з Агентами</string>
     <string name="mexerica_replies_setting">Пропонувати до трьох відповідей, коли Агент вам пише.</string>
     <string name="mexerica_replies_off">Запропоновані відповіді вимкнено. Їх можна знову ввімкнути в налаштуваннях.</string>
     <string name="mexerica_replies_failed">Не вдалося змінити запропоновані відповіді. Спробуйте ще раз.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Щоб прийняти підказку, натисніть пробіл у порожньому полі повідомлення.</string>
     <string name="mexerica_replies_default">Залиште поле порожнім, щоб використовувати стандартні інструкції.</string>
     <string name="mexerica_replies_style">Використовувати мій стиль письма</string>
-    <string name="mexerica_replies_style_hint">Враховувати, як я пишу в інших приватних чатах із Агент у цій команді, не передаючи текст цих чатів.</string>
+    <string name="mexerica_replies_style_hint">Враховувати, як я пишу в інших приватних чатах з Агентами в цій команді, не передаючи текст цих чатів.</string>
     <string name="mexerica_replies_model_missing">Вибрана модель недоступна</string>
     <string name="mexerica_replies_text_model">Модель для тексту</string>
     <string name="mexerica_replies_same_chat">Як у чаті</string>

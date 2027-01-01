@@ -125,6 +125,35 @@ describe('a failed agent step', () => {
     expect(other).toMatchObject({ ok: true, state: { status: 'failed' } })
   })
 
+  test.each(['retry', 'block', 'fail'] as const)(
+    '%s at the token limit ends the run even with attempts left',
+    (outcome) => {
+      const stages = [agent('a')]
+      const run = running(stages, { tokens: 10, pendingEffectKey: 'run1:a:0' })
+      const next = applyStageOutcome(run, rules(stages, { maxTokensPerRun: 10 }), outcome, NOW)
+
+      expect(next).toMatchObject({
+        ok: true,
+        state: {
+          status: 'failed',
+          reason: 'token_cap',
+          attempt: 0,
+          pendingEffectKey: null,
+          endedAt: NOW,
+        },
+      })
+    },
+  )
+
+  test('the final step can complete using the last available tokens', () => {
+    const stages = [agent('a')]
+    const run = running(stages, { tokens: 10 })
+
+    expect(
+      after(run, applyStageOutcome(run, rules(stages, { maxTokensPerRun: 10 }), 'advance', NOW)),
+    ).toMatchObject({ status: 'completed', tokens: 10 })
+  })
+
   test('trying again starts a new round with every attempt back, and keeps the guidance', () => {
     const stages = [agent('a')]
     const run = failed(stages, { attempt: 1, idempotencyKey: 'run1:a:1' })

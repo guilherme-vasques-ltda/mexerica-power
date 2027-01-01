@@ -25,7 +25,7 @@
     <string name="mexerica_storage_move_running">একটি স্থানান্তর আগেই চলছে। শেষ হতে দিন।</string>
     <string name="mexerica_storage_backup_title">ব্যাকআপ ও এক্সপোর্ট</string>
     <string name="mexerica_storage_backup_note">এজেন্ট বা এর কথোপকথনের কপি নিজস্ব স্থানে রাখে।</string>
-    <string name="mexerica_storage_backup_make">এজেন্ট-এর ব্যাকআপ নিন</string>
+    <string name="mexerica_storage_backup_make">এজেন্টের ব্যাকআপ নিন</string>
     <string name="mexerica_storage_export_make">কথোপকথন রপ্তানি করুন</string>
     <string name="mexerica_storage_backup_done">ব্যাকআপে সংরক্ষিত হয়েছে।</string>
     <string name="mexerica_storage_backup_left">কিছু আইটেম ব্যাকআপে ধরেনি: %1$d।</string>

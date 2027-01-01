@@ -7,7 +7,7 @@ import { useAnnotationController } from './useAnnotationController'
 
 import type { ActiveStroke } from './AnnotationLayer'
 import type { Size } from './annotationModel'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 export function ActiveAnnotationSession({
   imageUrl,
@@ -16,6 +16,7 @@ export function ActiveAnnotationSession({
   loadOriginalImage,
   onSave,
   onCancel,
+  keyScope,
   children,
 }: {
   imageUrl: string
@@ -24,6 +25,7 @@ export function ActiveAnnotationSession({
   loadOriginalImage?: () => Promise<Blob | null>
   onSave: (file: File) => Promise<void>
   onCancel: () => void
+  keyScope?: RefObject<HTMLElement | null>
   children: (parts: { overlay: ReactNode; toolbar: ReactNode }) => ReactNode
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -38,6 +40,7 @@ export function ActiveAnnotationSession({
     onCancel,
     svgRef,
     doneButtonRef,
+    keyScope,
     hasActiveStroke: () => activeStrokeRef.current !== null,
   })
 

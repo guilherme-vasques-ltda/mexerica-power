@@ -20,10 +20,20 @@ Na biblioteca completa de Drive, Documentos e Wiki:
 
 1. Em **Drive**, selecione seu espaço pessoal, uma equipe, um grupo ou um bot. Crie pastas, envie arquivos ou escreva documentos. Pastas como `Projetos/Lançamento` organizam o espaço e herdam suas permissões. Para separar clientes, escolha um espaço com os participantes corretos.
 2. Em **Documentos**, crie um texto, importe um arquivo UTF-8 em `.md` ou `.txt`, use um modelo ou faça uma cópia. Para aproveitar um resultado Markdown do chat, clique em **Salvar no Drive**. A janela lembra até 128 vínculos recentes por identificação de conta, equipe e versão do artefato. Outra janela ou uma sessão reiniciada pode criar outra cópia.
-3. Edite o Markdown e confira a prévia. O espaço pessoal salva após 850 ms sem digitação. Nos outros espaços, use **Salvar**. O histórico permite comparar versões e restaurar uma antiga criando uma nova. Se outra pessoa salvou primeiro, o editor conserva o rascunho e pede uma decisão. Uma cópia local de recuperação dura apenas na sessão dessa janela, quando o navegador permite.
+3. Edite o Markdown e confira a prévia. No Desktop, o modo **Visual** edita listas de tarefas, listas e tabelas simples sem escrever Markdown: cada item é um campo com a caixa de seleção, quando for tarefa, e cada célula é um campo. Enter cria o próximo item ou desce uma célula, Backspace num item vazio o remove, e é possível colar várias linhas numa lista ou células de uma planilha numa tabela. O restante do documento aparece como na prévia, com **Editar texto** para abrir o trecho. Os botões do topo inserem uma lista de tarefas, uma lista, uma tabela ou um texto. O documento continua sendo Markdown: trocar de modo não muda nada, e só o trecho editado é reescrito. Documentos só de leitura ou arquivados não têm o modo Visual. O espaço pessoal salva após 850 ms sem digitação. Nos outros espaços, use **Salvar**. O histórico permite comparar versões e restaurar uma antiga criando uma nova. Se outra pessoa salvou primeiro, o editor conserva o rascunho e pede uma decisão. Num documento pessoal, o Desktop oferece **Reunir as duas edições** quando cada lado mexeu em partes diferentes: a tela mostra o que mudará na versão atual antes de gravar. Se os dois mexeram na mesma parte, ela mostra os dois textos lado a lado. Uma cópia local de recuperação dura apenas na sessão dessa janela, quando o navegador permite.
 4. Selecione um trecho para comentá-lo ou fazer uma pergunta ao seu bot. O comentário fica associado à versão e à citação. A pergunta é inserida no campo de mensagem sem apagar o que já estava escrito. Verifique o texto e o destinatário antes de enviar.
 5. Confira todo o documento e confirme **Publicar na Wiki**. A equipe inteira poderá ler a versão atual. Para publicar uma versão antiga, restaure, confira e publique. A busca considera o título e o texto publicados, ignora caixa e acentos e reconhece flexões comuns em português. Exige todas as palavras consultadas.
 6. Continue editando. A Wiki mantém o texto aprovado até nova publicação. **Retirar da Wiki** ou **Arquivar** remove a publicação. Restaurar o documento não o republica. Cópias e mensagens já enviadas permanecem com seus destinatários. Exporte individualmente o Markdown para guardar uma cópia fora do Power.
+
+## Salvar um arquivo de um Capitão do Capy
+
+No Desktop, na conversa com um Capitão pela sua própria conexão do Capy, cada arquivo que ele entregou aparece embaixo da mensagem, com nome, tamanho e **Salvar no Drive**. A janela mostra o nome, de quem veio, a versão quando o Capy informa uma e a pasta do seu Drive pessoal. Escolher **Salvar** é a confirmação. A cópia vai só para o seu Drive: não há destino de equipe, grupo ou Agente, nem link público.
+
+Salvar de novo a mesma entrega devolve o mesmo arquivo, com **Já está no seu Drive**. Uma cópia na lixeira não impede salvar outra. Se o nome, o tamanho ou a versão mudaram desde que a janela abriu, nada é salvo: a janela mostra os dados novos e pergunta de novo.
+
+Nos detalhes do arquivo aparecem o nome do Capitão, a versão e quando foi salvo. **Abrir conversa** só aparece enquanto a sua conexão ainda alcança aquele Capitão. A cópia é sua e continua abrindo mesmo sem acesso à origem.
+
+A função precisa do armazenamento dos Bots ligado e compartilhado. O operador pode desligá-la com `MEXERICA_CAPY_FILES=false`. Em servidor antigo, a conversa fica como antes.
 
 ## Públicos e limites de autoridade
 
@@ -69,6 +79,20 @@ Um agendamento individual do dono pode consultar a memória da equipe enquanto e
 O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.
 
 Consulte a [arquitetura, contratos, decisões e guia de testes](drive-arquitetura.md).
+
+## Conferir resultados de uma página publicada
+
+Em **Configurações → Você → Minhas páginas → Conferências de páginas**, selecione uma página aberta por link e escolha **Acompanhar resultados**. Registre o objetivo, diga como mede e se espera que o número aumente ou diminua. Escolha de duas a seis páginas públicas semelhantes da mesma equipe que já estavam no ar no início do período.
+
+As conferências ficam pendentes em Minhas páginas 14 e 28 dias após a data da revisão publicada. Em cada retorno, preencha as contagens que você tem autorização para consultar, usando a mesma medida e os intervalos mostrados na tela. Deixe um campo sem medição em branco. Digite zero quando a contagem medida for zero.
+
+Quando chega o prazo, o Berga deixa um aviso privado na Caixa de entrada da equipe com o botão **Minhas páginas**. O aviso respeita Foco, horário de silêncio e Não perturbe. Se a publicação mudar ou sair do ar, a Caixa retira o lembrete e o histórico continua em Minhas páginas.
+
+Escolha **Revisar** para comparar a variação da página com a média das páginas semelhantes. Páginas que mudaram ficam de fora. A comparação exige cobertura dos dois períodos, uma base maior que zero e pelo menos duas páginas comparáveis, cobrindo metade ou mais das páginas selecionadas. Uma revisão da página que já mudou fica sem conclusão. Um indício de melhora não diz o que causou a mudança. Salve a sua decisão para consultar no histórico privado.
+
+Se o resultado mudar antes de salvar, escolha **Revisar** de novo. As medidas e a decisão digitadas continuam no formulário enquanto você confere a nova comparação.
+
+Este recurso está disponível no Desktop com um servidor compatível. O administrador pode desligá-lo com `MEXERICA_PAGE_OUTCOMES=false`.
 
 ## Comparar duas propostas de Página no Desktop
 

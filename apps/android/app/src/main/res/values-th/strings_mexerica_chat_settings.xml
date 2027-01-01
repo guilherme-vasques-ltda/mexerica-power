@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_chat_settings_bot_name">ชื่อ เอเจนต์</string>
-    <string name="mexerica_chat_settings_bot_avatar">รูปของ เอเจนต์</string>
+    <string name="mexerica_chat_settings_bot_name">ชื่อเอเจนต์</string>
+    <string name="mexerica_chat_settings_bot_avatar">รูปของเอเจนต์</string>
     <string name="mexerica_chat_settings_bot_model_config">การตั้งค่าโมเดล</string>
     <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
     <string name="mexerica_chat_settings_before">ก่อน</string>

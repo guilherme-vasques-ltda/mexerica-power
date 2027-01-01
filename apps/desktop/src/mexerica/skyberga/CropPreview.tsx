@@ -4,9 +4,12 @@ import { sky, skyCount } from './copy.ts'
 
 import type { PointingSelection } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+/** The time left is said only near its end: until then it asks nothing of the person. */
+const LAST_SECONDS = 15
+
 /**
- * The crop exactly as it would be sent, and the two facts that matter before sending it: it is
- * still on this Mac, and how many parts were covered. An expired crop is gone from the page as
+ * The crop exactly as it would be sent, and what matters before sending it: it goes only if the
+ * person sends it, and the parts that were covered, when there are any. An expired crop is gone from the page as
  * well as from memory.
  */
 export function CropPreview({
@@ -29,11 +32,6 @@ export function CropPreview({
   onLoad: (src: string) => void
   onError: (src: string) => void
 }) {
-  const covered =
-    selection.redactionCount === 0
-      ? sky('No part needed covering.')
-      : skyCount(selection.redactionCount, '1 part covered.', '{n} parts covered.')
-
   if (expired)
     return (
       <p
@@ -47,10 +45,6 @@ export function CropPreview({
   return (
     <>
       <figure className="overflow-hidden rounded-xl border border-line-control bg-surface-sunken">
-        {/* Above the image, never over it: the person sees every pixel that would go. */}
-        <figcaption className="border-b border-line-control px-2.5 py-1 text-[11.5px] font-semibold text-secondary">
-          {sky('Local crop')}
-        </figcaption>
         {failed && (
           <p role="alert" className="p-6 text-center text-[12px] font-semibold text-status-danger">
             {sky('I could not show the crop. What you cannot see is not sent.')}
@@ -74,22 +68,25 @@ export function CropPreview({
           </p>
         )}
       </figure>
-      <ul className="space-y-1 text-[12px] leading-[17px] text-secondary">
-        <li className="flex gap-1.5">
-          <ShieldCheck aria-hidden size={14} className="mt-0.5 shrink-0 text-status-success" />
-          <span>
-            <strong className="font-bold text-main">{sky('It has not left this Mac yet.')}</strong>{' '}
-            {sky('It only goes to {name} if you send it.', { name: selection.recipientName })}
-          </span>
-        </li>
-        <li className="flex gap-1.5">
-          <EyeOff aria-hidden size={14} className="mt-0.5 shrink-0 text-tertiary" />
-          <span data-redactions={selection.redactionCount}>{covered}</span>
-        </li>
-      </ul>
-      <p role="timer" aria-live="off" className="text-[11.5px] tabular-nums text-tertiary">
-        {sky('Erased in {n} s', { n: secondsLeft })}
+      <p className="flex gap-1.5 text-[12px] leading-[17px] text-secondary">
+        <ShieldCheck aria-hidden size={14} className="mt-0.5 shrink-0 text-status-success" />
+        <span>
+          {sky('It only goes to {name} if you send it.', { name: selection.recipientName })}
+        </span>
       </p>
+      {selection.redactionCount > 0 && (
+        <p className="flex gap-1.5 text-[12px] leading-[17px] text-secondary">
+          <EyeOff aria-hidden size={14} className="mt-0.5 shrink-0 text-tertiary" />
+          <span data-redactions={selection.redactionCount}>
+            {skyCount(selection.redactionCount, '1 part covered.', '{n} parts covered.')}
+          </span>
+        </p>
+      )}
+      {secondsLeft <= LAST_SECONDS && (
+        <p role="timer" aria-live="off" className="text-[11.5px] tabular-nums text-tertiary">
+          {sky('Erased in {n} s', { n: secondsLeft })}
+        </p>
+      )}
     </>
   )
 }

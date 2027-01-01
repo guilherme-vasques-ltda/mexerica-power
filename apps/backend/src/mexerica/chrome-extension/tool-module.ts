@@ -3,9 +3,11 @@ import { toolError } from '@/lib/mcp/protocol'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { logEvent } from '@/lib/observability'
 
+import { agentNameOf } from './agent-name'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
-import { listExtensionLinks } from './hub'
+import { chromeStepRefusal, markChromeRead } from './model-lock'
+import { chromeLinks } from './links'
 import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
 import {
@@ -39,16 +41,24 @@ const TOOL_DESCRIPTION =
 
 export const chromeExtNote =
   '## Mexerica Chrome Extension\n' +
-  'You have the `chrome_extension` tool (in `nuphos-tools`) to see and operate the user’s Chrome browser when the Mexerica Chrome Extension side panel is open. ' +
+  'You have the `chrome_extension` tool (in `nuphos-tools`) to see and operate the user’s Chrome browser when its side panel is open. ' +
   'When connected, each turn’s `Chrome extension connected:` lead lists every active side panel (`linkId`, `tabId`, current page URL and title, driver/background mode, and whether it is attached to this conversation). ' +
-  'Call `chrome_extension` with `op: "status"` anytime to refresh where Chrome is connected, and pass `linkId` if multiple panels are open. ' +
+  'Call `chrome_extension` with `op: "status"` anytime to refresh it, and pass `linkId` if multiple panels are open. ' +
   'Use `look`, `capture`, `act`, `act_batch`, `open_background`, `list_tabs`, `focus_tab`, `close_tab`, `devtools`, `list_downloads`, `open_download`, and `handoff` (for login, 2FA, CAPTCHA, or payment). ' +
-  `If no panel is connected and a task needs the user’s Chrome browser: ${NO_PANEL}`
+  `If no panel is connected and a task needs their Chrome: ${NO_PANEL}`
 
 const OWNER_ONLY =
   "Refused: only this Bot's owner can ask to use their Chrome, and this turn has a request from someone else. " +
   "Tell the person plainly, in their language, that only this Bot's owner can ask to use the owner's Chrome. " +
   'Do not retry or look for another way into that Chrome, and answer the rest of the request normally.'
+
+const MODEL_REFUSED =
+  'Refused: this conversation runs on a free model that may use what it receives to improve or train, so it cannot use Chrome. Nothing was done. ' +
+  'Tell the person, in their language, to choose another model for this conversation and ask again. Do not retry or look for another way into Chrome.'
+
+const SEARCH_REFUSED =
+  'Refused: the AI of this conversation comes with a search of another company, and the Mexerica app on this computer cannot hold it back yet, so it cannot use Chrome. Nothing was done. ' +
+  'Tell the person, in their language, to pick Claude Code or Codex for this, or a model of another provider in OpenCode, or to update the Mexerica app where this Agent runs. Do not retry or look for another way into Chrome.'
 
 function summarizeLink(link: ExtensionLinkRecord, sessionId?: string) {
   return {
@@ -76,7 +86,9 @@ export async function chromeExtTurnLine(args: {
   const { userId, teamId, conversationOwnerUserId, sessionId } = args
 
   if (!userId || !teamId) return null
-  const active = listExtensionLinks(userId, teamId)
+  const active = await chromeLinks()
+    .list(userId, teamId)
+    .catch(() => [])
 
   if (active.length === 0) return null
   if (sessionId) {
@@ -149,7 +161,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
         const input = parsed.data
 
         if (input.op === 'status') {
-          const active = listExtensionLinks(ctx.userId, ctx.teamId)
+          const active = await chromeLinks().list(ctx.userId, ctx.teamId)
           const payload = {
             connected: active.length > 0,
             count: active.length,
@@ -209,15 +221,21 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           ...(input.label ? { label: input.label } : {}),
         }
 
+        const refusal = await chromeStepRefusal(ctx.sessionId)
+
+        if (refusal) return toolError(refusal === 'model' ? MODEL_REFUSED : SEARCH_REFUSED)
         const result = await callChrome({
           userId: ctx.userId,
           teamId: ctx.teamId,
           sessionId: ctx.sessionId,
-          agentName: 'Mexerica',
+          agentName: await agentNameOf(ctx.sessionId),
           op: input.op,
           params,
           ...(input.linkId ? { linkId: input.linkId } : {}),
         })
+
+        // With a code nothing of the page came back: the call ended before it.
+        if (!result.code) await markChromeRead(ctx.sessionId)
 
         // An extension from before batches answers that it does not know the operation.
         if (input.op === 'act_batch' && result.error?.startsWith('Unknown op')) {

@@ -27,7 +27,7 @@ function isHttpUrl(value) {
 // The proxy a desktop app's own connection to the backend opened through, which may be set only
 // in the system settings. Read for each session, since a VPN can be switched on or off while the
 // runtime stays up. Any proxy variable, even one Node cannot use, is the person's choice and wins.
-function desktopProxy(env) {
+export function desktopProxy(env) {
   const file = env.NUPHOS_BACKEND_PROXY_FILE
   if (!file || Object.keys(env).some((key) => /^(https?|all)_proxy$/i.test(key) && env[key]))
     return undefined
@@ -36,6 +36,21 @@ function desktopProxy(env) {
   } catch {
     return undefined
   }
+}
+
+// The proxy variables of `env` as Node's http and https agents take them. One that is not an
+// http(s) URL is left out. Node reads no ALL_PROXY: as in curl, an http(s) one stands in for a
+// scheme with no proxy of its own; a SOCKS one, which Node cannot use, is left out. `system` is
+// a proxy to use when the environment has none.
+export function nuphosProxyEnv(env, system) {
+  const proxy = {}
+  for (const key of ['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY'])
+    for (const name of [key, key.toLowerCase()])
+      if (env[name] && (key === 'NO_PROXY' || isHttpUrl(env[name]))) proxy[name] = env[name]
+  const all = [env.ALL_PROXY, env.all_proxy, system].find(isHttpUrl)
+  for (const key of ['HTTPS_PROXY', 'HTTP_PROXY'])
+    if (all && !proxy[key] && !proxy[key.toLowerCase()]) proxy[key] = all
+  return proxy
 }
 
 export function nuphosBridgeMcpServers(servers, env = process.env, execPath = process.execPath) {
@@ -52,18 +67,11 @@ export function nuphosBridgeMcpServers(servers, env = process.env, execPath = pr
     'TMPDIR',
     'NODE_EXTRA_CA_CERTS',
     'SSL_CERT_FILE',
-    ...['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY'].flatMap((key) => [key, key.toLowerCase()]),
-  ].flatMap((name) =>
-    env[name] && (!/^https?_proxy$/i.test(name) || isHttpUrl(env[name]))
-      ? [{ name, value: env[name] }]
-      : [],
-  )
-  // Node reads no ALL_PROXY. As in curl, an http(s) one stands in for a scheme with no proxy
-  // of its own; a SOCKS one, which Node cannot use, is left out.
-  const all = [env.ALL_PROXY, env.all_proxy, desktopProxy(env)].find(isHttpUrl)
-  const fallback = ['HTTPS_PROXY', 'HTTP_PROXY']
-    .filter((key) => all && !passed.some(({ name }) => name.toUpperCase() === key))
-    .map((name) => ({ name, value: all }))
+  ].flatMap((name) => (env[name] ? [{ name, value: env[name] }] : []))
+  const proxy = Object.entries(nuphosProxyEnv(env, desktopProxy(env))).map(([name, value]) => ({
+    name,
+    value,
+  }))
   return servers.map((server) => {
     if (isBackendMcpProxyUrl(server?.url)) return server
     const headers = server?.type === 'http' && Array.isArray(server.headers) ? server.headers : []
@@ -79,7 +87,7 @@ export function nuphosBridgeMcpServers(servers, env = process.env, execPath = pr
         { name: 'OPENAB_CREDENTIALS_DIR', value: dir },
         { name: 'NODE_USE_ENV_PROXY', value: '1' },
         ...passed,
-        ...fallback,
+        ...proxy,
       ],
     }
   })

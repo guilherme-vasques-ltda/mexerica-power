@@ -30,22 +30,24 @@ export async function geminiImageOffers(
   const {
     engineInstanceId,
     credentialRevision,
+    googleAuthority,
     baseUrl,
     type,
     provider: { id: providerId, name },
   } = card
 
-  if (!engineInstanceId || !authorize || baseUrl !== GEMINI_SAVED_BASE || type !== 'openai-chat')
-    return []
+  if (baseUrl !== GEMINI_SAVED_BASE || type !== 'openai-chat') return []
   const context = {
     owner: owner.userId,
     server: owner.api,
     teamId,
     guard: () => signal.throwIfAborted(),
   }
-  const authority = await authorize(context, engineInstanceId)
+  const declared = () =>
+    googleAuthority?.(context) ?? (engineInstanceId && authorize?.(context, engineInstanceId))
+  const authority = await declared()
 
-  if (authority?.credentialRevision !== credentialRevision) return []
+  if (!authority || authority.credentialRevision !== credentialRevision) return []
   const key = await card.readKey()
 
   if (!key || containsProviderKey(name, key)) return []
@@ -73,11 +75,12 @@ export async function geminiImageOffers(
   )
     return []
   const quote = geminiImageEstimate(listing.inputTokenLimit, listing.outputTokenLimit)
-  const latest = await authorize(context, engineInstanceId)
+  const latest = await declared()
 
   if (
     !quote ||
-    latest?.termsRevision !== authority.termsRevision ||
+    !latest ||
+    latest.termsRevision !== authority.termsRevision ||
     latest.billing !== authority.billing ||
     latest.projectId !== authority.projectId ||
     latest.credentialRevision !== credentialRevision ||

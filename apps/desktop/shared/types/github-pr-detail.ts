@@ -1,4 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { GithubPR } from './onprem-git.ts'
+
+export const isGithubCommitSha = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{40}$/u.test(value)
+
+export const isGithubRepositoryPart = (value: unknown): value is string =>
+  typeof value === 'string' && /^[\w.-]{1,100}$/u.test(value) && value !== '.' && value !== '..'
 
 export type GithubPRReview = {
   id: number
@@ -8,6 +15,7 @@ export type GithubPRReview = {
   body: string | null
   submittedAt: string | null
   htmlUrl: string
+  commitSha?: string | null
 }
 
 export type GithubPRComment = {
@@ -68,6 +76,7 @@ export type GithubPRDetail = GithubPR & {
   assignees: { login: string; avatarUrl: string }[]
   milestone: string | null
   reviews: GithubPRReview[]
+  reviewsComplete?: boolean
   conversation: GithubPRComment[]
   // Absent from backends older than the Desktop client.
   commitHistory?: GithubPRCommit[]
@@ -80,7 +89,8 @@ export type GithubPRDetail = GithubPR & {
 // to it, so GitHub refuses or files them correctly if someone pushed since.
 export type GithubPullRef = { owner: string; repo: string; number: number; headSha: string }
 export type GithubCliViewer = { login: string; avatarUrl: string }
-export type GithubCliResult = { ok: true } | { ok: false; message: string }
+export type GithubCliResult =
+  { ok: true } | { ok: false; message: string; code?: 'head_changed' | 'head_unverified' }
 export type GithubReviewEvent = 'APPROVE' | 'REQUEST_CHANGES' | 'COMMENT'
 export type GithubMergeMethod = 'merge' | 'squash' | 'rebase'
 

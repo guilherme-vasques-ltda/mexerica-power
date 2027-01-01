@@ -17,6 +17,8 @@ export type SkillMutationContext = {
   /** Stable across retries of the same logical mutation. */
   mutationId?: string
   actor: SkillMutationActor
+  /** Reads the person's access again right before a change that took a while to prepare. */
+  confirmAccess?: () => Promise<void>
 }
 
 export type SkillObjectWrite = {

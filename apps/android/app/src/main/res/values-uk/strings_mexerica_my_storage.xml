@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Підключити моє сховище</string>
-    <string name="mexerica_my_storage_intro">Зберігайте свої Агенти\' нові файли у вашому відрі. Mexerica тестує сегмент перед збереженням, і ваш секретний ключ ніколи не повертається до програми.</string>
+    <string name="mexerica_my_storage_intro">Зберігайте нові файли своїх Агентів у власному бакеті. Mexerica перевіряє бакет перед збереженням, а ваш секретний ключ ніколи не повертається в застосунок.</string>
     <string name="mexerica_my_storage_choose">Виберіть послугу</string>
     <string name="mexerica_my_storage_testing">Тестується</string>
     <string name="mexerica_my_storage_bucket">Назва відра</string>

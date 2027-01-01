@@ -57,6 +57,28 @@ test('each request goes to its own path, escaped, and a yes carries the terms sh
   )
 })
 
+test('letting a Bot use the key goes to its own path, escaped', async () => {
+  sent.length = 0
+  await call(null, { kind: 'grants' })
+  await call(null, { kind: 'grant', teamId: 't1', sessionId: '../x' })
+  await call(null, { kind: 'setGrant', teamId: 't1', sessionId: 'b1', allowed: true })
+  assert.deepEqual(
+    sent.map(({ url, init }) => [
+      init.method ?? 'GET',
+      url.slice('https://api.example.test/mexerica-fal'.length),
+      init.body,
+    ]),
+    [
+      ['GET', '/grants', undefined],
+      ['GET', '/grants/t1/..%2Fx', undefined],
+      ['PUT', '/grants/t1/b1', '{"allowed":true}'],
+    ],
+  )
+  answer = { status: 404, body: {} }
+  assert.equal(await call(null, { kind: 'grant', teamId: 't1', sessionId: 'b1' }), null)
+  assert.equal(await call(null, { kind: 'grants' }), null)
+})
+
 test('a server without images, or without the request, has none; one that fails is an error', async () => {
   for (const op of [{ kind: 'offer' }, { kind: 'order', orderId: 'o1' }] as const) {
     answer = { status: 404, body: {} }

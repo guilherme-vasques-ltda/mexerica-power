@@ -3,6 +3,9 @@ import { ipcRenderer } from 'electron'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
 
 export const botInterviewPreloadApi: BotInterviewWindowApi = {
+  mexericaAutomationDraftOffered: () => ipcRenderer.invoke('mexerica:automationDraftOffered'),
+  mexericaSuggestAutomationDraft: (request) =>
+    ipcRenderer.invoke('mexerica:suggestAutomationDraft', request),
   mexericaBotInterviewOffered: () => ipcRenderer.invoke('mexerica:botInterviewOffered'),
   mexericaBotInterviews: (bot) => ipcRenderer.invoke('mexerica:botInterviews', bot),
   mexericaSuggestInterviews: (request) => ipcRenderer.invoke('mexerica:suggestInterviews', request),

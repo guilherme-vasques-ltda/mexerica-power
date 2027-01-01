@@ -96,13 +96,13 @@ export function MiniMonth({
         <IconButton
           size="sm"
           label={t('Previous month')}
-          icon={<ChevronLeft className="rtl:rotate-180" aria-hidden />}
+          icon={<ChevronLeft aria-hidden />}
           onClick={() => page(-1)}
         />
         <IconButton
           size="sm"
           label={t('Next month')}
-          icon={<ChevronRight className="rtl:rotate-180" aria-hidden />}
+          icon={<ChevronRight aria-hidden />}
           onClick={() => page(1)}
         />
       </div>

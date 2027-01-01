@@ -21,6 +21,25 @@ import type { RunHistoryEntry, StageOutcome } from './policy'
 export { applyDecision, enterApproval, pauseRun, resumeRun } from './transitions'
 export type { MachineRun, RunState, TransitionResult, WorkflowRules } from './machine-shared'
 
+export const remainingTokens = (run: MachineRun, rules: WorkflowRules): number =>
+  (rules.maxTokensPerRun ?? Infinity) - run.tokens
+
+export function endForTokenCap(
+  run: MachineRun,
+  now: Date,
+  entry: Partial<RunHistoryEntry>,
+  effects = run.completedEffects,
+): TransitionResult {
+  return terminal(
+    run,
+    'failed',
+    'token_cap',
+    now,
+    effects,
+    push(run, { at: now, from: run.status, to: 'failed', ...entry }),
+  )
+}
+
 /** Applies a stage runner result to a running run. */
 export function applyStageOutcome(
   run: MachineRun,
@@ -35,17 +54,13 @@ export function applyStageOutcome(
   if (!stage) return fail('unknown_stage')
   const from = run.status
   const entry: Partial<RunHistoryEntry> = { stageKey: stage.key, outcome }
-  const failedHistory = push(run, { at: now, from, to: 'failed', ...entry })
+  const tokensLeft = remainingTokens(run, rules)
 
-  if (rules.maxTokensPerRun !== undefined && run.tokens > rules.maxTokensPerRun) {
-    return terminal(
-      run,
-      'failed',
-      'token_cap',
-      now,
-      addEffect(run.completedEffects, run.idempotencyKey),
-      failedHistory,
-    )
+  if (
+    tokensLeft < 0 ||
+    (tokensLeft === 0 && stage.kind === 'agent_step' && outcome !== 'advance')
+  ) {
+    return endForTokenCap(run, now, entry, addEffect(run.completedEffects, run.idempotencyKey))
   }
   if (outcome === 'wait') {
     return ok(
@@ -73,10 +88,13 @@ export function applyStageOutcome(
       effects,
       now,
     )
+  const failedHistory = push(run, { at: now, from, to: 'failed', ...entry })
+
   if (outcome === 'retry') {
     const attempt = run.attempt + 1
+    const timedOutAfterClaim = reason === 'timeout' && run.pendingEffectKey !== undefined
 
-    if (attempt >= rules.maxAttemptsPerStage && stage.kind === 'agent_step')
+    if (stage.kind === 'agent_step' && (timedOutAfterClaim || attempt >= rules.maxAttemptsPerStage))
       return ok(
         pauseFailed(
           run,

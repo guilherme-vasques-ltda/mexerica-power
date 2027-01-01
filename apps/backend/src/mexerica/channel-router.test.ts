@@ -19,8 +19,23 @@ const TEAM = 'team'
 const BOTS = ['ana', 'ana-maria', 'rui']
 let memory = portabilityDb()
 let woken: string[] = []
+let nameLookupUnavailable = false
 
-useDb({ db: () => memory })
+useDb({
+  db: () => ({
+    ...memory,
+    collection: (name: string) => ({
+      ...memory.collection(name),
+      ...(nameLookupUnavailable && name === 'agent_conversations'
+        ? {
+            find: () => {
+              throw new Error('name lookup unavailable')
+            },
+          }
+        : {}),
+    }),
+  }),
+})
 useAgentDb({
   appendConversationMessages: async ({ sessionId, userId, messages }) => {
     const stored = await agentMessages().countDocuments({ sessionId, userId })
@@ -82,6 +97,7 @@ async function say(text: string, metadata: MessageMetadata = person) {
 beforeEach(async () => {
   memory = portabilityDb()
   posts = 0
+  nameLookupUnavailable = false
   installTurnRunner({
     claimAgentRunOrEnqueue: async (args) => {
       woken.push(args.sessionId)
@@ -124,6 +140,15 @@ describe('who a person’s channel post wakes', () => {
 
   test('@Name wakes only that Bot, case aside', async () => {
     expect(await say('@rui can you check?')).toEqual(['rui'])
+  })
+
+  test('a directed legacy message remains context when its recipient lookup fails', async () => {
+    nameLookupUnavailable = true
+
+    expect(await say('@Rui this request is only for you')).toEqual([])
+    const stored = await agentMessages().findOne({ sessionId: 'channel', messageId: 'm1' })
+
+    expect(stored?.metadata?.botMentions).toEqual([])
   })
 
   test('the longest name wins, and a name only part of a word is no mention', async () => {

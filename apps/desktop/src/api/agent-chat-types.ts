@@ -25,6 +25,8 @@ export type ToolApprovalResult = {
 }
 
 export type AgentStartArgs = {
+  /** Uses the versioned admission path for an explicitly required Berga reviewer. */
+  requiredReview?: true
   /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
   computerWait?: { intentId: string }
   /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
@@ -64,6 +66,8 @@ export type AgentStartArgs = {
   initialSessionConfig?: SessionConfigPick
   /** The project folder a new task works in. */
   workspace?: { kind: 'folder'; path: string }
+  /** Mexerica (MEP-2722): `workspace` is the copy the plan is made in, `source` the project itself. */
+  planFirst?: { source: string }
   /** The team project a new task opens in (MEP-500). */
   mexericaProjectId?: string
   /** The person's group in that project (Projects area); an older server ignores it. */
@@ -87,7 +91,13 @@ export type NativeCuaApprovalSummary = {
 export type ToolApprovalDetails = {
   summary?: NativeCuaApprovalSummary
   /** Absent from a server that only knows the summary. */
-  call?: { title: string; input?: unknown; risk?: unknown; automation?: unknown }
+  call?: {
+    title: string
+    input?: unknown
+    risk?: unknown
+    automation?: unknown
+    payment?: unknown
+  }
 }
 
 export type AgentDecisionApi = {
@@ -146,7 +156,8 @@ export type AgentDecisionApi = {
 export type DecisionAnswer = {
   choices?: string[]
   text?: string
-  questions?: { choices?: string[]; text?: string }[]
+  attachments?: string[]
+  questions?: { choices?: string[]; text?: string; attachments?: string[] }[]
   /** Given in the Inbox: its record in the chat says so. */
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */

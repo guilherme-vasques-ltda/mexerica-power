@@ -3,12 +3,11 @@
 // sign-in in the system browser, a mailed code, the second factor); the challenge and its receipt
 // stay in this process. The new device's key is made here and replaces the old one only once the
 // server took it. Nothing here runs against a server that does not announce it.
-import os from 'node:os'
-
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { openExternal } from '../main/open-external.ts'
 
+import { vaultDeviceName } from './vault-device-name.ts'
 import { pendingKey } from './vault-restart-pending.ts'
 import { generateDeviceKey } from '../vault/crypto.ts'
 import { fail, forgetDevice, saveDevice } from '../vault/vault.ts'
@@ -40,7 +39,7 @@ export type RestartDeps = {
 const live: RestartDeps = {
   call,
   open: openExternal,
-  name: () => `${os.hostname()} (Desktop)`,
+  name: () => vaultDeviceName(),
   newKey: generateDeviceKey,
   forget: forgetDevice,
   save: saveDevice,

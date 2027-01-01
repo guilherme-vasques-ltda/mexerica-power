@@ -1,10 +1,10 @@
+import { subscribedTeams } from '@/lib/agent/devices/box-free-sweep'
+import { freeAllowance } from '@/lib/agent/devices/box-free'
 import { agentDevices } from '@/lib/agent/devices/store'
 
 import type { AgentDevice, AgentDeviceBox } from '@/lib/agent/devices/store'
 
-export type IdleDevice = AgentDevice & {
-  box: AgentDeviceBox & { accountId: string; sandboxId: string }
-}
+export type IdleDevice = AgentDevice & { box: AgentDeviceBox & { sandboxId: string } }
 
 /** The computers on the teams' own accounts that may pause by themselves. */
 export async function idleDevices(): Promise<IdleDevice[]> {
@@ -16,6 +16,25 @@ export async function idleDevices(): Promise<IdleDevice[]> {
       $or: [{ 'box.idleMinutes': { $gt: 0 } }, { 'box.idleNoticeAt': { $exists: true } }],
     })
     .toArray()) as IdleDevice[]
+}
+
+/**
+ * The computers on a plan, on the deployment's account. A free one keeps its own rule
+ * (box-free-sweep), and one on the team's account keeps the choice its manager made.
+ */
+export async function planDevices(): Promise<IdleDevice[]> {
+  const devices = (await agentDevices()
+    .find({
+      'box.provider': 'instabox',
+      'box.accountId': { $exists: false },
+      'box.sandboxId': { $exists: true },
+    })
+    .toArray()) as IdleDevice[]
+
+  if (!freeAllowance()) return devices
+  const onPlan = await subscribedTeams([...new Set(devices.map(({ box }) => box.teamId))])
+
+  return devices.filter(({ box }) => onPlan.has(box.teamId))
 }
 
 /** Saves what the sweep noticed. `undefined` removes the field. */

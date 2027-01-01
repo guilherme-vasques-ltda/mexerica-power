@@ -4,12 +4,20 @@ import { promisify } from 'node:util'
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { readFocus } from './confirm-policy.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
 import { createSurfaceProbe, isProbed } from './surface-probe.ts'
+import { surfaceNow } from './surface-now.ts'
 
-export type Sample = Surface & { windowFrame: Electron.Rectangle; startTime: string }
+export type Sample = Surface & {
+  windowFrame: Electron.Rectangle
+  startTime: string
+  /** The helper's numbers for the page of the tab in front, for steps. */
+  stepTab?: string
+}
 /** Asks for the pages of a browser window too. */
 const PAGES = ['--pages', BROWSER_APPS.map(({ source }) => source).join('|')]
 
@@ -26,15 +34,29 @@ function sampleOf(value: Sample): Sample | null {
   )
     return null
 
-  return { ...value, category: 'ordinary' }
+  const { tab, stepTab, pageTakesExecution, noteApp, ...sample } = value
+
+  return {
+    ...sample,
+    ...(typeof tab === 'string' && { tab }),
+    ...(typeof stepTab === 'string' && { stepTab }),
+    ...(typeof pageTakesExecution === 'boolean' && { pageTakesExecution }),
+    ...(noteApp === true && { noteApp }),
+    category: 'ordinary',
+  }
 }
 
 export function readSurface(
   executable: string,
-  target?: WindowAddress,
+  target?: WindowAddress | string,
   withPages = false,
 ): Sample | null {
-  const window = target ? [String(target.appPid), String(target.windowId)] : []
+  const window =
+    typeof target === 'string'
+      ? ['--app', target]
+      : target
+        ? [String(target.appPid), String(target.windowId)]
+        : []
   const pages = withPages ? PAGES : []
 
   try {
@@ -52,6 +74,50 @@ export function readSurface(
     return null
   }
 }
+
+/** The same answer as `readSurface`, from a helper that is on already. */
+export function quickSurface(executable: string) {
+  const { ask, close } = surfaceNow(executable, ['--probe-surface', ...PAGES])
+
+  return {
+    read: (target?: WindowAddress): Sample | null => {
+      const sample = sampleOf((ask(target) ?? {}) as Sample)
+
+      if (!sample) return readSurface(executable, target, true)
+      // The tab is told apart by the helper of the steps, which has numbers of its own.
+      const { tab: _tab, stepTab: _stepTab, ...window } = sample
+
+      return window
+    },
+    close,
+  }
+}
+
+/** On a slow Mac an answer may take more than 250 ms, and without one the key is refused. */
+const FOCUS_MS = 600
+
+/**
+ * The control that takes the next key in the window in front, decoded for the fixed lock. With
+ * `behind`, the window may be covered by another one.
+ */
+export const focusReader =
+  (executable: string) =>
+  ({ appPid, windowId }: WindowAddress, behind = false): AxFacts | null => {
+    const window = [String(appPid), String(windowId), ...(behind ? ['--behind'] : [])]
+
+    try {
+      return readFocus(
+        execFileSync(executable, ['--focus', ...window], {
+          encoding: 'utf8',
+          timeout: FOCUS_MS,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      )
+    } catch {
+      return null
+    }
+  }
 
 /**
  * Every rule checked right before a write asks for the window again. On Windows and X11 each look starts a
@@ -118,7 +184,11 @@ export function stepWindow(
 ) {
   const own = grant.mode === 'background' ? target : undefined
 
-  return isProbed(grant.mode) ? probe.read(signal, own) : surface(own)
+  if (isProbed(grant.mode)) return probe.read(signal, own)
+  const seen = surface(own)
+
+  // Only the helper that stays on numbers the tabs, and a press behind has to know which one it is.
+  return own && seen?.pages ? probe.read(signal, own) : seen
 }
 
 export function desktopSurfaces(
@@ -135,6 +205,11 @@ export function desktopSurfaces(
   const sightSurface = (target?: WindowAddress) =>
     access('screen') ? visible(driver.surface(target)) : null
   const openAllowed = () => access('screen') && access('apps')
+  const sight = async (signal: AbortSignal, target?: WindowAddress) => {
+    const sample = access('screen') ? await driver.probe(signal, target) : null
+
+    return signal.aborted ? null : visible(sample)
+  }
 
   return {
     visible,
@@ -142,6 +217,14 @@ export function desktopSurfaces(
     openAllowed,
     surface: (target?: WindowAddress) =>
       acting() && !access('apps') ? null : sightSurface(target),
+    /** The window in front for seeing only, without holding the process. */
+    sight,
+    /** What `surface` tells of the window in front, without holding the process. */
+    lookInFront: async (signal: AbortSignal) => {
+      const sample = await sight(signal)
+
+      return acting() && !access('apps') ? null : sample
+    },
     async probe(signal: AbortSignal, target?: WindowAddress) {
       if (signal.aborted || !openAllowed()) return null
       const sample = await driver.probe(signal, target)

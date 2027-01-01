@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Exercise the pinned, patched adapter through new/load/resume up to its real
 // SDK query handoff. Stop immediately before query() so no model or login is used.
 import assert from 'node:assert/strict'
@@ -14,7 +15,7 @@ test('Claude new/load/resume isolate SDK and settings env while retaining runtim
   )
   const instrumented = new URL(`./nuphos-home-smoke-${process.pid}.js`, target)
   const source = readFileSync(target, 'utf8')
-  const anchor = '        const q = query({'
+  const anchor = 'q = query({ prompt: input,'
   assert.equal(source.split(anchor).length, 2)
   writeFileSync(
     instrumented,

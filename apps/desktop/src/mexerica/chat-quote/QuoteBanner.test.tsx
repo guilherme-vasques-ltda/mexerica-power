@@ -58,6 +58,16 @@ describe('QuoteBanner & useConversationQuote', () => {
     expect(mount.textContent).toContain('Check Docs first')
     expect(mount.textContent).not.toContain('https://example.com')
 
+    const toggle = mount.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
+
+    assert.ok(toggle)
+    await act(async () => toggle.click())
+    expect(mount.textContent).toContain('Check [Docs](https://example.com) first')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => toggle.click())
+    expect(mount.textContent).not.toContain('https://example.com')
+    expect(cancelled).toBe(0)
+
     const cancelBtn = mount.querySelector<HTMLButtonElement>('button[aria-label="Cancel quote"]')
 
     assert.ok(cancelBtn)
@@ -66,6 +76,39 @@ describe('QuoteBanner & useConversationQuote', () => {
     })
     assert.equal(cancelled, 1)
 
+    await act(async () => root.unmount())
+  })
+
+  test('a whole reply can be expanded, and quoted words never read as its author’s', async () => {
+    const mount = document.createElement('div')
+
+    document.body.append(mount)
+    const root = createRoot(mount)
+    const quote = { id: 'm1', authorName: 'Mei', text: '> João disse\n> Preço aprovado.' }
+
+    await act(async () =>
+      root.render(createElement(QuoteBanner, { quote, wholeMessage: true, onCancel: () => {} })),
+    )
+    expect(mount.textContent).toBe('Excerpt quoted by Mei“João disse Preço aprovado.”')
+    expect(mount.querySelector('button[aria-label="Cancel reply"]')).not.toBeNull()
+    await act(async () =>
+      mount.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click(),
+    )
+    expect(mount.textContent).toContain(quote.text)
+
+    await act(async () =>
+      root.render(createElement(ReplyQuote, { reply: quote, mine: false, standalone: true })),
+    )
+    expect(mount.textContent).toContain('Excerpt quoted by Mei“João disse Preço aprovado.”')
+    await act(async () =>
+      root.render(
+        createElement(QuoteBanner, {
+          quote: { ...quote, text: `${'a'.repeat(499)}…` },
+          onCancel: () => {},
+        }),
+      ),
+    )
+    expect(mount.textContent).toContain('Only the first 500 characters')
     await act(async () => root.unmount())
   })
 

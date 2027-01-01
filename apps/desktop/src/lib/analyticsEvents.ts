@@ -2,20 +2,18 @@
 
 /** Closed event-name union so call sites stay consistent and greppable. */
 export type AnalyticsEvent =
-  | 'app_ready'
-  | 'login'
-  | 'logout'
-  | 'navigation'
   // Click on a chat's row to its messages on screen, in ms.
   | 'chat_switch'
   | 'agent_chat_started'
   | 'agent_client_tool_deadline_exceeded'
   | 'agent_message_sent'
+  | 'task_ended'
   | 'agent_message_feedback'
   // Stop was clicked but the backend did not confirm the run ended.
   // Agent stream lifecycle. Deliberately fine-grained: every one of these marks
   // a point where a turn can stop making progress, and the whole point is that
-  // the next hang is reconstructable from PostHog alone.
+  // the next hang is reconstructable. They stay on this computer: only what
+  // shared/mexerica/usage-data.ts lists is ever sent.
   | 'agent_client_tool_phase_entered'
   | 'agent_stream_end_decided'
   | 'agent_end_effects_deferred'

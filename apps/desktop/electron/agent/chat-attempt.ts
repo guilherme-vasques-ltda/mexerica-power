@@ -79,7 +79,9 @@ export async function postChatAttempt(
   )
   const path = args.computerWait
     ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
-    : '/agent/chat'
+    : args.requiredReview && !shouldResume
+      ? '/agent/review/chat'
+      : '/agent/chat'
 
   try {
     res = await fetch(`${account.api}${path}`, {
@@ -99,6 +101,7 @@ export async function postChatAttempt(
         runtimeId: args.runtimeId,
         initialSessionConfig: args.initialSessionConfig,
         workspace: args.workspace,
+        planFirst: shouldResume ? undefined : args.planFirst,
         mexericaProjectId: args.mexericaProjectId,
         mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.

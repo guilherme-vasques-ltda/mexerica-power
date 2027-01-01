@@ -3,8 +3,10 @@ import { expect, mock, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
+import { copy, projectWikiNote, wikiSearchNote } from './tool-copy'
 import { driveToolModule } from './tools'
 
+import type { Coverage } from './wiki-search'
 import type { DriveDoc } from './contract'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
@@ -73,8 +75,9 @@ function fixture() {
     doc: { ...doc },
   }
   const service = {
-    listBotDocuments: mock((_bot: StorageBot, published: boolean) =>
-      Promise.resolve([published ? wiki : state.doc]),
+    listBotDocuments: mock(
+      (_bot: StorageBot, published: boolean, _query?: string, _coverage?: Coverage) =>
+        Promise.resolve([published ? wiki : state.doc]),
     ),
     readBotDocument: mock((_bot: StorageBot, _id: string, published: boolean) =>
       Promise.resolve(published ? wiki : state.doc),
@@ -153,6 +156,10 @@ test('an internal room gets only the published Wiki and loses it immediately if 
   expect((await tools.wiki_read!({ id: 'doc' })).structuredContent).toMatchObject({
     document: { content: 'Published' },
   })
+  service.listBotDocuments.mockResolvedValueOnce([])
+  const miss = await tools.wiki_search!({ query: 'Acme' })
+
+  expect(JSON.stringify(miss.structuredContent)).not.toContain('memory_get')
   service.readBotDocument.mockImplementationOnce(async () => {
     state.internal = false
 
@@ -204,6 +211,55 @@ test('Wiki calls request only published data and omit grants, history and commen
   })
 })
 
+test('a Wiki search with no match and a wrong field both say what to try next', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  expect((await run.wiki_search!({ query: 'return policy' })).structuredContent).toMatchObject({
+    documents: [],
+    hint: expect.stringContaining('one key word'),
+  })
+  const wrong = await run.wiki_read!({ documentId: 'doc' })
+
+  expect(wrong.isError).toBe(true)
+  expect(JSON.stringify(wrong)).toContain('documentId')
+  expect(service.readBotDocument).not.toHaveBeenCalled()
+})
+
+test('a Wiki search with only close pages calls them leads, not answers', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const near = [{ id: 'doc', title: 'Returns', version: 3 }]
+
+  service.listBotDocuments.mockImplementationOnce((_bot, _wiki, _query, coverage) => {
+    coverage!.near = near
+
+    return Promise.resolve([])
+  })
+  const found = (await run.wiki_search!({ query: 'deadline returns' })).structuredContent
+
+  expect(found).toMatchObject({ documents: [], near, note: expect.stringContaining(copy.en.near) })
+  expect(found).not.toHaveProperty('hint')
+  expect(JSON.stringify(found)).not.toContain('memory_get')
+})
+
+test('a company Wiki search says project notes are out of reach there and what to do instead', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const found = await run.wiki_search!({ query: 'Guides' })
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  const empty = await run.wiki_search!({ query: 'pilot deadline' })
+
+  for (const result of [found, empty]) {
+    expect(result.structuredContent).toMatchObject({
+      note: expect.stringMatching(/company pages only.*nor through files.*job of that project/),
+    })
+  }
+  expect(JSON.stringify(await run.bot_documents_list!({}))).not.toContain('company pages only')
+})
+
 test('only the bot identity reaches the service for private and shared documents', async () => {
   const { open, service } = fixture()
   const run = (await open()).handlers(ctx)
@@ -220,6 +276,38 @@ test('only the bot identity reaches the service for private and shared documents
     content: 'Start',
     folder: '',
   })
+})
+
+test('Wiki titles are leads and compact JSON preserves the complete publication', async () => {
+  const content = [
+    '# Início',
+    'Bloco com  espaços e "aspas"\r\n'.repeat(1200),
+    '## Exceções\nFim 🍊',
+  ].join('\n')
+
+  for (const locale of ['en', 'pt-BR'] as const) {
+    const { open, service } = fixture()
+    const turn = { ...ctx, locale }
+    const tools = (await open(turn)).handlers(turn)
+    const candidates = await tools.wiki_search!({ query: 'Release' })
+
+    expect(candidates.structuredContent).toMatchObject({
+      documents: [{ id: 'doc', version: 1 }],
+    })
+    expect(JSON.stringify(candidates.structuredContent)).toContain(
+      locale === 'en' ? 'Titles are leads' : 'Títulos são pistas',
+    )
+    expect(service.readBotDocument).not.toHaveBeenCalled()
+    service.readBotDocument.mockResolvedValueOnce({ ...wiki, content })
+    const read = await tools.wiki_read!({ id: 'doc', expectedVersion: 1 })
+
+    expect(read.structuredContent).toMatchObject({ document: { id: 'doc', version: 1, content } })
+    for (const result of [candidates, read]) {
+      expect(result.content).toEqual([
+        { type: 'text', text: JSON.stringify(result.structuredContent) },
+      ])
+    }
+  }
 })
 
 test('rejects attempts to change scope, publish, share or bypass the patch schema', async () => {
@@ -322,4 +410,160 @@ test('a page on a computer that is off, or with no place to keep it, is said so 
 
   expect(created).toContain('nowhere to keep')
   expect(created).not.toContain('secret')
+})
+
+test('only a complete, empty Wiki lookup in private gives a conditional team fallback', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+
+  service.listBotDocuments.mockResolvedValue([])
+  const miss = await run.wiki_search!({ query: 'Acme' })
+
+  expect(miss.structuredContent).toMatchObject({ documents: [], unread: 0 })
+  expect(JSON.stringify(miss.structuredContent)).toContain('if the user allows other sources')
+  expect(JSON.stringify(miss.structuredContent)).toContain('memory_get')
+  expect(JSON.stringify((await run.wiki_search!({})).structuredContent)).not.toContain('memory_get')
+  expect(
+    JSON.stringify((await run.bot_documents_list!({ query: 'Acme' })).structuredContent),
+  ).not.toContain('memory_get')
+})
+
+test('partial coverage or a matching title requires checking the Wiki first', () => {
+  for (const t of Object.values(copy)) {
+    expect(wikiSearchNote(t, 'Acme', 0, 1)).toBe(t.note)
+    expect(wikiSearchNote(t, 'Acme', 1, 0)).toContain(t.candidate)
+    expect(wikiSearchNote(t, 'Acme', 1, 0)).not.toContain('memory_get')
+    expect(wikiSearchNote(t, 'Acme', 0, 1, 'wiki')).not.toContain(t.wikiOnly)
+    expect(wikiSearchNote(t, 'Acme', 0, 0, 'wiki')).toContain(t.wikiOnly)
+    expect(wikiSearchNote(t, 'Acme', 0, 0)).toContain('scope="team"')
+  }
+})
+
+test('a Wiki-only hit asks for the relevant page before stopping at missing details', async () => {
+  const { open } = fixture()
+
+  for (const locale of ['en', 'pt-BR'] as const) {
+    const t = copy[locale]
+    const turn = { ...ctx, locale }
+    const module = await open(turn)
+    const run = module.handlers({ ...turn, lookupLimit: 'wiki' })
+    const hit = await run.wiki_search!({ query: 'Release' })
+
+    expect(hit.structuredContent).toMatchObject({
+      documents: [{ id: 'doc', version: 1 }],
+      note: [t.note, t.candidate, t.wikiOnly, t.companyOnly].join(' '),
+    })
+    expect(JSON.stringify(hit.structuredContent)).not.toContain('memory_get')
+    expect(wikiSearchNote(t, 'Release', 1, 0)).not.toContain(t.wikiOnly)
+    expect(wikiSearchNote(t, 'Release', 1, 1, 'wiki')).toBe(t.note)
+  }
+})
+
+test('a Wiki-only turn never redirects a complete miss to team memory', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers({ ...ctx, lookupLimit: 'wiki' })
+
+  service.listBotDocuments.mockResolvedValue([])
+  const miss = await run.wiki_search!({ query: 'Acme' })
+
+  expect(miss.structuredContent).toMatchObject({
+    documents: [],
+    unread: 0,
+    note: expect.stringContaining(copy.en.wikiOnly),
+  })
+  expect(JSON.stringify(miss.structuredContent)).not.toContain('memory_get')
+})
+
+test('project reads require escalation when local and published rules conflict', () => {
+  expect(copy['pt-BR'].project_wiki_search).toContain('resolvam o conflito antes de agir')
+  expect(copy.en.project_wiki_search).toContain('resolve the conflict before acting')
+})
+
+test('comparison guidance separates review and authorization and asks for a verdict', () => {
+  const pt = copy['pt-BR']
+
+  expect(projectWikiNote(pt, 'manutenção', 1)).toContain('revisão e autorização em separado')
+  expect(projectWikiNote(copy.en, 'maintenance', 1)).toContain(
+    'review and authorization separately',
+  )
+  expect(pt.published).toContain('diga se há acordo')
+  expect(copy.en.published).toContain('state whether the sources agree')
+})
+
+test('distinguish silence from a waiver and resolve applicable conflicts before routing', () => {
+  const pt = copy['pt-BR']
+
+  expect(projectWikiNote(pt, 'prazo', 1)).toContain('exigência, dispensa e silêncio por fonte')
+  expect(projectWikiNote(copy.en, 'deadline', 1)).toContain('required, waived and unstated')
+  expect(pt.local).toContain('fora da vigência não gera conflito')
+  expect(copy.en.local).toContain('outside their dates cannot conflict')
+  expect(pt.published).toContain('suspenda todo encaminhamento até os responsáveis conciliarem')
+  expect(copy.en.published).toContain('suspend all referrals until both owners reconcile')
+  expect(pt.wiki_read).toContain('seção cortada')
+  expect(copy.en.wiki_read).toContain('truncated sections')
+})
+
+test('only the current publication is returned when the listed version has changed', async () => {
+  const { open, service } = fixture()
+  const tools = (await open()).handlers(ctx)
+  const list = await tools.wiki_search!({ query: 'Release' })
+
+  expect(list.structuredContent).toMatchObject({ documents: [{ version: 1 }] })
+  service.readBotDocument.mockResolvedValueOnce({
+    ...wiki,
+    version: 2,
+    publishedVersion: 2,
+    title: 'Changed',
+    content: 'Only the current text',
+  })
+  const result = await tools.wiki_read!({ id: 'doc', expectedVersion: 1 })
+
+  expect(service.readBotDocument).toHaveBeenCalledWith(bot, 'doc', true)
+  expect(result.structuredContent).toMatchObject({
+    document: { version: 2, title: 'Changed', content: 'Only the current text' },
+    versionChanged: true,
+    note: expect.stringContaining(copy.en.changed),
+  })
+  expect(JSON.stringify(result)).not.toContain(doc.title)
+  expect(JSON.stringify(result)).not.toContain('private comment')
+})
+
+test('version comparison never grants access to a draft or private document version', async () => {
+  const { open, service } = fixture()
+  const tools = (await open()).handlers(ctx)
+  const read = tools.wiki_read!
+
+  for (const expectedVersion of [0, -1, 4.2, '2', Number.MAX_SAFE_INTEGER + 1]) {
+    expect((await read({ id: 'doc', expectedVersion })).isError).toBe(true)
+  }
+  expect((await tools.bot_documents_read!({ id: 'doc', expectedVersion: 1 })).isError).toBe(true)
+  expect(service.readBotDocument).not.toHaveBeenCalled()
+  const ahead = await read({ id: 'doc', expectedVersion: 99 })
+
+  expect(ahead.structuredContent).toMatchObject({
+    document: { version: 1, content: 'Published' },
+    versionChanged: true,
+  })
+  const same = await read({ id: 'doc', expectedVersion: 1 })
+
+  expect(same.structuredContent).not.toHaveProperty('versionChanged')
+  expect(JSON.stringify(same)).not.toContain(copy.en.changed)
+  expect(same.structuredContent).toMatchObject({ note: expect.stringContaining(copy.en.published) })
+})
+
+test('a multi-term miss narrows within the same Wiki before any fallback', () => {
+  for (const t of Object.values(copy)) {
+    for (const limit of [undefined, 'wiki']) {
+      const hint = wikiSearchNote(t, 'energia revisão aprovação', 0, 0, limit)
+
+      expect(hint).toContain(t.narrow)
+      expect(hint).not.toContain('memory_get')
+      expect(wikiSearchNote(t, 'energia revisão', 1, 0, limit)).not.toContain(t.narrow)
+      expect(wikiSearchNote(t, 'energia revisão', 0, 1, limit)).toBe(t.note)
+    }
+    expect(projectWikiNote(t, 'energia revisão', 0)).toContain(t.narrow)
+    expect(projectWikiNote(t, 'energia', 0)).toBe(t.note)
+    expect(projectWikiNote(t, 'energia', 1)).toContain(t.local)
+    expect(projectWikiNote(t, undefined, 1)).toContain(t.local)
+  }
 })

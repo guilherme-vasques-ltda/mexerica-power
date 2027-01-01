@@ -11,7 +11,7 @@ export async function ownerDmTurn(
   ctx: PreviewToolContext,
   grant: typeof turnGrant = turnGrant,
 ): Promise<boolean> {
-  if (ctx.turnOrigin !== 'trigger' || !ctx.turnKey || ctx.bergaRole) return false
+  if (ctx.turnOrigin !== 'trigger' || !ctx.turnKey || ctx.bergaRole === 'leader') return false
   const g = await grant(ctx).catch(() => null)
 
   return Boolean(

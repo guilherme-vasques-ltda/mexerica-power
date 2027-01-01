@@ -6,14 +6,17 @@ import './agent/routes-memories'
 import './agent/routes-memories-control'
 import './agent/routes-memories-insights'
 import './agent/routes-memories-item'
+import './agent/routes-personal-message-memory'
 import './agent/routes-conversations'
 import './agent/routes-session-resources'
 import './agent/routes-suggestions'
 import './agent/routes-conversations-mutations'
 import './agent/routes-conversation-title'
+import './agent/routes-plan-first'
 import '@/mexerica/reactions/gate'
 import './agent/routes-message-reactions'
 import './agent/routes-conversation-move'
+import './agent/routes-history'
 import './agent/routes-conversations-avatar'
 import './agent/routes-bot-guest-chats'
 import './agent/routes-conversations-slack-pickup'
@@ -30,6 +33,17 @@ import './agent/routes-device-runtime'
 import './agent/routes-desktop-restart'
 import './agent/routes-group-photo'
 
+import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
+import { agent } from './agent/router'
+import { createBotChatPlanRoutes } from './agent/routes-bot-chat-plan'
+import { createBotTopicRoutes } from './agent/routes-bot-topics'
+import { channelRoutes } from './agent/routes-channels'
+import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
+import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
+import { createDeviceShareRoutes } from './agent/routes-devices-share'
+import { scheduledGroupQuestions } from './agent/scheduled-group-questions'
+
+import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createAnswerSuggestionRoutes } from '@/mexerica/berga/answer-suggestion-routes'
 import { isAgentCaller } from '@/mexerica/berga/guard'
@@ -48,7 +62,9 @@ import { createManualCompactionRoutes } from '@/mexerica/manual-compaction/route
 import { createRewindRoutes } from '@/mexerica/rewind/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
+import { createAutomationDraftRoutes } from '@/mexerica/automation-draft/routes'
 import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
+import { createInstructionCompareRoutes } from '@/mexerica/instruction-compare/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createPagesRoutes } from '@/mexerica/pages/routes'
 import { createModerationRoutes } from '@/mexerica/moderation/routes'
@@ -62,19 +78,10 @@ import { turnPauseActive } from '@/mexerica/turn-pause/active'
 import { livePauseActions } from '@/mexerica/turn-pause/live'
 import { createTurnPauseRoutes } from '@/mexerica/turn-pause/routes'
 
-import { resolveMcpExtrasScope } from './agent/mcp-extras-scope'
-import { agent } from './agent/router'
-import { createBotChatPlanRoutes } from './agent/routes-bot-chat-plan'
-import { createBotTopicRoutes } from './agent/routes-bot-topics'
-import { channelRoutes } from './agent/routes-channels'
-import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
-import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
-import { createDeviceShareRoutes } from './agent/routes-devices-share'
 import { stopConversationTurn } from './agent/run-cancel'
 import { publicSearchRoutes } from './agent/routes-public-search'
 import { sessionConfigRoutes } from './agent/routes-session-config'
 import { createWorkPlanRoutes } from './agent/routes-work-plan'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './agent/team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -85,6 +92,7 @@ agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
+agent.route('/', scheduledGroupQuestions)
 agent.route('/', createBotChatPlanRoutes())
 agent.route('/', createWorkPlanRoutes())
 agent.route('/', publicSearchRoutes)
@@ -164,7 +172,19 @@ agent.route(
 )
 agent.route(
   '/',
+  createInstructionCompareRoutes({
+    teamOf: (c, bodyTeamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  }),
+)
+agent.route(
+  '/',
   createInstructionVersionRoutes((c, bodyTeamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  ),
+)
+agent.route(
+  '/',
+  createAutomationDraftRoutes((c, bodyTeamId) =>
     resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
   ),
 )

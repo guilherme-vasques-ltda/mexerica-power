@@ -1,6 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useContext } from 'react'
+
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { SubSection } from './sub-section'
 import { useAdminName } from './useAdminName'
 
 import type { ReactNode } from 'react'
@@ -14,13 +18,15 @@ export function SectionHeader({
   description: string
   sub?: boolean
 }) {
-  const Heading = sub ? 'h2' : 'h1'
+  const inPage = useContext(SubSection)
+  const small = sub ?? inPage
+  const Heading = small ? 'h2' : 'h1'
 
   return (
     <div className="mb-6">
       <Heading
         className={
-          sub ? 'text-[16px] font-semibold text-main' : 'text-[20px] font-semibold text-main'
+          small ? 'text-[16px] font-semibold text-main' : 'text-[20px] font-semibold text-main'
         }
       >
         {title}

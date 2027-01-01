@@ -10,6 +10,7 @@ import { LOCALES } from '../../i18n/languages.ts'
 import { ANSWER_LOCALES } from './copy.answer.ts'
 import { CARD_KEYS, CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
+import { CROP_LOCALES } from './copy.crop.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
@@ -18,9 +19,11 @@ import {
   LIVE_VOICE_CONNECTION_EN,
   LIVE_VOICE_CONNECTION_STATE_EN,
 } from './copy.live-voice-connection.ts'
+import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
+import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
@@ -37,6 +40,44 @@ test('every key has Portuguese text with the same placeholders', () => {
   for (const [key, portuguese] of Object.entries(SKY_PT_BR)) {
     assert.ok(portuguese.trim().length > 0, key)
     assert.deepEqual(placeholders(portuguese), placeholders(key), key)
+  }
+})
+
+test('the card of the crop is in the 21 languages, with the same placeholders', () => {
+  const card = ['PointAndAskCard.tsx', 'CropPreview.tsx', 'CropUnsent.tsx']
+  const said = sources.filter(({ file }) => card.includes(file)).map(({ code }) => code)
+
+  for (const { code } of LOCALES) {
+    if (code === 'en' || code === 'pt-BR') continue
+    for (const [key, text] of Object.entries(CROP_LOCALES[code])) {
+      assert.equal(sky(key as keyof typeof SKY_PT_BR, undefined, code), text, `${code}: ${key}`)
+      assert.deepEqual(placeholders(text), placeholders(key), `${code}: ${key}`)
+    }
+    for (const key of Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[])
+      if (said.some((source) => source.includes(`'${key}'`)))
+        assert.notEqual(sky(key, undefined, code), sky(key, undefined, 'en'), `${code}: ${key}`)
+  }
+})
+
+test('no text of Skyberga is left in English in the other locales', () => {
+  // A short label can be the same word in two languages; a sentence cannot.
+  const sentences = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
+    (key) => (key.replace(/\{\w+\}/g, '').match(/\p{L}+/gu)?.length ?? 0) > 3,
+  )
+
+  for (const { code } of LOCALES) {
+    if (code === 'en' || code === 'pt-BR') continue
+    const table: Record<string, string> = { ...PANEL_LOCALES[code], ...LIVE_MODE_LOCALES[code] }
+
+    for (const [key, text] of Object.entries(table)) {
+      assert.deepEqual(placeholders(text), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key as keyof typeof SKY_PT_BR, undefined, code), text, `${code}: ${key}`)
+    }
+    assert.deepEqual(
+      sentences.filter((key) => sky(key, undefined, code) === sky(key, undefined, 'en')),
+      [],
+      code,
+    )
   }
 })
 

@@ -6,6 +6,7 @@ import { helperReadGrants } from '@/mexerica/plugins/private-history'
 import { projectWorkOf } from '@/mexerica/projects/bot-marker'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
+import { inheritSettings, notAppliedOf, recordWorkRequest } from '@/mexerica/work-executor/request'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
@@ -20,13 +21,19 @@ import { delegationThreadId } from './delegation-thread-id'
 import type { AgentConversation } from './db'
 import type { ThreadActor } from './thread-bridge'
 import type { ThreadModelPick } from './thread-runtime'
+import type { ReviewerPick } from '@/mexerica/berga/reviewer-pick'
 
 export async function prepareThread(
   actor: ThreadActor,
   source: AgentConversation,
   prompt: string,
   title: string,
-  pick: ThreadModelPick & { runtimeId?: string; requestId?: string; stopPoints?: string[] },
+  pick: ThreadModelPick & {
+    runtimeId?: string
+    requestId?: string
+    stopPoints?: string[]
+    requiredReviewer?: ReviewerPick
+  },
 ) {
   // Mexerica (MEP-1574): a Task is not made so deep inside a reserved Bot that its boundary cannot be checked.
   await assertRoomBelow(actor.sessionId)
@@ -37,6 +44,7 @@ export async function prepareThread(
   const delegation = pick.requestId
     ? {
         requestId: pick.requestId,
+        ...(pick.requiredReviewer ? { requiredReviewer: pick.requiredReviewer } : {}),
         promptHash: createHash('sha256').update(prompt).digest('hex'),
       }
     : undefined
@@ -53,6 +61,7 @@ export async function prepareThread(
     userId: actor.userId,
     teamId: actor.teamId,
     title,
+    titleChosen: true,
     firstMessage: prompt,
     locale: actor.locale,
     source: 'agent.thread',
@@ -81,7 +90,9 @@ export async function prepareThread(
       existing.parentSessionId !== actor.sessionId ||
       existing.archivedAt ||
       existing.delegation?.requestId !== delegation.requestId ||
-      existing.delegation.promptHash !== delegation.promptHash
+      existing.delegation.promptHash !== delegation.promptHash ||
+      existing.delegation.requiredReviewer?.modelId !== delegation.requiredReviewer?.modelId ||
+      existing.delegation.requiredReviewer?.runtimeId !== delegation.requiredReviewer?.runtimeId
     )
       throw new Error(
         'This requestId already identifies different or archived work. Read the existing Task before delegating again.',
@@ -91,7 +102,7 @@ export async function prepareThread(
         'This Task is still preparing or its preparation was interrupted. Inspect the existing Task before retrying; do not create duplicate work.',
       )
 
-    return { threadId, messageId }
+    return { threadId, messageId, notApplied: notAppliedOf(existing.mexericaWorkRequest) }
   }
   // A thread runs in its parent's permission mode, as a hand-opened chat in the user's pick.
   await initializeSessionBypass(
@@ -110,15 +121,21 @@ export async function prepareThread(
     via: 'create_thread' as const,
   }
 
+  const thread = { sessionId: threadId, userId: actor.userId, teamId: actor.teamId }
+  const asked = {
+    runtimeId: runtime?.id ?? source.runtimeId,
+    runtimeLabel: runtime?.label ?? source.runtimeLabel,
+    agentChosen: Boolean(pick.runtimeId),
+  }
+  let notApplied: ReturnType<typeof notAppliedOf> = []
+
   if (inherits) {
-    // Each of the parent's settings carries over, the model first; one the thread's agent
-    // does not offer (an effort its model has no levels for) is left to the agent's default.
     const parent = currentPick(source)
 
-    for (const configId of ['model', 'effort', 'fast'] as const)
-      await setThreadModel(threadId, actor.userId, { [configId]: parent[configId] }, by).catch(
-        () => {},
-      )
+    notApplied = await inheritSettings(parent, (setting) =>
+      setThreadModel(threadId, actor.userId, setting, by),
+    )
+    await recordWorkRequest(thread, asked, parent, 'inherited', notApplied)
   } else {
     try {
       await setThreadModel(threadId, actor.userId, pick, by)
@@ -131,6 +148,7 @@ export async function prepareThread(
       })
       throw error
     }
+    await recordWorkRequest(thread, asked, pick, 'chosen')
   }
   if (delegation)
     await agentConversations().updateOne(
@@ -138,5 +156,5 @@ export async function prepareThread(
       { $set: { 'delegation.ready': true } },
     )
 
-  return { threadId, messageId }
+  return { threadId, messageId, notApplied }
 }

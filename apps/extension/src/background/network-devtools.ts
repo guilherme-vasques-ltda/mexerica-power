@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { redactSecretsInText } from '../shared/sensitive'
+import { redactSecretsInText, redactUrl } from '../shared/sensitive'
 
 export type ConsoleEntry = {
   at: number
@@ -78,7 +78,7 @@ export class NetworkDevtoolsTracker {
         id: requestId,
         at: now,
         method: String(req.method ?? 'GET'),
-        url: req.url.slice(0, 1000),
+        url: redactUrl(req.url),
         type: String(params.type ?? 'Other'),
         status: null,
       }

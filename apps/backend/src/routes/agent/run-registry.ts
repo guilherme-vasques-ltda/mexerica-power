@@ -116,11 +116,18 @@ export function createAgentRun(
   }
 }
 
+/** Mexerica: refuses a new conversation while draining, before its message is stored. */
+export function assertAcceptingRuns(): void {
+  if (isShuttingDown())
+    throw new AppError(503, 'server_draining', 'Server is shutting down; please retry')
+}
+
 /** Register a new run, rejecting if the process is draining for shutdown so the
  *  drainer can't miss a freshly created run. Shared by every run-creation path.
- *  Output the runtime carries on by itself still lands here and nowhere else (#3796). */
-export function registerAgentRun(run: AgentRun): void {
-  if (isShuttingDown() && !run.runtimeOwned) {
+ *  Output the runtime carries on by itself still lands here and nowhere else (#3796).
+ *  Mexerica: so does a turn whose message is `stored`, which a resend would find and never run. */
+export function registerAgentRun(run: AgentRun, stored = false): void {
+  if (isShuttingDown() && !run.runtimeOwned && !stored) {
     // The run already allocated an ownership lease (heartbeat timer + Redis owner
     // keys) in createAgentRun. Release it before rejecting, otherwise an unregistered
     // run leaks its setInterval and lingering owner keys. Covers every call site.

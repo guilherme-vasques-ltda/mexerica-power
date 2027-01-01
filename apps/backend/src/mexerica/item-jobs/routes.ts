@@ -143,14 +143,13 @@ export async function listItems(scope: ItemScope) {
     items: rows.map((row) => {
       const job = row.jobId ? jobOf.get(row.jobId) : undefined
       const quote = quotes.get(row._id)
-      const jobPhase =
-        !quote || !job
-          ? undefined
-          : job.claudeCodePreviewContext?.activeTurnKey
-            ? ('working' as const)
-            : row.quote?.ended === 'completed'
-              ? ('completed' as const)
-              : undefined
+      const jobPhase = !job
+        ? undefined
+        : job.claudeCodePreviewContext?.activeTurnKey
+          ? ('working' as const)
+          : job.taskReport?.status === 'done' || (quote && row.quote?.ended === 'completed')
+            ? ('completed' as const)
+            : undefined
 
       return {
         id: row._id,
@@ -196,6 +195,8 @@ export function registerTriggerItemJobRoutes(
 ) {
   routes.get('/:triggerId/items', async (c) => {
     const actor = await triggerActor(c, c.req.query('teamId'))
+
+    c.header('Cache-Control', 'private, no-store')
 
     return c.json(await listItems(await ownTrigger(c.req.param('triggerId'), actor, 'read')))
   })

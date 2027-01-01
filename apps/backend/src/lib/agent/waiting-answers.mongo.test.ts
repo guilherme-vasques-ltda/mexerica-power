@@ -16,14 +16,17 @@ import { buildPendingUserMessage } from './pending-messages'
 import { keepWaitingAnswer } from './waiting-answers'
 
 import type { InputRequest } from './db/pending-decision'
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
 
 let started: string[] = []
+let startedAttachments: (AnswerAttachment[] | undefined)[] = []
 // 'stopped': the process stops while the turn is starting; 'refuses': the turn is refused.
 let mode: 'runs' | 'stopped' | 'refuses' | 'run-fails' = 'runs'
 
 useConversationTurn({
   startConversationTurn: async (data) => {
     started.push(data.messageId)
+    startedAttachments.push(data.answerAttachments)
     if (mode === 'stopped') return new Promise(() => {})
     if (mode === 'refuses') throw new Error('refused')
     if (mode === 'run-fails')
@@ -62,9 +65,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
   afterAll(async () => {
     await closeDb()
   })
-  const arrange = async (id: string) => {
+  const arrange = async (id: string, answerAttachments?: AnswerAttachment[]) => {
     sessionId = randomUUID()
     started = []
+    startedAttachments = []
     mode = 'runs'
     forgetDeliveriesInFlight()
     await agentConversations().insertOne({
@@ -73,7 +77,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
       teamId: 'team',
       runtimeId: 'r',
     } as never)
-    await keepWaitingAnswer(sessionId, answer(id), 'offline')
+    await keepWaitingAnswer(
+      sessionId,
+      {
+        ...answer(id),
+        ...(answerAttachments ? { answerSessionId: sessionId, answerAttachments } : {}),
+      },
+      'offline',
+    )
   }
 
   test('two concurrent deliveries start exactly one turn, and the answer is pulled after it', async () => {
@@ -86,7 +97,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
   })
 
   test('an answer is still waiting after the process stopped mid-delivery, and goes out after the lease', async () => {
-    await arrange('q1')
+    const photos: AnswerAttachment[] = ['a'.repeat(24), 'b'.repeat(24)].map((groupId, index) => ({
+      index,
+      part: {
+        type: 'transfer-upload',
+        status: 'ready',
+        groupId,
+        files: [{ fileName: 'imagem.png', size: 1024 + index, status: 'ready' }],
+      },
+    }))
+
+    await arrange('q1', photos)
     mode = 'stopped'
     void deliverWaitingAnswers(sessionId)
     await waitForClaim()
@@ -104,6 +125,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('waiting answers on a real databa
     await deliverWaitingAnswers(sessionId, true)
     await settle()
     expect(started).toHaveLength(2)
+    expect(startedAttachments).toEqual([photos, photos])
     expect(await waitingOf(sessionId)).toEqual([])
   })
 

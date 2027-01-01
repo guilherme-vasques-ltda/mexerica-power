@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">เพิกถอน</string>
     <string name="mexerica_plan_status_revoke_failed">เพิกถอนการอนุญาตไม่ได้</string>
     <string name="mexerica_plan_status_revoke_title">เพิกถอนการอนุญาตหรือไม่</string>
-    <string name="mexerica_plan_status_revoke_body">บอตต้องได้รับอนุญาตจากคุณเพื่อดูแผนนี้อีกครั้ง</string>
+    <string name="mexerica_plan_status_revoke_body">เอเจนต์ต้องได้รับอนุญาตจากคุณเพื่อดูแผนนี้อีกครั้ง</string>
 </resources>

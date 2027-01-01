@@ -35,6 +35,42 @@ test('a publication names the page of the Bot and only what the person confirmed
   ])
 })
 
+test('page checks send only private review requests and older servers hide the controls', async () => {
+  const id = 'f'.repeat(64)
+  const previewId = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
+  const calls: unknown[] = []
+  const request = async (...args: unknown[]) => calls.push(args)
+  const input = {
+    day: 14,
+    fullWindows: true,
+    target: { before: 10, after: 0 },
+    controls: [],
+  } as const
+  const draft = { ...input, controls: [] }
+
+  await runPages(request, SERVER, { kind: 'previewOutcome', id, input: draft })
+  await runPages(request, SERVER, {
+    kind: 'saveOutcome',
+    id,
+    input: { ...draft, previewId, decision: 'Observe.' },
+  })
+  assert.deepEqual(calls, [
+    ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, preview: true }],
+    ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, previewId, decision: 'Observe.' }],
+  ])
+  const response = { used: 1, limit: 10, pages: [] }
+
+  assert.equal(
+    (await runPages(answering(response), SERVER, { kind: 'list' })).pageOutcomes,
+    undefined,
+  )
+  assert.equal(
+    (await runPages(answering({ ...response, pageOutcomes: true }), SERVER, { kind: 'list' }))
+      .pageOutcomes,
+    true,
+  )
+})
+
 test('only an address of the pages service and this server’s own opener are taken', async () => {
   const page = (url: string) => answering({ used: 1, limit: 10, page: { url } })
   const publication = { kind: 'publication', ...origin } as const

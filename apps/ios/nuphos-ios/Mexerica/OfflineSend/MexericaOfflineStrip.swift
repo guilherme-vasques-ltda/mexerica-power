@@ -40,6 +40,7 @@ struct MexericaOfflineStrip: View {
     /// Nil over the new chat composer.
     let session: ChatSession?
     @State private var expandedId: String?
+    @State private var rowsHeight: CGFloat = 0
 
     private var sender: OfflineSender { MexericaOfflineSend.shared.sender }
     private var items: [KeptSend] { sender.shown(team: teamId, session: session?.sessionId) }
@@ -68,10 +69,10 @@ struct MexericaOfflineStrip: View {
                                                expanded: expandedId == item.id, onRead: { toggle(item.id) })
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { ceil($0.size.height) } action: { rowsHeight = $0 }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(maxHeight: 220)
-                .fixedSize(horizontal: false, vertical: pending.count <= 2 && !pending.contains { $0.id == expandedId })
+                .frame(height: min(rowsHeight, 220))
             }
         }
         .padding(.horizontal, items.isEmpty ? 0 : 16)

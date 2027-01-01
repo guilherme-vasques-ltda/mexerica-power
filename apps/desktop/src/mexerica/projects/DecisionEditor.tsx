@@ -7,11 +7,13 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { dropUnsavedText, readUnsavedText } from '../unsaved-text/kept.ts'
+import { useKeepsUnsaved } from '../unsaved-text/useKeepsUnsaved.ts'
 
-import { ProjectError } from './client'
 import {
   confirmDecision,
   decisionKey,
+  decisionRefused,
   previewDecision,
   refreshProjectWiki,
 } from './decision-queries'
@@ -28,6 +30,16 @@ import type {
 
 type Preview = Extract<DecisionPreview, { status: 'preview' }>
 type Edit = Extract<DecisionProposal, { action: 'edit' }>
+type KeptDecision = {
+  opened?: DecisionRevision
+  typed: {
+    subject: string
+    summary: string
+    responsible: string
+    reason: string
+    operations: DecisionOperation[]
+  }
+}
 type Props = {
   scope: DecisionScope
   decisionId?: string
@@ -44,15 +56,40 @@ export function DecisionEditor({
   current,
   restoreVersion,
   initialSubject,
-  onClose,
+  onClose: leave,
   onSaved,
 }: Props) {
-  const old = current?.decision
-  const [subject, setSubject] = useState(old?.subject ?? initialSubject ?? '')
-  const [summary, setSummary] = useState(old?.summary ?? '')
-  const [responsible, setResponsible] = useState(old?.responsible ?? '')
-  const [reason, setReason] = useState('')
-  const [operations, setOperations] = useState<DecisionOperation[]>([])
+  const key = JSON.stringify([
+    'decision',
+    scope.teamId,
+    scope.userId,
+    scope.projectId,
+    decisionId ?? null,
+    restoreVersion ?? null,
+  ])
+  const [kept] = useState(() => readUnsavedText(key) as KeptDecision | undefined)
+  // What was on screen when it opened: a newer version read meanwhile is compared in the preview.
+  const [opened] = useState(kept ? kept.opened : current)
+  const old = opened?.decision
+  const [start] = useState({
+    subject: old?.subject ?? initialSubject ?? '',
+    summary: old?.summary ?? '',
+    responsible: old?.responsible ?? '',
+    reason: '',
+    operations: [] as DecisionOperation[],
+  })
+  const [subject, setSubject] = useState(kept?.typed.subject ?? start.subject)
+  const [summary, setSummary] = useState(kept?.typed.summary ?? start.summary)
+  const [responsible, setResponsible] = useState(kept?.typed.responsible ?? start.responsible)
+  const [reason, setReason] = useState(kept?.typed.reason ?? start.reason)
+  const [operations, setOperations] = useState(kept?.typed.operations ?? start.operations)
+  const typed = { subject, summary, responsible, reason, operations }
+
+  useKeepsUnsaved(key, JSON.stringify(typed) === JSON.stringify(start) ? null : { opened, typed })
+  const onClose = () => {
+    dropUnsavedText(key)
+    leave()
+  }
   const [review, setReview] = useState<{ result: Preview; proposal: DecisionProposal }>()
   const [renewed, setRenewed] = useState(false)
   const save = useMutation(
@@ -72,7 +109,7 @@ export function DecisionEditor({
         onClose()
       },
       onError: async (error: unknown) => {
-        if (error instanceof ProjectError && (error.status === 403 || error.status === 404)) {
+        if (decisionRefused(error)) {
           onClose()
           await queryClient.invalidateQueries({ queryKey: decisionKey(scope) })
         }
@@ -114,6 +151,8 @@ export function DecisionEditor({
         }
       : edit
 
+  const replaced = current?.version !== opened?.version && !save.isPending
+
   const canPreview =
     Boolean(proposal.subject && proposal.reason) &&
     !operations.some(
@@ -154,6 +193,11 @@ export function DecisionEditor({
       }
     >
       <ModalBody className="space-y-3">
+        {replaced && (
+          <p role="status" className="text-warning">
+            {t('This decision was replaced.')}
+          </p>
+        )}
         {review ? (
           <DecisionReview
             scope={scope}
@@ -188,7 +232,7 @@ export function DecisionEditor({
                   onChange={setResponsible}
                   limit={100}
                 />
-                <DecisionFields before={current} operations={operations} onChange={setOperations} />
+                <DecisionFields before={opened} operations={operations} onChange={setOperations} />
               </>
             )}
             <DecisionInput label={t('Reason')} value={reason} onChange={setReason} limit={300} />

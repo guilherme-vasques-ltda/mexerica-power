@@ -20,7 +20,7 @@
     <string name="mexerica_projects_repos">GitHub репозитории</string>
     <string name="mexerica_projects_no_repos">Репозиториев пока нет.</string>
     <string name="mexerica_projects_instructions">Инструкции по проекту</string>
-    <string name="mexerica_projects_inside">Работы и Агент внутри</string>
+    <string name="mexerica_projects_inside">Работы и Агенты внутри</string>
     <string name="mexerica_projects_inside_empty">В этом проекте пока ничего не открыто.</string>
     <string name="mexerica_projects_new_task">Новая работа в этом проекте</string>
     <string name="mexerica_projects_name">Название проекта</string>

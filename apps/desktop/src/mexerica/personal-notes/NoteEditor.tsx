@@ -7,7 +7,8 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { MeetingNextSteps, MeetingSummaryLine } from '../meetings/MeetingSummary'
+import { MeetingNextSteps } from '../meetings/MeetingNextSteps'
+import { MeetingSummaryLine } from '../meetings/MeetingSummary'
 import { CategoryPicker } from '../personal-areas/CategoryPicker'
 
 import { apply, describe, fieldsOf, saveNote, when } from './actions'
@@ -15,13 +16,14 @@ import { notesCall, NotesError } from './client'
 import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
 import { NoteBody } from './NoteBody'
+import { NoteConflict } from './NoteConflict'
 import { NoteStyle } from './NoteStyle'
+import { savedMeetingNote } from './savedMeetingNote'
 import { createSaver } from './saver'
 
 import type { Category } from '../personal-areas/categories'
 import type { Note, NoteFields, NotesScope } from './contract'
 
-type Props = { scope: NotesScope }
 /** What the page may ask of the note open beside it. */
 export type OpenNote = { flush: () => Promise<boolean>; discard: () => void }
 type Saver = ReturnType<typeof createSaver>
@@ -35,7 +37,9 @@ export function NoteEditor({
   summary,
   onGone,
   onBack,
-}: Props & {
+  onOpenTask,
+}: {
+  scope: NotesScope
   note: Note
   categories: readonly Category[]
   register: (note: OpenNote | null) => void
@@ -44,12 +48,14 @@ export function NoteEditor({
   summary: boolean
   onGone: () => void
   onBack: () => void
+  onOpenTask?: (id: string) => void
 }) {
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const [server, setServer] = useState<Note>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const key = draftKey(scope, note.id)
+  const attached = useRef(false)
   const thrownAway = useRef(false)
   const [saver] = useState(
     () =>
@@ -64,9 +70,11 @@ export function NoteEditor({
   const status = saver.status
 
   useEffect(() => {
+    attached.current = true
     saver.attach(rerender)
 
     return () => {
+      attached.current = false
       saver.detach()
       if (thrownAway.current || saver.status === 'saved') return
       keepDraft(key, saver)
@@ -198,46 +206,15 @@ export function NoteEditor({
         />
       )}
       {status === 'conflict' && server && (
-        <section
-          aria-label={t('Compare versions')}
-          className="flex flex-col gap-2 rounded-md border border-main p-3 text-[12.5px]"
-        >
-          <p>
-            {t('This note changed elsewhere while you were writing. Choose which version stays.')}
-          </p>
-          <div className="grid gap-2 md:grid-cols-2">
-            <div>
-              <h3 className="mb-1 font-semibold">{t('Your version')}</h3>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-surface-sunken p-2 font-sans">
-                {[draft.title, draft.body].filter(Boolean).join('\n\n')}
-              </pre>
-            </div>
-            <div>
-              <h3 className="mb-1 font-semibold">{t('Saved version')}</h3>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-surface-sunken p-2 font-sans">
-                {[server.title, server.body].filter(Boolean).join('\n\n')}
-              </pre>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, true)
-                void saver.flush()
-              }}
-            >
-              {t('Keep mine')}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, false)}
-            >
-              {t('Use the saved version')}
-            </Button>
-          </div>
-        </section>
+        <NoteConflict
+          draft={draft}
+          saved={server}
+          keepDraft={() => {
+            saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, true)
+            void saver.flush()
+          }}
+          loadSaved={() => saver.rebase({ rev: server.rev, fields: fieldsOf(server) }, false)}
+        />
       )}
       <MeetingSummaryLine
         scope={scope}
@@ -250,7 +227,21 @@ export function NoteEditor({
       <div className="note-paper" data-color={draft.color || undefined}>
         <NoteBody draft={draft} readOnly={status === 'conflict'} edit={edit} />
       </div>
-      <MeetingNextSteps scope={scope} id={note.id} draft={draft} disabled={offline} />
+      <MeetingNextSteps
+        scope={scope}
+        id={note.id}
+        draft={draft}
+        disabled={offline || status === 'conflict'}
+        saveNote={() =>
+          savedMeetingNote(
+            scope,
+            note.id,
+            saver,
+            () => !offline && attached.current && !thrownAway.current,
+          )
+        }
+        onOpenTask={onOpenTask}
+      />
       <div className="flex items-center gap-2">
         <p className="flex-1 text-[11px] text-tertiary">
           {t('{count} of {max} characters', {

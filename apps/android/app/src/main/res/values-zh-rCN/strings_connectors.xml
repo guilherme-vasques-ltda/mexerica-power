@@ -7,7 +7,7 @@
     <string name="connectors_load_failed">无法加载连接器。</string>
     <string name="connectors_retry">重试</string>
     <string name="connectors_empty_title">暂无连接器</string>
-    <string name="connectors_empty_body_admin">连接云账号或集成，让 Agent 能在其中工作。</string>
+    <string name="connectors_empty_body_admin">连接云账号或集成，让智能体能在其中工作。</string>
     <string name="connectors_empty_body_member">团队管理员可以连接云账号和集成。</string>
     <string name="connectors_add">添加连接器</string>
     <string name="connectors_copy_id">复制连接器 ID</string>

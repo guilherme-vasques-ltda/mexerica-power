@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A computer that runs the `nuphos` CLI (a server, or a computer from Nuphos) keeps its Nuphos
 // current itself, the way the Desktop does (auto-update.ts): when a newer CLI is out, on unless
 // whoever manages the computer turned it off, at a check that finds no task running. Unlike the
@@ -56,6 +57,7 @@ export type CliAutoUpdateDeps = {
   busy: () => Promise<boolean>
   /** Starts `nuphos update`; false when it could not start. */
   update: () => Promise<boolean>
+  tools?: () => Promise<void>
 }
 
 /** One check: starts `nuphos update` and returns the release when it is time to. */
@@ -87,11 +89,17 @@ export async function checkCliUpdate(deps: CliAutoUpdateDeps): Promise<string | 
 
 /** A check on the timer: whatever goes wrong is logged, never thrown at the host. */
 export function tickCliUpdate(deps: CliAutoUpdateDeps): Promise<string | null> {
-  return checkCliUpdate(deps).catch((error: unknown) => {
-    console.error(brandText(`Could not check for a Nuphos update: ${String(error)}`))
+  return checkCliUpdate(deps)
+    .then(async (release) => {
+      if (!release && deps.tools && readCliAutoInstall(deps.home).enabled) await deps.tools()
 
-    return null
-  })
+      return release
+    })
+    .catch((error: unknown) => {
+      console.error(brandText(`Could not check for a Nuphos update: ${String(error)}`))
+
+      return null
+    })
 }
 
 function readTried(file: string): string {
@@ -193,6 +201,7 @@ export function cliAutoUpdate(
   changed: () => void,
   env = process.env,
   deps = { latest: () => latestCliRelease(apiUrl()), schedule: startCliAutoUpdate },
+  tools?: (idle: () => Promise<boolean>) => Promise<void>,
 ) {
   const home = env.NUPHOS_AGENT_HOME
   const version = env.NUPHOS_CLI_VERSION
@@ -222,6 +231,10 @@ export function cliAutoUpdate(
         },
         busy: () => activity.refresh(),
         update: () => runCliUpdate(exe),
+        tools:
+          tools &&
+          (() =>
+            tools(async () => (await activity.knownIdle()) && readCliAutoInstall(home).enabled)),
       },
       checkInterval(env),
     )

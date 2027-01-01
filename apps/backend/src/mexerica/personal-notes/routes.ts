@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { summaryOnSharedComputer } from '../meeting-summary/shared-computer'
 import { summarizeMeeting } from '../meeting-summary/summarize'
 
+import { personalNotesEnabled } from './availability'
 import { meetingWords, noteId, notFound, operation, search } from './model'
 import { createPersonalNotesService } from './store'
 
@@ -28,11 +29,7 @@ async function body(c: { req: { json: () => Promise<unknown> } }) {
 
 export function createPersonalNotesRoutes(
   deps: Deps = {
-    enabled: ({ teamId, userId }) =>
-      Boolean(config.auth.jwtSecret) &&
-      config.mexericaPersonalNotes.enabled &&
-      (config.mexericaPersonalNotes.pilot.size === 0 ||
-        config.mexericaPersonalNotes.pilot.has(`${teamId}:${userId}`)),
+    enabled: personalNotesEnabled,
     server: config.auth.publicBaseUrl,
     service: createPersonalNotesService(config.auth.jwtSecret ?? ''),
   },

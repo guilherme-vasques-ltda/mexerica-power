@@ -151,7 +151,7 @@ test('what needs the person comes first, with pending decisions, then the other 
 
   assert.ok(needs.querySelector('[data-proposal="Agenda"]'), 'the proposal waits on the person')
   assert.ok(needs.querySelector('[data-feed-row="a1"]'))
-  assert.equal(needs.querySelector('button[aria-expanded]')?.textContent, 'Needs you2')
+  assert.equal(needs.querySelector('button[aria-expanded]')?.textContent, 'Waiting for you2')
   await view.unmount()
 })
 
@@ -187,7 +187,7 @@ test('a row opens its chat, and only a question offers Reply, which goes to the 
 
 test('the state chips, the search and a Bot filter the list', async () => {
   const view = await render()
-  const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Needs you1')
+  const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Waiting for you1')
 
   await click(chip)
   await click(view.q('ul[aria-label="Agents"] button')[0])
@@ -253,6 +253,30 @@ test('Retry waits while the tower is loading again', async () => {
   }
 })
 
+test('the narrow feed shows simultaneous work and questions without hiding overall progress', async () => {
+  requests.push({
+    id: 'campaign',
+    title: 'Campaign',
+    originSessionId: 'origin',
+    status: 'attention',
+    canStop: true,
+    createdAt: '',
+    steps: [{ status: 'running' }, { status: 'attention' }, { status: 'pending' }],
+  })
+  const view = await render()
+  const row = view.q('[data-feed-row="request:campaign"]')[0]
+
+  assert.match(row.textContent ?? '', /1 in progress · 1 waiting/)
+  assert.match(row.textContent ?? '', /0 of 3 steps/)
+  const button = row.querySelector('button[aria-describedby]')
+
+  assert.ok(button)
+  assert.ok(button.getAttribute('aria-describedby'))
+  await click(button)
+  assert.deepEqual(view.opened, ['origin'])
+  await view.unmount()
+})
+
 test('one limit note on the right request, gone on resume, questions take precedence', async () => {
   const step = { status: 'running', usageHeld: true }
   const request = {
@@ -285,4 +309,30 @@ test('one limit note on the right request, gone on resume, questions take preced
   } finally {
     dom.document.documentElement.dir = 'ltr'
   }
+})
+
+test('a required review reports the evidence state on the request row', async () => {
+  requests.push(
+    ...[
+      ['Requested reviewer', 'running', null],
+      ['Reviewer not confirmed', 'done', null],
+      ['Confirmed reviewer', 'done', 'reviewer-b'],
+    ].map(([label, status, confirmedModel], index) => ({
+      id: `review-${String(index)}`,
+      status,
+      title: `Review ${String(index)}`,
+      createdAt: '2026-12-17T12:00:00Z',
+      originSessionId: 'berga',
+      steps: [{ status, reviewer: { requestedModel: 'reviewer-b', confirmedModel } }],
+      label,
+    })),
+  )
+  const view = await render()
+
+  requests.forEach(({ label, id }) =>
+    assert.ok(
+      view.q(`[data-feed-row="request:${String(id)}"]`)[0]?.textContent?.includes(String(label)),
+    ),
+  )
+  await view.unmount()
 })

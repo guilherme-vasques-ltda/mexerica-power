@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Wpisy</string>
-    <string name="mexerica_vault_entries_new">Nowy wpis</string>
-    <string name="mexerica_vault_entries_search">Szukaj według tytułu</string>
-    <string name="mexerica_vault_entries_all_types">Wszystkie typy</string>
-    <string name="mexerica_vault_entries_empty">Nie ma jeszcze żadnych wpisów.</string>
     <string name="mexerica_vault_entries_no_match">Nic nie pasuje.</string>
     <string name="mexerica_vault_entries_clear">Wyczyść filtry</string>
     <string name="mexerica_vault_entries_unavailable">Niedostępne na tym urządzeniu</string>
@@ -17,8 +12,8 @@
     <string name="mexerica_vault_entries_delete_body">Każde urządzenie to gubi. Tego nie można cofnąć.</string>
     <string name="mexerica_vault_entries_new_type">Nowy %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Wyświetlane tylko na Twoich urządzeniach.</string>
-    <string name="mexerica_vault_entries_alias_hint">Fakultatywny. Ta nazwa jest pokazywana Agent; pomiń dane osobowe.</string>
-    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Agent, gdy udostępniasz ten element.</string>
+    <string name="mexerica_vault_entries_alias_hint">Opcjonalne. Ta nazwa jest pokazywana Agentowi; pomiń dane osobowe.</string>
+    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Agentowi, gdy udostępniasz ten element.</string>
     <string name="mexerica_vault_entries_masked_hint">Ukryty. Nigdy nie wysyłane do AI.</string>
     <string name="mexerica_vault_entries_keep">Pozostaw puste, aby zachować zapisaną wartość</string>
     <string name="mexerica_vault_entries_choose_file">Wybierz plik…</string>
@@ -51,7 +46,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Główny telefon</string>
     <string name="mexerica_vault_entries_field_text">Tekst</string>
     <string name="mexerica_vault_entries_field_file">Plik</string>
-    <string name="mexerica_vault_entries_field_alias">Imię dla Agentów</string>
+    <string name="mexerica_vault_entries_field_alias">Nazwa dla Agentów</string>
     <string name="mexerica_vault_entries_field_title">Tytuł</string>
     <string name="mexerica_vault_entries_error_required">Wymagany.</string>
     <string name="mexerica_vault_entries_error_too_long">Za długo.</string>

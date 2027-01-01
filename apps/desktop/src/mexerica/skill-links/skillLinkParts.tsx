@@ -12,11 +12,16 @@ export function useSkillLinkParts(
   scope: SkillScope,
   can: { canEdit: boolean; canDelete: boolean },
   /** Reloads the list and the named skill's pane. */
-  onChanged: (name: string) => void,
+  onChanged: (name: string | null) => void,
 ) {
   const links = useSkillLinks(teamId, scope)
 
   return {
+    /** Shows a skill that changed. An install or an update changes the links on the server too. */
+    show: (name: string | null) => {
+      void links.refresh()
+      onChanged(name)
+    },
     /** The page's columns, with the source after the description when the server offers links. */
     columns: (shadowed?: ReadonlySet<string>) => {
       const columns = buildSkillColumns(shadowed)

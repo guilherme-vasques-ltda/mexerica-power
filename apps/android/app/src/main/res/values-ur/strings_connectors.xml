@@ -80,9 +80,9 @@
     <string name="connectors_personal_connect_another">دوسرا اکاؤنٹ جوڑیں</string>
     <string name="connectors_personal_disconnect_failed">%1$s کو منقطع نہیں کیا جا سکا</string>
     <string name="connectors_personal_google_client">ٹیم کی ترتیبات میں Google OAuth کلائنٹ کی ضرورت ہے۔</string>
-    <string name="connectors_personal_disconnect_account">%1$s منقطع ہو گیا اور فراہم کنندہ پر اس کی اجازت منسوخ کر دی گئی۔ آپ کے دوسرے اکاؤنٹس منسلک رہیں گے۔ %1$s استعمال کرنے والے ایجنٹ اور ٹاسکس کو دوسرا اکاؤنٹ چننا پڑ سکتا ہے۔</string>
-    <string name="connectors_personal_disconnect_google">آپ کے ایجنٹ اور ٹاسکس کو اب مزید رسائی حاصل نہیں ہوگی۔ جب Gmail اور Google Drive دونوں ہی منسلک نہیں ہوتے ہیں تو Google گرانٹ کو منسوخ کر دیتا ہے۔</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s منقطع ہو گیا ہے۔ ایجنٹ اور ان ٹاسکس کی جن میں اس کا استعمال کیا گیا تھا ان کی رسائی ختم ہو جاتی ہے۔</string>
+    <string name="connectors_personal_disconnect_account">%1$s منقطع ہو گیا اور فراہم کنندہ پر اس کی اجازت منسوخ کر دی گئی۔ آپ کے دوسرے اکاؤنٹس منسلک رہیں گے۔ %1$s استعمال کرنے والے ایجنٹوں اور ٹاسکس کو دوسرا اکاؤنٹ چننا پڑ سکتا ہے۔</string>
+    <string name="connectors_personal_disconnect_google">آپ کے ایجنٹوں اور ٹاسکس کو اب مزید رسائی حاصل نہیں ہوگی۔ جب Gmail اور Google Drive دونوں ہی منسلک نہیں ہوتے ہیں تو Google گرانٹ کو منسوخ کر دیتا ہے۔</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s منقطع ہو گیا ہے۔ اسے استعمال کرنے والے ایجنٹوں اور ٹاسکس کی رسائی ختم ہو جاتی ہے۔</string>
     <string name="connectors_category_all">تمام</string>
     <string name="connectors_status_connected">جڑا ہوا</string>
     <string name="connectors_available_title">دستیاب ہے</string>

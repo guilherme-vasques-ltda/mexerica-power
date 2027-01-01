@@ -80,7 +80,7 @@ function desktop(front: Surface | null = null) {
     active: () => grant,
     current: () => true,
     controller: { grant: () => grant, snapshot: () => ({ state: 'idle' }) },
-    driver: { surface: () => surface },
+    driver: { probe: async () => surface },
     runtime: { checkOpen: (of: SkybergaGrant) => gate.open(of) },
   }
   const hooks = createQuickHostHooks(
@@ -92,6 +92,7 @@ function desktop(front: Surface | null = null) {
 
   const live = createLiveDirect({
     platform: 'darwin',
+    moveFile: async () => assert.fail('opening moves no file'),
     current: () => true,
     checkCapture: (of) => gate.capture(of),
     checkOpen: (of) => gate.open(of),

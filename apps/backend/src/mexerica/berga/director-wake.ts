@@ -7,13 +7,18 @@ import { utcDay } from '../ai-gateway-budget'
 import { personTokensOn } from '../ai-gateway-store'
 
 import { runAutopilotDiagnostic } from './autopilot'
-import { defaultGateDeps } from './autopilot-gate'
 import { readTeamPlan } from './autopilot-gateway'
 import { listEnabledAutopilotRules } from './autopilot-rules-store'
 import { nextSkipScanAt } from './autopilot-settings-policy'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
+import {
+  rememberEvaluation,
+  selectDirectorEvaluation,
+  stillAllowsDirectorEvaluation,
+} from './director-evaluation'
 import { directorCandidates } from './director-gate'
+import { activeLessons } from './decision/learn'
 import { lessonRules } from './director-lessons-policy'
 import {
   buildSummary,
@@ -26,7 +31,7 @@ import { classifyWithChain } from './director-model'
 import { guardShare, roleText, wakeText } from './director-policy'
 
 import type { AutopilotDiagnoseResult } from './autopilot'
-import type { DiagnosticCandidate } from './autopilot-gate'
+import type { DiagnosticCandidate, GroundedCandidate } from './autopilot-gate'
 import type { BriefPreferences } from './brief-policy'
 import type { DirectorGateDeps, DirectorItem } from './director-gate'
 import type {
@@ -42,11 +47,13 @@ export type WakeDeps = {
   now: () => Date
   briefPrefs: (scope: Scope) => Promise<BriefPreferences>
   gate?: DirectorGateDeps
+  select: typeof selectDirectorEvaluation
   diagnose: (
     scope: Scope,
     item: DirectorItem,
     doc: DirectorDoc,
     onPrompt: (tokens: number) => void,
+    candidate: GroundedCandidate,
   ) => Promise<AutopilotDiagnoseResult>
   /** Share of the day's included AI tokens already used, or null when it is not measured. */
   usageShare: (scope: Scope, now: Date) => Promise<number | null>
@@ -61,18 +68,15 @@ async function liveDiagnose(
   item: DirectorItem,
   doc: DirectorDoc,
   onPrompt: (tokens: number) => void,
+  candidate: GroundedCandidate,
 ): Promise<AutopilotDiagnoseResult> {
   const { settings } = doc
   const chain = classifyWithChain(settings.models, `${wakeText(settings)}\n\n${roleText(settings)}`)
-  const lessons = lessonRules(doc.lessons ?? [], item)
+  const lessons = lessonRules(await activeLessons(scope, doc.lessons ?? []), item)
 
   return runAutopilotDiagnostic(scope, settings.locale, {
-    gate: {
-      findIdleCandidates: async (s, since, quietBefore) =>
-        (await defaultGateDeps.findIdleCandidates(s, since, quietBefore)).filter(
-          (row) => row.sessionId === item.sessionId,
-        ),
-    },
+    selectedCandidate: candidate,
+    stillAllowed: () => stillAllowsDirectorEvaluation(scope, doc),
     store: { listRules: async (s) => [...(await listEnabledAutopilotRules(s)), ...lessons] },
     classify: (s, candidate: DiagnosticCandidate, locale, options) => {
       onPrompt(estimateTokens(JSON.stringify(candidate.excerpt), roleText(settings)))
@@ -93,6 +97,7 @@ async function liveUsageShare(scope: Scope, now: Date): Promise<number | null> {
 export const defaultWakeDeps: WakeDeps = {
   now: () => new Date(),
   briefPrefs: async (scope) => (await readPreferences(scope)).preferences,
+  select: selectDirectorEvaluation,
   diagnose: liveDiagnose,
   usageShare: liveUsageShare,
   plan: readTeamPlan,
@@ -150,7 +155,8 @@ async function decide(
   day: string,
   deps: WakeDeps,
 ) {
-  const pick = shown.find((item) => item.ownPrivate)
+  const candidate = shown.length ? await deps.select(scope, shown, doc, deps.now()) : undefined
+  const pick = shown.find((item) => item.sessionId === candidate?.sessionId)
   const block = pick ? await modelBlock(doc, scope, day, deps.now(), deps) : null
   const state = {
     decided: undefined as DirectorLine | undefined,
@@ -158,19 +164,30 @@ async function decide(
     tokens: 0,
     failed: false,
     block,
+    evaluations: undefined as DirectorDoc['evaluations'],
   }
 
-  if (!pick || block) return state
+  if (!candidate || !pick || block) return state
   try {
-    const result = await deps.diagnose(scope, pick, doc, (estimate) => {
-      state.tokens += estimate
-    })
+    const result = await deps.diagnose(
+      scope,
+      pick,
+      doc,
+      (estimate) => {
+        state.tokens += estimate
+        state.usedModel = true
+      },
+      candidate,
+    )
 
-    state.usedModel = result.checked > 0
-    state.failed = state.usedModel && result.failed === result.checked
+    state.usedModel ||= result.checked > 0
+    state.failed = result.failed > 0 && result.failed === result.checked
+    if (result.checked > 0)
+      state.evaluations = rememberEvaluation(doc, candidate, deps.now(), state.failed)
     state.decided = decidedLine(pick, result)
   } catch (error) {
     state.failed = true
+    state.evaluations = rememberEvaluation(doc, candidate, deps.now(), true)
     logError('mexerica.berga.director_decision_failed', error, { team_id: scope.teamId })
   }
 
@@ -218,11 +235,23 @@ export async function runDirectorWake(
     deps.gate,
   )
 
-  if (!gate.fresh.length) {
+  const { decided, usedModel, tokens, failed, block, evaluations } = await decide(
+    scope,
+    doc,
+    gate.privateStalls,
+    day,
+    deps,
+  )
+
+  if (!gate.fresh.length && !decided && !failed && !block && !usedModel)
     return { ...base, looked: gate.looked, counted: true, outcome: 'nothing_new', nextWakeAt }
-  }
   const shown = gate.fresh.slice(0, 5)
-  const { decided, usedModel, tokens, failed, block } = await decide(scope, doc, shown, day, deps)
+
+  if (decided && !shown.some((item) => item.sessionId === decided.sessionId)) {
+    const item = gate.privateStalls.find(({ sessionId }) => sessionId === decided.sessionId)
+
+    if (item) shown.splice(4, 1, item)
+  }
   const lines = summaryLines(shown, decided)
   const notice =
     worthNotice(shown) && countToday(doc, 'noticesToday', day) < doc.settings.dailyNoticeLimit
@@ -235,10 +264,11 @@ export async function runDirectorWake(
     usedModel,
     noticed: notice,
     counted: true,
-    outcome: outcomeOf(failed, decided),
+    outcome: failed || lines.length ? outcomeOf(failed, decided) : 'nothing_new',
     ...skipOf(block, failed),
     seen: rememberSeen(doc.seen ?? [], shown, now, doc.settings.compactionPercent),
-    summary: buildSummary(lines, now, notice),
+    ...(evaluations ? { evaluations } : {}),
+    ...(lines.length ? { summary: buildSummary(lines, now, notice) } : {}),
     nextWakeAt,
   }
 }

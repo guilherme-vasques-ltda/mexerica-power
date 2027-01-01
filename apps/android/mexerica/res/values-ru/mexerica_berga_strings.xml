@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Нужен компьютер для общения</string>
-    <string name="mexerica_berga_delegates">Делегаты работают с вашим Агентам</string>
+    <string name="mexerica_berga_delegates">Поручает задачи вашим Агентам</string>
     <string name="mexerica_berga_chat">Пообщайтесь с Berga</string>
     <string name="mexerica_berga_handoff_approved">Передача одобрена</string>
-    <string name="mexerica_berga_bot_created">Агент создано</string>
+    <string name="mexerica_berga_bot_created">Агент создан</string>
     <string name="mexerica_berga_create_title">Создать %1$s?</string>
-    <string name="mexerica_berga_create_body">Агент создается без соединений. Вы сами выбираете, до чего он может добраться позже, в его настройках.</string>
+    <string name="mexerica_berga_create_body">Агент создаётся без подключений. Позже вы сами выберете в его настройках, к чему он сможет получить доступ.</string>
     <string name="mexerica_berga_cancel">Отмена</string>
     <string name="mexerica_berga_create_bot">Создать Агента</string>
     <string name="mexerica_berga_needs_computer_title">Berga нужен компьютер</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_berga_answer_failed">Не смог ответить на предложение</string>
     <string name="mexerica_berga_ok">ОК</string>
     <string name="mexerica_berga_proposals">Предложения</string>
-    <string name="mexerica_berga_handoff_kind">Передача обслуживания между Агентами</string>
+    <string name="mexerica_berga_handoff_kind">Передача работы между Агентами</string>
     <string name="mexerica_berga_specialist_kind">Новый специалист</string>
     <string name="mexerica_berga_pass_to">Перейти к %1$s</string>
     <string name="mexerica_berga_approve_handoff">Утвердить передачу</string>
@@ -32,7 +32,7 @@
     </plurals>
     <string name="mexerica_berga_orders">Запросы</string>
     <string name="mexerica_berga_delegated">Делегированные запросы</string>
-    <string name="mexerica_berga_permissions">Следующие шаги используют текущие права каждого Агент. Продолжение не одобряет действия.</string>
+    <string name="mexerica_berga_permissions">Следующие шаги используют текущие права каждого Агента. Продолжение не одобряет действия.</string>
     <string name="mexerica_berga_final">Отмена окончательна. Завершённая работа сохраняется.</string>
     <string name="mexerica_berga_progress">В процессе</string>
     <string name="mexerica_berga_pausing">Пауза</string>

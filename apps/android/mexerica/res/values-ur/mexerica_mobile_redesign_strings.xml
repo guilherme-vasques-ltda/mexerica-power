@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_home_my_agents">میرے ایجنٹس</string>
-    <string name="mexerica_nav_agents">ایجنٹس</string>
+    <string name="mexerica_home_my_agents">میرے ایجنٹ</string>
+    <string name="mexerica_nav_agents">ایجنٹ</string>
     <string name="mexerica_drawer_accounts">میرے اکاؤنٹس</string>
     <string name="mexerica_drawer_shortcuts">شارٹ کٹس</string>
     <string name="mexerica_drawer_calendar">کیلنڈر</string>
@@ -32,7 +32,7 @@
     <string name="mexerica_notes_delete_confirm">یہ نوٹ حذف کریں؟</string>
     <string name="mexerica_notes_empty_title">ابھی کوئی نوٹ نہیں</string>
     <string name="mexerica_notes_no_match">کوئی نوٹ نہیں ملا</string>
-    <string name="mexerica_notes_empty_body">اپنے اور اپنے ایجنٹس کے لیے خیالات، فیصلے اور میٹنگ نوٹس محفوظ کریں۔</string>
+    <string name="mexerica_notes_empty_body">اپنے اور اپنے ایجنٹوں کے لیے خیالات، فیصلے اور میٹنگ نوٹس محفوظ کریں۔</string>
     <string name="mexerica_notes_unavailable_title">نوٹس ابھی دستیاب نہیں ہیں</string>
     <string name="mexerica_notes_unavailable_body">اس ورک اسپیس میں ذاتی نوٹس ابھی فعال نہیں ہیں۔</string>
     <string name="mexerica_notes_load_error">آپ کے نوٹس لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
@@ -57,7 +57,7 @@
     <string name="mexerica_people_save_error">یہ رابطہ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_people_conflict">یہ رابطہ کسی دوسرے آلے پر تبدیل ہو گیا ہے۔ تازہ ترین ورژن لوڈ ہو رہا ہے۔</string>
     <string name="mexerica_tower_title">کنٹرول ٹاور</string>
-    <string name="mexerica_tower_subtitle">آپ کے ایجنٹس کو کام سونپتا ہے</string>
+    <string name="mexerica_tower_subtitle">آپ کے ایجنٹوں کو کام سونپتا ہے</string>
     <string name="mexerica_tower_waiting_count">%1$d آپ کے منتظر</string>
     <string name="mexerica_tower_chat_berga">Berga سے بات کریں</string>
     <string name="mexerica_tower_proposals">تجاویز</string>

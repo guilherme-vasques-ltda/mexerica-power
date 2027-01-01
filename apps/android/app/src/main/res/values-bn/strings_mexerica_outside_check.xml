@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_outside_check_title">লুকানো আদেশ যাচাই</string>
-    <string name="mexerica_outside_check_intro">কোনো পৃষ্ঠা, ইমেল বা সংযুক্ত সেবা আপনার এজেন্ট-এর জন্য আদেশ লুকিয়ে রাখতে পারে। Mexerica আগে থেকেই বিনামূল্যে এবং লেখা কাউকে না পাঠিয়ে সেগুলো খোঁজে; AI আরও বেশি খুঁজে পায়।</string>
+    <string name="mexerica_outside_check_intro">কোনো পৃষ্ঠা, ইমেল বা সংযুক্ত সেবা আপনার এজেন্টের জন্য আদেশ লুকিয়ে রাখতে পারে। Mexerica আগে থেকেই বিনামূল্যে এবং লেখা কাউকে না পাঠিয়ে সেগুলো খোঁজে; AI আরও বেশি খুঁজে পায়।</string>
     <string name="mexerica_outside_check_switch">AI দিয়ে লুকানো আদেশ খুঁজুন</string>
     <string name="mexerica_outside_check_where">আপনার এজেন্ট যা পড়ে তা Google-এ যায় এবং সন্দেহ হলে OpenAI-তেও যায়। আমরা যে পাসওয়ার্ড ও কী চিনতে পারি তা আগে সরিয়ে দেওয়া হয়।</string>
     <string name="mexerica_outside_check_needs">চালু করতে নিচে একটি Google কী সংরক্ষণ করুন।</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_outside_check_found">আদেশ পাওয়া গেলে</string>
     <string name="mexerica_outside_check_found_help">আপনি একটি সতর্কতা দেখেন, এবং আপনি তাকে আবার না লেখা পর্যন্ত এজেন্ট নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।</string>
     <string name="mexerica_outside_check_groups">গ্রুপের এজেন্ট ও webhooks</string>
-    <string name="mexerica_outside_check_groups_help">অন্য কেউ কথা বললেও এজেন্ট-এর মালিকের পছন্দ ও কী কার্যকর হয়।</string>
+    <string name="mexerica_outside_check_groups_help">অন্য কেউ কথা বললেও এজেন্টের মালিকের পছন্দ ও কী কার্যকর হয়।</string>
     <string name="mexerica_outside_check_google_help">প্রতিটি লেখা যাচাই করে। বিলিং চালু আছে এমন অ্যাকাউন্ট ব্যবহার করুন: বিনামূল্যের প্ল্যানে Google তাদের পণ্য উন্নত করতে লেখাটি ব্যবহার করতে পারে।</string>
     <string name="mexerica_outside_check_openai_help">সন্দেহের ক্ষেত্রে সিদ্ধান্ত নেয়। এটি না থাকলে Google একাই সিদ্ধান্ত নেয়। ChatGPT প্ল্যানে এই কী থাকে না।</string>
     <string name="mexerica_outside_check_refused">%1$s এই কী গ্রহণ করেনি। অন্য একটি সংরক্ষণ করুন।</string>

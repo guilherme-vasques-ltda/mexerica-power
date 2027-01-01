@@ -20,9 +20,7 @@ import type { WorkingCut } from './revision'
 import type { Draft } from './useCutDraft'
 import type { ComponentProps } from 'react'
 
-export default function StudioPanel(
-  props: ComponentProps<typeof MotionStudio> & { scope: string },
-) {
+export default function StudioPanel(props: ComponentProps<typeof MotionStudio>) {
   const { selected, clearSelection, active, bot, messages, close } = props
   const [project, change] = useState<WorkingCut>()
   const [working, edit] = useState<Draft>()
@@ -53,6 +51,10 @@ export default function StudioPanel(
 
     edit(draft)
     store(draft)
+  })
+  const insertAndClose = useStableCallback((text: string, paths?: string[]) => {
+    props.insert(text, paths)
+    close()
   })
 
   function showCut(next: Draft) {
@@ -240,16 +242,14 @@ export default function StudioPanel(
             >
               <CutStudio
                 key={version}
+                scope={props.scope}
                 active={Boolean(active && show && !comparing)}
                 project={project}
                 sync={sync}
                 onBusy={recording}
                 change={change}
                 load={load}
-                insert={(text) => {
-                  props.insert(text)
-                  close()
-                }}
+                insert={insertAndClose}
                 back={() => {
                   if (pending) dismiss()
                   else clearSelection()

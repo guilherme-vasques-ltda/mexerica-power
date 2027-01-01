@@ -4,7 +4,9 @@ import { isMeetingSafeTool } from '@/lib/meetings/restricted-profile'
 import { OUTSIDE_TOOLS } from '@/mexerica/berga/autopilot-turn-tools'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 
-import { IMAGE_CARD, IMAGE_TOOL, imageToolModuleWith } from './module'
+import { IMAGE_CARD } from '@/mexerica/turn-cards/kept'
+
+import { IMAGE_TOOL, imageToolModuleWith } from './module'
 import { imageWorld, KEY, makerCtx, memoryOrders, memoryUsage, PROMPT } from './test-doubles'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'

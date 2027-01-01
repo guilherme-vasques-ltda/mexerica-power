@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">คุณ</string>
+    <string name="mexerica_settings_agents">เอเจนต์ของคุณ</string>
+    <string name="mexerica_settings_help">ความช่วยเหลือ</string>
+    <string name="mexerica_settings_security">ความเป็นส่วนตัวและความปลอดภัย</string>
+    <string name="mexerica_settings_mode">การตั้งค่าแสดงมากแค่ไหน</string>
+    <string name="mexerica_settings_simple">เรียบง่าย</string>
+    <string name="mexerica_settings_complete">ครบถ้วน</string>
+    <string name="mexerica_settings_simple_hint">เฉพาะสิ่งที่คนส่วนใหญ่ใช้</string>
+    <string name="mexerica_settings_complete_hint">เห็นทุกอย่าง ไม่มีอะไรย้ายที่</string>
+    <string name="mexerica_settings_more">แสดงตัวเลือกเพิ่มเติม</string>
+</resources>

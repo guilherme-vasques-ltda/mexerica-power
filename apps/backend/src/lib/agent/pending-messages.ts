@@ -162,8 +162,11 @@ export async function enqueuePendingUserMessage(
             and item.metadata.botTopicRelay and 'bot-topic ' .. tostring(item.id)
             or item.heldMessage and 'held ' .. tostring(item.id)
             or item.rehearsal and 'rehearsal ' .. tostring(item.id)
+            or item.routineRecovery and 'routine-recovery ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
-            and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
+            and tostring(item.metadata.resourceUrl) .. ' ' ..
+              (type(item.metadata.groupPauseVersion) == 'string' and item.metadata.groupPauseVersion .. ' ' or '') ..
+              tostring(item.renderedText)) == ARGV[2] then
             if ARGV[8] ~= '' and type(item.contentHash) == 'string' and item.contentHash ~= ARGV[8] then
               redis.call('SET', op, '2', 'EX', ARGV[7])
               return 2
@@ -317,6 +320,29 @@ export async function hasPendingUserMessages(
   const length = await tryRedis((c) => c.llen(key))
 
   return typeof length === 'number' && length > 0
+}
+
+/** Which of these sessions have a message waiting, asked once for a whole page. */
+export async function sessionsWithQueue(
+  sessions: readonly { userId: string; sessionId: string }[],
+): Promise<Set<string>> {
+  const indexed = sessions.length
+    ? await tryRedis((c) =>
+        c.smismember(
+          QUEUED_SESSIONS_KEY,
+          ...sessions.map(({ userId, sessionId }) => queuedSession(userId, sessionId)),
+        ),
+      )
+    : null
+
+  return new Set(
+    sessions
+      .filter(
+        ({ userId, sessionId }, i) =>
+          indexed?.[i] === 1 || (localQueues.get(pendingKey(userId, sessionId))?.length ?? 0) > 0,
+      )
+      .map(({ sessionId }) => sessionId),
+  )
 }
 
 /** Whether one acknowledged message is still waiting for a turn to consume it. */

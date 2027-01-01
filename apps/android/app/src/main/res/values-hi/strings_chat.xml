@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">AI अभी यह योजना बना रही है। चरण, लागत और जोखिम पूरे होने पर मंज़ूरी उपलब्ध होगी।</string>
     <string name="chat_plan_change_prompt">क्या बदलना चाहिए?</string>
     <string name="chat_memory_recalled">मेमोरी याद आई · %1$d</string>
+    <string name="chat_personal_recall_unavailable">इस बार मैं आपकी निजी यादें नहीं देख सका।</string>
     <string name="chat_memory_details_unavailable">विवरण उपलब्ध नहीं</string>
     <string name="chat_memory_hide_details">मेमोरी विवरण छिपाएँ</string>
     <string name="chat_memory_show_details">मेमोरी विवरण दिखाएँ</string>
@@ -92,7 +93,7 @@
     <string name="chat_share_copied">नकल की गई</string>
     <string name="chat_share_copy_link">लिंक कॉपी करें</string>
     <string name="chat_menu_copy_task_id">काम कोड कॉपी करें</string>
-    <string name="chat_menu_copy_bot_id">एजेंट कोड कॉपी करें</string>
+    <string name="chat_menu_copy_bot_id">एजेंट ID कॉपी करें</string>
     <string name="chat_share_link">लिंक साझा करें</string>
     <string name="chat_share_retry">साझा करना फिर से आज़माएँ</string>
     <string name="chat_share_general_access">सामान्य एक्सेस</string>
@@ -235,4 +236,6 @@
     <string name="chat_trigger_run_paused">यह रुका हुआ है और इस बार चलने के बाद भी रुका रहेगा।</string>
     <string name="chat_trigger_run_started">ऑटोमेशन शुरू हो गया। अगर एजेंट व्यस्त है, तो उसके खाली होते ही यह चलेगा।</string>
     <string name="chat_trigger_run_failed">ऑटोमेशन नहीं चलाया जा सका</string>
+    <string name="attachment_ref_image">छवि %1$d</string>
+    <string name="attachment_ref_video">वीडियो %1$d</string>
 </resources>

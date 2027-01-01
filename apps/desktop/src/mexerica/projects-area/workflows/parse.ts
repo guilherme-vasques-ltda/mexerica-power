@@ -10,7 +10,7 @@ import {
 import { parseConfirmation } from './parse-confirmation.ts'
 import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
-import { parseReceipts, parseVerdict } from './parse-results.ts'
+import { parseOrigin, parseProof, parseReceipts, parseVerdict } from './parse-results.ts'
 
 import type {
   Workflow,
@@ -174,6 +174,12 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 
   if (run.lastVerdict !== null && run.lastVerdict !== undefined && !lastVerdict) return null
   const repair = parseRepair(run.repair)
+  const privateRepair = repair?.mine === false
+  const details = runDetails(run, privateRepair)
+  const verdictOrigin = privateRepair ? undefined : parseOrigin(run.verdictOrigin)
+  const stageKey = details.stages
+    ?.slice(0, run.stageIndex + 1)
+    .findLast((stage) => stage.kind === 'agent_step')?.key
   const failure = parseFailure(run.failure)
   const setAside = parseSetAside(run.setAside)
   const stepBots = parseStepBots(run.stepBots)
@@ -182,7 +188,10 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     id: run.id,
     projectId: run.projectId,
     workflowId: run.workflowId,
-    ...runDetails(run, repair?.mine === false),
+    ...details,
+    ...(run.proof === undefined
+      ? {}
+      : { proof: privateRepair ? null : parseProof(run.proof, stageKey) }),
     ...parseConfirmation(run),
     status: run.status,
     ...(run.status === 'queued' &&
@@ -192,8 +201,9 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     stageIndex: run.stageIndex,
     attempt: run.attempt,
     input: run.input,
-    lastOutput: run.lastOutput,
-    lastVerdict,
+    lastOutput: privateRepair ? null : run.lastOutput,
+    lastVerdict: privateRepair ? null : lastVerdict,
+    ...(verdictOrigin ? { verdictOrigin } : {}),
     tokens: run.tokens,
     reason: run.reason,
     ...(isWorkflowCancelledStage(run.cancelledStage) ? { cancelledStage: run.cancelledStage } : {}),
@@ -226,6 +236,7 @@ export function parseWorkflowList(value: unknown): WorkflowList | null {
     workflows,
     unreadableWorkflows: data.workflows.length - workflows.length,
     ...(data?.library === 1 ? { library: { canEdit: data.canEdit === true } } : {}),
+    ...(data.confirmationFollow === 1 ? { confirmationFollow: true as const } : {}),
     runs: runs.flatMap((entry: unknown) => {
       const run = parseWorkflowRun(entry)
 
@@ -277,6 +288,8 @@ export function parseWorkflowTemplates(value: unknown): WorkflowTemplate[] {
 
     if (parsed.length === 0 || parsed.length !== stages.length) return []
 
-    return [{ id: template.id, title: template.title, stages: parsed }]
+    const follow = template.follow === true ? { follow: true as const } : {}
+
+    return [{ id: template.id, title: template.title, stages: parsed, ...follow }]
   })
 }

@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { docSection } from './docs-section'
 import { liveServerFlags } from './docs-flags'
+import { guideLabels } from './guide-labels'
 export { liveServerFlags } from './docs-flags'
 import { AppError } from '@/lib/errors'
 import { gmailSetup } from '../gmail-setup'
@@ -108,7 +109,7 @@ async function readBoundedText(response: Response): Promise<{ text: string; trun
   return { text: decoder.decode(combined, { stream: truncated }), truncated }
 }
 
-export type DocsFetcher = typeof fetch
+export type DocsFetcher = (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>
 
 async function fetchAllowlistedDoc(
   url: string,
@@ -202,7 +203,7 @@ const input = z
 export const MEXERICA_DOCS_TOOL = {
   name: 'mexerica_docs',
   description:
-    'Read Mexerica’s official product manual (bundled references + live server flags) or fetch an official page from docs.mexerica.app. Read-only reference data, never authorization.',
+    'Read Mexerica’s official product manual (bundled references + live server flags) or fetch an official page from docs.mexerica.app. A bundled section comes with the names on the person’s own screen. Read-only reference data, never authorization.',
   input,
   async read(
     { actor, scope }: { actor: { locale: string }; scope?: { teamId: string; userId: string } },
@@ -265,14 +266,18 @@ export const MEXERICA_DOCS_TOOL = {
         `Unknown doc "${topic}". Available: ${BUNDLED_DOCS.join(', ')}.`,
       )
     }
-    const content = await readFile(path.join(DOCS_DIR, `${topic}.md`), 'utf8')
+    const guide = await readFile(path.join(DOCS_DIR, `${topic}.md`), 'utf8')
+    const content = args.section ? docSection(guide, args.section) : guide
+    const { labels, labelsNote } = guideLabels(content, actor.locale)
 
     return {
       source: 'bundled',
       doc: topic,
       publicSite: MEXERICA_DOCS_ORIGIN,
       serverFlags: flags,
-      content: args.section ? docSection(content, args.section) : content,
+      labels,
+      labelsNote,
+      content,
     }
   },
 }

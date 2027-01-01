@@ -17,3 +17,7 @@ export function mexericaImagesConfig(): MexericaImagesSettings {
     perDay: boundedInt('MEXERICA_IMAGES_PER_DAY', 10, { min: 1, max: 500 }),
   }
 }
+
+/** Requests of its own one Bot may send to fal.ai per day (UTC) on its maker's key, once let in. */
+export const falRequestsPerDay = () =>
+  boundedInt('MEXERICA_FAL_REQUESTS_PER_DAY', 50, { min: 1, max: 500 })

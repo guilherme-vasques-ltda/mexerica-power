@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Senhas</string>
+    <string name="mexerica_vault_keys">Chaves de acesso</string>
+    <string name="mexerica_vault_documents">Documentos</string>
+    <string name="mexerica_vault_personal">Dados pessoais</string>
+    <string name="mexerica_vault_notes">Notas</string>
+    <string name="mexerica_vault_passwords_hint">De um site, app ou aparelho</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub e outros serviços</string>
+    <string name="mexerica_vault_documents_hint">Um PDF ou foto, com a validade</string>
+    <string name="mexerica_vault_personal_hint">Nome, endereço e telefone</string>
+    <string name="mexerica_vault_notes_hint">Qualquer texto particular</string>
+    <string name="mexerica_vault_all">Todos</string>
+    <string name="mexerica_vault_add">Adicionar</string>
+    <string name="mexerica_vault_search">Buscar no Cofre</string>
+    <string name="mexerica_vault_choose">O que você quer guardar?</string>
+    <string name="mexerica_vault_app_or_device">App ou aparelho</string>
+    <string name="mexerica_vault_for_agents">Para seus Agentes</string>
+    <string name="mexerica_vault_for_programs">Para programas e o terminal</string>
+    <string name="mexerica_vault_used_by_programs">Usada por programas</string>
+    <string name="mexerica_vault_security">Aparelhos e segurança</string>
+    <string name="mexerica_vault_security_waiting">Algo aqui precisa de você.</string>
+    <string name="mexerica_vault_security_hint">Quais aparelhos abrem seu Cofre e a senha dele.</string>
+</resources>

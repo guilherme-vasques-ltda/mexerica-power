@@ -59,7 +59,7 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
     path: /^\/teams\/[^/]+\/official-mcp\/titanos\/connections\/[a-f0-9]{24}\/bots\/[^/]+\/media\/[a-f0-9-]{36}\/(?:prepare|[a-f0-9-]{36})$/,
     maxMiB: 5,
   },
-  { method: 'POST', path: /^\/agent\/chat$/, maxMiB: 40 },
+  { method: 'POST', path: /^\/agent\/(?:review\/)?chat$/, maxMiB: 40 },
   { method: 'POST', path: /^\/mexerica-ai\/v1\/chat\/completions$/, maxMiB: 16 },
   {
     method: 'POST',
@@ -109,6 +109,8 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/mexerica-vault\/files\/[^/]+$/, maxMiB: 11 },
   // A report sent from its card carries up to 1 MB of screenshots in base64 (support-tickets).
   { method: 'POST', path: /^\/agent\/mexerica-support\/reports\/[^/]+\/send$/, maxMiB: 2 },
+  // A request to fal.ai carries its pictures in base64 (images/relay-routes.ts).
+  { method: 'POST', path: /^\/mexerica-fal\/queue\/.+$/, maxMiB: 32 },
   // Chrome extension tool call results can carry a base64 JPEG viewport capture (routes.ts).
   {
     method: 'POST',

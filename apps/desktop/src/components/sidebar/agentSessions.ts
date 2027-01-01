@@ -4,12 +4,12 @@ import { useEffect, useRef } from 'react'
 
 import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { listPollMs } from '../../mexerica/chat-relist/listPace.ts'
 import { newestChatsQuery } from '../../mexerica/conversation-lifecycle/newestChats.ts'
 import { readConversationLifecycleEnabled } from '../../mexerica/conversation-lifecycle/preference.ts'
 import { withLifecycle } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
 
 import { loadSidebarChats } from './load-sidebar-chats.ts'
-import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type {
@@ -136,7 +136,7 @@ export function useAgentSessions(
   return useQuery({
     ...agentSessionsQuery(teamId, lifecycle, taskCompletion),
     enabled: !shared?.complete && !wait,
-    refetchInterval: AGENT_SESSIONS_POLL_MS,
+    refetchInterval: ({ state }) => listPollMs(teamId, state.data),
   })
 }
 

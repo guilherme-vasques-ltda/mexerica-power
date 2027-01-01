@@ -1,21 +1,28 @@
+import { useId } from 'react'
+
 import { fieldClass } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
 
-import { WORKFLOW_LIMITS } from './model'
+import { CONFIRMATION_INSTRUCTION_LIMIT, WORKFLOW_LIMITS } from './model'
 
-export type ConfirmationFieldsValue = { triggerId: string; event: string; timeout: string }
+import type { ConfirmationFieldsValue } from './confirmation-settings'
 
 export function ConfirmationFields({
   value,
   defaultTimeout,
+  follow,
   disabled,
   onChange,
 }: {
   value: ConfirmationFieldsValue
   defaultTimeout: number
+  /** The server shows the instruction in the creator's chat (MEP-2636). */
+  follow?: boolean
   disabled: boolean
   onChange: (value: ConfirmationFieldsValue) => void
 }) {
+  const hintId = useId()
+
   return (
     <div className="space-y-3">
       <label className="block space-y-1">
@@ -40,6 +47,24 @@ export function ConfirmationFields({
           onChange={(event) => onChange({ ...value, event: event.target.value })}
         />
       </label>
+      {follow && (
+        <div className="space-y-1">
+          <label className="block space-y-1">
+            <span className="block text-secondary">{t('What you need to do (optional)')}</span>
+            <input
+              className={`${fieldClass} h-9 w-full px-3`}
+              maxLength={CONFIRMATION_INSTRUCTION_LIMIT}
+              value={value.instruction}
+              disabled={disabled}
+              aria-describedby={hintId}
+              onChange={(event) => onChange({ ...value, instruction: event.target.value })}
+            />
+          </label>
+          <p id={hintId} className="text-[12px] text-tertiary">
+            {t('Shown only to you, in the chat of this workflow.')}
+          </p>
+        </div>
+      )}
       <label className="block space-y-1">
         <span className="block text-secondary">{t('Confirmation timeout (minutes)')}</span>
         <input

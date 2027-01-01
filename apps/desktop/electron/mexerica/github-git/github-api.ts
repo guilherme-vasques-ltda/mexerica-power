@@ -11,7 +11,10 @@ type Input = {
   fetchImpl?: typeof fetch
 }
 
-function pullFrom(value: unknown): GithubPull {
+type ReviewTarget = Input & { branch: string; base: string; expectedHead: string }
+type PullRef = { ref?: string; sha?: string; repo?: { full_name?: string } }
+
+function pullFrom(value: unknown, input: ReviewTarget): GithubPull {
   if (!value || typeof value !== 'object')
     throw new GithubGitError('unknown', 'GitHub answer was invalid')
   const { html_url, number } = value as { html_url?: unknown; number?: unknown }
@@ -24,6 +27,22 @@ function pullFrom(value: unknown): GithubPull {
     number <= 0
   )
     throw new GithubGitError('unknown', 'GitHub answer was invalid')
+
+  const { head, base, state } = value as { head?: PullRef; base?: PullRef; state?: string }
+  const fullName = `${input.owner}/${input.repo}`.toLowerCase()
+
+  if (
+    state !== 'open' ||
+    html_url.toLowerCase() !== `https://github.com/${fullName}/pull/${number}` ||
+    head?.ref !== input.branch ||
+    head.sha !== input.expectedHead ||
+    base?.ref !== input.base ||
+    typeof head.repo?.full_name !== 'string' ||
+    head.repo.full_name.toLowerCase() !== fullName ||
+    typeof base.repo?.full_name !== 'string' ||
+    base.repo.full_name.toLowerCase() !== fullName
+  )
+    throw new GithubGitError('rejected', 'GitHub returned another review target')
 
   return { url: html_url, number }
 }
@@ -68,8 +87,12 @@ async function request(input: Input, path: string, init: RequestInit = {}) {
   }
 }
 
-export async function findOpenPull(input: Input & { branch: string }): Promise<GithubPull | null> {
-  const query = new URLSearchParams({ head: `${input.owner}:${input.branch}`, state: 'open' })
+export async function findOpenPull(input: ReviewTarget): Promise<GithubPull | null> {
+  const query = new URLSearchParams({
+    head: `${input.owner}:${input.branch}`,
+    base: input.base,
+    state: 'open',
+  })
   const data = await request(
     input,
     `/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls?${query.toString()}`,
@@ -77,20 +100,23 @@ export async function findOpenPull(input: Input & { branch: string }): Promise<G
 
   if (!Array.isArray(data)) throw new GithubGitError('unknown', 'GitHub answer was invalid')
   if (!data.length) return null
-  const first: unknown = data[0]
 
-  if (first && typeof first === 'object' && 'head' in first) {
-    const head = first.head as { ref?: unknown } | null
-
-    if (head?.ref !== undefined && head.ref !== input.branch) return null
-  }
-
-  return pullFrom(first)
+  return pullFrom(data[0], input)
 }
 
 export async function createPull(
-  input: Input & { title: string; head: string; base: string; body: string },
+  input: Input & { title: string; head: string; base: string; body: string; expectedHead: string },
 ): Promise<GithubPull> {
+  // Creation accepts a branch name, not a SHA. Check both sides of the POST.
+  const branch = input.head.split('/').map(encodeURIComponent).join('/')
+  const ref = (await request(
+    input,
+    `/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/git/ref/heads/${branch}`,
+  )) as { object?: { sha?: string } } | null
+
+  if (ref?.object?.sha !== input.expectedHead)
+    throw new GithubGitError('rejected', 'The remote branch changed before review')
+
   const data = await request(
     input,
     `/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}/pulls`,
@@ -105,7 +131,7 @@ export async function createPull(
     },
   )
 
-  return pullFrom(data)
+  return pullFrom(data, { ...input, branch: input.head })
 }
 
 export type CreatedRepository = { fullName: string; htmlUrl: string }

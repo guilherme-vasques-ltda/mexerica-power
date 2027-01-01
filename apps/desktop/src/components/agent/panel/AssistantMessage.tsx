@@ -4,6 +4,7 @@ import { memo, useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { normalizeRecallFirstOrder, recallLeadCount } from '../../../lib/agentMessagePartOrder'
+import { useCodeFences } from '../../../mexerica/code-detect/preference'
 import { filterPartsForDetail } from '../../../mexerica/activity-detail/filter'
 import { useActivityFindActive } from '../../../mexerica/activity-detail/find'
 import { hiddenStepsLabel } from '../../../mexerica/activity-detail/labels'
@@ -104,6 +105,7 @@ export const AssistantMessage = memo(
       teamId && sessionId && !activityHistory
         ? { teamId, sessionId, messageId: message.id }
         : undefined
+    const withCodeFences = useCodeFences()
     const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
     const normalizedParts = normalizeRecallFirstOrder(message.parts)
     const orderedParts = withoutNoResponsePlaceholder(normalizedParts)
@@ -156,14 +158,16 @@ export const AssistantMessage = memo(
         return (
           <MessageResponse
             key={partKey}
+            conclusionText={!streaming}
             streaming={isStreamingTail}
             visualize
+            selectInlineCode
             teamId={teamId}
             currentUrl={currentUrl}
             onLinkClick={onOpenNuphosLink}
             renderLink={renderAgentLink}
           >
-            {p.text}
+            {withCodeFences(p.text, isStreamingTail)}
           </MessageResponse>
         )
       }
@@ -172,7 +176,7 @@ export const AssistantMessage = memo(
 
         return <MemoryIngestPartView key={partKey} part={p} teamId={teamId} />
       }
-      if (p.type === 'memory-provenance') {
+      if (p.type === 'memory-provenance' || p.type === 'data-personal-memory-recall') {
         return <MemoryProvenancePartView key={partKey} part={p} teamId={teamId} />
       }
       if (p.type === 'data-steering') {

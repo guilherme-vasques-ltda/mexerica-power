@@ -7,6 +7,7 @@ import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
 import { isOwnScreen } from '../../../lib/ownScreen'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
 import { PocketActions } from '../../../mexerica/pocket/Pocket'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { PocketError } from '../../../mexerica/pocket/PocketFacts'
@@ -133,18 +134,24 @@ export function ComputerCard({
                 style={holding ? { containerType: 'size' } : undefined}
                 className={clsx(holding && 'flex min-h-0 flex-1 items-center justify-center px-4')}
               >
-                <DesktopScreen
-                  phase={live.phase}
-                  onRetry={live.retry}
-                  host={live.host}
-                  style={{
-                    aspectRatio: ratio,
-                    ...(holding && { width: `min(100cqw, ${String(ratio)} * 100cqh)` }),
-                  }}
-                  className={
-                    holding ? 'overflow-hidden rounded-lg shadow-[0_0_0_1px_#FFFFFF14]' : 'w-full'
-                  }
-                />
+                <PrivateMedia
+                  itemKey={`computer:${conversation?.teamId ?? ''}:${toolCallId}`}
+                  kind="preview"
+                  className={holding ? 'block' : 'block w-full'}
+                >
+                  <DesktopScreen
+                    phase={live.phase}
+                    onRetry={live.retry}
+                    host={live.host}
+                    style={{
+                      aspectRatio: ratio,
+                      ...(holding && { width: `min(100cqw, ${String(ratio)} * 100cqh)` }),
+                    }}
+                    className={
+                      holding ? 'overflow-hidden rounded-lg shadow-[0_0_0_1px_#FFFFFF14]' : 'w-full'
+                    }
+                  />
+                </PrivateMedia>
               </div>
               {holding && (
                 <TakeoverToolbar bot={bot} computer={desktop.title} onDone={() => answer(DONE)} />

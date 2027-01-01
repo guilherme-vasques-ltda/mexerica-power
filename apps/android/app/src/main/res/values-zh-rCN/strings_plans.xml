@@ -5,7 +5,7 @@
     <string name="plans_mark_unplanned">标记为计划外</string>
     <string name="plans_plan_number">计划 %1$s</string>
     <string name="plans_untitled">未命名计划</string>
-    <string name="plans_still_building">Agent 仍在制定此计划，步骤、成本和风险会在可以批准前补齐。</string>
+    <string name="plans_still_building">智能体仍在制定此计划，步骤、成本和风险会在可以批准前补齐。</string>
     <string name="plans_decisions">决策</string>
     <string name="plans_steps">步骤</string>
     <string name="plans_cost">成本</string>

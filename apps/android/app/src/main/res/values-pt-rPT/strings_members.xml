@@ -53,4 +53,5 @@
     <string name="mex_team_call">Chamar</string>
     <string name="mex_team_local_language">Idioma guardado apenas neste dispositivo.</string>
     <string name="mex_team_admin_rule">Só quem ainda administra a equipa pode conceder acesso de administrador.</string>
+    <string name="mex_guest_notice">O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui só responde e reage, sem as contas, os ficheiros ou as ferramentas do dono.</string>
 </resources>

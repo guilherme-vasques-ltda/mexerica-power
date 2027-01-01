@@ -12,8 +12,8 @@
     <string name="mexerica_private_message_hint">Messaggio</string>
     <string name="mexerica_private_notification">Nuovo messaggio</string>
     <string name="mexerica_private_host_confirm_title">Conferma il computer dell’Agente</string>
-    <string name="mexerica_private_host_confirm_body">Nome: %1$s\nID: %2$s\nImpronta: %3$s\n\nVerifica che l’impronta corrisponda al computer dell’Agente.</string>
+    <string name="mexerica_private_host_confirm_body">Nome: %1$s\nID: %2$s\nImpronta: %3$s\n\nVerifica che questa impronta corrisponda a quella mostrata sul computer dell’Agente. La chiave della stanza sarà cifrata solo per questo dispositivo.</string>
     <string name="mexerica_private_host_confirm_use">Usa questo computer</string>
-    <string name="mexerica_private_host_pin_changed">La chiave del computer dell’Agente è cambiata. Nulla è stato inviato. Controlla i dispositivi sul Desktop.</string>
-    <string name="mexerica_private_host_ambiguous">Impossibile identificare in sicurezza il computer dell’Agente. Nulla è stato inviato.</string>
+    <string name="mexerica_private_host_pin_changed">La chiave di questo computer dell’Agente è cambiata da quando l’hai confermato, quindi non è stato inviato nulla. Controlla i dispositivi del Caveau su Desktop prima di riprovare.</string>
+    <string name="mexerica_private_host_ambiguous">Impossibile identificare in modo sicuro il computer dell’Agente. Non è stato inviato nulla. Controlla i dispositivi del Caveau su Desktop.</string>
 </resources>

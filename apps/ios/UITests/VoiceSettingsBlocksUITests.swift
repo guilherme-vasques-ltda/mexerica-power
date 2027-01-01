@@ -15,7 +15,7 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
         }
         shot("voice-blocks-middle")
         XCTAssertTrue(scrollTo(app, text(app, "Used for: Dictation")), "The OpenAI key says what it serves")
-        XCTAssertTrue(scrollTo(app, text(app, "Used for: Bot voice, Live conversation")), "The Google key says what it serves")
+        XCTAssertTrue(scrollTo(app, text(app, "Used for: Agent voice, Live conversation")), "The Google key says what it serves")
         XCTAssertTrue(scrollTo(app, text(app, "Used for: Transcribe audio and video")), "The Mamute key says what it serves")
         shot("voice-blocks-accounts")
     }

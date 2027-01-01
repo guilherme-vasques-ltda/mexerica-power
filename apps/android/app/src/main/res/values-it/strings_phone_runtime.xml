@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Impossibile avviare</string>
     <string name="phone_runtime_failed_body">Il motore IA del telefono si è fermato subito dopo l’avvio. Riprova.</string>
     <string name="phone_runtime_use">Usa questo telefono</string>
-    <string name="phone_runtime_use_body">Esegui Agente su questo telefono. Resta collegato finché non lo fermi.</string>
+    <string name="phone_runtime_use_body">Esegui gli Agenti su questo telefono. Resta tra i tuoi computer finché non lo fermi.</string>
     <string name="phone_runtime_stop">Fermare</string>
 </resources>

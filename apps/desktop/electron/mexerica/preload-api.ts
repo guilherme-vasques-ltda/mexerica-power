@@ -8,6 +8,7 @@ import {
   BROWSER_POPUP_AUDIO_CHANNEL,
 } from '../../shared/mexerica/browser-audio'
 
+import { agentExchangesPreloadApi } from './agent-exchanges-preload'
 import { agentCredentialsPreloadApi } from './agent-credentials/preload'
 import { approvalDefaultPreloadApi } from './approval-default-preload'
 import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
@@ -26,13 +27,18 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { equivalentModelPreloadApi } from './equivalent-models-preload'
+import { localDictationPreloadApi } from './local-dictation/preload'
 import { modelCatalogPreloadApi } from './model-catalog-preload'
+import { channelsPreloadApi } from './channels-preload'
 import { chatSummaryPreloadApi } from './chat-summary-preload'
+import { quickQuestionPreloadApi } from './quick-question-preload'
 import { replySuggestionsPreloadApi } from './reply-suggestions-preload'
 import { responseStylePreloadApi } from './response-style-preload'
 import { botInterviewPreloadApi } from './bot-interview-preload'
+import { savedAnswersPreloadApi } from './saved-answers-preload'
 import { teamNoticePreloadApi } from './team-notice-preload'
 import { instructionReviewPreloadApi } from './instruction-review-preload'
+import { instructionComparePreloadApi } from './instruction-compare-preload'
 import { instructionVersionsPreloadApi } from './instruction-versions-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
@@ -53,6 +59,7 @@ import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { outsideCheckPreloadApi } from './outside-check-preload'
 import { imagesPreloadApi } from './images-preload'
+import { videoFramePreloadApi } from './video-frame-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
@@ -69,6 +76,7 @@ import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
 import { reservedBotsPreloadApi } from './reserved-bots-preload'
 import { specialistsPreloadApi } from './specialists-preload'
+import { planFirstPreloadApi } from './plan-first-preload'
 import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
@@ -104,13 +112,17 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...equivalentModelPreloadApi,
     ...modelCatalogPreloadApi,
     ...autoCompactionPreloadApi,
+    ...channelsPreloadApi,
     ...chatSummaryPreloadApi,
+    ...quickQuestionPreloadApi,
     ...replySuggestionsPreloadApi,
     ...usageSpikePreloadApi,
     ...responseStylePreloadApi,
     ...teamNoticePreloadApi,
     ...instructionReviewPreloadApi,
     ...botInterviewPreloadApi,
+    ...savedAnswersPreloadApi,
+    ...instructionComparePreloadApi,
     ...instructionVersionsPreloadApi,
     ...approvalDefaultPreloadApi,
     ...agentCredentialsPreloadApi,
@@ -191,6 +203,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:google-calendar', cb),
     onTodoistDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:todoist', cb),
+    onPersonalInboxDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:personal-inbox', cb),
     onMailSignIn: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:mail-sign-in', cb),
     onGoogleCalendarAgentDeepLink: (cb: (payload: unknown) => void) =>
@@ -414,11 +428,14 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
     ...computerWaitPreloadApi,
+    ...planFirstPreloadApi,
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,
+    ...localDictationPreloadApi,
     ...researchPreloadApi,
     ...outsideCheckPreloadApi,
     ...imagesPreloadApi,
+    ...videoFramePreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,
@@ -488,5 +505,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,
+    ...agentExchangesPreloadApi,
   }
 }

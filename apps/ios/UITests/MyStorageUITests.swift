@@ -34,14 +34,14 @@ final class MyStorageUITests: XCTestCase {
         shot("files-upload-\(style)")
 
         let connect = connectLink(in: app)
-        for _ in 0..<6 where !connect.isHittable { app.swipeDown() }
+        pullBelowBar(connect, in: app)
         connect.tap()
         XCTAssertTrue(item("mexerica-my-storage-service-r2", in: app).waitForExistence(timeout: 10), "The page lists no services")
         XCTAssertFalse(item("mexerica-my-storage-service-s3", in: app).exists, "The generic S3 entry is shown")
         XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists, "The page has no Back: it is not a pushed page")
         let intro = item("mexerica-my-storage-intro", in: app)
         XCTAssertTrue(intro.exists, "The page has no introduction")
-        XCTAssertTrue(intro.label.contains("Os arquivos novos dos seus Bots vão para um espaço de armazenamento seu.")
+        XCTAssertTrue(intro.label.contains("Os arquivos novos dos seus Agentes vão para um espaço de armazenamento seu.")
                       && intro.label.contains("Você paga direto ao serviço."), "The introduction is not the short one: \(intro.label)")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Preço baixo por GB")).firstMatch.exists,
                       "A card does not say who the service is good for")
@@ -78,7 +78,7 @@ final class MyStorageUITests: XCTestCase {
         reach(save, in: app)
         XCTAssertFalse(save.isEnabled, "Saving is offered without the keys")
         guard style == "Light" else { return }
-        for _ in 0..<6 where !guide.isHittable { app.swipeDown() }
+        pullBelowBar(guide, in: app)
         guide.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "The guide does not open in Safari")
@@ -131,6 +131,12 @@ final class MyStorageUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) cannot be reached")
     }
 
+    /// Partly under the navigation bar an element still counts as hittable, and the tap goes to the bar.
+    private func pullBelowBar(_ element: XCUIElement, in app: XCUIApplication) {
+        let barEnd = app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
+        for _ in 0..<6 where !(element.isHittable && element.frame.minY > barEnd) { app.swipeDown(velocity: .slow) }
+    }
+
     private func launch(connected: Bool, style: String) throws -> XCUIApplication {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/bot-header-responses.json")
@@ -163,7 +169,7 @@ final class MyStorageUITests: XCTestCase {
         addTeardownBlock { XCUIDevice.shared.appearance = .light }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations", "-page", "chats",
-                               "-AppleInterfaceStyle", style, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+                               "-mexerica.appearance", style.lowercased(), "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let row = app.staticTexts["Trip planner"].firstMatch

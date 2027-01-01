@@ -6,10 +6,10 @@
     <string name="mexerica_whatsapp_state_pairing">Очікування коду</string>
     <string name="mexerica_whatsapp_state_connected">Підключено</string>
     <string name="mexerica_whatsapp_state_reconnecting">Повторне підключення…</string>
-    <string name="mexerica_whatsapp_state_needs_reconnect">Телефон відключив цей Агент. Підключіть знову.</string>
+    <string name="mexerica_whatsapp_state_needs_reconnect">Телефон відключив цього Агента. Підключіть знову.</string>
     <string name="mexerica_whatsapp_state_unknown">Статус невідомий</string>
     <string name="mexerica_whatsapp_risk_title">Перед підключенням</string>
-    <string name="mexerica_whatsapp_risk_body">Підключення використовує WhatsApp Web. Це неофіційна інтеграція; WhatsApp може обмежити номер. Використовуйте запасний.</string>
+    <string name="mexerica_whatsapp_risk_body">Це підключення використовує WhatsApp Web. Це не офіційна інтеграція з WhatsApp, і WhatsApp може обмежити або заблокувати номер. Використовуйте номер, який не шкода втратити, а не основний. Отримані повідомлення зберігаються на цьому сервері, щоб Агент міг їх читати.</string>
     <string name="mexerica_whatsapp_risk_accept">Зрозуміло</string>
     <string name="mexerica_whatsapp_risk_newer">Оновіть застосунок, щоб підключити номер.</string>
     <string name="mexerica_whatsapp_pair_title">Підключити за кодом</string>
@@ -26,7 +26,7 @@
     <string name="mexerica_whatsapp_wake_interval">Через рівні інтервали</string>
     <string name="mexerica_whatsapp_interval_label">Перевірте кожен</string>
     <string name="mexerica_whatsapp_minutes">%1$d хв</string>
-    <string name="mexerica_whatsapp_power_label">Що може зробити Агент</string>
+    <string name="mexerica_whatsapp_power_label">Що може робити Агент</string>
     <string name="mexerica_whatsapp_power_view">Тільки читати</string>
     <string name="mexerica_whatsapp_power_reply_direct">Відповідати в приватних чатах</string>
     <string name="mexerica_whatsapp_power_reply_groups">Відповідати в приватних чатах і групах</string>
@@ -35,8 +35,8 @@
     <string name="mexerica_whatsapp_send_auto">Надсилати без запиту</string>
     <string name="mexerica_whatsapp_retention_label">Зберігати отримані повідомлення</string>
     <string name="mexerica_whatsapp_retention_unset">Ще не вибрано</string>
-    <string name="mexerica_whatsapp_retention_help">Після цього строку повідомлення видаляються і з комп’ютера Агент.</string>
-    <string name="mexerica_whatsapp_retention_unset_help">Поки ви не виберете строк, повідомлення залишаються на комп’ютері Агент, але зникають із застосунку через 90 днів.</string>
+    <string name="mexerica_whatsapp_retention_help">Після цього строку повідомлення видаляються і з комп’ютера Агента.</string>
+    <string name="mexerica_whatsapp_retention_unset_help">Поки ви не виберете строк, повідомлення залишаються на комп’ютері Агента, але зникають із застосунку через 90 днів.</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дні</item>
@@ -61,7 +61,7 @@
     <string name="mexerica_whatsapp_refusal_runtime_device">Для WhatsApp цей Агент має працювати в хмарі, а не на комп’ютері</string>
     <string name="mexerica_whatsapp_refusal_runtime_not_claude">Для WhatsApp цей Агент має використовувати Claude Code</string>
     <string name="mexerica_whatsapp_refusal_runtime_transport">Комп’ютер цього Агента недоступний</string>
-    <string name="mexerica_whatsapp_refusal_runtime_signed_out">Увійдіть в обліковий запис Claude на комп’ютері Агент</string>
+    <string name="mexerica_whatsapp_refusal_runtime_signed_out">Увійдіть в обліковий запис Claude на комп’ютері, на якому працює цей Агент</string>
     <string name="mexerica_whatsapp_refusal_runtime_outdated">Оновіть комп’ютер, на якому працює цей Агент</string>
     <string name="mexerica_whatsapp_refusal_other">Перевірте, де працює цей Агент</string>
     <string name="mexerica_whatsapp_disconnect">Відключити</string>
@@ -76,7 +76,7 @@
     <string name="mexerica_whatsapp_error_notice_required">Спочатку прийміть повідомлення.</string>
     <string name="mexerica_whatsapp_error_other">Щось пішло не так. Спробуйте ще раз.</string>
     <string name="mexerica_whatsapp_contacts_title">Контакти</string>
-    <string name="mexerica_whatsapp_contacts_help">Лише позначені контакти будять Агент.</string>
+    <string name="mexerica_whatsapp_contacts_help">Лише позначені контакти будять Агента.</string>
     <string name="mexerica_whatsapp_contacts_empty">Контакт з’явиться тут після надсилання повідомлення.</string>
     <string name="mexerica_whatsapp_contacts_unknown">контакт</string>
     <string name="mexerica_whatsapp_contacts_more">Показати більше</string>

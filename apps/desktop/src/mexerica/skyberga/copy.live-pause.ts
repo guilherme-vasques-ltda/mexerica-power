@@ -32,7 +32,7 @@ export const LIVE_PAUSE_LOCALES: Record<Exclude<Locale, 'en'>, Record<LivePauseK
     'Live comes back on its own when you leave here.': 'Live vuelve solo cuando salgas de aquí.',
     'Live paused: close to the cost cap': 'Live en pausa: cerca del límite de costo',
     'I paused at about {spent} of {cap} (estimate), so the next stretch would not go past the cap. Raise the cap in Settings › Skyberga to go on.':
-      'Pausé en unos {spent} de {cap} (estimación), para que el siguiente tramo no pase el límite. Sube el límite en Ajustes › Skyberga para seguir.',
+      'Pausé en unos {spent} de {cap} (estimación), para que el siguiente tramo no pase el límite. Sube el límite en Configuración › Skyberga para seguir.',
     'Live paused: Natural conversation (beta) disconnected':
       'Live en pausa: Conversación natural (beta) se desconectó',
     'The connection to Natural conversation (beta) dropped. I did not switch providers.':
@@ -49,7 +49,7 @@ export const LIVE_PAUSE_LOCALES: Record<Exclude<Locale, 'en'>, Record<LivePauseK
     'Live comes back on its own when you leave here.': 'Live vuelve solo cuando salgas de acá.',
     'Live paused: close to the cost cap': 'Live en pausa: cerca del límite de costo',
     'I paused at about {spent} of {cap} (estimate), so the next stretch would not go past the cap. Raise the cap in Settings › Skyberga to go on.':
-      'Pausé en unos {spent} de {cap} (estimación), para que el próximo tramo no pase el límite. Subí el límite en Ajustes › Skyberga para seguir.',
+      'Pausé en unos {spent} de {cap} (estimación), para que el próximo tramo no pase el límite. Subí el límite en Configuración › Skyberga para seguir.',
     'Live paused: Natural conversation (beta) disconnected':
       'Live en pausa: Conversación natural (beta) se desconectó',
     'The connection to Natural conversation (beta) dropped. I did not switch providers.':
@@ -67,7 +67,7 @@ export const LIVE_PAUSE_LOCALES: Record<Exclude<Locale, 'en'>, Record<LivePauseK
       'Live reprend tout seul quand vous quittez cet endroit.',
     'Live paused: close to the cost cap': 'Live en pause : proche du plafond de coût',
     'I paused at about {spent} of {cap} (estimate), so the next stretch would not go past the cap. Raise the cap in Settings › Skyberga to go on.':
-      'J’ai mis en pause à environ {spent} sur {cap} (estimation), pour que la suite ne dépasse pas le plafond. Augmentez le plafond dans Réglages › Skyberga pour continuer.',
+      'J’ai mis en pause à environ {spent} sur {cap} (estimation), pour que la suite ne dépasse pas le plafond. Augmentez le plafond dans Paramètres › Skyberga pour continuer.',
     'Live paused: Natural conversation (beta) disconnected':
       'Live en pause : Conversation naturelle (bêta) s’est déconnectée',
     'The connection to Natural conversation (beta) dropped. I did not switch providers.':
@@ -293,7 +293,7 @@ export const LIVE_PAUSE_LOCALES: Record<Exclude<Locale, 'en'>, Record<LivePauseK
       'Live oho jey ijeheguiete resẽ vove ko’águi.',
     'Live paused: close to the cost cap': 'Live opyta: hi’aguĩma hepy límite-gui',
     'I paused at about {spent} of {cap} (estimate), so the next stretch would not go past the cap. Raise the cap in Settings › Skyberga to go on.':
-      'Apyta {spent} rupi {cap} guive (ñeha’ãmbyre), ani haguã pe pehẽ oúva ohasa límite. Emyasãi límite Ñemohenda › Skyberga-pe eguata haguã.',
+      'Apyta {spent} rupi {cap} guive (ñeha’ãmbyre), ani haguã pe pehẽ oúva ohasa límite. Emyasãi límite Ñemboheko › Skyberga-pe eguata haguã.',
     'Live paused: Natural conversation (beta) disconnected':
       'Live opyta: Ñemongeta hekópe (beta) oñesẽ',
     'The connection to Natural conversation (beta) dropped. I did not switch providers.':

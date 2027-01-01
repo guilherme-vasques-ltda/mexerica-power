@@ -7,11 +7,15 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { RefusedChannelLine } from '../../../mexerica/activity-detail/RefusedChannelLine'
+import { SavedAnswerLine } from '../../../mexerica/saved-answers/SavedAnswerLine'
+import { readUsedSavedAnswer } from '../../../mexerica/saved-answers/used'
 import { FileChanges } from '../../../mexerica/approvals/FileChanges'
 import { PocketCode } from '../../../mexerica/pocket/PocketCode'
 import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
+import { heldPayment } from '../../../mexerica/payment-card/payment-field'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost, ottoPostSaysAll } from '../../../mexerica/otto/tool-labels'
 import { serverApprovalQuestion } from '../../../mexerica/todoist/tool-labels'
@@ -23,7 +27,7 @@ import {
   readConnectorDiagnostic,
 } from '../../../mexerica/chat-connect/connector-diagnostic'
 
-import { ApprovalCardsContext } from './decisionAnswers'
+import { approvalForToolPart, ApprovalCardsContext } from './decisionAnswers'
 import { useToolApproval } from '../../channels/useToolApproval'
 
 import { CardConversationContext } from './connectCardContext'
@@ -46,11 +50,13 @@ export function ToolPartView({
   part,
   now,
   initiallyOpen = false,
+  restoredApproval = false,
 }: {
   part: ToolPart
   now: number
   /** Start with the details shown — a run of one call opens straight to them. */
   initiallyOpen?: boolean
+  restoredApproval?: boolean
 }) {
   // An approval request for a command opens itself; a finished command collapses again.
   // Mexerica: any other call keeps its details folded; its approval card says what it does (MEP-983).
@@ -66,11 +72,12 @@ export function ToolPartView({
     isWithheldInput(part.input)
       ? undefined
       : detailsInput(part.input)
-  const card = useContext(ApprovalCardsContext).get(part.toolCallId)
+  const card = approvalForToolPart(useContext(ApprovalCardsContext), part)
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
   const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
-  const label = getToolLabel(part)
+  const payment = part.approval?.payment ?? heldPayment(part)
+  const label = payment ? t('Make a payment') : getToolLabel(part)
   // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
@@ -78,13 +85,14 @@ export function ToolPartView({
   const postSaysAll = post && ottoPostSaysAll(part.input)
   const asking = part.state === 'approval-requested' && approvalOpen
   // While its card asks, all there is to read is on the card.
-  const onCard = asksHere(useContext(AuthorizationActionContext), part.toolCallId) && asking
+  const onCard =
+    asksHere(useContext(AuthorizationActionContext), part.toolCallId, part.approval?.id) && asking
   const asks = stepAsks(part, label, question)
   // What the card says another way: the post drawn as it goes out, or a computer action in words.
   const told = postSaysAll || (!question && part.approval?.hasNativeCuaSummary)
   const folded = input === undefined ? undefined : told ? (asks.input ?? asks.rest) : asks.rest
   // Nothing to read, nothing to approve.
-  const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
+  const known = Boolean(payment ?? question ?? part.approval?.hasNativeCuaSummary) || asks.known
   const conversation = useContext(CardConversationContext)
   const reply = useToolApproval(
     conversation?.sessionId ?? '',
@@ -139,6 +147,12 @@ export function ToolPartView({
   const acted = part.state === 'output-available' && readActed(part.toolName, part.output)
 
   if (acted) return <ActedLine item={acted} />
+  // Mexerica: a kept answer the Agent used reads as its own line, with the ways out.
+  const used = part.state === 'output-available' && readUsedSavedAnswer(part.toolName, part.output)
+
+  if (used) return <SavedAnswerLine used={used} />
+  // Mexerica: what nobody was there to approve says what would let it run.
+  if (part.needsFullAccess && part.errorText) return <RefusedChannelLine part={part} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
@@ -241,14 +255,18 @@ export function ToolPartView({
       {asking && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
+          approvalId={part.approval?.id}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           explainId={part.approval?.explainable ? part.approval.id : undefined}
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}
+          payment={payment}
+          sent={part.input}
           known={known}
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
+          reply={card && !restoredApproval && conversation ? reply : undefined}
           details={
             folded === undefined ? undefined : () => <PocketCode label={t('Data')} value={folded} />
           }
@@ -256,7 +274,7 @@ export function ToolPartView({
           {question && (
             <p className="whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
           )}
-          {(question ?? !part.approval?.hasNativeCuaSummary) && (
+          {!payment && (question ?? !part.approval?.hasNativeCuaSummary) && (
             <>
               {asks.line && !question && (
                 <p className="whitespace-pre-wrap break-words text-[13px] text-main">{asks.line}</p>

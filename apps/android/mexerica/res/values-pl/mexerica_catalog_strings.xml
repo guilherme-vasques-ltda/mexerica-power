@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">Dodaj z katalogu</string>
-    <string name="mexerica_catalog_empty">Połącz inne usługi z własnym kontem. Zezwól każdemu Agent na szczegóły Agent.</string>
-    <string name="mexerica_catalog_each_starts_empty">Każde połączenie rozpoczyna się bez dozwolonego Agent. Zezwól na to dla Agent w szczegółach Agent.</string>
+    <string name="mexerica_catalog_empty">Połącz inne usługi z własnym kontem. Zezwól każdemu Agentowi w szczegółach Agenta.</string>
+    <string name="mexerica_catalog_each_starts_empty">Każde połączenie zaczyna bez żadnego dozwolonego Agenta. Zezwalaj na nie osobno dla każdego Agenta w szczegółach Agenta.</string>
     <string name="mexerica_catalog_reconnect_required">Wymagane ponowne połączenie</string>
     <string name="mexerica_catalog_reconnect">Połącz ponownie</string>
     <string name="mexerica_catalog_rename">Zmień nazwę</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s połączono</string>
     <string name="mexerica_catalog_cancelled">Połączenie zostało anulowane.</string>
     <string name="mexerica_catalog_search">Wyszukaj usługi</string>
-    <string name="mexerica_catalog_sign_in_note">Logujesz się na stronie usługi; Mexerica nigdy nie widzi Twojego hasła. Nowe połączenia rozpoczynają się bez dozwolonego Agent.</string>
+    <string name="mexerica_catalog_sign_in_note">Logujesz się na stronie usługi; Mexerica nigdy nie widzi Twojego hasła. Nowe połączenia zaczynają bez dozwolonego Agenta.</string>
     <string name="mexerica_catalog_connect">Połącz</string>
     <string name="mexerica_catalog_show_more">Pokaż więcej</string>
     <string name="mexerica_catalog_none_found">Żadne usługi nie pasują do tego wyszukiwania.</string>

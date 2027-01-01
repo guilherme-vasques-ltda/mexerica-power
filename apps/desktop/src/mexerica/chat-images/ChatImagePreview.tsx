@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { chatImageDate, chatImageOrigin } from './chatImageCopy'
@@ -56,14 +57,16 @@ export function ChatImagePreview({
               {t('This image is no longer on this computer.')}
             </p>
           ) : image.url ? (
-            <img
-              src={image.url}
-              alt={t('Image {number}, created {date}', {
-                number,
-                date: chatImageDate(attachment.createdAt),
-              })}
-              className="size-full object-contain"
-            />
+            <PrivateMedia itemKey={attachment.id} className="block size-full">
+              <img
+                src={image.url}
+                alt={t('Image {number}, created {date}', {
+                  number,
+                  date: chatImageDate(attachment.createdAt),
+                })}
+                className="size-full object-contain"
+              />
+            </PrivateMedia>
           ) : (
             <p role="status" className="text-[13px] text-secondary">
               {t('Loading…')}

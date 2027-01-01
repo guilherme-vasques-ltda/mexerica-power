@@ -386,7 +386,7 @@ struct MexericaCatalogConnectionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            MexericaCatalogLogo(slug: row.connection.toolkit, name: row.connection.serviceName)
+            MexericaCatalogLogo(slug: row.connection.toolkit)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.label)
                     .font(.system(size: 15))
@@ -461,6 +461,7 @@ struct MexericaCatalogPicker: View {
                         : Text("You sign in on the service page; Mexerica never sees your password. New connections start with no Bot allowed."))
                         .font(Theme.Text.caption)
                         .foregroundStyle(Theme.muted)
+                    MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     if MexericaCatalog.hasBlocked(listed) {
                         Text("Services that need your own key or setup by whoever runs the server cannot be connected yet.")
                             .font(Theme.Text.caption)
@@ -524,7 +525,7 @@ struct MexericaCatalogPicker: View {
         let route = MexericaChatConnect.startRoute(entry.slug, capabilities).flatMap { !forTeam || $0 == "start" ? $0 : nil }
         let enabled = MexericaCatalog.canConnect(entry) && route != nil
         return HStack(spacing: 12) {
-            MexericaCatalogLogo(slug: entry.slug, name: entry.name, url: entry.logoURL)
+            MexericaCatalogLogo(slug: entry.slug, url: entry.logoURL, place: MexericaCatalogGrid.place(serverCategory: entry.category))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: entry.name).font(.system(size: 15)).foregroundStyle(Theme.heading).lineLimit(1)
                 Text(verbatim: entry.description.isEmpty ? MexericaCatalog.authLabel(entry) : "\(MexericaCatalog.authLabel(entry)) · \(entry.description)")

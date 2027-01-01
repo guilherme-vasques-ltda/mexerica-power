@@ -18,12 +18,6 @@ export function microsoftDispatch(
 ) {
   return {
     check: async () => {
-      if (!claims.hum && !claims.connectionId)
-        throw new AppError(
-          409,
-          'personal_credential_account_required',
-          'An automation must name the Microsoft account with connectionId',
-        )
       const current = await ownerClaims(authorization, provider, claims.connectionId)
       const account = await teamCredentialFor(
         current.own,

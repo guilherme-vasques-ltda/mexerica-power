@@ -12,6 +12,7 @@ import { newBotPlacement } from '../engine/routes'
 import { iosModelLimitCapabilities } from '../ios-model-limits/guard'
 import { modelCatalogCapabilities } from '../model-catalog/routes'
 import { botInterviewCapabilities } from '../bot-interview/capability'
+import { instructionCompareCapabilities } from '../instruction-compare/capability'
 import { instructionReviewCapabilities } from '../instruction-audit/capability'
 import { instructionVersionsCapabilities } from '../instruction-versions/capability'
 import { replyFailureCapabilities } from '../reply-failure/timeline'
@@ -88,6 +89,8 @@ export const mexericaBotCapabilities = () => ({
   ...iosModelLimitCapabilities(),
   ...fallbackModelsCapabilities(),
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
+  // An app that only knows 1 keeps chats with defects since fixed, and takes 2 as no offer.
+  ...(config.mexericaKeptChats ? { keptChats: 2 } : {}),
   ...usageSpikeCapabilities(),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
@@ -97,6 +100,7 @@ export const mexericaBotCapabilities = () => ({
   ...reservedBotCapabilities(),
   ...instructionReviewCapabilities(),
   ...botInterviewCapabilities(),
+  ...instructionCompareCapabilities(),
   ...instructionVersionsCapabilities(),
   ...publicBotsCapabilities(),
 })

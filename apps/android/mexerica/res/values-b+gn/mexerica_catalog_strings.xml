@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_catalog_add">Oñemoĩve pe catálogo-gui</string>
     <string name="mexerica_catalog_empty">Embojoaju ambue servicio nde cuenta tee ndive. Eheja peteĩteĩ Agente Agente detalle-pe.</string>
-    <string name="mexerica_catalog_each_starts_empty">Káda joaju oñepyrũ ndojehejáigui Agente. Eheja chupe por Agente umi Agente detalle-pe.</string>
+    <string name="mexerica_catalog_each_starts_empty">Opaite joaju oñepyrũ ni peteĩ Agente oñemoneĩ’ỹre. Eheja peteĩteĩ Agente-pe Agente detalle-pe.</string>
     <string name="mexerica_catalog_reconnect_required">Oñeikotevẽ oñembojoaju jey</string>
     <string name="mexerica_catalog_reconnect">Oñembojoaju jey</string>
     <string name="mexerica_catalog_rename">Embohéra jey</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s ojoaju</string>
     <string name="mexerica_catalog_cancelled">Oñembogue pe conexión.</string>
     <string name="mexerica_catalog_search">Umi servicio jeheka rehegua</string>
-    <string name="mexerica_catalog_sign_in_note">Reike pe servicio página-pe; Mexerica araka’eve ndohechái ne ñe’ẽñemi. Umi joaju pyahu oñepyrũ ndojehejáigui Agente.</string>
+    <string name="mexerica_catalog_sign_in_note">Reike pe servicio página-pe; Mexerica araka’eve ndohechái ne ñe’ẽñemi. Umi joaju pyahu oñepyrũ ni peteĩ Agente oñemoneĩ’ỹre.</string>
     <string name="mexerica_catalog_connect">Oñembojoaju</string>
     <string name="mexerica_catalog_show_more">Ehechaukave</string>
     <string name="mexerica_catalog_none_found">Ndaipóri servicio ojoajúva ko jeheka rehe.</string>

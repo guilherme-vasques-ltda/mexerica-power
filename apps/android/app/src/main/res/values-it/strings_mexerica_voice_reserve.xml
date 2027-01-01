@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Fornitore di riserva</string>
     <string name="mexerica_voice_reserve_activate">Attiva riserva</string>
     <string name="mexerica_voice_reserve_save_first">Salva la voce principale prima di configurare la riserva.</string>
-    <string name="mexerica_voice_reserve_all_help">Vale solo per gli Agenti la cui voce principale salvata è %1$s; gli altri non riescono singolarmente e restano come sono.</string>
+    <string name="mexerica_voice_reserve_all_help">Vale solo per gli Agenti la cui voce principale salvata è %1$s; per gli altri l’operazione fallisce e restano come sono.</string>
     <string name="mexerica_voice_reserve_undo_note">La riserva precedente non torna da sola: configurala e autorizzala di nuovo se la vuoi.</string>
     <string name="mexerica_voice_reserve_notice_title">Attivare la riserva?</string>
     <string name="mexerica_voice_reserve_notice_primary">Fornitore principale: %1$s</string>

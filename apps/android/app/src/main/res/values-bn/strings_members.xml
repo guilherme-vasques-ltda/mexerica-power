@@ -53,4 +53,5 @@
     <string name="mex_team_call">ডাকুন</string>
     <string name="mex_team_local_language">ভাষা শুধু এই ডিভাইসে সংরক্ষিত হয়েছে।</string>
     <string name="mex_team_admin_rule">শুধু বর্তমান প্রশাসকই প্রশাসকের অধিকার দিতে পারেন।</string>
+    <string name="mex_guest_notice">এজেন্ট যতক্ষণ এই চ্যাটে আছে, এর মালিক এখানে পোস্ট করা সবকিছু পড়তে পারেন। এখানে এটি শুধু উত্তর ও প্রতিক্রিয়া দেয়, মালিকের অ্যাকাউন্ট, ফাইল বা টুল ছাড়া।</string>
 </resources>

@@ -6,7 +6,8 @@ import type { TeamDataEntry } from './registry'
 export const CLOUD_AGENT_DATA: TeamDataEntry[] = [
   {
     collection: CLOUD_AGENT_MACHINES,
-    holds: 'Each stock machine’s public key, enrollment state and quarantine',
+    holds:
+      'Each stock machine’s public key, enrollment state, quarantine and last address seen (encrypted)',
     exported: false,
     why: 'Belongs to the server’s operator, not to a team',
     keptBecause: 'A machine names no person and no team',

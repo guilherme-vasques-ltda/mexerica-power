@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">Немає підключення до інтернету</string>
+    <string name="mexerica_no_connection_server">Не вдалося підключитися до сервера</string>
+    <string name="mexerica_no_connection_check">Перевірте підключення до Інтернету та повторіть спробу.</string>
+    <string name="mexerica_no_connection_opens">Mexerica відкриється сама, коли з’явиться інтернет.</string>
+</resources>

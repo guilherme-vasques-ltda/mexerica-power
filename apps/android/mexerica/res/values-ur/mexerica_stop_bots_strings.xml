@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stop bots on a computer from the phone (MEP-1145). -->
 <resources>
-    <string name="mexerica_stop_bots">ایجنٹس کو روکیں</string>
-    <string name="mexerica_bots_paused">ایجنٹ اس کمپیوٹر پر موقوف ہے</string>
-    <string name="mexerica_stop_bots_failed">اس کمپیوٹر پر ایجنٹس کو روکا نہیں جا سکا</string>
-    <string name="mexerica_stop_bots_title">%1$s پر ایجنٹس کو روکیں؟</string>
+    <string name="mexerica_stop_bots">ایجنٹوں کو روکیں</string>
+    <string name="mexerica_bots_paused">ایجنٹ اس کمپیوٹر پر موقوف ہیں</string>
+    <string name="mexerica_stop_bots_failed">اس کمپیوٹر پر ایجنٹوں کو روکا نہیں جا سکا</string>
+    <string name="mexerica_stop_bots_title">%1$s پر ایجنٹوں کو روکیں؟</string>
     <string name="mexerica_stop_bots_body">ایجنٹس اس کمپیوٹر کی اسکرین، ایپس اور ٹرمینل کا استعمال بند کر دیں گے۔ انہیں صرف اسی کمپیوٹر سے دوبارہ چلایا جا سکتا ہے۔</string>
 </resources>

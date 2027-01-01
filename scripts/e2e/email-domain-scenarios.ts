@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // An admin on a public email provider only sees the domain section when there is a domain to revoke.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -82,12 +83,16 @@ export const emailDomainScenarios: Scenario[] = [
 
       theirs.page.setDefaultTimeout(30_000)
       // An account already signed in as the app first starts is told what each version changed.
-      await theirs.page.addLocatorHandler(
-        theirs.page.getByRole('dialog', { name: /^What's new in Mexerica/ }),
-        (news) => news.getByRole('button', { name: 'Close modal' }).click(),
-      )
+      // Closed before anything is opened: arriving with Search, it takes Search's place.
+      const news = theirs.page.getByRole('dialog', { name: /^What's new in Mexerica/ })
 
       try {
+        const told = await news.waitFor({ timeout: 15_000 }).then(
+          () => true,
+          () => false,
+        )
+
+        if (told) await news.getByRole('button', { name: 'Close modal' }).click()
         await openTeamGeneral(theirs.page)
         await theirs.page.getByText('Team code', { exact: true }).waitFor()
         must(

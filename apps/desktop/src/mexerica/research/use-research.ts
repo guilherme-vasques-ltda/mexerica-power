@@ -22,7 +22,7 @@ export function useResearchOffer(userId: string): ResearchOffer | null {
         queryKey: [...researchKey(userId), 'offer'],
         queryFn: async () =>
           parseResearchOffer(await window.api.mexericaResearch({ kind: 'offer' })),
-        enabled: Boolean(userId),
+        enabled: Boolean(userId && typeof globalThis.window?.api?.mexericaResearch === 'function'),
         staleTime: 5 * 60 * 1000,
       },
       queryClient,

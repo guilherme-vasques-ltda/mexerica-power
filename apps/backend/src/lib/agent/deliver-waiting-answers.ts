@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Every trigger that may let an agent run again calls deliverWaitingAnswers;
 // whoever claims an answer delivers it. The answer leaves the list only once
 // its turn took it, so a backend that stops mid-delivery loses nothing: the
@@ -93,6 +94,7 @@ export async function deliverWaitingAnswers(sessionId: string, claimedOnly = fal
           locale: conversation.metadata?.locale ?? 'en-US',
           answers: message.answers,
           answerSessionId: message.answerSessionId,
+          answerAttachments: message.answerAttachments,
         },
         conversation,
         message.renderedText,

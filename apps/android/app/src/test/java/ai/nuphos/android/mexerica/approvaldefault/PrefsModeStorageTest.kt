@@ -50,6 +50,26 @@ class PrefsModeStorageTest {
         }
     }
 
+    @Test fun aPickStaysWithTheAccountThatMadeIt() {
+        val prefs = Prefs()
+        PrefsModeStorage(prefs, "first").write(ApprovalDefault.MODE_KEY, "auto")
+
+        assertNull(PrefsModeStorage(prefs, "second").read(ApprovalDefault.MODE_KEY))
+        PrefsModeStorage(prefs, "second").write(ApprovalDefault.MODE_KEY, "bypass")
+
+        assertEquals("auto", PrefsModeStorage(prefs, "first").read(ApprovalDefault.MODE_KEY))
+        assertEquals("bypass", PrefsModeStorage(prefs, "second").read(ApprovalDefault.MODE_KEY))
+    }
+
+    @Test fun theDevicePickOfAnEarlierVersionGoesToTheFirstAccountOnly() {
+        val prefs = Prefs()
+        prefs.memory[ApprovalDefault.MODE_KEY] = "auto"
+
+        assertEquals("auto", PrefsModeStorage(prefs, "first").read(ApprovalDefault.MODE_KEY))
+        assertEquals("auto", PrefsModeStorage(prefs, "first").read(ApprovalDefault.MODE_KEY))
+        assertNull(PrefsModeStorage(prefs, "second").read(ApprovalDefault.MODE_KEY))
+    }
+
     @Test fun aNoticeTheDiskRefusedDoesNotTurnOnFullAccess() = runBlocking {
         val prefs = Prefs(diskWorks = false)
         val storage = PrefsModeStorage(prefs)

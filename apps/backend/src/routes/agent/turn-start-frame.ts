@@ -22,8 +22,12 @@ export function turnInputMessages<M extends { role: string }>(messages: readonly
  * message before anything the turn produces, as it will in the stored
  * transcript.
  */
-export function acceptAgentRun(run: AgentRun, messages: readonly UIMessage[]): void {
-  registerAgentRun(run)
+export function acceptAgentRun(
+  run: AgentRun,
+  messages: readonly UIMessage[],
+  stored = false,
+): void {
+  registerAgentRun(run, stored)
   appendAgentRunTurnStart(run, messages)
   appendAgentRunPhase(run, 'request-accepted')
 }

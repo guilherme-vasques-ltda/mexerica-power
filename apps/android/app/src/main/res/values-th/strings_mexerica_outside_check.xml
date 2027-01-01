@@ -1,17 +1,17 @@
 <resources>
     <string name="mexerica_outside_check_title">การตรวจหาคำสั่งที่ซ่อนอยู่</string>
-    <string name="mexerica_outside_check_intro">หน้าเว็บ อีเมล หรือบริการที่เชื่อมต่ออาจซ่อนคำสั่งถึง เอเจนต์ ของคุณ Mexerica ค้นหาอยู่แล้วโดยไม่เสียค่าใช้จ่ายและไม่ส่งข้อความให้ใคร ส่วน AI จะพบได้มากกว่า</string>
+    <string name="mexerica_outside_check_intro">หน้าเว็บ อีเมล หรือบริการที่เชื่อมต่ออาจซ่อนคำสั่งถึงเอเจนต์ของคุณ Mexerica ค้นหาอยู่แล้วโดยไม่เสียค่าใช้จ่ายและไม่ส่งข้อความให้ใคร ส่วน AI จะพบได้มากกว่า</string>
     <string name="mexerica_outside_check_switch">ค้นหาคำสั่งที่ซ่อนอยู่ด้วย AI</string>
-    <string name="mexerica_outside_check_where">สิ่งที่ เอเจนต์ ของคุณอ่านจะส่งไปที่ Google และหากไม่แน่ใจจะส่งไปที่ OpenAI ด้วย รหัสผ่านและคีย์ที่เรารู้จักจะถูกลบออกก่อน</string>
+    <string name="mexerica_outside_check_where">สิ่งที่เอเจนต์ของคุณอ่านจะส่งไปที่ Google และหากไม่แน่ใจจะส่งไปที่ OpenAI ด้วย รหัสผ่านและคีย์ที่เรารู้จักจะถูกลบออกก่อน</string>
     <string name="mexerica_outside_check_needs">หากต้องการเปิด ให้บันทึกคีย์ Google ด้านล่าง</string>
     <string name="mexerica_outside_check_stopped">คีย์ด้านล่างมีปัญหา AI จึงไม่ได้ตรวจข้อความบางส่วน</string>
     <string name="mexerica_outside_check_limit">สูงสุด %1$s ข้อความต่อวัน หลังจากนั้น หรือเมื่อ AI ไม่ตอบ การตรวจฟรีของ Mexerica จะทำงานต่อเพียงอย่างเดียว</string>
     <string name="mexerica_outside_check_cost">ค่าใช้จ่ายโดยประมาณ</string>
     <string name="mexerica_outside_check_cost_help">%1$s ถึง %2$s ต่อเดือนสำหรับประมาณ %3$s ข้อความ โดย Google และ OpenAI เรียกเก็บจากบัญชีของคุณ</string>
     <string name="mexerica_outside_check_found">เมื่อพบคำสั่ง</string>
-    <string name="mexerica_outside_check_found_help">คุณจะเห็นคำเตือน และ เอเจนต์ จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึง เอเจนต์ อีกครั้ง ข้อความจาก Webhook จะรอคุณ</string>
-    <string name="mexerica_outside_check_groups">เอเจนต์ ในกลุ่มและ Webhook</string>
-    <string name="mexerica_outside_check_groups_help">ใช้ตัวเลือกและคีย์ของเจ้าของ เอเจนต์ แม้คนอื่นจะเป็นผู้คุยกับ เอเจนต์</string>
+    <string name="mexerica_outside_check_found_help">คุณจะเห็นคำเตือน และเอเจนต์จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึงเอเจนต์อีกครั้ง ข้อความจาก Webhook จะรอคุณ</string>
+    <string name="mexerica_outside_check_groups">เอเจนต์ในกลุ่มและ Webhook</string>
+    <string name="mexerica_outside_check_groups_help">ใช้ตัวเลือกและคีย์ของเจ้าของเอเจนต์แม้คนอื่นจะเป็นผู้คุยกับเอเจนต์</string>
     <string name="mexerica_outside_check_google_help">ตรวจทุกข้อความ ใช้บัญชีที่เปิดการเรียกเก็บเงินไว้ เพราะในแผนฟรี Google อาจใช้ข้อความเพื่อปรับปรุงผลิตภัณฑ์ของตน</string>
     <string name="mexerica_outside_check_openai_help">ตัดสินกรณีที่ไม่แน่ใจ หากไม่มี Google จะตัดสินเอง แผน ChatGPT ไม่รวมคีย์นี้</string>
     <string name="mexerica_outside_check_refused">%1$s ไม่ยอมรับคีย์นี้ โปรดบันทึกคีย์อื่น</string>

@@ -3,16 +3,37 @@
  * light, and Classic themes all work without hardcoded colors.
  */
 
+/* A block with custom terms stays covered from discovery until the scan can paint its masks. */
+[data-broadcast-mode] [data-broadcast-pending] {
+  opacity: 0 !important;
+  transition-property: none !important;
+}
+
 ::highlight(broadcast) {
   background-color: rgb(var(--color-text-tertiary));
-  color: rgb(var(--color-text-tertiary));
+  color: transparent;
+  text-shadow: none;
 }
 
 @media (forced-colors: active) {
   ::highlight(broadcast) {
     background-color: CanvasText;
-    color: CanvasText;
     forced-color-adjust: none;
+  }
+}
+
+/* Selection paints above custom highlights. Keep its background so people can
+ * select and copy text without revealing a covered name or credential. */
+[data-broadcast-mode] ::selection {
+  background-color: rgb(var(--color-text-tertiary));
+  color: transparent;
+  forced-color-adjust: none;
+  text-shadow: none;
+}
+
+@media (forced-colors: active) {
+  [data-broadcast-mode] ::selection {
+    background-color: Highlight;
   }
 }
 
@@ -31,8 +52,18 @@ textarea[data-broadcast-mask] {
   }
 }
 
+input[data-broadcast-mask]::placeholder,
+textarea[data-broadcast-mask]::placeholder {
+  color: transparent;
+}
+
+svg [data-broadcast-mask] {
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+
 [data-broadcast-mask]:not(input, textarea) {
   background-color: rgb(var(--color-text-tertiary));
-  color: rgb(var(--color-text-tertiary));
+  color: transparent;
   border-radius: 3px;
 }

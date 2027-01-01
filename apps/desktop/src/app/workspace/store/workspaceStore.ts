@@ -72,6 +72,8 @@ export type WorkspaceActions = {
   reorderTab: (tabId: string, targetTabId: string, placement: TabDropPlacement) => void
   updateTab: (tabId: string, updater: TabUpdater, options?: { history?: TabHistoryMode }) => void
   updateActiveTab: (updater: TabUpdater, options?: { history?: TabHistoryMode }) => void
+  /** The last opening's teams, until the server lists them: enough to show one, never to drop. */
+  showKeptTeams: (teamIds: readonly string[]) => void
   retainTeams: (teamIds: readonly string[], preferredTeamId: string | null) => void
   removeTeam: (teamId: string) => void
   /** Takes over the docks of a split pane that is closing; see `adoptBuckets`. */
@@ -178,6 +180,7 @@ export function createWorkspaceStore(
 
       if (tabId) dispatch({ type: 'updateTab', tabId, updater, history: options?.history })
     },
+    showKeptTeams: (teamIds) => dispatch({ type: 'showKeptTeams', teamIds }),
     retainTeams: (teamIds, preferredTeamId) =>
       dispatch({ type: 'retainTeams', teamIds, preferredTeamId }),
     removeTeam: (teamId) => dispatch({ type: 'removeTeam', teamId }),

@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">Ujawniaj wartości</string>
     <string name="mexerica_vault_card_hide">Ukryj wartości</string>
     <string name="mexerica_vault_card_exists">Sekret o tej nazwie już istnieje; zapisanie zastępuje jego wartość na wszystkich swoich urządzeniach.</string>
-    <string name="mexerica_vault_card_no_target">Włącz Sejf na komputerze Agenta w Ustawienia › Sejf na Desktopie.</string>
+    <string name="mexerica_vault_card_no_target">Włącz Sejf na komputerze, na którym działa ten Agent, w aplikacji Desktop w Ustawienia › Sejf, a następnie spróbuj ponownie.</string>
     <string name="mexerica_vault_card_footer">Nigdy nie pokazywane na czacie ani AI.</string>
     <string name="mexerica_vault_card_cancel">Anuluj</string>
     <string name="mexerica_vault_card_save">Zapisz</string>

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { makerTurn } from '@/mexerica/research/module'
+import { IMAGE_CARD } from '@/mexerica/turn-cards/kept'
 
 import { IMAGE_SIZE_NAMES } from './fal'
 import { cleanPrompt, imageAccess, proposeImage } from './orders'
@@ -19,8 +20,6 @@ import type {
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
 
 export const IMAGE_TOOL = 'image_create'
-/** The card the server draws in the chat; the Bot's own call is a plain tool row. */
-export const IMAGE_CARD = 'mexerica_image_order'
 
 export type ImageModuleDeps = ImageDeps & {
   bot: (sessionId: string, teamId: string) => Promise<StorageBot | null>

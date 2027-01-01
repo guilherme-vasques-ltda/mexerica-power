@@ -46,7 +46,14 @@ export async function settleOwnerRequest(turn: ActiveTurn, joined: number, now =
   else
     await agentConversations().updateOne(
       { ...activeTurn(turn), 'claudeCodePreviewContext.ownerRequestId': { $exists: true } },
-      { $set: { ownerTypedAt: now } as Typed },
+      [
+        {
+          $set: {
+            ownerTypedAt: now,
+            pluginReadAt: { $cond: [{ $lt: ['$pluginReadAt', now] }, '$$REMOVE', '$pluginReadAt'] },
+          },
+        },
+      ],
     )
 }
 

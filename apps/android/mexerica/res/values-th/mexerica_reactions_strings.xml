@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">บางคน</string>
     <string name="mexerica_reactions_too_many">ข้อความนี้มีรีแอคชันมากเกินไป</string>
     <string name="mexerica_reactions_failed">ไม่สามารถบันทึกรีแอคชันของคุณได้</string>
-    <string name="mexerica_reactions_bot_setting">รีแอคชันและอีโมจิของ เอเจนต์</string>
-    <string name="mexerica_reactions_bot_setting_help">เอเจนต์ จะรีแอคข้อความของคุณด้วยอีโมจิ ใช้อีโมจิในคำตอบ และเห็นว่าคุณรีแอคข้อความของ เอเจนต์ อย่างไร ปิดเพื่อรับคำตอบแบบข้อความล้วนโดยไม่มีรีแอคชันจาก เอเจนต์ คุณยังรีแอคข้อความได้ตามปกติ</string>
+    <string name="mexerica_reactions_bot_setting">รีแอ็กชันและอีโมจิของเอเจนต์</string>
+    <string name="mexerica_reactions_bot_setting_help">เอเจนต์จะรีแอคข้อความของคุณด้วยอีโมจิ ใช้อีโมจิในคำตอบ และเห็นว่าคุณรีแอคข้อความของเอเจนต์อย่างไร ปิดเพื่อรับคำตอบแบบข้อความล้วนโดยไม่มีรีแอคชันจากเอเจนต์ คุณยังรีแอคข้อความได้ตามปกติ</string>
     <string name="mexerica_reactions_setting_failed">ไม่สามารถบันทึกการตั้งค่านี้ได้</string>
 </resources>

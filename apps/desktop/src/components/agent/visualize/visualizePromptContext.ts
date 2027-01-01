@@ -9,6 +9,8 @@ import type { AgentPromptSeed } from '../panel/model'
 
 /** What a visualization or a follow-up chip may do with the conversation's composer. */
 export type VisualizePromptActions = {
+  /** The conversation this composer belongs to. */
+  scope: string
   /** Sends `text` as the user's next message (after they confirmed it). */
   send: (text: string) => void
   /** Puts `text` (and any local files or mentions) at the end of the composer, for the user to edit and send. */
@@ -67,6 +69,7 @@ export function useLocalPromptSeed(
     () =>
       enabled
         ? {
+            scope,
             send: (text) => seed(scope, text, true),
             insert: (text, filePaths, mentions) => seed(scope, text, false, filePaths, mentions),
           }

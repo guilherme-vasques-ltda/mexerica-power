@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Codex inside this process: the code-mode host (JavaScriptCore on iOS) and the app-server each run on
 //! their own threads and listen on loopback, each behind a secret drawn for this launch; nothing is
 //! spawned. `AppClient` speaks the app-server's JSON-RPC over its WebSocket listener.
@@ -57,6 +58,8 @@ fn overrides() -> Vec<String> {
         "features.computer_use=false",
         "features.multi_agent=false",
         "features.prevent_idle_sleep=false",
+        // clock.sleep would hold a turn open for up to 12 hours.
+        "features.sleep_tool=false",
     ]
     .iter()
     .map(|s| s.to_string())
@@ -359,6 +362,17 @@ impl AppClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disable_sleep_tool_for_embedded_sessions() {
+        let settings = overrides();
+        let sleep: Vec<_> = settings
+            .iter()
+            .map(String::as_str)
+            .filter(|item| item.starts_with("features.sleep_tool="))
+            .collect();
+        assert_eq!(sleep, ["features.sleep_tool=false"]);
+    }
 
     /// The loopback ports this process listens on, as the OS lists them.
     fn listening_ports() -> Vec<u16> {

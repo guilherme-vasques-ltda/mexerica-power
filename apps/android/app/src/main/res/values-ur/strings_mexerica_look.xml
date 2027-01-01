@@ -3,7 +3,7 @@
     <string name="mexerica_look_areas">شعبے</string>
     <string name="mexerica_look_inbox">انباکس</string>
     <string name="mexerica_look_your_bots">آپ کے ایجنٹ</string>
-    <string name="mexerica_look_group_bots">ایجنٹ کو گروپ کریں</string>
+    <string name="mexerica_look_group_bots">ایجنٹوں کو گروپ کریں</string>
     <string name="mexerica_look_by_status">حالت کے مطابق</string>
     <string name="mexerica_look_by_section">حصے کے مطابق</string>
     <string name="mexerica_look_by_project">پروجیکٹ کے لحاظ سے</string>
@@ -43,10 +43,10 @@
     <string name="mexerica_look_language">زبان</string>
     <string name="mexerica_look_voice">آواز اور مائیکروفون</string>
     <string name="mexerica_look_search_settings">ترتیبات میں تلاش کریں</string>
-    <string name="mexerica_look_search_items">آئٹمز تلاش کریں</string>
     <string name="mexerica_look_count_waiting">%1$d انتظار کر رہا ہے</string>
     <string name="mexerica_look_move_up">اوپر لے جائیں</string>
     <string name="mexerica_look_move_down">نیچے لے جائیں</string>
     <string name="mexerica_look_security">سیکورٹی</string>
     <string name="mexerica_look_remove">%1$s کو ہٹا دیں</string>
+    <string name="mexerica_search_add_draft_title">تلاش کے الفاظ ڈرافٹ میں شامل کریں؟</string>
 </resources>

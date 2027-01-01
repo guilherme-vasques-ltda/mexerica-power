@@ -31,7 +31,7 @@ function novaVersao(item,p){
 }
 async function main(){
   if(acao==='diagnostico')return informar({node:process.versions.node,chrome:Boolean(chrome()),ffmpeg:compat('ffmpeg'),ffprobe:compat('ffprobe'),
-    elevenlabsDireto:Boolean(process.env.ELEVENLABS_API_KEY),falDireto:Boolean(process.env.FAL_KEY),geracoesEnviadas:0});
+    elevenlabsDireto:Boolean(process.env.ELEVENLABS_API_KEY),falDireto:Boolean(process.env.FAL_KEY),falPeloMexerica:Boolean(process.env.MEXERICA_FAL_PASSE),geracoesEnviadas:0});
   if(acao==='vozes'||acao==='modelos')return informar(await catalogo(acao==='vozes'?'voices':'models'));
   if(acao==='biblioteca')return informar(biblioteca(arquivo));
   if(!acao||!arquivo)throw Error('Comandos: diagnostico, novo, previa, render, mudar, anexar, montar, pedido, consultar, cancelar, vozes, modelos, biblioteca, sfx, transcricao, legendar, storyboard, conferir, revisar, producao, lote, projeto, inspecao.');

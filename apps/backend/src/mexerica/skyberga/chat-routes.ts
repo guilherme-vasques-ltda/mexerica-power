@@ -49,6 +49,10 @@ export function registerSkybergaChatRoutes(
       throw new AppError(404, 'not_found', 'This computer is not connected to your account.')
     c.header('Cache-Control', 'no-store')
 
-    return c.json(await open({ userId, teamId: c.get('teamId'), deviceId }, locale))
+    // `savedHelp`: this server knows the mark, so the app may pass it what a saved request has left.
+    return c.json({
+      ...(await open({ userId, teamId: c.get('teamId'), deviceId }, locale)),
+      savedHelp: 1,
+    })
   })
 }

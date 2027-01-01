@@ -37,7 +37,7 @@
     <string name="mexerica_home_settings">Impostazioni</string>
     <string name="mexerica_home_sign_out_confirm">Uscire da questo account?</string>
     <string name="mexerica_home_search_label">Cerca</string>
-    <string name="mexerica_home_search_placeholder">Cerca Agente, lavori e posta</string>
+    <string name="mexerica_home_search_placeholder">Cerca Agenti, lavori e posta in arrivo</string>
     <string name="mexerica_home_search_clear">Cancella ricerca</string>
     <string name="mexerica_home_filter_all">Tutto</string>
     <string name="mexerica_home_recent">Ricerche recenti</string>

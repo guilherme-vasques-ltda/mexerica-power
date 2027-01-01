@@ -1,12 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ArrowDown } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 
-import { t } from '../../i18n'
-import { ABOUT_UPDATES_SECTION } from '../../mexerica/about/about'
 import { AboutDialog } from '../../mexerica/about/AboutDialog'
-import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
-import { ConfirmDialog } from '../ConfirmDialog'
+import { openUpdates } from '../../mexerica/desktop-updates/open'
 import { useReadyUpdate } from '../useReadyUpdate'
 
 const DevPalette = import.meta.env.DEV
@@ -17,42 +13,18 @@ const DevPalette = import.meta.env.DEV
 export type HelpMenuState = ReturnType<typeof useHelpMenu>
 
 /**
- * What the help items need: a ready update and the dialogs
- * (the update confirmation, About, the dev palette). Render
+ * What the help items need: a ready update and the About and dev palette dialogs. Render
  * `dialogs` beside the menu, never inside it, so they stay open once it closes.
  */
 export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
   const update = useReadyUpdate()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [asking, setAsking] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const askToUpdate = () => setAsking(true)
   const closeAbout = () => setAboutOpen(false)
-  const openAboutUpdates = () => {
-    setAboutOpen(false)
-    requestSettingsSection(ABOUT_UPDATES_SECTION)
-  }
 
-  // A newer release that starts downloading takes the offer back until it is ready.
-  if (asking && update?.percent !== null) setAsking(false)
   const dialogs = (
     <>
-      {update && (
-        <ConfirmDialog
-          open={asking}
-          title={t('Update ready')}
-          description={t(
-            'Restart to finish installing Nuphos {version}. Bots and tasks on this computer stop, so replies still running there are cut off.',
-            { version: update.version },
-          )}
-          confirmLabel={t('Restart now')}
-          cancelLabel={t('Later|desktop update')}
-          icon={<ArrowDown className="h-4 w-4" strokeWidth={2} />}
-          onConfirm={update.install}
-          onClose={() => setAsking(false)}
-        />
-      )}
-      <AboutDialog open={aboutOpen} onClose={closeAbout} onOpenUpdates={openAboutUpdates} />
+      <AboutDialog open={aboutOpen} onClose={closeAbout} onOpenUpdates={openUpdates} />
       {DevPalette && paletteOpen && (
         <Suspense fallback={null}>
           <DevPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
@@ -65,7 +37,6 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
     update,
     onOpenShortcutsHelp,
     openAbout: () => setAboutOpen(true),
-    askToUpdate,
     togglePalette: () => setPaletteOpen((open) => !open),
     dialogs,
   }

@@ -1,6 +1,9 @@
 // The renderer chooses an operation, never an arbitrary route through the desktop bridge.
 import type { HomeHttpRequest } from '../home/contract.ts'
 
+export const personalDelayMinutes = [5, 15, 30, 60, 360] as const
+export type PersonalDelayMinutes = (typeof personalDelayMinutes)[number]
+
 export type PersonalReadArea = 'notes' | 'people' | 'tasks'
 export type PersonalReadScope =
   | { area: 'notes'; category: string | null }
@@ -22,6 +25,12 @@ export type PersonalReadOperation = {
   request:
     | { action: 'list' | 'revokeAll' }
     | { action: 'read' | 'revokeRoutine'; triggerId: string }
+    | {
+        action: 'setMaxDelay'
+        triggerId: string
+        editorRevision: number
+        minutes: PersonalDelayMinutes | null
+      }
     | { action: 'ordinary'; triggerId: string; editorRevision: number }
     | { action: 'revokeArea'; triggerId: string; area: PersonalReadArea }
     | { action: 'readResult'; triggerId: string; resultId: string }
@@ -69,6 +78,19 @@ export function personalReadRequest(
   switch (request.action) {
     case 'read':
       return { method: 'GET', path }
+    case 'setMaxDelay':
+      if (
+        !Number.isSafeInteger(request.editorRevision) ||
+        request.editorRevision < 0 ||
+        (request.minutes !== null && !personalDelayMinutes.includes(request.minutes))
+      )
+        throw new Error('Invalid late run limit')
+
+      return {
+        method: 'POST',
+        path: `${path}/late`,
+        body: { editorRevision: request.editorRevision, minutes: request.minutes },
+      }
     case 'ordinary':
       if (!Number.isSafeInteger(request.editorRevision) || request.editorRevision < 0)
         throw new Error('Invalid editor revision')

@@ -2,12 +2,12 @@
 <!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
 <resources>
     <string name="mexerica_berga_needs_computer">ต้องใช้คอมพิวเตอร์เพื่อแชต</string>
-    <string name="mexerica_berga_delegates">มอบหมายงานให้ เอเจนต์ ของคุณ</string>
+    <string name="mexerica_berga_delegates">มอบหมายงานให้เอเจนต์ของคุณ</string>
     <string name="mexerica_berga_chat">แชตกับ Berga</string>
     <string name="mexerica_berga_handoff_approved">อนุมัติการส่งต่อแล้ว</string>
-    <string name="mexerica_berga_bot_created">สร้างเอเจนต์ แล้ว</string>
+    <string name="mexerica_berga_bot_created">สร้างเอเจนต์แล้ว</string>
     <string name="mexerica_berga_create_title">สร้าง %1$s หรือไม่</string>
-    <string name="mexerica_berga_create_body">เอเจนต์ จะถูกสร้างโดยไม่มีการเชื่อมต่อ คุณเลือกสิ่งที่เข้าถึงได้ภายหลังในการตั้งค่า</string>
+    <string name="mexerica_berga_create_body">เอเจนต์จะถูกสร้างโดยไม่มีการเชื่อมต่อ คุณเลือกสิ่งที่เข้าถึงได้ภายหลังในการตั้งค่า</string>
     <string name="mexerica_berga_cancel">ยกเลิก</string>
     <string name="mexerica_berga_create_bot">สร้างเอเจนต์</string>
     <string name="mexerica_berga_needs_computer_title">Berga ต้องใช้คอมพิวเตอร์</string>
@@ -15,7 +15,7 @@
     <string name="mexerica_berga_answer_failed">ตอบข้อเสนอไม่ได้</string>
     <string name="mexerica_berga_ok">ตกลง</string>
     <string name="mexerica_berga_proposals">ข้อเสนอ</string>
-    <string name="mexerica_berga_handoff_kind">การส่งต่อระหว่าง เอเจนต์</string>
+    <string name="mexerica_berga_handoff_kind">การส่งต่อระหว่างเอเจนต์</string>
     <string name="mexerica_berga_specialist_kind">ผู้เชี่ยวชาญใหม่</string>
     <string name="mexerica_berga_pass_to">ส่งต่อให้ %1$s</string>
     <string name="mexerica_berga_approve_handoff">อนุมัติการส่งต่อ</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="mexerica_berga_orders">คำขอ</string>
     <string name="mexerica_berga_delegated">คำขอที่มอบหมาย</string>
-    <string name="mexerica_berga_permissions">ขั้นตอนถัดไปใช้สิทธิ์ปัจจุบันของแต่ละ เอเจนต์ การดำเนินการต่อไม่ได้อนุมัติการกระทำใด ๆ</string>
+    <string name="mexerica_berga_permissions">ขั้นตอนถัดไปใช้สิทธิ์ปัจจุบันของแต่ละเอเจนต์ การดำเนินการต่อไม่ได้อนุมัติการกระทำใด ๆ</string>
     <string name="mexerica_berga_final">การยกเลิกมีผลถาวร งานที่เสร็จแล้วจะยังคงอยู่</string>
     <string name="mexerica_berga_progress">กำลังดำเนินการ</string>
     <string name="mexerica_berga_pausing">กำลังหยุดชั่วคราว</string>

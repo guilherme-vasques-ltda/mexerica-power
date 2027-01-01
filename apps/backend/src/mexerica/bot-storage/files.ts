@@ -209,6 +209,8 @@ export async function receiveFile(
   ctx: BotStorageContext,
   fileId: string,
   body: ReadableStream<Uint8Array>,
+  /** Asked once the bytes are in and before the file shows; throwing drops the upload. */
+  beforeReady?: () => Promise<void>,
 ): Promise<StorageFile> {
   const claimed = await storageFiles().findOneAndUpdate(
     { _id: fileId, state: 'pending', trashedAt: { $exists: false } },
@@ -235,6 +237,7 @@ export async function receiveFile(
     )
 
     step = 'stored'
+    await beforeReady?.()
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {

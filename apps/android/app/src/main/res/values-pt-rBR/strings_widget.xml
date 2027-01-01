@@ -3,17 +3,17 @@
 <resources>
     <string name="widget_bot_name">Agente</string>
     <string name="widget_bots_name">Agentes</string>
-    <string name="widget_bot_description">O estado de um Agente. Mostra o Agente que precisa de você, ou escolha um.</string>
-    <string name="widget_bots_description">O estado dos seus Agentes, primeiro os que precisam de você.</string>
+    <string name="widget_bot_description">A última postagem de um Agente. Mostra o Agente que precisa de você, ou escolha um.</string>
+    <string name="widget_bots_description">As últimas postagens dos seus Agentes, primeiro as que precisam de você.</string>
     <string name="widget_bot_pick_hint">Deixe vazio para mostrar o Agente que precisa de você.</string>
     <string name="widget_bots_pick_hint">Deixe vazio para mostrar primeiro os Agentes que precisam de você.</string>
     <string name="widget_caught_up">Tudo em dia</string>
     <string name="widget_bot_not_found">Agente não encontrado</string>
     <string name="widget_pick_another">Toque e segure para escolher outro Agente.</string>
     <string name="widget_no_bots">Nenhum Agente ainda</string>
-    <string name="widget_create_bot">Crie um Agente no Mexerica para ver o estado dele aqui.</string>
+    <string name="widget_create_bot">Crie um Agente no Mexerica para ver aqui as últimas postagens dele.</string>
     <string name="widget_sign_in">Entrar no Mexerica</string>
-    <string name="widget_signed_out_message">Seus Agentes e o estado deles aparecem aqui.</string>
+    <string name="widget_signed_out_message">Seus Agentes e as últimas postagens deles aparecem aqui.</string>
     <string name="widget_working">Trabalhando…</string>
     <string name="widget_new_post">Mensagem nova</string>
     <string name="widget_no_new_posts">Nenhuma mensagem nova</string>

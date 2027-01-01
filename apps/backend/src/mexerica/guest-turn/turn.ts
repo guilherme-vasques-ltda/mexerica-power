@@ -13,13 +13,14 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { config } from '@/config'
 
+import { groupBotPause, groupBotWakeAllowed, groupBotWakeVersion } from '../group-bot-pause/state'
 import { BRAND_NAME } from '../brand'
 import { accountLanguage, fillTemplate, pushTemplate } from '../push-copy'
 import { botTurnRuntime } from '../whatsapp/turn-runtime'
 import { onlyTools, runRestrictedTurn, turnMcpUrlOk } from '../whatsapp/wake-turn'
 
 import { guestScene } from './live'
-import { GUEST_TOOLS, GUEST_TURN_SERVER } from './names'
+import { GUEST_TOOLS, GUEST_TURN_ENV, GUEST_TURN_MARK, GUEST_TURN_SERVER } from './names'
 import { guestChatHooks } from './post'
 import {
   claimGuestTurn,
@@ -37,13 +38,7 @@ import type { GuestJob } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RestrictedTurn } from '../whatsapp/wake-turn'
 
-/**
- * The mark the Claude Code image adds to the adapter version openab reports (Dockerfile). An
- * app or image that predates the current guest profile reports only `.1` and is asked to update.
- */
-export const GUEST_TURN_MARK = 'mexerica-guest-turn.2'
-/** The session env that asks the runtime for its guest turn profile. */
-export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
+export { GUEST_TURN_ENV, GUEST_TURN_MARK } from './names'
 
 type Settings = typeof config.mexericaPublicBots
 
@@ -101,6 +96,7 @@ async function guestPrompt({ bot, channel }: GuestScene): Promise<string> {
       `index ${post.index}, messageId ${post.messageId ?? '-'}, from ${post.sender?.name ?? '?'}` +
         `${post.sender?.type === 'agent' ? ' (a Bot)' : ''}:`,
       ...(post.replyTo ? [`answering: ${post.replyTo}`] : []),
+      ...(post.contextOnly ? ['Context only: this post was not a request for you.'] : []),
       post.text,
       ...(post.uploads ? ['(files were posted with it, which you cannot open here)'] : []),
     ].join('\n'),
@@ -140,7 +136,26 @@ async function guestTurn(
 ) {
   const clock = deps.now ?? (() => new Date())
 
-  if (!(await guestScene(job))) return false
+  const scene = await guestScene(job)
+
+  if (!scene) return false
+  const pause = groupBotPause(scene.channel, job.botId)
+  const wakeVersion = groupBotWakeVersion(scene.channel, job.botId)
+
+  if (pause?.paused) return false
+  if (wakeVersion) {
+    const page = await readChannelMessages(
+      scene.channel,
+      job.botId,
+      job.ownerId,
+      true,
+      undefined,
+      true,
+    )
+
+    if (!page.messages.some((post) => post.sender?.type === 'user' && !post.contextOnly))
+      return false
+  }
   // A Bot at its limit starts no runtime; the turn is taken only once one was accepted.
   let limited = !(await dailyTurnLeft(job, settings.dailyTurns, clock()))
 
@@ -171,7 +186,8 @@ async function guestTurn(
     prompt: async () => {
       const scene = await guestScene(job)
 
-      if (!scene) throw new Error('The guest turn ended')
+      if (!scene || !groupBotWakeAllowed(scene.channel, job.botId, wakeVersion))
+        throw new Error('The guest turn ended')
 
       return guestPrompt(scene)
     },
@@ -238,6 +254,7 @@ export function wakeGuestBot(
   channel: AgentConversation & { teamId: string },
   bot: AgentConversation,
   fromAgent: boolean,
+  groupPauseVersion?: string,
 ) {
   if (fromAgent) return
   const job = {
@@ -247,7 +264,12 @@ export function wakeGuestBot(
     channelId: channel.sessionId,
   }
 
-  void runGuestTurns(job, config.mexericaPublicBots, guestTurnDeps).catch((error: unknown) => {
-    logError('mexerica.public_bots.guest_turn_failed', error, { bot_id: job.botId })
-  })
+  void guestScene(job)
+    .then((scene) => {
+      if (scene && groupBotWakeAllowed(scene.channel, job.botId, groupPauseVersion))
+        return runGuestTurns(job, config.mexericaPublicBots, guestTurnDeps)
+    })
+    .catch((error: unknown) => {
+      logError('mexerica.public_bots.guest_turn_failed', error, { bot_id: job.botId })
+    })
 }

@@ -191,7 +191,7 @@ struct WidgetFace: View {
                 } else if BotAvatars.enabled, let asset = bot.avatar.map({ BotAvatars.asset(named: $0) ?? BotAvatars.asset(for: bot.botId) }) {
                     Image(asset).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.075)
-                } else if let logo = BotAvatars.runtimeLogo(bot.runtime) {
+                } else if let logo = BotAvatars.runtimeMark(bot.runtime) {
                     Image(logo).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.25)
                 }

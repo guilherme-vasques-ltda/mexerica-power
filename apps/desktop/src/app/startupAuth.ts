@@ -6,9 +6,13 @@
 import { api } from '../api'
 import { claimComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { startSidebarAccount } from '../components/sidebar/sidebarModeStore'
-import { identifyUser } from '../lib/analytics'
 
+import { keepBroadcastTermsOf } from '../mexerica/broadcast-mode/broadcastTermsStore'
+import { dropSignedOutDrafts } from '../mexerica/drive/leftDrafts'
+import { keepOnlyAccounts } from '../mexerica/opening/kept'
 import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
+import { claimAnswerDrafts } from '../mexerica/question-drafts/kept'
+import { claimUnsavedText } from '../mexerica/unsaved-text/kept'
 import { rememberAccounts } from '../mexerica/whats-new/seen'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
@@ -27,13 +31,21 @@ function readAccounts(): Promise<AccountSummary[]> {
 
 function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthState {
   // Without the list, state is still kept apart: under the user, never unscoped.
-  const account =
-    accounts.find((a) => a.active && a.key.startsWith(`${user.id}@`))?.key ?? `${user.id}@unlisted`
+  const listed = accounts.find((a) => a.active && a.key.startsWith(`${user.id}@`))?.key
+  const account = listed ?? `${user.id}@unlisted`
 
   setStorageAccount(account)
+  if (listed) {
+    const keys = accounts.map((a) => a.key)
+
+    keepBroadcastTermsOf(keys)
+    keepOnlyAccounts(keys)
+  }
   startSidebarAccount(account)
-  identifyUser(user)
   claimComposerDrafts(user.id)
+  claimAnswerDrafts(user.id)
+  claimUnsavedText(user.id)
+  dropSignedOutDrafts()
   void returnKeptMeeting(user.id)
 
   return { status: 'authenticated', user }
@@ -49,6 +61,15 @@ export async function enterAs(user: UserInfo): Promise<AuthState> {
     return { status: 'anonymous', accounts: [] }
 
   return enterWithAccounts(user, await readAccounts())
+}
+
+/** Nobody is in use: what an account that left kept goes, also when it was the only one. */
+function enterNobody(accounts: AccountSummary[]): AuthState {
+  keepOnlyAccounts(accounts.map((a) => a.key))
+  startSidebarAccount(null)
+  dropSignedOutDrafts()
+
+  return { status: 'anonymous', accounts }
 }
 
 async function readStartup(): Promise<AuthState> {
@@ -67,18 +88,14 @@ async function readStartup(): Promise<AuthState> {
     rememberAccounts(boot.status.loggedIn ? [...here, boot.status.user.id] : here)
     if (boot.status.loggedIn) return enterWithAccounts(boot.status.user, boot.accounts)
 
-    startSidebarAccount(null)
-
-    return { status: 'anonymous', accounts: boot.accounts }
+    return enterNobody(boot.accounts)
   }
 
   const status = await api.authStatus().catch(() => ({ loggedIn: false }) as const)
 
   if (status.loggedIn) return enterAs(status.user)
 
-  startSidebarAccount(null)
-
-  return { status: 'anonymous', accounts: await readAccounts() }
+  return enterNobody(await readAccounts())
 }
 
 let startup: Promise<AuthState> | null = null

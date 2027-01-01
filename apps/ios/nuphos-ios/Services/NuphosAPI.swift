@@ -121,20 +121,27 @@ extension NuphosAPI {
     static func conversationDetail(
         token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true, replyFailures: Bool = false
     ) async throws -> AgentConversationDetail {
-        let data = try await getData(
-            "agent/conversations/\(sessionId)",
-            // `runtimeState=omit`: the server still probes the runtime when a run is
-            // live, and otherwise answers with the state it last recorded, like the
-            // list. Probing on every read made a slow computer hold each one for 3 s.
-            query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
-                    URLQueryItem(name: "runtimeState", value: "omit")]
-                + (replyFailures ? [MexericaReplyFailure.ask] : []),
-            token: token,
-            timeout: 20
-        )
-        guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
+        let data: Data
+        do {
+            data = try await getData(
+                "agent/conversations/\(sessionId)",
+                // `runtimeState=omit`: the server still probes the runtime when a run is
+                // live, and otherwise answers with the state it last recorded, like the
+                // list. Probing on every read made a slow computer hold each one for 3 s.
+                query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
+                        URLQueryItem(name: "runtimeState", value: "omit")]
+                    + (replyFailures ? [MexericaReplyFailure.ask] : []),
+                token: token,
+                timeout: 20
+            )
+        } catch let error as Failure {
+            if refusesChat(error) { LaunchCache.forgetChat(sessionId, token: token) }
+            throw error
+        }
         // A probe reads one message: only a full read is worth opening the chat on.
-        if tail > 1 { LaunchCache.storeChat(data, as: sessionId, token: token) }
+        async let words = tail > 1 ? await KeptChats.words(of: data) : nil
+        guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
+        KeptChats.keep(await words, as: sessionId, token: token)
         ConversationUnread.forAccount(token).receive(team: teamId, session: sessionId, activity: detail.activitySeq, read: detail.readSeq, mark: detail.readMarkVersion, displayed: displayed)
         return detail
     }
@@ -147,6 +154,14 @@ extension NuphosAPI {
                     URLQueryItem(name: "limit", value: String(limit))],
             token: token, timeout: 20)
         return (page.messages, page.firstIndex)
+    }
+
+    /// The server does not give this chat to the account any more.
+    static func refusesChat(_ error: Error) -> Bool {
+        switch error as? Failure {
+        case .unauthorized, .http(404, _, _): true
+        default: false
+        }
     }
 
     /// The last full read of a conversation on this device, to show while it is read again.

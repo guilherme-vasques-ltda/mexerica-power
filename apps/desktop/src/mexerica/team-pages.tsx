@@ -19,6 +19,7 @@ import { catalogTabOf } from './catalog-hub/tabs'
 import { isProjectListPage, projectPageOf } from './projects/project-page'
 import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
+import { CorrectionsPage } from './projects-area/deliverables/CorrectionsPage'
 import { DeliverableHistoryPage } from './projects-area/deliverables/DeliverableHistory'
 import { DeliverablePage } from './projects-area/deliverables/DeliverablePage'
 import { DeliverablesPage } from './projects-area/deliverables/DeliverablesPage'
@@ -58,6 +59,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
           teamId={scope.teamId}
           userId={currentUserId}
           active={active}
+          taskId={ctx.filter || undefined}
           onSelect={(key) => ctx.onSelectActive(key)}
         />
       </AreaGate>
@@ -81,7 +83,10 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   if (active === PERSONAL_NOTES_PAGE)
     return (
       <AreaGate userId={currentUserId} area="notes" name={t('Notes')}>
-        <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
+        <PersonalNotesPage
+          scope={notesScope(scope.teamId, currentUserId)}
+          onOpenTask={(id) => ctx.onSelectActive(PERSONAL_TASKS_PAGE, id)}
+        />
       </AreaGate>
     )
   if (active === MAIL_PAGE)
@@ -118,6 +123,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${projectPage.projectId ?? 'new'}`}
         teamId={scope.teamId}
         projectId={projectPage.projectId}
+        onNavigate={ctx.onFilterChange}
       />
     )
   const deliverablesPage = active === 'team.projects' ? deliverablesPageOf(ctx.filter) : null
@@ -138,6 +144,15 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         projectId={deliverablesPage.projectId}
         deliverableId={deliverablesPage.deliverableId}
         onOpenConversation={ctx.onOpenConversation}
+      />
+    )
+  if (deliverablesPage?.deliverableId && deliverablesPage.view === 'corrections')
+    return (
+      <CorrectionsPage
+        key={`${scope.teamId}:${deliverablesPage.projectId}:${deliverablesPage.deliverableId}:corrections`}
+        teamId={scope.teamId}
+        projectId={deliverablesPage.projectId}
+        deliverableId={deliverablesPage.deliverableId}
       />
     )
   if (deliverablesPage?.deliverableId)

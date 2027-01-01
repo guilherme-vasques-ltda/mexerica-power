@@ -17,7 +17,7 @@
     <string name="convtext_read_only">此工作为只读。</string>
     <string name="convtext_plan_changes_requested">已要求修改计划。%1$s</string>
     <string name="convtext_stopped_by_user">已由用户停止。</string>
-    <string name="convtext_empty_reply">Agent 返回了空回复。</string>
+    <string name="convtext_empty_reply">智能体返回了空回复。</string>
     <string name="convtext_steering_rejected">引导被拒绝。请在运行环境允许时重试。</string>
     <string name="convtext_stop_runtime_unreachable">运行环境没有响应，已在这里停止这一回合。</string>
     <string name="convtext_steering_unconfirmed">无法确认引导是否送达。重试前请先查看工作。</string>
@@ -25,7 +25,7 @@
     <string name="convtext_task_reloaded">此工作已在其他地方更改并重新加载。请重试发送你的消息。</string>
     <string name="convtext_connection_quiet">连接一直没有响应，请重试。</string>
     <string name="convtext_connection_lost">与 Nuphos 的连接已断开。</string>
-    <string name="convtext_agent_error">Agent 出错了。</string>
+    <string name="convtext_agent_error">智能体出错了。</string>
     <string name="convtext_phase_waiting_runtime">正在等待运行环境就绪…</string>
     <string name="convtext_phase_reconnecting">正在重新连接…</string>
     <string name="convtext_phase_starting">正在启动…</string>

@@ -15,11 +15,11 @@
     <string name="mexerica_live_error_preview">Не удалось воспроизвести пример голоса.</string>
     <string name="mexerica_live_error_failed">Не удалось начать звонок. Попробуйте снова.</string>
     <string name="mexerica_live_title">Живи</string>
-    <string name="mexerica_live_help">Говорите с Агентом по звонку. Голос передаёт запросы и зачитывает ответы.</string>
+    <string name="mexerica_live_help">Говорите с Агентом во время звонка. Голос передаёт Агенту ваши запросы и зачитывает его ответы.</string>
     <string name="mexerica_live_cost">Предпросмотры и звонки оплачиваются с вашего ключа.</string>
     <string name="mexerica_live_openai_text_model">Голосовые действия также используют текстовую модель OpenAI с этого же ключа.</string>
     <string name="mexerica_live_google_free_tier">На бесплатном тарифе Google может использовать эти беседы для улучшения сервисов.</string>
-    <string name="mexerica_live_no_key">Чтобы звонить Агент, сохраните рабочий ключ провайдера.</string>
+    <string name="mexerica_live_no_key">Чтобы звонить Агенту, сохраните рабочий ключ провайдера, который поддерживает звонки.</string>
     <string name="mexerica_live_provider">Поставщик</string>
     <string name="mexerica_live_model">Модель</string>
     <string name="mexerica_live_voice">Голос</string>
@@ -34,7 +34,7 @@
     <string name="mexerica_live_close">Закрыть</string>
     <string name="mexerica_live_ended">Звонок завершён</string>
     <string name="mexerica_live_ended_silence">Разговор завершился после долгого молчания.</string>
-    <string name="mexerica_live_error_microphone">Разрешите микрофон, чтобы звонить Агент.</string>
+    <string name="mexerica_live_error_microphone">Разрешите микрофон, чтобы звонить Агенту.</string>
     <string name="mexerica_live_error_connection">Звонок оборвался.</string>
     <string name="mexerica_live_ended_goodbye">Разговор закончился прощанием.</string>
     <string name="mexerica_live_ended_limit">Для звонка исчерпан лимит времени.</string>
@@ -66,7 +66,7 @@
     <string name="mexerica_live_gemini_read">Читать условия Google</string>
     <string name="mexerica_live_gemini_changed">Условия изменились. Прочтите их снова перед принятием.</string>
     <string name="mexerica_live_bot_title">Разрешить вашему Агенту присоединяться к вызовам Gemini?</string>
-    <string name="mexerica_live_bot_text">Если вы разрешите это, то то, что вы задаете в вызове Gemini, поступает на ваш Агент, а его ответы отправляются в Google для озвучивания. Они могут цитировать разговор, файлы, результаты работы инструментов и данные других людей. Все, что улавливает микрофон, включая голоса других людей поблизости, может быть воспринято как ваш запрос к Агент. На бесплатном уровне Google может использовать этот контент для улучшения своих продуктов, в том числе путем проверки человеком. На платном уровне этого нет. Если вы этого не разрешите, вызов Gemini будет только разговаривать, как и сегодня.</string>
+    <string name="mexerica_live_bot_text">Если вы разрешите это, то, что вы спрашиваете в звонке Gemini, передаётся вашему Агенту, а его ответы отправляются в Google для озвучивания. Они могут цитировать разговор, файлы, результаты работы инструментов и данные других людей. Всё, что улавливает микрофон, включая голоса других людей поблизости, может быть воспринято как ваш запрос к Агенту. На бесплатном уровне Google может использовать этот контент для улучшения своих продуктов, в том числе с проверкой людьми. На платном уровне — нет. Если вы этого не разрешите, звонок Gemini будет только разговаривать, как сейчас.</string>
     <string name="mexerica_live_bot_change">Вы можете изменить это в «Настройки» &gt; «Голос».</string>
     <string name="mexerica_live_bot_allow_call">Разрешить и позвонить</string>
     <string name="mexerica_live_bot_not_now">Не сейчас</string>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Same init-order guard as the sibling preview tests.
 import '@/routes/agent'
 
@@ -35,6 +36,7 @@ let refuse: AppError | undefined
 let runs: Record<string, unknown>[]
 let finishRun: () => void
 let events: { event: string; data?: Record<string, unknown> }[]
+const byAgent: (true | undefined)[] = []
 let claims: { userId: string; actorUserId?: string }[]
 // Full Access as each new session was given it, in order with the runs started.
 let steps: string[]
@@ -103,6 +105,7 @@ usePendingQueue({
 useClaimOrEnqueue({
   claimAgentRunOrEnqueue: async ({ userId, message }) => {
     claims.push({ userId, actorUserId: message.actorUserId })
+    byAgent.push(message.byAgent)
     if (queuedBehind) return { mode: 'queued' }
 
     return { mode: 'run', release: () => undefined, carried }
@@ -164,6 +167,7 @@ useAgentDb({
 })
 
 const { nuphosAsk } = await import('./ask')
+const { nuphosCheck } = await import('./check')
 const { toolsForContext } = await import('./tools')
 const ME = 'a'.repeat(24)
 const ctx = { userId: ME }
@@ -246,6 +250,26 @@ describe('nuphos_ask while the session is queued', () => {
   })
 })
 
+describe('nuphos_check while the session is queued', () => {
+  test('a queued prompt is still running, not completed with the previous answer', async () => {
+    queuedBehind = [{ source: 'mcp' }]
+    const result = body(await nuphosCheck({ session_id: 's1' }, ctx))
+
+    expect(result).toMatchObject({ status: 'running' })
+    expect(result.answer).toBeUndefined()
+    expect(result.progress.message).toContain('is queued')
+  })
+
+  // No turn the owner's queue starts takes it, so waiting for it would never end.
+  test('a teammate’s queued prompt does not hold back the owner’s answer', async () => {
+    stored = session(ME)
+    queuedBehind = [{ source: 'mcp', actorUserId: 'teammate' }]
+    const result = body(await nuphosCheck({ session_id: 's1' }, ctx))
+
+    expect(result).toMatchObject({ status: 'completed', answer: 'Done.' })
+  })
+})
+
 describe('nuphos_ask on a teammate’s session', () => {
   test('is not found for someone who cannot reply in it', async () => {
     stored = session('owner')
@@ -286,6 +310,23 @@ describe('nuphos_ask on a teammate’s session', () => {
 })
 
 describe('nuphos_ask with a Bot’s or personal CLI token', () => {
+  test('a message says whether a task or agent token sent it', async () => {
+    byAgent.length = 0
+    for (const caller of [
+      { userId: ME },
+      { userId: ME, cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } } },
+      { userId: ME, cliToken: { principal: { id: 'k1', kind: 'agent', name: 'Deploy' } } },
+      { userId: ME, agentRun: true },
+    ]) {
+      await nuphosAsk(
+        { prompt: 'Go.', team_id: 't1', session_id: 's1', wait: false },
+        caller as never,
+      )
+      finishRun()
+    }
+    expect(byAgent).toEqual([undefined, undefined, true, true])
+  })
+
   test('the message is the Bot’s without passing its agent bearer to the run', async () => {
     const principal = { id: 'bot-1', kind: 'agent', userId: ME, teamId: 't1', name: 'Deploy Bot' }
     const bot = { userId: ME, cliToken: { principal, token: 'nup_bot' } } as never
@@ -512,6 +553,26 @@ describe('nuphos_ask request_id on a tool authorization', () => {
       decision: null,
     })
 
+  test('records the personal token identifier for a tool decision', async () => {
+    waiting(ME)
+    await nuphosAsk(
+      { ...answer, request_id: 'w1', prompt: 'deny' },
+      {
+        ...ctx,
+        cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } },
+      },
+    )
+    expect(events).toContainEqual({
+      event: 'decision.answered',
+      data: {
+        requestId: 'w1',
+        decision: 'rejected',
+        via: 'mcp',
+        cliTokenId: 'k2',
+      },
+    })
+  })
+
   test("approve and deny decide it as the app's card does, and run nothing new", async () => {
     for (const [word, decision] of [
       ['approve', 'approved'],
@@ -604,6 +665,12 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
     finishRun()
   })
 
+  test('direct calls also keep answers with the person', async () => {
+    expect((await nuphosAsk(answer, agentToken)).isError).toBe(true)
+    expect(answered).toEqual([])
+    expect(events).toEqual([])
+  })
+
   test('a personal token answers as its person does', async () => {
     const personal = {
       userId: ME,
@@ -611,6 +678,9 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
     } as never
 
     expect(body(await ask(answer, personal))).toMatchObject({ status: 'running' })
+    expect(events).toEqual([
+      { event: 'decision.answered', data: { requestId: 'q1', via: 'mcp', cliTokenId: 'k2' } },
+    ])
     expect(answered).toEqual([{ requestId: 'q1', answer: { text: 'eu' }, actor: ME }])
   })
 })

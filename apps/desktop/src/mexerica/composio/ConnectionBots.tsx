@@ -59,7 +59,7 @@ export function ConnectionBots({
       <Collapsible.Trigger className="group flex w-full items-center gap-1.5 rounded-md text-left text-[12.5px] font-medium text-main outline-none focus-visible:ring-2 focus-visible:ring-line-focus">
         <ChevronRight
           aria-hidden
-          className="h-3.5 w-3.5 shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90 rtl:-scale-x-100"
+          className="h-3.5 w-3.5 shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90"
         />
         <span className="min-w-0 flex-1">{t('Which Bots can use it')}</span>
         <span className="text-[12px] font-normal text-secondary">{summary}</span>

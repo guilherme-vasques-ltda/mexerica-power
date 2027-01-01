@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">Il telefono ha scollegato questo Agente. Ricollegalo.</string>
     <string name="mexerica_whatsapp_state_unknown">Stato sconosciuto</string>
     <string name="mexerica_whatsapp_risk_title">Prima di collegare</string>
-    <string name="mexerica_whatsapp_risk_body">Questa connessione usa WhatsApp Web. Non è ufficiale e WhatsApp potrebbe limitare o bloccare il numero. Usa un numero secondario.</string>
+    <string name="mexerica_whatsapp_risk_body">Questa connessione usa WhatsApp Web. Non è un’integrazione ufficiale di WhatsApp, che potrebbe limitare o bloccare il numero. Usa un numero che puoi permetterti di perdere, non quello principale. I messaggi ricevuti vengono salvati su questo server perché l’Agente possa leggerli.</string>
     <string name="mexerica_whatsapp_risk_accept">Ho capito</string>
     <string name="mexerica_whatsapp_risk_newer">Aggiorna l’app per collegare un numero.</string>
     <string name="mexerica_whatsapp_pair_title">Collega con un codice</string>

@@ -1,0 +1,84 @@
+name: Mexerica iPhone on iOS 18
+
+# The app supports iOS 18, but the Mac that has the release's Xcode has no iOS 18 Simulator. One
+# Mac builds the app in Release and another opens it on iOS 18, with the 1 MB main-thread stack
+# a real iPhone gives: signed out, signed in, in dark and on three chats. See
+# apps/ios/mexerica/ios18/open.sh.
+#
+# It runs when apps/ios changes on main, not on each pull request: two Macs for about 40 minutes.
+# While one run is going, only the newest commit waits. Dispatch it on a release branch before
+# sending. Standard hosted Macs cost nothing on a public repository. It uses no secret, signs
+# nothing for a device and publishes nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/ios/**'
+      - '!apps/ios/**/*.md'
+      - '!apps/ios/app-store/**'
+      - '!apps/ios/whats-new.txt'
+      - '!apps/ios/UITests/**'
+      - '!apps/ios/nuphos-iosTests/**'
+      - '.github/workflows/mexerica-ios18.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/ios/mexerica/ios18/**'
+      - '.github/workflows/mexerica-ios18.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mexerica-ios18-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build in Release
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: bash apps/ios/mexerica/ios18/open.sh build "$RUNNER_TEMP/app"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ios18-app-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/app
+          if-no-files-found: error
+          retention-days: 1
+
+  open:
+    name: Open on iOS 18
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ios18-app-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/app
+      - name: Open
+        run: bash apps/ios/mexerica/ios18/open.sh open "$RUNNER_TEMP/app" "$RUNNER_TEMP/screens"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: ios18-screens-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: warn
+          retention-days: 14

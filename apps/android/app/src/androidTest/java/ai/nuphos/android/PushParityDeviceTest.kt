@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
+import ai.nuphos.android.mexerica.notifications.ConversationAlerts
 import android.app.Activity
 import android.app.NotificationManager
 import android.os.SystemClock
@@ -25,7 +27,7 @@ class PushParityDeviceTest {
         lateinit var activity: Activity
         InstrumentationRegistry.getInstrumentation().runOnMainSync { activity = Activity() }
         fun message(t: LocalNotificationTarget) = mapOf("accountId" to t.accountId, "teamId" to t.teamId, "sessionId" to t.sessionId, "body" to "Parity fixture", "badge" to "2")
-        fun row(t: LocalNotificationTarget) = manager.activeNotifications.find { it.tag == LocalNotifications.TAG && it.id == t.hashCode() }
+        fun row(t: LocalNotificationTarget, tag: String = LocalNotifications.TAG) = manager.activeNotifications.find { it.tag == tag && it.id == t.hashCode() }
         fun awaitState(condition: () -> Boolean) {
             val deadline = SystemClock.elapsedRealtime() + 3000
             while (!condition() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50)
@@ -40,14 +42,24 @@ class PushParityDeviceTest {
             push.receive(message(other))
             awaitState { row(other) != null }
             assertEquals(2, row(other)!!.notification.number)
+            val mention = message(other) + ("collapseId" to "mention:${other.sessionId}")
+            push.receive(mention)
+            awaitState { row(other, ConversationAlerts.MENTION) != null && row(other) != null }
             push.receive(mapOf("kind" to "badge", "accountId" to "wrong-account", "badge" to "0"))
             SystemClock.sleep(200)
             assertNotNull(row(other))
             push.receive(mapOf("kind" to "badge", "accountId" to account, "badge" to "1"))
-            awaitState { row(other)?.notification?.number == 1 }
+            awaitState { ConversationAlerts.tags.all { row(other, it)?.notification?.number == 1 } }
+            push.reading(other)
+            awaitState { ConversationAlerts.tags.none { row(other, it) != null } }
+            push.reading(target)
+            push.receive(mention)
+            push.receive(message(other))
+            awaitState { ConversationAlerts.tags.all { row(other, it) != null } }
             push.receive(mapOf("kind" to "badge", "accountId" to account, "badge" to "0"))
-            awaitState { row(other) == null }
+            awaitState { ConversationAlerts.tags.none { row(other, it) != null } }
         } finally {
+            push.hidden(other)
             push.hidden(target)
             push.onActivityStopped(activity)
             app.localNotifications.dismiss(target)

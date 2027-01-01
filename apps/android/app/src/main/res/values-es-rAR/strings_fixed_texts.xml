@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Usar una llave de acceso</string>
-    <string name="fixed_bot_make_failed">No se pudo convertir en Agente. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_make_failed">No se pudo convertir en Agente. Intentalo de nuevo.</string>
     <string name="fixed_bot_turn_task_failed">No se pudo convertir en Trabajo. Intentalo de nuevo.</string>
-    <string name="fixed_bot_open_failed">No se pudo abrir este Agente. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_open_failed">No se pudo abrir este Agente. Intentalo de nuevo.</string>
     <string name="fixed_agent_rename_owner_only">Solo quien lo creó puede cambiarle el nombre.</string>
     <string name="fixed_agent_archive_participant_only">Solo quien participa en este trabajo puede archivarlo.</string>
     <string name="fixed_title_length">El título debe tener de 1 a 120 caracteres.</string>
@@ -46,7 +46,7 @@
     <string name="fixed_wake_computer_failed">No se pudo activar el equipo.</string>
     <string name="fixed_team_name_length">El nombre del equipo debe tener de 1 a 80 caracteres.</string>
     <string name="fixed_signin_in_progress_none">No hay un inicio de sesión en curso para esta cuenta.</string>
-    <string name="fixed_runtime_rejected">La IA del Agente rechazó la solicitud. Inténtalo de nuevo. (error %1$d)</string>
+    <string name="fixed_runtime_rejected">La IA del Agente rechazó la solicitud. Intentalo de nuevo. (error %1$d)</string>
     <string name="fixed_voice_choose_team">Elegí un equipo e iniciá sesión para usar la voz.</string>
     <string name="fixed_voice_expired">Tu sesión caducó. Iniciá sesión de nuevo para usar la voz.</string>
     <string name="fixed_voice_subscription">La entrada de voz está incluida en una suscripción de Mexerica. Elegí un equipo con suscripción para continuar.</string>

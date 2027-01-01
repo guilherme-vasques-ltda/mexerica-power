@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { messageCjkPlugin } from '../../lib/messageRemarkPlugins'
+import { selfContained } from '../../mexerica/chat-ui/selfContainedDiagrams'
 
 import { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
 import { VisualizeBlock } from './visualize/VisualizeBlock'
@@ -70,7 +71,7 @@ export function ensureMermaidPlugin(): void {
   if (mermaidPlugin || mermaidPromise) return
   mermaidPromise = import('@streamdown/mermaid')
     .then(({ mermaid }) => {
-      mermaidPlugin = mermaid
+      mermaidPlugin = selfContained(mermaid)
       notify()
     })
     .catch(() => {

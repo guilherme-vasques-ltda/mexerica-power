@@ -5,6 +5,8 @@ import WidgetKit
 
 @main
 struct NuphosWidgets: WidgetBundle {
+    init() { ResponseCache.memoryOnly() }
+
     var body: some Widget {
         TurnActivityWidget()
         CallActivityWidget()

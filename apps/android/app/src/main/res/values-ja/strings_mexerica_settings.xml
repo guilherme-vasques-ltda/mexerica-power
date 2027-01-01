@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">自分</string>
+    <string name="mexerica_settings_agents">自分のエージェント</string>
+    <string name="mexerica_settings_help">ヘルプ</string>
+    <string name="mexerica_settings_security">プライバシーとセキュリティ</string>
+    <string name="mexerica_settings_mode">設定に表示する量</string>
+    <string name="mexerica_settings_simple">シンプル</string>
+    <string name="mexerica_settings_complete">すべて</string>
+    <string name="mexerica_settings_simple_hint">多くの人が使うものだけ。</string>
+    <string name="mexerica_settings_complete_hint">すべて表示します。場所は変わりません。</string>
+    <string name="mexerica_settings_more">その他のオプションを表示</string>
+</resources>

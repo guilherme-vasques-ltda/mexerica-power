@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">Nie udało się wczytać komputerów.</string>
     <string name="computer_access_title">Dostęp do komputera</string>
     <string name="computer_access_intro_title">Co Agent może robić bez pytania</string>
-    <string name="computer_access_intro">Domyślnie włączone na Twoim komputerze, wyłączone na komputerze zespołu. To, co tu włączysz, Agent zrobi sam, gdy Cię nie będzie; wszystko, co wyłączone, najpierw zapyta Cię na czacie, i nic nie zostanie uruchomione bez Twojej odpowiedzi.</string>
+    <string name="computer_access_intro">Domyślnie włączone na Twoim komputerze, wyłączone na komputerze zespołu. To, co tu włączysz, Agent zrobi sam, gdy Cię nie będzie; o to, co wyłączone, najpierw zapyta Cię na czacie, i nic nie zostanie uruchomione bez Twojej odpowiedzi.</string>
     <string name="computer_access_empty">Brak komputerów, którymi zarządzasz w tym zespole.</string>
     <string name="computer_access_help">Gdy sterujesz ekranem komputera z telefonu, Agent pauzuje. Zatrzymanie odpowiedzi natychmiast odcina jego dostęp do tego komputera.</string>
     <string name="computer_access_screen">Zobacz ekran</string>

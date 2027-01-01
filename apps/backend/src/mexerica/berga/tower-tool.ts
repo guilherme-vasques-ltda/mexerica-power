@@ -1,3 +1,4 @@
+import { mayReadChrome } from '../chrome-extension/model-lock'
 import { berga } from './hooks'
 import { towerQuery } from './tower'
 
@@ -10,11 +11,16 @@ export const TOWER_TOOL = {
   input: towerQuery,
   /** The same team page GET /berga/tower shows the owner, never a new query. */
   read: async (
-    { scope }: { scope: { teamId: string; userId: string } },
+    { scope, actor }: { scope: { teamId: string; userId: string }; actor: { sessionId: string } },
     { cursor, status }: z.output<typeof towerQuery>,
   ) => {
-    const { items, nextCursor } = await berga().towerPage(scope, cursor)
+    const { items: page, nextCursor } = await berga().towerPage(scope, cursor)
+    const items = status ? page.filter((item) => item.status === status) : page
+    const reported = items.flatMap(({ sessionId, summary }) => (summary ? [sessionId] : []))
 
-    return { items: status ? items.filter((item) => item.status === status) : items, nextCursor }
+    // Without what the work reported, the page still says where each one stands.
+    return (await mayReadChrome(actor.sessionId, reported))
+      ? { items, nextCursor }
+      : { items: items.map(({ summary: _summary, ...item }) => item), nextCursor }
   },
 }

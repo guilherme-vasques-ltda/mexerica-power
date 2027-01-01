@@ -7,6 +7,7 @@ import { act } from 'react'
 
 import type { DecisionRequest, DecisionRevision } from '../../../shared/mexerica/project-decisions'
 import type { ProjectOperation } from './contract'
+import type { ReactNode } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -50,6 +51,7 @@ const before: DecisionRevision = {
 }
 let current = before
 let allowed = true
+let offline = false
 let checkedVersion = 2
 const calls: DecisionRequest[] = []
 const history: DecisionRevision[] = []
@@ -89,8 +91,11 @@ Object.assign(dom, {
               ],
             })
           : { ok: false, status: 404, message: 'Not found' }
+      if (request.kind === 'list') return ok({ projects: [{ ...project, canEdit: true }] })
+      if (request.kind === 'decisions') return ok({ items: [{ id, current }] })
       if (request.kind === 'decision') {
         calls.push(request)
+        if (offline) throw new Error('fetch failed')
 
         return allowed
           ? ok({
@@ -160,19 +165,21 @@ mock.module('../../components/ui/toast', () => ({ toast: { info: () => {}, apiEr
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { DecisionSource } = await import('./DecisionSource')
+const { DecisionExplorer } = await import('./DecisionExplorer')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
 
-async function render(version?: number) {
+async function mount(page: ReactNode) {
   const node = dom.document.createElement('div')
 
   body.append(node)
   root = createRoot(node as unknown as HTMLElement)
-  await act(async () =>
-    root.render(<DecisionSource scope={scope} decisionId={id} version={version} />),
-  )
+  await act(async () => root.render(page))
   await tick()
 }
+const render = (version?: number) =>
+  mount(<DecisionSource scope={scope} decisionId={id} version={version} />)
 const tick = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 25))
@@ -185,6 +192,7 @@ afterEach(async () => {
   calls.length = 0
   current = before
   allowed = true
+  offline = false
   checkedVersion = 2
 })
 async function click(name: string) {
@@ -259,6 +267,136 @@ test('a card only shows the current decision, and a failed refresh hides its con
   await tick()
   assert.ok(body.textContent?.includes('This decision is unavailable.'))
   assert.ok(!body.textContent?.includes('R$ 300'))
+})
+
+test('coming back to the window keeps the open editor, what was typed and what it started from', async () => {
+  const written = (summary: string) => ({ ...before.decision!, summary })
+
+  current = { ...before, decision: written('Written by Ana') }
+  await render()
+  await click('Edit decision')
+  await fill('Audience', 'South')
+  await fill('Reason', 'New delivery area')
+  current = { ...before, version: 2, decision: written('Written by Bia') }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  await click('Preview')
+  const preview = calls.findLast((op) => op.kind === 'decisionPreview')
+
+  assert.ok(preview?.kind === 'decisionPreview' && preview.proposal.action === 'edit')
+  assert.equal(preview.proposal.reason, 'New delivery area')
+  assert.equal(preview.proposal.conditions[0]?.action, 'set')
+  // Sending Ana's untouched summary back would undo what Bia wrote.
+  assert.equal(preview.proposal.summary, undefined)
+})
+
+test('a decision half edited is back after the app closes, over the version it started from', async () => {
+  const typed = (name: string) =>
+    [...body.querySelectorAll('label')]
+      .find((item) => item.textContent?.trim() === name)
+      ?.querySelector('input')?.value
+  const reopen = async () => {
+    await act(async () => root.unmount())
+    queryClient.clear()
+    await render()
+    await click('Edit decision')
+  }
+
+  claimUnsavedText('ana')
+  await render()
+  await click('Edit decision')
+  await fill('Audience', 'South')
+  await fill('Reason', 'New delivery area')
+  current = { ...before, version: 2 }
+  await reopen()
+  assert.equal(typed('Audience'), 'South')
+  assert.equal(typed('Reason'), 'New delivery area')
+  assert.match(body.textContent ?? '', /This decision was replaced\./)
+  await click('Preview')
+  await click('Confirm decision')
+  await reopen()
+  assert.equal(typed('Reason'), '')
+  dom.localStorage.clear()
+})
+
+test('a card keeps its open editor and says so when someone else changes the decision', async () => {
+  await render(1)
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  assert.doesNotMatch(body.textContent ?? '', /This decision was replaced/)
+  current = { ...before, version: 2 }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.match(body.textContent ?? '', /This decision was replaced/)
+  await click('Preview')
+  assert.ok(
+    calls.some((op) => op.kind === 'decisionPreview' && op.proposal.reason === 'New delivery area'),
+  )
+})
+
+test('a decision picked from the list keeps its editor while the list is read again', async () => {
+  await mount(
+    <DecisionExplorer
+      teamId={scope.teamId}
+      userId={scope.userId}
+      initialProject={scope.projectId}
+      fixedProject
+    />,
+  )
+  const picker = body.querySelector<HTMLButtonElement>('[aria-label="Decision"]')!
+
+  await act(async () => picker.click())
+  await tick()
+  const option = [...body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (item) => item.textContent === 'Campaign',
+  )
+
+  assert.ok(option)
+  await act(async () => option.click())
+  await tick()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  await click('Preview')
+  assert.ok(
+    calls.some((op) => op.kind === 'decisionPreview' && op.proposal.reason === 'New delivery area'),
+  )
+})
+
+test('coming back without a connection keeps what was typed', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  offline = true
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 1_200)))
+  const reason = [...body.querySelectorAll('label')]
+    .find((item) => item.textContent?.trim() === 'Reason')
+    ?.querySelector('input')
+
+  assert.equal(reason?.value, 'New delivery area')
+})
+
+test('losing access while editing closes the editor and hides the decision', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  allowed = false
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.ok(body.textContent?.includes('This decision is unavailable.'))
+  assert.ok(!body.textContent?.includes('Campaign'))
 })
 
 test('revocation at confirmation closes the stale preview and refreshes the live card', async () => {

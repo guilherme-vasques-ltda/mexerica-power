@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">使用量の上限</string>
     <string name="chats_presence_unavailable">利用不可</string>
     <string name="chats_presence_note">%1$s%2$s</string>
+    <string name="chats_presence_why_tool">コンピュータは接続されていますが、ツールは利用できません。</string>
     <string name="chats_presence_why_computer">このエージェントが動作しているコンピューターがスリープ中か、接続が切れています。</string>
     <string name="chats_presence_why_sign_in">このエージェントはコンピューター上でサインアウトしています。</string>
     <string name="chats_presence_why_usage">このエージェントは使用量の上限に達しました。</string>

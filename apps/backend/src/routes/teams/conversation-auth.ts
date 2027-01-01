@@ -10,7 +10,9 @@ import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
 import { requireAuth } from '@/middleware/auth'
+import { assertPlanAllows, planReads } from '@/mexerica/plan-first/gate'
 import { agentSessions } from '@/routes/agent-sessions'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
@@ -67,7 +69,7 @@ export const requireUserOrConversationAuth: MiddlewareHandler<{
       next,
     )
   }
-  const claims = verifyPreviewMcpToken(token)
+  const claims = verifyPreviewMcpToken(token, c.req.path)
 
   if (!claims) return requireAuth(c, next)
   if (await isTokenRevoked(claims)) {
@@ -86,6 +88,7 @@ export const requireUserOrConversationAuth: MiddlewareHandler<{
   if (!agent) {
     throw new AppError(403, 'forbidden', 'Conversation not found or not owned by caller')
   }
+  assertPackageRoutineCaller(claims, agent.activePackageScope)
   c.set('userId', claims.sub)
   c.set('authToken', token)
   c.set('conversationAgent', claims.lim ? { ...agent, credentialLimit: claims.lim } : agent)
@@ -151,7 +154,11 @@ export const dispatchConversationTeamApi: MiddlewareHandler<{
   if (agent.credentialLimit && route === 'canonical' && !scoped) {
     throw new AppError(403, 'conversation_api_forbidden', 'This token is limited to credentials')
   }
-  if (route === 'canonical') return next()
+  if (route === 'canonical') {
+    await assertPlanAllows(agent.sessionId, planReads(c.req.method, suffix))
+
+    return next()
+  }
   const source = new URL(c.req.url)
 
   source.pathname = `/${agent.sessionId}/teams/${teamId}${suffix}`

@@ -146,6 +146,19 @@ enum VoiceToTextChoiceTests {
         check(VoiceToTextChoice.personalShown(offered: plain), "on a plain-HTTP server the microphone shows to say why")
         check(!VoiceToTextChoice.personalShown(offered: noStt), "without stt there is no microphone in a personal chat")
         check(!VoiceToTextChoice.personalShown(offered: nil), "without voice there is no microphone in a personal chat")
+        check(VoiceToTextChoice.standard(header: "0") == false && VoiceToTextChoice.standard(header: "1") == true, "the server says whether it dictates")
+        check(VoiceToTextChoice.standard(header: nil) == nil && VoiceToTextChoice.standard(header: "no") == nil, "an older server says nothing")
+        check(VoiceToTextChoice.onlyDevice(read: true, offered: nil, standard: false), "no voice and no dictation: only this iPhone")
+        check(!VoiceToTextChoice.onlyDevice(read: true, offered: nil, standard: nil), "an older server keeps the standard dictation")
+        check(!VoiceToTextChoice.onlyDevice(read: true, offered: nil, standard: true), "a server that dictates keeps doing it")
+        check(!VoiceToTextChoice.onlyDevice(read: true, offered: offered, standard: false), "a server that takes the person's key keeps its offer")
+        check(!VoiceToTextChoice.onlyDevice(read: false, offered: nil, standard: false), "an offer not read decides nothing")
+        check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: nil, offered: nil, keys: [], onlyDevice: true) == .device,
+              "with nobody else to take it, the recording stays on this iPhone")
+        check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: VoiceToTextChoice.server, offered: nil, keys: [], onlyDevice: true) == .device,
+              "standard dictation picked earlier does not send to a server without it")
+        check(VoiceToTextChoice.route(confirmed: false, read: true, chosen: nil, offered: nil, keys: [], onlyDevice: true) == .unconfirmed,
+              "whose take it is must still be known")
         print("VoiceToTextChoiceTests passed")
     }
 }

@@ -2,16 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { checkStatusText, sortChecks, summarizeChecks } from './pullRequestChecks.ts'
-import {
-  pullRequestStatus,
-  reviewers,
-  summarizeMerge,
-  summarizeReviews,
-  timelineItems,
-} from './pullRequestStatus.ts'
+import { reviewComparisonUrl, reviewers, summarizeReviews } from './pullRequestReviews.ts'
+import { pullRequestStatus, summarizeMerge, timelineItems } from './pullRequestStatus.ts'
 
 import type { TimelineItem } from './pullRequestStatus.ts'
 import type { GithubPRCheck, GithubPRDetail, GithubPRReview } from '../../types'
+
+const headSha = 'a'.repeat(40)
+const earlierSha = 'b'.repeat(40)
 
 const detail = (overrides: Partial<GithubPRDetail> = {}): GithubPRDetail => ({
   number: 1,
@@ -30,7 +28,7 @@ const detail = (overrides: Partial<GithubPRDetail> = {}): GithubPRDetail => ({
   merged: false,
   mergeable: true,
   mergeableState: 'clean',
-  headSha: 'head',
+  headSha,
   baseSha: 'base',
   additions: 1,
   deletions: 0,
@@ -42,6 +40,7 @@ const detail = (overrides: Partial<GithubPRDetail> = {}): GithubPRDetail => ({
   assignees: [],
   milestone: null,
   reviews: [],
+  reviewsComplete: true,
   conversation: [],
   commitHistory: [],
   checks: [],
@@ -64,6 +63,7 @@ const review = (
   state: string,
   submittedAt: string | null,
   body: string | null = null,
+  commitSha: string | null = headSha,
 ): GithubPRReview => ({
   id,
   author,
@@ -72,6 +72,7 @@ const review = (
   body,
   submittedAt,
   htmlUrl: '',
+  commitSha,
 })
 
 test('checks roll up into a GitHub-style headline and count line', () => {
@@ -195,6 +196,60 @@ test('review decision: changes requested beats approvals; comments alone are not
 
   assert.equal(blocked.decision, 'none')
   assert.equal(blocked.headline, 'No reviews yet')
+})
+
+test('only current and verifiable approvals count after a new push', () => {
+  const at = '2026-09-01T01:00:00Z'
+  const pull = detail({
+    reviews: [
+      review(1, 'bob', 'APPROVED', at, null, earlierSha),
+      review(2, 'carol', 'CHANGES_REQUESTED', at),
+      review(3, 'dave', 'DISMISSED', at, null, earlierSha),
+      review(4, 'eva', 'APPROVED', at, null, null),
+    ],
+  })
+
+  assert.deepEqual(
+    reviewers(pull).map((item) => item.state),
+    ['outdated', 'changes_requested', 'dismissed', 'unverified'],
+  )
+  assert.equal(summarizeReviews(pull).decision, 'changes_requested')
+  assert.equal(summarizeReviews({ ...pull, headSha: 'c'.repeat(40) }).decision, 'none')
+  assert.equal(
+    summarizeReviews(detail({ reviews: [pull.reviews[0]] })).headline,
+    'Review on an earlier version',
+  )
+  assert.equal(
+    summarizeReviews(detail({ reviews: [pull.reviews[3]] })).headline,
+    'Review version unverified',
+  )
+})
+
+test('an incomplete or legacy review history cannot look approved or empty', () => {
+  const approvals = [review(1, 'bob', 'APPROVED', '2026-09-01T01:00:00Z')]
+
+  for (const reviewsComplete of [false, undefined]) {
+    const summary = summarizeReviews(detail({ reviews: approvals, reviewsComplete }))
+
+    assert.equal(summary.decision, 'none')
+    assert.equal(summary.headline, 'Review version unverified')
+    assert.equal(summary.reviewers[0]?.state, 'unverified')
+  }
+  assert.equal(summarizeReviews(detail()).headline, 'No reviews yet')
+})
+
+test('comparison links use only the known repository and two exact commit IDs', () => {
+  const pull = { owner: 'acme', repo: 'app', number: 1, headSha }
+  const earlier = review(1, 'bob', 'APPROVED', '2026-09-01T01:00:00Z', null, earlierSha)
+
+  assert.equal(
+    reviewComparisonUrl(earlier, pull),
+    `https://github.com/acme/app/compare/${earlierSha}..${headSha}`,
+  )
+  assert.equal(reviewComparisonUrl({ ...earlier, commitSha: 'HEAD' }, pull), null)
+  assert.equal(reviewComparisonUrl({ ...earlier, commitSha: headSha }, pull), null)
+  assert.equal(reviewComparisonUrl(earlier, { ...pull, owner: 'github.com@example.com' }), null)
+  assert.equal(reviewComparisonUrl(earlier, { ...pull, repo: '..' }), null)
 })
 
 test('merge status mirrors the GitHub merge box', () => {

@@ -30,7 +30,7 @@
     <string name="mexerica_official_mcp_text_conty">क्रिएटर अभियान। सदस्यता वाला ब्रांड खाता चाहिए। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_text_himetrica">वेबसाइट ट्रैफ़िक। Starter या उससे ऊपर का प्लान चाहिए। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_text_dinzo">खर्च और बैलेंस। Premium या Ultra प्लान चाहिए। सिर्फ़ पढ़ने की अनुमति।</string>
-    <string name="mexerica_official_mcp_disconnect_dinzo">एजेंट की पहुँच तुरंत हट जाती है। Dinzo में भी पहुँच हटाने के लिए, Dinzo की सेटिंग में Mexerica का कनेक्शन हटाएँ।</string>
+    <string name="mexerica_official_mcp_disconnect_dinzo">एजेंटों की पहुँच तुरंत हट जाती है। Dinzo में भी पहुँच हटाने के लिए, Dinzo की सेटिंग में Mexerica का कनेक्शन हटाएँ।</string>
     <string name="mexerica_official_mcp_text_rankagents">AI टूल की समीक्षाएँ और रैंकिंग। सिर्फ़ पढ़ने की अनुमति।</string>
     <string name="mexerica_official_mcp_text_confluence">Confluence में पेज और टिप्पणियाँ खोजता, पढ़ता, बनाता और संपादित करता है। एजेंट जो पढ़ता है, वह उन समूहों में दिख सकता है जिनमें वह है।</string>
     <string name="mexerica_official_mcp_text_googlesheets">Google Sheets में सेल पढ़ता है और आपकी मंज़ूरी पर पंक्तियाँ जोड़ता है। ऑटोमेशन Mexerica Plugins में रहते हैं।</string>
@@ -50,7 +50,7 @@
     <string name="mexerica_official_mcp_text_cal">खाली समय देखें और मीटिंग बुक करें।</string>
     <string name="mexerica_official_mcp_text_tally">फ़ॉर्म देखें और उनमें बदलाव करें।</string>
     <string name="mexerica_official_mcp_text_beehiiv">प्रकाशन देखें और पोस्ट का ड्राफ़्ट बनाएँ, बिना भेजे।</string>
-    <string name="mexerica_official_mcp_disconnect_local">यहाँ एजेंट की पहुँच हट जाएगी। %1$s में भी पहुँच रद्द करें।</string>
+    <string name="mexerica_official_mcp_disconnect_local">यहाँ एजेंटों की पहुँच हट जाएगी। %1$s में भी पहुँच रद्द करें।</string>
     <string name="mexerica_official_mcp_off">अभी तक चालू नहीं हुआ</string>
     <string name="mexerica_official_mcp_ask">इस सर्वर को चलाने वाले व्यक्ति को अभी %1$s चालू करना है। अनुरोध कॉपी करके उन्हें भेजें। फिर आप यहाँ अपने खाते से साइन इन करें।</string>
     <string name="mexerica_official_mcp_request">कृपया हमारे Mexerica सर्वर पर %1$s चालू करें, ताकि मैं अपने खाते से साइन इन कर सकूँ।</string>

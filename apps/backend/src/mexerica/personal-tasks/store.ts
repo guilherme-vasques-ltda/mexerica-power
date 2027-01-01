@@ -8,10 +8,13 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { fenceRow } from '../team-data/fence'
 
-import { capacity, notFound } from './errors'
+import { capacity, conflict, notFound } from './errors'
+import { linksForNote, linkTask } from './meeting-links'
 import { apply, emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './model'
+import { recordPlan, weekPlan } from './week'
 
 import type { Operation, RecordState, Result, Snapshot } from './model'
+import type { WeekView } from './week'
 
 export type Owner = { server: string; teamId: string; userId: string }
 export type PersonalTasksRepository = {
@@ -130,6 +133,14 @@ export function createPersonalTasksService(
     async snapshot(owner: Owner): Promise<Snapshot> {
       return visible((await repo.read(ownerKey(owner))) ?? emptySnapshot())
     },
+    async week(owner: Owner, view: WeekView) {
+      const record = await repo.read(ownerKey(owner))
+
+      return weekPlan(record?.items ?? [], record?.planLog, view, clock())
+    },
+    async meetingLinks(owner: Owner, noteId: string) {
+      return linksForNote(await repo.read(ownerKey(owner)), noteId)
+    },
     async apply(owner: Owner, command: Operation): Promise<Result & { snapshot: Snapshot }> {
       const issued = issuedAt(command.opId)
       const checkedNow = () => {
@@ -171,6 +182,21 @@ export function createPersonalTasksService(
 
           return { ...existing.result, snapshot: visible(previous) }
         }
+        let meetingLinks = previous?.meetingLinks
+
+        if (command.kind === 'item.create' && command.meetingStep) {
+          meetingLinks = linkTask(previous, command.meetingStep, command.id)
+          if (!meetingLinks) {
+            const snapshot = visible(previous ?? emptySnapshot())
+
+            return { revision: snapshot.revision, snapshot }
+          }
+        }
+        if (
+          command.kind === 'item.create' &&
+          previous?.meetingLinks?.some(({ taskId }) => taskId === command.id)
+        )
+          conflict()
         if (receipts.length >= MAX_RECEIPTS) capacity()
 
         const next = apply(previous ?? emptySnapshot(), command, now)
@@ -179,7 +205,11 @@ export function createPersonalTasksService(
 
         receipts.push({ opId: command.opId, fingerprint, result })
 
-        if (await repo.commit(owner, key, previous?.revision, { ...next, receipts }, checkedNow))
+        const before = previous?.items ?? []
+        const planLog = recordPlan(previous?.planLog, before, next.items, command, now)
+        const record = { ...next, receipts, planLog, ...(meetingLinks ? { meetingLinks } : {}) }
+
+        if (await repo.commit(owner, key, previous?.revision, record, checkedNow))
           return { ...result, snapshot: visible(next) }
       }
 

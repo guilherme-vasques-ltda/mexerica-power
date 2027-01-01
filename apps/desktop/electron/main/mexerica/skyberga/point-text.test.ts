@@ -2,14 +2,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { POINT_MS, pointAtText } from './point-text.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 
 import type { OcrLabel } from './label-match.ts'
 
 type Core = Parameters<typeof pointAtText>[0]
+type Arrow = { op: 'arrow'; x1: number; y1: number; x2: number; y2: number; label?: string }
+type Outline = { op: 'box' | 'ellipse'; x: number; y: number; w: number; h: number }
+type Rect = OcrLabel['rect']
 
-function rig() {
+function rig(width = 800, height = 600) {
   const surface = { identity: 'w', appPid: 7, windowId: 3 }
   const state = {
     mode: 'show',
@@ -29,7 +33,10 @@ function rig() {
     current: () => state.live,
     controller: { grant, signalFor: () => new AbortController().signal },
     runtime: { checkCapture: () => ({ kind: state.gate, surface }) },
-    driver: { metadata: () => ({ windowFrame: { x: 100, y: 50, width: 800, height: 600 } }) },
+    lookInFront: async () => ({
+      ...surface,
+      windowFrame: { x: 100, y: 50, width, height },
+    }),
     ocr: async () => {
       state.reads++
       state.onRead()
@@ -42,7 +49,7 @@ function rig() {
       issue: async () => ({
         frameId: 'f'.repeat(32),
         windowId: state.windowId,
-        frameSize: { width: 800, height: 600 },
+        frameSize: { width, height },
       }),
       submit: async (
         request: Record<string, unknown>,
@@ -72,6 +79,112 @@ test('points at the words inside the window, in Show me too, long enough to read
   assert.equal(first?.[1]?.label, 'Salvar')
   assert.equal(second?.[0]?.op, 'ellipse')
   assert.equal(drawn[0]?.holdMs, POINT_MS)
+})
+
+function words(text: string, x: number, y: number, width: number, height = 20): OcrLabel {
+  return { text, windowId: 3, rect: { x: x + 100, y: y + 50, width, height } }
+}
+
+function arrowPillOverlap(arrow: Arrow, target: Rect, width: number, height: number) {
+  if (!arrow.label) return 0
+  const w = Math.min(260, Math.max(56, Array.from(arrow.label).length * 7.5 + 22))
+  const x = Math.min(Math.max(4, arrow.x1), Math.max(4, width - w - 4))
+  const y = Math.min(Math.max(4, arrow.y1 - 24), Math.max(4, height - 26))
+
+  return (
+    Math.max(0, Math.min(x + w, target.x + target.width) - Math.max(x, target.x)) *
+    Math.max(0, Math.min(y + 24, target.y + target.height) - Math.max(y, target.y))
+  )
+}
+
+test('a label at the top never covers the words the arrow points at', async () => {
+  const { core, state, drawn } = rig(900, 580)
+
+  state.labels = [words('Observações', 240, 7, 103)]
+  assert.equal(await pointAtText(core, 'onde está Observações?'), true)
+  const ops = drawn[0]!.request.ops as [Outline, Arrow]
+
+  assert.equal(ops.length, 2)
+  assert.equal(arrowPillOverlap(ops[1], { x: 240, y: 7, width: 103, height: 20 }, 900, 580), 0)
+  assert.equal(ops[1].label, undefined)
+})
+
+test('four matches keep one outline and arrow each, without four copies of the same label', async () => {
+  const { core, state, drawn } = rig(900, 580)
+  const corners = [
+    [3, 7],
+    [792, 7],
+    [3, 552],
+    [792, 552],
+  ] as const
+
+  state.labels = corners.map(([x, y]) => words('Opções gerais', x, y, 105))
+  assert.equal(await pointAtText(core, 'circula Opções gerais'), true)
+  const request = drawn[0]!.request
+  const ops = request.ops as [Outline, Arrow, Outline, Arrow, Outline, Arrow, Outline, Arrow]
+
+  assert.equal(ops.length, 8)
+  assert.equal(drawn[0]!.holdMs, 6000)
+  assert.equal(validateInkRequest(request).ok, true)
+  for (const [i, [x, y]] of corners.entries()) {
+    const outline = ops[i * 2]! as Outline
+    const arrow = ops[i * 2 + 1]! as Arrow
+
+    assert.equal(outline.op, 'box')
+    assert.ok(outline.x <= x && outline.x + outline.w >= x + 105)
+    assert.ok(outline.y <= y && outline.y + outline.h >= y + 20)
+    assert.equal(arrow.op, 'arrow')
+    assert.equal(arrow.label, undefined)
+  }
+  state.labels.push(words('Opções gerais', 350, 240, 105))
+  assert.equal(await pointAtText(core, 'circula Opções gerais'), false)
+  assert.equal(drawn.length, 1)
+})
+
+test('a circle encloses every corner of a long line and its arrow stops outside the outline', async () => {
+  const { core, state, drawn } = rig(900, 580)
+  const text = 'Preferências de exportação do relatório semanal'
+
+  state.labels = [words(text, 320, 200, 360)]
+  assert.equal(await pointAtText(core, `circula ${text}`), true)
+  const [ellipse, arrow] = drawn[0]!.request.ops as [Outline, Arrow]
+  const rx = ellipse.w / 2
+  const ry = ellipse.h / 2
+  const cx = ellipse.x + rx
+  const cy = ellipse.y + ry
+
+  assert.equal(ellipse.op, 'ellipse')
+  for (const x of [320, 680])
+    for (const y of [200, 220]) assert.ok(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1)
+  assert.equal(arrow.op, 'arrow')
+  assert.ok(
+    arrow.x2 <= ellipse.x - 4 ||
+      arrow.x2 >= ellipse.x + ellipse.w + 4 ||
+      arrow.y2 <= ellipse.y - 4 ||
+      arrow.y2 >= ellipse.y + ellipse.h + 4,
+  )
+})
+
+test('nearby matches stay distinct even if a large ellipse or arrow would reach the next one', async () => {
+  const { core, state, drawn } = rig(900, 580)
+
+  state.labels = [words('Opções gerais', 210, 200, 105), words('Opções gerais', 337, 200, 105)]
+  assert.equal(await pointAtText(core, 'circula Opções gerais'), true)
+  const [first, firstArrow, second, secondArrow] = drawn[0]!.request.ops as [
+    Outline,
+    Arrow,
+    Outline,
+    Arrow,
+  ]
+
+  assert.equal(first.op, 'box')
+  assert.equal(second.op, 'box')
+  assert.equal(firstArrow.op, 'arrow')
+  assert.equal(secondArrow.op, 'arrow')
+  assert.equal(firstArrow.label, undefined)
+  assert.equal(secondArrow.label, undefined)
+  assert.ok(Math.max(firstArrow.x1, firstArrow.x2) < first.x)
+  assert.ok(Math.min(secondArrow.x1, secondArrow.x2) > second.x + second.w)
 })
 
 test('losing the permission during the reading stops the next one and the drawing', async () => {

@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useState } from 'react'
+import { useImperativeHandle, useState } from 'react'
 import type { Ref } from 'react'
 
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -7,17 +7,20 @@ import { t } from '../../i18n'
 import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
 import { CompletionNotices } from './CompletionNotices'
 import { INBOX } from './contract'
-import { dayIn, groupTasks, todayProgress } from './groups'
+import { dayIn } from './groups'
 import { ListActions } from './ListActions'
 import { ListDialog } from './ListDialog'
 import { QuickTask } from './QuickTask'
 import { TaskEditor } from './TaskEditor'
 import { TaskHeader } from './TaskHeader'
 import { TaskGroups } from './TaskGroups'
-import { filters, history, matchingTasks } from './filters'
+import { filters, history } from './filters'
 import { TaskSidebar } from './TaskSidebar'
 import { usePersonalTasks } from './usePersonalTasks'
 import { useQuickTasks } from './useQuickTasks'
+import { useTaskTarget } from './useTaskTarget'
+import { useTaskView } from './useTaskView'
+import { WeekChanges } from './WeekChanges'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -29,6 +32,7 @@ type PageProps = {
   scope: TaskScope
   teamName?: string
   beforeLeave?: Ref<(proceed: () => void) => void>
+  taskId?: string
 }
 type Tasks = ReturnType<typeof usePersonalTasks>
 
@@ -38,19 +42,13 @@ export function PersonalTasksPage(props: PageProps) {
   return <ScopedPersonalTasks key={JSON.stringify([server, teamId, userId])} {...props} />
 }
 
-function ScopedPersonalTasks({ scope, teamName, beforeLeave }: PageProps) {
-  const tasks = usePersonalTasks(scope)
+function ScopedPersonalTasks(props: PageProps) {
+  const tasks = usePersonalTasks(props.scope)
 
   if (tasks.load.kind !== 'ready') return <TasksPlaceholder tasks={tasks} />
 
   return (
-    <PersonalTasksContent
-      key={tasks.accessVersion}
-      tasks={tasks}
-      load={tasks.load}
-      teamName={teamName}
-      beforeLeave={beforeLeave}
-    />
+    <PersonalTasksContent key={tasks.accessVersion} tasks={tasks} load={tasks.load} {...props} />
   )
 }
 
@@ -59,7 +57,9 @@ function PersonalTasksContent({
   load,
   teamName,
   beforeLeave,
-}: Pick<PageProps, 'teamName' | 'beforeLeave'> & {
+  taskId,
+  scope,
+}: PageProps & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
 }) {
@@ -92,12 +92,7 @@ function PersonalTasksContent({
   const selectedList = lists.find(({ id }) => id === filter)
   const selected = [...mainFilters, ...historyFilters].find(({ key }) => key === filter)
   const show = selectedList?.id ?? selected?.key ?? INBOX
-  const matching = useMemo(() => matchingTasks(items, search), [items, search])
-  const groups = useMemo(
-    () => groupTasks(matching, show, today, zone),
-    [matching, show, today, zone],
-  )
-  const progress = useMemo(() => todayProgress(items, today, zone), [items, today, zone])
+  const { reserved, groups, progress } = useTaskView(snapshot, search, show, today, zone)
   const held = !tasks.canWrite || Boolean(tasks.pending)
   const targetList = selectedList?.id ?? INBOX
   const listName = (id: string) =>
@@ -146,6 +141,8 @@ function PersonalTasksContent({
     })
   }
   const openItem = useStableCallback((item: Item) => open({ kind: 'editor', item }))
+
+  useTaskTarget(taskId, items, load.stale, openItem)
   const sendRow = useStableCallback((command: Command) => {
     if (dirty && command.id === editing?.id) setLeaving({ command })
     else send(command)
@@ -181,6 +178,7 @@ function PersonalTasksContent({
       <TaskSidebar
         today={today}
         zone={zone}
+        reserved={reserved}
         search={search}
         setSearch={setSearch}
         show={show}
@@ -202,6 +200,7 @@ function PersonalTasksContent({
           blocked={blocked}
           onNew={() => open({ kind: 'editor' })}
         />
+        <WeekChanges {...{ scope, load, show, zone, today }} open={openItem} />
         {show !== 'completed' && show !== 'archived' && (
           <QuickTask
             listId={
@@ -246,6 +245,7 @@ function PersonalTasksContent({
           groups={groups}
           lists={lists}
           zone={zone}
+          reserved={show === 'today' ? reserved : undefined}
           blocked={blocked}
           editing={editing}
           openItem={openItem}

@@ -98,6 +98,7 @@ internal fun InboxQuestionDetail(
     questions: ai.nuphos.android.session.OpenQuestions? = null,
     allowed: () -> Boolean = { true },
 ) {
+    val voice = ai.nuphos.android.mexerica.voice.rememberInboxVoice(question, questions?.workspaceId, allowed)
     val form = question.form
     val secret = question.secretPart
     val replies = cardReplies(question)
@@ -106,14 +107,14 @@ internal fun InboxQuestionDetail(
     var dismissing by rememberSaveable(question.id) { mutableStateOf(false) }
     var reason by rememberSaveable(question.id) { mutableStateOf("") }
     val entries = rememberFormEntries(question.id, form.orEmpty())
-    val asides: @Composable () -> Unit = { SetAside(onDismiss, true, onSnooze, dismissing) { dismissing = !dismissing } }
+    val asides: @Composable () -> Unit = { if (voice?.busy != true) SetAside(onDismiss, true, onSnooze, dismissing) { dismissing = !dismissing } }
     val reasonField: @Composable () -> Unit = {
-        if (dismissing) DismissReason(reason, { reason = it }, onDismiss, Modifier.padding(top = DetailMetrics.reasonTop).bleed(4.dp))
+        if (dismissing && voice?.busy != true) DismissReason(reason, { reason = it }, onDismiss, Modifier.padding(top = DetailMetrics.reasonTop).bleed(4.dp))
     }
     val answers: @Composable () -> Unit = {
         if (replies != null && secret == null && form == null) {
             QuestionOptions(question.id, DecisionQuestion(question.request.question, replies.map { it.second }),
-                question.typed, true, onAnswer, asides)
+                question.typed, true, onAnswer, asides, voice = voice)
             reasonField()
         }
     }
@@ -129,7 +130,7 @@ internal fun InboxQuestionDetail(
             QuestionFiles(question, Modifier.padding(top = DetailMetrics.bodyTop))
             DetailComputer(question)
             if (!instant) Column(Modifier.padding(top = DetailMetrics.answersTop)) {
-                if (form != null) QuestionFormBody(form, entries, onForm)
+                if (form != null) QuestionFormBody(form, entries, onForm, voice)
                 else Column {
                     if (secret != null) AskedSecretCard(question, secret)
                     else ConnectButton(question, onConnect)
@@ -148,7 +149,7 @@ internal fun InboxQuestionDetail(
         if (choices) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
             .padding(start = DetailMetrics.margin, end = DetailMetrics.margin, top = DetailMetrics.barTop)) {
             if (form != null) {
-                QuestionFormFooter(entries, onForm, asides)
+                QuestionFormFooter(entries, onForm, asides, voice = voice)
                 reasonField()
             } else answers()
             // The bottom bar rests on the canvas down to the screen's edge, 16 above it as the scroll's end; a pill's touch

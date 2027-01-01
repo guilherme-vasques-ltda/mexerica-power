@@ -1,4 +1,6 @@
-// What research keeps for each person, for the registry: keys, choice and use.
+// What research keeps for each person, for the registry.
+import { sourceWatches } from '../drive/source-watch/store'
+import { correctionAttempts } from '../research/correction-store'
 import { researchSources } from '../research/sources/store'
 import {
   eraseAccountResearch,
@@ -15,6 +17,8 @@ const sweep = sweepErasedAccountRows([
   ['mexerica_research_choices', '_id'],
   ['mexerica_research_turns', 'payerUserId'],
   ['mexerica_research_usage', 'payerUserId'],
+  ['mexerica_research_corrections', 'userId'],
+  ['mexerica_drive_source_watches', 'userId'],
   ['mexerica_research_sources', 'userId'],
 ])
 
@@ -71,5 +75,24 @@ export const RESEARCH_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: eraseAccountResearch,
     sweep,
     expiresWithin: '90 days',
+  },
+  {
+    collection: 'mexerica_research_corrections',
+    holds: 'Short-lived private correction checks, with statement fingerprints and public evidence',
+    exported: false,
+    why: 'Temporary account-owned review receipts that prevent repeated provider calls',
+    eraseTeam: (teamId) => correctionAttempts().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: eraseAccountResearch,
+    sweep,
+    expiresWithin: '1 day',
+  },
+  {
+    collection: 'mexerica_drive_source_watches',
+    holds: 'Private Drive source watch selections and public evidence of changing values',
+    exported: false,
+    why: 'The person chooses which private documents to track against their own source',
+    eraseTeam: (teamId) => sourceWatches().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => sourceWatches().deleteMany({ userId }),
+    sweep,
   },
 ]

@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">মান প্রকাশ করুন</string>
     <string name="mexerica_vault_card_hide">মান লুকান</string>
     <string name="mexerica_vault_card_exists">এই নামের একটি গোপনীয়তা ইতিমধ্যেই বিদ্যমান; সঞ্চয় তার সমস্ত ডিভাইসে এর মান প্রতিস্থাপন করে।</string>
-    <string name="mexerica_vault_card_no_target">এই এজেন্ট-এর কম্পিউটারে ডেস্কটপ সেটিংস › ভল্ট চালু করুন।</string>
+    <string name="mexerica_vault_card_no_target">এই এজেন্ট যে কম্পিউটারে চলে সেখানে ডেস্কটপ অ্যাপের সেটিংস › ভল্ট চালু করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="mexerica_vault_card_footer">চ্যাটে বা AI-তে কখনই দেখানো হয়নি।</string>
     <string name="mexerica_vault_card_cancel">বাতিল করুন</string>
     <string name="mexerica_vault_card_save">সংরক্ষণ করুন</string>

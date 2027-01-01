@@ -55,7 +55,7 @@ async function lessons({ scope }: ToolInput, input: z.output<typeof directorLess
   if (action === 'teach') return teachDirectorLesson(scope, lesson, 'chat')
   if (action === 'edit' && id) return editDirectorLesson(scope, id, lesson, 'chat')
 
-  return listDirectorLessons(scope)
+  return listDirectorLessons(scope, new Date(), 'chat')
 }
 
 export function directorTools(tool: MakeTool): PreviewToolModule[] {

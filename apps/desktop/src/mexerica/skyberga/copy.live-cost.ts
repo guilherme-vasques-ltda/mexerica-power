@@ -26,10 +26,10 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
     'Estimate. The provider bills your account.': 'Estimación. El proveedor cobra en tu cuenta.',
     'Live paused: cost cap reached': 'Live en pausa: se alcanzó el límite de costo',
     'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
-      'Esta sesión llegó a su límite de {cap} (estimación). Sube el límite en Ajustes › Skyberga para seguir.',
+      'Esta sesión llegó a su límite de {cap} (estimación). Sube el límite en Configuración › Skyberga para seguir.',
     'This session reached its cost cap': 'Esta sesión llegó a su límite de costo',
     'Raise the cap in Settings › Skyberga, or start a new session.':
-      'Sube el límite en Ajustes › Skyberga o empieza una nueva sesión.',
+      'Sube el límite en Configuración › Skyberga o empieza una nueva sesión.',
     'Cost cap per session': 'Límite de costo por sesión',
     'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
       'Live termina cuando el costo estimado de la sesión llega a este valor. La estimación usa el precio de lista del proveedor; el cobro lo hace el proveedor.',
@@ -41,10 +41,10 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
       'Estimation. Le fournisseur facture votre compte.',
     'Live paused: cost cap reached': 'Live en pause : plafond de coût atteint',
     'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
-      'Cette session a atteint son plafond de {cap} (estimation). Augmentez le plafond dans Réglages › Skyberga pour continuer.',
+      'Cette session a atteint son plafond de {cap} (estimation). Augmentez le plafond dans Paramètres › Skyberga pour continuer.',
     'This session reached its cost cap': 'Cette session a atteint son plafond de coût',
     'Raise the cap in Settings › Skyberga, or start a new session.':
-      'Augmentez le plafond dans Réglages › Skyberga, ou commencez une nouvelle session.',
+      'Augmentez le plafond dans Paramètres › Skyberga, ou commencez une nouvelle session.',
     'Cost cap per session': 'Plafond de coût par session',
     'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
       'Live s’arrête quand le coût estimé de la session atteint cette valeur. L’estimation utilise le prix public du fournisseur ; la facture vient du fournisseur.',
@@ -142,10 +142,10 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
     'Estimate. The provider bills your account.': 'Estimación. El proveedor cobra en tu cuenta.',
     'Live paused: cost cap reached': 'Live en pausa: se alcanzó el límite de costo',
     'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
-      'Esta sesión llegó al límite de {cap} (estimación). Subí el límite en Ajustes › Skyberga para seguir.',
+      'Esta sesión llegó al límite de {cap} (estimación). Subí el límite en Configuración › Skyberga para seguir.',
     'This session reached its cost cap': 'Esta sesión llegó al límite de costo',
     'Raise the cap in Settings › Skyberga, or start a new session.':
-      'Subí el límite en Ajustes › Skyberga o empezá una nueva sesión.',
+      'Subí el límite en Configuración › Skyberga o empezá una nueva sesión.',
     'Cost cap per session': 'Límite de costo por sesión',
     'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
       'Live termina cuando el costo estimado de la sesión llega a este valor. La estimación usa el precio de lista del proveedor; el cobro lo hace el proveedor.',
@@ -240,10 +240,10 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
     'Estimate. The provider bills your account.': 'Ñeha’ãmbyre. Ome’ẽva okovra ne mba’etépe.',
     'Live paused: cost cap reached': 'Live opyta: oñeguahẽ hepy límites-pe',
     'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
-      'Ko ñemongeta oguahẽ {cap} límites-pe (ñeha’ãmbyre). Emyasãi límite Ñemohenda › Skyberga-pe eguata haguã.',
+      'Ko ñemongeta oguahẽ {cap} límites-pe (ñeha’ãmbyre). Emyasãi límite Ñemboheko › Skyberga-pe eguata haguã.',
     'This session reached its cost cap': 'Ko ñemongeta oguahẽ hepy límites-pe',
     'Raise the cap in Settings › Skyberga, or start a new session.':
-      'Emyasãi límite Ñemohenda › Skyberga-pe, térã eñepyrũ ambue ñemongeta.',
+      'Emyasãi límite Ñemboheko › Skyberga-pe, térã eñepyrũ ambue ñemongeta.',
     'Cost cap per session': 'Hepy límite ñemongetáre',
     'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.':
       'Live opa oguahẽ vove ko hepy ñeha’ãmbyre. Ñeha’ãmbyre oipuru ome’ẽva repy; factura ou ome’ẽvagui.',

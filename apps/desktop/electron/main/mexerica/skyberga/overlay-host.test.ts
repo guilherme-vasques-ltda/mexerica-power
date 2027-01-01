@@ -37,7 +37,7 @@ const preparing = (target: ActionIntent['target']): SessionSnapshot => ({
   revision: awaiting.revision + 1,
 })
 
-function fixture() {
+function fixture(pointHint?: () => string | null) {
   let time = 1000
   const now = () => time
   const uptimeOffsetMs = 50_000
@@ -61,6 +61,7 @@ function fixture() {
     launch: () => child as ChildProcessWithoutNullStreams,
     exclusions: (ids) => excluded.push([...ids]),
     monotonicNow: now,
+    pointHint,
   })
   const emit = (value: object) => pipe.stdout.write(JSON.stringify(value) + '\n')
 
@@ -690,5 +691,29 @@ test('overlay host sends ink batches, confirms inkAck and clears ink on clearInk
     assert.ok(f.sent.some((cmd) => cmd.op === 'clearInk' && cmd.reason === 'stop'))
   } finally {
     f.close()
+  }
+})
+
+test('the hint goes to the helper once as pointing begins and leaves with it, and never when it is known', () => {
+  for (const words of ['Click or drag', null]) {
+    const f = fixture(() => words)
+    const hints = () => f.sent.filter(({ op }) => op === 'hint').map(({ label }) => label)
+    const at = (state: 'pointing' | 'idle', revision: number) => {
+      const shot = snapshots.find((entry) => entry.state === state)!
+
+      f.overlay.render({ ...shot, sessionId: 'hint', generation: 1, revision })
+    }
+
+    try {
+      f.ready()
+      at('pointing', 1)
+      at('pointing', 2)
+      assert.deepEqual(hints(), words ? [words] : [])
+      at('idle', 3)
+      at('idle', 4)
+      assert.deepEqual(hints(), words ? [words, undefined] : [])
+    } finally {
+      f.close()
+    }
   }
 })

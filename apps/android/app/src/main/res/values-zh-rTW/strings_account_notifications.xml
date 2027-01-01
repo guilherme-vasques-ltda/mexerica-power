@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">無法載入電腦。</string>
     <string name="computer_access_title">存取電腦</string>
     <string name="computer_access_intro_title">智慧體不必詢問就能做什麼</string>
-    <string name="computer_access_intro">預設在你自己電腦上開啟，在團隊電腦上關閉。你在這裡開啟的事項，智慧體會在你不在時自行處理；關閉的事項會先在聊天中詢問，沒有你的回答就不會執行。</string>
+    <string name="computer_access_intro">在你自己的電腦上預設開啟，在團隊電腦上預設關閉。在這裡啟用的操作，智慧體在你不在時會自動執行；關閉的操作會先在聊天中詢問你，未經你的回覆不會執行任何內容。</string>
     <string name="computer_access_empty">這個團隊裡沒有你管理的電腦。</string>
     <string name="computer_access_help">當你用手機接管電腦螢幕時，智慧體會暫停。停止一輪對話會立即切斷它在這台電腦上的存取。</string>
     <string name="computer_access_screen">查看螢幕</string>

@@ -5,6 +5,23 @@ import { Queue, Worker } from 'bullmq'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import {
+  bergaDispatchDeps,
+  dispatchBerga,
+  listBergaRequests,
+  recoverBergaDispatch,
+  setupBergaDispatch,
+  stopBerga,
+} from './dispatch'
+import { startOverCeiling } from './dispatch-ceiling'
+import { bergaRequests, LIMITS } from './dispatch-store'
+import { confirmRetryOutput } from './retry-evidence'
+import { registerBerga } from './routes'
+import { refuse } from './routing-text'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { TaskStatus } from '@/lib/agent/task-reports'
+
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   buildPendingUserMessage,
@@ -22,20 +39,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
-
-import {
-  bergaDispatchDeps,
-  dispatchBerga,
-  listBergaRequests,
-  recoverBergaDispatch,
-  setupBergaDispatch,
-  stopBerga,
-} from './dispatch'
-import { bergaRequests, LIMITS } from './dispatch-store'
-import { registerBerga } from './routes'
-
-import type { AgentConversation } from '@/lib/agent/db'
-import type { TaskStatus } from '@/lib/agent/task-reports'
 
 const id = () => new ObjectId().toHexString()
 const USER = id()
@@ -125,6 +128,8 @@ async function goQuiet() {
 /** What report_task records for a Task under a Bot, as the native tool does. */
 async function report(taskId: string, status: TaskStatus, summary: string) {
   const reportId = id()
+  const data =
+    status === 'done' ? { outcome: 'done', evidence: 'Checked the original source.' } : undefined
 
   await taskReports().insertOne({
     _id: reportId,
@@ -135,11 +140,16 @@ async function report(taskId: string, status: TaskStatus, summary: string) {
     reportId,
     status,
     summary,
+    ...(data ? { data } : {}),
     createdAt: new Date(),
   })
   await agentConversations().updateOne(
     { sessionId: taskId },
-    { $set: { taskReport: { id: reportId, status, summary, at: new Date() } } },
+    {
+      $set: {
+        taskReport: { id: reportId, status, summary, ...(data ? { data } : {}), at: new Date() },
+      },
+    },
   )
 
   return reportId
@@ -255,6 +265,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     })
   })
 
+  test('a reviewed turn cannot bypass the card by racing or resending after a refusal', async () => {
+    const { claimReviewMode } = await import('./request-slots')
+    const key = crypto.randomUUID()
+    const races = await Promise.allSettled([
+      claimReviewMode(key, true, actor),
+      claimReviewMode(key, true, actor),
+    ])
+
+    expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    await expect(claimReviewMode(key, false, actor)).rejects.toThrow()
+    const direct = crypto.randomUUID()
+
+    await claimReviewMode(direct, false, actor)
+    await claimReviewMode(direct, false, actor)
+    await expect(claimReviewMode(direct, true, actor)).rejects.toThrow()
+  })
+
+  test('decline, expiry or changed instructions leave nothing running or reserved', async () => {
+    const { confirmDistribution } = await import('./dispatch-review')
+    const doc = {
+      ...actor,
+      originSessionId: BERGA,
+      steps: [
+        {
+          botId: INBOX,
+          title: 'Find',
+          prompt: 'Read the invoice',
+          index: 0,
+          dependsOn: [],
+          key: 'test',
+        },
+      ],
+    } as unknown as import('./dispatch-store').BergaRequestDoc
+    let reservations = 0
+
+    bergaDispatchDeps.pickRoute = async () => {
+      reservations++
+
+      return { reason: 'reserved' }
+    }
+    bergaDispatchDeps.forecastRoute = async () => ({ runtimeId: 'id', reason: 'Office' })
+    for (const answer of ['rejected', 'unanswered'] as const)
+      await expect(confirmDistribution(doc, async () => answer)).rejects.toThrow()
+    await confirmDistribution(doc, async (_doc, line) => {
+      expect(line).toContain('Office')
+      expect(line).toContain('Read the invoice')
+      expect(line).not.toContain('Inbox rules')
+
+      return 'approved'
+    })
+    await expect(
+      confirmDistribution(doc, async () => {
+        await agentConversations().updateOne(
+          { sessionId: INBOX },
+          { $set: { instructions: 'Changed' } },
+        )
+
+        return 'approved'
+      }),
+    ).rejects.toThrow()
+    expect(reservations).toBe(0)
+    expect(started).toHaveLength(0)
+  })
+
   test('a quiet step is asked again once, in the same Task, however many sweeps run', async () => {
     await dispatch('retry-once')
     const task = await taskOf()
@@ -266,7 +340,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     expect(started).toHaveLength(2)
     expect(started[1]).toMatchObject({
       taskId: task.sessionId,
-      messageId: `delegation-${task.sessionId}-retry`,
     })
     expect(started[1]!.prompt).toContain('one automatic retry')
     expect(await agentConversations().countDocuments({ parentSessionId: INBOX })).toBe(1)
@@ -274,6 +347,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
 
     expect(after).toMatchObject({ status: 'running', sessionId: task.sessionId })
     expect(after.retriedAt).toBeInstanceOf(Date)
+    expect(after.retryId).toBe(started[1]!.messageId)
+    await confirmRetryOutput({ ...scope, sessionId: task.sessionId }, `${after.retryId}-old`)
+    expect((await taskOf()).retryRespondedAt).toBeUndefined()
+    await confirmRetryOutput({ ...scope, sessionId: task.sessionId }, after.retryId)
+    expect((await taskOf()).retryRespondedAt).toBeInstanceOf(Date)
     expect((await requestOf()).status).toBe('running')
     expect(turns).toHaveLength(0)
   })
@@ -420,6 +498,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     expect(turns).toEqual([
       expect.objectContaining({ sessionId: BERGA, messageId: `berga-result-${view.id}` }),
     ])
+  })
+
+  test('a retry over the spend ceiling, or with no valid measure, asks nothing', async () => {
+    await dispatch('turn-1')
+    await goQuiet()
+    const task = (await taskOf()).sessionId
+    const checked: string[] = []
+
+    bergaDispatchDeps.checkCeiling = (_scope, _bot, stoppedTask) => {
+      checked.push(stoppedTask)
+
+      return Promise.reject(refuse('spend_unmeasured', 'Spend ceiling cannot be checked'))
+    }
+    await sweep(2)
+    expect(checked).toEqual([task])
+    expect(started).toHaveLength(1)
+    const held = await taskOf()
+
+    expect(held).toMatchObject({
+      status: 'waiting',
+      sessionId: task,
+      ceilingWait: { kind: 'unmeasured' },
+      reason: 'Spend ceiling cannot be checked',
+    })
+    await startOverCeiling(scope, {
+      requestId: (await requestOf())._id,
+      index: 0,
+      receipt: held.ceilingWait!.receipt,
+    })
+    expect(started.map(({ taskId }) => taskId)).toEqual([task, task])
+    expect(started[1]?.prompt).toContain('First read what this Task already did')
+    expect((await taskOf()).status).toBe('running')
   })
 
   test('a retry that cannot start fails the step with the reason and answers once', async () => {

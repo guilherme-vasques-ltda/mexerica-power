@@ -20,6 +20,7 @@ export type LocalAgentState = {
   available: boolean
   /** This computer lists it; one that is not is only read, for its own sign-in. */
   adopted: boolean
+  terminalOffer?: string
   /** Its owner can use it from Nuphos right now. */
   online: boolean
   /** Why it cannot come online on its own; absent while it is on its way. */
@@ -137,6 +138,8 @@ export type LocalRuntimeControllerDeps = {
   /** A Box: Nuphos owns the whole computer, so its default agents' logins are Nuphos's
    *  to delete. A person's computer never removes them; their CLIs keep their logins. */
   ownsMachine?: boolean
+  /** Mexerica: whether the Pi here is listed unasked, as it answers through IA do Mexerica with no sign-in. */
+  offersPi?: () => Promise<boolean>
   /** Where custom providers' keys are kept; an added OpenCode's goes with it. */
   providerKeys?: KeyStore
 }

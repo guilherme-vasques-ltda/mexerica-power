@@ -9,6 +9,7 @@ import {
   parseBotPackage,
   parseInstalledBots,
   parsePackagesOffer,
+  parseRoutineReviewOffer,
   providerName,
   searchable,
   withPackageCommands,
@@ -18,6 +19,8 @@ test('packages are offered only where the server announces this version of them'
   assert.equal(parsePackagesOffer({ botPackages: { version: 1, limits: {} } }), true)
   for (const answer of [undefined, null, {}, { botPackages: {} }, { botPackages: { version: 2 } }])
     assert.equal(parsePackagesOffer(answer), false)
+  assert.equal(parseRoutineReviewOffer({ botPackages: { version: 1 } }), false)
+  assert.equal(parseRoutineReviewOffer({ botPackages: { version: 1, routineReview: true } }), true)
 })
 
 test('a newer server may add fields and states without breaking this app', () => {
@@ -34,8 +37,31 @@ test('a newer server may add fields and states without breaking this app', () =>
   assert.equal(read.requirements[0]?.state, 'unknown')
   assert.deepEqual(read.commands[0]?.needs, [])
   assert.deepEqual(read.memories, [{ id: 'a', text: 'Note' }])
+  assert.deepEqual(read.routineChecks, [])
   assert.throws(() => parseBotPackage({}))
   assert.deepEqual(parseInstalledBots({ bots: [{ botId: 'b' }, null] }), [])
+})
+
+test('the package can link only routine results with a known state and an automation id', () => {
+  const read = parseBotPackage({
+    packageId: 'humanana',
+    revision: 1,
+    routineChecks: [
+      { key: 'rascunhos-do-dia', state: 'on', name: 'Drafts', id: 'trigger' },
+      { key: 'voz-em-dia', state: 'on', name: 'Review' },
+      { key: 'other', state: 'later', name: 'Other', id: 'other' },
+      { key: 'unread', state: 'unread', id: 'untrusted' },
+      { key: 'gone', state: 'deleted', id: 'untrusted' },
+    ],
+  })
+
+  assert.deepEqual(read.routineChecks, [
+    { key: 'rascunhos-do-dia', state: 'on', name: 'Drafts', id: 'trigger' },
+    { key: 'voz-em-dia', state: 'unverified' },
+    { key: 'other', state: 'unverified' },
+    { key: 'unread', state: 'unread' },
+    { key: 'gone', state: 'deleted' },
+  ])
 })
 
 test('versions compare by number', () => {

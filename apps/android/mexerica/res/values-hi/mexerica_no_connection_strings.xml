@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">आप ऑफ़लाइन हैं</string>
+    <string name="mexerica_no_connection_server">सर्वर तक नहीं पहुँचा जा सका</string>
+    <string name="mexerica_no_connection_check">अपना इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="mexerica_no_connection_opens">इंटरनेट वापस आते ही Mexerica अपने आप खुल जाएगा।</string>
+</resources>

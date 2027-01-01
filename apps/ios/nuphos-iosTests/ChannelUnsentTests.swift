@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -53,6 +54,22 @@ import Testing
         URLProtocol.registerClass(Backend.self)
         defer { URLProtocol.unregisterClass(Backend.self) }
         await body(ChannelSession(token: "test", teamId: "unsent-test-team", channelId: "unsent-test-chat", title: "Launch"))
+    }
+
+    @Test(.timeLimit(.minutes(1))) @MainActor static func restoresPeopleAndAgentActions() async {
+        await withChat { chat in
+            let ana = ComposerMention(id: "ana", name: "Ana")
+            let ben = ComposerMention(id: "ben", name: "Ben")
+            let call = ChannelAgent.Mention(id: "ops", mode: "wake")
+            chat.send(ComposerSubmission(text: "@Ana @Ops", attachments: [], botMentions: ["@Ops": call], mentions: [ana]))
+            await until { Backend.count == 1 }
+            chat.send(ComposerSubmission(text: "@Ben", attachments: [], mentions: [ben]))
+            await until { Backend.count == 2 }
+            await drop(chat)
+            await drop(chat)
+            #expect(chat.unsent?.mentions == [ana, ben])
+            #expect(chat.unsent?.botMentions["@Ops"] == call)
+        }
     }
 
     @Test(.timeLimit(.minutes(1))) @MainActor static func failedTogether() async {

@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
 
-import { memberPresenceNote, presenceNextStep, presenceReason } from './presenceReason'
+import {
+  memberPresenceNote,
+  presenceLook,
+  presenceNextStep,
+  presenceReason,
+} from './presenceReason'
 
 import type { OfflinePresence } from './presenceReason'
 
@@ -19,6 +24,7 @@ test('every offline reason has its own plain words and a next step', () => {
     'runtime_deleted',
     'runtime_disabled',
     'computer_offline',
+    'agent_unavailable',
     'sign_in_required',
     'usage_limit',
   ] as const
@@ -75,4 +81,13 @@ test('only member Bots that cannot reply get a note in the member list', () => {
     note({ id: 's' }),
     'This Agent is signed out on its computer. Ask Olga to sign this Agent in again.',
   )
+})
+
+test('a missing tool does not ask members to wake a connected computer', () => {
+  const missing = offline('agent_unavailable')
+
+  assert.equal(presenceLook(missing).label, 'Unavailable')
+  assert.equal(presenceReason(missing), 'The computer is connected, but the tool is unavailable.')
+  assert.match(presenceNextStep(missing, { owner: false, ownerName: 'Olga' }), /Olga/)
+  assert.doesNotMatch(presenceNextStep(missing, { owner: true }), /wake|reconnect/i)
 })

@@ -57,6 +57,16 @@ const proposed = (goal: string): PlanView => ({
     steps: [{ title: 'Existing step', accepted: false }],
   },
 })
+const reviewable = (revision: number, evidence: string) => ({
+  ...ready,
+  supportsReturnReason: true,
+  plan: {
+    revision,
+    status: 'active' as const,
+    goal: 'Shared goal',
+    steps: [{ title: 'First', accepted: false, evidence }],
+  },
+})
 let answer: PlanView | null = null
 let failure: Error | undefined
 let writeFailure: Error | undefined
@@ -336,11 +346,87 @@ test('a contributor can submit evidence but cannot approve, cancel, or pause', a
       revision: 4,
       status: 'active',
       goal: 'Goal',
-      steps: [{ title: 'First', accepted: false }],
+      steps: [
+        {
+          title: 'First',
+          accepted: false,
+          lastReturn: { evidence: 'Incomplete outline', reason: 'Add the outline link.' },
+        },
+      ],
     },
   })
   await click('Job plan')
-  assert.ok(button('Submit evidence'))
-  for (const label of ['Approve', 'Cancel plan', 'Pause', 'Accept step'])
+  assert.equal(button('Submit evidence')?.disabled, true)
+  assert.match(body.textContent, /Last returned evidence.*Incomplete outline/u)
+  assert.match(body.textContent, /Reason.*Add the outline link\./u)
+  assert.equal(body.querySelector('textarea')?.value, '')
+  for (const label of ['Approve', 'Cancel plan', 'Pause', 'Accept step', 'Request changes'])
     assert.equal(button(label), undefined)
+})
+
+test('the owner can return evidence with a reason and see it alongside a new submission', async () => {
+  const previous = reviewable(3, 'First draft')
+  const lastReturn = { evidence: 'First draft', reason: 'Add a link.' }
+
+  await show(previous)
+  await click('Job plan')
+  await click('Request changes')
+  assert.deepEqual(writes, [])
+  assert.equal(body.querySelector('input')?.maxLength, 300)
+  await type('input', '  Add a link.  ')
+  answer = {
+    ...previous,
+    plan: {
+      ...previous.plan,
+      revision: 4,
+      steps: [{ title: 'First', accepted: false, lastReturn }],
+    },
+  }
+  await click('Request changes')
+  assert.deepEqual(writes, [{ action: 'return', reason: 'Add a link.', revision: 3 }])
+  assert.equal(body.querySelector('input'), null)
+  assert.equal(button('Submit evidence')?.disabled, true)
+  assert.equal(button('Accept step'), undefined)
+  assert.match(body.textContent, /Last returned evidence.*First draft.*Add a link\./u)
+
+  const revised = reviewable(5, 'Updated draft')
+
+  answer = {
+    ...revised,
+    plan: {
+      ...revised.plan,
+      steps: revised.plan.steps.map((step) => ({ ...step, lastReturn })),
+    },
+  }
+  await poll()
+  assert.match(body.querySelector('dl')?.textContent ?? '', /First draft.*Add a link\./u)
+  assert.match(body.textContent, /Updated draft/u)
+  assert.ok(button('Accept step'))
+})
+
+test('a stale return reloads evidence and does not resend the reason', async () => {
+  await show(reviewable(3, 'First draft'))
+  await click('Job plan')
+  await click('Request changes')
+  await type('input', 'Already addressed')
+  answer = reviewable(5, 'Updated draft')
+  writeFailure = new AtlasHttpError(409)
+  await click('Request changes')
+
+  assert.deepEqual(writes, [{ action: 'return', reason: 'Already addressed', revision: 3 }])
+  assert.equal(body.querySelector('input'), null)
+  assert.match(body.textContent, /Updated draft/u)
+  await click('Request changes')
+  assert.equal(body.querySelector('input')?.value, '')
+  assert.equal(writes.length, 1)
+})
+
+test('an older server still accepts a return without a reason field', async () => {
+  const { plan } = reviewable(3, 'First draft')
+
+  await show({ ...ready, plan })
+  await click('Job plan')
+  await click('Request changes')
+  assert.equal(body.querySelector('input'), null)
+  assert.deepEqual(writes, [{ action: 'return', revision: 3 }])
 })

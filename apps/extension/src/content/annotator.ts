@@ -25,7 +25,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
   }
 
   const MAX_PINS = 10
-  const SENSITIVE_RE = /(pass(word|wd)?|secret|token|otp|totp|2fa|cvv|cvc|card|cpf|cnpj|pin\b)/i
   const STYLE_KEYS = [
     'color',
     'backgroundColor',
@@ -131,26 +130,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
 
   shadow.append(hoverBox, pinsLayer, bar, noteCard)
   document.documentElement.appendChild(host)
-
-  function isSensitiveElement(el: Element): boolean {
-    const tag = el.tagName.toLowerCase()
-
-    if (tag === 'input') {
-      const inp = el as HTMLInputElement
-
-      if (inp.type === 'password' || inp.type === 'hidden') return true
-      const combined = `${inp.autocomplete} ${inp.name} ${inp.id} ${inp.placeholder}`
-
-      if (SENSITIVE_RE.test(combined)) return true
-    }
-    if (tag === 'textarea') {
-      const ta = el as HTMLTextAreaElement
-
-      if (SENSITIVE_RE.test(`${ta.name} ${ta.id} ${ta.placeholder}`)) return true
-    }
-
-    return false
-  }
 
   function buildSelector(el: Element): string {
     if (el.id) return `#${CSS.escape(el.id)}`
@@ -312,7 +291,6 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
     const target = document.elementFromPoint(ev.clientX, ev.clientY)
 
     if (!target) return
-    const sensitive = isSensitiveElement(target)
     const computed = getComputedStyle(target)
     const styles: Record<string, string> = {}
 
@@ -321,15 +299,15 @@ export function installMexericaAnnotator(strings: AnnotatorStrings): { installed
 
       if (val) styles[k] = String(val).slice(0, 120)
     }
-    const rawHtml = target.outerHTML.slice(0, 1200)
-    const safeHtml = rawHtml
+    const safeHtml = target.outerHTML
       .replace(/\bvalue\s*=\s*"[^"]*"/gi, 'value="[REDACTED]"')
       .replace(/\bvalue\s*=\s*'[^']*'/gi, "value='[REDACTED]'")
+      .replace(/(<textarea\b[^>]*>)[^<]*/gi, '$1[REDACTED]')
+      .slice(0, 1200)
     const isFormInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
-    const text =
-      sensitive || isFormInput
-        ? undefined
-        : (target.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 400)
+    const text = isFormInput
+      ? undefined
+      : (target.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 400)
 
     const pin: PinEntry = {
       index: pins.length + 1,

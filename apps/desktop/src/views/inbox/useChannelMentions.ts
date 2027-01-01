@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
 import { queryKeys } from '../../lib/query/keys'
+import { sidePollMs } from '../../mexerica/chat-relist/listPace'
 
 import type { ChannelMention } from '../../api'
 
@@ -22,7 +23,7 @@ export function useMentionList(teamId: string) {
   return useQuery({
     queryKey: queryKeys.channelMentions(teamId),
     queryFn: async () => (await api.agentListChannelMentions(teamId)).mentions,
-    refetchInterval: MENTION_POLL_MS,
+    refetchInterval: () => sidePollMs(teamId, MENTION_POLL_MS),
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,
     // A new one is notified, so it is read in the background too.

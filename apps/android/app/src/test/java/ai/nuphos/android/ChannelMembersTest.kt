@@ -40,7 +40,8 @@ class ChannelMembersTest {
             people = (people - gone).let { rest -> if (gone.isOwner && rest.isNotEmpty()) listOf(rest[0].copy(isOwner = true, role = "owner")) + rest.drop(1) else rest }
             return access()
         }
-        override suspend fun addBot(botId: String) = call("addBot $botId")
+        override suspend fun directory() = emptyList<ai.nuphos.android.model.TeamDirectoryMember>()
+        override suspend fun addBot(botId: String, noticed: Boolean) = call("addBot $botId")
         override suspend fun removeBot(botId: String) = call("removeBot $botId")
     }
 

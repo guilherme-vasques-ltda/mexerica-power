@@ -2,13 +2,12 @@
 // is conditional on the run's version so concurrent replicas cannot apply a transition twice.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { cancelRun, recordLateResult } from './cancel'
-import { confirmationReference } from './confirmation/model'
-import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
+import { confirmationStart } from './confirmation/start'
 import {
   applyDecision,
   applyStageOutcome,
@@ -17,16 +16,18 @@ import {
 } from './machine'
 import { getWorkflow, getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT } from './policy'
-import { receiptsBefore, recordStep } from './receipts'
+import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
+import { assertRepeat, recoveryFailure } from './repetition'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
 import type { Decision, StageOutcome } from './policy'
+import type { RepeatMode } from './repeat-client'
 import type { RepairDecision } from './repair/types'
 import type { WorkflowRun, WorkflowSnapshot } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
@@ -43,10 +44,14 @@ export type StartRunInput = {
   expectedRevision?: number
   input?: string
   confirmationRequest?: string
+  confirmationLink?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
+  automationRevision?: number
   /** A Bot starts it in a turn its owner did not ask for. */
   askedByOthers?: true
+  /** Known by a Bot's own tool (`askMark`). Without it, who sends the request decides. */
+  agentWritten?: boolean
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
@@ -54,7 +59,9 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   // A legacy start has no reviewed version. It is safe only before the first step edit.
   if (
-    (definition.reviewedDraft || input.expectedRevision !== undefined) &&
+    (definition.reviewedDraft ||
+      input.expectedRevision !== undefined ||
+      input.automationRevision !== undefined) &&
     input.expectedRevision !== definition.revision
   )
     throw new AppError(
@@ -71,19 +78,17 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
       'workflow_creator_without_access',
       'Whoever created this workflow lost access to the project, or its Bot conversation left it',
     )
-  const confirmation = workflowHasConfirmation(definition)
-
-  if (confirmation && !config.mexericaWorkflowConfirmations)
-    throw new AppError(409, 'confirmations_off', 'Workflow confirmations are switched off')
-  const request = confirmationReference.safeParse(input.confirmationRequest ?? input.input?.trim())
-
-  if (confirmation && !request.success)
-    throw new AppError(400, 'invalid_confirmation_request', 'Provide an exact request reference')
-  if (confirmation) await checkConfirmationSources(definition.stages, teamId, createdBy, now)
+  const confirmation = await confirmationStart(definition, input, now)
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
-  const repair = await repairForRun(definition, input.startedBy, input.automationId, now)
+  const repair = await repairForRun(
+    definition,
+    input.startedBy,
+    input.automationId,
+    now,
+    input.automationRevision,
+  )
   const _id = new ObjectId()
   const runId = _id.toHexString()
   const snapshot: WorkflowSnapshot = {
@@ -109,12 +114,14 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     stageDeadlineAt: new Date(now.getTime() + first.timeoutMinutes * 60_000),
     idempotencyKey: `${runId}:${first.key}:0`,
     completedEffects: [],
-    ...(confirmation && request.success ? { confirmationRequest: request.data } : {}),
+    ...confirmation,
     ...(input.input === undefined ? {} : { input: input.input.slice(0, MAX_INPUT) }),
     ...repair,
     tokens: 0,
     startedBy: input.startedBy,
     ...(input.askedByOthers ? { askedByOthers: true } : {}),
+    ...(definition.enabledByAgent || input.agentWritten ? { agentWritten: true } : {}),
+    ...(input.agentWritten === undefined ? agentWrittenMark() : {}),
     history: [],
     version: 1,
     queuedAt: now,
@@ -180,8 +187,11 @@ export async function resumeRun(
   runId: string,
   now = new Date(),
   by?: string,
+  mode: RepeatMode = 'confirm',
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  if (mode === 'confirm' && run.status === 'paused') assertRepeat(run, await recoveryFailure(run))
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
@@ -206,10 +216,11 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
-  const text = output === null ? '' : output?.slice(0, MAX_OUTPUT)
+  const summary = output === null ? null : output?.slice(0, MAX_OUTPUT)
+  const text = summary === null ? '' : summary
   const report = {
     outcome,
-    output: text,
+    output: summary,
     tokens,
     lastVerdict: output === null ? null : lastVerdict,
   }
@@ -231,19 +242,27 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
-  const receipts = recordStep(run, result.state, outcome, output === null ? null : text, now)
+  const origin = stageOrigin(run)
+  const receipts = recordStep(run, result.state, outcome, summary, now)
   const { failure } = result.state
   // What a failed step said is kept with its failure: the output of the step before it still counts.
-  const state =
-    failure && text?.trim()
-      ? { ...result.state, failure: { ...failure, said: text } }
-      : result.state
+  const state = failure
+    ? {
+        ...result.state,
+        failure: {
+          ...failure,
+          ...(summary === null ? { summaryWithheld: true as const } : {}),
+          ...(text?.trim() ? { said: text } : {}),
+        },
+      }
+    : result.state
   const written =
     failure || text === undefined
       ? {}
       : {
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
+          lastOutputOrigin: origin,
         }
   // The next steps may read what it said, and someone else may have written in that turn.
   const mark = text === undefined ? {} : await askMark(stepRoom(run))
@@ -261,6 +280,7 @@ export async function reportAgentResult(
       ...mark,
       receipts,
       lastVerdict: report.lastVerdict,
+      lastVerdictOrigin: report.lastVerdict ? origin : undefined,
     }),
     { returnDocument: 'after' },
   )

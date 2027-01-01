@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
+import { CapyOrigin } from '../bot-bridge/PersonalCapyOrigin'
 import { shortDate, size } from '../files/labels'
 
 import { DriveIcon } from './DriveIcon'
@@ -102,7 +103,8 @@ export function DriveDetails(props: Props) {
     [t('Size'), file && size(file.size)],
     [t('Version'), doc && String(doc.version)],
     [t('Access'), doc && (doc.canEdit ? t('Editor') : t('Read only'))],
-    [t('Created'), file && shortDate(file.createdAt)],
+    // A file saved from a Captain says when with the rest of its origin.
+    [t('Created'), file && !file.capy && shortDate(file.createdAt)],
     [t('Last modified'), updated && shortDate(updated)],
     [t('Status'), file && file.state !== 'ready' && t('Not available')],
   ]
@@ -135,6 +137,7 @@ export function DriveDetails(props: Props) {
           ) : null,
         )}
       </dl>
+      {file?.capy && <CapyOrigin teamId={props.teamId} file={file} />}
       {!file && !doc && <FolderPreview {...props} />}
       {onOpen && (
         <Button variant="secondary" size="sm" disabled={busy} onClick={onOpen}>

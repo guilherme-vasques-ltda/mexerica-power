@@ -137,6 +137,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga step whose run crashed', (
     expect(after.steps[0]?.reason).toBeUndefined()
   })
 
+  test('a waiting report only applies after a newer run resumes the failed step', async () => {
+    const doc = request()
+    const crashedAt = new Date(Date.now() - 2000)
+    const at = new Date(Date.now() - 100)
+    const report = { id: id(), status: 'waiting' as const, summary: 'Needs an answer.', at }
+
+    await bergaRequests().insertOne(doc)
+    await markRunCrashed(task, 'error', undefined, crashedAt)
+    await agentConversations().updateOne({ sessionId: TASK }, { $set: { taskReport: report } })
+    await advance(doc._id)
+    expect((await read(doc._id)).steps[0]).toMatchObject({
+      status: 'failed',
+      reasonCode: 'run_crashed',
+    })
+
+    runStartedAt = String(crashedAt.getTime() + 1000)
+    await advance(doc._id)
+    const after = await read(doc._id)
+
+    expect(after.status).toBe('running')
+    expect(after.steps[0]).toMatchObject({ status: 'waiting', reportId: report.id })
+    expect(after.steps[0]?.reasonCode).toBeUndefined()
+  })
+
   test('does not clear a newer crash or a crash whose request was paused or stopped', async () => {
     const doc = request()
     const crashedAt = new Date(Date.now() - 2000)

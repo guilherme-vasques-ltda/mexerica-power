@@ -28,7 +28,7 @@ enum VoiceToText {
     /// never sent at all.
     /// `consent`: the session's AI consent now; without it no backup is marked.
     static func transcribe(_ file: URL, token: String, prompt: String, consent: Bool = false) async throws -> String? {
-        guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }
+        guard let provider = try await VoiceOffer.shared.dictationProvider(for: token, consent: consent) else { return nil }
         if provider == VoiceToTextChoice.device { return try await OnDeviceSpeech.transcribe(file) }
         let backup = await VoiceReserveStore.shared.dictationMarks(token: token, primary: provider, consent: consent)
         let answer = try await VoiceAPI.transcribe(try Data(contentsOf: file), provider: provider, prompt: prompt, token: token,
@@ -51,6 +51,7 @@ enum VoiceToText {
     /// In a chat without a team: whether the microphone shows.
     @MainActor static func personalShown(_ auth: AuthSession) -> Bool {
         VoiceToTextChoice.personalShown(offered: VoiceOffer.shared.capabilities(for: auth.token, consent: auth.aiConsentAccepted))
+            || VoiceOffer.shared.onlyDevice(for: auth.token)
     }
 
     /// In a chat without a team: the one sentence that says why the microphone does not open, nil to open it.

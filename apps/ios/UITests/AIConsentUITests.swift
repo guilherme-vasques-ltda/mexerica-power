@@ -38,6 +38,11 @@ final class AIConsentUITests: XCTestCase {
         let agree = app.buttons["Agree and continue"]
         XCTAssertTrue(agree.waitForExistence(timeout: 20))
         capture("Consent screen")
+        for receiver in ["OpenCode Zen", "Mamute Cloud", "Composio"] {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", receiver)).firstMatch.exists, receiver)
+        }
+        app.swipeUp()
+        capture("Consent screen, the rest")
         agree.tap()
         capture("After agreeing")
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20), "agreeing left the user on the consent screen")

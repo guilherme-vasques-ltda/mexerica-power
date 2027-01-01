@@ -31,6 +31,14 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The conversation is too long for the model',
     ],
     ['Conversation history too large to compact', 'The conversation is too long for the model'],
+    [
+      'Session too large to compact - context exceeds model limit even after stripping media',
+      'The conversation is too long for the model',
+    ],
+    [
+      'Internal error\n> Error running remote compact task: Quota exceeded. Check your plan and billing details.',
+      'Usage limit reached',
+    ],
     ['API Error: Unable to connect to API (ECONNRESET)', 'Couldn’t reach the model provider'],
     [
       'litellm.BadRequestError: Invalid model name passed in model=gpt-9 at https://llm.internal/v1',
@@ -46,6 +54,11 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'The AI couldn’t start',
     ],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
+    [
+      'Internal error: API Error: 400 You have reached your specified workspace API usage limits.',
+      'Usage limit reached',
+    ],
+    ['Your API project has reached its spend limit.', 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
       'Internal error\n> Your workspace is out of credits. Request sample-id.',

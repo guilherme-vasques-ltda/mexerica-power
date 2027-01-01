@@ -8,7 +8,13 @@ import {
   parseModelCatalog,
 } from '../../../shared/mexerica/model-catalog.ts'
 
-import { indexCatalog, isNewModel, listedModels, retiredModel } from './match.ts'
+import {
+  indexCatalog,
+  isNewModel,
+  listedModels,
+  publicModelDetails,
+  retiredModel,
+} from './match.ts'
 
 import type { CatalogModel } from '../../../shared/mexerica/model-catalog.ts'
 
@@ -70,6 +76,69 @@ test('an answer that does not read marks nothing', () => {
 test('names are normalized as the server does', () => {
   for (const [raw, normalized] of Object.entries(fixture.normalized))
     assert.equal(normalizeModel(raw), normalized)
+})
+
+test('the card uses public base model facts and declines ambiguous names, unversioned aliases and variants', () => {
+  assert.equal(
+    publicModelDetails(index, choice('anthropic/claude-opus-5.5'))?.prices?.direct?.input,
+    4,
+  )
+  assert.equal(
+    publicModelDetails(index, choice('openrouter/anthropic/claude-opus-5.5'))?.contextWindow,
+    1_000_000,
+  )
+  for (const value of [
+    'shared-name',
+    'opus[1m]',
+    'anthropic/claude-opus-5.5:free',
+    'claude-opus-5.5[1m]',
+    'claude-opus-5.5-20251221',
+    'someone/anthropic/claude-opus-5.5',
+  ])
+    assert.equal(publicModelDetails(index, choice(value, 'Opus 5.5')), undefined, value)
+  assert.equal(publicModelDetails(null, choice('anthropic/claude-opus-5.5')), undefined)
+  assert.equal(publicModelDetails(index, choice('opus', 'Opus')), undefined)
+  assert.equal(
+    publicModelDetails(index, choice('opus', 'Opus', 'Opus 5.5 · Most capable'))?.id,
+    'anthropic/claude-opus-5-5',
+  )
+})
+
+test('public rates preserve zero and ignore invalid amounts and unconfirmed image capability', () => {
+  const raw = model('openai/published')
+  const [valid, malformed, variable] = parseModelCatalog({
+    catalog: {
+      models: [
+        {
+          ...raw,
+          prices: {
+            direct: { input: 0, output: 4, cacheRead: 0, cacheWrite: -1 },
+            openRouter: { input: 1, output: 5, tiered: true },
+          },
+          contextWindow: 10,
+          imageInput: false,
+        },
+        {
+          ...raw,
+          prices: { direct: { input: '-1', output: 0 }, openRouter: 'free' },
+          contextWindow: 0,
+          imageInput: 'true',
+        },
+        { ...raw, prices: null, contextWindow: null, variablePrice: true },
+      ],
+    },
+  })
+
+  assert.deepEqual(valid?.prices?.direct, { input: 0, output: 4, cacheRead: 0 })
+  assert.deepEqual(valid?.prices?.openRouter, { input: 1, output: 5, tiered: true })
+  assert.equal(valid?.contextWindow, 10)
+  assert.equal(valid?.imageInput, false)
+  assert.equal(malformed?.prices?.direct, undefined)
+  assert.equal(malformed?.prices?.openRouter, undefined)
+  assert.equal(malformed?.contextWindow, undefined)
+  assert.equal(malformed?.imageInput, undefined)
+  assert.equal(variable?.variablePrice, true)
+  assert.equal(variable?.prices?.direct, undefined)
 })
 
 test('a new model is found by its id, through a gateway and by a Claude Code alias', () => {

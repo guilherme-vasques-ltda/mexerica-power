@@ -1,4 +1,5 @@
 import { PROTECTED_FIELD, SHOWN_NAME } from './action-lock'
+import { parseUrl } from '../shared/protocol'
 
 import type { DownloadReport } from './downloads'
 import type { BrowserAction } from '../shared/protocol'
@@ -186,7 +187,7 @@ export function proofOf(action: BrowserAction, after: PageState, changes: PageCh
   }
   const asked = action.kind === 'open' || action.kind === 'navigate' ? action.url : undefined
 
-  if (after.held || (asked && URL.parse(asked)?.href === after.url)) return 'confirmed'
+  if (after.held || (asked && parseUrl(asked)?.href === after.url)) return 'confirmed'
 
   return changes.nothingChanged ? 'unknown' : 'changed'
 }

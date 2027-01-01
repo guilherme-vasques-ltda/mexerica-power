@@ -27,11 +27,12 @@ const LOGOS: readonly (readonly [string, string])[] = [
   ['05-icone-app/web-pwa/icone-web-512.png', 'mexerica-icone.png'],
 ]
 
-/** The sign-in art, from `brand/assets/login/` to `login/`: the form illustration and the browser pages' Mexeriquinhas. */
+/** The sign-in art, from `brand/assets/login/` to `login/`: the form illustration, the browser pages' Mexeriquinhas and the legs of the one that sits. */
 const LOGIN_ART = [
   'ilustracao-entrada.png',
   'mexeriquinha-feliz.png',
   'mexeriquinha-pensativo.png',
+  'mexeriquinha-pernas.webp',
   'mexeriquinha-preocupado.png',
 ]
 

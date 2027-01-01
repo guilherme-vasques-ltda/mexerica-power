@@ -39,11 +39,12 @@ export type IdleSweepDeps = {
   busy: (device: IdleDevice) => Promise<boolean>
   /** What the machine says of its own use; undefined when it is not running after all. */
   inUse: (device: IdleDevice) => Promise<boolean | undefined>
+  /** False when it stays on after all, because something needed it. */
   pause: (device: IdleDevice) => Promise<unknown>
   note: typeof noteIdle
 }
 
-const defaultDeps: IdleSweepDeps = {
+export const idleSweepDeps: IdleSweepDeps = {
   devices: idleDevices,
   running: async (box) =>
     new Set(
@@ -87,9 +88,12 @@ async function lastUse(device: IdleDevice, now: number, deps: IdleSweepDeps): Pr
   return Math.max(since.getTime(), served)
 }
 
-async function check(device: IdleDevice, now: number, deps: IdleSweepDeps): Promise<void> {
-  const limit = idleLimit(device.box, now)
-
+async function check(
+  device: IdleDevice,
+  now: number,
+  deps: IdleSweepDeps,
+  limit: number | null,
+): Promise<void> {
   if (limit === null || boxUpdatingSince(device, now)) return
   if (!device.lastSeenAt && now - device.createdAt.getTime() < SETUP_MS) return
   const idle = now - (await lastUse(device, now, deps))
@@ -99,7 +103,7 @@ async function check(device: IdleDevice, now: number, deps: IdleSweepDeps): Prom
 
   if (used) await deps.note(device, { servedAt: new Date(now) })
   if (used !== false || idle < limit) return
-  await deps.pause(device)
+  if ((await deps.pause(device)) === false) return
   await deps.note(device, { servedAt: undefined, unseen: undefined })
   logEvent('info', 'agent.box.idle_paused', {
     team_id: device.box.teamId,
@@ -108,7 +112,13 @@ async function check(device: IdleDevice, now: number, deps: IdleSweepDeps): Prom
   })
 }
 
-async function checkAccount(devices: IdleDevice[], now: number, deps: IdleSweepDeps) {
+/** Looks at the computers of one account, each against its own limit. */
+export async function checkAccount(
+  devices: IdleDevice[],
+  now: number,
+  deps: IdleSweepDeps,
+  limitOf = (device: IdleDevice) => idleLimit(device.box, now),
+) {
   const [first] = devices
 
   if (!first) return
@@ -117,7 +127,7 @@ async function checkAccount(devices: IdleDevice[], now: number, deps: IdleSweepD
   for (const device of devices) {
     if (!running.has(device.box.sandboxId)) continue
     try {
-      await check(device, now, deps)
+      await check(device, now, deps, limitOf(device))
     } catch (error) {
       // Not known to be unused, so it stays on; the next sweep looks again.
       logError('agent.box.idle_check_failed', error, {
@@ -128,7 +138,7 @@ async function checkAccount(devices: IdleDevice[], now: number, deps: IdleSweepD
   }
 }
 
-export async function sweepIdleBoxes(now = Date.now(), deps = defaultDeps): Promise<void> {
+export async function sweepIdleBoxes(now = Date.now(), deps = idleSweepDeps): Promise<void> {
   if (!(await claimRun('agent:idle-box-sweep', SWEEP_MS - 5_000))) return
   const due = (await deps.devices()).filter(({ box }) => idleLimit(box, now) !== null)
   const accounts = [...Map.groupBy(due, ({ box }) => `${box.teamId}\n${box.accountId}`).values()]

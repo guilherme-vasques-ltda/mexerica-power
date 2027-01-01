@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_bot_description">Stan Agenta. Pokazuje Agenta, który Cię potrzebuje, lub wybierz jednego.</string>
-    <string name="widget_bots_description">Stan Twoich Agentów — najpierw te, które Cię potrzebują.</string>
+    <string name="widget_bots_description">Stan Twoich Agentów — najpierw ci, którzy Cię potrzebują.</string>
     <string name="widget_signed_out_message">Twoi Agenci i ich stan pojawią się tutaj.</string>
 </resources>

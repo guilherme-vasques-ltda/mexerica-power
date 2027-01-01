@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">আমার পেজ</string>
-    <string name="mexerica_pages_description">আপনার এজেন্ট-এর তৈরি যেসব পেজ আপনি ওয়েবে প্রকাশ করেছেন।</string>
+    <string name="mexerica_pages_description">আপনার এজেন্টের তৈরি যেসব পেজ আপনি ওয়েবে প্রকাশ করেছেন।</string>
     <string name="mexerica_pages_load_failed">আপনার পেজগুলো লোড করা যায়নি।</string>
-    <string name="mexerica_pages_empty">এখনও কিছু প্রকাশ করা হয়নি। আপনার কম্পিউটারে Mexerica-এ কোনো এজেন্ট-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
+    <string name="mexerica_pages_empty">এখনও কিছু প্রকাশ করা হয়নি। আপনার কম্পিউটারে Mexerica-এ কোনো এজেন্টকে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
     <string name="mexerica_pages_search">পেজ খুঁজুন</string>
     <string name="mexerica_pages_no_match">কিছুই মেলে না।</string>
     <string name="mexerica_pages_usage">এই মাসে %2$sটির মধ্যে %1$sটি নতুন পেজ</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">পৃষ্ঠা মুছুন</string>
     <string name="mexerica_pages_delete_title">এই পেজটি ওয়েব থেকে মুছবেন?</string>
     <string name="mexerica_pages_delete_body">ঠিকানাটি সবার জন্য কাজ করা বন্ধ করবে এবং আর ব্যবহার করা যাবে না।</string>
-    <string name="mexerica_pages_delete_keeps_file">ফাইলটি এজেন্ট-এর Drive-এ থাকবে।</string>
+    <string name="mexerica_pages_delete_keeps_file">ফাইলটি এজেন্টের Drive-এ থাকবে।</string>
     <string name="mexerica_pages_changed">এর মধ্যে পেজটি বদলে গেছে। দেখে নিয়ে আবার চেষ্টা করুন।</string>
     <string name="mexerica_pages_monthly_limit">আপনি এই মাসের সব পেজ ব্যবহার করে ফেলেছেন।</string>
     <string name="mexerica_pages_size">এই পেজটি প্রকাশ করার জন্য খুব বড়</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (ওয়েব থেকে আরো মডিউল আমদানি করে)</string>
     <string name="mexerica_pages_published">ওয়েবে প্রকাশিত</string>
     <string name="mexerica_pages_publish_failed">পেজটি প্রকাশ করা যায়নি</string>
-    <string name="mexerica_pages_empty_card">এখনও কিছু প্রকাশ করা হয়নি। কোনো এজেন্ট-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
+    <string name="mexerica_pages_empty_card">এখনও কিছু প্রকাশ করা হয়নি। কোনো এজেন্টকে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
     <string name="mexerica_pages_outdated_card">Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।</string>
     <string name="mexerica_pages_renew">পৃষ্ঠা নবায়ন করুন</string>
     <string name="mexerica_pages_deletion_incomplete">মোছা সম্পূর্ণ হয়নি</string>
-    <string name="mexerica_pages_delete_all">পৃষ্ঠাটি এবং এজেন্ট-এর Drive-এ থাকা এর সব সংস্করণ স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="mexerica_pages_delete_all">পৃষ্ঠাটি এবং এজেন্টের Drive-এ থাকা এর সব সংস্করণ স্থায়ীভাবে মুছে যাবে।</string>
     <string name="mexerica_pages_expires">মেয়াদ শেষ: %1$s</string>
     <string name="mexerica_pages_expired">মেয়াদ শেষ</string>
 </resources>

@@ -1,3 +1,5 @@
+import { showKeptTeams } from '../../../mexerica/opening/showKeptTeams.ts'
+
 import { divertConnectorsPage, openConnectorsRequest } from './connectorsDialog.ts'
 import { swapTeamTabs } from './parkedDocks.ts'
 import { finalizeWorkspaceState } from './workspaceNormalize.ts'
@@ -156,6 +158,7 @@ const WORKSPACE_LEVEL_ACTIONS = [
   'setSessionReadOnly',
   'openTask',
   'switchTeam',
+  'showKeptTeams',
   'retainTeams',
   'removeTeam',
   'adoptBuckets',
@@ -250,6 +253,8 @@ function applyAction(
 
       return { ...next, teamScope: teamScopeOf(action.teamId) }
     }
+    case 'showKeptTeams':
+      return showKeptTeams(state, action.teamIds)
     case 'retainTeams':
       return retainTeams(state, action.teamIds, action.preferredTeamId)
     case 'removeTeam':

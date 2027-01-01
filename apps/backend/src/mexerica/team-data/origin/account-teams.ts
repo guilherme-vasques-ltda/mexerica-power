@@ -32,7 +32,7 @@ async function composioLeft(teamId: string) {
   return false
 }
 
-const othersActive = (oid: ObjectId) => ({
+export const othersActive = (oid: ObjectId) => ({
   members: { $elemMatch: { userId: { $ne: oid }, deletedAt: { $exists: false } } },
 })
 
@@ -163,6 +163,20 @@ export const accountTeams: Domain = {
   }),
 }
 
+/** Whether the team's owner asked to delete their account: its data is kept until its own erasure. */
+export async function ownerIsLeaving(teamId: string): Promise<boolean> {
+  if (!ObjectId.isValid(teamId)) return false
+  const team = await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
+
+  return Boolean(
+    team &&
+    (await deletionRequests().findOne(
+      { _id: team.ownerID.toHexString() },
+      { projection: { _id: 1 } },
+    )),
+  )
+}
+
 export const deletionRequests = () =>
   db().collection<{
     _id: string
@@ -173,4 +187,6 @@ export const deletionRequests = () =>
     immediate?: true
     /** What the account could still use elsewhere has not all been ended yet (removed-use.ts). */
     cleanupPending?: true
+    /** Boxes in the person's own teams still to pause: all, or these (leaving-boxes.ts). */
+    boxesPending?: true | string[]
   }>('account_deletion_requests')

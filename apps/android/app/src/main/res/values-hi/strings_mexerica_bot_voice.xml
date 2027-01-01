@@ -18,14 +18,14 @@
     <string name="mexerica_bot_voice_apply_all">सभी पर लागू करें</string>
     <string name="mexerica_bot_voice_apply_help">ये सेटिंग आपके सभी एजेंट (%1$d) पर लागू होती हैं, सिर्फ़ “%2$s” में। बाद में हर एजेंट बदला जा सकता है।</string>
     <string name="mexerica_bot_voice_missed">जो एजेंट नहीं बदले: %1$d। उनकी सेटिंग पहले जैसी है।</string>
-    <string name="mexerica_bot_voice_problem_read">आपके एजेंट की सेटिंग पढ़ी नहीं जा सकी। जो सहेजा था वह बना रहेगा।</string>
+    <string name="mexerica_bot_voice_problem_read">आपके एजेंटों की सेटिंग पढ़ी नहीं जा सकी। जो सहेजा था वह बना रहेगा।</string>
     <string name="mexerica_bot_voice_problem_conflict">एक एजेंट कहीं और बदला गया, इसलिए कुछ भी ओवरराइट नहीं हुआ। उसकी सेटिंग फिर से पढ़ी गई: जाँचें और फिर कोशिश करें।</string>
     <string name="mexerica_bot_voice_problem_key">कनेक्शन जोड़ें में इस सेवा के लिए काम करने वाली कुंजी जोड़ें।</string>
     <string name="mexerica_bot_voice_problem_invalid">यह विकल्प अब उपलब्ध नहीं है। कोई दूसरा चुनें।</string>
     <string name="mexerica_bot_voice_problem_gone">यह एजेंट इस टीम में अब आपका नहीं है।</string>
     <string name="mexerica_bot_voice_problem_failed">सहेजा नहीं जा सका। फिर कोशिश करें।</string>
     <string name="mexerica_bot_voice_unknown">इस एजेंट की आवाज़ की सेटिंग पढ़ी नहीं जा सकी। फिर कोशिश करें।</string>
-    <string name="mexerica_bot_voice_read_unavailable">इस एजेंट की आवाज़ अभी उपलब्ध नहीं है। सेटिंग &amp;gt; आवाज़ में देखें।</string>
+    <string name="mexerica_bot_voice_read_unavailable">इस एजेंट की आवाज़ अभी उपलब्ध नहीं है। सेटिंग &gt; आवाज़ में देखें।</string>
     <string name="mexerica_bot_voice_read_enabled">जवाब पढ़कर सुनाएँ</string>
     <string name="mexerica_bot_voice_read_help">एजेंट को सुनने के लिए जवाब के नीचे स्पीकर पर टैप करें।</string>
     <string name="mexerica_bot_voice_live_enabled">लाइव बात करें</string>

@@ -6,6 +6,7 @@ import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 /** The codes the renderer translates (src/mexerica/private-room/failure.ts). */
 export const PRIVATE_FAILURES = [
   'private_no_vault_device',
+  'private_keys_unreadable',
   'private_no_host',
   'private_bot_unavailable',
   'private_host_changed',

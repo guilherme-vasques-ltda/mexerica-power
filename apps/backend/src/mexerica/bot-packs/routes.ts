@@ -66,7 +66,13 @@ export function packView({ items, states }: Pick<PackContext, 'items' | 'states'
     state: stateOf(states, item.id),
   })
 
+  const listed = new Set(items.map((item) => item.id))
+  const missing = Object.entries(states).some(
+    ([id, state]) => state === 'catalog' && kindOf(id) === 'skill' && !listed.has(id),
+  )
+
   return {
+    ...(missing ? { missingRequestedSkill: true } : {}),
     packs: items.filter((item) => item.kind === 'mcp').map(shown),
     otherPacks: items.filter((item) => item.kind !== 'mcp').map(shown),
   }

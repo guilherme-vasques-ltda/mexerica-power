@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { botContextOnly } from '@/mexerica/channel-mentions'
+import { groupBotPause } from '@/mexerica/group-bot-pause/state'
 import { postedCommands } from '@/mexerica/bot-packages/chat-commands'
+import { CONFIRMATION_DEADLINE_ID_PATTERN } from '@/mexerica/workflows/confirmation/model'
 
 import { resolveConversationAccessList } from '../devices/conversation-computer'
 import { parseMessageMetadata } from '../message-metadata'
@@ -85,6 +87,7 @@ export async function readChannelMessages(
     | 'agentSessionIds'
     | 'instructions'
     | 'leadAgentSessionId'
+    | 'groupBotPauses'
     | 'kind'
     | 'group'
     | 'participantIds'
@@ -98,11 +101,19 @@ export async function readChannelMessages(
   history?: { before?: number; limit?: number },
   asGuest = false,
 ) {
-  const after = channel.agentReadIndex?.[agentSessionId] ?? channel.messageCount - READ_PAGE - 1
+  const pause = groupBotPause(channel, agentSessionId)
+  const before = pause?.paused?.from ?? channel.messageCount
+  const after = Math.max(
+    (pause?.skipBefore ?? 0) - 1,
+    channel.agentReadIndex?.[agentSessionId] ?? before - READ_PAGE - 1,
+  )
   const size = history?.limit ?? READ_PAGE
   const hidden = await guestHiddenPosts(channel.sessionId, agentSessionId, ownerId)
   const base = {
-    ...(hidden ? { $nor: hidden } : {}),
+    $nor: [
+      ...(hidden ?? []),
+      { messageId: CONFIRMATION_DEADLINE_ID_PATTERN, 'metadata.sender.type': 'system' },
+    ],
     sessionId: channel.sessionId,
     userId: channel.userId,
     // Nor is an answer to a question card: the agent that asked was given it as it was given.
@@ -110,14 +121,21 @@ export async function readChannelMessages(
   }
   const found = history
     ? await agentMessages()
-        .find({ ...base, index: { $lt: history.before ?? channel.messageCount } })
+        .find({
+          ...base,
+          index: {
+            $lt: pause?.paused
+              ? Math.min(history.before ?? before, before)
+              : (history.before ?? before),
+          },
+        })
         .sort({ index: -1 })
         .limit(size + 1)
         .toArray()
     : await agentMessages()
         .find({
           ...base,
-          index: { $gt: after },
+          index: { $gt: after, ...(pause?.paused ? { $lt: before } : {}) },
           // Its own posts are not news to it, and must not push others' off the page.
           // What a Task wrote in its name is, since it did not write that itself.
           $or: [
@@ -168,7 +186,8 @@ export async function readChannelMessages(
 
       return {
         index: doc.index,
-        ...(metadata && botContextOnly(metadata, agentSessionId)
+        ...((metadata && botContextOnly(metadata, agentSessionId)) ||
+        doc.index < (pause?.skipBefore ?? 0)
           ? { contextOnly: true as const }
           : {}),
         // What message_react names the post by.

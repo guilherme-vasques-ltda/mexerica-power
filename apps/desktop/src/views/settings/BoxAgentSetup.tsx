@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -22,7 +22,7 @@ import { Stepper } from './BoxAgentSetupParts'
 import { agentNameTaken, defaultAgentName } from './boxPresentation'
 import { draftIncomplete, draftValue, providerDraft } from './customProviderDraft'
 import { CustomProviderFields } from './CustomProviderFields'
-import { RuntimeLoginBody } from './RuntimeLoginBody'
+import { BoxAgentResult, RuntimeLoginBody } from './RuntimeLoginBody'
 import { RuntimeLoginActions } from './RuntimeLoginDialog'
 import { Field } from './shared'
 import { inputClasses } from './styles'
@@ -63,7 +63,7 @@ export function BoxAgentSetup({
   const [name, setName] = useState(() => defaultAgentName(agents, provider))
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<DeviceAgentInstance | null>(null)
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState<false | 'account' | 'key' | 'unknown'>(false)
   const [draft, setDraft] = useState(() => providerDraft(undefined, 'none'))
   const [providerError, setProviderError] = useState<string | null>(null)
   const left = useRef(false)
@@ -78,13 +78,15 @@ export function BoxAgentSetup({
     isCustomProviderAgent(provider) && provider !== 'antigravity' && onThisComputer
       ? provider
       : undefined
-  const ownable = ownSignIn(useLocalRuntimeState(), provider) && onThisComputer
+  const local = useLocalRuntimeState()
+  const ownable = ownSignIn(local, provider) && onThisComputer
+  const adopting = useRef(false)
   const custom = draft.kind === 'none' ? undefined : ownProvider
   const blocked =
     creating ||
     !name.trim() ||
     (custom !== undefined && draftIncomplete(draft, false, custom === 'opencode'))
-  const login = useRuntimeLogin(teamId, ready ? null : instance, () => setReady(true), true)
+  const login = useRuntimeLogin(teamId, ready ? null : instance, setReady, true)
   const taken = agentNameTaken(agents, name)
   const remove = (instanceId: string) => {
     void api
@@ -133,20 +135,24 @@ export function BoxAgentSetup({
     if (left.current) return remove(agent.instanceId)
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
     setCreated(agent)
-    setReady(true)
+    setReady('account')
   }
 
   /** This computer's own sign-in lists its agent again, under the id it had; the new one goes. */
   const linkOwnSignIn = async () => {
-    if (!created || !(await login.cancel())) return
+    if (!created || adopting.current || !ownable) return
+    adopting.current = true
     try {
-      await api.localRuntimeAdopt(provider)
+      if (!(await login.cancel()) || left.current) return
+      await api.localRuntimeAdopt(provider, local?.agents[provider]?.terminalOffer)
       remove(created.instanceId)
       setCreated(null)
-      setReady(true)
+      setReady('account')
     } catch (cause) {
       login.restart()
       toast.apiError(t("Could not use this computer's sign-in"), cause)
+    } finally {
+      adopting.current = false
     }
   }
 
@@ -186,7 +192,7 @@ export function BoxAgentSetup({
           <AgentProviderIcon provider={provider} className="h-5 w-5" />
         </span>
       }
-      headerDivider={ready}
+      headerDivider={Boolean(ready)}
       closeOnBackdrop={false}
       footer={
         ready ? (
@@ -212,15 +218,7 @@ export function BoxAgentSetup({
     >
       {!ready && <Stepper step={created ? 1 : 0} />}
       {ready ? (
-        <div className="flex flex-col items-center gap-2 px-5 py-8 text-center" role="status">
-          <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-success text-white">
-            <Check className="h-6 w-6" strokeWidth={3} />
-          </span>
-          <p className="text-[15px] font-medium text-main">
-            {t('{name} is ready on {computer}', { name: label, computer: device.label })}
-          </p>
-          <p className="text-[13px] text-secondary">{t('Bots and tasks can now run on it.')}</p>
-        </div>
+        <BoxAgentResult method={ready} name={label} computer={device.label} />
       ) : instance ? (
         <div
           ref={body}
@@ -234,7 +232,7 @@ export function BoxAgentSetup({
             instance={instance}
             state={login}
             device={device}
-            onVault={() => setReady(true)}
+            onVault={() => setReady('account')}
             {...(ownable ? { onOwnSignIn: () => void linkOwnSignIn() } : {})}
           />
         </div>

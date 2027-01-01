@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">Хтось</string>
     <string name="mexerica_reactions_too_many">У цього повідомлення забагато реакцій.</string>
     <string name="mexerica_reactions_failed">Не вдалося зберегти реакцію.</string>
-    <string name="mexerica_reactions_bot_setting">Агент реакції та емодзі</string>
-    <string name="mexerica_reactions_bot_setting_help">Агент реагують емодзі на ваші повідомлення. Вимкніть для відповідей лише текстом без реакцій.</string>
+    <string name="mexerica_reactions_bot_setting">Реакції та емодзі Агента</string>
+    <string name="mexerica_reactions_bot_setting_help">Агенти реагують на ваші повідомлення емодзі, використовують емодзі у своїх відповідях і бачать, як ви зреагували на їхні. Вимкніть, щоб отримувати лише текстові відповіді без реакцій Агентів. Ви й далі зможете реагувати на повідомлення.</string>
     <string name="mexerica_reactions_setting_failed">Не вдалося зберегти налаштування.</string>
 </resources>

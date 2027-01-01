@@ -114,14 +114,18 @@ function rig(result: object = { status: 'completed' }) {
   const now = () => ({ ...grant, mode: state.mode })
   const core = {
     values: () => ({ enabled: true, quick: { enabled: true, instant: state.instant } }),
-    controller: { grant: now, snapshot: () => ({ state: state.session }) },
+    controller: {
+      grant: now,
+      snapshot: () => ({ state: state.session }),
+      signalFor: () => new AbortController().signal,
+    },
     current: () => state.current,
-    driver: {
-      surface: () => {
-        const identity = state.fronts.length ? state.fronts.shift()! : window.identity
+    lookInFront: async () => {
+      const identity = state.fronts.length ? state.fronts.shift()! : window.identity
 
-        return identity && { ...window, identity, appName: 'Safari', bundleId: 'com.apple.Safari' }
-      },
+      return identity && { ...window, identity, appName: 'Safari', bundleId: 'com.apple.Safari' }
+    },
+    driver: {
       metadata: () => ({
         ...window,
         identity: state.metadata,

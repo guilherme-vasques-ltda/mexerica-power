@@ -24,6 +24,7 @@ enum ChannelPostTests {
         readsBotPresence()
         saysWhyABotCannotReplyAndWhatNext()
         offersOnlyMyBotsNotHereYet()
+        offersTeammatesPublicBotsNotHereYet()
         saysWhatLeavingDoes()
         print("Chat posts, runs, sending and timeline passed")
     }
@@ -289,6 +290,9 @@ enum ChannelPostTests {
             #expect(tag.tone == tone && tag.word == word, Comment(rawValue: json))
         }
         #expect(agent("bot", nil).presence == nil)
+        let missing = agent("bot", #"{"state":"offline","reason":"agent_unavailable"}"#)
+        #expect(missing.presence?.tag.word == "Unavailable")
+        #expect(BotPresence.offlineStrip([missing], botId: nil) == nil)
         #expect(agent("bot", cases[4].0).presence?.resetsAt == "2026-11-23T00:00:00Z")
 
         let away = agent("scribe", cases[2].0), online = agent("atlas", cases[0].0)
@@ -304,17 +308,21 @@ enum ChannelPostTests {
         func note(_ reason: String, _ viewer: BotPresence.Viewer, resetsAt: String? = nil) -> String? {
             BotPresence(state: "offline", reason: reason, resetsAt: resetsAt).note(viewer, now: now)
         }
-        let asleep = "The computer this Bot runs on is asleep or disconnected."
-        #expect(note("computer_offline", owner) == "\(asleep) Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Bot to a Box or another runtime.")
-        #expect(note("computer_offline", mate) == "\(asleep) Ask Mia to reconnect this Bot.")
-        #expect(note("computer_offline", .init(owner: false)) == "\(asleep) Ask the Bot’s owner to fix this.")
-        #expect(note("sign_in_required", owner) == "This Bot is signed out on its computer. Sign in again on its computer, or switch this Bot to another runtime.")
-        #expect(note("sign_in_required", mate) == "This Bot is signed out on its computer. Ask Mia to sign this Bot in again.")
-        #expect(note("usage_limit", mate, resetsAt: "2026-11-18T18:20:00.000Z") == "This Bot ran out of usage. It can reply again in 3h 20m.")
-        #expect(note("usage_limit", owner) == "This Bot ran out of usage. It can reply again once its usage resets.")
-        #expect(note("runtime_deleted", owner) == "This Bot’s runtime was deleted. Switch this Bot to another runtime.")
-        #expect(note("runtime_disabled", mate) == "This Bot’s runtime was turned off. Ask Mia to switch this Bot to another runtime.")
-        #expect(note("owner_removed", mate) == "This Bot’s owner left the team. It needs a new owner before it can reply.")
+        let missing = "The computer is connected, but the tool is unavailable."
+        #expect(note("agent_unavailable", owner) == "\(missing) Switch this Agent to another runtime.")
+        #expect(note("agent_unavailable", mate) == "\(missing) Ask Mia to switch this Agent to another runtime.")
+        #expect(note("agent_unavailable", .init(owner: false)) == "\(missing) Ask the Agent’s owner to fix this.")
+        let asleep = "The computer this Agent runs on is asleep or disconnected."
+        #expect(note("computer_offline", owner) == "\(asleep) Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Agent to a Box or another runtime.")
+        #expect(note("computer_offline", mate) == "\(asleep) Ask Mia to reconnect this Agent.")
+        #expect(note("computer_offline", .init(owner: false)) == "\(asleep) Ask the Agent’s owner to fix this.")
+        #expect(note("sign_in_required", owner) == "This Agent is signed out on its computer. Sign in again on its computer, or switch this Agent to another runtime.")
+        #expect(note("sign_in_required", mate) == "This Agent is signed out on its computer. Ask Mia to sign this Agent in again.")
+        #expect(note("usage_limit", mate, resetsAt: "2026-11-18T18:20:00.000Z") == "This Agent ran out of usage. It can reply again in 3h 20m.")
+        #expect(note("usage_limit", owner) == "This Agent ran out of usage. It can reply again once its usage resets.")
+        #expect(note("runtime_deleted", owner) == "This Agent’s runtime was deleted. Switch this Agent to another runtime.")
+        #expect(note("runtime_disabled", mate) == "This Agent’s runtime was turned off. Ask Mia to switch this Agent to another runtime.")
+        #expect(note("owner_removed", mate) == "This Agent’s owner left the team. It needs a new owner before it can reply.")
         for presence in [BotPresence(state: "online"), BotPresence(state: "busy"), BotPresence(state: "offline", reason: "a_reason_this_build_does_not_know")] {
             #expect(presence.note(owner, now: now) == nil)
         }
@@ -327,6 +335,20 @@ enum ChannelPostTests {
         let addable = bots.addable(to: here)
         #expect(addable.map(\.sessionId) == ["atlas"])
         #expect(addable[0].presence?.tag.tone == .down)
+    }
+
+    private static func offersTeammatesPublicBotsNotHereYet() {
+        let json = #"[{"id":"me","name":"Me","email":"me@example.com","bots":[{"sessionId":"scribe","name":"Scribe","avatar":"07","public":true}]},{"id":"riley","name":"Riley Chen","email":"rc@example.com","bots":[{"sessionId":"atlas","name":"Atlas","avatar":"03","public":true},{"sessionId":"diary","name":"Diary","avatar":"04","public":false},{"sessionId":"here","name":"Here","avatar":"05","public":true}]}]"#
+        let directory = try! JSONDecoder().decode([TeamDirectoryMember].self, from: Data(json.utf8))
+        let here = [ChannelAgent(sessionId: "here", title: "Here", ownerId: "riley")]
+        let bots = directory.teammateBots(viewerId: "me", notIn: here)
+        #expect(bots == [TeammateBot(id: "atlas", name: "Atlas · Riley Chen", email: "rc@example.com")])
+        // New Group Chat's search finds it by its name, its owner's name and their email.
+        for search in ["", "atlas", " riley ", "RC@example"] {
+            #expect(bots.filter { $0.matches(search) } == bots, "\(search)")
+        }
+        #expect(!bots.contains { $0.matches("morgan") })
+        #expect(directory.teammateBots(viewerId: nil, notIn: []).isEmpty)
     }
 
     private static func saysWhatLeavingDoes() {

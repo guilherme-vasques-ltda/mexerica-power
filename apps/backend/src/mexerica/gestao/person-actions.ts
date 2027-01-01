@@ -2,11 +2,6 @@
 // typed out, then confirmed with a passkey; the rules are checked again when it is confirmed.
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
-import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
-import { users } from '@/lib/identity/shared'
-
 import { blockAccount, unblockAccount } from '../account-block'
 import { callPages } from '../pages/gateway'
 
@@ -18,6 +13,11 @@ import { isRecordId } from './profiles'
 
 import type { Asker, PersonAction } from './confirmations'
 import type { Operation, OperationResult } from './operations'
+
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
+import { users } from '@/lib/identity/shared'
 
 const refused = (status: 400 | 409, code: string): OperationResult => ({
   status,
@@ -40,7 +40,7 @@ const permitsAction = (
     (action !== 'restore-reported-pages' || capabilities.includes('moderation.decide')))
 
 /** Whoever runs the server is never a target here, so nobody locks out themselves or the last one. */
-async function protectedFrom(operatorUserId: string, targetId: string, now: Date) {
+export async function protectedFrom(operatorUserId: string, targetId: string, now: Date) {
   if (operatorUserId.toLowerCase() === targetId.toLowerCase()) return 'own_account'
   if (await findActiveOperator(targetId, now)) return 'operator_account'
   const adminTeam = config.admin.teamId
@@ -62,7 +62,9 @@ async function apply(action: PersonAction, targetId: string, now: Date): Promise
     }
 
     return { body: { done: action }, changed: true }
-  } else if (action === 'delete') {
+  }
+
+  if (action === 'delete') {
     const result = await removeAccount(targetId, now)
 
     if (result !== 'started') return refused(409, result)

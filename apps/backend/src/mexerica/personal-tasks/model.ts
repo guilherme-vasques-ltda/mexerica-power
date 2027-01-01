@@ -12,7 +12,9 @@ import {
 } from './completion-notices'
 import { advanceDue, civilDay, due, resolveDue } from './due'
 import { capacity, conflict, notFound } from './errors'
+import { meetingStep } from './meeting-links'
 import { nextDay, occurrenceId } from './recurrence'
+import { MAX_ITEMS, MAX_LISTS } from './snapshot'
 
 import type { Due } from './due'
 import type { Repeat } from './recurrence'
@@ -22,8 +24,6 @@ export { emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './snapshot'
 export type { RecordState, Result, Snapshot } from './snapshot'
 
 export const INBOX = 'inbox'
-const MAX_LISTS = 50
-const MAX_ITEMS = 500
 
 const name = z.string().trim().min(1).max(100)
 const repeat = z
@@ -47,7 +47,7 @@ const fields = z
   .strict()
 
 export const operation = z.discriminatedUnion('kind', [
-  z.object({ ...base, kind: z.literal('item.create'), fields }).strict(),
+  z.object({ ...base, kind: z.literal('item.create'), fields, meetingStep }).strict(),
   z.object({ ...update, kind: z.literal('item.edit'), fields }).strict(),
   z.object({ ...update, kind: z.literal('item.complete') }).strict(),
   z.object({ ...update, kind: z.literal('item.reopen') }).strict(),

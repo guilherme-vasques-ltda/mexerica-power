@@ -8,7 +8,7 @@ import { buildCron, pad2, parseCron, WEEKDAYS } from '../../views/triggers/cron'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
-import { previewRuns } from './editorState'
+import { previewSchedule } from './editorState'
 import { TriggerTimeFields } from './TriggerTimeFields'
 
 const scheduleModes = [
@@ -29,12 +29,16 @@ export function TriggerScheduleFields({
   expression,
   zone,
   expiry,
+  expiryFieldId,
+  scheduleChanged,
   onChange,
   invalid,
 }: {
   expression: string
   zone: string
   expiry?: Date
+  expiryFieldId?: string
+  scheduleChanged?: boolean
   onChange: (expression: string, zone: string) => void
   invalid: boolean
 }) {
@@ -42,6 +46,7 @@ export function TriggerScheduleFields({
   const initial = parseCron(expression)
   const [simple, setSimple] = useState(initial.kind === 'at-time')
   const zoneId = useId()
+  const timeId = useId()
   const localZone = viewerTimeZone()
   const zones = useMemo(() => {
     const instant = new Date()
@@ -52,8 +57,11 @@ export function TriggerScheduleFields({
     }))
   }, [zone, localZone])
   const now = new Date()
-  const runs = previewRuns(expression, zone, now, expiry)
+  const preview = previewSchedule(expression, zone, now, expiry)
+  const conflict = scheduleChanged ? preview.conflict : undefined
   const at = initial.kind === 'at-time' ? initial : undefined
+  const dateTime = (instant: Date) =>
+    clockLabel(instant, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <div className="space-y-3">
@@ -85,6 +93,7 @@ export function TriggerScheduleFields({
       {simple && at ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TriggerTimeFields
+            hourId={timeId}
             value={`${pad2(at.hour)}:${pad2(at.minute)}`}
             onChange={(value) => {
               const [hour, minute] = value.split(':').map(Number)
@@ -119,6 +128,7 @@ export function TriggerScheduleFields({
         <label className="block space-y-1 text-secondary">
           <span>{t('Cron expression')}</span>
           <input
+            id={timeId}
             dir="ltr"
             className={`${fieldClass} block h-9 font-mono`}
             value={expression}
@@ -127,17 +137,50 @@ export function TriggerScheduleFields({
           />
         </label>
       )}
-      {runs.length > 0 && (
+      {expiryFieldId && (
+        <div className={conflict ? 'space-y-1 text-xs' : 'sr-only'}>
+          <p role="status" className="text-warning">
+            {conflict &&
+              t('The automation expires at {expiry}. Its next run would be at {run}.', {
+                expiry: dateTime(conflict.expiry),
+                run: dateTime(conflict.first),
+              })}
+          </p>
+          {conflict && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant="secondary"
+                onClick={(event) =>
+                  event.currentTarget.ownerDocument.getElementById(timeId)?.focus()
+                }
+              >
+                {t('Adjust schedule')}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="secondary"
+                onClick={(event) =>
+                  event.currentTarget.ownerDocument.getElementById(expiryFieldId)?.focus()
+                }
+              >
+                {t('Adjust expiry')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {preview.runs.length > 0 && (
         <div className="space-y-1 border-s-2 border-line-control ps-3 text-xs text-secondary">
           <p>
             {t('Next runs, your time')} · {zoneLabel(localZone, now)}
           </p>
           <ol className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-            {runs.map((run) => (
+            {preview.runs.map((run) => (
               <li key={run.toISOString()}>
-                <time dateTime={run.toISOString()}>
-                  {clockLabel(run, { dateStyle: 'medium', timeStyle: 'short' })}
-                </time>
+                <time dateTime={run.toISOString()}>{dateTime(run)}</time>
               </li>
             ))}
           </ol>

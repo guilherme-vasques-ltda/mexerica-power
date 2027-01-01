@@ -24,7 +24,7 @@
     <string name="mexerica_storage_move_retrying">vai tentar de novo</string>
     <string name="mexerica_storage_move_running">Já há uma mudança em andamento. Espere ela terminar.</string>
     <string name="mexerica_storage_backup_title">Backup e exportação</string>
-    <string name="mexerica_storage_backup_note">Guardada uma cópia do Agente ou das conversas dele como ficheiro no espaço do próprio Agente.</string>
+    <string name="mexerica_storage_backup_note">Guarda uma cópia do Agente ou das conversas dele como ficheiro no espaço do próprio Agente.</string>
     <string name="mexerica_storage_backup_make">Fazer backup do Agente</string>
     <string name="mexerica_storage_export_make">Exportar conversas</string>
     <string name="mexerica_storage_backup_done">Backup guardado em Backups.</string>

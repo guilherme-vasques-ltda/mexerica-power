@@ -37,10 +37,17 @@ export type AgentChatBody = {
   permissionMode?: 'auto' | 'bypass'
   agentRuntime?: OpenAbProvider
   runtimeId?: string
+  /** Mexerica (MEP-1414): a new task runs on a cloud computer, made for it. Its owner's first turn only. */
+  place?: 'cloud'
   /** Model settings picked before the conversation had a session; applied when one starts. */
   initialSessionConfig?: RuntimeDefaults
   /** The folder a new task works in, on the runtime it starts on. Honoured only on the owner's first turn. */
   workspace?: { kind: 'folder'; path: string }
+  /**
+   * Mexerica (MEP-2722): nothing changes until the person approves the plan. `workspace` is then the
+   * copy the plan is made in, and `source` the project's own folder. The owner's first turn only.
+   */
+  planFirst?: { source: string }
   /** The Mexerica project a new task opens in (MEP-500). Honoured only on the owner's first turn. */
   mexericaProjectId?: string
   /** The person's group in that project the new task opens in (MEP-620). Honoured with the project. */

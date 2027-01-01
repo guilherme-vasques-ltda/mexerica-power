@@ -49,6 +49,18 @@ test('one engine per agent kind, in the app order, the chat one marked', () => {
   )
 })
 
+test('a chat whose model is gone is offered every other engine, and not the one it leaves', () => {
+  const gone = agent('pi-laptop', 'pi', {
+    local: local('laptop', 'Work laptop', { modelOff: true }),
+  })
+  const engines = chatEngines([gone, laptopCodex], 'pi-laptop')
+
+  assert.deepEqual(
+    engines.map(({ key, current }) => [key, current]),
+    [['provider:codex', false]],
+  )
+})
+
 test('an engine lists where it runs, this computer first, another computer marked', () => {
   const claude = chatEngines([desktopClaude, laptopClaude, laptopCodex], 'codex-laptop')[0]
 
@@ -125,4 +137,15 @@ test('two agents of one engine on one computer are told apart by their own names
       [false, 'Work account'],
     ],
   )
+})
+
+test('the keys this computer’s own agent serves are offered, without its brand', () => {
+  const keys = agent('keys', 'pi', { local: local('laptop', 'Work laptop') })
+  const engines = chatEngines(
+    [keys, laptopCodex],
+    'codex-laptop',
+    new Map([['keys', 'Access keys']]),
+  )
+
+  assert.deepEqual(engines.find(({ key }) => key === 'card:keys')?.label, 'Access keys')
 })

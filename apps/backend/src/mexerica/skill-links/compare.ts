@@ -10,7 +10,7 @@ import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { RepoArchive } from '@/lib/agent/skill-store/github/tarball'
 
 /** Raise it when a change here gives another answer for the same files, so stored answers are redone. */
-export const COMPARE_RULES = 1
+export const COMPARE_RULES = 2
 
 export type Archive = RepoArchive & { commitSha: string }
 
@@ -43,10 +43,13 @@ export function compare(
   )
 
   if (!found) return { update: null, missing: true }
-  if (skillContentHash(found.files) === origin.contentHash) return { update: null, missing: false }
+  const content = skillContentHash(found.files)
+
+  if (content === origin.contentHash) return { update: null, missing: false }
   const changes = changesSince(origin, skillFileHashes(found.files))
   const update: LinkUpdate = {
     latestCommit: archive.commitSha,
+    content,
     changes,
     executables: executablesAmong(found.files, '', [...changes.added, ...changes.changed]),
   }

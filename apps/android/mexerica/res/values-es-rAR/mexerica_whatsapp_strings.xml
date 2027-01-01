@@ -6,10 +6,10 @@
     <string name="mexerica_whatsapp_state_pairing">Esperando el código</string>
     <string name="mexerica_whatsapp_state_connected">Conectado</string>
     <string name="mexerica_whatsapp_state_reconnecting">Reconectando…</string>
-    <string name="mexerica_whatsapp_state_needs_reconnect">El teléfono desconectó este Agente. Vuelve a conectarlo.</string>
+    <string name="mexerica_whatsapp_state_needs_reconnect">El teléfono desconectó este Agente. Volvé a conectarlo.</string>
     <string name="mexerica_whatsapp_state_unknown">Estado desconocido</string>
     <string name="mexerica_whatsapp_risk_title">Antes de conectar</string>
-    <string name="mexerica_whatsapp_risk_body">Esta conexión usa WhatsApp Web. No es una integración oficial de WhatsApp, y WhatsApp puede limitar o bloquear el número. Usa un número que puedas perder, no el principal. Los mensajes recibidos se guardan en este servidor para que el Agente los lea.</string>
+    <string name="mexerica_whatsapp_risk_body">Esta conexión usa WhatsApp Web. No es una integración oficial de WhatsApp, y WhatsApp puede limitar o bloquear el número. Usá un número que puedas perder, no el principal. Los mensajes recibidos se guardan en este servidor para que el Agente los lea.</string>
     <string name="mexerica_whatsapp_risk_accept">Entendido</string>
     <string name="mexerica_whatsapp_risk_newer">Actualiza la app para conectar un número en este servidor.</string>
     <string name="mexerica_whatsapp_pair_title">Conectar con un código</string>
@@ -20,7 +20,7 @@
     <string name="mexerica_whatsapp_code_title">Escribí este código en el teléfono</string>
     <string name="mexerica_whatsapp_code_steps">En el teléfono con este número, abrí WhatsApp &gt; Dispositivos vinculados &gt; Vincular un dispositivo &gt; Vincular con el número de teléfono y escribí el código.</string>
     <string name="mexerica_whatsapp_settings_title">Configuración</string>
-    <string name="mexerica_whatsapp_wake_label">Cuándo el Agente revisá WhatsApp</string>
+    <string name="mexerica_whatsapp_wake_label">Cuándo el Agente revisa WhatsApp</string>
     <string name="mexerica_whatsapp_wake_on_demand">Solo cuando se lo piden en el chat</string>
     <string name="mexerica_whatsapp_wake_each_message">Con cada mensaje nuevo</string>
     <string name="mexerica_whatsapp_wake_interval">Cada cierto tiempo</string>
@@ -55,12 +55,12 @@
     <string name="mexerica_whatsapp_refusal_title">El Agente no pudo responder en WhatsApp</string>
     <string name="mexerica_whatsapp_refusal_bot_gone">Este Agente ya no existe</string>
     <string name="mexerica_whatsapp_refusal_runtime_unpinned">Elegí dónde se ejecuta este Agente</string>
-    <string name="mexerica_whatsapp_refusal_runtime_unavailable">El computadora donde se ejecuta este Agente no está disponible</string>
+    <string name="mexerica_whatsapp_refusal_runtime_unavailable">La computadora donde se ejecuta este Agente no está disponible</string>
     <string name="mexerica_whatsapp_refusal_runtime_device">Para WhatsApp, este Agente tiene que ejecutarse en la nube, no en tu computadora</string>
     <string name="mexerica_whatsapp_refusal_runtime_not_claude">Para WhatsApp, este Agente tiene que ejecutarse con Claude Code</string>
-    <string name="mexerica_whatsapp_refusal_runtime_transport">El computadora donde se ejecuta este Agente no está disponible</string>
-    <string name="mexerica_whatsapp_refusal_runtime_signed_out">Iniciá sesión en tu cuenta de Claude en el computadora donde se ejecuta este Agente</string>
-    <string name="mexerica_whatsapp_refusal_runtime_outdated">Actualiza el computadora donde se ejecuta este Agente</string>
+    <string name="mexerica_whatsapp_refusal_runtime_transport">La computadora donde se ejecuta este Agente no está disponible</string>
+    <string name="mexerica_whatsapp_refusal_runtime_signed_out">Iniciá sesión en tu cuenta de Claude en la computadora donde se ejecuta este Agente</string>
+    <string name="mexerica_whatsapp_refusal_runtime_outdated">Actualizá la computadora donde se ejecuta este Agente</string>
     <string name="mexerica_whatsapp_refusal_other">Revisá dónde se ejecuta este Agente</string>
     <string name="mexerica_whatsapp_disconnect">Desconectar</string>
     <string name="mexerica_whatsapp_disconnect_title">¿Desvincular WhatsApp?</string>
@@ -69,7 +69,7 @@
     <string name="mexerica_whatsapp_disconnect_content_left">Algunos datos de WhatsApp siguen en la computadora del Agente. Para intentar borrarlos de nuevo, vinculá WhatsApp y desvinculalo otra vez.</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp no está disponible ahora. Inténtalo más tarde.</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp no respondió. Inténtalo de nuevo.</string>
-    <string name="mexerica_whatsapp_error_already_linked">Este Agente ya tiene un número. Desconéctalo primero.</string>
+    <string name="mexerica_whatsapp_error_already_linked">Este Agente ya tiene un número. Desconectalo primero.</string>
     <string name="mexerica_whatsapp_error_expired">La conexión tardó demasiado. Obtén un código nuevo.</string>
     <string name="mexerica_whatsapp_error_notice_required">Acepta el aviso primero.</string>
     <string name="mexerica_whatsapp_error_other">Algo salió mal. Inténtalo de nuevo.</string>

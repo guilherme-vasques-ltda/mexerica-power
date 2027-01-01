@@ -400,6 +400,8 @@ object AgentChatApi {
         encodedPath: Boolean = false,
         /** A ZIP to send instead of [body], as the Bot import takes (iOS `zipBody`). */
         zip: ByteArray? = null,
+        /** An image to send instead of [body], as a Bot's photo is uploaded (iOS `imageBody`). */
+        image: ByteArray? = null,
         /** Overrides the client's read timeout, for a slow call such as applying a Bot import. */
         timeoutSeconds: Long? = null,
         headers: Map<String, String> = emptyMap(),
@@ -416,6 +418,7 @@ object AgentChatApi {
             .header("x-atlas-client", Http.clientHeader())
         headers.forEach { (k, v) -> builder.header(k, v) }
         val payload = zip?.toRequestBody("application/zip".toMediaType())
+            ?: image?.toRequestBody("application/octet-stream".toMediaType())
             ?: body?.let { Http.json.encodeToString(JsonValue.serializer(), it).toRequestBody(Http.jsonMedia) }
         builder.method(method, if (method == "GET" || method == "HEAD") null else (payload ?: "".toRequestBody(null)))
         val client = timeoutSeconds?.let { Http.client.newBuilder().readTimeout(it, java.util.concurrent.TimeUnit.SECONDS).build() } ?: Http.client

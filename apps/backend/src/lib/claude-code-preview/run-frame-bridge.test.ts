@@ -127,7 +127,7 @@ describe('run-frame bridge', () => {
   test('a bound run receives frames published for its conversation, then unbinds', async () => {
     const run = fakeRun('user-3', 'conv-3')
     const channel = previewFrameChannel('user-3', 'conv-3')
-    const unbind = bridge.bindPreviewRunFrameBridge(run, 'user-3', 'conv-3')
+    const unbind = bridge.bindPreviewRunFrameBridge(() => run, 'user-3', 'conv-3')
 
     expect(subscriber.subscribed).toContain(channel)
     subscriber.emit('message', channel, JSON.stringify({ type: 'reasoning-delta', delta: 'x' }))
@@ -146,12 +146,17 @@ describe('run-frame bridge', () => {
   test('a bound consumer intercepts local and cross-replica internal frames', async () => {
     const run = fakeRun('user-4', 'conv-4')
     const seen: Record<string, unknown>[] = []
-    const unbind = bridge.bindPreviewRunFrameBridge(run, 'user-4', 'conv-4', (frame) => {
-      if (frame.type !== 'internal') return false
-      seen.push(frame)
+    const unbind = bridge.bindPreviewRunFrameBridge(
+      () => run,
+      'user-4',
+      'conv-4',
+      (frame) => {
+        if (frame.type !== 'internal') return false
+        seen.push(frame)
 
-      return true
-    })
+        return true
+      },
+    )
 
     localRuns.push(run)
     await bridge.publishPreviewFrame(
@@ -206,7 +211,7 @@ describe('a tool error frame whose errorText is not a string (#4920)', () => {
 
   test('names the tool, the type and whether it was emitted here or relayed', async () => {
     const run = fakeRun('user-8', 'conv-8')
-    const unbind = bridge.bindPreviewRunFrameBridge(run, 'user-8', 'conv-8')
+    const unbind = bridge.bindPreviewRunFrameBridge(() => run, 'user-8', 'conv-8')
     const frame = { type: 'tool-output-error', toolCallId: 'tc8', toolName: 'local_exec' }
 
     localRuns.push(run)

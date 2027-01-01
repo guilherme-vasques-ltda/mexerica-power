@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_bot_tools_title">Агент інструменти</string>
+    <string name="mexerica_bot_tools_title">Інструменти Агента</string>
     <string name="mexerica_bot_tools_transcription">Інструменти транскрипції</string>
     <string name="mexerica_bot_tools_translation">Інструменти перекладу</string>
     <string name="mexerica_bot_tools_notice">Будь-хто, хто спілкується з Агентом, може використовувати їх, і ви платите за це.</string>

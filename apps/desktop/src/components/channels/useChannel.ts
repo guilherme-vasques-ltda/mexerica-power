@@ -149,7 +149,7 @@ export function useChannel(teamId: string, channelId: string) {
   useAgentChanges(teamId)
   // A background workspace tab stays mounted but hidden; outside any tab, the pane is on screen.
   const tab = useContext(WorkspaceTabContext)
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: queryKeys.channel(teamId, channelId),
     queryFn: () => loadChannel(client, teamId, channelId),
     enabled: tab ? tab.isActive : true,
@@ -192,6 +192,7 @@ export function useChannel(teamId: string, channelId: string) {
   // the composer open as they will stay.
   return {
     detail,
+    error,
     chat: detail ?? listedConversation(teamId, channelId),
     agents: agents ?? [],
     refresh,

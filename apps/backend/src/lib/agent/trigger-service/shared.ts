@@ -22,7 +22,6 @@ import type {
   TriggerType,
   WebhookAuthMode,
 } from '../trigger-db'
-
 import type { NotifyMode } from '@/mexerica/news-only/mode'
 
 /** Who is performing a trigger mutation, and on whose behalf. */
@@ -48,10 +47,13 @@ export type CreateTriggerInput = {
   itemJobs?: boolean
   requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
   enabled?: boolean
+  packageConnections?: string[]
+  packageChatId?: string
   /** Webhook flood guard: min seconds between runs (default from config; 0 disables). */
   minIntervalSeconds?: number
   payloadFilters?: unknown
@@ -111,6 +113,7 @@ export async function assertBindableSession(
     !teamId ||
     !target ||
     isHiddenSession(target.sessionId) ||
+    target.external ||
     target.archivedAt ||
     target.teamId !== teamId ||
     target.userId !== ownerUserId
@@ -191,6 +194,7 @@ export type SerializeTriggerOptions = {
   exposePrecheckUrl?: boolean
   /** Mexerica (MEP-1574): the owner's own view shows what a check by reads watches. */
   exposeReadsGate?: boolean
+  readableNewsDestinations?: ReadonlyMap<string, string>
 }
 
 export function serializeTrigger(
@@ -201,6 +205,7 @@ export function serializeTrigger(
   const exposePrecheckUrl =
     typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
   const exposeReadsGate = typeof options === 'boolean' ? options : Boolean(options.exposeReadsGate)
+  const destinations = typeof options === 'boolean' ? undefined : options.readableNewsDestinations
   const {
     _id,
     reserveWait: _reserveWait,
@@ -209,11 +214,17 @@ export function serializeTrigger(
     reserve: _reserve,
     webhookSecret,
     webhookSigningSecret,
+    completionEmail: _completionEmail,
+    completionEmailEpoch: _completionEmailEpoch,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
+    savingsTrial: _savingsTrial,
+    routineConnection: _routineConnection,
+    routineReconnect: _routineReconnect,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
+    newsRuns: _storedNewsRuns,
     ...rest
   } = trigger
 
@@ -246,7 +257,7 @@ export function serializeTrigger(
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,
-    ...newsOnlyFields(rest, exposeReadsGate),
+    ...newsOnlyFields(trigger, exposeReadsGate, destinations),
     ...reserveView(trigger, exposeReadsGate),
     ...(rest.scheduledGate
       ? {

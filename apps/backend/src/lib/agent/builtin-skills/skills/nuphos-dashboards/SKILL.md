@@ -46,7 +46,8 @@ The payload MUST be one of these three shapes (`kind` is the discriminator, and 
 
 // kind: 'scalar'  — one big number (this is how "total spend" is a panel).
 { kind: 'scalar', title: string, value: number,
-  unit: 'usd' | 'count' | 'percent', deltaPct?: number, sublabel?: string }
+  unit: 'usd' | 'count' | 'percent', deltaPct?: number,
+  betterWhen?: 'higher' | 'lower', sublabel?: string }
 
 // kind: 'table'  — ranked rows.
 { kind: 'table', title: string,
@@ -55,6 +56,8 @@ The payload MUST be one of these three shapes (`kind` is the discriminator, and 
 ```
 
 Limits: ≤12 series, ≤1000 rows, output ≤512 KB, script wall-clock ≤5 min. Print nothing else to stdout that matters — only the emitted payload is read.
+
+Use `betterWhen: 'lower'` for measures such as costs and `betterWhen: 'higher'` for measures such as completed orders. Omit it for neutral comparisons. Omit `deltaPct` when the previous period does not provide a valid comparison. A zero delta means no change.
 
 ### Supported example: Nuphos AI usage
 

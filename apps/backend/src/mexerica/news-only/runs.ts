@@ -7,16 +7,35 @@ import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { logError } from '@/lib/observability'
+import { recordTrialCheck, recordTrialOutcome } from '@/mexerica/scheduled-gate/trial/record'
 
 import { newsFires } from './fires'
 import { MAX_NEWS_RUNS } from './mode'
 
 import type { NewsFire } from './fires'
 import type { NewsRun, NewsRunResult } from './mode'
+import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
+export function openDeliveryNewsRun(
+  trigger: AgentTrigger,
+  id: string,
+  kind?: ConversationTriggerRunKind,
+  scheduledFor?: Date,
+): Promise<void> {
+  return openNewsRun(
+    trigger,
+    { id, at: scheduledFor ?? new Date(), ...(kind ? { kind } : {}) },
+    kind === 'scheduled' ? scheduledFor : undefined,
+  )
+}
+
 /** One entry per fire, however often it is delivered. Never throws: the run matters more. */
-export async function openNewsRun(trigger: AgentTrigger, run: NewsRun): Promise<void> {
+export async function openNewsRun(
+  trigger: AgentTrigger,
+  run: NewsRun,
+  observationAt?: Date,
+): Promise<void> {
   if (trigger.notifyMode !== 'news') return
   await agentTriggers()
     .updateOne(
@@ -28,6 +47,7 @@ export async function openNewsRun(trigger: AgentTrigger, run: NewsRun): Promise<
         trigger_id: trigger._id?.toHexString(),
       })
     })
+  if (trigger.savingsTrial && observationAt) await recordTrialCheck(trigger, run.id, observationAt)
 }
 
 async function closeRun(fire: NewsFire, result: NewsRunResult, reason?: string) {
@@ -82,6 +102,16 @@ export async function settleNewsRuns(
       if (quiet) await closeRun(fire, 'no-news', end.noNews)
       else if (end.failed) await closeRun(fire, 'failed')
       else if (end.ranToEnd) await closeRun(fire, 'news')
+      if (fire.trial) {
+        const outcome =
+          messages.length === 1 && !fire.channelId && end.ranToEnd && !end.failed
+            ? quiet
+              ? 'quiet'
+              : 'news'
+            : 'inconclusive'
+
+        await recordTrialOutcome(fire.triggerId, fire.messageId, outcome)
+      }
     }
   } catch (error) {
     logError('mexerica.news_only.settle_failed', error, { session_id: agentSessionId })

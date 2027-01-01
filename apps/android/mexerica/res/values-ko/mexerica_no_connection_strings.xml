@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">인터넷에 연결되어 있지 않습니다</string>
+    <string name="mexerica_no_connection_server">서버에 연결할 수 없습니다</string>
+    <string name="mexerica_no_connection_check">인터넷 연결을 확인하고 다시 시도하세요.</string>
+    <string name="mexerica_no_connection_opens">인터넷이 다시 연결되면 Mexerica가 저절로 열립니다.</string>
+</resources>

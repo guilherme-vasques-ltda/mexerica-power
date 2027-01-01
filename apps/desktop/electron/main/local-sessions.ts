@@ -226,8 +226,10 @@ async function readSessionPreview(
   }
 }
 
+/** The newest first; `limit` stops reading there, for a screen that needs only the latest. */
 export async function listLocalAgentSessions(
   source: LocalSessionSource,
+  limit = Infinity,
 ): Promise<LocalAgentSessionInfo[]> {
   const files = (
     await Promise.all(
@@ -240,6 +242,7 @@ export async function listLocalAgentSessions(
 
   // One at a time: each preview buffers up to 512 KB.
   for (const file of files) {
+    if (sessions.length >= limit) break
     const preview = await readSessionPreview(file.path).catch(() => null)
 
     if (!preview) continue

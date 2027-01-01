@@ -10,8 +10,6 @@ type SetupScript = {
   extraArgs?: string
   /** Shell to run after the script, e.g. sourcing the env file it wrote. */
   after?: string
-  /** The script prints exports instead of writing a file. */
-  sourced?: boolean
   note?: string
 }
 
@@ -22,7 +20,7 @@ const SETUP_SCRIPTS: Record<string, SetupScript> = {
   tencent: { extraArgs: '[region]' },
   aliyun: { extraArgs: '[region]' },
   volcengine: { extraArgs: '[region]', after: 'source ~/.volc/credentials.env' },
-  azure: { sourced: true },
+  azure: { after: 'source ~/.azure/nuphos.env' },
   huawei: {
     extraArgs: '[region]',
     after: 'source ~/.huawei/credentials.env',
@@ -36,8 +34,7 @@ const SETUP_SCRIPTS: Record<string, SetupScript> = {
 
 export function setupHint(skill: string, args: string, script: SetupScript = {}): string {
   const run = `bash skills/${skill}/scripts/setup-credentials.sh $TEAM ${args}`
-  const command = script.sourced ? `source <(${run})` : run
-  const steps = [script.after ? `${command} && ${script.after}` : command, script.note]
+  const steps = [script.after ? `${run} && ${script.after}` : run, script.note]
 
   return `Use the ${skill} skill: ${steps.filter(Boolean).join(', then ')}; see skills/${skill}/SKILL.md.`
 }
@@ -77,7 +74,7 @@ function personalSetupHint(
   }
 
   if (isMicrosoftProvider(provider)) {
-    return "Use the microsoft-365 skill. Always name the chosen connection, including for automations. Never substitute another account. Run tools with `MICROSOFT_CONNECTION_ID=<connectionId> bash skills/microsoft-365/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'`; see skills/microsoft-365/SKILL.md."
+    return "Use the microsoft-365 skill. Name the connection when more than one account is connected, including in automations. Never substitute another account. Run tools with `MICROSOFT_CONNECTION_ID=<connectionId> bash skills/microsoft-365/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'`; see skills/microsoft-365/SKILL.md."
   }
 
   return `Use the google-workspace skill: raw OAuth tokens stay server-side; call POST /teams/$TEAM/personal-credentials/google/read (direct ${provider} reads), POST /teams/$TEAM/personal-credentials/gmail/send (direct Gmail send), or \`bash skills/google-workspace/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'\` (Mexerica Plugins); see skills/google-workspace/SKILL.md.`

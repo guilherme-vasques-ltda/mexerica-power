@@ -51,7 +51,7 @@ export const inboxScenarios: Scenario[] = [
         .click()
       const card = page.locator('[data-inbox-card]:visible')
 
-      await card.getByText('Save a secret to the Vault', { exact: true }).waitFor()
+      await card.getByText(/needs a key or password: E2E_API_KEY$/).waitFor()
       await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
       await card
         .getByRole('textbox', { name: 'Reason (optional)' })

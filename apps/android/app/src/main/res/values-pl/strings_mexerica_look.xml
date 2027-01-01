@@ -43,10 +43,10 @@
     <string name="mexerica_look_language">Język</string>
     <string name="mexerica_look_voice">Głos i mikrofon</string>
     <string name="mexerica_look_search_settings">Szukaj w ustawieniach</string>
-    <string name="mexerica_look_search_items">Szukaj elementów</string>
     <string name="mexerica_look_count_waiting">%1$d czekam</string>
     <string name="mexerica_look_move_up">Przesuń w górę</string>
     <string name="mexerica_look_move_down">Przesuń w dół</string>
     <string name="mexerica_look_security">Bezpieczeństwo</string>
     <string name="mexerica_look_remove">Usuń %1$s</string>
+    <string name="mexerica_search_add_draft_title">Dodać wyszukiwanie do szkicu?</string>
 </resources>

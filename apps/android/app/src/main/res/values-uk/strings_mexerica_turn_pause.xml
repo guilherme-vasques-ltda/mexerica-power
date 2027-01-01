@@ -5,7 +5,7 @@
     <string name="mexerica_turn_pause_error">Агент %1$s разів зіткнувся з тією самою проблемою й зупинився.</string>
     <string name="mexerica_turn_pause_label">Агент зупинився й потребує вас</string>
     <string name="mexerica_turn_pause_nothing_lost">Нічого не втрачено. Виберіть, що робити далі.</string>
-    <string name="mexerica_turn_pause_others_decide">Вирішує той, хто відповідає за цей Агент. Ваше нове повідомлення теж запустить його знову.</string>
+    <string name="mexerica_turn_pause_others_decide">Вирішує той, хто відповідає за цього Агента. Ваше нове повідомлення теж запустить його знову.</string>
     <string name="mexerica_turn_pause_away">Цей Агент на паузі. Він відповість, коли повернеться.</string>
     <string name="mexerica_turn_pause_pick">Виберіть Агента, який візьме це доручення</string>
     <string name="mexerica_turn_pause_back">Назад</string>

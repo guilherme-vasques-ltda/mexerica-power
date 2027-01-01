@@ -171,6 +171,9 @@ export function createMexericaVoiceRoutes(
   app.get('/capabilities', (c) => {
     const voice = offer()
 
+    // Beside the body, which shipped apps read as "voice is off" only when it is empty.
+    c.header('x-mexerica-standard-dictation', config.voice.openaiApiKey ? '1' : '0')
+
     return c.json(voice ? { voice } : {})
   })
   const account = accountVoicesFor(deps)

@@ -1,5 +1,8 @@
 // The bot's files (MEP-180): shown only when the server says botStorage (an old one: 404 or {}).
+import { parseCapyOrigin } from './capy-origin.ts'
 import { parseWhatsappOrigin, removalIds } from './whatsapp-media.ts'
+
+import type { CapyOrigin } from './capy-origin.ts'
 
 export type StorageCapabilities = {
   botStorage: boolean
@@ -12,6 +15,7 @@ export type StorageCapabilities = {
   botDeletion?: true
   /** The person may publish the pages their Bots make (MEP-2205). */
   pages?: true
+  driveLinkInventory?: true
 }
 
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
@@ -42,6 +46,8 @@ export type StoredFile = {
   purgeAfter?: string
   /** A received WhatsApp media: its message, its inbox contact and when it arrived. */
   whatsapp?: ReturnType<typeof parseWhatsappOrigin>
+  /** A file a Capy Captain delivered and the person saved. */
+  capy?: CapyOrigin
 }
 
 export type FileListing = {
@@ -104,6 +110,7 @@ export function parseStorageCapabilities(raw: unknown): StorageCapabilities {
     ...(raw.botStorageBackup === true ? { backup: true } : {}),
     ...(raw.botStorageDevice === true ? { device: true } : {}),
     ...(raw.botDeletion === true ? { botDeletion: true } : {}),
+    ...(raw.drivePublicLinkInventory === true ? { driveLinkInventory: true } : {}),
     ...(raw.botPages === true ? { pages: true } : {}),
   }
 }
@@ -128,6 +135,7 @@ export function parseFile(raw: unknown): StoredFile | null {
     ...(isText(raw.trashedAt) ? { trashedAt: raw.trashedAt } : {}),
     ...(isText(raw.purgeAfter) ? { purgeAfter: raw.purgeAfter } : {}),
     ...(isObject(raw.whatsapp) ? { whatsapp: parseWhatsappOrigin(raw.whatsapp) } : {}),
+    ...parseCapyOrigin(raw.capy),
   }
 }
 
@@ -185,19 +193,6 @@ export function parseDeletions(raw: unknown): DeletionRequest[] {
       },
     ]
   })
-}
-
-const freeOf = (free: unknown, left: number) => (isCount(free) ? free : Math.max(0, left))
-
-export function parseQuota(raw: unknown): StorageQuota | null {
-  if (!isObject(raw) || !isCount(raw.bytes)) return null
-  const limitBytes = isCount(raw.limitBytes) ? raw.limitBytes : null
-
-  return {
-    bytes: raw.bytes,
-    limitBytes,
-    freeBytes: limitBytes === null ? null : freeOf(raw.freeBytes, limitBytes - raw.bytes),
-  }
 }
 
 const ID = /^[\w-]{1,128}$/u
@@ -294,4 +289,4 @@ export function downloadPath(sessionId: string, teamId: string | undefined, file
   })
 }
 
-export { formatSize, usageMeter, type UsageLevel } from './usage.ts'
+export { formatSize, parseQuota, usageMeter, type UsageLevel } from './usage.ts'

@@ -9,7 +9,7 @@
     <string name="mexerica_chat_connect_add_as_new">نئے کے طور پر شامل کریں</string>
     <string name="mexerica_chat_connect_cancel">منسوخ کریں</string>
     <string name="mexerica_chat_connect_name">کنکشن کا نام</string>
-    <string name="mexerica_chat_connect_which_bots">کونسا ایجنٹ اسے استعمال کرتا ہے؟</string>
+    <string name="mexerica_chat_connect_which_bots">کون سے ایجنٹ اسے استعمال کرتے ہیں؟</string>
     <string name="mexerica_chat_connect_no_bots">آپ کے پاس فعال کرنے کے لیے کوئی ایجنٹ نہیں ہے۔</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (یہ چیٹ)</string>
     <string name="mexerica_chat_connect_what_they_may_do">وہ کیا کر سکتے ہیں</string>
@@ -21,14 +21,14 @@
     <string name="mexerica_chat_connect_finish">ہو گیا</string>
     <plurals name="mexerica_chat_connect_done_this">
         <item quantity="one">منسلک ہو گیا۔ %1$d ایجنٹ کے لیے فعال: یہی والا۔</item>
-        <item quantity="other">منسلک ہو گیا۔ %1$d ایجنٹ کے لیے فعال، یہ بھی شامل ہے۔</item>
+        <item quantity="other">منسلک ہو گیا۔ %1$d ایجنٹوں کے لیے فعال، یہ بھی شامل ہے۔</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">جڑا ہوا یہ ایجنٹ اسے استعمال کرنے کے لیے فعال نہیں ہے۔</string>
+    <string name="mexerica_chat_connect_done_not_this">منسلک ہو گیا۔ اس ایجنٹ کو اسے استعمال کرنے کی اجازت نہیں ہے۔</string>
     <string name="mexerica_chat_connect_finish_failed">منسلک ہونا مکمل نہیں ہو سکا</string>
     <string name="mexerica_chat_connect_refused">یہ ایجنٹ استعمال نہیں کر سکتا جو آپ نے منتخب کیا ہے۔</string>
     <plurals name="mexerica_chat_connect_partial">
         <item quantity="one">ناکامی سے پہلے یہ %1$d ایجنٹ کے لیے فعال ہو گیا تھا۔ ایجنٹ کی تفصیلات میں دیکھیں۔</item>
-        <item quantity="other">ناکامی سے پہلے یہ %1$d ایجنٹ کے لیے فعال ہو گیا تھا۔ ایجنٹ کی تفصیلات میں دیکھیں۔</item>
+        <item quantity="other">ناکامی سے پہلے یہ %1$d ایجنٹوں کے لیے فعال ہو گیا تھا۔ ایجنٹوں کی تفصیلات میں دیکھیں۔</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">سروس کو منسلک نہیں کیا جا سکا</string>
     <string name="mexerica_chat_connect_error_limit">آپ کیٹلاگ کنکشن کی حد تک پہنچ گئے ہیں۔</string>

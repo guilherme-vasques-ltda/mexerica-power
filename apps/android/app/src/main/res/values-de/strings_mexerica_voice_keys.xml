@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Deine Sprachtasten</string>
-    <string name="mexerica_voice_keys_help">Live-Anrufe und Anbieterstimmen nutzen deinen eigenen Schlüssel, der dir vom Anbieter in Rechnung gestellt wird. Der Schlüssel wird überprüft und dann verschlüsselt auf dem Server gespeichert; Es wird nie wieder angezeigt und erreicht weder dein Agenten noch den Chat.</string>
+    <string name="mexerica_voice_keys_help">Live-Anrufe und Anbieterstimmen nutzen deinen eigenen Schlüssel, den dir der Anbieter in Rechnung stellt. Der Schlüssel wird geprüft und dann verschlüsselt auf dem Server gespeichert; er wird nie wieder angezeigt und erreicht weder deine Agenten noch den Chat.</string>
     <string name="mexerica_voice_key_none">Kein Schlüssel</string>
     <string name="mexerica_voice_key_ending">Schlüssel endet auf %1$s</string>
     <string name="mexerica_voice_key_broken">Der Schlüssel mit der Endung %1$s funktioniert nicht mehr</string>

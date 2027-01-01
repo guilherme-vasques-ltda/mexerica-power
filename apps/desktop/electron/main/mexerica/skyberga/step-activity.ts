@@ -1,32 +1,91 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { directLine } from '../../skyberga/live/live-step-copy.ts'
-import { isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
+import { aimedAt } from './aim.ts'
+import { amountIn, forBar } from './amount.ts'
+import { shownName } from './approve-step.ts'
+import { targetIn } from './label-ending.ts'
+import { books } from './booking-labels.ts'
+import { confirmReason } from './confirm-policy.ts'
+import { paysNow } from './pay-labels.ts'
+import { returns } from './work-step.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
-import type { EndingKind, HoldFor } from './hold.ts'
+import type { HoldFor } from './hold.ts'
+import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
-const same = <T>(values: readonly T[]): T | null =>
-  values.every((value) => value === values[0]) ? (values[0] ?? null) : null
+/** The item a click just selected. Null once anything else may have moved the selection. */
+export const pickedBy = ({ step, selector }: WorkStep): WorkStep['selector'] =>
+  step?.action === 'click' &&
+  !step.args.to &&
+  /^AX(?:Image|Cell|Row|TextField|StaticText)$/u.test(selector?.role ?? '')
+    ? selector
+    : null
 
-export function endingOf(
-  steps: readonly WorkStep[],
-  index: number,
-  kind: EndingKind,
-  site?: string | null,
-): HoldFor {
-  const marks = steps.slice(index).flatMap(({ mark }) => (mark?.ends === kind ? [mark] : []))
+export type Seen = { windowTitle?: string | null; bundleId?: string; site?: string | null }
 
-  if (marks.length === 1 && marks[0]?.what === 'form' && site) {
-    const host = new URL(site).hostname
+/** A button that books or orders, where a payment is made: it pays. */
+const booksAndPays = (label: string, { windowTitle, bundleId, site }: Seen = {}) =>
+  books(label) && confirmReason({ windowTitle, bundleId, url: site }) === 'payment'
 
-    return { kind, count: 1, what: 'form', to: isBarDestination(host) ? host : null }
+type Around = {
+  window?: Seen
+  picked?: string | null
+  checkout?: Sight['checkout']
+  /** The text of a message was written there. */
+  body?: boolean
+}
+
+/**
+ * What sends the form of a page that asks for a card, and not a message written there to someone. A
+ * button whose own name says what goes, as "Send code", is the form only when the Bot says so. One
+ * that does not say what it does, as "Next", is asked by its name.
+ */
+function sendsForm({ mark, direct, aim, recipient }: WorkStep, body = false) {
+  if (aim?.unsaid) return false
+  if (mark?.what === 'form') return true
+  if (recipient && body) return false
+
+  return returns(direct) || (!!aim && (!aim.ends || !/\s/u.test(aim.name.trim())))
+}
+
+/**
+ * What the question before this step says. Its target is read on the screen: what the Bot says is
+ * only who a message goes to, which the window already had to show.
+ */
+export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
+  const { window, picked, checkout, body } = around
+  const { ends, mark, selector, said, aim } = step
+  const what = mark?.what ?? 'other'
+  const label = aim?.name ?? selector?.redactedLabel ?? ''
+
+  if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
+  const host = window?.site && new URL(window.site).hostname
+
+  const charges = !!checkout && sendsForm(step, body)
+  const named = aim?.charges || paysNow(label, false) || booksAndPays(label, window)
+
+  if (ends === 'send' && (charges || named)) {
+    const amount = amountIn(label) ?? (named ? aim?.beside : checkout?.total)
+
+    return {
+      kind: 'pay',
+      what,
+      to: forBar([amount, host].filter(Boolean).join(' · ')) ?? forBar(amount),
+    }
   }
+  if (ends === 'delete') {
+    const dragged = step.step?.action === 'click' && !!step.step.args.to
+    const on = dragged ? aim?.name : (aimedAt(aim) ?? (aim?.ends ? null : aim?.name))
+
+    return { kind: 'delete', what, to: forBar(on) ?? forBar(targetIn(label)) ?? forBar(picked) }
+  }
+  if (what === 'form' && host) return { kind: 'send', what, to: forBar(host) }
+  const to = step.under === undefined ? said.to : null
 
   return {
-    kind,
-    count: marks.length,
-    what: same(marks.map(({ what }) => what)) ?? 'other',
-    to: same(marks.map(({ to }) => to)),
+    kind: 'send',
+    what,
+    to: forBar(targetIn(label)) ?? forBar(to as string | undefined) ?? forBar(mark?.to),
   }
 }
 

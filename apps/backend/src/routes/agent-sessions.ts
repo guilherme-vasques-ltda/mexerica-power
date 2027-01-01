@@ -31,11 +31,15 @@ import {
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
+import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
+import { notesAnswer } from '@/mexerica/berga/answered'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
+import { planFirstGate } from '@/mexerica/plan-first/gate'
 import { callerMayReach, reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { asAgent } from '@/mexerica/reserved-bots/scope'
+import { webRefusal } from '@/mexerica/chrome-extension/web-lock'
 import { withPlanStatus } from '@/mexerica/plan-status-approval/execution'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
@@ -47,6 +51,7 @@ import {
 } from '@/routes/agent-sessions/cloud-accounts'
 import { cnCloudScoped } from '@/routes/agent-sessions/cn-clouds'
 import { projectScoped } from '@/routes/agent-sessions/gcp'
+import { routineCatalogForAgent } from '@/routes/agent-sessions/routine-catalog'
 import { asanaScoped, jiraScoped, linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { requireCloudCredentialRole } from '@/routes/agent-sessions/shared'
 import { tailscaleScoped } from '@/routes/agent-sessions/tailscale'
@@ -84,7 +89,9 @@ function bearerOf(header: string | undefined): string | undefined {
 // Accept normal session tokens or runtime MCP tokens. A runtime bearer must match
 // this path's session/team and pass the conversation-capability gates; never fall
 // through into general access or expose a general token to configurable runtimes.
-const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = async (c, next) => {
+const previewMcpOrSessionAuth: MiddlewareHandler<{
+  Variables: ChatAuth & { agent?: AgentRef }
+}> = async (c, next) => {
   const bearer = bearerOf(c.req.header('Authorization'))
 
   if (bearer && verifyDashboardPanelToken(bearer)) return next()
@@ -97,6 +104,15 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   if (!scopedPathAllowed(c.req.path, claims)) {
     throw new AppError(403, 'forbidden', 'This token is not valid for this path')
   }
+  const agent = await verifyAgentForActor(claims.sub, claims.own, claims.sid)
+
+  if (!agent) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
+  assertPackageRoutineCaller(claims, agent.activePackageScope)
+  c.set('agent', {
+    ...agent,
+    ...(claims.lim ? { credentialLimit: claims.lim } : {}),
+    ...(claims.tky ? { turnKey: claims.tky } : {}),
+  })
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
   if (claims.tky) c.set('previewTurnKey', claims.tky)
@@ -128,9 +144,10 @@ const dashboardPanelSessionAuth: MiddlewareHandler<{ Variables: AgentVars }> = a
 
 agentSessions.use('*', previewMcpOrSessionAuth, dashboardPanelSessionAuth)
 // Mexerica (MEP-1574): whatever credential came in, an agent works in no session across the line
-// around a reserved Bot: neither its cards nor its tools, files and credentials.
+// around a reserved Bot: neither its cards nor its tools, files and credentials. Here it acts as that
+// session, so being able to read it is not enough.
 agentSessions.use('/:sessionId/*', async (c, next) => {
-  if (!(await callerMayReach(c, c.req.param('sessionId'))))
+  if (!(await callerMayReach(c, c.req.param('sessionId'), { reading: false })))
     throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
   await next()
 })
@@ -160,6 +177,7 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
 const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAuth }>()
 
 teamScoped.use('*', requireTeamMember())
+teamScoped.use('*', planFirstGate())
 teamScoped.use('*', requireCloudCredentialRole())
 teamScoped.use('*', countPluginExecute())
 
@@ -172,6 +190,12 @@ teamScoped.get('/selected-credentials', async (c) => {
 
   return c.json({ credentials: entries })
 })
+
+// Mexerica: Claude Code's hook asks before it opens a page (`_runtime/scripts/chrome-web.sh`), and that
+// of Hermes before it searches, with the search it uses (search-asks.mjs).
+teamScoped.get('/chrome-web', async (c) =>
+  c.text((await webRefusal(c.get('agent').sessionId, c.req.query('search'))) ?? ''),
+)
 
 // The same view as an MCP server (Streamable HTTP, JSON mode) — attached to
 // Claude Code preview sessions via ACP `mcpServers`. get_credential dispatches
@@ -202,7 +226,7 @@ teamScoped.post('/mcp', async (c) => {
 
 // Nuphos's native tools (memory, dashboards, diagrams, triggers, …) as a second MCP
 // server, rendered as cards via the run-frame bridge. Agents await initialize, so it skips the tools.
-teamScoped.post('/mcp-tools', (c) =>
+teamScoped.post('/mcp-tools', notesAnswer, (c) =>
   serveMcp(
     c,
     async (payload) => {
@@ -221,7 +245,19 @@ teamScoped.post('/mcp-tools', (c) =>
       if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
         throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-      const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+      const current = {
+        ...ctx,
+        blockCodingPlugins: !c.get('previewConversationOwnerUserId'),
+        ...(ctx.packageRoutine && agent.activePackageScope?.connections.length
+          ? {
+              routineCatalog: routineCatalogForAgent(
+                c.req.header('Authorization') ?? '',
+                ctx.teamId,
+                ctx.locale,
+              ),
+            }
+          : {}),
+      }
       const tools = await chatTools(current, payload, c.get('engineGrant'))
 
       return withPlanStatus(tools, current, payload)
@@ -266,7 +302,7 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
-teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
+teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', notesAnswer, teamMcpProxy)
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

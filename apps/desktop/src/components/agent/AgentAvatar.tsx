@@ -89,6 +89,7 @@ export function AgentAvatar({
         <>
           {uploaded ? (
             <img
+              data-public-media=""
               src={uploaded}
               alt=""
               className="absolute left-0 top-0 rounded-full object-cover"

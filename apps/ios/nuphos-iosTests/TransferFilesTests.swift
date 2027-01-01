@@ -13,7 +13,20 @@ enum TransferFilesTests {
         await neverDownloadsFromTheOrigin()
         await readsAgainOnlyWhatMayPass()
         keepsTheCopiesBounded()
+        dropsOnlyTheAccountsLooseCopies()
         print("Transfer file cache passed")
+    }
+
+    private static func dropsOnlyTheAccountsLooseCopies() {
+        let folder = root()
+        let files = FileManager.default
+        try? files.createDirectory(at: folder.appending(path: "remote-media"), withIntermediateDirectories: true)
+        for name in ["\(UUID().uuidString).pdf", "remote-media/clip.mp4", "dictation-take.m4a", "place-start.json"] {
+            try? Data("x".utf8).write(to: folder.appending(path: name))
+        }
+        TransferFiles.clearLoose(in: folder)
+        #expect((try? files.contentsOfDirectory(atPath: folder.path)) == ["place-start.json"])
+        try? files.removeItem(at: folder)
     }
 
     /// Counts every request and answers it with the file's id.

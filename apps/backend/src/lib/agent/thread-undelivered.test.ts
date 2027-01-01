@@ -1,5 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
+import { markTurnProduced, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -292,6 +296,69 @@ test('a computer offline past the grace fails the queued message and tells its s
   expect(noticeText()).not.toContain('could not finish')
 })
 
+// Codex gives up on the ChatGPT account lookup after 15s; a turn it stops there ran nothing.
+const unchecked = () =>
+  new OpenAbRpcError('Internal error: workspace routing discovery timed out', -32603)
+
+/** The turn fails as the runtime runs it, having made `text` first. */
+function uncheckedUntil(answers: () => boolean, text = '') {
+  installTurnRunner({
+    claimAgentRunForSession: async () => () => {},
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+    runAgentForTrigger: async (args) => {
+      if (args.sessionId === 'target' && !answers()) {
+        const error = unchecked()
+
+        resentAfter(error, args, { text, reasoning: '', tools: 0 })
+        throw error
+      }
+      runs.push(args)
+
+      return { status: 'completed' }
+    },
+  })
+}
+
+test('a wake whose account lookup fails waits in the queue, then runs', async () => {
+  let answers = false
+
+  uncheckedUntil(() => answers)
+  await enqueuePendingUserMessage('owner', 'target', threadMessage())
+
+  await startQueuedTurn('owner', 'target')
+  const [waiting] = await listPendingUserMessages('owner', 'target')
+
+  expect(waiting?.offlineSince).toBeString()
+  answers = true
+  await startQueuedTurn('owner', 'target')
+  await settle()
+  expect(runs.map((run) => run.sessionId)).toEqual(['target'])
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
+  expect(notices()).toHaveLength(0)
+})
+
+test('an account lookup still failing past the grace tells the sender', async () => {
+  uncheckedUntil(() => false)
+  await enqueuePendingUserMessage('owner', 'target', {
+    ...threadMessage(),
+    offlineSince: new Date(Date.now() - 61_000).toISOString(),
+  })
+
+  await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('workspace routing')
+  await settle()
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
+  expect(noticeText()).toContain('workspace routing discovery timed out')
+})
+
+test('a turn that said something before the lookup failed is not run again', async () => {
+  uncheckedUntil(() => false, 'On it.')
+  await enqueuePendingUserMessage('owner', 'target', threadMessage())
+
+  await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('workspace routing')
+  expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
+})
+
 test('an archived sender is still told, and its notice turn restores it', async () => {
   installTurnRunner({
     claimAgentRunForSession: async () => () => {},
@@ -441,4 +508,219 @@ test('an answer that can never run reopens the question with one plain line', as
   expect(reopened[0]?.body).toBe(
     '> Your earlier answer did not run: Internal error: something broke while reading the answer\n\nPick one.',
   )
+})
+
+test.each([
+  ['a limit that renews', "You've hit your session limit · resets 8am (UTC)"],
+  ['credits that ran out', 'Your workspace is out of credits'],
+])(
+  'an answer its agent acted on before %s stopped it stays answered, and is not kept to run again',
+  async (_what, notice) => {
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+      runAgentForTrigger: async () => {
+        const error = new OpenAbRpcError(
+          `**Internal Error** (code: -32603)\nInternal error: ${notice}`,
+          -32603,
+        )
+
+        markTurnProduced(error)
+        throw error
+      },
+    })
+
+    const { run } = await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q3',
+          category: 'approval',
+          question: 'Send the email?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...base, sessionId: 'target' },
+      'Your question (requestId q3) was answered from the Inbox.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+
+    await expect(run).rejects.toThrow(notice)
+    expect(reopened).toHaveLength(0)
+    expect(waiting).toHaveLength(0)
+  },
+)
+
+const offline = () => new AppError(409, 'runtime_offline', 'The computer is offline.')
+
+/** The target's turn fails with `error` after doing, or not, something a second run would repeat. */
+function failsAfter(acted: boolean, error: () => Error) {
+  installTurnRunner({
+    claimAgentRunForSession: async () => () => {},
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      if (args.sessionId !== 'target') return { status: 'completed' }
+      const failure = error()
+
+      resentAfter(failure, args, { text: '', reasoning: '', tools: 1, acted })
+      throw failure
+    },
+  })
+}
+
+test('another agent’s message whose turn acted and then failed is not run again, and its sender is told', async () => {
+  failsAfter(true, () => new Error('crashed'))
+
+  await (await startThreadTurn(data)).run.catch(() => {})
+  await settle()
+
+  expect(await listPendingUserMessages('owner', 'target')).toEqual([])
+  expect(runs.map((run) => run.sessionId)).toEqual(['target', 'source'])
+  expect(noticeText()).toContain('could not finish')
+  expect(noticeText()).toContain('Check that thread before resending anything')
+})
+
+test('another agent’s message that reached nothing because its computer was away waits to run', async () => {
+  failsAfter(false, offline)
+
+  await (await startThreadTurn(data)).run.catch(() => {})
+  await settle()
+
+  expect(await listPendingUserMessages('owner', 'target')).toHaveLength(1)
+  expect(notices()).toHaveLength(0)
+})
+
+test.each(['approval', 'preference'] as const)(
+  'an answered %s whose agent acted before a common failure stays answered and is not run again',
+  async (category) => {
+    for (const failure of [
+      () => new Error('something broke'),
+      () => new AppError(409, 'runtime_login_required', 'Sign in first.'),
+    ]) {
+      failsAfter(true, failure)
+      const { run } = await startConversationTurn(
+        {
+          ...data,
+          messageId: `answer-${String(runs.length)}`,
+          answers: {
+            id: 'q4',
+            category,
+            question: 'Send the email?',
+            status: 'open',
+            askedAt: new Date(),
+          },
+        },
+        { ...base, sessionId: 'target' },
+        'Your question (requestId q4) was answered from the Inbox.',
+        'agent.resource',
+        systemSender('nuphos:decision', 'Nuphos'),
+      )
+
+      await run.catch(() => {})
+    }
+
+    expect(runs).toHaveLength(2)
+    expect(reopened).toHaveLength(0)
+    expect(waiting).toHaveLength(0)
+    expect(await listPendingUserMessages('owner', 'target')).toEqual([])
+  },
+)
+
+test.each([
+  ['a common failure', () => new Error('something broke'), 1, 0],
+  ['a sign-in', () => new AppError(409, 'runtime_login_required', 'Sign in first.'), 0, 1],
+])(
+  'an answered approval its agent did nothing with before %s is still delivered once',
+  async (_what, failure, opened, kept) => {
+    failsAfter(false, failure)
+    const { run } = await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q5',
+          category: 'approval',
+          question: 'Send the email?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...base, sessionId: 'target' },
+      'Your question (requestId q5) was answered from the Inbox.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+
+    await run.catch(() => {})
+    expect(reopened).toHaveLength(opened)
+    expect(waiting).toHaveLength(kept)
+  },
+)
+
+test('a notice whose stream closed before its prompt was sent waits for the computer', async () => {
+  // A computer's stream, which refuses a send once it is closed.
+  const listeners = new Map<string, ((event: object) => void)[]>()
+  let open = true
+  const emit = (type: string) => {
+    for (const listener of listeners.get(type) ?? []) listener({})
+  }
+  const client = await OpenAbAcpClient.connect({
+    url: 'wss://runtime.example/acp',
+    authKey: 'transport-key',
+    socketFactory: (_url, protocols) => {
+      queueMicrotask(() => {
+        emit('open')
+      })
+
+      return {
+        protocol: protocols.at(-1) ?? '',
+        readyState: 1,
+        addEventListener: (type: string, listener: (event: object) => void) => {
+          listeners.set(type, [...(listeners.get(type) ?? []), listener])
+        },
+        removeEventListener: () => {},
+        send: () => {
+          if (!open) throw new Error('Local runtime stream is not open')
+        },
+        close: () => {},
+      }
+    },
+  })
+
+  installTurnRunner({
+    claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+    runAgentForTrigger: async () => {
+      // The computer drops after the turn took its connection.
+      open = false
+      emit('close')
+      await client.prompt('session', 'notice', () => {})
+
+      return { status: 'completed' }
+    },
+  })
+
+  const { run } = await startConversationTurn(
+    {
+      userId: 'owner',
+      teamId: 'team',
+      targetSessionId: 'target',
+      messageId: 'notice',
+      locale: 'en',
+    },
+    { ...base, sessionId: 'target' },
+    'Delegated Task finished without a recorded report_task report.',
+    'agent.resource',
+    systemSender('nuphos', 'Nuphos', '/teams/team/agent/source'),
+  )
+
+  await run
+
+  const [waits] = await listPendingUserMessages('owner', 'target')
+
+  expect(waits?.id).toBe('notice')
+  expect(waits?.offlineSince).toBeDefined()
 })

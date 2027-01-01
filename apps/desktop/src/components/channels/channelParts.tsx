@@ -1,19 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { CornerUpLeft, X } from 'lucide-react'
 import { useContext } from 'react'
 
 import { t } from '../../i18n'
 import { showBotAccess } from '../../lib/botDetailsPanel'
+import { ChannelMark } from '../../mexerica/channels/ChannelMark'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { Button } from '../ui/button'
-import { IconButton } from '../ui/icon-button'
 
 import { ChatIconSize } from './chatIconSize'
 import { groupPhotoSrc } from './groupPhotoSrc'
 
-import type { AgentMessageReply, ChannelFace } from '../../api'
+import type { ChannelFace } from '../../api'
 
 /**
  * Where a group chat's member faces sit, as the design system draws them in a
@@ -123,7 +122,10 @@ export function ChatHeaderIcon({
   groupPhoto,
   title,
   loading,
+  mark,
 }: {
+  /** A channel's # in place of its members' faces. */
+  mark?: boolean
   faces?: ChannelFace[]
   groupPhoto?: string
   title: string
@@ -131,6 +133,13 @@ export function ChatHeaderIcon({
 }) {
   if (loading)
     return <span aria-hidden="true" className="size-7 shrink-0 rounded-full bg-state-hover" />
+
+  if (mark)
+    return (
+      <span className="flex size-7 shrink-0 items-center justify-center text-secondary">
+        <ChannelMark size={24} />
+      </span>
+    )
 
   return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={28} />
 }
@@ -163,43 +172,6 @@ function Face({
     />
   ) : (
     <Avatar src={face.avatarURL} name={face.name} size={size} className="rounded-full" />
-  )
-}
-
-/**
- * The post the next one answers, floating just above the composer over the
- * chat's last lines, inset past the faces on both sides. Its tint sits on
- * the sheet's own color, so the chat passing under it does not show through.
- * It names the post's author, then two lines of it. While it shows, the chat
- * keeps its height as bottom room (`data-composer-overlay`), so the newest post stays whole above it.
- */
-export function ReplyingBanner({
-  reply,
-  onCancel,
-}: {
-  reply: AgentMessageReply
-  onCancel: (reply: null) => void
-}) {
-  return (
-    <div
-      data-composer-overlay=""
-      className="mx-[2.375rem] flex items-start gap-2 rounded-xl border-l-2 border-line-control py-1.5 pl-3 pr-1 text-xs leading-4 [background:linear-gradient(var(--color-state-hover),var(--color-state-hover)),rgb(var(--color-surface-sheet))]"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1 font-medium text-secondary">
-          <CornerUpLeft className="h-3 w-3 shrink-0" strokeWidth={2.2} />
-          <span className="truncate">{t('Replying to {name}', { name: reply.authorName })}</span>
-        </div>
-        <div className="line-clamp-2 text-tertiary">{reply.text}</div>
-      </div>
-      <IconButton
-        size="sm"
-        label={t('Cancel reply')}
-        shortcut="Esc"
-        icon={<X />}
-        onClick={() => onCancel(null)}
-      />
-    </div>
   )
 }
 

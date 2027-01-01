@@ -28,6 +28,7 @@ export function normalizeTurnInterruptedPart(
     createdAt: value.createdAt,
     ...(isCause(value.cause) ? { cause: value.cause } : {}),
     ...(typeof value.code === 'string' ? { code: value.code } : {}),
+    ...(value.fix === 'choose_model' ? { fix: value.fix } : {}),
     ...(typeof value.continueWith === 'string' ? { continueWith: value.continueWith } : {}),
   }
 }

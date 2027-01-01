@@ -50,15 +50,19 @@ function parseList(list: unknown, kinds: readonly PackKind[]): BotPack[] {
 }
 
 /** What the server lists, and whether it knows kinds beyond servers; an older one sends only those. */
-export type BotPackList = { packs: BotPack[]; allKinds: boolean }
+export type BotPackList = { packs: BotPack[]; allKinds: boolean; missingRequestedSkill?: true }
 
 export function parseBotPacks(value: unknown): BotPackList {
-  const { packs, otherPacks } = record(value)
+  const { packs, otherPacks, missingRequestedSkill } = record(value)
   const servers = parseList(packs, ['mcp'])
 
   return otherPacks === undefined
     ? { packs: servers, allKinds: false }
-    : { packs: [...servers, ...parseList(otherPacks, OTHER_KINDS)], allKinds: true }
+    : {
+        packs: [...servers, ...parseList(otherPacks, OTHER_KINDS)],
+        allKinds: true,
+        ...(missingRequestedSkill === true ? { missingRequestedSkill: true as const } : {}),
+      }
 }
 
 export const matchesPack = (pack: BotPack, query: string) => {

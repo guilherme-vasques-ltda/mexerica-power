@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">Rivelare i valori</string>
     <string name="mexerica_vault_card_hide">Nascondi valori</string>
     <string name="mexerica_vault_card_exists">Esiste già un segreto con questo nome; il salvataggio ne sostituisce il valore su tutti i suoi dispositivi.</string>
-    <string name="mexerica_vault_card_no_target">Attiva il Caveau sul computer dell’Agente in Impostazioni › Caveau sul Desktop.</string>
+    <string name="mexerica_vault_card_no_target">Attiva il Caveau sul computer su cui gira questo Agente, in Impostazioni › Caveau dell’app Desktop, poi riprova.</string>
     <string name="mexerica_vault_card_footer">Mai mostrato nella chat o all\'IA.</string>
     <string name="mexerica_vault_card_cancel">Annulla</string>
     <string name="mexerica_vault_card_save">Salva</string>

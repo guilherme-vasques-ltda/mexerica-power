@@ -7,7 +7,15 @@ import type { PermissionScope } from './store'
 import type { ObjectId } from 'mongodb'
 
 /** With a `target` its owner may allow it; with none, it needs them each time. */
-export type LeftOutStep = { kind?: PermissionKind; target?: string; unanswered?: true }
+export type LeftOutStep = {
+  kind?: PermissionKind
+  target?: string
+  unanswered?: true
+  /** It was for another channel, which Full Access lets it use. */
+  otherChannel?: 'post' | 'use'
+  /** A command or a file, which Full Access lets it run or change. */
+  ownWork?: 'command' | 'file'
+}
 
 export type LeftOutRun = PermissionScope & { _id: ObjectId; at: Date; steps: LeftOutStep[] }
 

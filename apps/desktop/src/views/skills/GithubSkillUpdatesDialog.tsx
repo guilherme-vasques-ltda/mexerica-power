@@ -17,7 +17,9 @@ import {
   defaultUpdateSelection,
   editedSelected,
   MAX_UPDATE_NAMES,
+  needsInstructionReview,
   reviewedCommits,
+  reviewedSnapshots,
   updateStatusText,
 } from './githubSkillUpdates'
 
@@ -28,47 +30,64 @@ function UpdateRow({
   checked,
   full,
   onChange,
+  onReview,
 }: {
   update: GithubSkillUpdate
   checked: boolean
   /** The selection is at the per-request limit; only picked rows stay toggleable. */
   full: boolean
   onChange: (checked: boolean) => void
+  onReview: () => void
 }) {
   const files = changedFileRows(update.changes)
+  const individual = needsInstructionReview(update)
 
   return (
-    <label className="flex items-start gap-2 py-1.5">
-      <Checkbox
-        className="mt-0.5"
-        disabled={!canUpdate(update) || (full && !checked)}
-        checked={canUpdate(update) && checked}
-        onCheckedChange={onChange}
-      />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[12.5px]">{update.name}</span>
-        <span className="truncate text-[11px] text-tertiary">
-          {update.repo}
-          {update.ref ? ` @ ${update.ref}` : ''} · {update.installedCommit.slice(0, 7)}
-          {update.latestCommit && update.status === 'update_available'
-            ? ` → ${update.latestCommit.slice(0, 7)}`
-            : ''}
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-1.5">
+      <label className="flex min-w-0 flex-1 items-start gap-2">
+        <Checkbox
+          className="mt-0.5"
+          disabled={individual || !canUpdate(update) || (full && !checked)}
+          checked={canUpdate(update) && checked}
+          onCheckedChange={onChange}
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[12.5px]">{update.name}</span>
+          <span className="truncate text-[11px] text-tertiary">
+            {update.repo}
+            {update.ref ? ` @ ${update.ref}` : ''} · {update.installedCommit.slice(0, 7)}
+            {update.latestCommit && update.status === 'update_available'
+              ? ` → ${update.latestCommit.slice(0, 7)}`
+              : ''}
+          </span>
+          {!update.problem && (
+            <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
+              {updateStatusText(update)}
+            </span>
+          )}
+          {canUpdate(update) && !!update.executables?.length && (
+            <span className="text-[11px] text-status-warning">
+              {t('This version brings scripts. Nothing runs when it is installed.')}
+            </span>
+          )}
+          {update.edited && (
+            <span className="text-[11px] text-status-warning">
+              {individual ? t('Open this skill to review your edits.') : t('Edited in Nuphos')}
+            </span>
+          )}
+          {update.problem && (
+            <span className="text-[11px] text-status-danger">
+              {skillProblemText(update.problem.code, true)}
+            </span>
+          )}
         </span>
-        {!update.problem && (
-          <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
-            {updateStatusText(update)}
-          </span>
-        )}
-        {update.edited && (
-          <span className="text-[11px] text-status-warning">{t('Edited in Nuphos')}</span>
-        )}
-        {update.problem && (
-          <span className="text-[11px] text-status-danger">
-            {skillProblemText(update.problem.code, true)}
-          </span>
-        )}
-      </span>
-    </label>
+      </label>
+      {individual && (
+        <Button type="button" size="sm" variant="secondary" onClick={onReview}>
+          {t('Review skill update')}
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -80,6 +99,7 @@ function UpdatesBody({
   confirmed,
   onConfirm,
   onToggle,
+  onReview,
 }: {
   updates: GithubSkillUpdate[] | null
   pending: boolean
@@ -88,6 +108,7 @@ function UpdatesBody({
   confirmed: boolean
   onConfirm: (confirmed: boolean) => void
   onToggle: (name: string, checked: boolean) => void
+  onReview: (name: string) => void
 }) {
   const updatable = updates?.some(canUpdate) ?? false
 
@@ -113,6 +134,7 @@ function UpdatesBody({
           checked={selected.includes(update.name)}
           full={selected.length >= MAX_UPDATE_NAMES}
           onChange={(checked) => onToggle(update.name, checked)}
+          onReview={() => onReview(update.name)}
         />
       ))}
       {selected.length >= MAX_UPDATE_NAMES && (
@@ -141,17 +163,23 @@ export function GithubSkillUpdatesDialog({
   scope,
   disabled,
   onUpdated,
+  onReview,
 }: {
   teamId: string
   scope: SkillScope
   disabled: boolean
   onUpdated: () => void
+  onReview: (name: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [updates, setUpdates] = useState<GithubSkillUpdate[] | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [confirmed, setConfirmed] = useState(false)
-  const { pending, run } = useSkillRun()
+  const { pending, run } = useSkillRun(() => {
+    setUpdates(null)
+    setSelected([])
+    setConfirmed(false)
+  })
   const overwrite = updates ? editedSelected(updates, selected) : []
   const updatable = updates?.some(canUpdate) ?? false
 
@@ -175,14 +203,17 @@ export function GithubSkillUpdatesDialog({
             names: Object.keys(commits),
             overwriteEdited: overwrite,
             commits,
+            reviewed: reviewedSnapshots(updates ?? [], Object.keys(commits)),
           },
           scope,
         )
 
         toast.success(
-          updated.length === 1
-            ? t('Updated {name}', { name: updated[0]?.name ?? '' })
-            : t('Updated {count} skills', { count: String(updated.length) }),
+          updated.some((item) => item.pendingApproval)
+            ? t('Changes sent for approval')
+            : updated.length === 1
+              ? t('Updated {name}', { name: updated[0]?.name ?? '' })
+              : t('Updated {count} skills', { count: String(updated.length) }),
         )
         setOpen(false)
         onUpdated()
@@ -237,10 +268,13 @@ export function GithubSkillUpdatesDialog({
             <Button
               type="button"
               size="sm"
-              disabled={pending || selected.length === 0 || (overwrite.length > 0 && !confirmed)}
-              onClick={() => void apply()}
+              disabled={
+                pending ||
+                (!!updates && (selected.length === 0 || (overwrite.length > 0 && !confirmed)))
+              }
+              onClick={() => void (updates ? apply() : check())}
             >
-              {t('Update')}
+              {updates ? t('Update') : t('Check for updates')}
             </Button>
           </ModalFooter>
         }
@@ -253,6 +287,10 @@ export function GithubSkillUpdatesDialog({
           confirmed={confirmed}
           onConfirm={setConfirmed}
           onToggle={toggle}
+          onReview={(name) => {
+            setOpen(false)
+            onReview(name)
+          }}
         />
       </Modal>
     </>

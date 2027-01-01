@@ -27,6 +27,17 @@ extension XCUIApplication {
         computers.tap()
     }
 
+    /// Mexerica Plugins: Connectors in Areas on the iPhone, in the account wherever the bottom bar is not shown.
+    func openPlugins() {
+        XCTAssertTrue(accountEntry.waitForExistence(timeout: 25), "The home screen has no way to the account")
+        let areas = buttons["home.dock.areas"]
+        let onBar = areas.exists
+        (onBar ? areas : accountEntry).tap()
+        let plugins = onBar ? buttons["areas.connectors"] : buttons["Mexerica Plugins"].firstMatch
+        XCTAssertTrue(plugins.waitForExistence(timeout: 10), "No way to Mexerica Plugins")
+        plugins.tap()
+    }
+
     /// Signs out from an account's options, not from the Areas page under Settings.
     func tapSignOut() {
         let all = buttons.matching(identifier: "Sign out")
@@ -50,5 +61,11 @@ extension XCUIApplication {
         for _ in 0..<6 where !row.exists || !row.isHittable { swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists && row.isHittable, "No \(page) in Settings")
         row.tap()
+        // In the Simple mode the less used settings of a page wait behind this button.
+        let more = buttons["settings.more"]
+        if more.waitForExistence(timeout: 2) {
+            for _ in 0..<6 where !more.isHittable { swipeUp(velocity: .slow) }
+            more.tap()
+        }
     }
 }

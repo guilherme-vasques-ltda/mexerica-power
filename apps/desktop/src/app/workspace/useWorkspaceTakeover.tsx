@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { keepTeams } from '../../mexerica/opening/kept'
 
 import { selectScope } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
@@ -110,6 +111,7 @@ export function useWorkspaceTakeover(a: WorkspaceTakeoverArgs) {
       const wasCurrentTeam = selectScope(workspaceStore.getState())?.teamId === removedTeamId
 
       setTeams(remaining)
+      keepTeams(remaining)
       // Dropping the team's tabs from every session also tears down their SSH
       // sessions: an established connection must not outlive team membership.
       workspaceActions.removeTeam(removedTeamId)

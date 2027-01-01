@@ -11,12 +11,14 @@ import { boxIdleChannels } from './box-idle'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { metaImageChannels } from './meta-image-ipc'
+import { piConnectionChannels } from './pi-connections'
 import { publicSearchChannels } from './public-search'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
 import { sharedTaskChannels } from './shared-tasks'
 import { supportChannels } from './support'
 import { taskPlanChannels } from './task-plan'
+import { planFirstChannels } from './plan-first'
 import { turnPauseChannels } from './turn-pause'
 import { visionChannels } from './vision'
 
@@ -27,6 +29,7 @@ export const mexericaAgentChannels = {
   ...metaImageChannels,
   ...publicSearchChannels,
   ...messageQueueChannels,
+  ...planFirstChannels,
   ...turnPauseChannels,
   ...machineMemoryChannels,
   ...boxIdleChannels,
@@ -38,6 +41,7 @@ export const mexericaAgentChannels = {
   ...sessionRecentsChannels,
   ...botTopicsChannels,
   ...connectAiChannels,
+  ...piConnectionChannels,
   ...engineChannels,
   ...googleAccessChannels,
   ...deviceAppsChannels,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 import { isThisComputer } from '../../lib/agentName.ts'
 import { shownEngineName } from '../../mexerica/engine/builtInName.ts'
@@ -110,6 +111,8 @@ export function agentRunsOn(
 
   if (instance.status !== 'active') return t('{where} · Disabled', { where })
 
+  if (local?.agentUnavailable && local.online === false) return `${where} · ${t('Unavailable')}`
+
   return agentOffline(instance, quota) ? t('{where} · Offline', { where }) : where
 }
 
@@ -197,10 +200,10 @@ export function ownSignIn(state: LocalRuntimeState | null, provider: LocalAgentP
   const agent = state?.agents[provider]
 
   return (
-    LINKED_LOGIN.has(provider) &&
     agent?.adopted === false &&
     agent.cli?.installed === true &&
-    agent.cli.loggedIn === true
+    ((LINKED_LOGIN.has(provider) && agent.cli.loggedIn === true) ||
+      (!!agent.terminalOffer && agent.cli.loggedIn === false))
   )
 }
 

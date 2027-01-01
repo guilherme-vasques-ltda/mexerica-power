@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -296,4 +297,27 @@ test('a refused read preserves uncertainty, and an active task uses only the exi
   activeRun = undefined
   cleanup?.()
   cleanupLayout?.()
+})
+
+test('a probe in flight when an approval is answered does not reopen the previous run', async () => {
+  const before = followCount
+
+  readMode = 'healthy'
+  activeRun = { streamId: 'answered' }
+  try {
+    const { tabsRef } = renderConversation('user-a', 'team-a', 'approval')
+    const continuation = { streaming: true, connected: false, streamId: 'next' }
+
+    tabsRef.current = tabsRef.current.map((tab) => ({ ...tab, ...continuation }))
+    await settle()
+    assert.equal(followCount, before)
+    const current = tabsRef.current[0]
+
+    assert.ok(current && 'streamId' in current)
+    assert.equal(current.streamId, 'next')
+  } finally {
+    activeRun = undefined
+    cleanup?.()
+    cleanupLayout?.()
+  }
 })

@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -9,17 +8,17 @@ import {
   getReadableConversation,
   recordAgentEvent,
 } from '@/lib/agent/db'
-import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
-import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
-import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
+import { answerQuestion, attribute, mcpEventData } from '@/mexerica/mcp-answer'
+import { isAgentMcpCaller } from '@/mexerica/mcp-person-decisions'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { projectBotOfSession } from '@/mexerica/reserved-bots/boundary'
 import { claimAgentRunOrEnqueue, runAgentForTrigger } from '@/routes/agent'
@@ -44,58 +43,14 @@ async function maySendTo(
   teamId: string,
   userId: string,
 ): Promise<boolean> {
-  if (conversation.botTopicOf || (conversation.teamId ?? undefined) !== teamId) return false
+  if (conversation.botTopicOf || conversation.external) return false
+  if ((conversation.teamId ?? undefined) !== teamId) return false
   if (conversation.userId === userId) return true
 
   return (
     (await getReadableConversation(conversation.sessionId, userId, teamId)) !== null &&
     (await canReplyIn(conversation, userId))
   )
-}
-
-/** The caller, or their Bot when they signed in with its agent token. */
-const attribute = (ctx: McpCallContext) =>
-  createMessageMetadata(ctx.userId, 'nuphos', undefined, ctx.cliToken?.principal)
-
-/**
- * An answer to an open question is not a message: the question is resolved and
- * the agent that asked is woken with it, as when a person answers its card.
- */
-async function answerQuestion(
-  conversation: AgentConversation,
-  teamId: string,
-  requestId: string,
-  text: string,
-  ctx: McpCallContext,
-): Promise<ToolResult> {
-  try {
-    const { sender } = await attribute(ctx)
-
-    await answerWithSameScreen({
-      conversation,
-      requestId,
-      answer: { text },
-      actor: { id: ctx.userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
-      teamId,
-    })
-    recordAgentEvent({
-      conversationId: conversation.sessionId,
-      userId: ctx.userId,
-      event: 'decision.answered',
-      data: { requestId, via: 'mcp', ...(ctx.client?.name ? { client: ctx.client.name } : {}) },
-    })
-  } catch (err) {
-    if (err instanceof AppError) return toolError(err.message)
-    throw err
-  }
-
-  return toolResult({
-    status: 'running',
-    session_id: conversation.sessionId,
-    progress: {
-      message: 'The answer was delivered and the Mexerica Agent carries on. Poll nuphos_check.',
-    },
-  })
 }
 
 /** Resolves once the conversation exists, or after five seconds without it. */
@@ -141,7 +96,7 @@ export async function nuphosAsk(
     return toolError(`Session not found: ${sessionId}`)
   if (existing && !(await maySendTo(existing, teamId, ctx.userId))) {
     return toolError(
-      existing.userId === ctx.userId
+      existing.userId === ctx.userId && !existing.external
         ? `Session ${sessionId} was started with a different team_id; pass the same team_id to continue it.`
         : `Session not found: ${sessionId}`,
     )
@@ -161,6 +116,7 @@ export async function nuphosAsk(
   const requestId = typeof args.request_id === 'string' ? args.request_id.trim() : ''
 
   if (requestId) {
+    if (isAgentMcpCaller(ctx)) return toolError('Only the person answers this request, in the app.')
     if (!existing) return toolError(`Session not found: ${sessionId}`)
 
     return (
@@ -191,15 +147,20 @@ export async function nuphosAsk(
   // The caller's own request, made through their MCP client: attributed to them.
   // Resolved before the claim below, which nothing would release if this threw.
   const attribution = await attribute(ctx)
+
+  if (existing) await passChrome(sessionId, [mcpObserver(ctx)])
   // A prompt sent while this session is already running is handed to the turn
   // in flight instead of being refused: the agent sees it at its next step and
   // decides whether to ignore it, finish first, or change course.
-  const own = buildPendingUserMessage({
-    renderedText,
-    source: 'mcp',
-    actorUserId: ctx.userId,
-    metadata: attribution,
-  })
+  const own = {
+    ...buildPendingUserMessage({
+      renderedText,
+      source: 'mcp',
+      actorUserId: ctx.userId,
+      metadata: attribution,
+    }),
+    ...(isAgentMcpCaller(ctx) ? { byAgent: true as const } : {}),
+  }
   const claim = await claimAgentRunOrEnqueue({ userId: ownerUserId, sessionId, message: own })
 
   if (claim.mode === 'dropped') {
@@ -248,7 +209,7 @@ export async function nuphosAsk(
             conversationId: sessionId,
             userId: ctx.userId,
             event: 'auth.bypass_enabled',
-            data: { via: 'mcp', ...(ctx.client?.name ? { client: ctx.client.name } : {}) },
+            data: mcpEventData(ctx),
           })
       }
       const opened =

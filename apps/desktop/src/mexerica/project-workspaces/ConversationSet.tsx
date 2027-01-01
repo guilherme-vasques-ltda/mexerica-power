@@ -1,7 +1,10 @@
 import { useCallback, useState } from 'react'
 
+import { removalFolderName } from '../../../shared/mexerica/workspace-set-removal.ts'
+import { toast } from '../../components/ui/toast.ts'
+import { locale, t } from '../../i18n/index.ts'
+
 import { refreshWorktrees, workspaceRequest } from './projectWorkspaceClient.ts'
-import { folderName } from './plain-status.ts'
 import { SetActions } from './SetActions.tsx'
 import { useWorkspacePolling } from './useProjectWorkspaces.ts'
 import { WorktreeBadge } from './WorktreeBadge.tsx'
@@ -36,15 +39,31 @@ export function ConversationSet({
   const shown = status?.set.members ?? members
 
   async function action(kind: 'complete' | 'discard') {
-    const done = await workspaceRequest('project-workspaces:set-action', teamId, {
-      id: setId,
-      action: kind,
-    })
+    try {
+      const result = await workspaceRequest('project-workspaces:set-action', teamId, {
+        id: setId,
+        action: kind,
+      })
 
-    await refresh()
-    await refreshWorktrees(teamId)
+      if (typeof result === 'object') {
+        const folders = new Intl.ListFormat(locale).format(result.removedFolders)
 
-    return done
+        toast.error(
+          t('The isolated copy was only partly removed.'),
+          <span className="[overflow-wrap:anywhere]">
+            {t(
+              'Removed {folders}. Removal stopped at {folder}. Check the remaining folders before trying again.',
+              {
+                folders,
+                folder: result.stoppedAt,
+              },
+            )}
+          </span>,
+        )
+      }
+    } finally {
+      await Promise.allSettled([refresh(), refreshWorktrees(teamId)])
+    }
   }
 
   async function memberAction(id: string, kind: WorktreeAction) {
@@ -58,15 +77,17 @@ export function ConversationSet({
 
   return (
     <>
-      {shown.map((record) => (
-        <WorktreeBadge
-          key={record.id}
-          record={record}
-          label={folderName(record)}
-          status={status?.members.find((member) => member.id === record.id)?.status}
-          onOpen={() => onManage(true)}
-        />
-      ))}
+      {shown
+        .filter((record) => record.state !== 'closed')
+        .map((record) => (
+          <WorktreeBadge
+            key={record.id}
+            record={record}
+            label={removalFolderName(record)}
+            status={status?.members.find((member) => member.id === record.id)?.status}
+            onOpen={() => onManage(true)}
+          />
+        ))}
       {managing && (
         <SetActions
           members={shown}

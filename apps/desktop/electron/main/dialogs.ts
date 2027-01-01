@@ -1,4 +1,4 @@
-import fsSync from 'node:fs'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -56,14 +56,21 @@ function safePastedFileName(
   return (trimmed || fallback).replace(/[/:\\]/g, '-')
 }
 
-async function uniqueDestinationPath(dir: string, baseName: string): Promise<string> {
+async function writePastedFile(dir: string, baseName: string, bytes: Uint8Array): Promise<string> {
   const parsed = path.parse(baseName)
 
   for (let i = 0; i < 1000; i += 1) {
     const candidateName = i === 0 ? baseName : `${parsed.name}-${String(i)}${parsed.ext}`
     const candidate = path.join(dir, candidateName)
 
-    if (!fsSync.existsSync(candidate)) return candidate
+    try {
+      // Reserve the name as part of the write, even across simultaneous pastes.
+      await fs.writeFile(candidate, bytes, { flag: 'wx' })
+
+      return candidate
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
   }
   throw new Error(`Unable to allocate pasted attachment path for ${baseName}`)
 }
@@ -86,10 +93,8 @@ export async function savePastedAttachments(payload: PastedAttachmentPayload): P
 
   for (const file of files) {
     const baseName = safePastedFileName(file.name, file.type, out.length)
-    const dest = await uniqueDestinationPath(dir, baseName)
 
-    await fs.writeFile(dest, new Uint8Array(file.bytes))
-    out.push(dest)
+    out.push(await writePastedFile(dir, baseName, new Uint8Array(file.bytes)))
   }
 
   return out

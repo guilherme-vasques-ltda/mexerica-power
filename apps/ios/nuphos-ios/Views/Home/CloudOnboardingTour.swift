@@ -912,9 +912,7 @@ private struct ToolsPage: View {
             picks = set.sorted().joined(separator: ",")
         } label: {
             HStack(spacing: 8) {
-                // AWS's mark is a wordmark, so it gets more width than the square marks.
-                Image(connector.logo).resizable().scaledToFit()
-                    .frame(width: connector.key == "aws" ? 28 : 18, height: connector.key == "aws" ? 22 : 18)
+                BrandLogo(name: connector.logo, size: 18)
                 Text(connector.title).font(.subheadline).lineLimit(1)
                 if on { Image(systemName: "checkmark").font(.caption.bold()) }
             }
@@ -1107,15 +1105,13 @@ private struct NotificationsPage: View {
 
 // MARK: - 5 Claim
 
-/// What InstaBox is, when its name is tapped: a short panel, a third of the screen.
+/// What InstaBox is, when its name is tapped: a short panel, a third of the screen. It links to no website:
+/// App Review limits links that lead to purchases outside the App Store (guideline 3.1.1).
 private struct InstaBoxInfo: View {
-    @Environment(\.openURL) private var openURL
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image("InstaBoxMark").resizable().renderingMode(.template).scaledToFit()
+                Image(BotAvatars.brandLogos ? "InstaBoxMark" : ServiceMarks.Kind.computer.asset).resizable().renderingMode(.template).scaledToFit()
                     .frame(width: 18, height: 18)
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
@@ -1125,13 +1121,6 @@ private struct InstaBoxInfo: View {
             Text("InstaBox runs computers. Your Mexerica computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked.")
                 .font(.subheadline).foregroundStyle(Theme.body)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                dismiss()
-                openURL(URL(string: "https://instabox.sh")!)
-            } label: {
-                Label("Visit instabox.sh", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold))
-            }
-            .tint(Theme.heading)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -1153,8 +1142,7 @@ private struct InstaBoxLinks: ViewModifier {
                 return .handled
             })
             .sheet(isPresented: $showing) {
-                // Inside the panel, the link goes to the website itself.
-                InstaBoxInfo().environment(\.openURL, OpenURLAction { _ in .systemAction })
+                InstaBoxInfo()
             }
     }
 }

@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { recordNewsDelivery } from '@/mexerica/news-only/delivery'
 import { postAsAgent } from '@/lib/agent/channel-chat'
 import { isBot } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
@@ -175,6 +176,7 @@ export function engineChat(
         origin,
       )
 
+      if (sent) await recordNewsDelivery(ctx, channel, sent).catch(() => {})
       if (search && !sent) throw publicSearchUnavailable()
     },
     ask: ({ title, body, options }) => ask(title, body, options),

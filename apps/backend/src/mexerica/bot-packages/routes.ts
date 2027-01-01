@@ -21,6 +21,7 @@ import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 import { livePackageDeps, readPackage } from './context'
 import { updatePackage } from './install'
 import { PACKAGE_LIMITS, editedMemories, missingProviders, textHash } from './model'
+import { readPackageRoutines } from './routine-checks'
 import { packageUpdateSteps } from './update-steps'
 
 import type { PackageContext, PackageDeps } from './context'
@@ -79,11 +80,24 @@ export function createBotPackageRoutes(deps: PackageDeps = livePackageDeps) {
     await next()
   })
   app.get(`${base}/capabilities`, requireKeyOwner, (c) =>
-    c.json({ botPackages: { version: 1, limits: PACKAGE_LIMITS } }),
+    c.json({
+      botPackages: {
+        version: 1,
+        routineReview: true,
+        routineConnections: true,
+        limits: PACKAGE_LIMITS,
+      },
+    }),
   )
 
-  const view = async ({ installed, source }: PackageContext) =>
-    packageView(installed, installed.requirements.length ? await deps.ready(source) : new Set())
+  const view = async ({ installed, source, owner }: PackageContext) => {
+    const [ready, routineChecks] = await Promise.all([
+      installed.requirements.length ? deps.ready(source) : new Set<string>(),
+      readPackageRoutines(owner, installed),
+    ])
+
+    return { ...packageView(installed, ready), ...(routineChecks.length ? { routineChecks } : {}) }
+  }
 
   app.get(`${base}/teams/:teamId/installed`, requireKeyOwner, async (c) => {
     const userId = c.get('userId')

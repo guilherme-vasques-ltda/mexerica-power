@@ -11,8 +11,9 @@ import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
 export const AI_CONSENT_VERSION = '2026-09-28'
 
 // The notices a client may show (#4853): shipped iOS 0.50.0 and Android 1.21.0 show 2026-09-28,
-// newer builds 2026-11-23. Dates, so a later notice sorts after an earlier one.
-const SHOWN_VERSIONS = [AI_CONSENT_VERSION, '2026-11-23']
+// newer builds 2026-11-23, and a coming iOS build 2026-12-30. Dates, so a later notice sorts after
+// an earlier one.
+const SHOWN_VERSIONS = [AI_CONSENT_VERSION, '2026-11-23', '2026-12-30']
 
 /** The notice a client says it shows, when it is one the backend knows. */
 /** The AI-consent version a request carries, under either header spelling

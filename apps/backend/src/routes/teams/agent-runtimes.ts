@@ -26,10 +26,11 @@ import {
   runtimeStatusWithUpdate,
 } from '@/lib/claude-code-preview/runtime-updates'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
-import { limitedOptions } from '@/mexerica/ios-model-limits/guard'
 import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { limitedOptions } from '@/mexerica/ios-model-limits/guard'
+import { onceEach } from '@/mexerica/request-reads/reads'
 import { requireTeamRole } from '@/middleware/auth'
 
 import { registerBrowserTabRoutes } from './browser-tabs'
@@ -70,7 +71,7 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
     )
   })
 
-  teamScoped.get('/agent-runtimes', async (c) => {
+  teamScoped.get('/agent-runtimes', onceEach, async (c) => {
     const teamId = c.get('teamId')
 
     return c.json({

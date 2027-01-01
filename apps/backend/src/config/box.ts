@@ -27,6 +27,8 @@ export type BoxConfig = {
   autoUpdate: boolean
   /** Makes each new account's free Box an OpenRouter key for its OpenCode; unset makes none. */
   openRouterManagementKey?: string
+  /** Whether a Box on a plan, on the deployment's account, pauses when nobody uses it (MEXERICA_BOX_PLAN_SLEEP). */
+  planSleep: boolean
   /** Boxes only on instabox accounts teams connect (MEXERICA_BOX_TEAM_ACCOUNT_ONLY). */
   teamAccountOnly: boolean
 }
@@ -37,6 +39,7 @@ export function boxConfig(): BoxConfig {
 
   return onlyTeamAccounts(bool('MEXERICA_BOX_TEAM_ACCOUNT_ONLY', false), {
     autoUpdate: bool('BOX_AUTO_UPDATE', true),
+    planSleep: bool('MEXERICA_BOX_PLAN_SLEEP', false),
     ...(downloadUrl ? { downloadUrl } : {}),
     ...(optional('BOX_DEFAULT_VCPU_LIMIT')
       ? { defaultVcpuLimit: boundedInt('BOX_DEFAULT_VCPU_LIMIT', 0, { min: 0, max: 10_000 }) }
@@ -80,6 +83,7 @@ function onlyTeamAccounts(
     ...(billingUrl ? { billingUrl } : {}),
     ...(billingServiceToken ? { billingServiceToken } : {}),
     instabox: null,
+    planSleep: false,
     teamAccountOnly,
   }
 }

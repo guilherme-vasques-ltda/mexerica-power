@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">Cet Agent n’est plus à vous dans cette équipe.</string>
     <string name="mexerica_bot_voice_problem_failed">Impossible d’enregistrer. Réessayez.</string>
     <string name="mexerica_bot_voice_unknown">Impossible de lire les réglages de voix de cet Agent. Réessayez.</string>
-    <string name="mexerica_bot_voice_read_unavailable">La voix de cet Agent n’est pas disponible pour le moment. Vérifiez dans Réglages &amp;gt; Voix.</string>
+    <string name="mexerica_bot_voice_read_unavailable">La voix de cet Agent n’est pas disponible pour le moment. Vérifiez dans Réglages &gt; Voix.</string>
     <string name="mexerica_bot_voice_read_enabled">Lire les réponses</string>
     <string name="mexerica_bot_voice_read_help">Touchez le haut-parleur sous une réponse pour écouter l’Agent.</string>
     <string name="mexerica_bot_voice_live_enabled">Parler en direct</string>
@@ -56,5 +56,5 @@
     <string name="mexerica_bot_voice_source">Service</string>
     <string name="mexerica_bot_voice_pace_normal">Normal</string>
     <string name="mexerica_bot_voice_seconds">s</string>
-    <string name="mexerica_bot_voice_read_changed">La voix de cet Agent a changé pendant la lecture, qui s’est donc arrêtée. Touchez écouter à nouveau pour entendre la nouvelle voix.</string>
+    <string name="mexerica_bot_voice_read_changed">La voix de cet Agent a changé pendant la lecture, qui s’est donc arrêtée. Touchez de nouveau Écouter pour entendre la nouvelle voix.</string>
 </resources>

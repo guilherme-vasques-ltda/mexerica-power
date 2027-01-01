@@ -76,6 +76,15 @@ function backendSteps(files) {
     })
   }
 
+  if (under(files, 'apps/backend/src/')) {
+    steps.push({
+      name: 'features that ship switched off',
+      cwd: 'apps/backend',
+      needs: 'apps/backend/node_modules',
+      command: ['bun', 'test', 'src/config.off-by-default.test.ts'],
+    })
+  }
+
   if (under(files, 'apps/backend/src/config', 'apps/backend/.env.example', 'deploy/')) {
     steps.push(
       {
@@ -146,9 +155,28 @@ const SCREEN = /^apps\/desktop\/src\/(?!.*\.test\.).*\.tsx$/u
 const IOS_BUILD = /^apps\/ios\/.*\.(?:swift|pbxproj|plist)$/u
 const MANUAL = 'apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/'
 
+const OFF_LIST = 'apps/backend/src/config/off-by-default.json'
+const WARN_MS = 14 * 86_400_000
+
+/** Switched-off features whose day to decide is near, before the backend test starts to fail. */
+function decisionsDue(read, now) {
+  const { flags = {} } = JSON.parse(read(OFF_LIST) || '{}')
+
+  return Object.entries(flags)
+    .filter(([, { decideBy }]) => Date.parse(decideBy) - now <= WARN_MS)
+    .map(([flag, { decideBy }]) => `${flag} (${decideBy})`)
+}
+
 /** What no guard can decide, said out loud so it is a choice and not an oversight. */
-export function reminders(files, read) {
+export function reminders(files, read, now = Date.now()) {
   const notes = []
+  const due = under(files, 'apps/backend/src/') ? decisionsDue(read, now) : []
+
+  if (due.length > 0) {
+    notes.push(
+      `Not about your change: these features ship switched off and need a decision by the day shown, or a backend test fails after it. Tell the maintainer: ${due.join(', ')}. The list is ${OFF_LIST}.`,
+    )
+  }
 
   if (under(files, LOCALES) && !under(files, MANUAL)) {
     notes.push(
@@ -158,7 +186,7 @@ export function reminders(files, read) {
 
   if (files.some((file) => IOS_BUILD.test(file))) {
     notes.push(
-      'The iPhone app changed and no pull request check compiles it. Push the branch and run `gh workflow run mexerica-prova-ios.yml --ref <branch>`, which builds it for free.',
+      'The iPhone app changed. The pull request compiles it and runs none of its tests. Push the branch and run `gh workflow run mexerica-prova-ios.yml --ref <branch>` with the tests of what changed; it is free.',
     )
   }
 

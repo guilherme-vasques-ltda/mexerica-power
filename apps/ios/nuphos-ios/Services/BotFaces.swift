@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -24,6 +25,13 @@ final class BotFaces {
         let background = avatar == nil ? nil : background
         if faces[sessionId] != avatar { faces[sessionId] = avatar }
         if backgrounds[sessionId] != background { backgrounds[sessionId] = background }
+    }
+
+    /// The directory gives no tint, so a face already known keeps the one it has.
+    func learn(_ directory: [TeamDirectoryMember]) {
+        for bot in directory.flatMap(\.bots) where faces[bot.sessionId] != bot.avatar {
+            learn(bot.sessionId, avatar: bot.avatar, background: backgrounds[bot.sessionId])
+        }
     }
 
     func learn(_ conversations: [AgentConversation]) {

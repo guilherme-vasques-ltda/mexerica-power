@@ -32,6 +32,13 @@ export function isImageFileUrl(href: string | undefined): boolean {
   }
 }
 
+/** An SVG from the web is not drawn in the app's own page, so its link has no preview card. */
+export function isSvgLink(href: string): boolean {
+  if (/^data:/iu.test(href)) return /^data:image\/svg/iu.test(href)
+
+  return URL.canParse(href) && /\.svg$/iu.test(new URL(href).pathname)
+}
+
 /** Short file name from an image URL path, or undefined when unavailable. */
 export function imageLinkFileName(href: string): string | undefined {
   if (/^data:/iu.test(href)) return undefined

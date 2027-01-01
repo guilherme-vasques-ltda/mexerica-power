@@ -42,6 +42,7 @@ function Thread({
   active,
   canComment,
   busy,
+  action,
   nameOf,
   whenOf,
   onFocus,
@@ -56,6 +57,7 @@ function Thread({
   active: boolean
   canComment: boolean
   busy: boolean
+  action?: ReactNode
   nameOf: (author: DeliverableSource) => string
   whenOf: (iso: string) => string
   onFocus: () => void
@@ -125,6 +127,7 @@ function Thread({
           />
         ) : (
           <div className="flex flex-wrap justify-end gap-1.5">
+            {action}
             <Button size="xs" variant="ghost" disabled={busy} onClick={() => setReplying(true)}>
               {t('Reply')}
             </Button>
@@ -161,6 +164,7 @@ export function CommentsPanel({
   pending,
   activeId,
   sendAction,
+  actionFor,
   nameOf,
   whenOf,
   onCreate,
@@ -178,6 +182,7 @@ export function CommentsPanel({
   pending: CommentAnchor | null
   activeId: string | null
   sendAction?: ReactNode
+  actionFor?: (comment: DeliverableComment) => ReactNode
   nameOf: (author: DeliverableSource) => string
   whenOf: (iso: string) => string
   onCreate: (body: string) => Promise<unknown>
@@ -274,6 +279,7 @@ export function CommentsPanel({
                 active={comment.id === activeId}
                 canComment={canComment}
                 busy={busy}
+                action={actionFor?.(comment)}
                 nameOf={nameOf}
                 whenOf={whenOf}
                 onFocus={() => onFocus(comment)}

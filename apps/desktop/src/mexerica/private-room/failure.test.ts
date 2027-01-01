@@ -6,6 +6,7 @@ import { privateFailureText } from './failure.ts'
 test('every incognito failure is one plain sentence, never the server text', () => {
   const codes = [
     'private_no_vault_device',
+    'private_keys_unreadable',
     'private_no_host',
     'private_bot_unavailable',
     'private_host_changed',

@@ -5,14 +5,17 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { ownedBot } from '@/mexerica/bot-storage/access'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
+import { holdsGoogle } from '@/mexerica/chrome-extension/web-lock'
 import { meterWebSearch } from '@/mexerica/metering/sources'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 import { safeWebFetch } from '@/mexerica/websearch/policy'
 
-import { mongoManagedSources } from './sources/store'
-
+import { correctionDocumentChecks } from './correction'
+import { correctionAvailable } from './correction-document'
+import { correctionStore } from './correction-store'
 import { researchToolModuleWith } from './module'
 import { recentPages } from './page-reading'
+import { mongoManagedSources } from './sources/store'
 import {
   eraseAccountResearch,
   mongoResearchChoiceStore,
@@ -76,6 +79,7 @@ const moduleDeps = (): ResearchModuleDeps => ({
   choices: mongoResearchChoiceStore(),
   keys: mongoResearchKeyStore(),
   deletionPending: accountDeletionRequested,
+  holdsGoogle,
   sealer,
   usage: mongoResearchUsageStore(),
   pages,
@@ -86,6 +90,9 @@ const moduleDeps = (): ResearchModuleDeps => ({
   sources,
 })
 
+/** Shared by workflows that use the person's pinned research service. */
+export const researchRunDeps = moduleDeps
+
 export const researchRouteDeps = (): ResearchRouteDeps => ({
   settings: () => config.mexericaResearch,
   choices: mongoResearchChoiceStore(),
@@ -95,6 +102,10 @@ export const researchRouteDeps = (): ResearchRouteDeps => ({
   ownedBot,
   deletionPending: accountDeletionRequested,
   removeAll: eraseAccountResearch,
+  correction: {
+    available: correctionAvailable,
+    deps: { research: researchRunDeps(), store: correctionStore(), ...correctionDocumentChecks },
+  },
   now: () => new Date(),
   sources,
 })

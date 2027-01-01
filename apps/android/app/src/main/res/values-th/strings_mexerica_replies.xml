@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">คำตอบที่แนะนำ</string>
     <string name="mexerica_replies_own_ai">คำแนะนำเหล่านี้ใช้ AI ของคุณเอง</string>
-    <string name="mexerica_replies_toggle">แนะนำคำตอบในแชต เอเจนต์ของฉัน</string>
-    <string name="mexerica_replies_setting">แนะนำคำตอบได้สูงสุดสามข้อหลังจากที่ เอเจนต์ เขียนถึงคุณ</string>
+    <string name="mexerica_replies_toggle">แนะนำคำตอบในแชตเอเจนต์ของฉัน</string>
+    <string name="mexerica_replies_setting">แนะนำคำตอบได้สูงสุดสามข้อหลังจากที่เอเจนต์เขียนถึงคุณ</string>
     <string name="mexerica_replies_off">ปิดคำตอบที่แนะนำแล้ว คุณเปิดอีกครั้งได้ในการตั้งค่า</string>
     <string name="mexerica_replies_failed">เปลี่ยนการตั้งค่าคำตอบที่แนะนำไม่ได้ ลองอีกครั้ง</string>
     <string name="mexerica_replies_hidden">คำแนะนำถูกซ่อนบนอุปกรณ์นี้ด้วยตัวเลือกด้านบน</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">กดแป้นเว้นวรรคเมื่อช่องข้อความว่างเพื่อใช้ข้อเสนอแนะ</string>
     <string name="mexerica_replies_default">เว้นว่างไว้เพื่อใช้คำสั่งเริ่มต้น</string>
     <string name="mexerica_replies_style">ใช้สไตล์การเขียนของฉัน</string>
-    <string name="mexerica_replies_style_hint">ใช้รูปแบบการเขียนจากแชทส่วนตัวอื่นของฉันกับ เอเจนต์ ในทีมนี้โดยไม่แชร์ข้อความในแชท</string>
+    <string name="mexerica_replies_style_hint">ใช้รูปแบบการเขียนจากแชทส่วนตัวอื่นของฉันกับเอเจนต์ในทีมนี้โดยไม่แชร์ข้อความในแชท</string>
     <string name="mexerica_replies_model_missing">ไม่สามารถใช้โมเดลที่เลือกได้</string>
     <string name="mexerica_replies_text_model">โมเดลข้อความ</string>
     <string name="mexerica_replies_same_chat">เหมือนกับแชต</string>

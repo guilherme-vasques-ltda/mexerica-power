@@ -63,7 +63,8 @@ export async function settleEmptyReply(
   turn: EndedTurn,
   parts: readonly unknown[],
 ): Promise<EmptyReply> {
-  if (wroteReply(parts)) return {}
+  // A promise without a new lookup may be the response to our one reminder.
+  if (wroteReply(parts, true)) return {}
   try {
     return await settle(turn, parts)
   } catch (error) {
@@ -94,7 +95,7 @@ async function settle(turn: EndedTurn, ending: readonly unknown[]): Promise<Empt
     .toArray()
   const parts = [...before.flatMap((message) => message.parts), ...ending]
 
-  if (wroteReply(parts) || handedOver(parts) || !(asked || didWork(parts))) return {}
+  if (wroteReply(parts, asked) || handedOver(parts) || !(asked || didWork(parts))) return {}
   if (openInputRequests(conversation).length > 0 || (await pauseGate(sessionId))) return {}
   if (asked || (await alreadyAsked(opening)))
     return { notice: await noReplyNotice(conversation, turn, opening) }

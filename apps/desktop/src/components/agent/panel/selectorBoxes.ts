@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { listedAgents } from '../../../lib/agentName.ts'
 import { quotaSignedOut } from '../../../lib/runtimeQuota.ts'
@@ -56,7 +57,11 @@ export function selectorBoxes(
 
   for (const group of groups.values()) {
     // Its agents' state, not unavailable()'s text: that is translated.
-    if (group.agents.every((agent) => agent.local?.online === false)) group.unavailable = 'Offline'
+    // One with a reason is on a connected computer, which is not offline.
+    if (
+      group.agents.every((agent) => agent.local?.online === false && !agent.local.agentUnavailable)
+    )
+      group.unavailable = 'Offline'
   }
 
   return [...groups.values()].sort(

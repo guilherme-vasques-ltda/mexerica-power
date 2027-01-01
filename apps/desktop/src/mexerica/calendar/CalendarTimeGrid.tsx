@@ -3,13 +3,13 @@ import clsx from 'clsx'
 import { useLayoutEffect } from 'react'
 
 import { useElementSize } from '../../grafana/useElementSize'
-import { locale } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { dayKey, formatEventTime, sameDay } from '../../views/triggers/calendar/model'
 
 import { AllDayRow } from './AllDayRow'
 import { dayFormat, dayLabel, isAllDay } from './calendarData'
 import { Occurrence } from './CalendarOccurrence'
-import { timeGrid } from './calendarPeriod'
+import { GUTTER_WIDTH, timeGrid, visibleDays } from './calendarPeriod'
 import { CalendarSlots } from './CalendarSlots'
 
 import type { CalendarEvent } from './calendarData'
@@ -44,20 +44,25 @@ export function CalendarTimeGrid({
   empty?: ReactNode
 }) {
   const { ref, width } = useElementSize<HTMLDivElement>()
-  const compact = period.length === 7 && width > 0 && width < 720
-  const days = compact ? [day] : period
+  const days = visibleDays(width ? width - GUTTER_WIDTH : Infinity, period, day)
+  const partial = days.length < period.length
   const single = days.length === 1
-  const all = days.map((date) => events.get(dayKey(date)) ?? [])
-  const columns = all.map((rows) => rows.filter((row) => !isAllDay(row)))
-  const allDay = all.map((rows) => rows.filter(isAllDay))
-  const today = days.find((date) => sameDay(date, now))
-  const grid = timeGrid(columns, today && now)
-  const periodKey = dayKey(days[0])
+  const rowsOf = (date: Date) => events.get(dayKey(date)) ?? []
+  const timed = (date: Date) => rowsOf(date).filter((row) => !isAllDay(row))
+  const columns = days.map(timed)
+  const allDay = days.map((date) => rowsOf(date).filter(isAllDay))
+  // The hours come from the whole period, so resizing never moves them under the person.
+  const grid = timeGrid(
+    period.map(timed),
+    period.some((date) => sameDay(date, now)) ? now : undefined,
+  )
+  const periodKey = dayKey(period[0])
+  const dayView = period.length === 1
   const initialTop = empty ? 0 : grid.initialTop
 
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = initialTop
-  }, [ref, initialTop, periodKey, single])
+  }, [ref, initialTop, periodKey, dayView])
 
   const template = {
     gridTemplateColumns: `var(--gutter) repeat(${String(days.length)}, minmax(0, 1fr))`,
@@ -66,25 +71,45 @@ export function CalendarTimeGrid({
   return (
     <div
       ref={ref}
-      className="@container relative min-h-0 flex-1 overflow-y-auto [--gutter:3.5rem] [scroll-padding-top:4rem]"
+      className="@container relative min-h-0 flex-1 overflow-y-auto [--gutter:3.5rem] [scroll-padding-top:4rem] [overflow-anchor:none] [scrollbar-gutter:stable]"
     >
       <div className="sticky top-0 z-20 border-b border-line-control bg-surface-sheet">
-        <div
-          style={compact ? undefined : template}
-          className={compact ? 'grid grid-cols-7' : 'grid'}
-        >
-          {!compact && <span />}
-          {period.map((date) => (
-            <DayHeader
-              key={dayKey(date)}
-              date={date}
-              now={now}
-              count={events.get(dayKey(date))?.length ?? 0}
-              selected={compact ? sameDay(day, date) : undefined}
-              openDay={compact ? selectDay : single ? undefined : openDay}
-            />
-          ))}
-        </div>
+        {partial && (
+          <div className="grid grid-cols-7">
+            {period.map((date) => (
+              <DayHeader
+                key={dayKey(date)}
+                date={date}
+                now={now}
+                label={dayLabel(date, rowsOf(date).length)}
+                dot={rowsOf(date).length > 0}
+                selected={sameDay(day, date)}
+                onSelect={selectDay}
+              />
+            ))}
+          </div>
+        )}
+        {!(partial && single) && (
+          <div
+            style={template}
+            className={clsx('grid', partial && 'border-t border-line-control/70')}
+          >
+            <span />
+            {days.map((date) => {
+              const label = dayLabel(date, rowsOf(date).length)
+
+              return (
+                <DayHeader
+                  key={dayKey(date)}
+                  date={date}
+                  now={now}
+                  label={partial ? `${label} · ${t('Open day view')}` : label}
+                  onSelect={single ? undefined : openDay}
+                />
+              )
+            })}
+          </div>
+        )}
         <AllDayRow days={days} rows={allDay} template={template} openOccurrence={openOccurrence} />
       </div>
 
@@ -127,6 +152,7 @@ export function CalendarTimeGrid({
                 top={grid.tops.get(row.key) ?? 0}
                 bot={botName(row)}
                 single={single}
+                compact={partial && !single}
                 openOccurrence={openOccurrence}
               />
             ))}
@@ -154,15 +180,17 @@ export function CalendarTimeGrid({
 function DayHeader({
   date,
   now,
-  count,
+  label,
+  dot,
   selected,
-  openDay,
+  onSelect,
 }: {
   date: Date
   now: Date
-  count: number
+  label: string
+  dot?: boolean
   selected?: boolean
-  openDay?: (date: Date) => void
+  onSelect?: (date: Date) => void
 }) {
   const isToday = sameDay(date, now)
   const layout =
@@ -189,7 +217,7 @@ function DayHeader({
     </>
   )
 
-  if (!openDay) {
+  if (!onSelect) {
     return (
       <div aria-hidden className={layout}>
         {content}
@@ -199,15 +227,14 @@ function DayHeader({
 
   return (
     <BaseButton
-      aria-label={dayLabel(date, count)}
+      aria-label={label}
       aria-pressed={selected}
       aria-current={isToday ? 'date' : undefined}
-      onClick={() => openDay(date)}
+      onClick={() => onSelect(date)}
       className={clsx(
         layout,
         selected && 'bg-state-selected',
-        selected !== undefined &&
-          count > 0 &&
+        dot &&
           'relative after:absolute after:bottom-0.5 after:size-1 after:rounded-full after:bg-action-primary',
         'rounded-md outline-none motion-safe:transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus',
       )}

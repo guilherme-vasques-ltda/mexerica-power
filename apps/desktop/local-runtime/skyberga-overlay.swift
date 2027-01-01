@@ -111,6 +111,14 @@ private func labelPlacement(_ rect: CGRect, in bounds: CGRect, width: CGFloat,
     return LabelPlacement(box: box, arrow: arrow, below: below)
 }
 
+/// Beside the pointer and clear of it, on whichever side has room: what is under it stays in sight.
+private func hintPlacement(_ point: CGPoint, _ size: CGSize, in bounds: CGRect) -> CGRect {
+    let right = point.x + 20 + size.width <= bounds.maxX - 8
+    let below = point.y + 26 + size.height <= bounds.maxY - 8
+    return CGRect(origin: CGPoint(x: max(bounds.minX, right ? point.x + 20 : point.x - 20 - size.width),
+                                  y: below ? point.y + 26 : point.y - 26 - size.height), size: size)
+}
+
 private func middleEllipsis(_ title: String) -> String {
     title.count <= 44 ? title : String(title.prefix(22)) + "…" + String(title.suffix(21))
 }
@@ -224,7 +232,26 @@ private func inkColor(from value: String?) -> NSColor {
     }
 }
 
+/// A number to choose a control by, in the points of the whole screen space.
+private struct NumberBadge: Decodable {
+    let x: CGFloat
+    let y: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let text: String
+    let chosen: Bool?
+    /// The control the chosen one stands for.
+    let around: WireRect?
+
+    var rect: CGRect? {
+        guard [x, y, width, height].allSatisfy(\.isFinite), width > 0, width <= 60, height > 0, height <= 40,
+              !text.isEmpty, text.count <= 3, text.allSatisfy(\.isNumber) else { return nil }
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
+
 private struct Command: Decodable {
+    let numbers: [NumberBadge]?
     let op: String
     let displayId: String?
     let rect: WireRect?
@@ -284,8 +311,10 @@ private final class Display {
     let canvas: CALayer
     private let annotations: CALayer
     private let inkLayer: CALayer
+    private let numberLayer: CALayer
     private var annotationTimers: [DispatchWorkItem] = []
     private var inkEntries: [InkEntry] = []
+    private var hintLayer: CALayer?
     let global: CGRect
     let screenId: CGDirectDisplayID
     let scale: CGFloat
@@ -324,7 +353,8 @@ private final class Display {
         canvas = CALayer()
         annotations = CALayer()
         inkLayer = CALayer()
-        for layer in [canvas, annotations, inkLayer] {
+        numberLayer = CALayer()
+        for layer in [canvas, annotations, inkLayer, numberLayer] {
             layer.frame = view.bounds
             layer.contentsScale = scale
             layer.isGeometryFlipped = true
@@ -333,6 +363,43 @@ private final class Display {
         }
         view.layer = root
         panel.contentView = view
+    }
+
+    /// The panel leaves the screen only when nothing is drawn on it.
+    private func settle() {
+        let drawn = [canvas, annotations, inkLayer, numberLayer].contains { $0.sublayers?.isEmpty == false }
+        if !drawn && hintLayer == nil { panel.orderOut(nil) }
+    }
+
+    /// The words beside the pointer, or none with a nil title.
+    func hint(_ title: String?, at point: CGPoint) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        guard let title else {
+            guard hintLayer != nil else { return }
+            hintLayer?.removeFromSuperlayer()
+            hintLayer = nil
+            return settle()
+        }
+        if hintLayer == nil {
+            let width = (title as NSString).size(withAttributes: [.font: NSFont.boldSystemFont(ofSize: 13)]).width
+            let layer = CALayer()
+            layer.bounds = CGRect(x: 0, y: 0, width: min(width + 40, canvas.bounds.width), height: 30)
+            layer.anchorPoint = .zero
+            canvas.superlayer?.addSublayer(layer)
+            layer.isGeometryFlipped = true
+            _ = shape(round(layer.bounds, 10), cream.withAlphaComponent(0.55), 1, fill: night.withAlphaComponent(0.94), parent: layer)
+            let dot = CGRect(x: 11, y: 11, width: 8, height: 8)
+            _ = shape(CGPath(ellipseIn: dot, transform: nil), orange, fill: orange, parent: layer)
+            text(title, frame: CGRect(x: 24, y: 6, width: layer.bounds.width - 32, height: 19), color: cream, size: 13, parent: layer)
+            hintLayer = layer
+            panel.orderFrontRegardless()
+        }
+        guard let layer = hintLayer else { return }
+        let box = hintPlacement(local(CGRect(origin: point, size: .zero)).origin, layer.bounds.size, in: canvas.bounds)
+        // The root layer has its origin at the bottom, and the pointer is measured from the top.
+        layer.position = CGPoint(x: box.minX, y: canvas.bounds.height - box.maxY)
     }
 
     private var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -349,7 +416,7 @@ private final class Display {
         if immediate {
             canvas.removeAllAnimations()
             canvas.sublayers = nil
-            if annotations.sublayers?.isEmpty != false && inkLayer.sublayers?.isEmpty != false { panel.orderOut(nil) }
+            settle()
         } else if canvas.sublayers?.isEmpty == false {
             let item = DispatchWorkItem { [weak self] in self?.hide(immediate: true) }
             dismiss = item
@@ -660,7 +727,35 @@ private final class Display {
         annotationTimers.forEach { $0.cancel() }
         annotationTimers.removeAll()
         annotations.sublayers = nil
-        if canvas.sublayers?.isEmpty != false { panel.orderOut(nil) }
+        settle()
+    }
+
+    /// They stay until the next list, which is empty when they go away.
+    func drawNumbers(_ values: [NumberBadge]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        numberLayer.sublayers = nil
+        for value in values.prefix(30) {
+            guard let rect = value.rect, global.contains(CGPoint(x: rect.midX, y: rect.midY)) else { continue }
+            let box = local(rect)
+            let chosen = value.chosen == true
+            let dark = NSColor(srgbRed: 42 / 255, green: 28 / 255, blue: 20 / 255, alpha: 1)
+            if chosen, let around = value.around, around.valid {
+                let outline = local(around.rect).insetBy(dx: -4, dy: -4)
+                _ = shape(round(outline, 9), orange, 3, parent: numberLayer)
+            }
+            _ = shape(round(box, box.height / 2), orange, 0, fill: orange, parent: numberLayer)
+            if !chosen {
+                let inner = box.insetBy(dx: 2, dy: 2)
+                _ = shape(round(inner, inner.height / 2), night, 0, fill: night, parent: numberLayer)
+            }
+            let size: CGFloat = chosen ? 15.5 : 12.5
+            text(value.text, frame: box.insetBy(dx: 0, dy: (box.height - size - 3) / 2),
+                 color: chosen ? dark : cream, size: size, parent: numberLayer)
+        }
+        CATransaction.commit()
+        if numberLayer.sublayers?.isEmpty == false { panel.orderFrontRegardless() }
+        else { settle() }
     }
 
     func drawAnnotations(_ values: [PointAnnotation]) {
@@ -698,9 +793,7 @@ private final class Display {
             let remove = DispatchWorkItem { [weak self, weak group] in
                 guard let self, let group, group.superlayer === self.annotations else { return }
                 group.removeFromSuperlayer()
-                if self.annotations.sublayers?.isEmpty != false && self.canvas.sublayers?.isEmpty != false {
-                    self.panel.orderOut(nil)
-                }
+                self.settle()
             }
             guard remainingGeometry(value.deadlineMs, at: uptimeMilliseconds()) != nil else {
                 group.removeFromSuperlayer()
@@ -712,16 +805,14 @@ private final class Display {
         }
         CATransaction.commit()
         if annotations.sublayers?.isEmpty == false { panel.orderFrontRegardless() }
-        else if canvas.sublayers?.isEmpty != false { panel.orderOut(nil) }
+        else { settle() }
     }
 
     func clearInk() -> Int {
         let removed = inkEntries.count
         inkEntries.forEach { $0.timer?.cancel(); $0.layer.removeFromSuperlayer() }
         inkEntries.removeAll()
-        if annotations.sublayers?.isEmpty != false && canvas.sublayers?.isEmpty != false {
-            panel.orderOut(nil)
-        }
+        settle()
         return removed
     }
 
@@ -902,9 +993,7 @@ private final class Display {
                     guard let self, let entry else { return }
                     entry.layer.removeFromSuperlayer()
                     self.inkEntries.removeAll { $0 === entry }
-                    if self.inkEntries.isEmpty && self.annotations.sublayers?.isEmpty != false && self.canvas.sublayers?.isEmpty != false {
-                        self.panel.orderOut(nil)
-                    }
+                    self.settle()
                 }
                 entry.timer = expire
                 DispatchQueue.main.asyncAfter(deadline: .now() + ttl, execute: expire)
@@ -960,6 +1049,7 @@ private final class Display {
 
 private final class Overlay {
     private var displays = [Display]()
+    private var hintTimer: Timer?
     private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
 
     func invalidateInk() {
@@ -1017,10 +1107,30 @@ private final class Overlay {
               "uptimeMs": uptimeMilliseconds()])
     }
 
+    /// Follows the pointer until the button goes down, pointing ends or its time is over.
+    func hint(_ title: String?) {
+        hintTimer?.invalidate()
+        hintTimer = nil
+        displays.forEach { $0.hint(nil, at: .zero) }
+        guard let title, !title.isEmpty, title.count <= 80 else { return }
+        let until = ProcessInfo.processInfo.systemUptime + 30
+        let timer = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            guard ProcessInfo.processInfo.systemUptime < until,
+                  !CGEventSource.buttonState(.hidSystemState, button: .left),
+                  let point = CGEvent(source: nil)?.location else { return self.hint(nil) }
+            self.displays.forEach { $0.hint($0.global.contains(point) ? title : nil, at: point) }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        hintTimer = timer
+    }
+
     func hide() {
+        hint(nil)
         invalidateInk()
         displays.forEach { display in
             display.clearAnnotations()
+            display.drawNumbers([])
             _ = display.clearInk()
             display.hide(immediate: true)
         }
@@ -1041,6 +1151,9 @@ private final class Overlay {
         case "hide":
             invalidateInk()
             displays.forEach { $0.hide() }
+        case "hint":
+            hint(command.label)
+            return
         case "clearInk":
             let cleared = displays.reduce(0) { $0 + $1.clearInk() }
             invalidateInk()
@@ -1067,6 +1180,10 @@ private final class Overlay {
                 invalidateInk()
                 send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
             }
+            return
+        case "numbers":
+            let values = command.numbers ?? []
+            displays.forEach { $0.drawNumbers(values) }
             return
         case "annotations":
             let values = command.freshAnnotations()
@@ -1116,6 +1233,10 @@ private let testWide = labelPlacement(testTarget, in: testScreen, width: 160, la
 precondition(testTarget.contains(testWide.box) && testWide.box.origin == CGPoint(x: 112, y: 112) && !testWide.arrow)
 private let testSmall = labelPlacement(CGRect(x: 300, y: 610, width: 50, height: 50), in: testScreen, width: 160, large: false, shield: false)
 precondition(!testSmall.below && testSmall.box.maxY == 598)
+for point in [CGPoint(x: 5, y: 5), CGPoint(x: 450, y: 350), CGPoint(x: 895, y: 5), CGPoint(x: 895, y: 695), CGPoint(x: 5, y: 695)] {
+    let box = hintPlacement(point, CGSize(width: 220, height: 30), in: testScreen)
+    precondition(testScreen.contains(box) && !box.intersects(CGRect(x: point.x - 18, y: point.y - 24, width: 36, height: 48)))
+}
 let title = middleEllipsis(String(repeating: "あ", count: 40) + "EndOfLabel")
 precondition(title.count == 44 && title.contains("…") && title.hasSuffix("EndOfLabel"))
 let regularPreclick = preclickAnimation(reduced: false)

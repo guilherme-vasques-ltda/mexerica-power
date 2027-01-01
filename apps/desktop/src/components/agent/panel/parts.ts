@@ -7,9 +7,10 @@ import type { MemoryMatch } from './memoryProvenanceLabels.ts'
 import type { AgentMemoryIngestEventItem } from '../../../api'
 import type { TurnPart } from '../../../mexerica/chat/checkpoints/turnPart.ts'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
-import type { OutsideSignal } from '../../../mexerica/outside-signals/signals.ts'
+import type { StepMarks } from '../../../mexerica/step-marks.ts'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction.ts'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk.ts'
+import type { Payment } from '../../../mexerica/payment-card/payment-field.ts'
 import type { StickerPart } from '../../../mexerica/reactions/sticker.ts'
 import type { ProofPart } from '../../../mexerica/run-proof/proof.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
@@ -122,6 +123,7 @@ export type AuthorizationActionContextValue = {
   // Only the LAST unresolved require_auth in the conversation shows buttons —
   // earlier blocked calls are stale (superseded by a newer attempt).
   activeToolCallId: string | null
+  activeApprovalId?: string
   teamId?: string
   // Read-only sessions (audit views / foreign / Slack conversations) must never
   // expose approve/deny or rule-confirm actions — an audit surface is view-only.
@@ -135,8 +137,15 @@ export const AuthorizationActionContext = createContext<AuthorizationActionConte
   null,
 )
 /** Whether the call's own card, with its buttons, is the one on screen. */
-export const asksHere = (ctx: AuthorizationActionContextValue | null, toolCallId: string) =>
-  ctx !== null && !ctx.readOnly && ctx.activeToolCallId === toolCallId
+export const asksHere = (
+  ctx: AuthorizationActionContextValue | null,
+  toolCallId: string,
+  approvalId?: string,
+) =>
+  ctx !== null &&
+  !ctx.readOnly &&
+  ctx.activeToolCallId === toolCallId &&
+  (ctx.activeApprovalId === undefined || ctx.activeApprovalId === approvalId)
 
 export type ToolPart = {
   type: 'tool'
@@ -178,15 +187,14 @@ export type ToolPart = {
     risk?: ToolRisk
     /** Mexerica: what the owner may allow this automation for good (MEP-1790). */
     automation?: AutomationOffer
+    payment?: Payment
     reason?: string
     /** OpenAB permission relays are one-shot provider decisions, not Nuphos rules. */
     source?: 'openab'
   }
   // Auto Mode: which policy authorized (or required auth for) this call.
   authorization?: ToolAuthorization
-  /** Mexerica: why the outside text this call read may carry an order for the Bot. */
-  outsideSignals?: OutsideSignal[]
-}
+} & StepMarks
 export function describeAutoAuthorization(
   trigger: NonNullable<ToolAuthorization['triggeredBy']>,
 ): string {
@@ -257,6 +265,8 @@ export type TurnInterruptedPart = {
   repeats?: number
   /** Mexerica: why it did not run, when the server names it (mexerica/voice/voice-mark.ts). */
   code?: string
+  /** Mexerica: the model may not get this conversation; the line is in the person's language. */
+  fix?: 'choose_model'
   /** Mexerica: what Continue sends after a cut reply (mexerica/cut-reply/continueReply.ts). */
   continueWith?: string
 }
@@ -281,6 +291,7 @@ export type Part =
   | ToolPart
   | MemoryIngestPart
   | MemoryProvenancePart
+  | { type: 'data-personal-memory-recall'; data: { reason: 'unavailable' } }
   | TurnInterruptedPart
   | StepStartPart
 

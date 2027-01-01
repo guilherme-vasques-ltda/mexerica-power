@@ -8,6 +8,22 @@ export const MAX_UPDATE_NAMES = 50
 export const canUpdate = (update: GithubSkillUpdate): boolean =>
   update.status === 'update_available' && !update.problem && Boolean(update.latestCommit)
 
+/** Modern servers send edited skills through their individual instruction review. */
+export const needsInstructionReview = (update: GithubSkillUpdate): boolean =>
+  Boolean(update.edited && update.reviewKey)
+
+/** The snapshots the member saw in the bulk view, for unedited skills. */
+export function reviewedSnapshots(
+  updates: GithubSkillUpdate[],
+  selected: string[],
+): Record<string, string> {
+  return Object.fromEntries(
+    updates.flatMap((update) =>
+      update.reviewKey && selected.includes(update.name) ? [[update.name, update.reviewKey]] : [],
+    ),
+  )
+}
+
 /** What an update would bring, in words. */
 export function updateStatusText(update: Pick<GithubSkillUpdate, 'status' | 'changes'>): string {
   if (update.status === 'up_to_date') return t('Up to date')
@@ -31,7 +47,7 @@ export const changedFileRows = ({ added, changed, removed }: GithubSkillUpdate['
 /** Update all: every skill with an update except those edited in Nuphos. */
 export function defaultUpdateSelection(updates: GithubSkillUpdate[]): string[] {
   return updates
-    .filter((u) => canUpdate(u) && !u.edited)
+    .filter((u) => canUpdate(u) && !u.edited && !u.skipped)
     .map((u) => u.name)
     .slice(0, MAX_UPDATE_NAMES)
 }
@@ -48,7 +64,9 @@ export function reviewedCommits(
 ): Record<string, string> {
   return Object.fromEntries(
     updates.flatMap((u) =>
-      canUpdate(u) && selected.includes(u.name) && u.latestCommit ? [[u.name, u.latestCommit]] : [],
+      canUpdate(u) && !needsInstructionReview(u) && selected.includes(u.name) && u.latestCommit
+        ? [[u.name, u.latestCommit]]
+        : [],
     ),
   )
 }

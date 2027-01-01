@@ -34,7 +34,7 @@ struct ProfileSheet: View {
 
     /// Each row of Settings, and the page it opens.
     enum Page: String, CaseIterable, Identifiable {
-        case appearance, notifications, voice, conversation, connectors, vault, pages, computers, places, security, privacy, about, deletion
+        case appearance, notifications, voice, conversation, connectors, vault, pages, computers, places, security, about, deletion
         var id: Self { self }
 
         var icon: String {
@@ -49,7 +49,6 @@ struct ProfileSheet: View {
             case .computers: "laptop"
             case .places: "map-pin"
             case .security: "shield"
-            case .privacy: "lock"
             case .about: "circle-help"
             case .deletion: "trash-2"
             }
@@ -66,8 +65,7 @@ struct ProfileSheet: View {
             case .pages: String(localized: "My pages")
             case .computers: String(localized: "Computers")
             case .places: String(localized: "Places")
-            case .security: String(localized: "Security")
-            case .privacy: String(localized: "Privacy")
+            case .security: String(localized: "Privacy and security")
             case .about: String(localized: "About Mexerica")
             case .deletion: String(localized: "Delete account")
             }
@@ -81,8 +79,7 @@ struct ProfileSheet: View {
             case .voice: [String(localized: "Voice"), String(localized: "Transcription prompt")]
             case .computers: [String(localized: "Computer access")]
             case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
-            case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
-            case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
+            case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication"), String(localized: "Send usage data"), String(localized: "Privacy policy")]
             case .conversation: [String(localized: "Suggested next message"), String(localized: "Suggested replies")]
             case .connectors, .vault, .pages, .about, .deletion: []
             }
@@ -93,9 +90,15 @@ struct ProfileSheet: View {
         NoticeSilenceAPI.send(token: session.token, timeZone: ClockPreference.shared.zone)
     }
 
-    private static let groups: [[Page]] = [
-        [.appearance, .notifications, .voice, .conversation], [.connectors, .vault, .pages, .computers, .places], [.security, .privacy, .about], [.deletion],
+    /// The same headings as on the computer, less Team, which has no page here.
+    private static let groups: [(title: LocalizedStringKey?, pages: [Page])] = [
+        ("You", [.appearance, .notifications, .security]),
+        ("Your Bots", [.conversation, .voice, .connectors, .vault, .computers, .places, .pages]),
+        ("Help", [.about]),
+        (nil, [.deletion]),
     ]
+
+    private var searching: Bool { !HomeSearch.normalized(query).isEmpty }
 
     private func offers(_ page: Page) -> Bool {
         switch page {
@@ -110,18 +113,19 @@ struct ProfileSheet: View {
             #else
             false
             #endif
+        case .voice: !VoiceOffer.shared.cannotDictate(for: session.token) || VoiceSettingsLink.leadsSomewhere(session)
         default: true
         }
     }
 
     private func found(_ page: Page) -> Bool {
         let undo = page == .conversation && alone?.offered == true ? [String(localized: "Act without asking when it can be undone")] : []
-        return HomeSearch.normalized(query).isEmpty || HomeSearch.matches(query, [page.title] + page.holds + undo)
+        return !searching || HomeSearch.matches(query, [page.title] + page.holds + undo)
     }
 
     /// Show what matched while searching. At rest, only show values the app already knows.
     private func detail(_ page: Page) -> Text? {
-        if !HomeSearch.normalized(query).isEmpty,
+        if searching,
            let match = page.holds.first(where: { HomeSearch.matches(query, [$0]) }) {
             return Text(verbatim: match)
         }
@@ -144,7 +148,7 @@ struct ProfileSheet: View {
     private func row(_ page: Page) -> some View {
         let value = detail(page)
         return NavigationLink {
-            destination(page)
+            destination(page).environment(\.settingsWhole, searching)
         } label: {
             HStack(spacing: 12) {
                 LucideIcon(page.icon, size: 18)
@@ -213,11 +217,16 @@ struct ProfileSheet: View {
                         }
                     }
                     NavigationLink("Authentication") { twoFactor }
-                    OutsideCheckLink(readsPerDay: outsideCheckReads)
                 }
                 .listRowBackground(Theme.surface)
+                privacySections
+                if outsideCheckReads != nil {
+                    MoreSettings {
+                        Section { OutsideCheckLink(readsPerDay: outsideCheckReads) }
+                            .listRowBackground(Theme.surface)
+                    }
+                }
             }
-        case .privacy: settings(page) { privacySections }
         case .about: MexericaAboutView()
         case .deletion: AccountDeletionView(user: currentUser)
         }
@@ -256,16 +265,22 @@ struct ProfileSheet: View {
         .listRowBackground(Theme.surface)
 
         Section {
-            Toggle("Bot avatars", isOn: $botAvatars)
             #if os(iOS)
             NavigationLink("App icon") { AppIconPicker() }
             #endif
-        } footer: {
-            Text("Give Bots a character avatar. Turn off to show Runtime icons.")
         }
         .listRowBackground(Theme.surface)
 
         ClockFormatSection()
+        MoreSettings {
+            Section {
+                Toggle("Bot avatars", isOn: $botAvatars)
+            } footer: {
+                Text("Give Bots a character avatar. Turn off to show Runtime icons.")
+            }
+            .listRowBackground(Theme.surface)
+            DetectCodeSection()
+        }
     }
 
     @ViewBuilder
@@ -273,20 +288,28 @@ struct ProfileSheet: View {
         Section { VoiceSettingsLink() }
             .listRowBackground(Theme.surface)
         #if os(iOS)
-        Section {
-            TextField("Transcription prompt", text: $whisperPrompt, axis: .vertical)
-                .lineLimit(2...6)
-                .accessibilityIdentifier("voice.prompt")
-            if whisperPrompt != Whisper.defaultPrompt {
-                Button("Reset prompt") { whisperPrompt = Whisper.defaultPrompt }
+        if VoiceOffer.shared.onlyDevice(for: session.token) {
+            if !VoiceOffer.shared.cannotDictate(for: session.token) {
+                Section {} header: { Text("Voice input") } footer: {
+                    Text("This iPhone turns your voice into text by itself. The recording never leaves it.")
+                }
             }
-        } header: {
-            Text("Voice input")
-        } footer: {
-            Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
-            DictationProviderNote()
+        } else {
+            Section {
+                TextField("Transcription prompt", text: $whisperPrompt, axis: .vertical)
+                    .lineLimit(2...6)
+                    .accessibilityIdentifier("voice.prompt")
+                if whisperPrompt != Whisper.defaultPrompt {
+                    Button("Reset prompt") { whisperPrompt = Whisper.defaultPrompt }
+                }
+            } header: {
+                Text("Voice input")
+            } footer: {
+                Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
+                DictationProviderNote()
+            }
+            .listRowBackground(Theme.surface)
         }
-        .listRowBackground(Theme.surface)
         #endif
     }
 
@@ -295,11 +318,13 @@ struct ProfileSheet: View {
         BotReactionsSection()
         NextPromptSetting(account: session.user?.id)
         ReplySuggestionsSetting(teamId: store?.selectedTeam?.id, teamName: store?.selectedTeam?.name)
-        ConversationSwipeSettingsSection()
-        ComposerSendKeySettingsSection()
         if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
-        if let store, let alone, let teamId = store.selectedTeam?.id {
-            ActAloneSettingsSection(model: alone, token: store.token, teamId: teamId) { Task { await store.reload(afterChange: true) } }
+        MoreSettings {
+            ConversationSwipeSettingsSection()
+            ComposerSendKeySettingsSection()
+            if let store, let alone, let teamId = store.selectedTeam?.id {
+                ActAloneSettingsSection(model: alone, token: store.token, teamId: teamId) { Task { await store.reload(afterChange: true) } }
+            }
         }
     }
 
@@ -366,7 +391,7 @@ struct ProfileSheet: View {
                 }
                 .listRowBackground(Theme.surface)
 
-                if HomeSearch.normalized(query).isEmpty {
+                if !searching {
                     Section("Signed-in accounts") {
                         SavedAccountsView(allowAdding: true, editProfile: { editing = true })
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
@@ -374,11 +399,13 @@ struct ProfileSheet: View {
                     .listRowBackground(Theme.surface)
                 }
 
-                ForEach(Self.groups, id: \.self) { group in
-                    let shown = group.filter { offers($0) && found($0) }
+                ForEach(Self.groups, id: \.pages) { group in
+                    let shown = group.pages.filter { offers($0) && found($0) }
                     if !shown.isEmpty {
                         Section {
                             ForEach(shown) { page in row(page) }
+                        } header: {
+                            if let title = group.title { Text(title) }
                         }
                         .listRowBackground(Theme.surface)
                     }
@@ -386,6 +413,7 @@ struct ProfileSheet: View {
                 if !Page.allCases.contains(where: { offers($0) && found($0) }) {
                     Text("Nothing found").foregroundStyle(Theme.muted).listRowBackground(Color.clear)
                 }
+                if !searching { SettingsModePicker() }
 
                 Section {
                     VStack(spacing: 6) {
@@ -499,7 +527,7 @@ private struct EditProfileSheet: View {
         NavigationStack {
             Form {
                 Section("Profile") {
-                    TextField("Name", text: $name).textContentType(.name)
+                    TextField("person.name", text: $name).textContentType(.name)
                     if !validName {
                         Text("Enter a name of 1–100 characters.").font(.footnote).foregroundStyle(.red)
                     }

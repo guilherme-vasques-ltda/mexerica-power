@@ -19,6 +19,12 @@ export type BriefPreferencesDoc = BriefScope &
     digestState?: { lastShown?: string; lastActed?: string; ignored: number }
     /** Ids of summary and decision items the person set aside. */
     dismissedIds?: string[]
+    /** Consent and decisions only. Conversation words stay in their original transcript. */
+    missedRequestReview?: {
+      enabled?: boolean
+      revision?: number
+      closed?: { id: string; at: Date; choice: 'resolved' | 'dismissed' }[]
+    }
     /** What the person's answers taught: ids and answers only. */
     learning?: BriefLearning
     /**

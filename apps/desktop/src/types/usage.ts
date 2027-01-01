@@ -36,4 +36,9 @@ export type TeamUsageRow = {
  *  computer labels); null where the viewer may not see it, such as a teammate's conversation. */
 export type TeamUsageNames = Partial<Record<UsageDimension, Record<string, string | null>>>
 
-export type TeamUsageAnswer = { rows: TeamUsageRow[]; names: TeamUsageNames }
+export type TeamUsageAnswer = {
+  rows: TeamUsageRow[]
+  names: TeamUsageNames
+  /** The operator let this team prepare the usage image; absent for others and older servers. */
+  usageImage?: true
+}

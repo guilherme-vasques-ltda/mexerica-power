@@ -11,9 +11,11 @@ import {
   listStoppedAutomations,
   listWorkflowTemplates,
   listWorkflows,
+  previewWorkflowHandoff,
 } from './client.ts'
 import { isOpenRun } from './contract.ts'
 
+import type { HandoffPreviewRequest } from './contract.ts'
 import type { AgentConversation } from '../../../api/agent-types.ts'
 
 export const workflowKeys = {
@@ -25,7 +27,24 @@ export const workflowKeys = {
     [...workflowKeys.all(teamId, userId), 'templates', projectId] as const,
   stopped: (teamId: string, userId: string, projectId: string) =>
     [...workflowKeys.all(teamId, userId), 'stopped-automations', projectId] as const,
+  handoff: (teamId: string, userId: string, projectId: string, runId: string) =>
+    [...workflowKeys.all(teamId, userId), 'handoff', projectId, runId] as const,
 }
+
+export const handoffPreviewQuery = (
+  teamId: string,
+  userId: string,
+  projectId: string,
+  runId: string,
+  answer: HandoffPreviewRequest,
+) =>
+  queryOptions({
+    queryKey: [...workflowKeys.handoff(teamId, userId, projectId, runId), answer] as const,
+    queryFn: () => previewWorkflowHandoff(teamId, projectId, runId, answer),
+    staleTime: 0,
+    gcTime: 0,
+    networkMode: 'always',
+  })
 
 export const workflowsListQuery = (teamId: string, userId: string, projectId: string) =>
   queryOptions({

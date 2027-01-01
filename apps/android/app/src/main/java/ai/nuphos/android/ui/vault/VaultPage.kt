@@ -7,13 +7,12 @@ import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.data.VaultDevice
 import ai.nuphos.android.data.VaultItemSummary
 import ai.nuphos.android.data.VaultKey
-import ai.nuphos.android.mexerica.home.SearchText
-import ai.nuphos.android.mexerica.settings.SearchLine
 import ai.nuphos.android.mexerica.vaultapproval.VaultApprovalApi
 import ai.nuphos.android.mexerica.vaultapproval.VaultApprover
 import ai.nuphos.android.mexerica.vaultentries.EntryApi
 import ai.nuphos.android.mexerica.vaultentries.EntryClient
 import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
+import ai.nuphos.android.mexerica.vaultentries.VaultSecurityRow
 import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
 import ai.nuphos.android.mexerica.vaultpassword.RestartForgetsKeptVaultKey
 import ai.nuphos.android.mexerica.vaultpassword.VaultPasswordSection
@@ -58,7 +57,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -255,18 +253,24 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             onEdit = { name ->
                 revealed?.takeIf { it.name == name }?.let { draft = Draft(name, it.value, it.seen) }
             },
-            onAdd = { draft = Draft("", "", null) },
             onDelete = { ask = Ask.Delete(it) },
-            // Mexerica: typed Vault entries (MEP-561), once this phone is in the vault.
-            entries = { deviceIds -> entryClient?.let { VaultEntriesSection(it, deviceIds, enabled = !busy) } },
+            // Mexerica: the list by category, with typed Vault entries (MEP-561), once this phone is in the vault.
+            entries = { listed, itemDetail ->
+                entryClient?.let { client ->
+                    VaultEntriesSection(client, listed.devices.map { it.id }, enabled = !busy, items = listed.items,
+                        onAddItem = { draft = Draft("", "", null) }, itemDetail = itemDetail)
+                }
+            },
             restartEntry = { mine ->
                 if (restartOffered(restartAnnounced, mine)) VaultRestartEntry(enabled = !busy) {
                     restarting = VaultRestartFlow(restartRoutes, restartKeys, Build.MODEL.take(60) + " (Android)")
                 }
             },
-            password = { mine, fallback ->
-                VaultPasswordSection(vaultPassword, mine, snapshot, enabled = !busy, onJoined = { scope.launch { refresh() } }, fallback = fallback)
+            password = { mine, folded, onWaiting, fallback ->
+                VaultPasswordSection(vaultPassword, mine, snapshot, enabled = !busy, onJoined = { scope.launch { refresh() } },
+                    folded = folded, onWaiting = onWaiting, fallback = fallback)
             },
+            confirmed = { device -> me?.let { trust.isConfirmed(device, it) } != false },
             // Mexerica: "Confirm this device" (MEP-658).
             deviceExtra = { device ->
                 val mine = me ?: return@VaultContent
@@ -392,19 +396,21 @@ private fun VaultContent(
     valueOf: (String) -> String?,
     onCopy: (String) -> Unit,
     onEdit: (String) -> Unit,
-    onAdd: () -> Unit,
     onDelete: (String) -> Unit,
-    entries: @Composable (deviceIds: List<String>) -> Unit = {},
+    entries: @Composable (listed: Snapshot, itemDetail: @Composable (VaultItemSummary) -> Unit) -> Unit,
+    confirmed: (VaultDevice) -> Boolean,
     deviceExtra: @Composable (VaultDevice) -> Unit = {},
     restartEntry: @Composable (mine: VaultDevice?) -> Unit = {},
-    password: @Composable (mine: VaultDevice, fallback: @Composable () -> Unit) -> Unit = { _, fallback -> fallback() },
+    password: @Composable (mine: VaultDevice, folded: Boolean, onWaiting: (Boolean) -> Unit, fallback: @Composable () -> Unit) -> Unit,
 ) {
-    var itemQuery by remember { mutableStateOf("") }
+    // Devices and password: folded until opened, or until something there waits. The person's own choice wins.
+    var toggled by remember { mutableStateOf<Boolean?>(null) }
+    var waited by remember { mutableStateOf(false) }
+    var passwordWaits by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.vault_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
             failed -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.vault_load_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -413,6 +419,7 @@ private fun VaultContent(
             snapshot == null -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
             else -> {
                 val mine = snapshot.devices.firstOrNull { it.id == me?.deviceId }
+                if (mine?.enrolled != true) Text(stringResource(R.string.vault_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mine == null) {
                     Text(
                         stringResource(if (secure) R.string.vault_set_up_body else R.string.vault_needs_lock),
@@ -420,33 +427,22 @@ private fun VaultContent(
                     )
                     Button(onClick = onSetUp, enabled = secure && !busy) { Text(stringResource(R.string.vault_set_up)) }
                 }
-                when {
-                    mine?.enrolled == true -> {
-                        entries(snapshot.devices.map { it.id })
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.vault_items), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            TextButton(onClick = onAdd, enabled = !busy) { Text(stringResource(R.string.vault_add)) }
-                        }
-                        if (snapshot.items.isEmpty()) {
-                            Text(stringResource(R.string.vault_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            val searched = snapshot.items.size > VAULT_SEARCH_FROM
-                            if (searched) SearchLine(itemQuery, { itemQuery = it }, stringResource(R.string.mexerica_look_search_items), Modifier.testTag("vault-items-search"))
-                            val shownItems = if (searched && itemQuery.isNotBlank()) snapshot.items.filter { SearchText.matches(itemQuery, it.name) } else snapshot.items
-                            if (shownItems.isEmpty()) Text(stringResource(R.string.mexerica_home_nothing), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            else Card { shownItems.forEachIndexed { index, item ->
-                                if (index > 0) HorizontalDivider()
-                                ItemRow(item, snapshot.devices, openable = me?.deviceId in item.deviceIds, value = valueOf(item.name),
-                                    shown = revealed == item.name, enabled = !busy,
-                                    onShow = { onShow(item.name) }, onCopy = { onCopy(item.name) }, onEdit = { onEdit(item.name) }, onDelete = { onDelete(item.name) })
-                            } }
-                        }
-                        // What people come for first; what keeps the Vault safe comes after.
-                        password(mine) {}
+                val waiting = passwordWaits || snapshot.devices.any { !it.enrolled || it.id != me?.deviceId && !confirmed(it) }
+                LaunchedEffect(waiting) { if (waiting) waited = true }
+                val securityOpen = mine?.enrolled != true || (toggled ?: waited)
+                if (mine?.enrolled == true) {
+                    entries(snapshot) { item ->
+                        ItemDetail(item, snapshot.devices, openable = me?.deviceId in item.deviceIds, value = valueOf(item.name),
+                            shown = revealed == item.name, enabled = !busy,
+                            onShow = { onShow(item.name) }, onCopy = { onCopy(item.name) }, onEdit = { onEdit(item.name) }, onDelete = { onDelete(item.name) })
                     }
-                    mine != null -> password(mine) { Text(stringResource(R.string.vault_waiting_note), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    // What people come for first; what keeps the Vault safe comes after.
+                    VaultSecurityRow(securityOpen, waiting) { toggled = !securityOpen }
                 }
-                if (snapshot.devices.isNotEmpty()) {
+                if (mine != null) password(mine, !securityOpen, { passwordWaits = it }) {
+                    if (!mine.enrolled) Text(stringResource(R.string.vault_waiting_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (securityOpen && snapshot.devices.isNotEmpty()) {
                     Text(stringResource(R.string.vault_devices), style = MaterialTheme.typography.titleSmall)
                     Card {
                         snapshot.devices.forEachIndexed { index, device ->
@@ -464,9 +460,6 @@ private fun VaultContent(
         Spacer(Modifier.height(8.dp))
     }
 }
-
-/** Fewer items than this are read at a glance. */
-private const val VAULT_SEARCH_FROM = 5
 
 @Composable
 private fun Card(content: @Composable ColumnScope.() -> Unit) {
@@ -492,7 +485,7 @@ private fun DeviceRow(device: VaultDevice, publicKey: String, mine: Boolean, can
 }
 
 @Composable
-private fun ItemRow(
+private fun ItemDetail(
     item: VaultItemSummary,
     devices: List<VaultDevice>,
     openable: Boolean,
@@ -504,8 +497,7 @@ private fun ItemRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-        Text(item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp)) {
         val names = item.deviceIds.mapNotNull { id -> devices.firstOrNull { it.id == id }?.name }
         Text(
             stringResource(R.string.vault_shared_with, names.joinToString(", ")),

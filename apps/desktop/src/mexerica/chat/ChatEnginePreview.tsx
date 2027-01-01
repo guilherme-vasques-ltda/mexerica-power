@@ -63,6 +63,7 @@ export function ChatEnginePreview({
             blocked={disabled || !placeId}
             onSelect={(value) => setPick({ ...pick, model: value })}
             runtimeId={placeId}
+            provider={engine.provider}
             teamId={teamId}
             searchRef={searchRef}
             modelEngine={{ key: engine.key, label: engine.label }}

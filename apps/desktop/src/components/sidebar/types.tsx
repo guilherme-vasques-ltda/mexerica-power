@@ -45,6 +45,7 @@ export type Item = {
   task?: boolean
   enabled: boolean
   active?: boolean
+  hasDraft?: boolean
   /** Status content preserved when the item is pinned. */
   trailing?: ReactNode
   /** Shown after the label even while the row's actions take the trailing slot on hover. */
@@ -111,7 +112,13 @@ export type Item = {
 }
 
 /** A right-click or More button asking for a row's menu, where it should open. */
-export type ItemMenuRequest = { x: number; y: number; item: Item }
+export type ItemMenuRequest = {
+  x: number
+  y: number
+  item: Item
+  /** Mexerica: the row has a fixed place, so its menu offers no folder to move it to. */
+  fixed?: boolean
+}
 
 export type Section = {
   /**

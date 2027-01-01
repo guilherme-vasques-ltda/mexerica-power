@@ -20,14 +20,21 @@ function publish(next: Map<string, string | null>, nextBackgrounds = backgrounds
 
 /** `requestedAt` is when the fetch that returned these conversations started. */
 export function receiveAgentAvatars(
-  conversations: { sessionId: string; avatar?: string; avatarBackground?: string }[],
+  conversations: {
+    sessionId: string
+    avatar?: string
+    avatarBackground?: string
+    berga?: boolean
+  }[],
   requestedAt: number,
 ) {
   let next: Map<string, string | null> | null = null
   let nextBackgrounds: Map<string, string | null> | null = null
 
-  for (const { sessionId, avatar = null, avatarBackground = null } of conversations) {
+  for (const { sessionId, berga, avatarBackground = null, ...row } of conversations) {
     if (saving.has(sessionId) || requestedAt < (savedAt.get(sessionId) ?? 0)) continue
+    // Nobody picks Berga's face, so the server sends none.
+    const avatar = row.avatar ?? (berga ? 'berga' : null)
     const background = avatar ? avatarBackground : null
 
     if (picks.get(sessionId) !== avatar) {

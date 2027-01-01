@@ -217,6 +217,22 @@ class ChannelTest {
         } finally { dir.deleteRecursively() }
     }
 
+    @Test fun retryKeepsPeopleAndAgentModes() = runTest {
+        val transport = FakeTransport().apply { failPost = true }
+        val session = ChannelSession("team", "chat-release", "Chat", transport)
+        session.refresh(force = true)
+        val draft = ComposerSubmission("@Ana @Ops", mentions = listOf(ai.nuphos.android.model.PersonMention("ana", "Ana")),
+            botMentions = mapOf("@Ops" to ("ops" to "wake")))
+        session.send(draft, "me", "Me", null, this) { "client-1" }
+        testScheduler.advanceUntilIdle()
+        assertEquals(draft, session.unsent)
+        transport.failPost = false
+        session.send(checkNotNull(session.unsent), "me", "Me", null, this) { "client-2" }
+        testScheduler.advanceUntilIdle()
+        assertEquals(List(2) { listOf("ops" to "wake") to listOf("ana") }, transport.targets)
+        assertEquals(listOf("client-1", "client-1"), transport.posts.map { it.second })
+    }
+
     private class FakeTransport : ChannelSession.Transport {
         companion object {
             const val POST = """{"id":"m1","role":"user","metadata":{"version":1,"sender":{"type":"user","id":"d","displayName":"D"},"sentAt":"2026-11-03T09:20:00Z"},"parts":[{"type":"text","text":"hi"}]}"""
@@ -234,11 +250,15 @@ class ChannelTest {
             if (failDetail) error("offline")
             val mine = landed?.let { ",{\"id\":\"$it\",\"role\":\"user\",\"metadata\":{\"version\":1,\"sender\":{\"type\":\"user\",\"id\":\"me\",\"displayName\":\"Me\"},\"sentAt\":\"2026-11-03T09:40:00Z\"},\"parts\":[{\"type\":\"text\",\"text\":\"Posted\"}]}" }.orEmpty()
             val post = if (tail == 1) "" else POST + mine
-            return Http.json.decodeFromString(
+            val answer: AgentConversationDetail = Http.json.decodeFromString(
                 "{\"kind\":\"channel\",\"title\":\"" + title + "\",\"faces\":[{\"id\":\"bot-1\",\"name\":\"" + title +
                     "\",\"agent\":{\"avatar\":\"" + avatar + "\"}}],\"transcriptUpdatedAt\":\"" + stamp +
                     "\",\"messageCount\":" + count + ",\"activitySeq\":" + (activity ?: count) + ",\"messages\":[" + post + "]}")
+            heldDetail?.await()
+            return answer
         }
+        /** Holds an answer back once the server has made it. */
+        var heldDetail: kotlinx.coroutines.CompletableDeferred<Unit>? = null
         var listed = listOf(ChannelAgent("agent-ops", "Release ops"))
         override suspend fun agents(): List<ChannelAgent> { agentsCalls++; return listed }
         override suspend fun attachment(groupId: String): TransferDownloadGroup {
@@ -248,6 +268,12 @@ class ChannelTest {
         }
         val uploads = mutableListOf<List<String>>()
         val posts = mutableListOf<Triple<String, String, String?>>()
+        val targets = mutableListOf<Pair<List<Pair<String, String>>, List<String>>>()
+        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?,
+                                  bots: List<Pair<String, String>>, mentions: List<String>) {
+            targets.add(bots to mentions)
+            post(text, id, upload, replyTo)
+        }
         var failPost = false
         var landed: String? = null
         var heldUpload: kotlinx.coroutines.CompletableDeferred<Unit>? = null
@@ -573,6 +599,22 @@ class ChannelTest {
         testScheduler.runCurrent()
         assertFalse("The next good read ends it", session.returning)
         second.cancel(); second.join()
+    }
+
+    /** The chat list reads a chat too, so two reads can be under way at once (#8665). */
+    @Test fun anOlderReadThatLandsLastIsDropped() = runTest {
+        val transport = FakeTransport()
+        val session = ChannelSession("team", "chat-release", "Chat", transport)
+        val slow = kotlinx.coroutines.CompletableDeferred<Unit>()
+        transport.heldDetail = slow
+        val older = launch { session.refresh(force = true) }
+        testScheduler.advanceUntilIdle()
+        transport.heldDetail = null; transport.count = 2; transport.landed = "m2"
+        assertTrue(session.refresh(force = true))
+        assertEquals(listOf("m1", "m2"), session.posts.map { it.id })
+        slow.complete(Unit); older.join()
+        assertEquals("The older read took the newest post away", listOf("m1", "m2"), session.posts.map { it.id })
+        assertEquals(2L, session.activitySeq)
     }
 
     @Test fun aRefreshSaysWhetherItCouldRead() = runTest {

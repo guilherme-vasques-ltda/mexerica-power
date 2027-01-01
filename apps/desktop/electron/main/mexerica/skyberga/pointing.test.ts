@@ -19,9 +19,11 @@ import { SkybergaSessionController } from './session-controller.ts'
 
 import type { SessionCommand } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { PointAim } from './pointing-wire.ts'
+import type { Sample } from './surface-look.ts'
 
 const owner = { deviceId: 'desk', userId: 'person', conversationId: 'chat' }
 const surface = { windowId: 32, appPid: 21, identity: 'window' }
+const pickedWindow = { windowId: surface.windowId, appPid: surface.appPid }
 const { selection } = skybergaFixtures.confirming_crop
 const bar = {
   step: null,
@@ -36,7 +38,14 @@ const bar = {
   notch: null,
   home: true,
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+const sample = (front: typeof surface): Sample => ({
+  ...front,
+  ...{ appName: 'Finder', bundleId: 'com.apple.finder', windowTitle: 'Docs', startTime: '1:1' },
+  ...{ category: 'ordinary', focused: true },
+  windowFrame: { x: 0, y: 0, width: 800, height: 600 },
+})
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const settle = () => delay(5)
 
 test('a Windows pick belongs to its own generation and cannot move to a different window', async () => {
   const scope = { sessionId: 's', generation: 2 }
@@ -51,6 +60,7 @@ test('a Windows pick belongs to its own generation and cannot move to a differen
     cursor: () => assert.fail('no fallback'),
     metadata: () => assert.fail('no metadata'),
     locate: () => assert.fail('no search in a replacement window'),
+    look: () => assert.fail('no look'),
     checkCapture: () => assert.fail('no capture'),
     capture: () => assert.fail('no pixels'),
   })
@@ -84,6 +94,10 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     front: surface as typeof surface | null,
   }
   const aims: (PointAim | undefined)[] = []
+  let looks = 0
+  let lookDelay: Promise<void> | undefined
+  let during: (() => void) | undefined
+  let readied = 0
   const asked: string[] = []
   const sent: Record<string, unknown>[] = []
   const controller = new SkybergaSessionController({
@@ -102,9 +116,12 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     },
     capturePointing: async (to, _signal, _surface, aim) => {
       aims.push(aim)
+      const { taken } = set
+
+      during?.()
       const createdAt = Date.now()
 
-      return set.taken
+      return taken
         ? {
             selection: {
               ...selection,
@@ -125,6 +142,19 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     permissions: async () => ({ accessibility: set.accessibility, screen: set.screen }),
     ask: (permission) => asked.push(permission),
     surface: () => ({ windowFrame: { x: 0, y: 0, width: 800, height: 600 } }),
+    look: async () => {
+      looks++
+      const front = set.front
+      const delay = lookDelay
+
+      lookDelay = undefined
+      if (delay) await delay
+
+      return front && sample(front)
+    },
+    ready: () => {
+      readied++
+    },
     own: () => set.own,
     allowed: () => set.allowed,
     seen: join(dir, 'seen'),
@@ -157,6 +187,24 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     sent,
     dir,
     pointing,
+    looks: () => looks,
+    holdLook() {
+      let finish!: () => void
+
+      lookDelay = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+
+      return finish
+    },
+    /** Happens once, while the next picture is being taken. */
+    during(change: () => void) {
+      during = () => {
+        during = undefined
+        change()
+      }
+    },
+    readied: () => readied,
     preview: (ref: string) => controller.readCropPreview(owner, ref),
     now: () => controller.snapshot(owner)!,
     command: (command: SessionCommand) => controller.command(owner, command),
@@ -235,16 +283,119 @@ test('a drag takes the area, and letting go of the keys takes what is under the 
 
   await drag.helper('begin')
   assert.equal(drag.now().state, 'pointing')
-  await drag.helper('drag', { region: area })
+  await drag.helper('drag', { region: area, window: pickedWindow })
   assert.deepEqual(drag.now().dragRegion, area)
-  await drag.helper('pick', { region: area })
-  assert.deepEqual(drag.aims, [area])
+  await drag.helper('pick', { region: area, window: pickedWindow })
+  assert.deepEqual(drag.aims, [{ ...area, window: pickedWindow }])
   const held = await rig(t)
 
   await held.helper('begin')
   await held.helper('end')
   assert.deepEqual(held.aims, [undefined])
   assert.equal(held.now().state, 'confirming_crop')
+})
+
+test('a drag is drawn at once however many moves arrive, and never waits for the window', async (t) => {
+  const r = await rig(t)
+
+  await r.helper('begin')
+  const before = r.looks()
+
+  for (let width = 20; width < 80; width++) {
+    const region = { x: 10, y: 20, width, height: 60 }
+
+    r.pointing.onPointing('drag', r.now(), { ...region, window: pickedWindow })
+    assert.deepEqual(r.now().dragRegion, region)
+  }
+  assert.equal(r.looks(), before)
+  assert.equal(r.readied(), 1)
+  r.set.front = null
+  r.pointing.onPointing('cancel', r.now())
+  assert.equal(r.now().dragRegion, undefined)
+})
+
+test('a held region cannot capture a replacement window or pick a new one without an address', async (t) => {
+  const region = { x: 100, y: 100, width: 80, height: 70 }
+
+  for (const window of [pickedWindow, undefined]) {
+    const r = await rig(t)
+
+    await r.helper('begin')
+    await r.helper('drag', { region, window: pickedWindow })
+    assert.deepEqual(r.now().dragRegion, region)
+    r.set.front = { ...surface, windowId: surface.windowId + 1 }
+    await r.helper('pick', { region, window })
+    // A region waits for the pressed window as long as a window may take to come to the front.
+    if (window) await delay(1_150)
+    assert.deepEqual(r.aims, [])
+    assert.equal(r.now().state, 'idle')
+  }
+})
+
+test('a fast region uses its pressed window without waiting for a drag update or matching its title', async (t) => {
+  const r = await rig(t)
+  const region = { x: 100, y: 100, width: 80, height: 70 }
+
+  await r.helper('begin')
+  r.set.front = { ...surface, identity: 'same-window-new-title' }
+  await r.helper('pick', { region, window: pickedWindow })
+  assert.deepEqual(r.aims, [{ ...region, window: pickedWindow }])
+  assert.equal(r.now().state, 'confirming_crop')
+})
+
+test('a press with no window under it says why nothing was taken', async (t) => {
+  const r = await rig(t)
+
+  await r.helper('begin')
+  await r.helper('miss')
+  assert.deepEqual(r.aims, [])
+  assert.equal(r.now().state, 'idle')
+  assert.equal(r.pointing.help().problem, 'failed')
+})
+
+test('a drag begun on a window behind waits for that window to come to the front', async (t) => {
+  const r = await rig(t)
+  const region = { x: 100, y: 100, width: 80, height: 70 }
+
+  r.set.front = { ...surface, windowId: surface.windowId + 1 }
+  await r.helper('begin')
+  await r.helper('pick', { region, window: pickedWindow })
+  assert.deepEqual(r.aims, [])
+  r.set.front = surface
+  await delay(150)
+  assert.deepEqual(r.aims, [{ ...region, window: pickedWindow }])
+  assert.equal(r.now().state, 'confirming_crop')
+})
+
+test('a new click is allowed to select an exposed window that was not previously frontmost', async (t) => {
+  const r = await rig(t)
+  const at = { x: 80, y: 80 }
+
+  r.set.front = { ...surface, windowId: surface.windowId + 1 }
+  await r.helper('begin')
+  r.set.front = surface
+  await r.helper('pick', { at, window: pickedWindow })
+  assert.deepEqual(r.aims, [{ ...at, window: pickedWindow }])
+  assert.equal(r.now().state, 'confirming_crop')
+})
+
+test('a late look cannot replace the next gesture after two cancels', async (t) => {
+  const r = await rig(t)
+  const finish = r.holdLook()
+  const region = { x: 100, y: 100, width: 80, height: 70 }
+  const window = { ...pickedWindow, windowId: pickedWindow.windowId + 1 }
+
+  await r.helper('begin')
+  await r.helper('cancel')
+  await r.helper('cancel')
+  r.set.front = { ...surface, ...window }
+  await r.helper('begin')
+  await r.helper('drag', { region, window })
+  assert.deepEqual(r.now().dragRegion, region)
+  finish()
+  await settle()
+  assert.deepEqual(r.now().dragRegion, region)
+  assert.deepEqual(r.aims, [])
 })
 
 test('after the crop is answered it goes on in the mode it was, with nothing to press', async (t) => {
@@ -292,6 +443,55 @@ test('the button points with no key, and Esc goes back to the mode it was in', a
   await r.helper('cancel')
   assert.equal(r.now().state, 'idle')
   assert.equal(r.now().mode, 'act')
+})
+
+test('a try that fails for an instant is made again, once, with nothing to click', async (t) => {
+  const r = await rig(t, { taken: false })
+  const { aims, set } = r
+  const push = aims.push.bind(aims)
+
+  aims.push = (...next) => {
+    set.taken = aims.length > 0
+
+    return push(...next)
+  }
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(aims.length, 2)
+  assert.equal(r.now().state, 'confirming_crop')
+  assert.equal(r.pointing.help().problem, null)
+  const never = await rig(t, { taken: false })
+
+  await never.helper('begin')
+  await never.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(never.aims.length, 2)
+  assert.equal(never.pointing.help().problem, 'failed')
+})
+
+test('only the same window, in the same gesture, is tried again', async (t) => {
+  const other = await rig(t, { taken: false })
+
+  await other.helper('begin')
+  other.during(() => {
+    other.set.front = { ...surface, windowId: 33, appPid: 22 }
+    other.set.taken = true
+  })
+  await other.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(other.aims.length, 1)
+  assert.equal(other.now().state, 'idle')
+  assert.equal(other.pointing.help().problem, 'failed')
+  const again = await rig(t, { taken: false })
+
+  await again.helper('begin')
+  again.during(() => {
+    again.set.taken = true
+    again.pointing.onPointing('cancel', again.now())
+    again.pointing.onPointing('begin', again.now())
+  })
+  await again.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(again.aims.length, 1)
+  assert.equal(again.now().state, 'pointing', 'the new gesture still waits for its own click')
+  assert.equal(again.pointing.help().problem, null)
 })
 
 test('nothing taken always says why, and leaves pointing', async (t) => {
@@ -351,6 +551,14 @@ test('a click on nothing in particular takes what is around it, inside the windo
     height: 130,
   })
   assert.equal(aimedArea({ x: 5000, y: 120 }, window), null)
+  // A line of text against the edge of the window keeps the least height a crop can have.
+  const line = { x: 120, width: 200, height: 16 }
+
+  assert.deepEqual(aimedArea({ ...line, y: 92 }, window), { ...line, y: 100 })
+  assert.deepEqual(aimedArea({ ...line, y: 494 }, window), { ...line, y: 484 })
+  assert.equal(aimedArea({ ...line, y: 500 }, window), null)
+  // A window thinner than that has no crop to give, and never one that passes its edge.
+  assert.equal(aimedArea({ ...line, y: 0 }, { ...window, y: 0, height: 12 }), null)
 })
 
 test('the panel and main accept what they say to each other about pointing', () => {

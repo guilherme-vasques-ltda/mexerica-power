@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-internal-api-use -- Exercise the pinned ACP artifacts used in the runtime image. */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -6,6 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+
+// Exercise the fetch mock independently of the host network settings.
+for (const key of Object.keys(process.env))
+  if (/^(https?|all)_proxy$/i.test(key)) delete process.env[key]
 
 const provider = process.argv[2]
 assert.ok(['claude', 'codex'].includes(provider), 'Expected claude or codex')
@@ -123,7 +128,7 @@ test(`${provider} session hooks upload only real images and drain pending text`,
         .splice(0)
         .map(([, text]) => text)
         .join(''),
-      'before ![real](https://nuphos.ai/_reply-images/uploaded) after' + fenced + 'tail ![',
+      'before ![real](https://mexerica.app/_reply-images/uploaded) after' + fenced + 'tail ![',
     )
   }
 

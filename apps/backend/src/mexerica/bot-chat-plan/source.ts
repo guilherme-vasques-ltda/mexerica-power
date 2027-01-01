@@ -52,7 +52,7 @@ async function runFrames(userId: string, sessionId: string, streamId: string) {
     if (run.streamId === streamId && run.userId === userId && run.sessionId === sessionId)
       return run.done ? null : run.frames.slice(-FRAMES)
 
-  return (await readAgentRunFrames(userId, streamId, FRAMES))?.frames ?? null
+  return (await readAgentRunFrames(userId, sessionId, streamId, FRAMES))?.frames ?? null
 }
 
 export const botChatPlanSource: BotChatPlanSource = {

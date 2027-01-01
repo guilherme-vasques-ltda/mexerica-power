@@ -3,6 +3,66 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { findBroadcastRanges, hasBroadcastMatch, scanBroadcastWindow } from './broadcastPatterns.ts'
+import {
+  compileBroadcastTerms,
+  MAX_BROADCAST_TERMS,
+  MAX_BROADCAST_TERM_LENGTH,
+  parseBroadcastTerms,
+} from './broadcastTerms.ts'
+
+test('custom terms trim and deduplicate lines without changing the saved spelling', () => {
+  assert.deepEqual(parseBroadcastTerms('  Ágata & Co.\r\n\r\nágata & co.\n AB \n'), [
+    'Ágata & Co.',
+    'AB',
+  ])
+  assert.deepEqual(parseBroadcastTerms(' \r\n '), [])
+  const astralTerm = '🌱'.repeat(MAX_BROADCAST_TERM_LENGTH)
+
+  assert.deepEqual(parseBroadcastTerms(astralTerm), [astralTerm])
+  assert.equal(parseBroadcastTerms('x'.repeat(MAX_BROADCAST_TERM_LENGTH + 1)), null)
+  assert.equal(
+    parseBroadcastTerms(
+      Array.from({ length: MAX_BROADCAST_TERMS + 1 }, (_, i) => `${i}`).join('\n'),
+    ),
+    null,
+  )
+})
+
+test('matches literal custom terms without case sensitivity and respects short words and numbers', () => {
+  const terms = compileBroadcastTerms(['Ágata & Co.', '[A+B]*', 'AB', '3420', '純喫茶', '華為'])
+  const text = 'ÁGATA & CO. [a+b]* (AB) caféAB ABó 3420 13420 純喫茶店 華為客戶 [ab]'
+
+  assert.deepEqual(
+    findBroadcastRanges(text, terms).map(({ start, end }) => text.slice(start, end)),
+    ['ÁGATA & CO.', '[a+b]*', 'AB', '3420', '純喫茶', '華為', 'ab'],
+  )
+})
+
+test('overlapping custom terms cover the whole match, including across scan windows', () => {
+  const terms = compileBroadcastTerms(['Aster North', 'North HQ', 'HQ Room'])
+  const privateText = 'ASTER North HQ Room'
+  const text = `${' '.repeat(49_150)}${privateText}${' '.repeat(65_536)}`
+  const first = scanBroadcastWindow(text, 0, terms)
+  const second = scanBroadcastWindow(text, first.next, terms)
+
+  assert.deepEqual(
+    first.ranges.map(({ start, end }) => text.slice(start, end)),
+    [privateText],
+  )
+  assert.deepEqual(second.ranges, [])
+})
+
+test('a custom term matches however its spaces and accents are written', () => {
+  const terms = compileBroadcastTerms(['Casa Sol', 'José Álvares', 'Ana'])
+  const found = (text: string) =>
+    findBroadcastRanges(text, terms).map(({ start, end }) => text.slice(start, end))
+  const decomposed = 'José Álvares'.normalize('NFD')
+
+  for (const name of ['Casa\nSol', 'Casa\u00A0Sol', 'Casa  Sol', 'Casa\u00AD Sol', decomposed])
+    assert.deepEqual(found(`com ${name} hoje`), [name])
+  assert.deepEqual(found('ana_contrato.pdf'), ['ana'])
+  assert.deepEqual(found('casasol, banana e Ana2'), [])
+})
 
 function matched(text: string): string[] {
   return findBroadcastRanges(text).map((r) => text.slice(r.start, r.end))

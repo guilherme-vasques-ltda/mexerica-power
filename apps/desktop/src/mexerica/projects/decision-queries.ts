@@ -17,6 +17,10 @@ export type DecisionScope = { teamId: string; userId: string; projectId: string 
 const retryDecision = (failures: number, error: unknown) =>
   !(error instanceof ProjectError && error.status > 0) && retryRead(failures, error)
 
+/** Whether the server said this person may not see it; a failure without that answer may pass. */
+export const decisionRefused = (error: unknown) =>
+  error instanceof ProjectError && (error.status === 403 || error.status === 404)
+
 export const decisionKey = ({ teamId, userId, projectId }: DecisionScope) =>
   [...projectKeys.all(teamId, userId), 'decisions', projectId] as const
 

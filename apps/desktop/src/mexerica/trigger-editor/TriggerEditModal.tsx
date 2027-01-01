@@ -3,14 +3,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { listedConversation } from '../../components/channels/channelShared'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
+import { isBotRow } from '../../lib/agentAvatarChoices'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { RoutineNoticeFields } from '../routine-notices/RoutineNoticeFields'
 
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
@@ -26,6 +29,7 @@ import {
   MAX_TIMEOUT,
   MIN_TIMEOUT,
   TIMEOUT_PRESETS,
+  triggerDraftExpiry,
   triggerEditPatch,
 } from './editorState'
 import { PersonalReadPermissions } from './PersonalReadPermissions'
@@ -33,6 +37,7 @@ import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
 import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
+import { SavingsTrialPanel } from './SavingsTrialPanel'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
 import { TriggerItemJobsField } from './TriggerItemJobsField'
@@ -145,6 +150,8 @@ function TriggerEditForm({
 }) {
   useClockPresentation()
   const [trigger] = useState(initial)
+  const target = listedConversation(teamId, trigger.targetSessionId)
+  const botId = target && isBotRow(target) ? target.sessionId : undefined
   const [baseline] = useState(() => initialTriggerDraft(trigger))
   const [draft, setDraft] = useState(() => initialTriggerDraft(trigger))
   const [invalid, setInvalid] = useState<keyof typeof invalidMessage>()
@@ -302,7 +309,13 @@ function TriggerEditForm({
               <TriggerScheduleFields
                 expression={draft.expression}
                 zone={draft.zone}
-                expiry={draft.expiry ? new Date(draft.expiry) : undefined}
+                expiry={triggerDraftExpiry(draft.expiry, baseline.expiry, trigger.expiresAt)}
+                expiryFieldId={expiryId}
+                scheduleChanged={
+                  draft.expiry !== baseline.expiry ||
+                  draft.expression.trim() !== baseline.expression.trim() ||
+                  draft.zone !== baseline.zone
+                }
                 invalid={invalid === 'schedule'}
                 onChange={(expression, zone) => {
                   setInvalid(undefined)
@@ -362,6 +375,9 @@ function TriggerEditForm({
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
             )}
+            {trigger.completionNoticeOffered && (
+              <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
             {trigger.reserve !== undefined && !draft.itemJobs && (
               <ReserveField
                 value={draft.reserve}
@@ -369,6 +385,15 @@ function TriggerEditForm({
                 until={trigger.reserveUntil}
                 outcome={trigger.reserveOutcome}
                 onChange={(reserve) => setDraft({ ...draft, reserve })}
+              />
+            )}
+            {gate.shown && (
+              <SavingsTrialPanel
+                teamId={teamId}
+                userId={trigger.userId}
+                triggerId={trigger.id}
+                disabled={changed}
+                onReview={(taskId) => gate.reviewTrial(taskId)}
               />
             )}
             {gate.fields}
@@ -382,7 +407,12 @@ function TriggerEditForm({
               />
             )}
             {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
-              <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+              <AutomationPermissions
+                teamId={teamId}
+                triggerId={trigger.id}
+                botId={botId}
+                unsaved={changed}
+              />
             )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
               <p>{t('Past runs are kept.')}</p>
@@ -428,7 +458,18 @@ function TriggerEditForm({
                   {changed && <span role="status">{t('Save before running.')}</span>}
                 </div>
               )}
-              <TriggerNewsRuns runs={trigger.newsRuns} />
+              <TriggerNewsRuns
+                runs={trigger.newsRuns}
+                teamId={teamId}
+                onOpenConversation={
+                  !changed && onOpenConversation
+                    ? (id) => {
+                        onClose()
+                        onOpenConversation(id)
+                      }
+                    : undefined
+                }
+              />
             </div>
           </fieldset>
         </form>

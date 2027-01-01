@@ -86,9 +86,9 @@ test('a raw tool name never titles a call', () => {
     'Press a key',
   )
   assert.equal(titled('local_cua'), 'Control the screen')
-  assert.equal(titled('mcp__github__delete_repo'), 'Delete repo')
+  assert.equal(titled('mcp__github__delete_repo'), 'Use the Github connector: Delete repo')
   assert.equal(titled('local_exec', { command: 'ls' }), 'Running a command')
-  assert.equal(titled('plugin_status'), 'Plugin status')
+  assert.equal(titled('plugin_status'), 'See how the coding plans are going')
   assert.equal(titled('rm -rf build, dist'), 'rm -rf build, dist')
 })
 
@@ -221,5 +221,43 @@ test('an expired request is told from the server record, and never counts as wai
   assert.deepEqual(
     [told?.description, told?.input, told?.askAgain, told?.timedOut],
     ['Delete 3 folders', { command: 'rm -rf a' }, true, true],
+  )
+})
+
+test('a waiting record makes its own Inbox row even without a runtime snapshot', () => {
+  const card = {
+    waitId: 'first',
+    toolCallId: 'same-call',
+    toolName: 'Bash',
+    askedAt: '2026-12-28T01:00:00Z',
+    status: 'waiting' as const,
+    canAnswer: true,
+  }
+  const second = { ...card, waitId: 'second', askedAt: '2026-12-28T01:01:00Z' }
+  const stale = {
+    state: 'active' as const,
+    requests: [card, second].map((item) => ({
+      waitId: item.waitId,
+      kind: 'agent-permission' as const,
+      ref: item.toolCallId,
+      createdAt: Date.parse(item.askedAt),
+    })),
+  }
+
+  assert.deepEqual(
+    waitingToolApprovals(undefined, [card, second]).map(({ waitId, needsDetails }) => [
+      waitId,
+      needsDetails,
+    ]),
+    [
+      ['first', true],
+      ['second', true],
+    ],
+  )
+  assert.deepEqual(
+    waitingToolApprovals(stale, [card, { ...second, status: 'finished' }]).map(
+      ({ waitId }) => waitId,
+    ),
+    ['first'],
   )
 })

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
+import { useDb } from '@/lib/test/doubles/db'
 
 import {
   attachExtensionStream,
@@ -19,6 +20,18 @@ const TEAM_1 = '64b5f1c2e4b0a1d2c3e4f511'
 const LINK_1 = '11111111-1111-4111-8111-111111111111'
 const LINK_2 = '22222222-2222-4222-8222-222222222222'
 const LINK_MISSING = '33333333-3333-4333-8333-333333333333'
+
+// The conversation keeps when it read Chrome; the lock itself is in model-lock.mongo.test.ts.
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        find: () => ({ toArray: async () => [] }),
+        findOne: async () => null,
+        updateOne: async () => ({ matchedCount: 1 }),
+      }),
+    }) as never,
+})
 
 afterEach(() => {
   clearExtensionHubForTests()

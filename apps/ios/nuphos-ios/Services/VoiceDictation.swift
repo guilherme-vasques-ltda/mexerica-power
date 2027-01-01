@@ -40,6 +40,7 @@ final class VoiceDictation {
 
     func start() async throws {
         guard await AVAudioApplication.requestRecordPermission() else { throw Failure.microphoneDenied }
+        try Task.checkCancellation()
         holdsAudio = true
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()

@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-import { answerExcerpt } from '../excerpt-question/service'
+import { answerExcerpt, excerptAnswerLimit } from '../excerpt-question/service'
 
 import { readableSources, summarizeChat } from './service'
 
@@ -26,6 +26,14 @@ const excerptBody = askBody.extend({
   messageId: id,
   excerpt: z.string().trim().min(1).max(1000),
   question: z.string().trim().min(1).max(600),
+  previous: z
+    .object({
+      revision: z.number().int().nonnegative(),
+      question: z.string().trim().min(1).max(600),
+      answer: z.string().trim().min(1).max(excerptAnswerLimit),
+    })
+    .strict()
+    .optional(),
 })
 
 const live = { summarize: summarizeChat, sources: readableSources, excerpt: answerExcerpt }

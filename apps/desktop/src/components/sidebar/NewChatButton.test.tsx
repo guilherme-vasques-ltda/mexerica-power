@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
+import { notifyManager } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import { locale } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { MEXERIQUINHA_DEFAULTS } from '../../mexerica/mexeriquinhas'
 
+import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
 import type { RuntimeInstance } from '../../types/runtime'
 import type { ReactNode } from 'react'
 
@@ -136,6 +138,80 @@ mock.module('../../mexerica/MexeriquinhaPicker', () => ({
 
 const { NewChatButton } = await import('./NewChatButton')
 
+test('external connection actions follow the server offer in the menu and on the start screen', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const { queryClient } = await import('../../lib/query/client')
+  const { queryKeys } = await import('../../lib/query/keys')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = (teamId: string, empty = false) =>
+    act(() => root.render(createElement(NewChatButton, { teamId, empty, onCreated: () => {} })))
+  const grok = t('Connect external Bot')
+  const muse = t('Connect Muse')
+  const choices = (selector: string) =>
+    [...container.querySelectorAll(selector)]
+      .map((item) => item.textContent ?? '')
+      .filter((text) => text.includes(grok) || text.includes(muse))
+
+  notifyManager.setScheduler(queueMicrotask)
+  try {
+    for (const [teamId, offer, expected] of [
+      ['empty-offer', { providers: [] }, []],
+      ['muse-offer', { providers: [{ id: 'muse', wake: 'poll' }] }, [muse]],
+      ['legacy-offer', undefined, [grok]],
+    ] as const) {
+      const pending = Promise.withResolvers<unknown>()
+      const listKey = [...queryKeys.team(teamId), 'external-bots', 'me']
+
+      Object.assign(dom, {
+        api: {
+          mexericaBotBridge: async (_team: string, op: BridgeOp) =>
+            op.kind === 'capabilities' ? pending.promise : [],
+        },
+      })
+      await render(teamId)
+      assert.equal(queryClient.getQueryState(listKey)?.status, 'success')
+      assert.deepEqual(choices('[role="menuitem"]'), [], 'the offer is still loading')
+      await act(() => {
+        if (offer) pending.resolve(offer)
+        else pending.reject(new Error('Unsupported operation'))
+      })
+      assert.deepEqual(choices('[role="menuitem"]'), expected)
+      await render(teamId, true)
+      assert.equal(choices('button').length, expected.some((name) => name === grok) ? 1 : 0)
+    }
+  } finally {
+    await act(() => root.unmount())
+    queryClient.clear()
+    notifyManager.setScheduler((callback) => setTimeout(callback, 0))
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})
+
 test('connect before creating, preserving the name and avatar when returning to the form', async () => {
   const dom = new Window()
   const values = {
@@ -246,13 +322,13 @@ test('connect before creating, preserving the name and avatar when returning to 
     ])
     assert.deepEqual(opened, ['made-chat'])
     // New Group Chat only opens its dialog: nothing exists until Create.
-    await pick('New Group Chat')
+    await pick('New channel')
     await act(async () => {
       await import('./NewGroupChatDialog')
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     assert.deepEqual(groups, [])
-    assert.ok(container.querySelector('[data-modal="New Group Chat"]'))
+    assert.ok(container.querySelector('[data-modal="New channel"]'))
     assert.deepEqual(opened, ['made-chat'])
     assert.deepEqual(introductions, ['made-bot'])
   } finally {

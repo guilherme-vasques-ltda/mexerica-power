@@ -1,16 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 304] -- One place says what the bar shows. */
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
 import { workInCourse } from '../../../../../packages/skyberga/src/bar.ts'
 import { jobEnd, jobLeft } from './bar-job.ts'
 import { DOING, THING } from './bar-words.ts'
 import { canResumeSession } from './bridge.ts'
 import { COMES_BACK } from './live-view.ts'
+import { numbersPart } from './numbers-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
 import { sky, skyLanguage } from './copy.ts'
 
 import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
+import type { PartStatus } from '../delegation-card/delegation.ts'
 import type { BarResult } from './bar-job.ts'
+import type { BarGoal } from '../../../../../packages/skyberga/src/bar.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
 import type { SkyKey, SkyLanguage } from './copy.ts'
 import type { HudTone } from './hud-view.ts'
@@ -40,10 +44,13 @@ export type BarView = {
   onAir: { mic: boolean; screen: boolean }
   action: 'pause' | 'resume' | null
   canResume: boolean
+  byHand?: true
   end: 'stop' | 'close'
   /** The person has something to answer, or something failed: the bar opens by itself. */
   attention: boolean
   ending: BarEnding | null
+  /** A saved request being done again, one part for each step. In place of the dot. */
+  wheel?: PartStatus[]
 }
 
 export const NO_ACTIVITY: BarUpdate = {
@@ -61,11 +68,14 @@ export const NO_ACTIVITY: BarUpdate = {
 }
 
 export type BarInput = {
+  kept?: BarGoal[]
   snapshot: SessionSnapshot | null
   refused?: CommandError | null
   live?: HudLive
   /** The person is talking to the microphone of the panel. */
   recording?: boolean
+  /** What was asked about a crop is on its way. */
+  sending?: boolean
   update?: BarUpdate
   language?: SkyLanguage
 }
@@ -162,6 +172,13 @@ function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
   const working = { mascot: 'trabalhando', tone: 'brand', running: true } as const
   const failed = { mascot: 'erro', tone: 'danger', title: say('It did not work') } as const
 
+  // Main holds the session while the crop goes out. The person paused nothing.
+  if (
+    input.sending &&
+    snapshot?.state === 'paused_human' &&
+    snapshot.pauseReason === 'pointingEnded'
+  )
+    return { ...working, title: say('Sending the crop'), action: null }
   if (!snapshot)
     return { ...(refused ? failed : idlePart(input, null, say)), action: null, end: 'close' }
   switch (snapshot.state) {
@@ -208,8 +225,8 @@ export function barView(input: BarInput): BarView {
     : null
   const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
-  const resting = snapshot?.state === 'idle' && !ending && !update.step
-  const { yours, results, toClose } = jobEnd(resting ? update.job : null, language)
+  const job = jobEnd(update, language, snapshot?.state, input.kept, Boolean(ending))
+  const { yours, results, toClose } = job
   const needs =
     !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed ?? yours) : null
   const phase = live?.view.phase
@@ -222,9 +239,7 @@ export function barView(input: BarInput): BarView {
   const spoken = goesOn && update.hearsStop
   const title = spoken ? say('{action}… say “stop”', { action: part.title }) : part.title
   const short = ending
-    ? ending.count > 1
-      ? say('Items: {count}', { count: String(ending.count) })
-      : say(THING[ending.what])
+    ? say(THING[ending.what])
     : needs
       ? say('I need you')
       : (part.short ?? part.title)
@@ -241,7 +256,7 @@ export function barView(input: BarInput): BarView {
     ...(ending
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
-    ...(results.length ? { detail: null, ...(toClose && { tone: 'warning' }) } : {}),
+    ...(job.replacesDetail && { detail: null, ...(toClose && { tone: 'warning' }) }),
     ...(goesOn ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs
       ? {
@@ -274,6 +289,8 @@ export function barView(input: BarInput): BarView {
           snapshot.pauseReason === 'approvalExpired' ||
           update.halt === 'unconfirmed')) ||
       liveNeedsPerson(live, snapshot),
+    // What waits for the person comes before the numbers.
+    ...numbersPart(update.numbers, say, Boolean(ending || needs)),
   }
 }
 

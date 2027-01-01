@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { useObservability } from '@/lib/test/doubles/observability'
@@ -18,7 +19,7 @@ useObservability({
 })
 useRedis({
   // No stream and no owner: the run's buffer is gone.
-  withRedis: (async () => [0, null, []]) as never,
+  withRedis: (async () => [null, []]) as never,
   getRedis: () =>
     ({
       duplicate(override: RedisOptions) {
@@ -53,6 +54,7 @@ test('the blocking tail connection has no socket timeout', async () => {
   const ctx: StreamResumeContext = {
     key: 'k',
     oKey: 'k:owner',
+    sessionId: 'session',
     startIndex: 0,
     startedAt: Date.now(),
     trace: undefined,
@@ -88,6 +90,7 @@ function resumeFrom(startIndex: number): StreamResumeContext {
   return {
     key: 'k',
     oKey: 'k:owner',
+    sessionId: 'session',
     startIndex,
     startedAt: Date.now(),
     trace: undefined,

@@ -2,7 +2,7 @@
 <!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
 <resources>
     <string name="mexerica_device_apps_title">ডিভাইস অ্যাপ্লিকেশন</string>
-    <string name="mexerica_device_apps_private">এজেন্ট-এর সঙ্গে আপনার ব্যক্তিগত চ্যাটেই শুধু অ্যাপ অ্যাক্সেস কাজ করে।</string>
+    <string name="mexerica_device_apps_private">এজেন্টের সঙ্গে আপনার ব্যক্তিগত চ্যাটেই শুধু অ্যাপ অ্যাক্সেস কাজ করে।</string>
     <string name="mexerica_device_apps_can_connect">সংযোগ করতে পারে: %1$s</string>
     <string name="mexerica_device_apps_no_apps">কোনো সামঞ্জস্যপূর্ণ অ্যাপ নেই।</string>
     <string name="mexerica_device_apps_not_verified">কোন অ্যাপগুলো সামঞ্জস্যপূর্ণ তা যাচাই করা যায়নি।</string>

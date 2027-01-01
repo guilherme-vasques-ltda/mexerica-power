@@ -206,7 +206,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
             // Tap routing re-checks current account, team and consent as well.
             LocalNotifications(app, { account }, { prefs.getBoolean("consent_granted", false) }).post(
                 target, "Mexerica", data["body"]?.take(200) ?: app.getString(ai.nuphos.android.R.string.shell_notification_open_update), badge,
-                sender?.let { s -> face?.let { NotificationFace(s.name, it) } })
+                sender?.let { s -> face?.let { NotificationFace(s.name, it) } }, collapseId = data["collapseId"])
         }
     }
 

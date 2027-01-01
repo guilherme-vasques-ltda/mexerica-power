@@ -7,7 +7,6 @@
 
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
 
 import { credentialServices } from '../../../../brand/credential-services.ts'
@@ -15,6 +14,7 @@ import { credentialServices } from '../../../../brand/credential-services.ts'
 import { signedIn } from '../account-request.ts'
 import { forgetLocalKeys } from '../mexerica/forget-local-keys.ts'
 import { keptByApp } from '../mexerica/project-notes/reserved.ts'
+import { vaultDeviceName } from '../mexerica/vault-device-name.ts'
 import { keysFor, printOf, trustPrint, untrust } from '../mexerica/vault-trust.ts'
 import { call } from '../atlas/client.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -207,7 +207,7 @@ async function addThisDevice(): Promise<VaultStatus> {
     const { device } = await call<{ device: RemoteDevice }>(
       'POST',
       '/vault/devices',
-      { name: `${os.hostname()} (Desktop)`, publicKey: key.publicKey.toString('base64') },
+      { name: vaultDeviceName(), publicKey: key.publicKey.toString('base64') },
       { retry: false },
     )
 

@@ -91,7 +91,7 @@ function rpcErrorMessage(error: unknown): string {
 
 function readMessage(response: McpHttpResponse, expectedId?: number | string): unknown {
   if (response.status < 200 || response.status >= 300) {
-    throw new McpListError(statusReason(response.status))
+    throw new McpListError(statusReason(response.status), 'invalid_protocol', response.status)
   }
   let message: unknown
 
@@ -117,7 +117,7 @@ function readMessage(response: McpHttpResponse, expectedId?: number | string): u
 
 function validateNotificationResponse(response: McpHttpResponse): void {
   if (response.status < 200 || response.status >= 300) {
-    throw new McpListError(statusReason(response.status))
+    throw new McpListError(statusReason(response.status), 'invalid_protocol', response.status)
   }
   const body = response.text.trim()
 

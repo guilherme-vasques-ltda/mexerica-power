@@ -44,6 +44,8 @@ const head: DriveDoc = {
 } as DriveDoc
 const old = { ...head, version: 2, title: 'Contrato', content: 'Prazo de 30 dias.\nFim.' }
 
+const choices = { users: [{ id: '6b352d8ad7e9884291d210e8', name: 'Ana' }], groups: [], bots: [] }
+
 let read: () => Promise<DriveDoc>
 const errors: string[] = []
 const updates: unknown[] = []
@@ -81,6 +83,7 @@ mock.module('../../components/ui/select', () => ({
 }))
 
 const { createRoot } = await import('react-dom/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { History } = await import('./EditorHistory')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
@@ -100,7 +103,13 @@ async function open(changes: Partial<Session> = {}) {
   } as unknown as Session
 
   root = createRoot(container as unknown as HTMLElement)
-  await act(async () => root.render(<History session={session} teamId="team" close={close} />))
+  await act(async () =>
+    root.render(
+      <CurrentUserContext value={{ id: 'me', name: 'Eu mesma', username: 'eu', email: '' }}>
+        <History session={session} choices={choices} teamId="team" close={close} />
+      </CurrentUserContext>,
+    ),
+  )
 }
 const text = () => container.textContent ?? ''
 const button = (label: string) =>
@@ -140,6 +149,19 @@ test('choosing a version marks only the words that changed, with the title and a
     ],
   ])
   assert.equal(closed, 1)
+})
+
+test('a version names its author, never by id', async () => {
+  const versions = ['6b352d8ad7e9884291d210e8', '6b352df6d7e9884291d210ef'].map(
+    (author, index) => ({ version: 2 - index, createdAt: at, author, title: 'Contrato' }),
+  )
+
+  versions.push({ version: 0, createdAt: at, author: 'me', title: 'Contrato' })
+  await open({ head: { ...head, versions } })
+  assert.match(button('v2')?.textContent ?? '', /Ana · Contrato/)
+  assert.match(button('v1')?.textContent ?? '', /Former member · Contrato/)
+  assert.match(button('v0')?.textContent ?? '', /Eu mesma · Contrato/)
+  assert.doesNotMatch(text(), /6b352d/)
 })
 
 test('unsaved text is compared as the draft, and a folder change shows', async () => {

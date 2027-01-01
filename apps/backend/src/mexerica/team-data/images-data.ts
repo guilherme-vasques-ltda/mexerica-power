@@ -1,5 +1,6 @@
 // What image creation keeps for each person, for the registry: key, Bots let in, orders and use.
 import { endAccountImages, endTeamImages } from '../images/bot-gone'
+import { falPassCollection, falRequestCollection } from '../images/relay-store'
 import { imageUsageCollection } from '../images/store'
 
 import { sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
@@ -13,6 +14,8 @@ const sweep = sweepErasedAccountRows([
   ['mexerica_image_choices', '_id'],
   ['mexerica_image_orders', 'ownerUserId'],
   ['mexerica_image_usage', 'payerUserId'],
+  ['mexerica_fal_passes', 'ownerUserId'],
+  ['mexerica_fal_requests', 'ownerUserId'],
 ])
 
 export const IMAGES_TEAM_DATA: TeamDataEntry[] = [
@@ -34,7 +37,8 @@ export const IMAGES_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_image_choices',
-    holds: 'Which of their Bots each person lets create images',
+    holds:
+      'Which of their Bots each person lets create images or send their own requests to fal.ai',
     exported: false,
     why: "A choice of the Bots' maker, made with their own key",
     eraseAccount,
@@ -59,5 +63,26 @@ export const IMAGES_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount,
     sweep,
     expiresWithin: '2 days',
+  },
+  {
+    collection: 'mexerica_fal_passes',
+    holds:
+      'Each batch a Bot asked to send to fal.ai: its texts, settings, cost and what the person decided',
+    exported: false,
+    why: "A request to the person's own account; its pass only works on this server",
+    eraseTeam: (teamId) => falPassCollection().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount,
+    sweep,
+    expiresWithin: '90 days',
+  },
+  {
+    collection: 'mexerica_fal_requests',
+    holds: 'Which request each Bot sent to fal.ai, without its content',
+    exported: false,
+    why: "It only lets the same Bot ask about a request on the person's own account",
+    eraseTeam: (teamId) => falRequestCollection().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount,
+    sweep,
+    expiresWithin: '90 days',
   },
 ]

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { redacted } from '@/lib/agent/db/transcript-message-writes'
 import { logError, logEvent } from '@/lib/observability'
 
 import { describeDueAt } from './reminder-time'
@@ -59,6 +61,9 @@ export async function noticeFailedReminders(now: Date, notify: Notify): Promise<
       team_id: claimed.teamId,
       reason: claimed.failureReason,
     })
-    pushOwner(notify, claimed, 'Reminder not delivered', noticeText(claimed).slice(0, 240))
+    // Hidden before the cut, or a cut key goes unrecognized.
+    const body = (await redacted(noticeText(claimed))).slice(0, 240)
+
+    pushOwner(notify, claimed, 'Reminder not delivered', body)
   }
 }

@@ -9,6 +9,7 @@ import { logError } from '@/lib/observability'
 
 import { botContextOnly, namedRecipients } from './channel-mentions'
 import { jevPick } from './channel-router-jev'
+import { canPauseGroupBotIn } from './group-bot-pause/view'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -32,8 +33,43 @@ export async function withReplyRecipient(
   return { ...metadata, botMentions: [{ id, mode: 'wake' }, ...metadata.botMentions] }
 }
 
+/** Legacy calls and replies in groups retain their recipients for later review and reconnect. */
+export async function withLegacyRecipients(
+  channel: AgentConversation,
+  post: Addressing,
+): Promise<MessageMetadata> {
+  const ids = channel.agentSessionIds ?? []
+  const { metadata } = post
+
+  if (
+    metadata.sender.type !== 'user' ||
+    metadata.botMentions ||
+    (!metadata.replyTo && ids.length < 2)
+  )
+    return metadata
+  const explicit = await legacyRecipients(channel, ids, post)
+
+  return explicit
+    ? { ...metadata, botMentions: explicit.map((id) => ({ id, mode: 'wake' })) }
+    : metadata
+}
+
+async function legacyRecipients(
+  channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
+  recipients: string[],
+  post: Addressing,
+): Promise<string[] | undefined> {
+  const replied = await repliedAgent(channel, post.metadata)
+  const named = await namedAgents(recipients, post.text)
+  const addressed = new Set([...replied, ...named.ids])
+  const picked = recipients.filter((id) => addressed.has(id))
+
+  return replied.length || named.matched ? picked : undefined
+}
+
 export async function addressedAgents(
-  channel: Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>,
+  channel: Parameters<typeof canPauseGroupBotIn>[0] &
+    Pick<AgentConversation, 'sessionId' | 'teamId'>,
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
@@ -42,18 +78,17 @@ export async function addressedAgents(
     return recipients.filter((id) => !botContextOnly(post.metadata, id))
   if (recipients.length < 2) return recipients
   try {
-    const replied = await repliedAgent(channel, post.metadata)
-    const named = await namedAgents(recipients, post.text)
-    const addressed = new Set([...replied, ...named.ids])
-    const picked = recipients.filter((id) => addressed.has(id))
-
-    if (picked.length || named.matched) return picked
-
-    return (await jevPick(channel, recipients, post)) ?? recipients
+    return (
+      (await legacyRecipients(channel, recipients, post)) ??
+      (await jevPick(channel, recipients, post)) ??
+      recipients
+    )
   } catch (error) {
     logError('mexerica.channel_router.failed', error, { channel_id: channel.sessionId })
 
-    return recipients
+    return canPauseGroupBotIn(channel) && (post.metadata.replyTo || post.text.includes('@'))
+      ? []
+      : recipients
   }
 }
 

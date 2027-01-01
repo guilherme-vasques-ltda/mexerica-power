@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { settingsNavGroups } from '../../views/settings/settingsNav'
 import { withManagementSettings } from '../admin/settings-nav'
 import { useAdminAccess } from '../admin/use-admin'
 import { useBergaEnabled } from '../berga/queries'
 import { keepsBotData } from '../bot-data/available'
 import { withConnectAiSettings } from '../connect-ai/settings-nav'
+import { offeredHere } from '../computer/here'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
@@ -51,7 +53,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   const silence = useNoticeSilence().data?.supported === true
   const projects = useProjectManagementEnabled(teamId)
 
-  return unifiedSettingsGroups(offered, {
+  const groups = unifiedSettingsGroups(offered, {
     berga,
     files: keepsBotData() || files.quota || Boolean(files.move),
     pages: files.pages === true,
@@ -61,4 +63,9 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
     teamChatSettings: Boolean(teamId),
     silence,
   })
+
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => offeredHere(item.key)),
+  }))
 }

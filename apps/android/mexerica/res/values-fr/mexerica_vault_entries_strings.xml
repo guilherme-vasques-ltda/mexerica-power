@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Fiches</string>
-    <string name="mexerica_vault_entries_new">Nouvelle fiche</string>
-    <string name="mexerica_vault_entries_search">Rechercher par titre</string>
-    <string name="mexerica_vault_entries_all_types">Tous les types</string>
-    <string name="mexerica_vault_entries_empty">Aucune fiche pour l’instant.</string>
     <string name="mexerica_vault_entries_no_match">Aucun résultat.</string>
     <string name="mexerica_vault_entries_clear">Effacer les filtres</string>
     <string name="mexerica_vault_entries_unavailable">Indisponible sur cet appareil</string>

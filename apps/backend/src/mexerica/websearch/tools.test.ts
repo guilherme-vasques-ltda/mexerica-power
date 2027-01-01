@@ -28,7 +28,7 @@ function makeConfig(enabled: boolean): MexericaWebsearchSettings {
     maxResponseBytes: 1_048_576,
     blockedDomains: [],
     allowedDomains: [],
-    enabledRecipes: [],
+    enabledRecipes: ['exa-public', 'direct-html', 'hn-algolia'],
     paidFallback: false,
     keys: {},
   }

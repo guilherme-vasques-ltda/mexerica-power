@@ -163,8 +163,7 @@ struct BindingRow: View {
                 Text(binding.detail.map { connector.key == "github" ? Self.accountType($0) : $0 } ?? connector.title)
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .lineLimit(2)
             }
             Spacer(minLength: 0)
         }

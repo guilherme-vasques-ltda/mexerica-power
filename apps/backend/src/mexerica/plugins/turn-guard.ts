@@ -4,19 +4,15 @@ import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import {
-  awaitPreviewDecision,
-  registerPreviewWait,
-} from '@/lib/claude-code-preview/decision-waiter'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
+  bridgeDeps,
+  handleOpenAbPermissionRequest,
+} from '@/lib/claude-code-preview/openab-permission-bridge'
 import { toolError } from '@/lib/mcp/protocol'
-import { renameAsks } from '@/mexerica/act-alone/rename'
-import { refuseExecution } from '@/mexerica/berga/permission'
 import { screenAfterRead } from '@/mexerica/skyberga/session-permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { onceOnly } from '@/mexerica/turn-guards/once-only'
 import { stageEndAfterRead } from '@/mexerica/workflows/after-read'
-import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { refusedAfterRead } from './after-read-refusal'
 import { autoStore } from './auto-store'
@@ -225,13 +221,6 @@ export function mexericaToolCall(
 
 type PermissionInput = Parameters<typeof handleOpenAbPermissionRequest>[0]
 type PermissionDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
-const bridgeDeps: PermissionDeps = {
-  getSessionBypass,
-  refuseExecution,
-  renameAsks,
-  registerWait: registerPreviewWait,
-  awaitDecision: awaitPreviewDecision,
-}
 
 async function readExternalData(sessionId: string) {
   if (!config.localStack) return false

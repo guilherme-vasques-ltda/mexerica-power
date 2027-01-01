@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_bot_interview_open">Собеседование</string>
-    <string name="mexerica_bot_interview_card">Собеседовать Агент</string>
+    <string name="mexerica_bot_interview_card">Провести собеседование с Агентом</string>
     <string name="mexerica_bot_interview_title">Собеседовать %1$s</string>
     <string name="mexerica_bot_interview_intro">Посмотрите, как он отвечает, до начала настоящей работы. Здесь у него нет инструментов: он ничего не отправляет, не читает и не меняет.</string>
     <string name="mexerica_bot_interview_cost">Каждый тест использует собственный ИИ этого Агента.</string>
@@ -38,8 +38,8 @@
     <string name="mexerica_bot_interview_status_waiting">Ждёт вашей оценки</string>
     <string name="mexerica_bot_interview_status_improve">Нужна доработка</string>
     <string name="mexerica_bot_interview_status_old">Пройдено до изменения инструкций</string>
-    <string name="mexerica_bot_interview_unsupported_title">ИИ этого Агента пока нельзя собеседовать</string>
-    <string name="mexerica_bot_interview_unsupported">Пока собеседование работает с Агентом, которые используют Claude Code или ИИ, подключённый по ключу в Mexerica.</string>
+    <string name="mexerica_bot_interview_unsupported_title">С ИИ этого Агента пока нельзя провести собеседование</string>
+    <string name="mexerica_bot_interview_unsupported">Пока собеседование работает с Агентами, которые используют Claude Code или ИИ, подключённый по ключу в Mexerica.</string>
     <string name="mexerica_bot_interview_failure_unsupported">Перед собеседованием нужно обновить компьютер этого Агента.</string>
     <string name="mexerica_bot_interview_failure_offline">Компьютер, на котором работает этот Агент, не в сети. Включите его и повторите попытку.</string>
     <string name="mexerica_bot_interview_failure_sign_in">ИИ этого Агента просит вас войти снова.</string>

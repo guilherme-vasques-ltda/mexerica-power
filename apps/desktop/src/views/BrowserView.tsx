@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
-import { Globe, SquareDashedMousePointer } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { BrowserTabControls } from '../mexerica/browser-live/BrowserLive'
@@ -15,14 +14,14 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
-import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton'
 import { createBrowserWebview } from '../mexerica/browser-audio/webview'
 
-import { ExternalPageButton, HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
-import { BrowserCommentBox } from './browser/BrowserCommentBox'
-import { BrowserExtensions } from './browser/BrowserExtensions'
+import { HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
+import { PageMarkLayer } from '../mexerica/page-drawing/PageMarkLayer'
+import { PageActions } from '../mexerica/browser-toolbar/PageActions'
+import { useNarrowToolbar } from '../mexerica/browser-toolbar/useNarrowToolbar'
 import { usePageComments } from '../mexerica/prototypes/usePageComments'
 
 import type { WebviewTag } from 'electron'
@@ -70,8 +69,14 @@ export function BrowserView({
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [guestId, setGuestId] = useState<number | null>(null)
+  const { ref: barRef, narrow, tiny } = useNarrowToolbar()
   const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
-  const { reset: resetComments } = comments
+  const { reset: resetComments, resetPick, discardDrawing, moved, leave } = comments
+
+  // A drawing never follows to another tab. Neither it nor a comment being sent changes
+  // conversation, team or account.
+  useEffect(() => discardDrawing, [isActive, discardDrawing])
+  useEffect(() => leave, [conversationId, teamId, userId, leave])
 
   useEffect(() => {
     const host = hostRef.current
@@ -110,6 +115,7 @@ export function BrowserView({
     const onInPage = (event: Electron.DidNavigateInPageEvent) => {
       if (!event.isMainFrame) return
       if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
+      else moved(event.url)
       sync()
       void preview.navigatedInPage(activeRef.current)
     }
@@ -123,10 +129,15 @@ export function BrowserView({
       sync()
     }
     const onStart = () => {
-      resetComments()
+      if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
+      else resetPick()
       preview.invalidate()
       setLoading(true)
       setError(null)
+    }
+    // An event that does not say which document moved counts as the main one.
+    const onNavigation = (event: { isMainFrame?: boolean; isInPlace?: boolean }) => {
+      if (event.isMainFrame !== false && !event.isInPlace) discardDrawing()
     }
     const onStop = () => {
       setLoading(false)
@@ -144,6 +155,7 @@ export function BrowserView({
     view.addEventListener('did-navigate', onDocument)
     view.addEventListener('did-navigate-in-page', onInPage)
     view.addEventListener('did-start-loading', onStart)
+    view.addEventListener('did-start-navigation', onNavigation)
     view.addEventListener('did-stop-loading', onStop)
     view.addEventListener('did-fail-load', onFail)
     view.addEventListener('page-title-updated', onTitle)
@@ -160,13 +172,14 @@ export function BrowserView({
       view.removeEventListener('did-navigate', onDocument)
       view.removeEventListener('did-navigate-in-page', onInPage)
       view.removeEventListener('did-start-loading', onStart)
+      view.removeEventListener('did-start-navigation', onNavigation)
       view.removeEventListener('did-stop-loading', onStop)
       view.removeEventListener('did-fail-load', onFail)
       view.removeEventListener('page-title-updated', onTitle)
       view.remove()
       viewRef.current = null
     }
-  }, [initialUrl, resetComments, tabId, teamId, userId, profile])
+  }, [initialUrl, resetComments, resetPick, discardDrawing, moved, tabId, teamId, userId, profile])
 
   useEffect(() => {
     if (isActive && ready && !loading && !error) void previewRef.current?.capture()
@@ -188,6 +201,7 @@ export function BrowserView({
     )
   const buttonClass =
     'flex h-7 w-7 shrink-0 items-center justify-center rounded text-secondary hover:bg-state-hover hover:text-main disabled:opacity-30'
+  const markable = comments.available && !bot && current?.kind !== 'temporary'
 
   return (
     <PageMeta pageKey="team.browser" title={title} icon={<Globe className="h-3.5 w-3.5" />}>
@@ -201,6 +215,7 @@ export function BrowserView({
           />
         )}
         <form
+          ref={barRef}
           inert={locked}
           className="relative flex items-center gap-1 border-b border-line-control px-2 py-1.5"
           onSubmit={(event) => {
@@ -215,6 +230,8 @@ export function BrowserView({
           }}
         >
           <HistoryButtons
+            compact={narrow}
+            tiny={tiny}
             viewRef={viewRef}
             nav={nav}
             buttonClass={buttonClass}
@@ -239,34 +256,26 @@ export function BrowserView({
               profile={current}
               address={committed}
               view={viewRef}
+              compact={narrow}
             />
           )}
-          <BrowserExtensions
-            tabId={guestId}
+          <PageActions
+            narrow={narrow}
+            reload={tiny ? { loading } : undefined}
+            tabId={tabId}
+            guestId={guestId}
             url={address}
             active={isActive}
+            ready={ready}
+            canGoForward={nav.forward}
+            marks={
+              markable
+                ? { comments, disabled: !ready || loading || !!error || comments.saving }
+                : undefined
+            }
             buttonClass={buttonClass}
             viewRef={viewRef}
           />
-          {comments.available && !bot && current?.kind !== 'temporary' && (
-            <button
-              type="button"
-              className={clsx(
-                buttonClass,
-                'ms-1 outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
-                comments.active &&
-                  '!bg-state-selected !text-primary ring-1 ring-inset ring-line-focus hover:!bg-state-selected',
-              )}
-              disabled={!ready || loading || !!error || comments.saving}
-              onClick={comments.toggle}
-              aria-pressed={comments.active}
-              aria-label={t('Comment on the page')}
-            >
-              <SquareDashedMousePointer className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-          <BrowserAudioButton tabId={tabId} />
-          <ExternalPageButton viewRef={viewRef} ready={ready} buttonClass={buttonClass} />
           <BrowserLoadingProgress loading={loading} failed={error !== null} />
         </form>
         {comments.toolbar}
@@ -281,18 +290,8 @@ export function BrowserView({
           </div>
         )}
         <div className="relative min-h-0 flex-1">
-          <div inert={locked} ref={hostRef} className="h-full" />
-          {comments.draft && (
-            <BrowserCommentBox
-              key={comments.draft.selector}
-              rect={comments.draft.rect}
-              {...comments.box}
-              zoom={browserZoom ?? 1}
-              saving={comments.saving}
-              onSave={(note) => void comments.save(note)}
-              onCancel={comments.cancel}
-            />
-          )}
+          <div inert={locked || comments.drawing} ref={hostRef} className="h-full" />
+          <PageMarkLayer comments={comments} zoom={browserZoom ?? 1} />
         </div>
       </div>
     </PageMeta>

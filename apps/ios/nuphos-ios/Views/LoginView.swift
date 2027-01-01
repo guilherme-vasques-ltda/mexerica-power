@@ -86,9 +86,9 @@ struct LoginView: View {
         .sheet(isPresented: $showingServer) { LoginServerSettings() }
         .task(id: savedURL) { await loadProviders() }
         .onChange(of: path) { oldPath, newPath in
-            clearFeedback(); focused = nil; codeFocused = false
+            focused = nil; codeFocused = false
             if newPath.count < oldPath.count {
-                credential = ""
+                credential = ""; clearFeedback()
             }
             // Going back from the authenticator step abandons that sign-in.
             if oldPath.last == .mfa, newPath.last != .mfa { session.cancelMfa() }
@@ -207,12 +207,11 @@ struct LoginView: View {
                     Task { await session.signIn(provider: .google) }
                 } label: {
                     HStack(spacing: 12) {
-                        Image("GoogleSignIn").resizable().renderingMode(.template).scaledToFit().frame(width: 16, height: 16)
+                        Image("GoogleSignIn").resizable().scaledToFit().frame(width: 18, height: 18)
                         Text("Continue with Google")
                     }.frame(maxWidth: .infinity, minHeight: 20)
-                        .foregroundStyle(loginButtonLabel)
                 }
-                .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 44)).accessibilityIdentifier("login.google")
+                .buttonStyle(GoogleSignInButtonStyle(dark: colorScheme == .dark)).accessibilityIdentifier("login.google")
             }
             if providers.contains(.oidc) {
                 Button {
@@ -444,6 +443,8 @@ struct LoginView: View {
             if path.last != .code { path.append(.code) }
         } catch {
             self.error = error.localizedDescription
+            // No new code was sent, but the last one may still work: the code screen takes it and says so.
+            if case NuphosAPI.Failure.http(429, _, _) = error, path.last != .code { path.append(.code) }
         }
     }
 }

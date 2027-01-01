@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { AREAS } from '../areas/catalog'
 import { useServerProjects } from '../projects/queries'
+import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { AreaTiles } from './AreaTiles'
 import { autoUnit } from './auto-rule'
@@ -130,15 +131,23 @@ export function PluginsPage({
               {t('Cancel')}
             </button>
           ) : (
-            <button
-              ref={opener}
-              className="plugin-button primary flex items-center gap-2"
-              disabled={!providers.length}
-              onClick={() => setConnecting(providers)}
-            >
-              <Plus size={16} aria-hidden />
-              {t('Add service')}
-            </button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                className="plugin-button"
+                onClick={() => requestSettingsSection('workspace.skills')}
+              >
+                {t('Skills')}
+              </button>
+              <button
+                ref={opener}
+                className="plugin-button primary flex items-center gap-2"
+                disabled={!providers.length}
+                onClick={() => setConnecting(providers)}
+              >
+                <Plus size={16} aria-hidden />
+                {t('Add service')}
+              </button>
+            </div>
           )}
         </header>
         <PluginsAlert

@@ -2,6 +2,7 @@ import { Square, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { activeReserve } from '../../../shared/mexerica/voice/voice-reserve'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
@@ -221,6 +222,8 @@ export function ReadAloudButton({
 
     void started
       .catch((err: unknown) => {
+        const readingCode = parseAtlasError(err).code
+
         if (err instanceof NoLocalVoice)
           toast.error(
             t('Could not read the reply aloud'),
@@ -235,10 +238,21 @@ export function ReadAloudButton({
               ? t('The voice key you chose is not working. Change it in Settings > Voice.')
               : t('This model or voice is not offered. Pick another one.'),
           )
-        else if (scoped || model)
+        else if (
+          scoped ||
+          model ||
+          readingCode === 'voice_audio_too_large' ||
+          readingCode === 'voice_audio_interrupted'
+        )
           toast.apiError(t('Could not read the reply aloud'), err, {
             fallback: t('Something went wrong'),
             safeDescription: (code) => {
+              if (code === 'voice_audio_too_large')
+                return t(
+                  'This audio is too large to play. You can still read the reply in the chat.',
+                )
+              if (code === 'voice_audio_interrupted')
+                return t('The audio was interrupted, and you can still read the reply in the chat.')
               if (code === 'voice_key_missing') return t('No key saved yet.')
               if (code === 'voice_choice_invalid' || code === 'not_found')
                 return t('This model or voice is not offered. Pick another one.')

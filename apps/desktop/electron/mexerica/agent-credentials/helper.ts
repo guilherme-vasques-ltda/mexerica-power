@@ -11,19 +11,29 @@ const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`
  * A small program an agent can run by its path, without Node on its PATH: it starts the app's
  * own binary as Node on the helper. It holds paths only, never a key or the way to the counter.
  */
-export function createHelperWrapper(dir: string, execPath: string, script: string): string {
+export const createHelperWrapper = (dir: string, execPath: string, script: string): string =>
+  createNodeWrapper(dir, 'mexerica-credential', execPath, script)
+
+/** A program at `dir`/`name` that runs `script` on `execPath` as Node. */
+export function createNodeWrapper(
+  dir: string,
+  name: string,
+  execPath: string,
+  script: string,
+): string {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   if (process.platform === 'win32') {
-    const file = path.join(dir, 'mexerica-credential.cmd')
+    const file = path.join(dir, `${name}.cmd`)
 
     writeFileSync(
       file,
-      `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${execPath}" "${script}" %*\r\n`,
+      // cmd reads the lines after chcp as UTF-8, which a path with accents is written in.
+      `@echo off\r\nchcp 65001 >nul\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${execPath}" "${script}" %*\r\n`,
     )
 
     return file
   }
-  const file = path.join(dir, 'mexerica-credential')
+  const file = path.join(dir, name)
 
   writeFileSync(
     file,

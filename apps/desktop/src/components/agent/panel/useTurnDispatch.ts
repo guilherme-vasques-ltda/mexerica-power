@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
+import { offersPlanFirst } from '../../../../shared/mexerica/plan-first.ts'
 import { videoPath } from '../../../../shared/mexerica/video-attachments.ts'
 import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
@@ -11,6 +12,8 @@ import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskPro
 import { shownRuntimeStateLabel } from '../../../mexerica/chat/runtime-labels.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepSend, keepsNow, keepsTurns } from '../../../mexerica/files/keep-send.ts'
+import { planFirstPicked } from '../../../mexerica/plan-first/pick.ts'
+import { startWithPlan } from '../../../mexerica/plan-first/start.ts'
 import { prepareWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import {
   knownConversationWorktree,
@@ -116,6 +119,7 @@ export function useTurnDispatch(acc: Acc) {
       const start = (
         runtime: typeof newConversationRuntime,
         prepared?: Parameters<typeof runStartChatWith>[4],
+        alternative?: string,
       ) =>
         runStartChatWith(
           {
@@ -137,14 +141,42 @@ export function useTurnDispatch(acc: Acc) {
             uploadingTabsRef,
             onOpenAgentSettings,
           },
-          prompt,
-          initialMessage,
-          deferredUpload,
+          alternative ?? prompt,
+          alternative ? undefined : initialMessage,
+          alternative ? undefined : deferredUpload,
           prepared,
         )
 
       const intent = nextTaskIntent(teamId)
       const selection = intent?.workspace
+
+      if (
+        selection?.mode === 'worktree' &&
+        selection.alternative !== undefined &&
+        (deferredUpload || !selection.alternative.trim() || planFirstPicked() || !prompt.trim())
+      ) {
+        toast.error(t('Enter two text requests without attachments or a plan.'))
+
+        return false
+      }
+      if (planFirstPicked() && selection?.mode === 'worktree' && selection.prepare) {
+        toast.error(
+          t('Could not prepare worktree. Your draft is still here.'),
+          t('See the plan first'),
+        )
+
+        return false
+      }
+      if (planFirstPicked() && offersPlanFirst(newConversationRuntime?.provider))
+        return startWithPlan({
+          teamId,
+          folder: intent?.path,
+          runtime: newConversationRuntime,
+          current: (runtimeId) =>
+            nextTaskIntent(teamId) === intent &&
+            selectionCurrent(teamId ?? '', runtimeId, currentUser),
+          start,
+        })
 
       if (intent?.path && selection && selection.mode !== 'folder' && teamId) {
         const chosen = newConversationRuntime
@@ -175,13 +207,40 @@ export function useTurnDispatch(acc: Acc) {
               reservation,
               () =>
                 nextTaskIntent(teamId) === intent &&
+                !planFirstPicked() &&
                 selectionCurrent(teamId, chosen.id, currentUser),
             )
 
             if (!result) return false
             void refreshWorktrees(teamId).catch(() => {})
 
-            return await start(chosen, result)
+            if (!result.alternative) return await start(chosen, result)
+            const second = result.alternative
+            let openedFirst = false
+            let openedBoth = false
+
+            try {
+              openedFirst = await start(chosen, result)
+              if (!openedFirst) return false
+              openedBoth = await start(
+                chosen,
+                {
+                  ...second,
+                  originalProject: { projectId: intent.projectId, groupId: intent.groupId },
+                },
+                second.prompt,
+              )
+            } catch (error) {
+              if (!openedFirst) throw error
+            } finally {
+              if (!openedBoth) {
+                await result.releaseUnused?.(openedFirst)
+                if (openedFirst) toast.error(t('The second request could not start.'))
+              }
+            }
+
+            // The draft has already been sent once, even if B failed.
+            return true
           } catch {
             toast.error(t('Could not prepare worktree. Your draft is still here.'))
 
@@ -255,6 +314,7 @@ export function useTurnDispatch(acc: Acc) {
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
       modelHint?: AgentMessageModelHint,
+      completeReview?: (accepted: boolean) => void,
     ) =>
       runDispatchTurn(
         {
@@ -262,6 +322,7 @@ export function useTurnDispatch(acc: Acc) {
           decisionReplyTo: questionId,
           replyTo,
           completeWait,
+          completeReview,
           onSendFailed,
           teamId,
           tabsRef,
@@ -339,6 +400,7 @@ export function useTurnDispatch(acc: Acc) {
         return false
       }
 
+      if (modelHint?.required && activeId === HOME_TAB_ID) return false
       if (!trimmed && filePaths.length === 0) return false
       if (filePaths.length > 0 && !teamId) {
         toast.error(t('No team selected'), t('Select a team before attaching files.'))
@@ -417,6 +479,14 @@ export function useTurnDispatch(acc: Acc) {
 
       if (!tab || tab.readOnly) return false
       if (
+        modelHint?.required &&
+        (tab.streaming || !tab.berga || mode === 'computerWait' || questionId || turnKind)
+      ) {
+        toast.error(t('Could not send the message'), t('Required reviewers are unavailable here.'))
+
+        return false
+      }
+      if (
         mode === 'computerWait' &&
         (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
       )
@@ -435,6 +505,7 @@ export function useTurnDispatch(acc: Acc) {
         !questionId &&
         !handoff &&
         !video &&
+        !modelHint?.required &&
         mode !== 'computerWait' &&
         mode !== 'steer' &&
         keepsTurns(tab) &&
@@ -456,13 +527,14 @@ export function useTurnDispatch(acc: Acc) {
           ),
         })
       }
+      // eslint-disable-next-line sonarjs/function-return-type -- Only required reviews await admission.
       const send = () => {
         // A send held for an offline computer (MEP-796) or carrying a quote waits its own turn so /chat persists it.
         const route = routeSend(
           tab.runtimeState,
           turnKind,
           questionId,
-          replyTo || mode === 'computerWait' || video ? 'queue' : mode,
+          replyTo || mode === 'computerWait' || video || modelHint?.required ? 'queue' : mode,
         )
 
         // A refused steer falls back to the same server queue as an explicit queued send.
@@ -496,8 +568,8 @@ export function useTurnDispatch(acc: Acc) {
 
           return false
         }
-        // Past the checks above, dispatchTurn renders the message or queues it
-        // before anything it awaits; a later failure shows in the conversation.
+        const review = modelHint?.required ? Promise.withResolvers<boolean>() : undefined
+
         void dispatchTurn(
           activeId,
           trimmed,
@@ -509,9 +581,13 @@ export function useTurnDispatch(acc: Acc) {
           replyTo,
           onSendFailed,
           modelHint,
-        ).catch(() => onSendFailed?.())
+          review?.resolve,
+        ).catch(() => {
+          review?.resolve(false)
+          onSendFailed?.()
+        })
 
-        return true
+        return review?.promise ?? true
       }
 
       if (!teamId || !tab.sessionId || !knownConversationWorktree(teamId, tab.sessionId))

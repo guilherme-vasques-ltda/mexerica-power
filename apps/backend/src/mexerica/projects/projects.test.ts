@@ -14,6 +14,7 @@ import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDeletion, ProjectDeletions } from './deletion'
+import type { ProjectNote } from './prompt'
 import type { ProjectDoc } from './schema'
 import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
@@ -88,6 +89,7 @@ function harness(
   workflows = false,
   drive = false,
   area = false,
+  wiki = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -118,10 +120,14 @@ function harness(
       deliverableComments: () => comments,
       workflows: () => workflows,
       drive: () => drive,
+      issues: () => false,
+      wiki: () => wiki,
+      vault: () => false,
       removeNotes: async () => {},
       renameBot: async () => {},
       keepAreaOfViewers: async () => {},
       releaseBot: async () => {},
+      wikiDue: async () => {},
       deletions: memoryDeletions(),
       move: async (move) => {
         moves.push(move)
@@ -162,6 +168,27 @@ const categoryProject = async (response: Response | Promise<Response>) =>
 
 const categoryProjects = async (response: Response | Promise<Response>) =>
   ((await (await response).json()) as { projects: ProjectReply[] }).projects
+
+test('eight long excerpts fit in one request, and other project requests keep their limit', async () => {
+  const { call } = harness()
+  const excerpt = 'ก'.repeat(4_000)
+  const selection = {
+    attemptId: crypto.randomUUID(),
+    sessionId: 's1',
+    name: 'Demo',
+    objective: 'Demo',
+    selections: Array.from({ length: 8 }, (_, i) => ({
+      messageId: `m${i}`,
+      excerpt,
+      decision: 'Go',
+    })),
+  }
+
+  // Past the limit and the schema: this app has no signed-in session to create it.
+  expect((await call('POST', '/from-selection', selection)).status).toBe(404)
+  expect((await call('POST', '/from-selection', { text: 'a'.repeat(256_001) })).status).toBe(413)
+  expect((await call('POST', '/', selection)).status).toBe(413)
+})
 
 describe('project categories', () => {
   test('legacy records stay unclassified; create, edit and clear use the existing project', async () => {
@@ -386,6 +413,7 @@ describe('project Drive folder', () => {
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
       wikiSelection: 1,
       projectDriveFolder: 1,
+      projectOwnFolder: 1,
     })
   })
 
@@ -525,6 +553,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
   })
 
@@ -558,6 +588,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
       deliverableComments: 1,
     })
     expect(
@@ -568,6 +600,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
     expect(
       await (await harness(false, false, false, true).call('GET', '/capabilities')).json(),
@@ -1072,5 +1106,15 @@ describe('project notes in the turn', () => {
     expect(block.match(/<\/mexerica_project>/gu)).toHaveLength(1)
     expect(block.indexOf('Use pnpm.')).toBeLessThan(block.indexOf('Decision:'))
     expect(renderProjectBlock(base)).not.toContain('Notes and decisions')
+  })
+
+  test('send the turn to the company Wiki only beside a note, where the server has both Wikis', () => {
+    const block = (notes: ProjectNote[], companyWiki: boolean) =>
+      renderProjectBlock(base, undefined, notes, [], companyWiki)
+    const note: ProjectNote = { kind: 'decision', text: 'Devolver até quinta.' }
+
+    expect(block([note], true)).toContain('look it up with `wiki_search`')
+    expect(block([note], false)).not.toContain('wiki_search')
+    expect(block([], true)).not.toContain('wiki_search')
   })
 })

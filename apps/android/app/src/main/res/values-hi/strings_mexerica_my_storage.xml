@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">मेरा संग्रहण कनेक्ट करें</string>
-    <string name="mexerica_my_storage_intro">अपनी एजेंट की नई फ़ाइलें अपनी बाल्टी में रखें। Mexerica सहेजने से पहले बकेट का परीक्षण करता है, और आपकी गुप्त कुंजी कभी भी ऐप पर वापस नहीं आती है।</string>
+    <string name="mexerica_my_storage_intro">अपने एजेंटों की नई फ़ाइलें अपने बकेट में रखें। Mexerica सहेजने से पहले बकेट का परीक्षण करता है, और आपकी गुप्त कुंजी कभी भी ऐप पर वापस नहीं आती है।</string>
     <string name="mexerica_my_storage_choose">सेवा चुनें</string>
     <string name="mexerica_my_storage_testing">परीक्षण किया जा रहा है</string>
     <string name="mexerica_my_storage_bucket">बाल्टी का नाम</string>
@@ -38,7 +38,7 @@
     <string name="mexerica_my_storage_help_b2_keys">एप्लिकेशन कुंजियों में, केवल इस बकेट तक पढ़ने और लिखने की पहुंच के साथ एक नई कुंजी जोड़ें। कीआईडी ​​एक्सेस कुंजी आईडी है और एप्लिकेशनकी रहस्य है। राज सिर्फ एक बार ही दिखाया जाता है.</string>
     <string name="mexerica_my_storage_help_bunny_bucket">आपके भंडारण क्षेत्र का नाम. ज़ोन को S3 संगतता चालू करके बनाया गया होगा।</string>
     <string name="mexerica_my_storage_help_bunny_address">https:// प्लस आपके क्षेत्र का क्षेत्र कोड प्लस -s3.storage.bunnycdn.com, जैसे https://de-s3.storage.bunnycdn.com. कोड: डी फ्रैंकफर्ट, न्यू यॉर्क, यूके लंदन, एसजी सिंगापुर, से स्टॉकहोम, ला लॉस एंजिल्स, जेएच जोहान्सबर्ग, सिडनी सिडनी।</string>
-    <string name="mexerica_my_storage_help_bunny_keys">ज़ोन में, एक्सेस (एफ़टीपी और एक्सपीएच0एक्स एक्सेस) खोलें। एक्सेस कुंजी आईडी ज़ोन का नाम है और रहस्य ज़ोन का पासवर्ड है।</string>
+    <string name="mexerica_my_storage_help_bunny_keys">ज़ोन में, Access (FTP &amp; API access) खोलें। एक्सेस कुंजी आईडी ज़ोन का नाम है और सीक्रेट ज़ोन का पासवर्ड है।</string>
     <string name="mexerica_my_storage_help_bunny_warning">Bunny अभी भी अपनी S3 पहुंच को पूर्वावलोकन के रूप में सूचीबद्ध करता है। महत्वपूर्ण फाइलों की एक प्रति अन्यत्र रखें।</string>
     <string name="mexerica_my_storage_help_mamute_bucket">Mamute क्लाउड पैनल में, ऑब्जेक्ट स्टोरेज खोलें और बकेट का नाम कॉपी करें।</string>
     <string name="mexerica_my_storage_help_mamute_address">आपके क्षेत्र का S3 पता, जैसे https://s3-us-east-1.mamutecloud.com.</string>

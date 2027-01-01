@@ -44,7 +44,42 @@ struct OnboardingConnectorActions: View {
     @State private var tried: Set<String> = []
     @State private var failure: String?
 
+    /// A button still to be tapped may make a Mexerica Plugins connection.
+    private var connectsPlugins: Bool {
+        target.onboardingConnectorKeys.contains { MexericaPluginsNotice.covers($0) && !connected.contains($0) }
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            buttons
+            if connectsPlugins {
+                MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 16).padding(.bottom, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: target.onboardingBotId) { await markConnected() }
+        .background(Theme.chatCanvas)
+        .confirmationDialog("Choose credentials", isPresented: $choosing, titleVisibility: .visible) {
+            ForEach(choices) { item in
+                Button(item.label) {
+                    guard let connector = choosingConnector, active == nil else { return }
+                    active = connector
+                    Task { await grant(item, for: connector) }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert("Couldn't connect", isPresented: Binding(
+            get: { failure != nil }, set: { if !$0 { failure = nil } }
+        )) {
+            Button("OK") { failure = nil }
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    private var buttons: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(target.onboardingConnectorKeys.compactMap(Item.init(key:))) { connector in
@@ -71,25 +106,6 @@ struct OnboardingConnectorActions: View {
             .padding(.vertical, 4)
         }
         .scrollIndicators(.hidden)
-        .task(id: target.onboardingBotId) { await markConnected() }
-        .background(Theme.chatCanvas)
-        .confirmationDialog("Choose credentials", isPresented: $choosing, titleVisibility: .visible) {
-            ForEach(choices) { item in
-                Button(item.label) {
-                    guard let connector = choosingConnector, active == nil else { return }
-                    active = connector
-                    Task { await grant(item, for: connector) }
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Couldn't connect", isPresented: Binding(
-            get: { failure != nil }, set: { if !$0 { failure = nil } }
-        )) {
-            Button("OK") { failure = nil }
-        } message: {
-            Text(failure ?? "")
-        }
     }
 
     private func available(for connector: Item) async -> [CredentialCatalog.Item] {

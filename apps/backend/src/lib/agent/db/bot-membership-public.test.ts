@@ -122,11 +122,10 @@ test('a Bot in a group carries its owner name to disambiguate duplicate titles',
 
   memory.rows('users').push({ _id: id, name: 'Olive' })
   await seed('owned-bot', { userId: id.toHexString(), avatar: '07-ada' })
-  const agents = await listChannelAgents({
-    teamId: 'team',
-    group: true,
-    agentSessionIds: ['owned-bot'],
-  })
+  await seed('group', { kind: 'channel', group: true, agentSessionIds: ['owned-bot'] })
+  const agents = await listChannelAgents(
+    (await agentConversations().findOne({ sessionId: 'group' }))!,
+  )
 
   expect(agents[0]?.ownerName).toBe('Olive')
 })

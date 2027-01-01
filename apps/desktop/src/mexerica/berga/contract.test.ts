@@ -118,9 +118,9 @@ test('a step outcome and held flag are optional: absent falls back to status, ma
   assert.equal(full?.held, true)
   assert.equal(stepLabel(full!), 'Incomplete')
   assert.equal(old?.outcome, undefined)
-  assert.equal(stepLabel(old!), 'Delivered')
+  assert.equal(stepLabel(old!), 'Done')
   assert.equal(broken?.outcome, undefined)
-  assert.equal(stepLabel(broken!), 'Delivered')
+  assert.equal(stepLabel(broken!), 'Done')
   assert.equal(missing?.reasonCode, 'missing_outcome')
   assert.equal(stepReason(missing!), 'It finished without evidence.')
 })
@@ -378,6 +378,34 @@ test('an answer, an undo and what the summary told become one brief write each',
   assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id }).body, { dismissId: id })
   assert.throws(() => bergaRequest(team, { kind: 'briefAnswer', id, answer: 'maybe' } as never))
   assert.throws(() => bergaRequest(team, { kind: 'dismiss', id, told: ['../x'] }))
+})
+
+test('written replies preserve the exact words and confirmation is a separate scoped write', () => {
+  const id = 's.1.n1'
+  const token = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
+  const revision = 'f'.repeat(64)
+  const text = '  Não quero.  '
+  const confirmation = { kind: 'confirmNoticeReply', id, token, accept: true } as const
+  const notice = { id, answers: ['never'], replyRevision: revision }
+  const subject = { kind: 'mail', name: 'Boletins' }
+
+  assert.deepEqual(bergaRequest(team, { kind: 'noticeReply', id, revision, text }).body, {
+    noticeReply: { id, revision, text },
+  })
+  assert.deepEqual(bergaRequest(team, confirmation).body, {
+    confirmNoticeReply: { id, token, accept: true },
+  })
+  assert.throws(() => bergaRequest(team, { ...confirmation, token: 'not-a-confirmation' }))
+  const brief = parseBrief({
+    items: [notice, { ...notice, urgent: true }, { id, answers: ['never'] }],
+    noticeReply: { status: 'confirm', token, subject },
+  })
+
+  assert.deepEqual(
+    brief.items.map(({ replyRevision }) => replyRevision),
+    [revision, undefined, undefined],
+  )
+  assert.deepEqual(brief.noticeReply, { status: 'confirm', token, subject })
 })
 
 test('autonomy accepts only a rule digest, a safe revision and an explicit decision', () => {
@@ -1232,4 +1260,51 @@ test('only a running step may report a current usage hold', () => {
     stopped!.steps.some((step) => step.usageHeld),
     false,
   )
+})
+
+test("a step's project is read only with its id and name", () => {
+  const [request] = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'one',
+        status: 'running',
+        steps: [
+          { project: { id: 'p1', name: 'Loja Aurora' } },
+          { project: { id: 'p1', name: '  ' } },
+          { project: 'Loja Aurora' },
+          {},
+        ],
+      },
+    ],
+  }).requests
+
+  assert.deepEqual(
+    request!.steps.map((step) => step.project),
+    [{ id: 'p1', name: 'Loja Aurora' }, undefined, undefined, undefined],
+  )
+})
+
+test('reviewer evidence comes from the structured step, with only the exact reported model confirmed', () => {
+  const requestedModel = 'reviewer-b'
+  const request = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'r1',
+        steps: [
+          { reviewer: { requestedModel, confirmedModel: requestedModel } },
+          {
+            reviewer: { requestedModel, confirmedModel: 'other' },
+            route: { model: requestedModel },
+          },
+          { route: { model: requestedModel } },
+        ],
+      },
+    ],
+  }).requests[0]!
+
+  assert.deepEqual(request.steps[0]?.reviewer, { requestedModel, confirmedModel: requestedModel })
+  assert.deepEqual(request.steps[1]?.reviewer, { requestedModel, confirmedModel: null })
+  assert.equal(request.steps[2]?.reviewer, undefined)
 })

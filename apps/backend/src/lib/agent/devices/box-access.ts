@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
+import { readOnce } from '@/mexerica/request-reads/reads'
 
 import { teamGrant } from './access-audit'
 import { tunnelBus } from './local-runtime/bus'
@@ -122,12 +123,16 @@ export type DeviceAccessDeps = {
 }
 export const deviceAccessDeps: DeviceAccessDeps = {
   getDevice: (owner, id) => getAgentDevice(owner, id),
-  listDevices: (owner) => listAgentDevicesForUser(owner),
-  listBoxes: (team) => listTeamBoxes(team),
-  listGranted: (team) => listDevicesGrantedInTeam(team),
+  listDevices: (owner) => readOnce(`devices:own:${owner}`, () => listAgentDevicesForUser(owner)),
+  listBoxes: (team) => readOnce(`devices:boxes:${team}`, () => listTeamBoxes(team)),
+  listGranted: (team) => readOnce(`devices:granted:${team}`, () => listDevicesGrantedInTeam(team)),
   findGranted: (team, id) => findGrantedDevices(team, id),
   role: async (actorId, teamId) => (await getTeamMembership(actorId, teamId))?.role ?? null,
 }
+
+/** Mexerica: a cloud computer runs on its team's hours, so not even its owner takes it to another. */
+export const inWorkTeam = ({ cloudWork }: AgentDevice, teamId: string) =>
+  !cloudWork || cloudWork.teamId === teamId
 
 /**
  * The owner has every right; in the team asked about, a grant's managers manage and the
@@ -139,6 +144,7 @@ export function deviceAccess(
   teamId: string | undefined,
 ): DeviceAccessLevel | null {
   if (device.box && (device.box.retiredAt || device.box.teamId !== teamId)) return null
+  if (teamId && !inWorkTeam(device, teamId)) return null
   if (deviceOwner(device) === actorId) return 'owner'
   const grant = teamId ? teamGrant(device, teamId) : undefined
 
@@ -159,7 +165,7 @@ export async function canOpenDevice(
   if (!teamId) return false
   const device = await load(ownerUserId, deviceId)
 
-  if (!device) return false
+  if (!device || !inWorkTeam(device, teamId)) return false
   // A stock computer opens only in its own team, even for its owner, and only while in use.
   if (device.box?.provider === 'stock' && device.box.teamId !== teamId) return false
   if (await stockDenial(device)) return false
@@ -366,6 +372,30 @@ export async function revokeBoxStreams(
   )
 }
 
+/** The same for the tools one person has open there; their conversations keep running. */
+export async function revokeToolStreams(
+  devices: AgentDevice[],
+  actorId: string,
+  teamId?: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
+): Promise<void> {
+  await Promise.all(
+    devices.map((device) =>
+      revokeAndConfirm(
+        device,
+        (ackId) => ({
+          t: 'revoke-actor',
+          actorId,
+          ...(teamId ? { teamId } : {}),
+          ackId,
+          keepChats: true,
+        }),
+        bus,
+      ),
+    ),
+  )
+}
+
 /** Closes every stream this team has open on these computers, whoever opened it. */
 export async function revokeTeamStreams(
   devices: AgentDevice[],
@@ -377,9 +407,4 @@ export async function revokeTeamStreams(
       revokeAndConfirm(device, (ackId) => ({ t: 'revoke-team', teamId, ackId }), bus),
     ),
   )
-}
-
-/** For a person who left the team, was removed, or lost a role: every Box of that team. */
-export async function revokeTeamBoxStreams(teamId: string, actorId: string): Promise<void> {
-  await revokeBoxStreams(await listTeamBoxes(teamId).catch(() => []), [actorId], teamId)
 }

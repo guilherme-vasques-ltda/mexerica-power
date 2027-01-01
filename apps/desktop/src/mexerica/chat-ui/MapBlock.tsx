@@ -1,11 +1,14 @@
 import { fitMapView, openStreetMapUrl } from '@mexerica/chat-ui'
 import { useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
 import { useContext } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { useBroadcastModeEnabled } from '../broadcast-mode/broadcastStore'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import { ChatUiTeamContext } from './chatUiTeam'
 
@@ -57,6 +60,7 @@ export function MapBlockCard({
   const { pins, title, zoom } = block.props
   const menu = useContext(ChatLinkMenuContext)
   const map = answer?.enabled ? answer.map : null
+  const covering = useBroadcastModeEnabled()
   const loading = answer === undefined
   const href = openStreetMapUrl(fitMapView(pins, map?.zoom ?? zoom), pins.length === 1)
 
@@ -78,14 +82,16 @@ export function MapBlockCard({
         />
       )}
       {map && (
-        <img
-          src={map.image}
-          width={map.width}
-          height={map.height}
-          alt={title ?? t('Map of the places listed below')}
-          className="mt-3 block aspect-[2/1] h-auto w-full"
-          draggable={false}
-        />
+        <PrivateMedia itemKey={map.image} className="mt-3 block">
+          <img
+            src={map.image}
+            width={map.width}
+            height={map.height}
+            alt={title ?? t('Map of the places listed below')}
+            className={clsx('block aspect-[2/1] h-auto w-full', !covering && 'mt-3')}
+            draggable={false}
+          />
+        </PrivateMedia>
       )}
       <ol className="max-h-60 overflow-y-auto px-3 py-2">
         {pins.map((pin, i) => (

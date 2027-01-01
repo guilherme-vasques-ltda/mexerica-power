@@ -1,8 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useState } from 'react'
 
+import { ApprovalSelection } from './ApprovalSelection'
+
 import {
   AnsweredInChatContext,
+  ClosedOptionDetailsContext,
   ApprovalCardsContext,
   AskedCardsContext,
   DecisionAnswersContext,
@@ -73,6 +76,11 @@ function useStableValue<T>(next: T, isEqual: (a: T, b: T) => boolean): T {
 /** A transcript's question cards and their answers, for the cards and notices drawn in it. */
 export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: ReactNode }) {
   const { messages, waitingAnswers: waiting, answeredInChat, approvalCards } = tab
+  const { closedOptionDetails } = tab
+  const details = useMemo(
+    () => new Map(closedOptionDetails?.map((entry) => [entry.requestId, entry])),
+    [closedOptionDetails],
+  )
   const nextAnswers = useMemo(() => decisionAnswers(messages), [messages])
   const nextAsked = useMemo(() => askedCards(messages), [messages])
   const nextNotes = useMemo(
@@ -84,7 +92,7 @@ export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: R
     [answeredInChat],
   )
   const approvals = useMemo(
-    () => new Map(approvalCards?.map((card) => [card.toolCallId, card])),
+    () => new Map(approvalCards?.map((card) => [card.waitId, card])),
     [approvalCards],
   )
   const answers = useStableValue(nextAnswers, sameAnswers)
@@ -97,7 +105,9 @@ export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: R
         <WaitingAnswersContext.Provider value={notes}>
           <AnsweredInChatContext.Provider value={chat}>
             <ApprovalCardsContext.Provider value={approvals}>
-              {children}
+              <ClosedOptionDetailsContext.Provider value={details}>
+                <ApprovalSelection tab={tab}>{children}</ApprovalSelection>
+              </ClosedOptionDetailsContext.Provider>
             </ApprovalCardsContext.Provider>
           </AnsweredInChatContext.Provider>
         </WaitingAnswersContext.Provider>

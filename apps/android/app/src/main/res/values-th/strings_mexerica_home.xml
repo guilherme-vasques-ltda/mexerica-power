@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">ค้นหา</string>
     <string name="mexerica_home_tabs">แท็บหลัก</string>
     <string name="mexerica_home_new_section">เซสชันใหม่</string>
-    <string name="mexerica_home_no_section">บอตของฉัน</string>
-    <string name="mexerica_home_hint">กดบอตค้างไว้แล้วลากไปยังเซสชัน แตะชื่อเซสชันเพื่อเปิดหรือปิด</string>
+    <string name="mexerica_home_no_section">เอเจนต์ของฉัน</string>
+    <string name="mexerica_home_hint">กดเอเจนต์ค้างไว้แล้วลากไปยังเซสชัน แตะชื่อเซสชันเพื่อเปิดหรือปิด</string>
     <string name="mexerica_home_hint_dismiss">ซ่อนเคล็ดลับ</string>
     <string name="mexerica_home_section_open">เปิด</string>
     <string name="mexerica_home_section_close">ปิด</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">เปลี่ยนชื่อเซสชัน</string>
     <string name="mexerica_home_delete">ลบ</string>
     <string name="mexerica_home_delete_title">ลบเซสชัน %1$s ไหม</string>
-    <string name="mexerica_home_delete_body">บอตจะกลับไปที่บอตของฉัน ไม่มีบอตถูกลบ</string>
+    <string name="mexerica_home_delete_body">เอเจนต์จะกลับไปที่เอเจนต์ของฉัน ไม่มีเอเจนต์ถูกลบ</string>
     <string name="mexerica_home_section_name">ชื่อ</string>
     <string name="mexerica_home_section_placeholder">เช่น ร้านค้า ลูกค้า ส่วนตัว</string>
     <string name="mexerica_home_create">สร้าง</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">มีเซสชันได้สูงสุด 50 รายการ</string>
     <string name="mexerica_home_move_to">ย้ายไปที่</string>
     <string name="mexerica_home_move_title">ย้าย %1$s ไปที่</string>
-    <string name="mexerica_home_move_new">เซสชันใหม่พร้อมบอตนี้</string>
+    <string name="mexerica_home_move_new">เซสชันใหม่พร้อมเอเจนต์นี้</string>
     <string name="mexerica_home_current">ปัจจุบัน</string>
     <string name="mexerica_home_moved">ย้าย %1$s ไปที่ %2$s แล้ว</string>
     <string name="mexerica_home_deleted">ลบเซสชัน %1$s แล้ว</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">การตั้งค่า</string>
     <string name="mexerica_home_sign_out_confirm">ออกจากระบบบัญชีนี้ไหม</string>
     <string name="mexerica_home_search_label">ค้นหา</string>
-    <string name="mexerica_home_search_placeholder">ค้นหาบอต ภารกิจ และกล่องข้อความ</string>
+    <string name="mexerica_home_search_placeholder">ค้นหาเอเจนต์ ภารกิจ และกล่องข้อความ</string>
     <string name="mexerica_home_search_clear">ล้างการค้นหา</string>
     <string name="mexerica_home_filter_all">ทั้งหมด</string>
     <string name="mexerica_home_recent">การค้นหาล่าสุด</string>
     <string name="mexerica_home_searching">กำลังค้นหา</string>
     <string name="mexerica_home_nothing">ไม่พบผลลัพธ์</string>
-    <string name="mexerica_home_nothing_body">ไม่มีบอต ภารกิจ หรือคำถามที่ตรงกับ “%1$s”</string>
+    <string name="mexerica_home_nothing_body">ไม่มีเอเจนต์ ภารกิจ หรือคำถามที่ตรงกับ “%1$s”</string>
     <string name="mexerica_home_search_failed">ค้นหาภารกิจไม่สำเร็จ</string>
     <string name="mexerica_home_list">รายการ</string>
     <string name="mexerica_home_agenda">ตาราง</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">เปิดการสนทนา</string>
     <string name="mexerica_home_toggle_failed">เปลี่ยนการทำงานอัตโนมัติไม่สำเร็จ</string>
     <string name="mexerica_home_automation_of">การทำงานอัตโนมัติของ %1$s</string>
-    <string name="mexerica_home_drop_here">ลากบอตมาที่นี่</string>
-    <string name="mexerica_home_all_in_sections">บอตทั้งหมดอยู่ในเซสชันแล้ว</string>
+    <string name="mexerica_home_drop_here">ลากเอเจนต์มาที่นี่</string>
+    <string name="mexerica_home_all_in_sections">เอเจนต์ทั้งหมดอยู่ในเซสชันแล้ว</string>
     <string name="mexerica_home_rule_daily">ทุกวัน เวลา %1$s</string>
     <string name="mexerica_home_rule_weekdays">วันธรรมดา เวลา %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s เวลา %2$s</string>

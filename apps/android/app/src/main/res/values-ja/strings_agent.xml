@@ -24,7 +24,7 @@
     <string name="agent_start_task_beside">この一覧の横のペインでジョブを開始してください。</string>
     <string name="agent_load_more_tasks">さらにジョブを読み込む</string>
     <string name="agent_load_more">さらに読み込む</string>
-    <string name="agent_sub_agent_level">サブエージェント 階層 %1$d</string>
+    <string name="agent_sub_agent_level">サブエージェント階層 %1$d</string>
     <string name="agent_rename">名前を変更</string>
     <string name="agent_watch">ウォッチ</string>
     <string name="agent_unwatch">ウォッチを解除</string>

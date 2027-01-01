@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 
@@ -97,6 +99,7 @@ export function usePanelActions({
       try {
         if (editor.panel) {
           await api.dashboardsUpdatePanel(teamId, selectedId, editor.panel.id, {
+            expectedUpdatedAt: editor.panel.updatedAt,
             title: input.title,
             kind: input.kind,
             code: input.code,
@@ -114,6 +117,14 @@ export function usePanelActions({
         setEditor(null)
         await loadDetail(selectedId)
       } catch (err) {
+        if (parseAtlasError(err).code === 'panel_conflict') {
+          toast.error(
+            t('Could not save panel'),
+            t('This panel changed. Copy your edits before reloading.'),
+          )
+
+          return
+        }
         toast.apiError(t('Could not save panel'), err, {
           fallback: t('Check your connection and try again.'),
         })

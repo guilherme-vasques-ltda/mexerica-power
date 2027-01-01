@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { track } from '../../../lib/analytics.ts'
 
 import { takeQuietEnd } from '../../../mexerica/news-only/quietEnd.ts'
@@ -45,6 +46,7 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
   const streamOwner = streamOwnersRef.current.get(streamId)
   const ownerSessionId =
     streamOwner?.sessionId ?? tabsRef.current.find((tab) => tab.streamId === streamId)?.sessionId
+  const startedAt = tabsRef.current.find((tab) => tab.streamId === streamId)?.streamStartedAt
   const stopRequested = Boolean(
     ownerSessionId && ctx.stoppedRunIdsRef.current.get(ownerSessionId) === streamId,
   )
@@ -95,6 +97,7 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
       sawTurnPaused,
       streamOwner,
       decision,
+      startedAt,
     })
   }
 

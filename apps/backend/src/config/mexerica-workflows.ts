@@ -9,3 +9,8 @@ export function mexericaWorkflowsEnabled(): boolean {
 export function mexericaWorkflowRepairsEnabled(): boolean {
   return bool('MEXERICA_WORKFLOW_REPAIRS', true)
 }
+
+/** Tool-free suggestions when drafting an automation in Calendar. */
+export function automationDraftEnabled(): boolean {
+  return bool('MEXERICA_AUTOMATION_DRAFT', true)
+}

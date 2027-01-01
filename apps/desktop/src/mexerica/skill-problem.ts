@@ -47,6 +47,10 @@ export function skillProblemText(code: string | undefined, updating = false): st
       return t('The skill source is unavailable. Try again later.')
     case 'skill_edited':
       return t('The installed skill changed. Review it again before continuing.')
+    case 'skill_change_waiting':
+      return t(
+        'A change to this skill is waiting for approval. An administrator decides on it before the update.',
+      )
     case 'forbidden':
     case 'unauthorized':
       return t('You do not have permission to change these skills.')

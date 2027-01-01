@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { capability, newOperation, request } from './client'
+import { capability, newOperation, request, unreachable } from './client'
 import { LIST_GONE } from './errorCopy'
 
 import type { Command, Feature, Operation, Reply, Snapshot, TaskScope } from './contract'
@@ -16,9 +16,6 @@ type Load =
     }
 type Rejected = Extract<Reply, { ok: false }>
 
-/** The server gave no answer of its own: no connection, a timeout, too many requests or an error. */
-export const unreachable = (status: number) =>
-  status === 0 || status === 408 || status === 429 || status >= 500
 const markStale = (previous: Load): Load => {
   if (previous.kind === 'ready') return { ...previous, stale: true }
   if (previous.kind === 'denied') return previous

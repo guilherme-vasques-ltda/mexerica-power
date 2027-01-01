@@ -21,6 +21,7 @@ const ana = new ObjectId().toHexString()
 const bia = new ObjectId().toHexString()
 const projectId = 'project-recover'
 const sessionId = `wf-recover-${team}`
+const handoffSession = `${sessionId}-handoff`
 const T0 = new Date('2026-12-22T12:00:00.000Z')
 const later = (seconds: number) => new Date(T0.getTime() + seconds * 1000)
 const DAY = 24 * 60 * 60
@@ -76,7 +77,12 @@ const choose = (run: WorkflowRun, choice: RecoverChoice, by = ana, guidance?: st
     team,
     run._id.toHexString(),
     by,
-    { choice, version: run.version, ...(guidance ? { guidance } : {}) },
+    {
+      choice,
+      version: run.version,
+      ...(guidance ? { guidance } : {}),
+      ...(choice === 'retry' || choice === 'handoff' ? { checked: true } : {}),
+    },
     later(10),
   )
 
@@ -101,17 +107,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     await setupWorkflowIndexes()
     await seedTeam(team, [ana])
     await seedProject(team, projectId, ana)
-    await agentConversations().insertOne({
-      sessionId,
-      teamId: team,
-      userId: ana,
-      mexericaProjectId: projectId,
-      title: 'workflow',
-      firstMessage: 'hi',
-      messageCount: 0,
-      createdAt: T0,
-      lastActiveAt: T0,
-    } as never)
+    await agentConversations().insertMany(
+      [sessionId, handoffSession].map((id) => ({
+        sessionId: id,
+        teamId: team,
+        userId: ana,
+        mexericaProjectId: projectId,
+        title: 'workflow',
+        firstMessage: 'hi',
+        messageCount: 0,
+        createdAt: T0,
+        lastActiveAt: T0,
+      })),
+    )
   })
   beforeEach(async () => {
     await clean()
@@ -122,7 +130,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
   })
   afterAll(async () => {
     await clean()
-    await agentConversations().deleteMany({ sessionId })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionId, handoffSession] } })
     await removeAccess(team)
     resetStageRunners()
     await closeDb()
@@ -234,17 +242,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     expect(await read(run)).toEqual(settled)
   })
 
-  test('Resume from an older app and Cancel both work on it', async () => {
-    const resumed = await resumeRun(
-      team,
-      (await failedOnSecond())._id.toHexString(),
-      later(10),
-      ana,
-    )
+  test('an older app does not repeat a failed step without review, but can cancel', async () => {
+    const failed = await failedOnSecond()
+    const id = failed._id.toHexString()
 
-    expect(resumed).toMatchObject({ status: 'queued', stageIndex: 1, attempt: 0 })
-    expect(resumed.failure).toBeUndefined()
-    const ended = await cancelRun(team, (await failedOnSecond())._id.toHexString(), later(10), ana)
+    expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe('workflow_repeat_check_required')
+    expect(await read(failed)).toEqual(failed)
+    const ended = await cancelRun(team, id, later(10), ana)
 
     expect(ended).toMatchObject({ status: 'cancelled' })
     expect(ended.failure).toBeUndefined()
@@ -259,4 +263,60 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('recovering a failed step', () =>
     await report(run, 'advance', 'too much', later(12))
     expect(await read(run)).toMatchObject({ status: 'failed', reason: 'token_cap', tokens: 15 })
   })
+
+  test.each(['retry', 'handoff', 'resume'] as const)(
+    '%s of a legacy pause at the token limit never wakes an Agent',
+    async (action) => {
+      const run = await failedOnSecond({ maxTokensPerRun: 12 })
+      const id = run._id.toHexString()
+      let wakes = 0
+
+      // Older servers could leave a failed step paused when it used exactly the whole budget.
+      await workflowRuns().updateOne({ _id: run._id }, { $set: { tokens: 12 } })
+      setStageRunners({
+        ...defaultStageRunners,
+        agentStep: () => {
+          wakes += 1
+
+          return Promise.resolve({ started: true })
+        },
+      })
+      if (action === 'resume') {
+        expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe(
+          'workflow_repeat_check_required',
+        )
+        expect(await read(run)).toMatchObject({ status: 'paused', tokens: 12 })
+      } else {
+        await recover(
+          team,
+          id,
+          ana,
+          {
+            choice: action,
+            version: run.version,
+            checked: true,
+            ...(action === 'handoff' ? { sessionId: handoffSession } : {}),
+          },
+          later(10),
+        )
+      }
+      await sweepWorkflows(later(11))
+      const stopped = await read(run)
+
+      if (action === 'resume') {
+        expect(wakes).toBe(0)
+
+        return
+      }
+      expect(stopped).toMatchObject({
+        status: 'failed',
+        reason: 'token_cap',
+        tokens: 12,
+        lastOutput: 'A is ready',
+      })
+      expect(stopped.openSlot).toBeUndefined()
+      expect(stopped.pendingEffectKey).toBeUndefined()
+      expect(wakes).toBe(0)
+    },
+  )
 })

@@ -25,6 +25,7 @@ import { inert, notesReachEveryReader } from '../prompt'
 import { mongoProjectStore } from '../store'
 
 import { mongoCommentStore } from './comments/store'
+import { suggestFromBot } from './corrections/service'
 import {
   createDeliverableSchema,
   DELIVERABLE_ID,
@@ -204,6 +205,12 @@ async function run(
   }
   const changes = updateDeliverableSchema.parse(clean({ ...fields, expectedRevision }))
   const item = await updateDeliverable(deps, actor, projectId, id, changes, bot)
+
+  // The text is saved either way; a missed suggestion leaves the correction open, as it was.
+  if (item.textChangedAt === item.updatedAt)
+    await suggestFromBot(deps, actor, { projectId, deliverableId: id }, item.revision, bot).catch(
+      () => undefined,
+    )
 
   return { note: NOTE, item: asData(item), ...guideOf(item) }
 }

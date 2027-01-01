@@ -121,6 +121,16 @@ export const threadScenarios: Scenario[] = [
               entry.event === 'finish',
           ),
         )
+        // The thread's report wakes the parent; a pick made during that turn would wait for a
+        // reply that never comes.
+        await until('the report to finish waking the parent', async () =>
+          agentLog(stack).some(
+            (entry) =>
+              entry.sessionId === parent() &&
+              entry.marker === 'E2E_DELIVERY:missing' &&
+              entry.event === 'finish',
+          ),
+        )
         // Fast mode goes back off, as later scenarios expect.
         await openModelChip(page)
         await page.getByRole('button', { name: 'Turn off fast mode' }).click()

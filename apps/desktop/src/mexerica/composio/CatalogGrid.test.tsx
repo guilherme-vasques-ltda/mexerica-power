@@ -103,6 +103,7 @@ const known: Record<string, unknown> = {
   onGoogleCalendarDeepLink: () => () => {},
   onGoogleCalendarAgentDeepLink: () => () => {},
   onTodoistDeepLink: () => () => {},
+  onPersonalInboxDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),

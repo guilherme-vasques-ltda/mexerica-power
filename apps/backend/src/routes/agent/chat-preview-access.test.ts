@@ -13,7 +13,14 @@ import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 
-useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }) }) })
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: () => Promise.resolve(null),
+      find: () => ({ toArray: () => Promise.resolve([]) }),
+    }),
+  }),
+})
 useCredentialListing({
   listSelectedCredentials: () => Promise.resolve([]),
   listSessionCredentials: () => Promise.resolve({ selected: [], unselected: [] }),

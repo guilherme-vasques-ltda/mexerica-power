@@ -60,7 +60,7 @@ async function world(people = [person]) {
   const module = await personalAreasToolModule(ctx, {
     turn: () => Promise.resolve(inPrivateChat),
     area: (_owner, area) => area === 'people' && allowed,
-    peopleRecall: () => Promise.resolve(recallEnabled),
+    hidden: async () => (recallEnabled ? [] : ['people']),
     services: () => services,
   })
 
@@ -83,7 +83,7 @@ async function world(people = [person]) {
 
 test('after identifying a contact, recover an older agreement with the latest revision first', async () => {
   const { find, apply } = await world()
-  // A tool used in the task revealed this address. The initial lookup shows recent history only.
+  // A tool used in the task revealed this address. The initial lookup reveals no history.
   const initial = await find({ query: 'ana@example.test' })
 
   expect(initial.structuredContent).toMatchObject({ people: [{ id }] })
@@ -99,6 +99,7 @@ test('after identifying a contact, recover an older agreement with the latest re
     ],
     incomplete: false,
   })
+  expect(recalled.structuredContent).not.toHaveProperty('hint')
   expect(JSON.stringify(recalled)).not.toContain('Pediu referência')
   expect(JSON.stringify(recalled)).not.toContain('ana@example.test')
   expect(apply).not.toHaveBeenCalled()
@@ -111,6 +112,7 @@ test('returns the relevant part of a long undated note and says it is clipped', 
   expect(recalled.structuredContent).toMatchObject({
     notes: { text: expect.stringContaining('A exceção vale só para o pedido 104.'), clipped: true },
     history: [],
+    hint: expect.stringContaining('distinct project code'),
     incomplete: true,
   })
   expect(JSON.stringify(recalled)).not.toContain('Outra pauta. '.repeat(60))
@@ -130,13 +132,19 @@ test('homonyms show only the details needed to distinguish them and use only the
   const matches = await find({ query: 'Ana Souza' })
 
   expect(matches.structuredContent).toMatchObject({
-    ambiguous: expect.any(String),
+    ambiguous: expect.stringContaining('Do not reveal addresses or phone numbers'),
     people: [
-      { id, contact: 'ana@example.test' },
-      { id: anotherId, contact: 'other@example.test' },
+      { id, name: 'Ana Souza' },
+      { id: anotherId, name: 'Ana Souza' },
     ],
   })
+  expect(JSON.stringify(matches)).not.toContain('@example.test')
   expect(JSON.stringify(matches)).not.toContain('Outra pauta')
+  const identified = await find({ query: 'other@example.test' })
+
+  expect(identified.structuredContent).toMatchObject({
+    people: [{ id: anotherId, contact: 'other@example.test' }],
+  })
   const chosen = await find({ id: anotherId, topic: 'Prazo' })
 
   expect(chosen.structuredContent).toMatchObject({
@@ -186,4 +194,79 @@ test('omits a sensitive entry and marks the result as incomplete', async () => {
 
   expect(recalled.structuredContent).toMatchObject({ incomplete: true })
   expect(JSON.stringify(recalled)).not.toContain('xYZ1-example')
+})
+
+test('a list, a single name, an exact contact and a match in history never return private notes or history', async () => {
+  const { find } = await world([{ ...person, name: 'José Luís', relation: 'irmã' }])
+  const list = await find({})
+
+  expect(list.structuredContent).toMatchObject({
+    people: [{ name: 'José Luís', relation: 'irmã' }],
+  })
+  expect(JSON.stringify(list)).not.toContain('ana@example.test')
+  for (const query of ['jose luis', 'irma', 'ANA@example.test', 'referencia']) {
+    const result = await find({ query })
+
+    expect(result.structuredContent).toMatchObject({ people: [{ id }] })
+    expect(JSON.stringify(result)).not.toContain('Outra pauta')
+    expect(JSON.stringify(result)).not.toContain('Pediu referência')
+    expect(JSON.stringify(result)).not.toContain('Confirmou a cor')
+  }
+})
+
+test('topic words share a passage, fold accents, and keep the exact number', async () => {
+  const { find } = await world()
+
+  expect((await find({ id, topic: 'prazo 104' })).structuredContent).toMatchObject({
+    history: [{ text: entries[1]!.text }, { text: entries[0]!.text }],
+  })
+  expect((await find({ id, topic: 'excecao 104' })).structuredContent).toMatchObject({
+    notes: { text: expect.stringContaining('A exceção vale só para o pedido 104.') },
+    history: [],
+  })
+  for (const topic of ['prazo 10', 'prazo 105', 'pauta 104', 'nota cor', 'prazo .*', '...']) {
+    const result = (await find({ id, topic })).structuredContent
+
+    expect(result).toMatchObject({ history: [] })
+    expect(result).not.toHaveProperty('notes')
+  }
+})
+
+test('a literal topic in a language without spaces keeps matching', async () => {
+  const { find } = await world([{ ...person, notes: '明天开会讨论合同。' }])
+
+  expect((await find({ id, topic: '合同' })).structuredContent).toMatchObject({
+    notes: { text: '明天开会讨论合同。' },
+  })
+})
+
+test('a mention in unrelated notes cannot manufacture a namesake', async () => {
+  const mentioned = { ...person, id: anotherId, name: 'Cristina Melo', notes: 'Sócia de Ana Souza' }
+  const { find } = await world([person, mentioned])
+
+  expect((await find({ query: 'Ana Souza' })).structuredContent).toMatchObject({ people: [{ id }] })
+  const similar = await world([person, { ...mentioned, name: 'Ana Souza Lima' }])
+  const match = await similar.find({ query: 'Ana Souza' })
+
+  expect(match.structuredContent).toMatchObject({ people: [{ id }, { id: anotherId }] })
+  expect(JSON.stringify(match)).not.toContain('ana@example.test')
+})
+
+test('full words of a longer name outrank an incidental note without exposing contact', async () => {
+  const { find } = await world([
+    { ...person, name: 'Ana Souza Silva' },
+    { ...person, id: anotherId, name: 'Cristina Melo', notes: 'Sócia de Ana Souza' },
+  ])
+  const r = await find({ query: 'Ana Souza' })
+
+  expect(r.structuredContent).toMatchObject({ people: [{ id }] })
+  expect(JSON.stringify(r)).not.toContain('ana@example.test')
+})
+
+test('listing without a query exposes neither contact nor history', async () => {
+  const { find } = await world()
+  const r = await find({})
+
+  expect(JSON.stringify(r)).not.toContain('ana@example.test')
+  expect(JSON.stringify(r)).not.toContain('janeiro')
 })

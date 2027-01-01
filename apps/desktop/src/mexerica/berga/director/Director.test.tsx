@@ -211,6 +211,67 @@ test('advanced settings start closed and open in one click', async () => {
   await shown.unmount()
 })
 
+test('Director activity explains known check reasons and preserves notes and partial summaries', async () => {
+  const at = '2026-12-17T20:57:00Z'
+
+  logEntries = [
+    { id: '1', at, kind: 'wake', via: 'schedule', outcome: 'skipped', note: 'quiet_hours' },
+    { id: '2', at, kind: 'wake', via: 'window', outcome: 'skipped', note: 'focus' },
+    {
+      id: '3',
+      at,
+      kind: 'wake',
+      via: 'schedule',
+      outcome: 'summarized',
+      note: 'daily_limit',
+      looked: 3,
+      items: [
+        { sessionId: 's1', title: 'Review the draft', verdict: 'needs_you', reason: 'decision' },
+        { sessionId: 's2', title: 'Close the month', verdict: 'finished', reason: 'finished' },
+        { sessionId: 's3', title: 'Old job', verdict: 'needs_you', reason: 'a later reason' },
+      ],
+    },
+    { id: '4', at, kind: 'wake', via: 'schedule', outcome: 'summarized', note: 'usage_limit' },
+    { id: '5', at, kind: 'wake', via: 'schedule', outcome: 'skipped', note: 'no_model' },
+    { id: '6', at, kind: 'wake', via: 'window', outcome: 'failed', note: 'error' },
+    { id: '7', at, kind: 'wake', via: 'window', outcome: 'summarized', note: 'unknown_reason' },
+    { id: '8', at, kind: 'settings', note: 'focus' },
+    { id: '9', at, kind: 'lesson', note: 'A lesson note stays as written.' },
+    { id: '10', at, kind: 'wake', via: 'schedule', outcome: 'nothing_new' },
+  ]
+  const shown = await render(body())
+
+  await shown.press('Advanced settings')
+  const activity = dom.document.querySelector('[aria-labelledby="director-activity"]')!
+  const rows = [...activity.querySelectorAll(':scope > ul > li')]
+  const notes = rows.map((row) => row.querySelectorAll(':scope > p')[1]?.textContent)
+
+  assert.deepEqual(notes, [
+    'Quiet hours were active.',
+    'Focus mode was on.',
+    'The Director reached its daily limit for model checks, so these jobs have no AI analysis.',
+    'AI usage reached the limit set for the Director.',
+    'No AI model was available for this check.',
+    'An error kept the Director from finishing the check.',
+    'unknown_reason',
+    'focus',
+    'A lesson note stays as written.',
+    undefined,
+  ])
+  assert.match(rows[2].textContent ?? '', /Scheduled check: summarized.*looked at 3 jobs/)
+  assert.deepEqual(
+    [...rows[2].querySelectorAll('ul > li')].map((line) => line.textContent),
+    [
+      'Needs youReview the draft · Waiting for your answer',
+      'FinishedClose the month',
+      'Needs youOld job · a later reason',
+    ],
+  )
+  await shown.press('Review the draft')
+  assert.equal(opened.at(-1), 's1')
+  await shown.unmount()
+})
+
 test('turning back on restores the previous mode even after closing the window', async () => {
   mode = 'autonomous'
   const shown = await render(body())

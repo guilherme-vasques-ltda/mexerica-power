@@ -31,8 +31,8 @@
     <string name="agent_unlink">Verknüpfung aufheben</string>
     <string name="agent_unlinking">Wird getrennt…</string>
     <string name="agent_turn_into_task">In einen Auftrag verwandeln</string>
-    <string name="agent_make_bot">Machst du dies zu einem Agenten</string>
-    <string name="agent_archive_bot">Archiv Agent</string>
+    <string name="agent_make_bot">Daraus einen Agenten machen</string>
+    <string name="agent_archive_bot">Agent archivieren</string>
     <string name="agent_collapsed">Eingeklappt</string>
     <string name="agent_expanded">Ausgeklappt</string>
     <plurals name="agent_show_sub_agents">
@@ -58,7 +58,7 @@
     <string name="agent_bot_state_archived">archiviert</string>
     <string name="agent_bot_state_not_archived">nicht archiviert</string>
     <string name="agent_bot_state_unknown">unbekannt, da die Anfrage keine Antwort erhalten hat</string>
-    <string name="agent_archive_bot_unfinished">Agent archivieren wurde nicht abgeschlossen</string>
+    <string name="agent_archive_bot_unfinished">Das Archivieren des Agenten wurde nicht abgeschlossen</string>
     <string name="agent_chats_restored">Chats wiederhergestellt</string>
     <string name="agent_bot_not_archived">Agent nicht archiviert</string>
     <string name="agent_bot_archive_state">„%1$s“: %2$s.</string>

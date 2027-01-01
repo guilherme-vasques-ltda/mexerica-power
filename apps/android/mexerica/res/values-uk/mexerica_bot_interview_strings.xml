@@ -39,7 +39,7 @@
     <string name="mexerica_bot_interview_status_improve">Потрібне доопрацювання</string>
     <string name="mexerica_bot_interview_status_old">Пройдено до зміни інструкцій</string>
     <string name="mexerica_bot_interview_unsupported_title">Співбесіда з ШІ цього Агента поки неможлива</string>
-    <string name="mexerica_bot_interview_unsupported">Поки що співбесіда працює з Агентом, які використовують Claude Code або ШІ, підключений за ключем у Mexerica.</string>
+    <string name="mexerica_bot_interview_unsupported">Поки що співбесіда працює з Агентами, які використовують Claude Code або ШІ, підключений за ключем у Mexerica.</string>
     <string name="mexerica_bot_interview_failure_unsupported">Перед співбесідою потрібно оновити комп’ютер цього Агента.</string>
     <string name="mexerica_bot_interview_failure_offline">Комп’ютер, на якому працює цей Агент, не в мережі. Увімкніть його й повторіть спробу.</string>
     <string name="mexerica_bot_interview_failure_sign_in">ШІ цього Агента просить вас увійти знову.</string>

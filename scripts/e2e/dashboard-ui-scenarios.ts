@@ -28,11 +28,10 @@ async function ownersDashboard(stack: Stack, name: string) {
 }
 
 async function expectVisibility(stack: Stack, name: string, visibility: string) {
-  await until(`"${name}" to be ${visibility} on the backend`, async () => {
-    const dashboard = await ownersDashboard(stack, name)
-
-    return (dashboard?.visibility ?? 'team') === visibility
-  })
+  await until(
+    `"${name}" to be ${visibility} on the backend`,
+    async () => ((await ownersDashboard(stack, name))?.visibility ?? 'team') === visibility,
+  )
 }
 
 /** Opens the Dashboards page the way a link in a chat does. */
@@ -115,20 +114,21 @@ export const dashboardUiScenarios: Scenario[] = [
       await formerSection.waitFor()
       await shot(page, '1-list')
 
-      // The first dashboard, Overview, opens, and the backend has it as Personal.
+      const others = (await listed(stack, stack.token)).dashboards?.length
+      const name = others ? 'New dashboard' : 'Overview' // only the first one is Overview
+
       await page.getByRole('button', { name: 'New dashboard', exact: true }).click()
       await page.getByText('This dashboard is empty.').waitFor()
-      await expectVisibility(stack, 'Overview', 'personal')
+      await expectVisibility(stack, name, 'personal')
       await shot(page, '2-new-dashboard')
       // Refresh and auto-refresh on the dashboard itself, in the panel beside the chat (#3821).
       await page.getByRole('button', { name: 'Refresh', exact: true }).waitFor()
       await page.getByTitle('Auto-refresh is off').click()
       await page.getByRole('menuitem', { name: /^Daily at/ }).click()
-      await until('"Overview" to refresh daily on the backend', async () => {
-        const dashboard = await ownersDashboard(stack, 'Overview')
-
-        return dashboard?.cadence === 'daily'
-      })
+      await until(
+        `"${name}" to refresh daily on the backend`,
+        async () => (await ownersDashboard(stack, name))?.cadence === 'daily',
+      )
       await page.getByRole('button', { name: 'Auto-refresh: Daily', exact: true }).waitFor()
       await page.getByTitle(/^Auto-refresh: Daily at/).waitFor()
       await page.getByRole('menu').waitFor({ state: 'hidden' })
@@ -154,12 +154,12 @@ export const dashboardUiScenarios: Scenario[] = [
       await page.getByRole('menuitem', { name: 'Team', exact: true }).waitFor()
       await shot(page, '3-toolbar-menu')
       await page.getByRole('menuitem', { name: 'Team', exact: true }).click()
-      await expectVisibility(stack, 'Overview', 'team')
+      await expectVisibility(stack, name, 'team')
       await page.getByRole('button', { name: 'Team', exact: true }).waitFor()
       await shot(page, '3b-toolbar-team')
       await page.getByRole('button', { name: 'Team', exact: true }).click()
       await page.getByRole('menuitem', { name: 'Personal', exact: true }).click()
-      await expectVisibility(stack, 'Overview', 'personal')
+      await expectVisibility(stack, name, 'personal')
       await page.getByRole('button', { name: 'Personal', exact: true }).waitFor()
 
       // Back in the list, its row menu moves it to Team and back to Personal.
@@ -167,20 +167,20 @@ export const dashboardUiScenarios: Scenario[] = [
       await formerSection.waitFor()
       await page.getByRole('heading', { name: 'Personal', exact: true }).waitFor()
       await page.getByRole('heading', { name: 'Team', exact: true }).waitFor()
-      const row = page.getByRole('row', { name: /Overview/ })
+      const row = page.getByRole('row', { name: new RegExp(name) })
 
       await row.click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Move to Team' }).waitFor()
       await shot(page, '4-row-menu-personal')
       await page.getByRole('menuitem', { name: 'Move to Team' }).click()
-      await expectVisibility(stack, 'Overview', 'team')
+      await expectVisibility(stack, name, 'team')
       await page.waitForTimeout(500)
       await shot(page, '5-list-team')
       await row.click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Move to Personal' }).waitFor()
       await shot(page, '6-row-menu-team')
       await page.getByRole('menuitem', { name: 'Move to Personal' }).click()
-      await expectVisibility(stack, 'Overview', 'personal')
+      await expectVisibility(stack, name, 'personal')
       await page.waitForTimeout(500)
       await shot(page, '7-list-personal-again')
 

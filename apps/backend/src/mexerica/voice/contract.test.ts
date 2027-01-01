@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
@@ -64,11 +65,26 @@ const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') 
     status: response.status,
     body: await response.json(),
     cache: response.headers.get('Cache-Control'),
+    standard: response.headers.get('x-mexerica-standard-dictation'),
   }
 }
 
 test('an area that is off answers like a server without voice', async () => {
-  expect(await read(off)).toEqual({ status: 200, body: {}, cache: 'no-store' })
+  expect(await read(off)).toMatchObject({ status: 200, body: {}, cache: 'no-store' })
+})
+
+test('the answer says beside its body whether this server has dictation of its own', async () => {
+  const key = config.voice.openaiApiKey
+
+  try {
+    delete config.voice.openaiApiKey
+    expect((await read(off)).standard).toBe('0')
+    config.voice.openaiApiKey = 'fixture'
+    expect(await read(off)).toMatchObject({ body: {}, standard: '1' })
+  } finally {
+    if (key) config.voice.openaiApiKey = key
+    else delete config.voice.openaiApiKey
+  }
 })
 
 test('the version 1 offer carries the limits and only the parts that are on', async () => {

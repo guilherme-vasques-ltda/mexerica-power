@@ -86,6 +86,8 @@ export type ConfirmationStage = StageBase & {
   kind: 'confirmation_wait'
   triggerId: string
   event: string
+  /** What the creator has to do; only they read it. */
+  instruction?: string
 }
 export type NotifyStage = StageBase & { kind: 'notify'; message: string }
 /** Only a code of the server's closed list: it carries no command, target or text of a Bot. */
@@ -110,6 +112,8 @@ export type WorkflowDefinition = {
   maxAttemptsPerStage: number
   maxTokensPerRun?: number
   enabled: boolean
+  /** An Agent switched it on with its person's access; the person doing it takes this away. */
+  enabledByAgent?: true
   reviewedDraft?: boolean
   revision: number
   createdAt: Date
@@ -144,8 +148,9 @@ export type CancelledStage = {
 
 /** Why the current agent step failed. `said` is what its Bot reported, when it reported anything. */
 export type StageFailure = {
+  summaryWithheld?: true
   stageKey: string
-  cause: 'attempts_exhausted' | 'no_answer' | 'reported' | 'bot_missing'
+  cause: 'attempts_exhausted' | 'no_answer' | 'interrupted' | 'reported' | 'bot_missing'
   said?: string
   at: Date
 }

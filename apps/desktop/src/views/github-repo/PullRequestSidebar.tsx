@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, Ellipsis, MessageSquare, X } from 'lucide-react'
 
 import { Avatar } from '../../components/Avatar'
 import { t } from '../../i18n'
 
-import type { Reviewer, ReviewerState } from './pullRequestStatus'
+import type { Reviewer, ReviewerState } from './pullRequestReviews'
 import type { GithubPRDetail } from '../../types'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -15,6 +16,8 @@ const REVIEWER_STATE: Record<ReviewerState, { icon: LucideIcon; tone: string; la
   commented: { icon: MessageSquare, tone: 'text-tertiary', label: t('Commented') },
   dismissed: { icon: Ellipsis, tone: 'text-tertiary', label: t('Review dismissed') },
   pending: { icon: Ellipsis, tone: 'text-warning', label: t('Awaiting review') },
+  outdated: { icon: Ellipsis, tone: 'text-secondary', label: t('Review on an earlier version') },
+  unverified: { icon: Ellipsis, tone: 'text-secondary', label: t('Review version unverified') },
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -56,8 +59,9 @@ function ReviewerRow({ reviewer }: { reviewer: Reviewer }) {
       login={reviewer.login}
       avatarUrl={reviewer.avatarUrl}
       trailing={
-        <span title={label} className="shrink-0">
-          <Icon className={clsx('h-3.5 w-3.5', tone)} strokeWidth={2.25} aria-label={label} />
+        <span className="flex items-center gap-1.5 text-[12px] text-secondary">
+          <Icon className={clsx('h-3.5 w-3.5 shrink-0', tone)} strokeWidth={2.25} aria-hidden />
+          {label}
         </span>
       }
     />
@@ -95,7 +99,9 @@ export function PullRequestSidebar({
         {reviewers.length ? (
           reviewers.map((reviewer) => <ReviewerRow key={reviewer.login} reviewer={reviewer} />)
         ) : (
-          <Empty>{t('No reviews')}</Empty>
+          <Empty>
+            {pull.reviewsComplete === true ? t('No reviews') : t('Review version unverified')}
+          </Empty>
         )}
       </Section>
       <Section title={t('Assignees')}>

@@ -147,8 +147,6 @@ export function forgetGroupFolds(teamId: string, titles: string[]): void {
   for (const listener of groupStateListeners) listener()
 }
 
-export const AGENT_SESSIONS_POLL_MS = 4_000
-
 export function crdCacheKey(kubeconfigContext: string): string {
   return `sidebar-crds:${kubeconfigContext}`
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">No tenés conexión a internet</string>
+    <string name="mexerica_no_connection_server">No se pudo conectar con el servidor</string>
+    <string name="mexerica_no_connection_check">Comprobá tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="mexerica_no_connection_opens">Mexerica se abre sola cuando vuelva internet.</string>
+</resources>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Используйте пароль</string>
-    <string name="fixed_bot_make_failed">Не удалось сделать это Агент. Попробуйте снова.</string>
+    <string name="fixed_bot_make_failed">Не удалось сделать это Агентом. Попробуйте снова.</string>
     <string name="fixed_bot_turn_task_failed">Не удалось превратить в работу. Попробуйте снова.</string>
-    <string name="fixed_bot_open_failed">Не удалось открыть этот Агент. Попробуйте снова.</string>
+    <string name="fixed_bot_open_failed">Не удалось открыть этого Агента. Попробуйте снова.</string>
     <string name="fixed_agent_rename_owner_only">Только владелец может переименовать эту задачу.</string>
     <string name="fixed_agent_archive_participant_only">Только участник этой работы может её архивировать.</string>
     <string name="fixed_title_length">Заголовок должен содержать 1–120 символов.</string>
@@ -68,9 +68,9 @@
     <string name="fixed_desktop_connect_failed">Не удалось подключиться к рабочему столу. Проверьте компьютер и попробуйте снова.</string>
     <string name="fixed_desktop_unsupported">Неподдерживаемый поток рабочего стола.</string>
     <string name="fixed_model_unconfirmed">Модель не подтверждена</string>
-    <string name="fixed_bot_archive_search_failed">Не удалось проверить ваши чаты с этим Агентом, поэтому ничего не архивировано. Попробуйте снова.</string>
+    <string name="fixed_bot_archive_search_failed">Не удалось проверить чаты этого Агента, поэтому ничего не архивировано. Попробуйте снова.</string>
     <string name="fixed_bot_archive_search_incomplete">Не удалось прочитать все ваши чаты, поэтому ничего не архивировано. Попробуйте позже.</string>
-    <string name="fixed_bot_archive_failed">Не удалось архивировать этот Агент. Ничего не изменено. Попробуйте снова.</string>
+    <string name="fixed_bot_archive_failed">Не удалось архивировать этого Агента. Ничего не изменено. Попробуйте снова.</string>
     <string name="fixed_bot_archive_stopped">Архивирование остановлено, потому что изменились ваш доступ или команда. Больше ничего не отправлено.</string>
     <string name="fixed_bot_archive_no_access">Mexerica отклонила изменение для этого аккаунта, поэтому больше ничего не отправлено.</string>
     <string name="fixed_bot_archive_not_restored">Архивирование не удалось, и не всё, что уже было архивировано, получилось восстановить.</string>

@@ -21,6 +21,7 @@ export const outcomeText = {
   changed: 'The screen changed|stepResult',
   saved: 'The app confirmed the save',
   sent: 'The chat marked the message as sent',
+  answered: 'The page responded',
   uncertain: 'Not confirmed',
   skipped: 'Not done',
   cancelled: 'You cancelled',

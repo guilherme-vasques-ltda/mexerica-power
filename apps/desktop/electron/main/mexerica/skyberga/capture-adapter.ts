@@ -40,6 +40,9 @@ type Options = {
   launch?: typeof spawn
 }
 
+type Helper = ReturnType<typeof launchHelper>
+/** A little longer than the button waits for a click. */
+const READY_MS = 35_000
 const isStarted = ({ startTime }: Sample) => /^\d+:\d+$/.test(startTime)
 
 export function createCaptureAdapter(options: Options) {
@@ -74,19 +77,47 @@ export function createCaptureAdapter(options: Options) {
 }
 
 /**
- * Live's picture of the window in front. It looks at the window again once the picture is ready, as
- * above, but the looks never hold the process, which also receives the Pause button (MEP-1926).
+ * The picture of the window in front for Live and for pointing. It looks at the window again once
+ * the picture is ready, as above, but the looks never hold the process, which also receives the
+ * Pause button (MEP-1926) and draws what the person drags.
  */
 export function createLiveCapture<T extends Sample & { windowFrame: Bounds }>(
-  options: Omit<Options, 'surface'> & { look: () => Promise<T | null> },
+  options: Omit<Options, 'surface'> & { look: (signal: AbortSignal) => Promise<T | null> },
 ) {
   if (!isAbsolute(options.executable)) throw new TypeError('Expected absolute capture helper path')
+  let spare: { child: Helper; timer: ReturnType<typeof setTimeout> } | undefined
+
+  function drop() {
+    const old = spare
+
+    spare = undefined
+    clearTimeout(old?.timer)
+
+    return old?.child
+  }
+
+  /** Starts the helper while the person still aims. It sees nothing until it is asked. */
+  function ready() {
+    if (spare || process.platform !== 'darwin') return
+    const child = launchHelper(options, ['--ready'])
+    const forget = () => {
+      if (spare?.child === child) drop()
+    }
+    const timer = setTimeout(() => drop()?.kill(), READY_MS)
+
+    timer.unref()
+    child.once('error', forget)
+    child.once('exit', forget)
+    child.stdin?.on('error', forget)
+    spare = { child, timer }
+  }
 
   /** `seen` is the window just looked at; `authorize` judges it, and then the one found after. */
-  return async (
+  const capture = async (
     seen: T,
     signal: AbortSignal,
     authorize: (surface: T) => boolean,
+    bounds: Bounds = seen.windowFrame,
   ): Promise<Uint8Array | null> => {
     const before = { ...seen }
     const allowed = (surface: T | null) => {
@@ -104,15 +135,20 @@ export function createLiveCapture<T extends Sample & { windowFrame: Bounds }>(
       }
     }
 
-    if (!allowed(before) || !isBounds(before.windowFrame)) return null
-    const bytes = await takePicture(options, before, before.windowFrame, signal)
+    if (!allowed(before) || !isBounds(bounds)) return null
+    const bytes = await takePicture(options, before, bounds, signal, drop())
 
-    if (!bytes || allowed(await options.look().catch(() => null))) return bytes
+    if (!bytes || allowed(await options.look(signal).catch(() => null))) return bytes
     bytes.fill(0)
 
     return null
   }
+
+  return Object.assign(capture, { ready })
 }
+
+const launchHelper = (options: Omit<Options, 'surface'>, args: string[]) =>
+  (options.launch ?? spawn)(options.executable, args, { stdio: ['pipe', 'pipe', 'ignore'] })
 
 /** Runs the capture helper once. The caller still has to check the window again before using it. */
 function takePicture(
@@ -120,12 +156,9 @@ function takePicture(
   target: Sample,
   bounds: Bounds,
   signal: AbortSignal,
+  child = launchHelper(options, process.platform === 'win32' ? ['--capture'] : []),
 ): Promise<Uint8Array | null> {
   const limit = 24 * 1024 * 1024
-  const args = process.platform === 'win32' ? ['--capture'] : []
-  const child = (options.launch ?? spawn)(options.executable, args, {
-    stdio: ['pipe', 'pipe', 'ignore'],
-  })
 
   return new Promise((resolve) => {
     const parts: Buffer[] = []

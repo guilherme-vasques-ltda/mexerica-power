@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Umi entrada</string>
-    <string name="mexerica_vault_entries_new">Oike pyahu</string>
-    <string name="mexerica_vault_entries_search">Ojeporeka título rupive</string>
-    <string name="mexerica_vault_entries_all_types">Opaichagua</string>
-    <string name="mexerica_vault_entries_empty">Ndaipóri gueteri entrada.</string>
     <string name="mexerica_vault_entries_no_match">Mba’eve ndojoajúi.</string>
     <string name="mexerica_vault_entries_clear">Umi filtro hesakãva</string>
     <string name="mexerica_vault_entries_unavailable">Ndojeguerekói ko tembipuru’ípe</string>
@@ -17,7 +12,7 @@
     <string name="mexerica_vault_entries_delete_body">Opaite tembipuru operde upéva. Péva ndaikatúi ojedesatina.</string>
     <string name="mexerica_vault_entries_new_type">Ipyahu %1$s.</string>
     <string name="mexerica_vault_entries_title_hint">Ojehechauka ne tembipurukuérape añoite.</string>
-    <string name="mexerica_vault_entries_alias_hint">Poravokuaa. Ko téra ojehechauka Agente-pe; oheja umi dato personal.</string>
+    <string name="mexerica_vault_entries_alias_hint">Poravokuaa. Ko téra ojehechauka Agente-pe; ani emoĩ umi dato personal.</string>
     <string name="mexerica_vault_entries_bot_hint">Ojehechauka Agente-pe rekomparti jave ko mba’e.</string>
     <string name="mexerica_vault_entries_masked_hint">Oñomi. Araka’eve noñemondoiva’ekue AI-pe.</string>
     <string name="mexerica_vault_entries_keep">Eheja nandi eñongatu hag̃ua pe valor oñeñongatúva</string>

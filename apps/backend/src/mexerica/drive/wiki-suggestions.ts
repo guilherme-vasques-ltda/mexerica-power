@@ -11,7 +11,8 @@ import { parsed } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions } from './access'
 import { revision } from './retention'
-import { documents, ensureIndexes, saveObject } from './storage'
+import { ensureIndexes } from './document-indexes'
+import { documents, saveObject } from './storage'
 
 import type { Actor } from './access'
 import type { DocumentRow } from './storage'

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { CLOSED_DETAILS_PIPELINE } from '@/mexerica/option-images/closed'
+
 import type { ClosedInputRequest, DecisionClosureMeta } from './closed-input-requests'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
 import type { Document } from 'mongodb'
@@ -32,6 +35,7 @@ export function buildAtomicClosePipeline({
     question: '$$req.question',
     stopPoint: '$$req.stopPoint',
     runStopPoints: '$$req.runStopPoints',
+    ...CLOSED_DETAILS_PIPELINE,
     outcome: { $literal: outcome },
     ...(messageId && { messageId: { $literal: messageId } }),
     ...(forceResolution && { resolution: { $literal: effectiveResolution } }),

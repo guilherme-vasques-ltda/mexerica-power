@@ -3,9 +3,10 @@ import { LEGAL_CONSENT_SUPPORT } from '../../shared/mexerica/legal-consent.ts'
 import { accountFailure, accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { apiUrl } from '../api-endpoint.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
-import { beginGet, notModified, readJson } from '../conditional-get.ts'
+import { beginGet, notModified, OWN_CACHE, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { activeLocaleCode } from '../main/i18n.ts'
+import { BOT_CAPABILITIES_ROUTE, sharedBotCapabilities } from '../mexerica/bot-capabilities.ts'
 import {
   holdForLegalConsent,
   LEGAL_CONSENT_REQUIRED,
@@ -107,26 +108,42 @@ async function errorBody(res: Response) {
   return { message, code, details }
 }
 
+type CallOptions = {
+  /**
+   * `false` never sends it again. `true` marks a POST that is safe to repeat: it only reads, or
+   * the server knows the copy by its request id or ends up the same.
+   */
+  retry?: boolean
+  timeoutMs?: number
+  account?: SignedIn
+  noRedirect?: boolean
+  onHttpError?: (status: number) => void
+}
+
 export async function call<T>(
   method: string,
   route: string,
   body?: unknown,
-  opts?: {
-    /**
-     * `false` never sends it again. `true` marks a POST that is safe to repeat: it only reads, or
-     * the server knows the copy by its request id or ends up the same.
-     */
-    retry?: boolean
-    timeoutMs?: number
-    account?: SignedIn
-    noRedirect?: boolean
-    onHttpError?: (status: number) => void
-  },
+  opts?: CallOptions,
 ): Promise<T> {
   assertSafeRequestRoute(route)
   const account = opts?.account ?? (await signedIn())
 
   stillCurrent(account)
+  const ask = () => request<T>(account, method, route, body, opts)
+
+  return method === 'GET' && route === BOT_CAPABILITIES_ROUTE && !opts?.onHttpError
+    ? sharedBotCapabilities(account.signal, ask)
+    : ask()
+}
+
+async function request<T>(
+  account: SignedIn,
+  method: string,
+  route: string,
+  body?: unknown,
+  opts?: CallOptions,
+): Promise<T> {
   const refusal = legalConsentRefusal(account, route)
 
   if (refusal !== null) {
@@ -143,7 +160,7 @@ export async function call<T>(
   const get = opts?.noRedirect ? undefined : beginGet(account, method, route, headers)
   const init: RequestInit = opts?.noRedirect
     ? { method, headers, redirect: 'error', cache: 'no-store' }
-    : { method, headers }
+    : { method, headers, cache: OWN_CACHE }
 
   if (body instanceof Uint8Array) {
     init.body = body

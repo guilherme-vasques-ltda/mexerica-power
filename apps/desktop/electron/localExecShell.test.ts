@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 
-import { localExecShellFor } from './localExecShell.ts'
+import { localExecArgs, localExecShellFor } from './localExecShell.ts'
 
 const hasBash = (path: string) => path === '/bin/bash'
 const noBash = () => false
@@ -27,4 +28,23 @@ test('never defers to the user login shell, and never uses a login flag', () => 
       assert.equal(flag, '-c')
     }
   }
+})
+
+test('Windows hands cmd.exe the line as written, so a quoted path works', () => {
+  const { args, ...options } = localExecArgs('win32', '/c', 'dir "C:\\My videos"')
+
+  assert.deepEqual(args, ['/d', '/s', '/c', '"dir "C:\\My videos""'])
+  assert.deepEqual(options, { windowsVerbatimArguments: true })
+})
+
+test('POSIX passes the command as one argument', () => {
+  assert.deepEqual(localExecArgs('linux', '-c', 'ls "a b"'), { args: ['-c', 'ls "a b"'] })
+})
+
+test('a quoted program and a quoted argument run on this system', () => {
+  const [shell, flag] = localExecShellFor(process.platform)
+  const command = `"${process.execPath}" -p "'two words'"`
+  const { args, ...options } = localExecArgs(process.platform, flag, command)
+
+  assert.equal(spawnSync(shell, args, { encoding: 'utf8', ...options }).stdout.trim(), 'two words')
 })

@@ -133,6 +133,7 @@ function setup(
     () => clock,
   )
   let publish: ((snapshot: SessionSnapshot) => void) | undefined
+  let look: (() => Promise<null>) | undefined
   const native = registerSkybergaSettingsIpc(ipc, {
     authSignal: () => auth.signal,
     trusted: (value) =>
@@ -165,6 +166,9 @@ function setup(
       unhandle: (ch: string) => protocol.delete(ch),
     } as Pick<Protocol, 'handle' | 'unhandle'>,
     now: () => clock,
+    get look() {
+      return look
+    },
     ...(directTest ? { credentials, directTest } : {}),
     ...(installed && {
       manageDecisionKey: async (_sender, key, revoke, current) => {
@@ -272,6 +276,17 @@ function setup(
     handlers,
     protocol,
     calls: () => [opened, cloud, byok],
+    /** Holds the look at the window in front, until what is returned is called. */
+    holdLook() {
+      let release = () => {}
+      const held = new Promise<null>((resolve) => {
+        release = () => resolve(null)
+      })
+
+      look = () => held
+
+      return () => release()
+    },
     setEngine: (value: unknown) => {
       engine = value
     },
@@ -502,6 +517,26 @@ test('preload permits only a live local crop capability and forwards just the ty
   p.native.requestFocus(p.sender, 'composer')
   assert.deepEqual(events, ['approval'])
   p.native.dispose()
+})
+
+test('a crop dropped, expired or of another account while the window is looked at is never handed out', async () => {
+  for (const change of ['discard', 'elapse', 'account'] as const) {
+    const p = setup()
+    const address = await p.api.getCropPreviewSrc(p.ref)
+
+    assert.ok(address)
+    const release = p.holdLook()
+    const loading = p.protocol.get('skyberga-crop')!(new Request(address))
+    const asking = p.api.getCropPreviewSrc(p.ref)
+
+    if (change === 'discard') p.discard()
+    else if (change === 'elapse') p.elapse(60_000)
+    else p.switchAccount()
+    release()
+    if (change !== 'account') assert.equal((await loading).status, 404)
+    assert.equal(await asking, null)
+    p.native.dispose()
+  }
 })
 
 test('C.1 crop preview handles use the frozen selection limit of 123 characters after the prefix', () => {

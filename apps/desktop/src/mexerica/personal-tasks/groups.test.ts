@@ -131,3 +131,44 @@ test('navigation counts pending tasks separately from history', () => {
     completed: 1,
   })
 })
+
+test('time reserved today brings a task into Today once, in order of start', () => {
+  const block = (taskId: string, hour: string) => ({
+    id: `${taskId}-${hour}`,
+    rev: 1,
+    taskId,
+    date: today,
+    time: `${hour}:00`,
+    zone: 'UTC',
+    instant: `${today}T${hour}:00:00Z`,
+    minutes: 60,
+    status: 'open' as const,
+  })
+  const reserved = new Map(
+    ['soon', 'unscheduled', 'late', 'completed'].map((id, index) => [
+      id,
+      [block(id, ['15', '09', '10', '11'][index])],
+    ]),
+  )
+  const groups = groupTasks(items, 'today', today, 'America/Sao_Paulo', reserved)
+
+  assert.deepEqual(
+    groups.map(({ key, items }) => [key, items.map(({ id }) => id)]),
+    [
+      ['overdue', ['late']],
+      ['timed', ['timed']],
+      ['reserved', ['unscheduled', 'soon']],
+      ['flexible', ['important', 'civil']],
+    ],
+  )
+  assert.equal(filterCounts(items, today, 'America/Sao_Paulo', reserved).today, 6)
+  assert.equal(filterCounts(items, today, 'America/Sao_Paulo', reserved).upcoming, 1)
+  assert.deepEqual(
+    groupTasks(items, 'upcoming', today, 'UTC', reserved).map(({ key }) => key),
+    ['flexible'],
+  )
+  const archived = [item('soon', { archivedAt: '2027-01-09T10:00:00Z' })]
+
+  assert.deepEqual(groupTasks(archived, 'today', today, 'UTC', reserved), [])
+  assert.equal(filterCounts(archived, today, 'UTC', reserved).today, 0)
+})

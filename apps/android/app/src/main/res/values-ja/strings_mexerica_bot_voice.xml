@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">このエージェントはこのチームではもうあなたのものではありません。</string>
     <string name="mexerica_bot_voice_problem_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="mexerica_bot_voice_unknown">このエージェントの音声設定を読み込めませんでした。もう一度お試しください。</string>
-    <string name="mexerica_bot_voice_read_unavailable">このエージェントの音声は現在利用できません。設定 &amp;gt; 音声 で確認してください。</string>
+    <string name="mexerica_bot_voice_read_unavailable">このエージェントの音声は現在利用できません。設定 &gt; 音声 で確認してください。</string>
     <string name="mexerica_bot_voice_read_enabled">返信を読み上げる</string>
     <string name="mexerica_bot_voice_read_help">返信の下のスピーカーをタップするとエージェントの声が聞けます。</string>
     <string name="mexerica_bot_voice_live_enabled">ライブで話す</string>

@@ -5,7 +5,9 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
+import type { FailureExcerpt } from './failure-excerpt'
 import type {
   CancelledStage,
   RunHistoryEntry,
@@ -15,7 +17,7 @@ import type {
   StepBot,
   WorkflowDefinition,
 } from './policy'
-import type { StageReceipt } from './receipts'
+import type { StageOrigin, StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
@@ -50,9 +52,13 @@ export type WorkflowRun = {
   openSlot?: number
   input?: string
   confirmationRequest?: string
+  /** Where the creator acts for this request; only they read it. */
+  confirmationLink?: string
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotices?: ConfirmationDeadlineNotice[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
+  failureExcerpt?: FailureExcerpt
   /** The failed steps a person skipped or marked as done. */
   setAside?: SetAside[]
   /** The steps a person handed to another of their Bots. */
@@ -63,11 +69,15 @@ export type WorkflowRun = {
   lastOutput?: string
   /** The step `lastOutput` came from; absent on runs older than this field. */
   lastOutputStage?: string
+  lastOutputOrigin?: StageOrigin
   lastVerdict?: LoopVerdictRecord
+  lastVerdictOrigin?: StageOrigin
   tokens: number
   startedBy: string
   /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */
   askedByOthers?: true
+  /** What started or moved it follows words an Agent wrote with its person's access. */
+  agentWritten?: true
   history: RunHistoryEntry[]
   version: number
   reason?: string
@@ -92,6 +102,13 @@ export async function setupWorkflowIndexes(): Promise<void> {
   await workflowRuns().createIndex(
     { status: 1, stageDeadlineAt: 1 },
     { name: 'workflow_run_status_deadline' },
+  )
+  await workflowRuns().createIndex(
+    { 'confirmationDeadlineNotices.at': 1 },
+    {
+      name: 'workflow_run_confirmation_notice_due',
+      partialFilterExpression: { 'confirmationDeadlineNotices.at': { $exists: true } },
+    },
   )
   await workflowRuns().createIndex(
     { workflowId: 1, status: 1, queuedAt: 1 },

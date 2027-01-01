@@ -7,7 +7,7 @@
     <string name="mexerica_bot_initiative_unavailable">Peteĩ Agente oguerekóva ñemongeta ñemigua nendive añoite peg̃uarã.</string>
     <string name="mexerica_bot_initiative_deleting">Nde cuenta oñembogue hína, upévare ko Agente ndohaimo\'ãi ndéve.</string>
     <string name="mexerica_bot_initiative_gave_up">Oñembogue %1$d marandu rire nembohovái’ỹre.</string>
-    <string name="mexerica_bot_initiative_limits">%1$d marandu peve peteĩ árape, ha %2$d opaite ne Agente kuéragui oñondive.</string>
+    <string name="mexerica_bot_initiative_limits">%1$d marandu peve peteĩ árape, ha %2$d opaite ne Agente-kuéragui oñondive.</string>
     <string name="mexerica_bot_initiative_quiet">Aravo kirirĩháme</string>
     <string name="mexerica_bot_initiative_unread">Ndaikatúi oñemyenyhẽ ko ñemboheko.</string>
 </resources>

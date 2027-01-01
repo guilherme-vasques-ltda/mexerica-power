@@ -2,16 +2,27 @@
 /* eslint-disable max-lines -- the file was at the limit; the quiet fire of an automation adds a few lines */
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
+import {
+  addressedAgents,
+  withLegacyRecipients,
+  withReplyRecipient,
+} from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
+import { passChrome, sourcesOf } from '@/mexerica/chrome-extension/model-lock'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
+import { currentGroupBotPause, groupBotWakeVersion } from '@/mexerica/group-bot-pause/state'
+import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { settleCited } from '@/mexerica/projects/agents/settle'
+import { owedTo, oweWakes, settleOwed } from '@/mexerica/owed-wakes/store'
+import { ownerWentFirst } from '@/mexerica/model-config/owner-went-first'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
@@ -27,7 +38,7 @@ import { agentMessages, getConversationBySessionId } from './db'
 import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
 import { channelNotice } from './db/channel-notes'
 import { chatName, isChannel } from './db/channels'
-import { clearReplyFailed } from './db/participants'
+import { clearReplyFailed, clearSpent } from './db/participants'
 import { bumpConversationActivity } from './db/read-state'
 import { agentConversations } from './db/shared'
 import { notePost } from './mentions'
@@ -36,9 +47,11 @@ import { listPendingUserMessages } from './pending-queue'
 import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 import { sessionReleased } from './session-released'
 
+import type { UsedAnswer } from '@/mexerica/saved-answers/mark'
 import type { AgentConversation } from './db'
 import type { ReplyOrigin } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
+import type { Filter } from 'mongodb'
 
 export { hasChannelPost } from './channel-post-transcript'
 
@@ -49,6 +62,9 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
+  /** Scheduled posts wait for an agent to become available without steering active work. */
+  deferWake?: true
+  requireConversation?: Filter<AgentConversation>
   chatClient?: import('@/mexerica/chat-ui/channel-client').ChatClient
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
@@ -70,11 +86,25 @@ export async function postChannelMessage(
 
   if (!teamId) return false
   const duplicate = await hasChannelPost(channel.sessionId, channel.userId, input.id)
-  const post =
-    !duplicate && input.metadata.botMentions && input.metadata.replyTo
-      ? { ...input, metadata: await withReplyRecipient(channel, input.metadata) }
-      : input
+  const metadata = duplicate ? input.metadata : await recipientsForPost(channel, input)
+  const post = { ...input, metadata }
+
+  await passChrome(channel.sessionId, sourcesOf([post]))
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
+  // Mexerica (MEP-2656): written before the post, so a server that dies before the wake leaves it owed.
+  const owed =
+    !duplicate && !authorSessionId && !post.publicSearch && config.mexericaOwedWakes.enabled
+
+  if (owed)
+    await oweWakes({
+      teamId,
+      channelId: channel.sessionId,
+      postId: post.id,
+      ...(post.signedIn ? { signedIn: true } : {}),
+      ...(post.newsOnly || post.deferWake ? { waits: true } : {}),
+    }).catch((error: unknown) => {
+      logError('mexerica.owed_wakes.failed', error, { channel_id: channel.sessionId })
+    })
   const topicReply =
     !post.publicSearch &&
     !authorSessionId &&
@@ -95,6 +125,7 @@ export async function postChannelMessage(
   if (authorSessionId) {
     // It replied: its couldn't-reply record no longer says how it is.
     await clearReplyFailed(channel.sessionId, authorSessionId)
+    await clearSpent(authorSessionId)
     await agentConversations().updateOne(
       { sessionId: authorSessionId },
       { $addToSet: { channelWakes: channel.sessionId } },
@@ -105,10 +136,23 @@ export async function postChannelMessage(
     (post.metadata.botMentions || !(await reactedInChannel({ ...channel, teamId }, post)))
   )
     told = (await wakeChannelAgents({ ...channel, teamId }, undefined, post)) || told
+  else if (owed) await settleOwed(channel.sessionId, post.id).catch(() => undefined)
   // No Bot took it, so nobody else will tell of it.
   if (!told) await tell()
 
   return true
+}
+
+async function recipientsForPost(channel: AgentConversation, post: Post): Promise<MessageMetadata> {
+  if (post.metadata.botMentions) return withReplyRecipient(channel, post.metadata)
+
+  return canPauseGroupBotIn(channel)
+    ? withLegacyRecipients(channel, post).catch(() =>
+        post.metadata.replyTo || post.text.includes('@')
+          ? { ...post.metadata, botMentions: [] }
+          : post.metadata,
+      )
+    : post.metadata
 }
 
 /**
@@ -117,6 +161,10 @@ export async function postChannelMessage(
  * guidance has them post only when it has to do with them (#5454).
  */
 export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
+  // Mexerica (MEP-2961): a cited Agent's reply goes back to its project's conversation.
+  await settleCited(agentSessionId).catch((error: unknown) => {
+    logError('mexerica.projects.cited_settle_failed', error, { session_id: agentSessionId })
+  })
   const agent = await agentConversations().findOneAndUpdate(
     { sessionId: agentSessionId, channelWakes: { $exists: true } },
     { $unset: { channelWakes: '' } },
@@ -134,7 +182,7 @@ export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
 export async function wakeChannelAgents(
   channel: AgentConversation & { teamId: string },
   authorSessionId: string | undefined,
-  post?: Pick<Post, 'text' | 'metadata' | 'signedIn' | 'newsOnly'>,
+  post?: Pick<Post, 'text' | 'metadata' | 'signedIn' | 'newsOnly' | 'deferWake'> & { id?: string },
 ): Promise<boolean> {
   const recipients = await addressedAgents(
     channel,
@@ -142,9 +190,11 @@ export async function wakeChannelAgents(
     post,
   )
 
+  if (post?.id && config.mexericaOwedWakes.enabled)
+    await owedTo(channel.sessionId, post.id, recipients).catch(() => undefined)
   if (recipients.length === 0) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
-  const waits = authorSessionId !== undefined || post?.newsOnly === true
+  const waits = authorSessionId !== undefined || post?.newsOnly === true || post?.deferWake === true
   const woken = await Promise.all(
     recipients.map((sessionId) =>
       notifyAgent(
@@ -152,6 +202,7 @@ export async function wakeChannelAgents(
         sessionId,
         waits,
         post?.signedIn && !channel.external ? post.metadata.sender.id : undefined,
+        post?.id,
       ).catch(async (error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
@@ -187,6 +238,10 @@ export async function postAsAgent(
   asGuest = false,
   inThread = false,
   replyOrigin?: ReplyOrigin,
+  /** Mexerica: the kept answers its turn used, shown above the post. */
+  usedAnswers: UsedAnswer[] = [],
+  /** Mexerica: what must still hold of the channel as the post is saved; it is not posted otherwise. */
+  requireConversation?: Filter<AgentConversation>,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -211,11 +266,12 @@ export async function postAsAgent(
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
-  await postChannelMessage(
+  const posted = await postChannelMessage(
     channel,
     {
       id,
       text,
+      ...(requireConversation ? { requireConversation } : {}),
       metadata: {
         version: 1,
         sender: {
@@ -230,6 +286,7 @@ export async function postAsAgent(
         sentAt: new Date().toISOString(),
         ...(shown ? { replyTo: quote } : {}),
         ...(createdTriggers.length > 0 ? { createdTriggers } : {}),
+        ...(usedAnswers.length > 0 ? { usedAnswers } : {}),
         ...(cliTokenId ? { cliTokenId } : {}),
         ...(asGuest ? GUEST_MARK : {}),
         ...(await postMark(via ?? agent.sessionId, asGuest)),
@@ -240,7 +297,7 @@ export async function postAsAgent(
     replyOrigin,
   )
 
-  return id
+  return posted || !requireConversation ? id : undefined
 }
 
 /**
@@ -257,7 +314,25 @@ export async function notifyAgent(
   fromAgent: boolean,
   /** Who typed the post in the signed-in app: it ends the Bot's pause, as in a direct conversation (MEP-1787). */
   person?: string,
+  postId?: string,
 ): Promise<boolean> {
+  // Resolve recipients first, so a paused agent never turns a directed call into a broadcast.
+  const group =
+    canPauseGroupBotIn(channel) || groupBotWakeVersion(channel, sessionId)
+      ? await currentGroupBotPause(channel, sessionId)
+      : undefined
+
+  if (group?.unavailable || group?.state?.paused) return false
+  if (postId && group?.state?.skipBefore) {
+    const recent = await agentMessages().findOne({
+      sessionId: channel.sessionId,
+      userId: channel.userId,
+      messageId: postId,
+      index: { $gte: group.state.skipBefore },
+    })
+
+    if (!recent) return false
+  }
   const agent = await getConversationBySessionId(sessionId)
 
   // An archived agent stays archived: a channel post does not wake it back.
@@ -272,13 +347,16 @@ export async function notifyAgent(
     if (isPublicBot(agent) && (await guestBotsOpen())) {
       const { wakeGuestBot } = await import('@/mexerica/guest-turn/turn')
 
-      wakeGuestBot(channel, agent, fromAgent)
+      wakeGuestBot(channel, agent, fromAgent, group?.version)
     }
 
     return false
   }
   // The title is a member's words, so it travels only in the metadata.
-  const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
+  const metadata = {
+    ...channelNoticeSender(channel.teamId, channel, wakeName(channel)),
+    ...(group?.version ? { groupPauseVersion: group.version } : {}),
+  }
 
   // A teammate carries on only what stopped in this chat, never what the owner left open elsewhere.
   const resumed =
@@ -292,9 +370,14 @@ export async function notifyAgent(
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
   // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
-  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
+  if (person === agent.userId) {
+    await ownerWroteInChat(sessionId, channel.sessionId)
+    await ownerWentFirst(agent)
+  }
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
-    (message) => message.metadata?.sender?.id === metadata.sender.id,
+    (message) =>
+      message.metadata?.sender?.id === metadata.sender.id &&
+      message.metadata?.groupPauseVersion === metadata.groupPauseVersion,
   )
   const queued = waiting?.id ?? (await startNotice(channel, agent, metadata))
 

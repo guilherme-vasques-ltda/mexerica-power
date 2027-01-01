@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">повторить спробу</string>
     <string name="mexerica_storage_move_running">Перенесення вже триває. Дочекайтеся завершення.</string>
     <string name="mexerica_storage_backup_title">Копія та експорт</string>
-    <string name="mexerica_storage_backup_note">Зберігає копію Агент або розмов у його просторі.</string>
-    <string name="mexerica_storage_backup_make">Створити копію Агент</string>
+    <string name="mexerica_storage_backup_note">Зберігає копію Агента або його розмов як файл у його власному просторі.</string>
+    <string name="mexerica_storage_backup_make">Створити копію Агента</string>
     <string name="mexerica_storage_export_make">Експорт розмов</string>
     <string name="mexerica_storage_backup_done">Копію збережено в Резервних копіях.</string>
     <string name="mexerica_storage_backup_left">Частина елементів не помістилася в копію: %1$d.</string>

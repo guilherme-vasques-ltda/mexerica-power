@@ -23,6 +23,7 @@ import type {
   GithubSkillCandidate,
   GithubSkillPreview,
   GithubSkillUpdate,
+  GithubSkillUpdateInput,
   SkillScope,
   TeamSkillHistory,
   TeamSkillManifest,
@@ -40,6 +41,8 @@ import type {
 } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type { UnsavedTextWindowApi } from '../mexerica/unsaved-text/kept'
+import type { ReturnReminderApi } from '../../shared/mexerica/return-reminder'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
   AccountSummary,
@@ -60,6 +63,8 @@ import type {
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
+  ReturnReminderApi &
+  UnsavedTextWindowApi &
   EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     authUpdateProfile(input: ProfileUpdate): Promise<UserInfo>
@@ -108,12 +113,8 @@ export type WindowAppApi = MexericaWindowApi &
     authSignOutAllAccounts(): Promise<void>
     authEmailRequestCode(email: string): Promise<void>
     authEmailVerifyCode(email: string, code: string): Promise<UserInfo>
-    analyticsIdentify(userId: string, props?: Record<string, unknown>): Promise<void>
-    analyticsSetTeam(teamId: string | null): Promise<void>
     sendDiagnostics(): boolean
     setSendDiagnostics(send: boolean): Promise<boolean>
-    sendUsageData(): boolean
-    onSendUsageDataChanged(listener: (send: boolean) => void): () => void
     appGetVersion(): Promise<string>
     appSetApiEndpoint(url: string | null): Promise<string>
     appGetPlatform(): Promise<string>
@@ -152,7 +153,10 @@ export type WindowAppApi = MexericaWindowApi &
     selectLocalFile(): Promise<string[]>
     selectLocalFolder(): Promise<string[]>
     saveTextFile(defaultPath: string, content: string): Promise<{ saved: boolean; path?: string }>
-    listLocalAgentSessions(source: LocalSessionSource): Promise<LocalAgentSessionInfo[]>
+    listLocalAgentSessions(
+      source: LocalSessionSource,
+      limit?: number,
+    ): Promise<LocalAgentSessionInfo[]>
     getPathForFile(file: File): string
     savePastedAttachments(payload: PastedAttachmentPayload): Promise<string[]>
     updaterGetState(): Promise<UpdaterState>
@@ -314,10 +318,11 @@ export type WindowAppApi = MexericaWindowApi &
     teamSkillsGithubUpdates(
       teamId: string,
       scope?: SkillScope,
+      review?: string,
     ): Promise<{ updates: GithubSkillUpdate[] }>
     teamSkillsGithubUpdate(
       teamId: string,
-      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      input: GithubSkillUpdateInput,
       scope?: SkillScope,
     ): Promise<{ updated: GithubSkillUpdate[] }>
     teamSkillsGithubPreview(

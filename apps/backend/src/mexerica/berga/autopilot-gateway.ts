@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -12,7 +13,7 @@ import { mongoAiGatewayStore } from '../ai-gateway-store'
 import { buildStableChatMessages } from '../cache-prefix'
 import { meterAiUsage } from '../metering/sources'
 
-import type { AiGatewaySettings, AiGatewayStore } from '../ai-gateway'
+import type { AiGatewaySettings, AiGatewayStore, ForwardInput } from '../ai-gateway'
 import type { Scope } from './proposal-store'
 
 const MAX_TOKENS = 512
@@ -44,6 +45,10 @@ export type GatewayClassifyDeps = {
   strict?: boolean
   /** The longest answer asked for; the Director's short verdict when absent. */
   maxTokens?: number
+  effort?: string
+  /** Only providers that do not keep the request, where the route lets us ask for it. */
+  zeroRetention?: boolean
+  retry?: NonNullable<ForwardInput['retry']>
 }
 
 export async function readTeamPlan(teamId: string): Promise<string> {
@@ -85,7 +90,7 @@ export async function completeViaMexericaAi(
   const settings = overrides.settings ?? config.mexericaAiGateway
   const route = overrides.routeId
     ? settings.routes.find((entry) => entry.id === overrides.routeId)
-    : settings.routes[0]
+    : chatRoutes(settings.routes)[0]
 
   if (!settings.enabled || !route) return null
   const isAllowed = overrides.allowed ?? mexericaAiAllowed(settings.allowedUsers)
@@ -111,6 +116,9 @@ export async function completeViaMexericaAi(
       messages,
     },
     signal,
+    effort: overrides.effort,
+    zeroRetention: overrides.zeroRetention,
+    retry: overrides.retry,
     ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
     meter: overrides.meter ?? meterAiUsage,
   })

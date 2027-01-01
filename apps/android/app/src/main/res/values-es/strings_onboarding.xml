@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">Más</string>
     <string name="onboarding_switch_account">Cambiar de cuenta</string>
@@ -101,7 +102,6 @@
     <string name="onboarding_claim_slow">Está tardando más de lo habitual</string>
     <string name="onboarding_claim_ready">Listo</string>
     <string name="onboarding_claim_instabox_body">InstaBox pone en marcha ordenadores. Tu ordenador de Nuphos es uno de ellos, así que tus Agentes guardan archivos y herramientas en un solo lugar y siguen trabajando cuando el teléfono está bloqueado.</string>
-    <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>
     <string name="onboarding_claim_failed">Tu ordenador gratis no arrancó. Puedes usar el tuyo.</string>
     <string name="onboarding_claim_nubie_failed">No se pudo configurar Mexeriquinha. Inténtalo de nuevo.</string>
     <string name="onboarding_connector_connect">Conectar %1$s</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub está conectado. Muéstrame hasta tres pull requests o issues recientes que necesiten mi atención.</string>
     <string name="onboarding_try_prompt_sentry">Sentry está conectado. Muéstrame hasta tres errores recientes sin resolver.</string>
     <string name="my_workspace">Mi espacio de trabajo</string>
+    <string name="onboarding_greeting_box">¡Hola! Esta es tu primera Box, un ordenador de Mexerica. Incluye crédito de IA gratis de prueba: dame un trabajo pequeño y verás lo que puede hacer un Agente.</string>
+    <string name="onboarding_greeting_trial">Esta Box es para una prueba limitada. Cuando quieras continuar, puedo ayudarte a conectar tu propia suscripción de IA o tu ordenador.</string>
+    <string name="onboarding_greeting_ask">¿Qué te gustaría probar primero?</string>
+    <string name="onboarding_greeting_picked">Has elegido: %1$s. Toca Conectar abajo y podemos probar un trabajo pequeño con tu crédito de prueba, por ejemplo: %2$s.</string>
+    <string name="onboarding_greeting_google">Las herramientas de Google usan tu propia cuenta de Google.</string>
+    <string name="onboarding_task_gmail">resumir tus correos recientes</string>
+    <string name="onboarding_task_google_drive">encontrar los documentos en los que has trabajado hace poco</string>
+    <string name="onboarding_task_google_calendar">ver los próximos eventos de tu calendario</string>
+    <string name="onboarding_task_linear">ver qué hay en tu lista de pendientes</string>
+    <string name="onboarding_task_jira">ver qué incidencias tienes asignadas</string>
+    <string name="onboarding_task_asana">ver qué tareas tienes entre manos</string>
+    <string name="onboarding_task_trello">resumir lo que hay en tus tableros</string>
+    <string name="onboarding_task_plaud">resumir tus grabaciones recientes</string>
+    <string name="onboarding_task_github">ponerte al día con los pull requests e issues recientes</string>
+    <string name="onboarding_task_sentry">ver qué errores ha habido hace poco</string>
 </resources>

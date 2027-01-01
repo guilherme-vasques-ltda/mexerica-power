@@ -17,7 +17,7 @@ export type BotPackageCard = {
   skills: PackageItem[]
   commands: PackageItem[]
   memories: string[]
-  routines: string[]
+  routines: { key: string; name: string; connections?: string[] }[]
   requirements: PackageRequirement[]
 }
 
@@ -27,12 +27,16 @@ export type PackageAnswer =
 export type InstalledBot = { botId: string; packageId: string; version: string; name: string }
 export type PackageNote = { id?: string; text: string }
 export type RequirementState = 'ready' | 'missing' | 'unknown'
+export type RoutineCheck = { key: string } & (
+  { state: 'unverified' | 'unread' | 'deleted' } | { state: 'on' | 'off'; id: string; name: string }
+)
 export type BotPackage = {
   packageId: string
   version: string
   revision: number
   skills: PackageItem[]
   requirements: (PackageRequirement & { state: RequirementState })[]
+  routineChecks: RoutineCheck[]
   commands: PackageItem[]
   memories: { id: string; text: string }[]
 }
@@ -48,6 +52,16 @@ const STATES: readonly RequirementState[] = ['ready', 'missing', 'unknown']
 /** True only where the server announces it; an older server would refuse a complete package. */
 export const parsePackagesOffer = (value: unknown) =>
   record(record(value).botPackages).version === 1
+
+export const parseRoutineReviewOffer = (value: unknown) =>
+  parsePackagesOffer(value) && record(record(value).botPackages).routineReview === true
+
+export const cardsCompatibleWithOffer = (cards: BotPackageCard[], value: unknown) =>
+  record(record(value).botPackages).routineConnections === true
+    ? cards
+    : cards.filter(
+        (card) => !list(card.routines).some((routine) => routine.connections !== undefined),
+      )
 
 export const parseInstalledBots = (value: unknown): InstalledBot[] =>
   list(record(value).bots)
@@ -68,6 +82,22 @@ const packageItems = (value: unknown): PackageItem[] =>
     }))
     .filter((item) => item.key)
 
+function routineChecks(value: unknown): RoutineCheck[] {
+  return list(value).flatMap((row): RoutineCheck[] => {
+    const key = text(row.key)
+    const id = text(row.id)
+    const name = text(row.name)
+
+    if (!key) return []
+    if ((row.state === 'on' || row.state === 'off') && id && name)
+      return [{ key, state: row.state, id, name }]
+
+    return [
+      { key, state: row.state === 'unread' || row.state === 'deleted' ? row.state : 'unverified' },
+    ]
+  })
+}
+
 export function parseBotPackage(value: unknown): BotPackage {
   const body = record(value)
 
@@ -85,6 +115,7 @@ export function parseBotPackage(value: unknown): BotPackage {
       state: STATES.find((state) => state === item.state) ?? 'unknown',
     })),
     skills: packageItems(body.skills),
+    routineChecks: routineChecks(body.routineChecks),
     commands: packageItems(body.commands),
     memories: list(body.memories).map((item) => ({ id: text(item.id), text: text(item.text) })),
   }

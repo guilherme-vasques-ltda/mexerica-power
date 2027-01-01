@@ -63,6 +63,7 @@ export function SessionRowSurface({
       }}
       data-bot-pin-key={item.bot || item.channel ? item.key : undefined}
       data-sidebar-row
+      data-unread-target={!active && item.unread && item.dot !== 'waiting' ? '' : undefined}
       data-selected-row={item.description && active ? '' : undefined}
       // Pointing at a chat loads it, so the click shows it from memory.
       onPointerEnter={

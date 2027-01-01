@@ -10,7 +10,9 @@ import { t } from '../../i18n'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { CreateDocument } from './CreateDocument'
+import { DriveLinks } from './DriveLinks'
 import { TeamPlaceNotice } from './DrivePlace'
+import { DriveShortcuts } from './DriveShortcuts'
 import { DriveToolbar } from './DriveToolbar'
 import { scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
@@ -186,10 +188,16 @@ export function DriveLibrary(props: Props) {
               ))}
             </nav>
           )}
-          {!wiki && actions()}
+          {!wiki && (
+            <div className="flex flex-wrap items-center gap-2">
+              {drive && <DriveLinks teamId={teamId} userId={userId} initialTarget={target} />}
+              {actions()}
+            </div>
+          )}
         </header>
         {teamNotice && <TeamPlaceNotice />}
         <Filters {...props} />
+        {drive && <DriveShortcuts teamId={teamId} location={location} />}
         {drive ? (
           <DriveToolbar
             teamId={teamId}

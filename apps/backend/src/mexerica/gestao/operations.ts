@@ -1,20 +1,26 @@
 import { createHmac, hkdfSync } from 'node:crypto'
 
+import { cloudWorkReport } from '../cloud-work/report'
 import { ticketOperations } from '../support-chat/operations'
 
-import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
-import { connectorReport, REPORT_DAYS } from './connector-report'
-import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
+import { billingOperations } from './billing'
+import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
+import { auditReadOperation } from './audit-operation'
 import { readGestaoAudit } from './audit-read'
-import { peopleOperations } from './people-operations'
-import { pageOperations } from './page-operations'
-import { personActionOperations } from './person-actions'
-import { accountProfile, isRecordId, teamProfile } from './profiles'
-import { stockOperations } from './stock'
+import { connectorReport, REPORT_DAYS } from './connector-report'
+import { contactOperations } from './contact'
+import { directoryOperations } from './directory'
 import { moderationOperations } from './moderation'
 import { meOperation } from './operation-scope'
+import { cachedGestaoOverview } from './overview'
+import { pageOperations } from './page-operations'
+import { peopleOperations } from './people-operations'
+import { personActionOperations } from './person-actions'
+import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { publicationReviewOperations } from './publication-review'
+import { stockOperations } from './stock'
+import { reclaimServerDeps } from './stock-reclaim-confirmation'
 import { usageOf } from './usage'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
@@ -28,9 +34,8 @@ import type { StockDeps } from './stock'
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400 | 404 | 409 | 503
+  status?: 200 | 202 | 400 | 404 | 409 | 503
   body: unknown
-  /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
   termHmac?: string
   /** Something was changed, whatever happens to the answer from here on. */
@@ -40,9 +45,7 @@ export type OperationResult = {
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own per operator, on top of the general one: searches, people, or reads by id. */
   limit?: 'search' | 'browse' | 'read' | 'ticket-write'
-  /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
   /** What a change is about, read from the request so the record written first can say it. */
   target?: (body: Record<string, unknown>) => GestaoAuditTarget | undefined
@@ -95,6 +98,7 @@ export function createOperations(deps: {
   accountCode?: () => ((userId: string) => string) | null
   connectors?: typeof connectorReport
   overview?: typeof cachedGestaoOverview
+  cloudComputers?: typeof cloudWorkReport
   list?: typeof listGestaoAccounts
   find?: typeof findGestaoAccount
   account?: typeof accountProfile
@@ -106,8 +110,10 @@ export function createOperations(deps: {
   personActions?: PersonActionDeps
   stock?: StockDeps
   tickets?: ReturnType<typeof ticketOperations>
+  billing?: NonNullable<Parameters<typeof billingOperations>[0]>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
+  const cloudComputers = deps.cloudComputers ?? cloudWorkReport
   const list = deps.list ?? listGestaoAccounts
   const find = deps.find ?? findGestaoAccount
   const account = deps.account ?? accountProfile
@@ -118,10 +124,13 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...contactOperations,
+    ...directoryOperations(deps.termHmac),
     ...peopleOperations(deps.termHmac, deps.people),
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),
-    ...stockOperations(deps.stock),
+    ...stockOperations(deps.stock ?? reclaimServerDeps()),
+    ...billingOperations({ ...deps.billing, termHmac: deps.termHmac }),
     ...moderationOperations(),
     ...publicationReviewOperations(),
     ...(deps.tickets ?? ticketOperations()),
@@ -136,6 +145,12 @@ export function createOperations(deps: {
       action: 'overview.read',
       capability: 'overview.read',
       run: async ({ now }) => ({ body: await overview(now) }),
+    },
+    'GET /v1/cloud-computers': {
+      action: 'cloud-computers.read',
+      capability: 'stock.read',
+      limit: 'read',
+      run: async ({ now }) => ({ body: await cloudComputers(now) }),
     },
     'POST /v1/accounts/list': {
       action: 'accounts.list',
@@ -239,60 +254,6 @@ export function createOperations(deps: {
         return { body: await access(subject, now), target: subject }
       },
     },
-    'POST /v1/audit/read': {
-      action: 'audit.read',
-      capability: 'audit.read',
-      run: async ({ body }) => {
-        const limit = body.limit ?? 50
-        const from = date(body.from)
-        const to = date(body.to)
-        const text = (value: unknown) =>
-          value === undefined
-            ? undefined
-            : typeof value === 'string' && value.length <= 80
-              ? value
-              : null
-        const operatorId = text(body.operatorId)
-        const action = text(body.action)
-        const outcome =
-          body.outcome === undefined
-            ? undefined
-            : typeof body.outcome === 'string' &&
-                ['allowed', 'refused', 'failed'].includes(body.outcome)
-              ? (body.outcome as 'allowed' | 'refused' | 'failed')
-              : null
-        const kinds = ['account', 'team', 'operator', 'ticket'] as const
-        const kind = kinds.find((k) => k === body.targetKind)
-        const target =
-          body.targetKind === undefined && body.targetId === undefined
-            ? undefined
-            : kind && isRecordId(body.targetId)
-              ? { kind, id: body.targetId }
-              : null
-        const before =
-          body.before === undefined ? undefined : isRecordId(body.before) ? body.before : null
-
-        if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 100)
-          return BAD('invalid_limit')
-        if ([from, to, operatorId, action, outcome, target, before].includes(null))
-          return BAD('invalid_filter')
-        if (from && to && from >= to) return BAD('invalid_filter')
-
-        return {
-          body: await audit({
-            filter: {
-              operatorId: operatorId ?? undefined,
-              action: action ?? undefined,
-              outcome: outcome ?? undefined,
-              target: target ?? undefined,
-              from: from ?? undefined,
-              to: to ?? undefined,
-            },
-            limit,
-            before: before ?? undefined,
-          }),
-        }
-      },
-    },
+    'POST /v1/audit/read': auditReadOperation(audit),
   }
 }

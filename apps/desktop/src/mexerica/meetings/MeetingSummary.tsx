@@ -1,14 +1,10 @@
-import { ListPlus, Sparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
-
-import { readMeetingSteps } from '../../../../../packages/personal-areas/src/meeting-note'
+import { Sparkles } from 'lucide-react'
+import { useEffect } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { draftKey } from '../personal-notes/drafts'
-import { newOperation, request, usePersonalTasksEnabled } from '../personal-tasks/client'
-import { INBOX } from '../personal-tasks/contract'
 
 import {
   clearMeetingSummary,
@@ -116,82 +112,5 @@ export function MeetingSummaryLine({
       )}
       {available && state?.status !== 'ready' && <SharedComputerNote scope={scope} />}
     </div>
-  )
-}
-
-/** Steps already turned into tasks while the app is open, by note. */
-const created = new Set<string>()
-
-/** Each next step of the note can become a task in My tasks, one click each and never on its own. */
-export function MeetingNextSteps({
-  scope,
-  id,
-  draft,
-  disabled,
-}: {
-  scope: NotesScope
-  id: string
-  draft: Draft
-  disabled: boolean
-}) {
-  const tasks = usePersonalTasksEnabled(scope.teamId, scope.userId)
-  const [busy, setBusy] = useState<string>()
-  const steps = readMeetingSteps(draft.body, t('Next steps'))
-
-  if (!tasks || steps.length === 0) return null
-
-  async function create({ text, quote }: (typeof steps)[number], key: string) {
-    setBusy(key)
-    const reply = await request(scope, {
-      kind: 'apply',
-      operation: newOperation({
-        kind: 'item.create',
-        id: crypto.randomUUID(),
-        fields: {
-          title: text.slice(0, 300),
-          notes: [draft.title, quote].filter(Boolean).join('\n').slice(0, 2_000),
-          listId: INBOX,
-          priority: 'none',
-          due: null,
-        },
-      }),
-    })
-
-    if (reply.ok) created.add(key)
-    else toast.error(t('Could not create the task'), t('Check your connection and try again.'))
-    setBusy(undefined)
-  }
-
-  return (
-    <section aria-label={t('Next steps')} className="rounded-md border border-main px-3 py-2">
-      <h3 className="py-1 text-[12.5px] font-semibold text-main">{t('Next steps')}</h3>
-      <ul>
-        {steps.map((step, index) => {
-          const key = JSON.stringify([id, step.text])
-          const done = created.has(key)
-
-          return (
-            <li key={`${String(index)}-${step.text}`} className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 text-[13px] text-main">
-                {step.text}
-                {step.quote && (
-                  <span className="block text-[12px] text-secondary">{step.quote}</span>
-                )}
-              </span>
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-label={`${done ? t('Task created') : t('Create task')}: ${step.text}`}
-                disabled={disabled || done || busy !== undefined}
-                onClick={() => void create(step, key)}
-              >
-                {!done && <ListPlus className="size-3.5" aria-hidden />}
-                {done ? t('Task created') : t('Create task')}
-              </Button>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
   )
 }

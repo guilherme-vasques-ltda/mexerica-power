@@ -37,5 +37,7 @@ export function assertWithinLimit(
     402,
     'box_vcpu_limit',
     `This computer needs ${String(vcpus)} vCPU, and your team's running computers already use ${String(usedVcpus)} of the ${String(limit)} in its plan. Pause a computer or choose a bigger plan.`,
+    // It would fit once another computer pauses (mexerica/box-slot-wait).
+    { slotTaken: vcpus <= limit },
   )
 }

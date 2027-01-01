@@ -2,7 +2,16 @@
 // service's data. The turns, the reminders that wake a stage, the plugin tool and its marks, the
 // guard and the workflow tools are the real ones; only the AI and the outside service are doubles.
 // Runs when TEST_MONGODB_URI is set.
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  spyOn,
+  test,
+} from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -22,16 +31,17 @@ import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-prev
 import { pluginMarkedBots } from '@/mexerica/plugins/private-bots'
 import { respond } from '@/mexerica/plugins/routes'
 import { services } from '@/mexerica/plugins/runtime'
-import { pluginConnections, pluginReads } from '@/mexerica/plugins/store'
+import { mongoStore, pluginConnections, pluginReads } from '@/mexerica/plugins/store'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import * as agentRoutes from '@/routes/agent'
+import { serializeConversationDoc } from '@/routes/agent/conversation-doc'
 
 import { removeAccess, seedProject } from './access-test-support'
-import { STAGE_REPORT_TOOL } from './policy'
+import { MAX_APPROVAL_TIMEOUT_MINUTES, STAGE_REPORT_TOOL } from './policy'
 import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { workflowStageRunners } from './runners'
-import { createWorkflow, startRun } from './service'
+import { createWorkflow, decide, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 import { START_TOOL } from './tools'
@@ -266,8 +276,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
         lastActiveAt: now(),
       })) as never,
     )
+  })
+  beforeEach(async () => {
+    await workflows().deleteMany({ teamId })
+    await workflowRuns().deleteMany({ teamId })
+    await reminders().deleteMany({ userId })
+    await pluginReads().deleteMany({ teamId })
+    await pluginConnections().deleteMany({ teamId })
+    await agentConversations().updateMany({ teamId, userId }, { $unset: { pluginReadAt: '' } })
+    await agentMessages().deleteMany({ userId })
+
+    // The overview budget is shared by turns on the same connection.
     const scope = { teamId, userId }
-    const { destinations } = (await respond(services, scope, {
+    const fixtureServices = { ...services, connectQuota: async () => 'allowed' as const }
+    const { destinations } = (await respond(fixtureServices, scope, {
       kind: 'connect',
       name: 'Elsewhere',
       target: { provider: 'capy', project: 'project_1' },
@@ -277,13 +299,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
 
     destination = destinations[0]!.id
     await respond(services, scope, { kind: 'overview', id: destination, bots: [bot] })
-  })
-  beforeEach(async () => {
-    await workflows().deleteMany({ teamId })
-    await workflowRuns().deleteMany({ teamId })
-    await reminders().deleteMany({ userId })
-    await pluginReads().deleteMany({ teamId })
-    await agentMessages().deleteMany({ userId })
   })
   afterAll(async () => {
     for (const spy of spies) spy.mockRestore()
@@ -356,6 +371,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
     expect(presented.status).toBe('waiting_approval')
     expect(presented.lastVerdict).toBeNull()
     expect(presented.lastOutput).toBe('')
+    expect(presented.proof).toEqual({
+      stageKey: 'second',
+      attempt: 0,
+      round: 0,
+      status: 'withheld',
+    })
     expect(presented.receipts).toHaveLength(2)
     expect(presented.receipts[0]?.status).toBe('recorded')
     expect(presented.receipts[1]).toMatchObject({
@@ -376,6 +397,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
     await sweepWorkflows(now())
     expect(await read(run._id)).toMatchObject({ status: 'waiting_approval', stageIndex: 1 })
   }, 30_000)
+
+  test.each([
+    { decision: 'approve', legacy: false, ownerWrote: false },
+    { decision: 'approve', legacy: false, ownerWrote: true },
+    { decision: 'approve', legacy: true, ownerWrote: false },
+    { decision: 'approve', legacy: true, ownerWrote: true },
+    { decision: 'reject', legacy: true, ownerWrote: false },
+    { decision: 'reject', legacy: true, ownerWrote: true },
+  ] as const)(
+    'preserves the restriction after $decision (old record: $legacy, owner wrote: $ownerWrote)',
+    async ({ decision, legacy, ownerWrote }) => {
+      const run = await start([
+        agent('first'),
+        { ...approval, onReject: 'first', timeoutMinutes: MAX_APPROVAL_TIMEOUT_MINUTES },
+        agent('last'),
+      ])
+      const finish = async (tools: Tools, effectKey: string) => {
+        const result = await tools[STAGE_REPORT_TOOL]!(
+          report(run._id, effectKey, { summary: 'Stage complete' }),
+        )
+
+        expect(result.isError).not.toBe(true)
+      }
+
+      await readsPlugin()
+      await stage(run._id, finish)
+      const waiting = await read(run._id)
+
+      expect(waiting.status).toBe('waiting_approval')
+      const approvedAt = new Date(waiting.stageDeadlineAt!.getTime() - 60_000)
+
+      try {
+        setSystemTime(approvedAt)
+        await pluginReads().deleteMany({ teamId, expiresAt: { $lte: approvedAt } })
+        if (legacy)
+          await agentConversations().updateOne({ sessionId: bot }, { $unset: { pluginReadAt: '' } })
+        if (ownerWrote) await ownerWrites(async () => {})
+        const moved = await decide(teamId, run._id.toHexString(), userId, decision, true, now())
+
+        if (decision === 'reject') expect(moved.receipts).toEqual([])
+        await stage(run._id, finish)
+        expect(await read(run._id)).toMatchObject({
+          status: decision === 'approve' ? 'completed' : 'waiting_approval',
+          lastOutput: ownerWrote ? 'Stage complete' : '',
+        })
+        expect(await mongoStore.sessionReadAt({ teamId, userId }, `${bot}-other`)).toBeUndefined()
+        const readAt = await mongoStore.sessionReadAt({ teamId, userId }, bot)
+
+        if (ownerWrote) expect(readAt).toBeUndefined()
+        else expect(readAt).toBeInstanceOf(Date)
+        const conversation = await agentConversations().findOne({ teamId, userId, sessionId: bot })
+
+        expect(serializeConversationDoc(conversation!)).not.toHaveProperty('pluginReadAt')
+      } finally {
+        setSystemTime()
+      }
+    },
+    60_000,
+  )
 
   test('no other stage, run, conversation or kind of turn is let through', async () => {
     const other = await start([agent('first')], `${bot}-other`)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">میرے صفحات</string>
-    <string name="mexerica_pages_description">وہ صفحات جو آپ کے ایجنٹ نے بنائے اور آپ نے ویب پر شائع کیے۔</string>
+    <string name="mexerica_pages_description">وہ صفحات جو آپ کے ایجنٹوں نے بنائے اور آپ نے ویب پر شائع کیے۔</string>
     <string name="mexerica_pages_load_failed">آپ کے صفحات لوڈ نہیں ہو سکے۔</string>
     <string name="mexerica_pages_empty">ابھی کچھ شائع نہیں ہوا۔ اپنے کمپیوٹر پر Mexerica میں کسی ایجنٹ سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
     <string name="mexerica_pages_search">صفحات تلاش کریں</string>

@@ -7,6 +7,7 @@ import { queryClient } from '../../lib/query/client'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 
+import { selectedCouncilQuestion } from './council/model'
 import { bergaCapabilitiesQuery, towerQuery } from './queries'
 import {
   EMPTY_FILTER,
@@ -77,12 +78,19 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   )
   const groups = useMemo(() => grouped(kept, filter.tab), [kept, filter.tab])
 
-  // As the Inbox tab and then the question would: the sidebar shows the Inbox list too.
-  function answerInInbox(row: TowerRow) {
+  /** The Inbox question a piece of work waits on. */
+  function questionFor(row: Pick<TowerRow, 'sessionId' | 'questionId'>) {
     const all = questions ?? []
-    const question =
+
+    return (
       all.find((entry) => row.questionId && entry.request.id === row.questionId) ??
       all.find((entry) => entry.conversation.sessionId === row.sessionId)
+    )
+  }
+
+  // As the Inbox tab and then the question would: the sidebar shows the Inbox list too.
+  function answerInInbox(row: TowerRow) {
+    const question = questionFor(row)
 
     setSidebarMode(teamId, 2)
     if (question) selectInboxQuestion(teamId, question.request.id)
@@ -101,5 +109,15 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
     setFilter,
     change: (next: Partial<TowerFilter>) => setFilter({ ...filter, ...next }),
     answerInInbox,
+    questionFor,
+    councilQuestion: (row: TowerRow) =>
+      row.owned && row.inbox
+        ? selectedCouncilQuestion(
+            (questions ?? [])
+              .filter((entry) => entry.conversation.sessionId === row.sessionId)
+              .map((entry) => entry.request),
+            row.questionId,
+          )
+        : undefined,
   }
 }

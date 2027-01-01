@@ -2,7 +2,7 @@
 // Preview transcript helpers; the history preamble is in preview-history-preamble.ts.
 
 import { getCompactionSummary } from '@/lib/agent/db'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
+import { stepMarks } from '@/mexerica/step-marks'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 
 import { CodexTurnFailedError } from './codex-turn-failure'
@@ -20,7 +20,7 @@ import { RuntimeStateProbeError } from './turn-diagnostics'
 import type { TurnFailureCause } from './openab-acp-errors'
 import type { PreviewTextMetadata } from './preview-agent-update'
 import type { SteeringEntry, SteeringReceipt } from './steering-receipt'
-import type { OutsideSignalsField } from '@/mexerica/outside-signals/detect'
+import type { StepMarks } from '@/mexerica/step-marks'
 import type { UIMessage } from 'ai'
 
 /** How a tool step sits inside a Claude Code sub-agent run, and what to say about what it read. */
@@ -29,7 +29,7 @@ export type PreviewToolAttribution = {
   parentToolUseId?: string
   /** This call spawned a sub-agent (Claude Code's Agent/Task tool). */
   subagent?: true
-} & OutsideSignalsField
+} & StepMarks
 
 export type PreviewToolStep = {
   toolCallId: string
@@ -177,7 +177,7 @@ function previewToolPart(step: PreviewToolStep): ToolPart {
     ...(step.errorText !== undefined ? { errorText: step.errorText } : {}),
     ...(step.parentToolUseId ? { parentToolUseId: step.parentToolUseId } : {}),
     ...(step.subagent ? { subagent: true } : {}),
-    ...outsideSignalsField(step.outsideSignals),
+    ...stepMarks(step),
   }
 }
 

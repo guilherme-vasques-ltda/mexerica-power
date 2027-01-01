@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">بیک اپ فراہم کنندہ</string>
     <string name="mexerica_voice_reserve_activate">بیک اپ آن کریں</string>
     <string name="mexerica_voice_reserve_save_first">بیک اپ ترتیب دینے سے پہلے مرکزی آواز محفوظ کریں۔</string>
-    <string name="mexerica_voice_reserve_all_help">صرف ان ایجنٹ پر لاگو ہوتا ہے جن کی محفوظ مرکزی آواز %1$s ہے؛ باقی الگ الگ ناکام ہوتے ہیں اور جیسے ہیں ویسے رہتے ہیں۔</string>
+    <string name="mexerica_voice_reserve_all_help">صرف ان ایجنٹوں پر لاگو ہوتا ہے جن کی محفوظ مرکزی آواز %1$s ہے؛ باقی الگ الگ ناکام ہوتے ہیں اور جیسے ہیں ویسے رہتے ہیں۔</string>
     <string name="mexerica_voice_reserve_undo_note">پچھلا بیک اپ خود واپس نہیں آتا: چاہیں تو اسے ترتیب دے کر دوبارہ اجازت دیں۔</string>
     <string name="mexerica_voice_reserve_notice_title">بیک اپ آن کریں؟</string>
     <string name="mexerica_voice_reserve_notice_primary">مرکزی فراہم کنندہ: %1$s</string>

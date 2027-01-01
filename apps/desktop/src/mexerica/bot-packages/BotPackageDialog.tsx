@@ -2,22 +2,40 @@ import { useBotRuntimeCard } from '../../components/channels/BotImportRuntime'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { locale, t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { mexeriquinhaArt } from '../mexeriquinhas'
+import { ReadFailed } from '../whatsapp/ReadFailed'
 
-import { isNewer } from './contract'
+import { isNewer, providerName } from './contract'
+import { InstalledRoutineChecks } from './InstalledRoutineChecks'
 import { Requirements } from './Requirements'
 import { packageText } from './texts'
 import { useAddPackage } from './use-add-package'
-import { useInstalledBots, useUpdateBotPackage } from './use-bot-packages'
+import {
+  packageRoutineReview,
+  useInstalledPackages,
+  useRoutineReviewOffer,
+  useUpdateBotPackage,
+} from './use-bot-packages'
 
 import type { BotPackageCard, PackageItem } from './contract'
 import type { ReactNode } from 'react'
 
-function Part({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+function Part({
+  title,
+  count,
+  children,
+  open,
+}: {
+  title: string
+  count?: number
+  children: ReactNode
+  open?: boolean
+}) {
   return (
-    <details className="p-3">
+    <details className="p-3" open={open}>
       <summary className="cursor-pointer font-medium">
         {title}
         {count !== undefined && <span className="text-tertiary"> · {count}</span>}
@@ -33,6 +51,29 @@ function Lines({ lines }: { lines: string[] }) {
       {lines.map((line) => (
         <li key={line} dir="auto">
           {line}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function RoutineLines({ routines }: { routines: BotPackageCard['routines'] }) {
+  const format = new Intl.ListFormat(locale)
+
+  return (
+    <ul className="list-disc space-y-1 ps-5">
+      {routines.map(({ key, name, connections }) => (
+        <li key={key} dir="auto">
+          {name}
+          {connections && (
+            <p className="text-xs">
+              {connections.length
+                ? t('When you turn it on, it can use: {connections}.', {
+                    connections: format.format(connections.map(providerName)),
+                  })
+                : t('When you turn it on, it uses no connections.')}
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -61,14 +102,20 @@ export function BotPackageDialog({
   card,
   onClose,
   onOpen,
+  onNavigate,
 }: {
   teamId: string
   card: BotPackageCard
   onClose: () => void
   onOpen: (sessionId: string) => void
+  onNavigate: () => void
 }) {
   const runtime = useBotRuntimeCard(teamId)
-  const installed = useInstalledBots(teamId, card.id)
+  const installations = useInstalledPackages(teamId)
+  const installed = installations.data?.filter((bot) => bot.packageId === card.id) ?? []
+  const reviewEnabled = packageRoutineReview.use()
+  const routineReviewOffered = useRoutineReviewOffer()
+  const review = reviewEnabled && routineReviewOffered && card.routines.length > 0
   const update = useUpdateBotPackage(teamId)
   const { add, busy, error } = useAddPackage(teamId, card, (chatId) => {
     onOpen(chatId)
@@ -136,25 +183,47 @@ export function BotPackageDialog({
           </div>
         </div>
         {runtime.card}
+        {review && installations.isPending && (
+          <p className="text-xs text-tertiary">{t('Loading…')}</p>
+        )}
+        {review && installations.isError && (
+          <ReadFailed
+            text={t('Could not check routines')}
+            onRetry={() => void installations.refetch()}
+          />
+        )}
         {installed.length > 0 && (
           <section className="space-y-2" aria-label={packageText.have()}>
             <h4 className="font-medium">{packageText.have()}</h4>
             <ul className="space-y-2">
               {installed.map((bot) => (
-                <li key={bot.botId} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{bot.name || card.name}</span>
-                  {isNewer(card.version, bot.version) ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      aria-label={packageText.updateNamed(bot.name || card.name)}
-                      disabled={update.isPending || busy}
-                      onClick={() => update.mutate({ bot: bot.botId, packageId: card.id })}
-                    >
-                      {update.isPending ? packageText.updating() : packageText.update()}
-                    </Button>
-                  ) : (
-                    <span className="text-xs text-tertiary">{packageText.upToDate()}</span>
+                <li
+                  key={bot.botId}
+                  className={review ? 'space-y-2 border-t border-line-control py-2' : undefined}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <bdi className="min-w-0 truncate">{bot.name || card.name}</bdi>
+                    {isNewer(card.version, bot.version) ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={packageText.updateNamed(bot.name || card.name)}
+                        disabled={update.isPending || busy}
+                        onClick={() => update.mutate({ bot: bot.botId, packageId: card.id })}
+                      >
+                        {update.isPending ? packageText.updating() : packageText.update()}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-tertiary">{packageText.upToDate()}</span>
+                    )}
+                  </div>
+                  {review && (
+                    <InstalledRoutineChecks
+                      teamId={teamId}
+                      bot={bot.botId}
+                      names={card.routines}
+                      onNavigate={onNavigate}
+                    />
                   )}
                 </li>
               ))}
@@ -180,9 +249,18 @@ export function BotPackageDialog({
             <Lines lines={card.memories} />
           </Part>
           {card.routines.length > 0 && (
-            <Part title={packageText.routines()} count={card.routines.length}>
+            <Part
+              title={packageText.routines()}
+              count={card.routines.length}
+              open={card.routines.some((routine) => routine.connections !== undefined) || undefined}
+            >
               <p className="text-xs">{packageText.routinesOff()}</p>
-              <Lines lines={card.routines} />
+              {card.routines.some((routine) => routine.connections !== undefined) && (
+                <p className="text-xs">
+                  {t('These routines run only with Claude Code on a compatible server.')}
+                </p>
+              )}
+              <RoutineLines routines={card.routines} />
             </Part>
           )}
           <Part title={packageText.instructions()}>

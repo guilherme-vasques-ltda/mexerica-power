@@ -33,6 +33,21 @@ O aplicativo inicia um processo local por processo hospedeiro. O filho usa o mod
 
 Para voltar ao modo textual, remova a variável e reinicie. Para atualizar o runtime ou o modelo, prepare outra pasta, troque a configuração e reinicie. A instalação anterior pode ser removida depois que seus processos tiverem parado. Desligar o recurso preserva as memórias e os vetores existentes.
 
+### Servidor de teste com Compose
+
+O arquivo opcional `deploy/mexerica/memory.compose.yml` seleciona uma imagem separada com Node e o modelo. A imagem normal continua em Alpine. Use um projeto de teste com banco e credenciais próprios. A compilação precisa de acesso aos registros de pacotes e ao modelo. Ela valida o codificador como usuário sem privilégios, sem rede. O modelo fica dentro da imagem, com acesso somente para leitura pelo serviço.
+
+Na pasta `deploy/compose` do ambiente de teste já configurado, inclua o arquivo extra em todas as operações. Em uma pilha que já usa outros arquivos, mantenha a lista atual e acrescente o de memória no final.
+
+```sh
+docker compose -f docker-compose.yml -f ../mexerica/memory.compose.yml build backend
+docker compose -f docker-compose.yml -f ../mexerica/memory.compose.yml up -d --no-deps backend
+```
+
+Para manter essa escolha nas recriações, configure a mesma lista em `COMPOSE_FILE` no ambiente de teste. No Linux, por exemplo, use `docker-compose.yml:../mexerica/memory.compose.yml` quando esses forem os únicos dois arquivos. Reiniciar o contêiner conserva a configuração. Depois de uma troca de versão, reconstrua a imagem e confira o estado de cada réplica. Se o processo do modelo cair, as consultas continuam por texto. A primeira consulta elegível após o intervalo de 30 segundos tenta iniciar o modelo novamente.
+
+Para voltar à imagem padrão, retire o arquivo extra da lista, reconstrua o backend e recrie somente esse serviço. O banco e os controles de memória permanecem no lugar. A busca local de projetos no Desktop tem configuração própria.
+
 ## Como saber se está funcionando
 
 Cada pessoa vê o estado em **Memórias e instruções › Pessoal › Preferências de memória › Saúde da memória**: funcionando, preparando, desligada neste servidor ou indisponível agora. O estado vem de `semantic.status` em `GET /agent/memory-settings` (`ready`, `loading`, `off` ou `failed`) e vale para o processo que respondeu. Com mais de uma réplica, cada uma tem o seu.
@@ -42,7 +57,7 @@ No log do servidor, `memory.semantic_unavailable` aparece uma vez por queda do p
 ## Como a consulta funciona
 
 1. A aplicação aplica os filtros do leitor e do turno. Consultas literais como identificadores, caminhos, expressões entre aspas e comandos seguem o caminho textual. A ausência do modelo, a inicialização, a fila cheia ou uma falha de inferência também permitem continuar por texto.
-2. O MongoDB procura palavras no conjunto permitido. Na busca híbrida de fatos e Playbooks, o ramo textual reduz coincidências apenas por palavras comuns em português e inglês. O ramo semântico considera, por coleção, até 1.024 registros elegíveis mais recentes, ou 128 no uso automático. O limite contém o custo de ler e comparar os vetores sem um servidor de busca adicional.
+2. O MongoDB procura palavras no conjunto permitido. Em fatos e Playbooks, a busca textual expande expressões antes de retirar palavras comuns em português e inglês. No caderno, se nenhum registro contém todas as palavras, a ferramenta pode tentar mais uma busca com termos da pergunta e equivalentes conhecidos. Ela só consulta o mesmo caderno autorizado e devolve até cinco itens. Essa segunda tentativa não muda o filtro manual da Central nem lê conversas anteriores. O ramo semântico considera, por coleção, até 1.024 registros elegíveis mais recentes, ou 128 no uso automático. O limite contém o custo de ler e comparar os vetores sem um servidor de busca adicional.
 3. Um registro sem vetor é indexado na própria consulta, até 12 por vez e 1.800 caracteres somados, ou dois e 450 caracteres no automático. Cada entrada contribui com até 450 caracteres. **Nas primeiras buscas após a ativação, a cobertura semântica é parcial.** Registros mais antigos que a janela continuam pesquisáveis por texto. Não há varredura de outras contas em segundo plano.
 4. A similaridade por cosseno precisa atingir 0,50 nas buscas explícitas, 0,60 no uso automático e 0,55 em métodos e arquivos de projeto. Depois do corte, a utilidade marcada, a presença no perfil e a data podem ajudar a ordenar os candidatos do MongoDB. O sistema combina posições por Reciprocal Rank Fusion. Cada lista contribui com `1 / (60 + posição)`, começando em zero. Empates favorecem o texto.
 5. O servidor confere novamente acesso e versão ao gravar um vetor e ao devolver os registros. A atualização condicional nunca recria uma linha que desapareceu. A fila aceita oito pedidos incluindo o que está em execução. Os prazos para o modelo são 160 ms no uso automático, 450 ms nas consultas explícitas, 350 ms em métodos e 500 ms no Desktop. Esses prazos não incluem todo o acesso ao banco ou ao disco.
@@ -54,3 +69,59 @@ O campo interno `hybridVector` guarda a identificação do modelo, o hash do tre
 O campo fica fora das respostas, dos backups de bot e do arquivo de migração da equipe. A aplicação descarta vetores inválidos ou de outro modelo e recalcula quando o texto muda. A edição e o esquecimento invalidam a cópia correspondente. A expiração, a pausa e a ocultação retiram o registro da busca sem exigir apagar a memória original. Não há armazenamento permanente dos vetores das perguntas.
 
 Veja o [ensaio reproduzível](../../apps/backend/scripts/memory-eval/README.md) para medir acertos, consultas sem resposta e custo de inicialização em uma réplica isolada de teste.
+
+## Continuação de assunto em trabalho privado
+
+No Power, `MEXERICA_MEMORY_RECALL_SUBJECT` vem ligado. Defina `false` no servidor para voltar à
+seleção automática pela pergunta original. A continuação atende afirmações diretas como «Sobre a
+campanha Aurora.» e perguntas em português sobre aprovação, prazo, responsabilidade e orçamento.
+Usa o nome completo de um cliente, projeto ou campanha. Em seguimentos como «E quem aprova?»,
+consulta até três mensagens humanas do mesmo dono, no mesmo trabalho privado, dentro de 15 minutos.
+Uma pergunta direta com outro nome passa a usar esse novo assunto. Se a pergunta diz «desse
+projeto», a referência exige um projeto ao longo de toda a sequência.
+
+A busca compara o tipo e o nome completo no título e no texto da lembrança. Quando os limites do
+nome são claros, «campanha horizonte norte» também encontra «Campanha Horizonte Norte». Acentos
+e ordem das palavras continuam importantes. Em «Quem é o dono dessa entrega?», a busca por
+palavras prioriza o responsável. «Até quando precisamos entregar?» procura o prazo.
+
+Antes de ordenar os candidatos e limitar a checagem a 128, a consulta exige uma menção compatível
+com o nome completo. Isso evita que centenas de variantes mais recentes como «Horizonte Norte
+2026» escondam «Horizonte Norte». A checagem final ainda exclui referências ambíguas, nomes
+incompletos e registros que misturam entidades. Valem as mesmas regras para lembranças antigas,
+sem precisar salvá-las novamente. Os resultados por
+palavras e por sentido usam os mesmos registros conferidos. A pergunta original continua no
+codificador. Se só houver uma lembrança pertinente, ela ocupa uma vaga. A outra fica livre.
+
+Consultas comuns continuam pela busca original. Uma continuação reconhecida sem assunto recente
+e confirmado, inclusive quando o histórico está indisponível, usa só os perfis fixos autorizados.
+O mesmo vale quando há mais de um assunto possível, falta um registro do assunto certo ou a
+checagem do registro falha. Os controles de
+memória, consentimento, visibilidade e os limites de dois resultados relevantes e seis perfis
+continuam em vigor. Nomes só em palavras-chave, sufixos com pontuação que deixam a identificação
+incerta e menções em falas repassadas não confirmam um assunto.
+
+### Ensaio local
+
+`routes-memories-recall.mongo.test.ts` usa MongoDB e a seleção automática real. Compara 30 conversas
+sintéticas em cinco situações e mais 12 perguntas sobre nomes compostos. Cada conversa roda pela
+busca por palavras e pelo fluxo híbrido, com um codificador determinístico local. A métrica é a
+presença da lembrança correta entre as duas relevantes, além da presença de outro assunto.
+
+| Situação                                                          | Antes | Com o assunto |
+| ----------------------------------------------------------------- | ----- | ------------- |
+| Pergunta curta com um assunto, acerto entre as duas primeiras     | 4/6   | 6/6           |
+| Troca explícita, acerto entre as duas primeiras                   | 6/6   | 6/6           |
+| Outro assunto apareceu em casos com alvo definido                 | 18/18 | 0/18          |
+| Pergunta sobre dois assuntos possíveis trouxe lembrança relevante | 6/6   | 0/6           |
+| Correção ou retirada ficou fora                                   | 6/6   | 6/6           |
+| Restrições de privacidade impediram a seleção                     | 6/6   | 6/6           |
+| Nome composto, acerto entre as duas primeiras                     | 0/12  | 12/12         |
+| Outro assunto no ensaio com nomes compostos, busca por palavras   | 9/12  | 0/12          |
+| Outro assunto no ensaio com nomes compostos, busca híbrida        | 12/12 | 0/12          |
+
+Os testes adicionais incluem duas rodadas admitidas na mesma sessão, ausência do alvo, títulos
+parecidos, nomes que também são de pessoas e quatro lembranças do mesmo cliente com assuntos
+separados, incluindo o prazo mais antigo. Os números medem o conjunto sintético, com o resultado
+do codificador simulado e sem chamada paga. A qualidade das respostas e a latência em produção
+ficam fora desse ensaio.

@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">এই ডেস্কটপে যুক্ত হওয়া যায়নি। কম্পিউটার দেখে আবার চেষ্টা করুন।</string>
     <string name="fixed_desktop_unsupported">অসমর্থিত ডেস্কটপ স্ট্রিম।</string>
     <string name="fixed_model_unconfirmed">মডেল নিশ্চিত হয়নি</string>
-    <string name="fixed_bot_archive_search_failed">এই এজেন্ট-এর সাথে আপনার চ্যাট যাচাই করা যায়নি, তাই কিছুই আর্কাইভ হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="fixed_bot_archive_search_failed">এই এজেন্টের সাথে আপনার চ্যাট যাচাই করা যায়নি, তাই কিছুই আর্কাইভ হয়নি। আবার চেষ্টা করুন।</string>
     <string name="fixed_bot_archive_search_incomplete">আপনার সব চ্যাট পড়া যায়নি, তাই কিছুই আর্কাইভ হয়নি। পরে আবার চেষ্টা করুন।</string>
     <string name="fixed_bot_archive_failed">এই এজেন্ট আর্কাইভ করা যায়নি। কিছুই বদলানো হয়নি। আবার চেষ্টা করুন।</string>
     <string name="fixed_bot_archive_stopped">আপনার অ্যাক্সেস বা টিম বদলেছে বলে আর্কাইভ করা থেমে গেছে। এরপর আর কিছু পাঠানো হয়নি।</string>
     <string name="fixed_bot_archive_no_access">Mexerica এই অ্যাকাউন্টের জন্য পরিবর্তনটি প্রত্যাখ্যান করেছে, তাই এরপর আর কিছু পাঠানো হয়নি।</string>
     <string name="fixed_bot_archive_not_restored">আর্কাইভ করা ব্যর্থ হয়েছে, আর যা আগেই আর্কাইভ হয়েছিল তার সব ফিরিয়ে আনা যায়নি।</string>
-    <string name="fixed_bot_archive_restored">এই এজেন্ট-এর সাথে আপনার চ্যাট ফিরে এসেছে।</string>
+    <string name="fixed_bot_archive_restored">এই এজেন্টের সাথে আপনার চ্যাট ফিরে এসেছে।</string>
     <string name="fixed_queue_refresh_failed">সারিবদ্ধ বার্তা রিফ্রেশ করা যায়নি। সেগুলোর বর্তমান অবস্থা দেখতে আবার চেষ্টা করুন।</string>
     <string name="fixed_queue_message_gone">এই বার্তাটি আর অপেক্ষায় নেই। হয়তো ইতিমধ্যে চলছে।</string>
     <string name="fixed_queue_take_back_unconfirmed">বার্তাটি ফিরিয়ে নেওয়া নিশ্চিত করা যায়নি। আবার চেষ্টার আগে সারি রিফ্রেশ করুন।</string>

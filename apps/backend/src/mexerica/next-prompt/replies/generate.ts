@@ -61,6 +61,7 @@ export async function generateReplies(input: Generation, deps: ReplySuggestionDe
       endpoint,
       model,
       scope: { teamId, sessionId },
+      about: channelId,
       ...(native && { nativeDecision: true }),
       system,
       text: check ? conversation(context) : replyPrompt(context),

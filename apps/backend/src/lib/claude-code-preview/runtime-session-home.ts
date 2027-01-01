@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -22,7 +23,8 @@ const SESSION_TTL_HOURS = 4
 
 // Conversations whose home is no longer needed: archived ones, and trigger runs
 // nobody archives once the runtime has ended their inner session for idleness. A
-// move queues the home it leaves, like an archive (see moveConversationRuntime).
+// move queues the home it leaves (see moveConversationRuntime); it is kept until
+// the conversation is archived (see retryArchivedHomes).
 function reclaimableFilter(now: Date, since = new Date(0)): Filter<AgentConversation> {
   return {
     $or: [
@@ -230,7 +232,8 @@ export async function reclaimSessionHomes(now = new Date()): Promise<number> {
   let reclaimed = 0
 
   for (const conversation of candidates) {
-    if (conversation.archiveHomePendingEpochs?.length) continue
+    // Archived, the queue owns its homes. Unarchived, the queue only holds what moves left.
+    if (conversation.archivedAt && conversation.archiveHomePendingEpochs?.length) continue
     // An unarchived trigger run counts from its last turn; a later turn reclaims again.
     const reason = reclaimReason(conversation)
 

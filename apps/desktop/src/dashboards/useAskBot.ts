@@ -7,7 +7,7 @@ import { openBotChannel } from '../components/channels/botChannel'
 import { seedChannelComposer } from '../components/channels/channelSeed'
 import { agentSessionsQuery } from '../components/sidebar/agentSessions'
 import { setSidebarMode } from '../components/sidebar/sidebarModeStore'
-import { AGENT_SESSIONS_POLL_MS } from '../components/sidebar/state'
+import { LIVE_POLL_MS } from '../mexerica/chat-relist/listPace'
 import { useStableCallback } from '../hooks/useStableCallback'
 import { isBotRow, useAgentAvatarPicks } from '../lib/agentAvatarChoices'
 
@@ -30,7 +30,7 @@ export function useAskBot(
   const { data: rows } = useQuery({
     ...agentSessionsQuery(teamId),
     enabled: teamId !== '',
-    refetchInterval: AGENT_SESSIONS_POLL_MS,
+    refetchInterval: LIVE_POLL_MS,
   })
   const picks = useAgentAvatarPicks()
   const [picked, setPicked] = useState<{ dashboardId: string; botId: string } | null>(null)

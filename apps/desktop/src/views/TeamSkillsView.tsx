@@ -141,9 +141,13 @@ export function TeamSkillsView({
   const { isActive } = useWorkspaceTab()
   const importSlot = useToolbarSlot('right', isActive && state.kind !== 'error')
   // Reloads the list, then the given skill's pane, so its details match the new contents.
-  const showSkill = (name: string | null) =>
-    void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest))
-  const linkParts = useSkillLinkParts(teamId, scope, { canEdit, canDelete }, showSkill)
+  const linkParts = useSkillLinkParts(
+    teamId,
+    scope,
+    { canEdit, canDelete },
+    (name) => void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest)),
+  )
+  const showSkill = linkParts.show
   const approval = useSkillApproval(teamId, scope === 'team', members, {
     changed: () => showSkill(null),
     view: showSkill,

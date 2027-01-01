@@ -278,6 +278,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a question a teammate answers', 
     expect(turns).toMatchObject([AS_GUEST])
   })
 
+  test('a question is answered with the access the person has in the team now', async () => {
+    const only = (userId: string) =>
+      teams().updateOne(
+        { _id: new ObjectId(teamId) },
+        { $set: { members: [{ userId: new ObjectId(userId), role: 'EDITOR', joinedAt: now }] } },
+      )
+
+    for (const [stays, left] of [
+      [guest, 'owner'],
+      [owner, 'guest'],
+    ] as const) {
+      await only(stays)
+      const tries = [
+        await answerAs(left),
+        await decide(left, 'decisions/q1/answer', { text: 'Go' }),
+        await decide(left, 'decisions/q1/resolve', { resolution: 'dismissed' }),
+        await decide(left, 'decisions/q1/explain', {}),
+        await decide(left, 'decisions/q1/snooze', { until: null }),
+      ]
+
+      for (const { status } of tries) expect([403, 404]).toContain(status)
+      expect(await question()).toBe('open')
+    }
+    expect(turns).toEqual([])
+    expect((await answerAs('owner')).status).toBe(200)
+    await ran()
+  })
+
   test('an answer that waits in the queue keeps who gave it, apart from the owner’s notices', async () => {
     const release = await hold()
     const notice = (text: string) =>

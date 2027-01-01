@@ -15,6 +15,11 @@ useByosGithub({
 
 const SHA = 'abc123'
 
+type ReviewResult = {
+  reviewsComplete: boolean
+  reviews: { state: string; commitSha: string | null }[]
+}
+
 const pull = {
   number: 7,
   title: 'Fix',
@@ -79,11 +84,12 @@ function recordGithub(answers: Record<string, () => Promise<Response>>) {
   const paths: string[] = []
 
   spyOn(globalThis, 'fetch').mockImplementation(((input: string | URL | Request) => {
-    const path = new URL(input as string).pathname.replace('/repos/acme/app', '')
+    const url = new URL(input as string)
+    const path = url.pathname.replace('/repos/acme/app', '')
 
     paths.push(path)
 
-    return answers[path]?.() ?? Promise.resolve(Response.json([]))
+    return (answers[path + url.search] ?? answers[path])?.() ?? Promise.resolve(Response.json([]))
   }) as typeof fetch)
 
   return paths
@@ -132,6 +138,50 @@ afterEach(() => {
 })
 
 describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
+  test('returns the commit of each formal review and reads beyond a full first page', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, id) => ({
+      id,
+      state: 'APPROVED',
+      commit_id: 'a'.repeat(40),
+    }))
+    const paths = recordGithub({
+      '/pulls/7': () => Promise.resolve(Response.json(pull)),
+      [CHECKS_BY_REF]: () =>
+        Promise.resolve(Response.json({ check_runs: [checkRun(1, 'success')] })),
+      '/pulls/7/reviews?per_page=100&page=1': () => Promise.resolve(Response.json(firstPage)),
+      '/pulls/7/reviews?per_page=100&page=2': () =>
+        Promise.resolve(Response.json([{ id: 100, state: 'DISMISSED' }])),
+    })
+
+    const res = await app.request('/repositories/acme/app/pulls/7')
+    const result = (await res.json()) as ReviewResult
+
+    expect(res.status).toBe(200)
+    expect(result.reviewsComplete).toBe(true)
+    expect(result.reviews).toHaveLength(101)
+    expect(result.reviews[0]).toMatchObject({ state: 'APPROVED', commitSha: 'a'.repeat(40) })
+    expect(result.reviews.at(-1)).toMatchObject({ state: 'DISMISSED', commitSha: null })
+    expect(paths.filter((path) => path.endsWith('/reviews'))).toHaveLength(2)
+  })
+
+  test('an unreadable second page leaves any reviews already read marked incomplete', async () => {
+    recordGithub({
+      '/pulls/7': () => Promise.resolve(Response.json(pull)),
+      [CHECKS_BY_REF]: () =>
+        Promise.resolve(Response.json({ check_runs: [checkRun(1, 'success')] })),
+      '/pulls/7/reviews?per_page=100&page=1': () =>
+        Promise.resolve(Response.json(Array.from({ length: 100 }, (_, id) => ({ id })))),
+      '/pulls/7/reviews?per_page=100&page=2': refused(403),
+    })
+
+    const res = await app.request('/repositories/acme/app/pulls/7')
+    const result = (await res.json()) as ReviewResult
+
+    expect(res.status).toBe(200)
+    expect(result.reviewsComplete).toBe(false)
+    expect(result.reviews).toHaveLength(100)
+  })
+
   test('a GitHub 503 answers github_unavailable', async () => {
     recordGithub({ '/pulls/7': refused(503) })
     const res = await app.request('/repositories/acme/app/pulls/7')

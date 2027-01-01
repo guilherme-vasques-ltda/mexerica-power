@@ -1,12 +1,24 @@
-import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
+import type {
+  ConfirmationReceipt,
+  ConfirmationStageFields,
+  ConfirmationWait,
+  ConfirmationWaitsOperation,
+  StartRunOperation,
+} from './confirmation.ts'
 import type { LibraryEdit } from './library.ts'
 import type {
+  HandoffPreviewRequest,
   RecoverAnswer,
   WorkflowFailure,
   WorkflowSetAside,
   WorkflowStepBot,
 } from './recovery.ts'
-import type { WorkflowReceipt, WorkflowVerdict } from './results.ts'
+import type {
+  WorkflowProof,
+  WorkflowProofOrigin,
+  WorkflowReceipt,
+  WorkflowVerdict,
+} from './results.ts'
 
 export type { WorkflowList } from './library.ts'
 export * from './confirmation.ts'
@@ -65,7 +77,7 @@ export type WorkflowStage =
   | (StageBase & { kind: 'human_approval'; prompt: string; onReject?: string })
   | (StageBase & { kind: 'notify'; message: string })
   | (StageBase & { kind: 'repair_action'; action: WorkflowRepairAction })
-  | (StageBase & { kind: 'confirmation_wait'; triggerId?: string; event?: string })
+  | (StageBase & { kind: 'confirmation_wait' } & ConfirmationStageFields)
   /** A kind only a newer server knows: it is shown by its title and never sent back. */
   | (StageBase & { kind: 'unknown' })
 
@@ -151,6 +163,8 @@ export type WorkflowRun = {
   workflowRevision?: number
   stages?: WorkflowStage[]
   receipts?: WorkflowReceipt[]
+  /** Missing on older servers. */
+  proof?: WorkflowProof | null
   confirmationRequest?: string
   confirmationWait?: ConfirmationWait
   confirmationHistory?: ConfirmationReceipt[]
@@ -161,6 +175,7 @@ export type WorkflowRun = {
   input: string | null
   lastOutput: string | null
   lastVerdict: WorkflowVerdict | null
+  verdictOrigin?: WorkflowProofOrigin
   tokens: number
   reason: string | null
   /** What became of the agent step a cancel met; absent from older servers and other runs. */
@@ -190,6 +205,7 @@ export type WorkflowTemplate = {
   id: string
   title: string
   stages: WorkflowTemplateStage[]
+  follow?: true
 }
 
 export type WorkflowDraft = {
@@ -219,15 +235,8 @@ export type WorkflowsOperation =
     }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }
-  | {
-      kind: 'startWorkflowRun'
-      projectId: string
-      workflowId: string
-      expectedRevision?: number
-      input?: string
-      automationId?: string
-      confirmationRequest?: string
-    }
+  | StartRunOperation
+  | ConfirmationWaitsOperation
   | {
       kind: 'decideWorkflowRun'
       projectId: string
@@ -236,6 +245,7 @@ export type WorkflowsOperation =
       version?: number
     }
   | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
+  | ({ kind: 'previewWorkflowHandoff'; projectId: string; runId: string } & HandoffPreviewRequest)
   | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }
   | { kind: 'resumeWorkflowRun'; projectId: string; runId: string }
   | { kind: 'cancelWorkflowRun'; projectId: string; runId: string }
@@ -249,8 +259,10 @@ const OPERATION_KINDS = new Set<string>([
   'removeWorkflow',
   'stoppedAutomations',
   'startWorkflowRun',
+  'confirmationWaits',
   'decideWorkflowRun',
   'recoverWorkflowRun',
+  'previewWorkflowHandoff',
   'pauseWorkflowRun',
   'resumeWorkflowRun',
   'cancelWorkflowRun',

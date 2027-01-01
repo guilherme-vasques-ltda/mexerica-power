@@ -158,7 +158,7 @@ const fixture: TeamMcpProxyDeps = {
   },
 }
 
-useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR' }) })
+useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'ADMINISTRATOR' }) })
 useTokenRevocation({
   isTokenRevoked: () => Promise.resolve(false),
   inheritRevocation: () => Promise.resolve(false),

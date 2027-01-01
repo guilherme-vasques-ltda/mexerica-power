@@ -8,6 +8,7 @@ import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
 import { openToolCalls } from './chat-preview-tool-update'
 
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
+import type { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import type { AskedCall } from '@/mexerica/skyberga/session-permission'
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
@@ -135,7 +136,15 @@ export function turnPermissions(
   servers: AcpHttpMcpServer[],
   turnKey: string,
   toolLog: ToolLog,
-  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'>,
+  {
+    asked,
+    lost,
+    ...callbacks
+  }: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'> & {
+    asked: ReturnType<typeof callsById>['asked']
+    /** Fires when the prompt's connection is lost: the runtime asks again on the next one. */
+    lost: AbortSignal
+  },
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
@@ -153,13 +162,13 @@ export function turnPermissions(
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
-      request,
-      knownTool: toolLog.states.get(request.toolCall.toolCallId),
+      provider: args.endpoint.provider,
+      ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
       ...(args.endpoint.provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),
       emit: state.emit,
-      signal: state.signal,
+      signal: AbortSignal.any([state.signal, lost]),
       run: args.run,
       reads,
       ...(teamId && args.humanTurn && (args.actorUserId ?? userId) === userId

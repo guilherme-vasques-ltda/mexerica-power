@@ -11,7 +11,7 @@
     <string name="mexerica_outside_check_found">Когда находится приказ</string>
     <string name="mexerica_outside_check_found_help">Вы видите предупреждение, и Агент не действует сам, пока вы не напишете ему снова. Сообщение от webhook ждёт вашего решения.</string>
     <string name="mexerica_outside_check_groups">Агенты в группах и webhooks</string>
-    <string name="mexerica_outside_check_groups_help">Действуют выбор и ключи владельца Агент, даже если с ним говорит кто-то другой.</string>
+    <string name="mexerica_outside_check_groups_help">Действуют выбор и ключи владельца Агента, даже если с ним говорит кто-то другой.</string>
     <string name="mexerica_outside_check_google_help">Проверяет каждый текст. Используйте аккаунт с включённой оплатой: на бесплатном тарифе Google может использовать текст для улучшения своих продуктов.</string>
     <string name="mexerica_outside_check_openai_help">Решает сомнительные случаи. Без него Google решает сам. Подписка ChatGPT не включает этот ключ.</string>
     <string name="mexerica_outside_check_refused">%1$s не принял этот ключ. Сохраните другой.</string>

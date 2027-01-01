@@ -5,6 +5,7 @@ import {
   formatImageDimensions,
   imageLinkFileName,
   isImageFileUrl,
+  isSvgLink,
   replyImageGroupId,
 } from './imageLinkTarget.ts'
 
@@ -50,4 +51,12 @@ test('formatImageDimensions formats positive sizes only', () => {
   assert.equal(formatImageDimensions(1440, 900), '1440 × 900')
   assert.equal(formatImageDimensions(0, 900), undefined)
   assert.equal(formatImageDimensions(Number.NaN, 100), undefined)
+})
+
+test('an SVG link is told from the other images', () => {
+  assert.equal(isSvgLink('https://example.com/a/logo.SVG?v=2'), true)
+  assert.equal(isSvgLink('data:image/svg+xml,%3Csvg/%3E'), true)
+  assert.equal(isSvgLink('https://example.com/logo.png?from=a.svg'), false)
+  assert.equal(isSvgLink('data:image/png;base64,AAAA.svg'), false)
+  assert.equal(isSvgLink('not a link.svg'), false)
 })

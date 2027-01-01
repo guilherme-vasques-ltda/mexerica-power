@@ -11,9 +11,12 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
+import { replicaId } from '@/lib/redis'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
+import { appendAgentRunPhase, drainInFlightAgentRuns } from '@/routes/agent/run-frames'
+import { createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
@@ -23,6 +26,7 @@ import {
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { detachRunningTurns } from '@/mexerica/calm-shutdown/detach'
 import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_CLAIM_LEASE_MS,
@@ -72,12 +76,16 @@ let onClearHandedOffTurn: (() => Promise<void>) | undefined
 let onConfirmAdoption: (() => Promise<void>) | undefined
 let forceClaimFail = false
 let restoredOwner = false
+/** What each resume told the computer it already had. */
+const askedAfter: unknown[] = []
+const holders = new Map<string, string>()
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
 
 const client = {
-  loadSession: async (session: string, _cwd: string, servers: unknown) => {
+  loadSession: async (session: string, _cwd: string, servers: unknown, ...rest: unknown[]) => {
     loads.push({ session, servers })
+    askedAfter.push(rest[3])
     for (const update of replay) emit(update)
 
     return { alive: true }
@@ -93,13 +101,17 @@ const client = {
   onRetired: () => noop,
 } as unknown as TeamPreviewClient
 
+/** Turns this server wrote down as carried, and whether the handoff was still there then. */
+const carried: { turn: string; stillHandedOff: boolean }[] = []
+
 useRedis({
   redisEnabled: () => activeStream !== null || forceRedisReservation,
   withRedis: (op) =>
     op({
       hgetall: async () => Object.fromEntries(stored),
       hmget: async () => [activeStream, '0', 'actor'],
-      get: async () => (activeStream || restoredOwner ? 'live-replica' : null),
+      get: async (key: string) =>
+        holders.get(key) ?? (activeStream || restoredOwner ? 'live-replica' : null),
       set: async (key: string, value: string, ...args: unknown[]) => {
         if (args.includes('NX')) {
           if (reservationKeys.has(key)) return null
@@ -134,7 +146,12 @@ useRedis({
 
         return stored.get(arg1) === arg2 && stored.delete(arg1) ? 1 : 0
       },
-      hset: async (_key: string, fields: Record<string, string>) => {
+      hset: async (_key: string, fields: string | Record<string, string>) => {
+        if (typeof fields === 'string') {
+          carried.push({ turn: fields, stillHandedOff: stored.has(fields) })
+
+          return 1
+        }
         for (const [field, value] of Object.entries(fields)) stored.set(field, value)
 
         return Object.keys(fields).length
@@ -322,6 +339,8 @@ beforeEach(() => {
   forceClaimFail = false
   restoredOwner = false
   loads.length = 0
+  askedAfter.length = 0
+  holders.clear()
   persisted.length = 0
   workLost.length = 0
   emit = noop
@@ -333,6 +352,9 @@ afterEach(() => {
   sessionsByConversation.get('team:conv')?.stopObserving?.()
   sessionsByConversation.clear()
 })
+
+let detach = (): Promise<Record<string, unknown>> =>
+  Promise.reject(new Error('Method not found: _openab/session/detach'))
 
 /** A session this replica holds while no turn of it runs here. */
 function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
@@ -348,6 +370,7 @@ function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
     endpoint,
     client: {
       getSessionExecutionState: () => state,
+      detachSession: () => detach(),
       close: () => closed.push(conversationId),
     } as unknown as TeamPreviewClient,
   } as TeamSession)
@@ -402,6 +425,16 @@ test('a handoff inside the window is still adopted, and its turn resumes', async
 
   expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
   expect(workLost).toEqual([])
+})
+
+test('a turn taken over is written down as carried before its handoff goes', async () => {
+  carried.length = 0
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+
+  await adoptRuntimeHandoffs()
+
+  expect(carried).toEqual([{ turn: 'team:conv', stillHandedOff: true }])
+  expect(stored.size).toBe(0)
 })
 
 test('a failed adoption is retried a bounded number of times, never dropped silently', async () => {
@@ -606,6 +639,19 @@ test('crash adoption saves output replayed inside session/resume, under the dura
   expect(getLocalActiveAgentRun('owner', 'conv')).toBeNull()
 })
 
+test.each([
+  [true, { 'ai.mexerica/outputReceived': { run: 'run', n: 7 } }],
+  [undefined, undefined],
+])(
+  'a turn is asked for from its last save on only when its server died: %p',
+  async (carrierDied, asked) => {
+    forceRedisReservation = true
+    holders.set('mexerica:agent:output-saved:sess_live', JSON.stringify({ run: 'run', n: 7 }))
+    await adoptRuntimeHandoff({ ...handoff(Date.now()), carrierDied })
+    expect(askedAfter).toEqual([asked])
+  },
+)
+
 test('crash adoption skips a conversation moved away from its attachment', async () => {
   hasAttachment = false
   await adoptRuntimeHandoff({
@@ -717,6 +763,74 @@ test('shutdown hands on a runtime-started turn this replica carries, even mid-tu
   expect(published()).toEqual(['team:carried'])
 })
 
+test('shutdown saves what a turn without a prompt here has said so far', async () => {
+  // The runtime sends each piece of an answer once: the next server gets only what comes after.
+  hold('conv', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:conv')!, {
+    openabSessionId: 'sess_live',
+    autonomousTranscriptOpen: true,
+  })
+  await autonomous.update({
+    teamId: 'team',
+    conversationId: 'conv',
+    userId: 'actor',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    update: { kind: 'text', text: 'The answer.' },
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  await until(() => persisted.length > 0)
+  expect(JSON.stringify(persisted)).toContain('The answer.')
+})
+
+test('shutdown hands on an adopted turn that has shown no output yet', async () => {
+  // Two deploys in a row: this replica took the turn from another one and leaves before it speaks.
+  hold('adopted', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  Object.assign(sessionsByConversation.get('team:adopted')!, {
+    turnKey: 'turn',
+    handoffAdoptionId: 'adoption-1',
+  })
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(JSON.parse(stored.get('team:adopted')!)).toMatchObject({
+    turnKey: 'turn',
+    previousAdoptionId: 'adoption-1',
+  })
+})
+
+test('shutdown leaves alone an adopted turn another server took while this one was frozen', async () => {
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('taken'), 'another-replica')
+  for (const id of ['mine', 'taken']) {
+    hold(id, Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+    Object.assign(sessionsByConversation.get(`team:${id}`)!, {
+      turnKey: 'turn',
+      handoffAdoptionId: `adoption-${id}`,
+      autonomousTranscriptOpen: true,
+    })
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
+test('shutdown hands on a silent turn reattached here, not one another replica took', async () => {
+  // The prompt's connection moved with its computer: the turn it started is still running and
+  // reports to whoever reattached the session last.
+  const holder = (id: string) => `agent:openab-session-holder:sess_${id}`
+
+  holders.set(holder('mine'), replicaId).set(holder('theirs'), 'another-replica')
+  hold('mine', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+  hold('theirs', Promise.resolve({ ...snapshot, state: 'active', phase: 'working' }))
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:mine'])
+  holders.clear()
+})
+
 test('shutdown hands on a force-paused turn still running here, and closes its connection', async () => {
   // The drain let go of the turn, but the runtime keeps running it and sends
   // its output to this replica's connection until that connection closes.
@@ -740,6 +854,69 @@ test('shutdown hands on a force-paused turn still running here, and closes its c
     ownerUserId: 'owner',
     actorUserId: 'actor',
   })
+})
+
+test('shutdown hands on a turn that ended after its computer began keeping the answer', async () => {
+  // The answer waits on the computer, and only a server that takes the session gets it.
+  detach = () => Promise.resolve({})
+  hold('ended', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  const session = sessionsByConversation.get('team:ended')!
+
+  session.activeTurn = { cancelled: false }
+  await detachRunningTurns()
+  session.activeTurn = undefined
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:ended'])
+})
+
+test('shutdown lets go of a starting turn only once its Agent has the message', async () => {
+  const order: string[] = []
+
+  detach = () => Promise.resolve(order.push('detached') && {})
+  hold('starting', Promise.resolve({ ...snapshot, state: 'active' }))
+  const run = createAgentRun('owner', 'starting', 'stream-starting')
+
+  registerAgentRun(run)
+  appendAgentRunPhase(run, 'connecting-model')
+  const leaving = drainInFlightAgentRuns(0)
+
+  await Bun.sleep(80)
+  order.push('message received')
+  sessionsByConversation.get('team:starting')!.activeTurn = {
+    cancelled: false,
+    acceptedAt: Date.now() - 950,
+  }
+  expect(run.done).toBe(false)
+  await leaving
+
+  expect(run.done).toBe(true)
+  expect(order).toEqual(['message received', 'detached'])
+})
+
+test('shutdown does not wait forever for a turn that never reaches its Agent', async () => {
+  const run = { currentPhase: 'connecting-model', sessionId: 'stuck' }
+  const at = Date.now()
+
+  await detachRunningTurns(() => [run], 100)
+  expect(Date.now() - at).toBeLessThan(1_000)
+})
+
+test('shutdown closes a connection only after the computer confirms it keeps the rest', async () => {
+  const order: string[] = []
+  const closed = hold('working', Promise.resolve({ ...snapshot, state: 'active' }))
+
+  sessionsByConversation.get('team:working')!.autonomousTranscriptOpen = true
+  detach = async () => {
+    await Bun.sleep(5)
+    order.push(`confirmed, ${String(closed.length)} closed`)
+
+    return {}
+  }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(order).toEqual(['confirmed, 0 closed'])
+  expect(closed).toEqual(['working'])
 })
 
 test('shutdown lets go of an idle session too, so a transport it loses later reaches no observer', async () => {

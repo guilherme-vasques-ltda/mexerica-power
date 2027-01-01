@@ -9,6 +9,7 @@
         <exclude domain="sharedpref" path="nuphos.secure.fallback.xml" />
         <exclude domain="sharedpref" path="nuphos.composer-drafts.xml" />
         <exclude domain="sharedpref" path="nuphos.launch-lists.xml" />
+        <exclude domain="sharedpref" path="nuphos.launch-consent.xml" />
         <!-- Widget ids are per launcher; picks never carry over (#5803). -->
         <exclude domain="sharedpref" path="nuphos.widgets.xml" />
     </cloud-backup>
@@ -19,6 +20,7 @@
         <exclude domain="sharedpref" path="nuphos.secure.fallback.xml" />
         <exclude domain="sharedpref" path="nuphos.composer-drafts.xml" />
         <exclude domain="sharedpref" path="nuphos.launch-lists.xml" />
+        <exclude domain="sharedpref" path="nuphos.launch-consent.xml" />
         <!-- Widget ids are per launcher; picks never carry over (#5803). -->
         <exclude domain="sharedpref" path="nuphos.widgets.xml" />
     </device-transfer>

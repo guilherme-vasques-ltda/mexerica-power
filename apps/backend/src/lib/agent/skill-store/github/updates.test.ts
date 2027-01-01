@@ -46,6 +46,7 @@ const origin: SkillOrigin = {
   contentHash: skillContentHash(files),
   fileHashes: skillFileHashes(files),
   installedEtags,
+  linkedWithEdits: false,
   installedAt: new Date(0),
   installedByUserId: 'u1',
 }
@@ -113,7 +114,14 @@ useDb({
 
         return legacyOrigin ?? origin
       },
-      find: () => ({ toArray: async () => [legacyOrigin ?? origin] }),
+      find: () => ({
+        toArray: async () =>
+          name === 'mexerica_skill_links'
+            ? [{ name: 'pdf', skippedCommit: v2 }]
+            : [legacyOrigin ?? origin],
+      }),
+      // No change to a skill waits for approval.
+      aggregate: () => ({ toArray: async () => [] }),
       replaceOne: async (_filter: unknown, doc: SkillOrigin) => {
         recorded.push(doc)
 
@@ -138,7 +146,13 @@ beforeEach(() => {
   heldForApproval = false
 })
 const context = { mutationId: 'req', actor: { userId: 'u2', source: 'import' as const } }
-const apply = (input: { overwriteEdited?: string[]; commits?: Record<string, string> } = {}) =>
+const apply = (
+  input: {
+    overwriteEdited?: string[]
+    commits?: Record<string, string>
+    reviewed?: Record<string, string>
+  } = {},
+) =>
   updateGithubSkills(
     scope,
     { names: ['pdf'], overwriteEdited: [], commits: { pdf: v2 }, ...input },
@@ -377,5 +391,148 @@ describe('GitHub skill updates', () => {
     const attempt = apply({ commits: { pdf: v1 } })
 
     await expect(attempt).rejects.toMatchObject({ code: 'no_update' })
+  })
+})
+
+describe('review of a linked skill', () => {
+  const key = 'skills/pdf/SKILL.md'
+  const checked = () => checkGithubSkillUpdates(scope, download, { enabled: true })
+
+  test('a skipped revision stays out of bulk selection until a newer one arrives', async () => {
+    expect((await checked())[0]?.skipped).toBe(true)
+    latest = { ...upstream, commitSha: 'c'.repeat(40) }
+    expect((await checked())[0]?.skipped).toBeUndefined()
+  })
+
+  test('a manually linked custom skill needs consent even with matching local tags', async () => {
+    legacyOrigin = { ...origin, commitSha: v2 }
+    expect((await checked())[0]?.edited).toBe(true)
+    legacyOrigin = { ...origin, linkedWithEdits: true }
+    await expect(apply()).rejects.toMatchObject({ code: 'skill_edited' })
+    expect(puts).toEqual([])
+  })
+
+  const read = async (_scope: string, fullKey: string, options?: { ifMatch: string }) => {
+    expect(fullKey).toBe(`${scope}/${key}`)
+    expect(options?.ifMatch).toBe(stored[key])
+
+    return Buffer.from(skillMd('Keep my own instruction.'))
+  }
+  const compare = async (
+    version: SkillOrigin,
+    reader = read,
+    archiveAt = async () => installed,
+  ) => {
+    const { inspect } = await import('./update-inspect')
+    const { compareInstructions } = await import('./update-review')
+    const entry = await inspect(version, upstream, { ...stored })
+
+    return compareInstructions(entry, archiveAt, reader)
+  }
+  const selection = (reviewKey: string | undefined) => ({
+    overwriteEdited: ['pdf'],
+    reviewed: { pdf: reviewKey ?? '' },
+  })
+
+  test('reads the installed text conditionally, showing a verified common source', async () => {
+    stored[key] = 'local-edit'
+    expect(await compare(origin)).toEqual({
+      current: skillMd('Keep my own instruction.'),
+      incoming: skillMd('two'),
+      original: skillMd('one'),
+    })
+    expect(puts).toEqual([])
+  })
+
+  test('shows just the two versions when the common source does not match', async () => {
+    stored[key] = 'local-edit'
+    expect(await compare({ ...origin, contentHash: 'not-the-upstream-starting-point' })).toEqual({
+      current: skillMd('Keep my own instruction.'),
+      incoming: skillMd('two'),
+      original: null,
+    })
+    expect(await compare(origin, read, async () => upstream)).toMatchObject({ original: null })
+  })
+
+  test('keeps the instructions private if the installed file cannot be compared', async () => {
+    expect(await compare(origin, async () => Buffer.alloc(16_001))).toBeNull()
+    expect(await compare(origin, async () => Buffer.from([0xff, 0xfe]))).toBeNull()
+    expect(
+      await compare(origin, async () => {
+        throw new Error('could not read')
+      }),
+    ).toBeNull()
+  })
+
+  test('compares instructions far longer than one screen', async () => {
+    const long = skillMd('One of our rules.\n'.repeat(1_500))
+
+    expect((await compare(origin, async () => Buffer.from(long)))?.current).toBe(long)
+    expect(await compare(origin, async () => Buffer.from('line\n'.repeat(2_001)))).toBeNull()
+  })
+
+  test('stops the review if a file changes while the snapshot is being read', async () => {
+    await expect(
+      compare(origin, async () => {
+        stored['skills/pdf/other.txt'] = 'added'
+
+        return Buffer.from(skillMd('Snapshot.'))
+      }),
+    ).rejects.toMatchObject({ code: 'skill_edited' })
+  })
+
+  test('applies exactly the reviewed replacement after the person confirms their edits', async () => {
+    stored[key] = 'local-edit'
+    const [review] = await checked()
+
+    expect(review?.reviewKey).toMatch(/^[0-9a-f]{64}$/)
+    expect(review?.instructions).toBeUndefined() // A bulk check does not read or return installed text.
+    await apply(selection(review?.reviewKey))
+    expect(puts).toHaveLength(1)
+    expect(recorded[0]?.commitSha).toBe(v2)
+  })
+
+  test('an overwrite confirmation cannot replace an edit made since the review', async () => {
+    stored[key] = 'local-edit'
+    const [review] = await checked()
+
+    stored[key] = 'another-person-edit'
+
+    await expect(apply(selection(review?.reviewKey))).rejects.toMatchObject({
+      code: 'skill_edited',
+    })
+    expect(puts).toEqual([])
+    expect(stored[key]).toBe('another-person-edit')
+  })
+
+  test('a GitHub version published after the review requires a fresh check', async () => {
+    const [review] = await checked()
+
+    latest = { ...upstream, commitSha: 'c'.repeat(40) }
+
+    await expect(apply(selection(review?.reviewKey))).rejects.toMatchObject({
+      code: 'source_changed',
+    })
+    expect(puts).toEqual([])
+  })
+
+  test('a relink after the review requires a fresh check', async () => {
+    const [review] = await checked()
+
+    legacyOrigin = { ...origin, repo: 'another/repo' }
+
+    await expect(apply(selection(review?.reviewKey))).rejects.toMatchObject({
+      code: 'skill_edited',
+    })
+    expect(puts).toEqual([])
+  })
+
+  test('reports when a reviewed replacement was held for approval', async () => {
+    const [review] = await checked()
+
+    heldForApproval = true
+
+    expect(await apply(selection(review?.reviewKey))).toMatchObject([{ pendingApproval: true }])
+    expect(stored).toEqual(installedEtags)
   })
 })

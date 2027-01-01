@@ -82,4 +82,27 @@ class LaunchListsTest {
         memory.values.keys.forEach { memory.values[it] = "{not json" }
         assertNull(lists.read("token-a"))
     }
+
+    @Test fun dropsListsTheServerHasNotGivenLately() {
+        lists.remember("token-a", LaunchLists.Lists(team, listOf(row("task"))))
+        now += LaunchChats.LIFETIME_MS - 10
+        assertNotNull(lists.read("token-a"))
+        now += 10
+        assertNull(lists.read("token-a"))
+        assertTrue("expired lists stay on the device", memory.values.isEmpty())
+        now = LaunchChats.LIFETIME_MS
+        lists.remember("token-a", LaunchLists.Lists(team, listOf(row("task"))))
+        now = 1_000L
+        assertNull("a date ahead of the clock was trusted", lists.read("token-a"))
+    }
+
+    @Test fun retainsOnlyTheLoginsStillSaved() {
+        memory.values["other"] = "kept"
+        listOf("token-old", "token-new").forEach { lists.remember(it, LaunchLists.Lists(team, listOf(row("task")))) }
+        lists.retain(listOf("token-new"))
+        assertNull(lists.read("token-old"))
+        assertNotNull(lists.read("token-new"))
+        lists.retain(emptyList())
+        assertEquals(setOf("other"), memory.values.keys.toSet())
+    }
 }

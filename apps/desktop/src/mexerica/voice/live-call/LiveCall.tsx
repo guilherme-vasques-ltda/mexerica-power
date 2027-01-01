@@ -18,30 +18,17 @@ import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
 import { readBotArea, useBotArea } from '../use-bot-voice-areas'
 
 import { COMPOSER_MARK, composerSession } from './composerSession'
-import { callWithGeminiBot } from './gemini-bot'
-import { callWithGeminiTerms } from './gemini-terms'
 import { GeminiBotDialog } from './GeminiBot'
 import { GeminiTermsDialog } from './GeminiTerms'
 import { LiveCallBar } from './LiveCallBar'
+import { placeCall } from './place-call'
+import { callable, onScopeChange, scopesChanged } from './scopes'
 import { liveCalls, useLiveCallState } from './store'
 import { VoiceRequests } from './VoiceRequests'
 import { SwitchCallQuestion } from './SwitchCallQuestion'
 
 import type { Tab } from '../../../components/agent/panel/model'
-import type { RelayCallRequest } from '../relay-contract'
 import type { RefObject } from 'react'
-
-/** The conversations shown with a composer that may call: a composer finds its own by the page. */
-const callable = new Map<string, string>()
-const scopeListeners = new Set<() => void>()
-const onScopeChange = (listener: () => void) => {
-  scopeListeners.add(listener)
-
-  return () => scopeListeners.delete(listener)
-}
-const scopesChanged = () => {
-  for (const listener of scopeListeners) listener()
-}
 
 function useComposerSession(editor: RefObject<HTMLElement | null>): string | null {
   const sessionId = useSyncExternalStore(
@@ -55,25 +42,6 @@ function useComposerSession(editor: RefObject<HTMLElement | null>): string | nul
   )
 
   return sessionId && callable.has(sessionId) ? sessionId : null
-}
-
-/**
- * Opens a call. For Gemini, after Google's terms and then, once, after the person says whether the
- * call may reach their Bot.
- */
-function placeCall(request: RelayCallRequest) {
-  const start = () => liveCalls.start(request, callable.get(request.sessionId))
-
-  if (request.provider !== 'google') return start()
-  callWithGeminiTerms(
-    request.sessionId,
-    () => void callWithGeminiBot(request.sessionId, start),
-    () => toast.error(liveCallErrorText('voice_relay_upgrade')),
-  ).catch((error: unknown) =>
-    toast.apiError(t('The call could not start'), error, {
-      fallback: liveCallErrorText(undefined),
-    }),
-  )
 }
 
 /**
@@ -119,29 +87,6 @@ export function MexericaLiveCall({
       )}
       {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
       {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}
-    </div>
-  )
-}
-
-/** Keep the original destination and the microphone controls visible during navigation. */
-export function LiveCallAwayFromConversation() {
-  const state = useLiveCallState()
-  const sessionId = state?.sessionId
-  const visible = useSyncExternalStore(
-    onScopeChange,
-    () => sessionId !== undefined && callable.has(sessionId),
-    () => false,
-  )
-
-  useEffect(() => () => liveCalls.end(), [])
-
-  if (!sessionId || visible) return null
-
-  return (
-    <div className="pointer-events-none absolute inset-x-3 top-3 z-40 flex justify-center">
-      <div className="pointer-events-auto w-full max-w-md">
-        <LiveCallBar sessionId={sessionId} place={placeCall} />
-      </div>
     </div>
   )
 }

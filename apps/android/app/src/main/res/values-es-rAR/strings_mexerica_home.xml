@@ -4,7 +4,7 @@
     <string name="mexerica_home_tabs">Pestañas principales</string>
     <string name="mexerica_home_new_section">Nuevo grupo</string>
     <string name="mexerica_home_no_section">Mis Agentes</string>
-    <string name="mexerica_home_hint">Mantené pulsado un Agente y arrástralo a un grupo. Tocá el nombre del grupo para abrirlo o cerrarlo</string>
+    <string name="mexerica_home_hint">Mantené pulsado un Agente y arrastralo a un grupo. Tocá el nombre del grupo para abrirlo o cerrarlo</string>
     <string name="mexerica_home_hint_dismiss">Ocultar consejo</string>
     <string name="mexerica_home_section_open">Abrir</string>
     <string name="mexerica_home_section_close">Cerrar</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Renombrar grupo</string>
     <string name="mexerica_home_delete">Eliminar</string>
     <string name="mexerica_home_delete_title">¿Eliminar el grupo %1$s?</string>
-    <string name="mexerica_home_delete_body">Los Agentes vuelven a Mis Agentes. No se eliminá ningún Agente</string>
+    <string name="mexerica_home_delete_body">Los Agentes vuelven a Mis Agentes. No se elimina ningún Agente</string>
     <string name="mexerica_home_section_name">Nombre</string>
     <string name="mexerica_home_section_placeholder">Ej.: Tienda, Clientes, Personal</string>
     <string name="mexerica_home_create">Crear</string>

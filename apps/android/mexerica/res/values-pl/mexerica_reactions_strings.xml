@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">Ktoś</string>
     <string name="mexerica_reactions_too_many">Ta wiadomość ma za dużo reakcji.</string>
     <string name="mexerica_reactions_failed">Nie udało się zapisać reakcji.</string>
-    <string name="mexerica_reactions_bot_setting">Reakcje Agent i emoji</string>
-    <string name="mexerica_reactions_bot_setting_help">Agenci reagują emoji na Twoje wiadomości. Wyłącz, aby otrzymywać odpowiedzi tylko tekstowe bez reakcji.</string>
+    <string name="mexerica_reactions_bot_setting">Reakcje Agenta i emoji</string>
+    <string name="mexerica_reactions_bot_setting_help">Agenci reagują na Twoje wiadomości za pomocą emoji, używają emoji w swoich odpowiedziach i widzą, jak reagujesz na ich wiadomości. Wyłącz, aby otrzymywać odpowiedzi tylko tekstowe, bez reakcji Agentów. Nadal możesz reagować na wiadomości.</string>
     <string name="mexerica_reactions_setting_failed">Nie udało się zapisać ustawienia.</string>
 </resources>

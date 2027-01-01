@@ -22,6 +22,8 @@ export function presenceLook(presence: BotPresence): { color: string; label: str
 /** Why a Bot cannot reply, in plain words (#6838). */
 export function presenceReason(presence: OfflinePresence): string {
   switch (presence.reason) {
+    case 'agent_unavailable':
+      return t('The computer is connected, but the tool is unavailable.')
     case 'computer_offline':
       return t('The computer this Bot runs on is asleep or disconnected.')
     case 'sign_in_required':
@@ -63,7 +65,12 @@ export function presenceNextStep(presence: OfflinePresence, viewer: PresenceView
 }
 
 function ownerStep(
-  reason: 'computer_offline' | 'sign_in_required' | 'runtime_deleted' | 'runtime_disabled',
+  reason:
+    | 'agent_unavailable'
+    | 'computer_offline'
+    | 'sign_in_required'
+    | 'runtime_deleted'
+    | 'runtime_disabled',
 ) {
   if (reason === 'computer_offline')
     return t(

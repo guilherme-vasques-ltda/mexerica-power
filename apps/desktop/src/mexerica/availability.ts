@@ -43,4 +43,8 @@ export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean
 // The Motion catalog entry and its in-chat studio ship together on Desktop.
 export const MEXERICA_MOTION_ENABLED = true as boolean
 
+export const MEXERICA_FISCAL_BR_ENABLED = true as boolean
+
 export const MEXERICA_GAMES_ENABLED = true as boolean
+
+export const CONTABILIDADE_BRASIL_ENABLED = true as boolean

@@ -2,6 +2,6 @@
 <resources>
     <string name="mexerica_voice_title">Stimme</string>
     <string name="mexerica_voice_privacy">Bei Live-Anrufen mit einem Agenten überträgt dieser Server den Ton zwischen deinem Gerät und dem Sprachanbieter. Mit deinem eigenen Schlüssel sendet der Server dem Anbieter die Diktataufnahme oder den vorzulesenden Text.</string>
-    <string name="mexerica_voice_call_answers">Bei einem Anruf gehen die gesprochenen Antworten des Agenten an den Sprachanbieter deines Schlüssels. Du kannst das Gespräch, die Dateien und die Arbeitsergebnisse zitieren.</string>
+    <string name="mexerica_voice_call_answers">Bei einem Anruf gehen die gesprochenen Antworten des Agenten an den Sprachanbieter deines Schlüssels. Sie können die Unterhaltung, Dateien und Tool-Ergebnisse zitieren.</string>
     <string name="mexerica_voice_limits">Anrufe enden nach %1$d Minuten oder nach %2$d Sekunden Stille.</string>
 </resources>

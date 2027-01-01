@@ -3,6 +3,8 @@ import { toolNameOf } from '@/lib/agent/db/transcript-tool-output'
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { isRestartedToolText } from '@/mexerica/turn-restart/tool-text'
 
+import { onlyPromises } from './promise'
+
 type ToolCall = { state?: string; input?: unknown; errorText?: string }
 
 /** Tools that already put something before someone, or leave the turn waiting for what comes back. */
@@ -40,13 +42,36 @@ const callsOf = (parts: readonly unknown[]) =>
     return name === null ? [] : [{ name, call: part as ToolCall }]
   })
 
-/** Whether the turn wrote an answer. What Codex marks as progress along the way is not one. */
-export function wroteReply(parts: readonly unknown[]): boolean {
-  return parts.some((part) => {
-    const { type, text, phase } = (part ?? {}) as { type?: string; text?: string; phase?: string }
+/** Work that ended, well or badly, and that nobody else was told about. */
+function finishedWork(part: Record<string, unknown>): boolean {
+  const name = toolNameOf(part)
 
-    return type === 'text' && phase !== 'commentary' && !isEmptyTurnText(text ?? '')
-  })
+  return (
+    name !== null &&
+    (part.state === 'output-available' || part.state === 'output-error') &&
+    !BOOKKEEPING.test(name) &&
+    !HANDS_OVER.test(name)
+  )
+}
+
+/**
+ * Whether the turn wrote an answer. What Codex marks as progress along the way is not one, and
+ * neither is a promise to check that the work outlived. `promised` refuses a promise by itself too.
+ */
+export function wroteReply(parts: readonly unknown[], promised = false): boolean {
+  let worked = promised
+
+  for (const part of parts.toReversed()) {
+    if (!part || typeof part !== 'object') continue
+    const { type, text, phase } = part as { type?: string; text?: string; phase?: string }
+
+    if (type !== 'text') worked ||= finishedWork(part as Record<string, unknown>)
+    else if (phase !== 'commentary' && !isEmptyTurnText(text ?? '')) {
+      if (!worked || !onlyPromises(text ?? '')) return true
+    }
+  }
+
+  return false
 }
 
 /** Whether something else already stands for the answer, or is still on its way. */

@@ -2,6 +2,7 @@
 import { config } from '@/config'
 import { projects } from '@/mexerica/projects/store'
 import { canDecideOnRun } from '@/mexerica/workflows/management'
+import { presentProof, visibleReceipts } from '@/mexerica/workflows/proof'
 import { STAGE_FAILED } from '@/mexerica/workflows/recover'
 import { currentStep } from '@/mexerica/workflows/repair/machine'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
@@ -87,6 +88,11 @@ export async function waitingWorkflowRuns(
       ]
     const step = run.repair && currentStep(run)
     const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
+    const resultWithheld =
+      !run.repair &&
+      run.status === 'waiting_approval' &&
+      stage?.kind === 'human_approval' &&
+      presentProof(run, visibleReceipts(run)).proof?.status === 'withheld'
     const round = step ? `:${step.phase}:${String(step.preview?.version ?? 0)}` : ''
 
     return [
@@ -97,6 +103,7 @@ export async function waitingWorkflowRuns(
         kind: run.repair ? ('workflow_repair' as const) : ('workflow_waiting' as const),
         title: definition.name,
         ...(prompt ? { detail: clip(prompt, DETAIL) } : {}),
+        ...(resultWithheld ? { resultWithheld: true as const } : {}),
         sessionId: definition.sessionId,
         projectId: run.projectId,
         runId: run._id.toHexString(),

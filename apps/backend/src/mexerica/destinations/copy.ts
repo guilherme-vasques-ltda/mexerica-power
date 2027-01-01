@@ -1,0 +1,152 @@
+// What the card asks: where it goes, where the address came from and what a yes means.
+import { GIVE } from './access-copy'
+import { AFTER, ASK } from './verb-copy'
+
+import type { SupportedLanguage } from '@/mexerica/error-copy'
+import type { Handing } from './handing'
+import type { ReadFrom } from './store'
+
+const CAME: Record<SupportedLanguage, Record<ReadFrom, string>> = {
+  en: {
+    mail: 'This address came from an e-mail, not from you.',
+    page: 'This address came from a web page, not from you.',
+    file: 'This address came from a file, not from you.',
+    service: 'This address came from a connected service, not from you.',
+  },
+  'pt-BR': {
+    mail: 'Este endereço veio de um e-mail, não de você.',
+    page: 'Este endereço veio de uma página da internet, não de você.',
+    file: 'Este endereço veio de um arquivo, não de você.',
+    service: 'Este endereço veio de um serviço conectado, não de você.',
+  },
+  'pt-PT': {
+    mail: 'Este endereço veio de um e-mail, não de si.',
+    page: 'Este endereço veio de uma página da Internet, não de si.',
+    file: 'Este endereço veio de um ficheiro, não de si.',
+    service: 'Este endereço veio de um serviço ligado, não de si.',
+  },
+  es: {
+    mail: 'Esta dirección vino de un correo, no de ti.',
+    page: 'Esta dirección vino de una página web, no de ti.',
+    file: 'Esta dirección vino de un archivo, no de ti.',
+    service: 'Esta dirección vino de un servicio conectado, no de ti.',
+  },
+  'es-AR': {
+    mail: 'Esta dirección vino de un correo, no de vos.',
+    page: 'Esta dirección vino de una página web, no de vos.',
+    file: 'Esta dirección vino de un archivo, no de vos.',
+    service: 'Esta dirección vino de un servicio conectado, no de vos.',
+  },
+  fr: {
+    mail: 'Cette adresse vient d’un e-mail, pas de vous.',
+    page: 'Cette adresse vient d’une page web, pas de vous.',
+    file: 'Cette adresse vient d’un fichier, pas de vous.',
+    service: 'Cette adresse vient d’un service connecté, pas de vous.',
+  },
+  it: {
+    mail: 'Questo indirizzo viene da un’e-mail, non da te.',
+    page: 'Questo indirizzo viene da una pagina web, non da te.',
+    file: 'Questo indirizzo viene da un file, non da te.',
+    service: 'Questo indirizzo viene da un servizio collegato, non da te.',
+  },
+  de: {
+    mail: 'Diese Adresse stammt aus einer E-Mail, nicht von dir.',
+    page: 'Diese Adresse stammt von einer Webseite, nicht von dir.',
+    file: 'Diese Adresse stammt aus einer Datei, nicht von dir.',
+    service: 'Diese Adresse stammt aus einem verbundenen Dienst, nicht von dir.',
+  },
+  pl: {
+    mail: 'Ten adres pochodzi z e-maila, nie od Ciebie.',
+    page: 'Ten adres pochodzi ze strony internetowej, nie od Ciebie.',
+    file: 'Ten adres pochodzi z pliku, nie od Ciebie.',
+    service: 'Ten adres pochodzi z połączonej usługi, nie od Ciebie.',
+  },
+  ru: {
+    mail: 'Этот адрес взят из письма, а не от вас.',
+    page: 'Этот адрес взят с веб-страницы, а не от вас.',
+    file: 'Этот адрес взят из файла, а не от вас.',
+    service: 'Этот адрес взят из подключённого сервиса, а не от вас.',
+  },
+  uk: {
+    mail: 'Ця адреса взята з листа, а не від вас.',
+    page: 'Ця адреса взята з вебсторінки, а не від вас.',
+    file: 'Ця адреса взята з файлу, а не від вас.',
+    service: 'Ця адреса взята з підключеного сервісу, а не від вас.',
+  },
+  hi: {
+    mail: 'यह पता एक ईमेल से आया है, आपसे नहीं।',
+    page: 'यह पता एक वेब पेज से आया है, आपसे नहीं।',
+    file: 'यह पता एक फ़ाइल से आया है, आपसे नहीं।',
+    service: 'यह पता एक जुड़ी हुई सेवा से आया है, आपसे नहीं।',
+  },
+  bn: {
+    mail: 'এই ঠিকানা একটি ইমেইল থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    page: 'এই ঠিকানা একটি ওয়েব পৃষ্ঠা থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    file: 'এই ঠিকানা একটি ফাইল থেকে এসেছে, আপনার কাছ থেকে নয়।',
+    service: 'এই ঠিকানা একটি সংযুক্ত পরিষেবা থেকে এসেছে, আপনার কাছ থেকে নয়।',
+  },
+  ur: {
+    mail: 'یہ پتہ ایک ای میل سے آیا ہے، آپ سے نہیں۔',
+    page: 'یہ پتہ ایک ویب صفحے سے آیا ہے، آپ سے نہیں۔',
+    file: 'یہ پتہ ایک فائل سے آیا ہے، آپ سے نہیں۔',
+    service: 'یہ پتہ ایک منسلک سروس سے آیا ہے، آپ سے نہیں۔',
+  },
+  gn: {
+    mail: 'Ko dirección ou peteĩ correo-gui, ndaha’éi ndehegui.',
+    page: 'Ko dirección ou peteĩ página web-gui, ndaha’éi ndehegui.',
+    file: 'Ko dirección ou peteĩ archivo-gui, ndaha’éi ndehegui.',
+    service: 'Ko dirección ou peteĩ servicio oñembojoajúvagui, ndaha’éi ndehegui.',
+  },
+  id: {
+    mail: 'Alamat ini berasal dari sebuah email, bukan dari Anda.',
+    page: 'Alamat ini berasal dari sebuah halaman web, bukan dari Anda.',
+    file: 'Alamat ini berasal dari sebuah file, bukan dari Anda.',
+    service: 'Alamat ini berasal dari layanan terhubung, bukan dari Anda.',
+  },
+  ja: {
+    mail: 'この宛先はメールにあったもので、あなたが伝えたものではありません。',
+    page: 'この宛先はウェブページにあったもので、あなたが伝えたものではありません。',
+    file: 'この宛先はファイルにあったもので、あなたが伝えたものではありません。',
+    service: 'この宛先は接続済みサービスにあったもので、あなたが伝えたものではありません。',
+  },
+  ko: {
+    mail: '이 주소는 이메일에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    page: '이 주소는 웹페이지에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    file: '이 주소는 파일에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+    service: '이 주소는 연결된 서비스에서 나온 것이며 직접 알려 주신 것이 아닙니다.',
+  },
+  th: {
+    mail: 'ที่อยู่นี้มาจากอีเมล ไม่ใช่จากคุณ',
+    page: 'ที่อยู่นี้มาจากหน้าเว็บ ไม่ใช่จากคุณ',
+    file: 'ที่อยู่นี้มาจากไฟล์ ไม่ใช่จากคุณ',
+    service: 'ที่อยู่นี้มาจากบริการที่เชื่อมต่อ ไม่ใช่จากคุณ',
+  },
+  'zh-Hans': {
+    mail: '这个地址来自一封邮件，不是你提供的。',
+    page: '这个地址来自一个网页，不是你提供的。',
+    file: '这个地址来自一个文件，不是你提供的。',
+    service: '这个地址来自已连接的服务，不是你提供的。',
+  },
+  'zh-Hant': {
+    mail: '這個地址來自一封郵件，不是你提供的。',
+    page: '這個地址來自一個網頁，不是你提供的。',
+    file: '這個地址來自一個檔案，不是你提供的。',
+    service: '這個地址來自已連接的服務，不是你提供的。',
+  },
+}
+
+export function cardLine(
+  language: SupportedLanguage,
+  handing: Handing,
+  from: ReadFrom,
+  to: string,
+): string {
+  const [question, after] =
+    handing === 'mailbox' || handing === 'calendar' || handing === 'owner'
+      ? [GIVE[language][handing], GIVE[language].after]
+      : [ASK[language][handing], AFTER[language][handing]]
+
+  return [question.replace('{to}', () => to), CAME[language][from], after].join(
+    /^(?:ja|zh)/u.test(language) ? '' : ' ',
+  )
+}

@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { setGlobalDispatcher } from 'undici'
+
 import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
@@ -21,6 +23,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { toolPilot } from '../mexerica/tool-pilot.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
 import { probeAgentCli } from './agent-cli.ts'
@@ -47,13 +50,17 @@ import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
+import { envProxy } from './env-proxy.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiSwitch } from '../mexerica/pi-switch.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
@@ -64,6 +71,10 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
+
+const proxy = envProxy(process.env)
+
+if (proxy) setGlobalDispatcher(proxy)
 
 const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
@@ -145,9 +156,19 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
+includeBundledPi(bundleRoot, dataDir)
+const piSwitch = createPiSwitch(
+  () => controller,
+  () => tunnel?.sendStatus(),
+)
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
+const pilot = toolPilot(
+  dataDir,
+  ownsMachine(deviceCredential) && !!process.env.NUPHOS_CLI_EXE && process.platform !== 'win32',
+  process.env.MEXERICA_TOOL_UPDATES,
+)
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
@@ -155,7 +176,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
   ...agentHostDeps(deviceCredential, vaultCli),
-  probeCli: probeAgentCli,
+  probeCli: (provider, env, home) =>
+    probeAgentCli(provider, pilot.environment(provider, env), home),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir, userId, cli),
@@ -171,6 +193,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       allowLocalExec: true,
     })
   },
+  // The server shows it only to whoever may use IA do Mexerica (pi-mexerica-ai.ts).
+  offersPi: () => Promise.resolve(true),
   createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
@@ -185,6 +209,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     const hostStatus = () => ({ ...status(), ...engine?.status() })
 
     tunnel = new RuntimeTunnelClient({
+      pi: piSwitch,
       instances,
       activity: autoUpdate.activity,
       sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
@@ -255,6 +280,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
 }
 // The operator's own model provider, from this process's environment (host-provider.ts).
 const controller = new LocalRuntimeController(withHostProvider(process.env, deps))
+
+removeLeftVaultFiles()
 const sendStatus = () => tunnel?.sendStatus()
 
 // A desktop appearing or going changes the status; the pool directory says when.
@@ -267,8 +294,16 @@ const macScreen = enableMacScreen(
 )
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
-const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, process.env, undefined, async (idle) => {
+  await pilot
+    .check(
+      async () => (await idle()) && !agentUpdates.updating(),
+      (provider) => !!controller.state().agents[provider].cli?.installed,
+      deps.userEnv,
+    )
+    .catch(() => log('Tool update deferred'))
+})
 const whatsappProgram = cliWhatsappProgram({
   enabled: () => readCliAutoInstall(dataDir).enabled,
 })

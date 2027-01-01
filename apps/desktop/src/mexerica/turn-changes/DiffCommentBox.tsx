@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button.tsx'
 import { fieldClass } from '../../components/ui/input-group.tsx'
@@ -9,24 +9,27 @@ import { CITATION_MAX_COMMENT_CHARS } from '../citations/citationModel.ts'
 import type { KeyboardEvent } from 'react'
 
 export function DiffCommentBox({
-  initialComment = '',
+  comment,
+  focusOnOpen,
+  onChange,
   editing = false,
   onSubmit,
   onCancel,
   onRemove,
 }: {
-  initialComment?: string
+  comment: string
+  focusOnOpen: boolean
+  onChange: (comment: string) => void
   editing?: boolean
-  onSubmit: (comment: string) => void
+  onSubmit: () => void
   onCancel: () => void
   onRemove?: () => void
 }) {
-  const [comment, setComment] = useState(initialComment)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
-    textareaRef.current?.focus()
-  }, [])
+    if (focusOnOpen) textareaRef.current?.focus()
+  }, [focusOnOpen])
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing) return
@@ -39,7 +42,7 @@ export function DiffCommentBox({
     }
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault()
-      onSubmit(comment)
+      onSubmit()
     }
   }
 
@@ -53,7 +56,7 @@ export function DiffCommentBox({
         value={comment}
         maxLength={CITATION_MAX_COMMENT_CHARS}
         rows={3}
-        onChange={(event) => setComment(event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={t('Optional comment…')}
         aria-label={t('Comment')}
@@ -71,7 +74,7 @@ export function DiffCommentBox({
           <Button type="button" variant="ghost" size="xs" onClick={onCancel}>
             {t('Cancel')}
           </Button>
-          <Button type="button" variant="primary" size="xs" onClick={() => onSubmit(comment)}>
+          <Button type="button" variant="primary" size="xs" onClick={onSubmit}>
             {editing ? t('Save') : t('Add comment')}
           </Button>
         </div>

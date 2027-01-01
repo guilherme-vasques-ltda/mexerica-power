@@ -73,6 +73,7 @@ function live(
     },
     direct: liveDirectTool({
       platform: 'darwin',
+      moveFile: async () => 'failed',
       current: () => true,
       checkKey: () => ({ kind: 'allowed' }),
       checkCapture: () => ({ kind: 'allowed', surface }),
@@ -162,14 +163,27 @@ test('a payment domain in the supervised browser locks keys, and an unproven pag
   await assertLocked({ surface: chrome, page: { url: null } }, [...writes, scroll])
 })
 
-test('with no classification of the focus, writing and navigation keys and scrolling are locked', async () => {
-  await assertLocked({ focus: null }, [
+test('with no classification of the focus, writing and navigation keys and scrolling are locked', async (t) => {
+  let elapsed = 0
+
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.method(performance, 'now', () => elapsed)
+  const steps = [
     ...writes,
     { action: 'keys', keys: 'delete' },
     { action: 'keys', keys: 'tab' },
     { action: 'keys', keys: 'down' },
     scroll,
-  ])
+  ]
+  const check = assertLocked({ focus: null }, steps)
+
+  // Drive the 100 ms focus polls and their monotonic deadline together.
+  for (let poll = 0; poll < steps.length * 15; poll++) {
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    elapsed += 100
+    t.mock.timers.tick(100)
+  }
+  await check
 })
 
 test('scrolling a payment window is locked, even on an ordinary control', async () => {

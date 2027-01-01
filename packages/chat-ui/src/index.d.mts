@@ -422,3 +422,4 @@ export function parseBlock(
 ): ParseBlockResult<ChatUiBlock>
 export function toMarkdown(block: ChatUiBlock): string
 export function fallbackOf(block: ChatUiBlock): string
+export function replyPreview(body: string): string

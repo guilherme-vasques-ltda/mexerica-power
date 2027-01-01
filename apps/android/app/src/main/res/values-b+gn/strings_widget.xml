@@ -2,8 +2,8 @@
 <resources>
     <string name="widget_bot_name">Agente</string>
     <string name="widget_bots_name">Agente-kuéra</string>
-    <string name="widget_bot_description">Agente estado. Ohechauka Agente oikotevẽva nderehe térã eiporavo peteĩ.</string>
-    <string name="widget_bots_description">Ne Agente-kuéra estado, raẽ umi oikotevẽva nderehe.</string>
+    <string name="widget_bot_description">Agente ñemoherakuã pyahu. Ohechauka Agente oikotevẽva nderehe térã eiporavo peteĩ.</string>
+    <string name="widget_bots_description">Ne Agente-kuéra ñemoherakuã pyahu, raẽ umi oikotevẽva nderehe.</string>
     <string name="widget_bot_pick_hint">Eheja nandi ehechauka hag̃ua Agente oikotevẽva.</string>
     <string name="widget_bots_pick_hint">Eheja nandi ehechauka hag̃ua Agente-kuéra tuichavéva.</string>
     <string name="widget_caught_up">Opáma ojehecha</string>
@@ -12,7 +12,7 @@
     <string name="widget_no_bots">Ndaipóri Agente-kuéra gueteri</string>
     <string name="widget_create_bot">Ejapo Agente Mexerica-pe ehecha hag̃ua ijehai ápe.</string>
     <string name="widget_sign_in">Eike Mexerica-pe</string>
-    <string name="widget_signed_out_message">Ne Agente-kuéra ha ijestado ojechaukáta ápe.</string>
+    <string name="widget_signed_out_message">Ne Agente-kuéra ha iñemoherakuã pyahu ojehechaukáta ápe.</string>
     <string name="widget_working">Omba\'apóva...</string>
     <string name="widget_new_post">Jehai pyahu</string>
     <string name="widget_no_new_posts">Ndaipóri jehai pyahu</string>

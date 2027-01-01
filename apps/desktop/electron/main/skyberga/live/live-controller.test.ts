@@ -840,6 +840,7 @@ test('steps asked for together run in order, a failure skips the ones behind it,
 })
 
 test('a step not confirmed lets the next one run, except typing, whose text may be cut, and keys, which follow the focus', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   let ran: string[] = []
   const r = rig({
     tool: async (_snapshot, _grant, { input }) => {
@@ -855,9 +856,16 @@ test('a step not confirmed lets the next one run, except typing, whose text may 
   assert.ok((await r.live.command(start)).ok)
   const together = async (...inputs: { action: string; keys?: string; sure?: boolean }[]) => {
     ran = []
-    await Promise.all(
+    const steps = Promise.all(
       inputs.map((input, n) => r.provider().tool({ id: 's' + String(n), tool: 'act', input })),
     )
+
+    // Each action may wait for a fresh frame. Let its promise chain schedule the timer.
+    for (const _input of inputs) {
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      t.mock.timers.tick(1300)
+    }
+    await steps
 
     return ran
   }

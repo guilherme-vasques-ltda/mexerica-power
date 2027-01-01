@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.desktop
 
 import android.view.KeyEvent
@@ -359,6 +360,20 @@ class QuestionDesktopFlowDeviceTest {
         assertTrue(first, first.startsWith("GET /teams/team/runtime-desktop/chat/0?device=mac-2&binary=1 "))
     }
 
+    @Test fun aRefusedPreviewExplainsTheWaitAndAllowsRetry() = withDesktopFixture { relay, auth, store ->
+        relay.refuse = true
+        compose.setContent { NuphosTheme { CompositionLocalProvider(LocalAuthSession provides auth) {
+            Column { QuestionDesktop(teamId = "team", sessionId = "chat", display = 0, device = "mac-2", store = store) }
+        } } }
+        val reason = compose.onNodeWithText(compose.activity.getString(R.string.shell_desktop_sharing_stopped))
+        compose.waitUntil(5000) { runCatching { reason.assertIsDisplayed(); true }.getOrDefault(false) }
+        compose.onNodeWithText(compose.activity.getString(R.string.shell_desktop_take_over)).assertIsNotEnabled()
+        relay.refuse = false
+        compose.onNodeWithText(compose.activity.getString(R.string.shell_retry)).performClick()
+        compose.waitUntil(5000) { relay.requests.size >= 2 }
+        reason.assertDoesNotExist()
+    }
+
     @Test fun conversationDesktopMovesBesideChatWithoutReconnecting() = withDesktopFixture { relay, auth, store ->
         val chat = store.session("wide-chat", "Fixture conversation")
         compose.runOnIdle {
@@ -454,6 +469,7 @@ private class QuestionRelay(private val name: String, private val browserFrame: 
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val pool = Executors.newFixedThreadPool(2) { r -> Thread(r, "desktop-input-fixture").apply { isDaemon = true } }
     val messages = LinkedBlockingQueue<String>()
+    @Volatile var refuse = false
     val requests = LinkedBlockingQueue<String>()
     val url = "http://127.0.0.1:${server.localPort}"
     init { pool.execute { while (!server.isClosed) {
@@ -476,6 +492,11 @@ private class QuestionRelay(private val name: String, private val browserFrame: 
                 val body = "{\"display\":1}"
                 output.write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray()); output.flush()
             } else {
+                if (refuse) {
+                    output.write("HTTP/1.1 409 Conflict\r\nx-mexerica-desktop-refusal: mac_sharing_stopped\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                    output.flush()
+                    return
+                }
                 val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((headers.getValue("sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray()))
                 output.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
                 val browser = request.contains("/browser-tabs/")

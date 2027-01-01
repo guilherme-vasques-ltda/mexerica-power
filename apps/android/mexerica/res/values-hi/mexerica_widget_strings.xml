@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_bot_description">एजेंट की स्थिति। जो एजेंट आपको चाहता है उसे दिखाता है, या कोई चुनें।</string>
+    <string name="widget_bot_description">एजेंट की स्थिति। जिस एजेंट को आपकी ज़रूरत है उसे दिखाता है, या कोई चुनें।</string>
     <string name="widget_bots_description">आपके एजेंट की स्थिति, सबसे पहले वे जिन्हें आपकी ज़रूरत है।</string>
     <string name="widget_signed_out_message">आपके एजेंट और उनकी स्थिति यहाँ दिखेगी।</string>
 </resources>

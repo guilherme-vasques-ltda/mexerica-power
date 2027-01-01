@@ -86,7 +86,7 @@ private fun VoiceDisc(icon: Painter, taskComposer: Boolean, label: String, enabl
  * discs with heading glyphs; Send is the heading disc with a chatCanvas glyph.
  */
 @Composable
-fun VoiceRecordingBar(input: VoiceInput, canSend: Boolean = false, taskComposer: Boolean, onSendReady: () -> Unit = {}) {
+fun VoiceRecordingBar(input: VoiceInput, canSend: Boolean = false, taskComposer: Boolean, onSendReady: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val muted = if (taskComposer) LocalMuted.current else colors.onSurfaceVariant
     val heading = colors.onSurface
@@ -148,7 +148,7 @@ fun VoiceRecordingBar(input: VoiceInput, canSend: Boolean = false, taskComposer:
             muted.copy(alpha = 0.25f),
             heading,
         ) { input.finish() }
-        VoiceDisc(
+        if (onSendReady != null) VoiceDisc(
             if (taskComposer) painterResource(R.drawable.composer_lucide_arrow_up) else rememberVectorPainter(Icons.Rounded.ArrowUpward),
             taskComposer,
             stringResource(R.string.shell_voice_transcribe_send),

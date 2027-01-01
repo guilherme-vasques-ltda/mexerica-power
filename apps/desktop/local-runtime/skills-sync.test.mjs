@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -586,6 +587,43 @@ test('a reopened session never starts on another member’s personal skills', as
   leave('owner')
   await open('owner')
   assert.deepEqual(readdirSync(join(claude, 'skills')), ['owner'])
+})
+
+test('an agent behind the shim gets personal skills only when it asks for them', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'shim-personal-'))
+
+  t.after(() => {
+    delete globalThis.nuphosRefreshSkills
+    rmSync(root, { recursive: true, force: true })
+  })
+  t.mock.method(globalThis, 'fetch', (url) => {
+    const personal = String(url).includes('scope=personal')
+
+    return Promise.resolve(
+      Response.json({
+        revision: 'r1',
+        ...(personal ? { scope: 'personal' } : {}),
+        files: personal ? [{ path: 'mine/SKILL.md', contentBase64: 'IyBT' }] : [],
+      }),
+    )
+  })
+  const open = async (name, personalSkills) => {
+    const sessionHome = join(root, name)
+    const env = {
+      NUPHOS_RUNTIME_SKILLS_URL: 'https://example.test/skills',
+      NUPHOS_RUNTIME_SKILLS_TOKEN: 'p.me.1.sig',
+    }
+
+    await nuphosLocalSyncSkills(
+      { _meta: { 'ai.nuphos/session': { env, personalSkills } } },
+      { workspace: join(root, 'workspace'), sessionHome },
+    )
+
+    return existsSync(join(sessionHome, 'personal-skills', '.claude', 'skills', 'mine'))
+  }
+
+  assert.equal(await open('pi', true), true)
+  assert.equal(await open('other', undefined), false)
 })
 
 test('the staged ACP shim keeps its #! line first and syncs skills through the desktop', () => {

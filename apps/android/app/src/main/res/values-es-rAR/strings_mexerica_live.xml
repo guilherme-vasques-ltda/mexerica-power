@@ -15,7 +15,7 @@
     <string name="mexerica_live_error_preview">No se pudo reproducir la muestra de voz.</string>
     <string name="mexerica_live_error_failed">No se pudo iniciar la llamada. Inténtalo de nuevo.</string>
     <string name="mexerica_live_title">En vivo</string>
-    <string name="mexerica_live_help">Habla con tu Agente en una llamada. La voz lleva tus pedidos al Agente y te cuenta sus respuestas.</string>
+    <string name="mexerica_live_help">Hablá con tu Agente en una llamada. La voz lleva tus pedidos al Agente y te cuenta sus respuestas.</string>
     <string name="mexerica_live_cost">La vista previa y las llamadas se cobran en tu propia clave.</string>
     <string name="mexerica_live_openai_text_model">Las acciones que pides por voz también usan un modelo de texto de OpenAI, que se cobra a esta misma clave.</string>
     <string name="mexerica_live_google_free_tier">Si tu clave es del plan gratuito, Google puede usar estas conversaciones para mejorar sus productos.</string>

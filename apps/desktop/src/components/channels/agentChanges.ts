@@ -6,6 +6,9 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { chatChanged } from '../../mexerica/chat-relist/chatPace.ts'
+import { followPace, leavePace, wakeList } from '../../mexerica/chat-relist/listPace.ts'
+import { readNews } from '../../mexerica/chat-relist/readNews.ts'
 import { relistRow } from '../../mexerica/chat-relist/relistChat.ts'
 
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
@@ -15,12 +18,15 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  runtimeMoved?: boolean
   listedRow?: 'changed' | 'restored' | 'activity'
 }
 
 // Teams whose push stream is up. Any other team's chats poll: before the first connect, while
 // it is down (an error, a proxy that blocks it), or on a backend without it (#3914).
 const connected = new Set<string>()
+/** Teams whose stream went down: an Agent moved until it is back was not heard. */
+const dropped = new Set<string>()
 
 /** Whether a team's chats hear of their changes now, so they need no poll. */
 export const pushed = (teamId: string) => connected.has(teamId)
@@ -39,6 +45,16 @@ export const usePushed = (teamId: string) => useSyncExternalStore(watch, () => p
 export const markBehind = (client: QueryClient, queryKey: QueryKey) =>
   client.setQueryData<{ revision: string }>(queryKey, (last) => last && { ...last, revision: '' })
 
+/** The lists, and what waits on the viewer beside them, which rests as they do (sidePollMs). */
+function readLists(client: QueryClient, teamId: string) {
+  for (const queryKey of [
+    queryKeys.agentSessions(teamId),
+    queryKeys.inbox(teamId),
+    queryKeys.channelMentions(teamId),
+  ])
+    void readNews(client, queryKey)
+}
+
 type Cached = { agents?: { sessionId: string }[] } | undefined
 
 /**
@@ -48,18 +64,37 @@ type Cached = { agents?: { sessionId: string }[] } | undefined
  */
 export function applyChange(
   client: QueryClient,
-  { teamId, sessionId, connected: up, groupPhotoChanged, listedRow }: Change,
+  { teamId, sessionId, connected: up, groupPhotoChanged, runtimeMoved, listedRow }: Change,
 ) {
+  const back = up === true && dropped.delete(teamId)
+  const moved = runtimeMoved || back
+
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
     if (up === connected.has(teamId)) return
-    if (up) connected.add(teamId)
-    else connected.delete(teamId)
+    if (up) {
+      connected.add(teamId)
+      followPace(teamId)
+    } else {
+      connected.delete(teamId)
+      dropped.add(teamId)
+      leavePace(teamId)
+      // Its next read may be half a minute away, and what changes until then is not heard.
+      readLists(client, teamId)
+    }
     for (const changed of watchers) changed()
   }
-  // Older rows beyond the first page also need to catch up after a photo change.
-  if (groupPhotoChanged)
+  chatChanged(sessionId)
+  if (sessionId && wakeList(teamId)) readLists(client, teamId)
+  // Older rows beyond the first page also need to catch up after a photo change or a move.
+  if (groupPhotoChanged || moved)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+  if (moved) {
+    void client.invalidateQueries({
+      queryKey: ['user', 'engine-move', teamId, ...(sessionId ? [sessionId] : [])],
+    })
+    window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
+  }
   if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)
   // Only a list shows it: an open chat was told of the message itself.
   if (listedRow === 'activity') return

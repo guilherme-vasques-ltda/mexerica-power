@@ -2,6 +2,9 @@
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.voice.AnswerWithMic
+import ai.nuphos.android.mexerica.voice.InboxVoice
+import ai.nuphos.android.voice.appendDictation
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.DecisionQuestion
 import ai.nuphos.android.session.BotQuestion
@@ -71,6 +74,7 @@ internal fun QuestionOptions(
     /** Ends the row: Snooze and Dismiss. */
     trailing: @Composable () -> Unit,
     lettered: Boolean = false,
+    voice: InboxVoice? = null,
 ) {
     // What is typed, and whether the box is open, outlive a rotation or the process, as the composer's draft does.
     var words by rememberSaveable(id, question) { mutableStateOf("") }
@@ -78,7 +82,7 @@ internal fun QuestionOptions(
     var open by rememberSaveable(id, question) { mutableStateOf(typed && question.options.isNullOrEmpty()) }
     val answer = words.trim()
     // Send, from its button or the keyboard's return key.
-    val send = { if (answer.isNotEmpty()) onAnswer(answer) }
+    val send = { if (voice?.busy != true && answer.isNotEmpty()) onAnswer(answer) }
     val aboveKeyboard = rememberAboveKeyboard()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (lettered) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -86,18 +90,20 @@ internal fun QuestionOptions(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!lettered) question.options.orEmpty().forEach { option ->
-                QuestionPill(option, checked = null, Modifier.testTag("bot-question-option")) { onAnswer(option) }
+                QuestionPill(option, checked = null, Modifier.testTag("bot-question-option"), enabled = voice?.busy != true) { onAnswer(option) }
             }
             if (typed && !question.options.isNullOrEmpty() && (answersInPlace || !open)) QuestionPill(
                 stringResource(R.string.chats_question_other),
-                checked = null, Modifier.testTag("bot-question-other"), on = open,
+                checked = null, Modifier.testTag("bot-question-other"), on = open, enabled = voice?.busy != true,
             ) { open = !open }
             trailing()
         }
         // One line, so the return key sends, as iOS's: a multi-line box takes it as a new line (#5112).
-        if (open) AnswerField(words, { words = it }, stringResource(R.string.chats_question_your_answer),
-            Modifier.then(aboveKeyboard.field), sendLabel = stringResource(R.string.chats_question_send_answer),
-            onSend = send, sendModifier = aboveKeyboard.buttons.testTag("bot-question-send"))
+        if (open) AnswerWithMic(voice, 0, { words = appendDictation(words, it) }) {
+            AnswerField(words, { words = it }, stringResource(R.string.chats_question_your_answer),
+                Modifier.then(aboveKeyboard.field), sendLabel = stringResource(R.string.chats_question_send_answer),
+                onSend = send, sendModifier = aboveKeyboard.buttons.testTag("bot-question-send"))
+        }
     }
 }
 
@@ -128,9 +134,9 @@ internal fun QuestionForm(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun QuestionFormBody(questions: List<DecisionQuestion>, entries: SnapshotStateList<FormEntry>, onForm: (JsonValue) -> Unit) {
+internal fun QuestionFormBody(questions: List<DecisionQuestion>, entries: SnapshotStateList<FormEntry>, onForm: (JsonValue) -> Unit, voice: InboxVoice? = null) {
     // Send, from a field's return key, once every question is answered.
-    val send = { if (BotQuestion.unanswered(entries) == 0) onForm(BotQuestion.formAnswer(entries.toList())) }
+    val send = { if (voice?.busy != true && BotQuestion.unanswered(entries) == 0) onForm(BotQuestion.formAnswer(entries.toList())) }
     val aboveKeyboard = rememberAboveKeyboard()
     // 24dp between questions, 12 under a question's head, 10 above its words, as iOS (:170-183, :208).
     Column {
@@ -143,21 +149,26 @@ internal fun QuestionFormBody(questions: List<DecisionQuestion>, entries: Snapsh
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item.options.orEmpty().forEach { option ->
-                        QuestionPill(option, checked = option in entry.picked, Modifier.testTag("bot-question-option")) {
+                        QuestionPill(option, checked = option in entry.picked, Modifier.testTag("bot-question-option"), enabled = voice?.busy != true) {
                             entries[index] = entries[index].toggle(option, item.multiSelect == true)
                         }
                     }
                     // With nothing to pick, the question is its field alone.
                     if (!item.options.isNullOrEmpty()) {
                         QuestionPill(stringResource(if (entry.other) R.string.chats_question_other_picked else R.string.chats_question_other),
-                            checked = entry.other, Modifier.testTag("bot-question-other")) { entries[index] = entries[index].toggleOther() }
+                            checked = entry.other, Modifier.testTag("bot-question-other"), enabled = voice?.busy != true) { entries[index] = entries[index].toggleOther() }
                     }
                 }
                 if (entry.other) {
                     Spacer(Modifier.height(10.dp))
                     // No send arrow of its own: return sends the card, once it is complete.
-                    AnswerField(entry.words, { entries[index] = entries[index].copy(words = it) },
-                        stringResource(R.string.chats_question_your_answer), Modifier.then(aboveKeyboard.field), onKey = { send() })
+                    AnswerWithMic(voice, index, { text ->
+                        val current = entries[index]
+                        entries[index] = current.copy(words = appendDictation(current.words, text))
+                    }) {
+                        AnswerField(entry.words, { entries[index] = entries[index].copy(words = it) },
+                            stringResource(R.string.chats_question_your_answer), Modifier.then(aboveKeyboard.field), onKey = { send() })
+                    }
                 }
             }
         }
@@ -166,9 +177,9 @@ internal fun QuestionFormBody(questions: List<DecisionQuestion>, entries: Snapsh
 
 /** A form's footer: Snooze and Dismiss, then "Answer N more" until every question is answered, and Send. */
 @Composable
-internal fun QuestionFormFooter(entries: SnapshotStateList<FormEntry>, onForm: (JsonValue) -> Unit, asides: @Composable () -> Unit, modifier: Modifier = Modifier) {
+internal fun QuestionFormFooter(entries: SnapshotStateList<FormEntry>, onForm: (JsonValue) -> Unit, asides: @Composable () -> Unit, modifier: Modifier = Modifier, voice: InboxVoice? = null) {
     val left = BotQuestion.unanswered(entries)
-    val send = { if (left == 0) onForm(BotQuestion.formAnswer(entries.toList())) }
+    val send = { if (left == 0 && voice?.busy != true) onForm(BotQuestion.formAnswer(entries.toList())) }
     val aboveKeyboard = rememberAboveKeyboard()
     Row(modifier.fillMaxWidth().then(aboveKeyboard.buttons), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -177,7 +188,7 @@ internal fun QuestionFormFooter(entries: SnapshotStateList<FormEntry>, onForm: (
         // Disabled, it counts what is left on the sunken fill; a tap on it does nothing.
         Button(
             onClick = send,
-            enabled = left == 0,
+            enabled = left == 0 && voice?.busy != true,
             modifier = Modifier.heightIn(min = 44.dp).testTag("bot-question-send"),
             shape = RoundedCornerShape(9.dp),
             colors = formSendColors(),

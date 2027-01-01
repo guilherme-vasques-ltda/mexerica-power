@@ -1,5 +1,7 @@
 import { BOT_CAPABILITIES_PATH } from './approval-default.ts'
 
+import type { AutomationDraftRequest, AutomationSuggestion } from './automation-draft.ts'
+
 const STATUSES = ['running', 'answered', 'failed', 'cancelled'] as const
 const FAILURES = ['unsupported', 'offline', 'sign_in', 'timeout', 'no_answer'] as const
 
@@ -27,6 +29,8 @@ export type InterviewRef = InterviewBotRef & { id: string }
 export type InterviewAdjustment = { instructions: string; proposed: string }
 
 export type BotInterviewWindowApi = {
+  mexericaAutomationDraftOffered(): Promise<boolean>
+  mexericaSuggestAutomationDraft(request: AutomationDraftRequest): Promise<AutomationSuggestion>
   mexericaBotInterviewOffered(): Promise<boolean>
   mexericaBotInterviews(bot: InterviewBotRef): Promise<InterviewList>
   mexericaSuggestInterviews(request: InterviewBotRef & { locale: string }): Promise<InterviewCase[]>

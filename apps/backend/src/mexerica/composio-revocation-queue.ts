@@ -39,12 +39,12 @@ export const revocationBackoff = (attempts: number) =>
 
 export const revocations = () => db().collection<Revocation>('mexerica_composio_revocations')
 
-/** In the caller's transaction: the account joins the durable queue once, whoever asks again. */
+/** In the caller's transaction, when it has one: the account joins the durable queue once, whoever asks again. */
 export async function queueRevocation(
   accountId: string,
   owner: { teamId: string; userId: string },
   via: Revocation['via'],
-  session: ClientSession,
+  session?: ClientSession,
 ) {
   const now = new Date()
 

@@ -100,7 +100,7 @@ export default {
       assert.equal(dmParticipants.body.shareable, false)
       assert.equal(dmParticipants.body.participants.length, 1)
       await openBotChat(page)
-      assert.equal(await page.getByRole('button', { name: 'Members' }).count(), 0)
+      assert.equal(await page.getByRole('button', { name: /^Who is in the channel/ }).count(), 0)
 
       // 3. A group chat with one Bot still accepts channel_invite for another Bot.
       const created = await callApi<{ sessionId: string }>(stack, 'POST', '/agent/channels', {

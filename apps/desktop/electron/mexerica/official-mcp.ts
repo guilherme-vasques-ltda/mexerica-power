@@ -18,6 +18,7 @@ import { officialMcpLoopback } from './official-mcp-loopback.ts'
 
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
+  OfficialMcpAccessReview,
   OfficialMcpId,
   OfficialMcpProvider,
   OfficialMcpReturn,
@@ -316,5 +317,17 @@ export async function setOfficialMcpAccountBot(
       undefined,
       options,
     ),
+  )
+}
+
+/** Saves a reviewed change to one named account. */
+export async function saveOfficialMcpAccessReview(
+  teamId: string,
+  provider: string,
+  connection: string,
+  review: OfficialMcpAccessReview,
+) {
+  return accountView(
+    await call('PUT', `${accountPath(teamId, provider, connection)}/bots`, review, options),
   )
 }

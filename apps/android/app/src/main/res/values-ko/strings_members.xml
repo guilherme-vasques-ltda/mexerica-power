@@ -53,4 +53,5 @@
     <string name="mex_team_call">호출</string>
     <string name="mex_team_local_language">이 기기에만 언어 설정이 저장되었습니다.</string>
     <string name="mex_team_admin_rule">현재 관리자만 관리자 권한을 부여할 수 있습니다.</string>
+    <string name="mex_guest_notice">에이전트가 이 채팅에 있는 동안 에이전트 소유자가 여기에 올라온 글을 읽을 수 있습니다. 여기서는 소유자의 계정, 파일, 도구 없이 답장과 반응만 합니다.</string>
 </resources>

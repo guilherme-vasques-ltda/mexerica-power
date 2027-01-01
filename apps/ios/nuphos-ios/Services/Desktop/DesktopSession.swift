@@ -119,6 +119,10 @@ final class DesktopSession {
         runTask = nil
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
+        releaseControl()
+    }
+
+    private func releaseControl() {
         ready = false
         controlling = false
         clipboardGate.close()
@@ -137,13 +141,12 @@ final class DesktopSession {
                 if phase == .live && Date().timeIntervalSince(started) > 10 { failures = 0 }
                 failures += 1
                 if failures > 6 || error is RFBClient.Failure || error is OpenFailure {
+                    releaseControl()
                     phase = .failed(error.localizedDescription)
                     return
                 }
             }
-            ready = false
-            controlling = false
-            clipboardGate.close()
+            releaseControl()
             try? await Task.sleep(for: .seconds(min(15, 1 << max(0, failures - 1))))
         }
     }
@@ -205,6 +208,7 @@ final class DesktopSession {
             }
         }
         defer { watchdog.cancel() }
+        let desktopStream = browserTab == nil
         let receiver = Task.detached {
             do {
                 while true {
@@ -219,7 +223,13 @@ final class DesktopSession {
                     received.add(data.count)
                     input.yield(Array(data))
                 }
-            } catch { input.finish(throwing: error) }
+            } catch {
+                if desktopStream, let refusal = OpenFailure.refusal(socket.response) {
+                    input.finish(throwing: refusal)
+                } else {
+                    input.finish(throwing: error)
+                }
+            }
         }
         defer { receiver.cancel() }
 
@@ -522,9 +532,40 @@ final class DesktopSession {
 
     // MARK: - Opening
 
-    struct OpenFailure: LocalizedError {
+    nonisolated struct OpenFailure: LocalizedError {
         let message: String
         var errorDescription: String? { message }
+
+        // A refused upgrade has no readable body in URLSession. Only the screen
+        // endpoint can identify a host refusal, and only with a known code.
+        static func refusal(_ response: URLResponse?) -> Self? {
+            guard let http = response as? HTTPURLResponse, http.statusCode == 409 else { return nil }
+            return host(http.value(forHTTPHeaderField: "x-mexerica-desktop-refusal"))
+                ?? opening(status: http.statusCode, diagnostic: nil)
+        }
+
+        static func opening(status: Int, diagnostic: String?) -> Self {
+            // Older hosts append the code in brackets to their POST diagnostic.
+            if status == 409, let diagnostic, let start = diagnostic.range(of: " [", options: .backwards),
+               diagnostic.hasSuffix("]"), let failure = host(String(diagnostic[start.upperBound...].dropLast())) {
+                return failure
+            }
+            return Self(message: String(localized: "The desktop could not be opened (\(status))."))
+        }
+
+        private static func host(_ code: String?) -> Self? {
+            switch code {
+            case "mac_sharing_stopped":
+                return Self(message: String(localized: "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again."))
+            case "mac_screen_recording_required", "mac_pilot_screen_recording_required":
+                let app = code == "mac_pilot_screen_recording_required" ? "Mexerica Piloto Privado" : "Mexerica"
+                return Self(message: String(localized: "On the Mac hosting the desktop: System Settings > Privacy & Security > Screen Recording. Allow %@ and reopen the app.", defaultValue: "On the Mac hosting the desktop: System Settings > Privacy & Security > Screen Recording. Allow %@ and reopen the app.").replacingOccurrences(of: "%@", with: app, options: []))
+            case "mac_accessibility_required":
+                return Self(message: String(localized: "On the Mac hosting the desktop: System Settings > Privacy & Security > Accessibility. Allow %@ and try again.", defaultValue: "On the Mac hosting the desktop: System Settings > Privacy & Security > Accessibility. Allow %@ and try again.").replacingOccurrences(of: "%@", with: "Mexerica", options: []))
+            default:
+                return nil
+            }
+        }
     }
 
     /// `POST /teams/:teamId/runtime-desktop/:sessionId` — claims the session's
@@ -542,7 +583,7 @@ final class DesktopSession {
         if (200..<300).contains(status), let display = json?["display"]?.numberValue { return Int(display) }
         if status == 401 { throw NuphosAPI.Failure.unauthorized }
         if status == 404 { throw OpenFailure(message: String(localized: "This task's computer can't show a desktop. Update Mexerica on it, or check that it is online.")) }
-        throw OpenFailure(message: json?["error"]?["message"]?.stringValue ?? String(localized: "The desktop could not be opened (\(status))."))
+        throw OpenFailure.opening(status: status, diagnostic: json?["error"]?["message"]?.stringValue)
     }
 }
 

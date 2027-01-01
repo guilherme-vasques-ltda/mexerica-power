@@ -8,17 +8,17 @@ import type { CaptureAdmission, Surface } from './safety-gate.ts'
 const WAKES_MS = 400
 
 export async function secondLook(
-  surface: () => Surface | null,
-  check: () => CaptureAdmission,
+  surface: () => Promise<Surface | null> | Surface | null,
+  check: (seen: Surface) => CaptureAdmission,
   wakesMs = WAKES_MS,
 ): Promise<CaptureAdmission> {
-  const front = surface()
+  const front = await surface()
   const unavailable = { kind: 'comm_error' } as const
 
   if (!front) return unavailable
   const origin = ordinaryOrigin(front.pages)
   const browser = isBrowserApp({ bundleId: front.bundleId, name: front.appName })
-  let admitted = check()
+  let admitted = check(front)
 
   for (let attempt = 1; attempt < 3; attempt++) {
     if (
@@ -27,11 +27,11 @@ export async function secondLook(
     )
       break
     await new Promise((resolve) => setTimeout(resolve, wakesMs))
-    const now = surface()
+    const now = await surface()
 
     if (!now || !sameSurface(front, now) || (origin && ordinaryOrigin(now.pages) !== origin))
       return admitted
-    admitted = check()
+    admitted = check(now)
   }
 
   return admitted.kind === 'allowed' && !sameSurface(front, admitted.surface)

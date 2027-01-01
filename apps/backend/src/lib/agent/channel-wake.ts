@@ -3,8 +3,12 @@ import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
 import { logError } from '@/lib/observability'
+import { groupBotWakeAllowed } from '@/mexerica/group-bot-pause/state'
+import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
+import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { noticeAsk } from '@/mexerica/own-request/channel'
 
+import { channelPage, POSTS_BYTES } from './channel-wake-page'
 import { newestPost } from './channel-newest-post'
 import { postedSince } from './channel-unanswered'
 import { guestChat } from './db/bot-guests'
@@ -80,6 +84,8 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
+  // Its model may not get this: the notice waits for a turn of its own, which says so.
+  if (!(await mayReadChrome(agent.sessionId, [channel.sessionId]))) return false
   await ownerTyped.insertedUnsigned(agent.sessionId, channel.sessionId)
   try {
     const steer = {
@@ -170,6 +176,8 @@ export async function withChannelPosts<
   M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
+  const shown = new Set<string>()
+  const room = POSTS_BYTES / messages.filter(channelIdOf).length
   const read: {
     channel: AgentConversation
     from: number | undefined
@@ -179,7 +187,7 @@ export async function withChannelPosts<
   }[] = []
 
   for (const message of messages) {
-    const channelId = channelIdOf(message)
+    const channelId = wokenBy(message)
 
     if (!channelId) {
       kept.push(message)
@@ -188,15 +196,26 @@ export async function withChannelPosts<
     const channel = await agentConversations().findOne({ sessionId: channelId })
 
     if (!channel) {
+      // A bridge notice can still tell its runtime to read the external conversation.
+      if (message.metadata?.sender.id.startsWith(SLACK_CHANNEL_SENDER_PREFIX)) kept.push(message)
+      continue
+    }
+    if (channel.archivedAt || !channel.agentSessionIds?.includes(agentSessionId)) continue
+    if (lastTurnTooLong(channel, agentSessionId)) continue
+    if (!groupBotWakeAllowed(channel, agentSessionId, message.metadata?.groupPauseVersion)) continue
+    // Reminder text is already assembled when queued.
+    if (!channelIdOf(message)) {
       kept.push(message)
       continue
     }
-    if (lastTurnTooLong(channel, agentSessionId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
+    // A requeued notice and a newer one of its chat show the same posts: once is enough (MEP-2856).
+    if (shown.has(channelId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
 
     if (page.messages.length === 0) continue
+    shown.add(channelId)
     if (page.upTo !== undefined)
       read.push({
         channel,
@@ -213,7 +232,7 @@ export async function withChannelPosts<
       // What people see of it: the newest post, as the agent got it.
       ...(channelPost ? { metadata: { ...message.metadata!, channelPost, ...asked } } : {}),
       // From the bare notice, so a requeued one does not carry its posts twice.
-      renderedText: `${channelNotice(channel)}\n\n${channelPage(page)}`,
+      renderedText: `${channelNotice(channel)}\n\n${channelPage(page, room)}`,
     })
   }
 
@@ -232,7 +251,7 @@ export async function withChannelPosts<
       for (const { channel, upTo } of read)
         await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
-      return async (cutOff: M[] = []) => {
+      return async (cutOff: M[] = [], keepRead = false) => {
         const answered = new Set<string>()
 
         for (const { channel, from, upTo, count, hasUploads } of read)
@@ -242,7 +261,7 @@ export async function withChannelPosts<
             (await answeredSince(channel, agentSessionId, count))
           )
             answered.add(channel.sessionId)
-          else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+          else if (!keepRead) await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }
@@ -266,34 +285,4 @@ async function answeredSince(
 
     return false
   }
-}
-
-function channelPage(page: Awaited<ReturnType<typeof readChannelMessages>>): string {
-  const files = page.messages.some((message) => message.uploads)
-
-  return JSON.stringify(
-    {
-      ...page,
-      messages: page.messages.map(({ uploads, ...message }) =>
-        uploads
-          ? {
-              ...message,
-              files: uploads.length,
-              getFiles: { tool: 'channel_read', before: message.index + 1, limit: 1 },
-            }
-          : message,
-      ),
-      note:
-        [
-          page.note,
-          files &&
-            'The files of these posts are not on this runtime yet: before answering, call channel_read with the getFiles arguments of each post that has files. A call without them returns only newer posts, never these files.',
-          page.more && 'More was posted: call channel_read for the rest.',
-        ]
-          .filter(Boolean)
-          .join(' ') || undefined,
-    },
-    null,
-    2,
-  )
 }

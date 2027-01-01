@@ -84,6 +84,9 @@ export const customRuntimeScenarios: Scenario[] = [
   },
   {
     name: 'clearing the program takes the custom runtime away',
+    // The window may still ask for the models of the runtime it just removed.
+    expected:
+      /"path":"\/teams\/[0-9a-f]{24}\/agent-runtimes\/local_[0-9a-f]{24}_[0-9a-f-]{36}_custom\/model-config","status":404/,
     run: async (page, stack) => {
       await page.evaluate(() => window.api.localRuntimeSetCustomAgent(null))
       rmSync(dir, { recursive: true, force: true })

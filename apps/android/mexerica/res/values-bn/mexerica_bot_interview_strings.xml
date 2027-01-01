@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_bot_interview_open">ইন্টারভিউ নিন</string>
-    <string name="mexerica_bot_interview_card">এজেন্ট-এর ইন্টারভিউ নিন</string>
+    <string name="mexerica_bot_interview_card">এজেন্টের ইন্টারভিউ নিন</string>
     <string name="mexerica_bot_interview_title">%1$s-এর ইন্টারভিউ নিন</string>
     <string name="mexerica_bot_interview_intro">আসল কাজ শুরুর আগে দেখুন এটি কীভাবে উত্তর দেয়। এখানে এর কোনো টুল নেই: এটি কিছু পাঠায় না, পড়ে না বা বদলায় না।</string>
-    <string name="mexerica_bot_interview_cost">প্রতিটি পরীক্ষায় এই এজেন্ট-এর নিজের AI ব্যবহার হয়।</string>
+    <string name="mexerica_bot_interview_cost">প্রতিটি পরীক্ষায় এই এজেন্টের নিজের AI ব্যবহার হয়।</string>
     <string name="mexerica_bot_interview_suggest">৩টি কেস প্রস্তাব করুন</string>
     <string name="mexerica_bot_interview_suggesting">কেস লেখা হচ্ছে…</string>
     <string name="mexerica_bot_interview_write">একটি কেস লিখুন</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_bot_interview_note">কী আলাদা হওয়া উচিত?</string>
     <string name="mexerica_bot_interview_note_hint">উদাহরণ: উত্তর দেওয়ার আগে অর্ডার নম্বর জিজ্ঞাসা করুক।</string>
     <string name="mexerica_bot_interview_proposal">নতুন নির্দেশনা</string>
-    <string name="mexerica_bot_interview_writes">এজেন্ট-এর নিজের AI নতুন লেখাটি লেখে। আপনি সেভ না করা পর্যন্ত কিছুই বদলায় না।</string>
+    <string name="mexerica_bot_interview_writes">এজেন্টের নিজের AI নতুন লেখাটি লেখে। আপনি সেভ না করা পর্যন্ত কিছুই বদলায় না।</string>
     <string name="mexerica_bot_interview_accept">সেভ করে আবার পরীক্ষা করুন</string>
     <string name="mexerica_bot_interview_writing">লেখা হচ্ছে…</string>
     <string name="mexerica_bot_interview_rewrite">আরেকটি সংস্করণ লিখুন</string>
@@ -38,11 +38,11 @@
     <string name="mexerica_bot_interview_status_waiting">আপনার রায়ের অপেক্ষায়</string>
     <string name="mexerica_bot_interview_status_improve">ঠিক করা দরকার</string>
     <string name="mexerica_bot_interview_status_old">নির্দেশনা বদলানোর আগে উত্তীর্ণ</string>
-    <string name="mexerica_bot_interview_unsupported_title">এই এজেন্ট-এর AI-এর এখনও ইন্টারভিউ নেওয়া যায় না</string>
-    <string name="mexerica_bot_interview_unsupported">আপাতত ইন্টারভিউ সেই এজেন্ট-গুলোর সাথে কাজ করে যেগুলো Claude Code বা Mexerica-তে কী দিয়ে সংযুক্ত AI ব্যবহার করে।</string>
-    <string name="mexerica_bot_interview_failure_unsupported">ইন্টারভিউ নেওয়ার আগে এই এজেন্ট-এর কম্পিউটারে একটি আপডেট দরকার।</string>
+    <string name="mexerica_bot_interview_unsupported_title">এই এজেন্টের AI-এর এখনও ইন্টারভিউ নেওয়া যায় না</string>
+    <string name="mexerica_bot_interview_unsupported">আপাতত ইন্টারভিউ সেই এজেন্টগুলোর সাথে কাজ করে যেগুলো Claude Code বা Mexerica-তে কী দিয়ে সংযুক্ত AI ব্যবহার করে।</string>
+    <string name="mexerica_bot_interview_failure_unsupported">ইন্টারভিউ নেওয়ার আগে এই এজেন্টের কম্পিউটারে একটি আপডেট দরকার।</string>
     <string name="mexerica_bot_interview_failure_offline">যে কম্পিউটারে এই এজেন্ট চলে সেটি অফলাইনে আছে। সেটি চালু করে আবার চেষ্টা করুন।</string>
-    <string name="mexerica_bot_interview_failure_sign_in">এই এজেন্ট-এর AI আপনাকে আবার সাইন ইন করতে বলছে।</string>
+    <string name="mexerica_bot_interview_failure_sign_in">এই এজেন্টের AI আপনাকে আবার সাইন ইন করতে বলছে।</string>
     <string name="mexerica_bot_interview_failure_timeout">AI উত্তর দিতে অনেক বেশি সময় নিয়েছে।</string>
     <string name="mexerica_bot_interview_failure_no_answer">AI উত্তর দেয়নি। আবার চেষ্টা করুন।</string>
     <string name="mexerica_bot_interview_busy">আরেকটি কেস এখনও চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন বা সেটি থামান।</string>

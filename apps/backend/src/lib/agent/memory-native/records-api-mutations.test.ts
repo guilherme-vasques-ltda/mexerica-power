@@ -103,7 +103,9 @@ function matchCond(actual: unknown, expected: unknown): boolean {
 
 function matches(doc: Doc, filter: Doc): boolean {
   for (const [k, v] of Object.entries(filter)) {
-    if (k === '$or') {
+    if (k === '$and') {
+      if (!(v as Doc[]).every((branch) => matches(doc, branch))) return false
+    } else if (k === '$or') {
       if (!(v as Doc[]).some((branch) => matches(doc, branch))) return false
     } else if (!matchCond(doc[k], v)) {
       return false

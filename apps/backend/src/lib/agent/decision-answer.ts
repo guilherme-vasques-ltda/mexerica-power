@@ -9,10 +9,17 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import {
+  answerHasAttachments,
+  validateAnswerAttachments,
+} from '@/mexerica/decision-answer-files/validate'
+import { isEndingCard } from '@/mexerica/cloud-work/ending-card'
+import { answerEnding } from '@/mexerica/cloud-work/ending-notice'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
+import { agentWrittenMark } from '@/mexerica/own-request/agent-written'
 
 import { reopenInputRequest, resolveInputRequestRecord } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
@@ -25,6 +32,7 @@ import type { DecisionClosureMeta } from './db/closed-input-requests'
 import type { InputRequest, ResolveInputRequestOptions } from './db/pending-decision'
 import type { Actor, DecisionAnswer } from './decision-channel-reply'
 import type { MessageMetadata } from './message-metadata'
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
 
 export type { DecisionAnswer }
 
@@ -149,6 +157,7 @@ export async function answerDecision(args: {
 
   if (request?.status !== 'open')
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  if (isEndingCard(request)) return answerEnding(conversation, request, args.answer, actor.id)
   // A secret is typed in its masked card and a connection is made by selecting it: never as text here.
   // An integration question naming nothing to select, e.g. a service Nuphos cannot connect, takes words.
   if (
@@ -161,7 +170,14 @@ export async function answerDecision(args: {
   const asked = await placed(conversation, request)
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
   const notice = (said: DecisionAnswer) => answerNotice(asked, said, who)
-  const closed = await chatConnect.closeAnswer(args, asked, notice)
+  const attachments = answerHasAttachments(args.answer)
+    ? await validateAnswerAttachments({ ...args, request, actorId: actor.id })
+    : []
+  const closed = await chatConnect.closeAnswer(
+    { ...args, ...(attachments.length ? { privateAnswerFilesTeamId: teamId } : {}) },
+    asked,
+    notice,
+  )
   const answer = withHandBack(request, closed.answer)
   const freshSlackMessages = closed.slackMessages ?? request.slackMessages
   const askedWithRefs = freshSlackMessages?.length
@@ -175,13 +191,21 @@ export async function answerDecision(args: {
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
   else
-    await wakeAsker(conversation, askedWithRefs, actor.id, teamId, notice(answer), {
-      body: ownBody(asked.body, asked.questions),
-      options: asked.questions?.length
-        ? asked.questions.map((q) => q.options ?? [])
-        : [asked.options ?? []],
-      ...(args.bergaSaidAt && { bergaSaidAt: args.bergaSaidAt }),
-    })
+    await wakeAsker(
+      conversation,
+      askedWithRefs,
+      actor.id,
+      teamId,
+      notice(answer),
+      {
+        body: ownBody(asked.body, asked.questions),
+        options: asked.questions?.length
+          ? asked.questions.map((q) => q.options ?? [])
+          : [asked.options ?? []],
+        ...(args.bergaSaidAt && { bergaSaidAt: args.bergaSaidAt }),
+      },
+      attachments,
+    )
   if (asked.channelId) {
     const visible = args.verifiedChatConnect
       ? chatConnect.channelAnswer(asked, answer, conversation.metadata?.locale)
@@ -244,6 +268,7 @@ export async function dismissDecision(args: {
 
   if (request?.status !== 'open' || !(await chatConnect.releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  if (isEndingCard(request)) return answerEnding(conversation, request, 'dismissed', actor.id)
   const asked = await placed(conversation, request)
 
   const closed = await resolveInputRequestRecord(
@@ -307,6 +332,7 @@ async function wakeAsker(
   teamId: string,
   notice: string,
   answeredCard?: MessageMetadata['answeredCard'],
+  attachments?: AnswerAttachment[],
 ) {
   const { startConversationTurn } = await import('./conversation-turn')
   const { run } = await startConversationTurn(
@@ -319,12 +345,14 @@ async function wakeAsker(
       locale: conversation.metadata?.locale ?? 'en-US',
       answers: request,
       answerSessionId: conversation.sessionId,
+      ...(attachments?.length ? { answerAttachments: attachments } : {}),
     },
     conversation,
     notice,
     'agent.resource',
     {
       ...withAskedBy(systemSender(SENDER, 'Nuphos'), actorUserId),
+      ...agentWrittenMark(),
       decisionId: request.id,
       ...(answeredCard ? { answeredCard } : {}),
     },
@@ -384,7 +412,11 @@ async function tellAbout(
         target,
         answerNotice(request, answer, who, asker),
         'agent.resource',
-        { ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id), ...mark },
+        {
+          ...withAskedBy(systemSender(SENDER, 'Nuphos'), who.id),
+          ...mark,
+          ...agentWrittenMark(),
+        },
       )
 
       run.catch((error: unknown) => {

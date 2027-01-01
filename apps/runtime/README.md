@@ -50,6 +50,13 @@ fallback for a version that cannot be read or is a prerelease, and for runtime i
 operator sets `CLAUDE_CODE_EXECUTABLE`. Below the minimum, the probe keeps the CLI's version
 so Desktop and the backend still offer its update.
 
+In that fallback, `--mcp-config` receives only a temporary file path. External server
+settings, including headers and environment variables, go into a separate file for
+each start (mode `0600` on POSIX). SDK servers stay in the adapter. The adapter removes
+the file after initialization or a failed start. A forced process exit may leave a
+file behind. Use a private temporary directory for the service account, especially
+on Windows where access depends on the directory ACL.
+
 ## What is in the image
 
 Three things, in layers:
@@ -104,7 +111,7 @@ until someone re-reviews the patch.
 
 | Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.346), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
+| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.347), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
 | `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.177.4), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
 | `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                       |
 | `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                    |
@@ -296,15 +303,15 @@ alone. Change the time with `idle_hibernate_secs` under `[pool]`, or with
 Each runtime owns its own login. Mexerica never stores the account and never sends
 one to a runtime it did not provision; it only shows what the runtime reports.
 
-| Variant       | Sign in on the host                                                                            | Credential                                     |
-| ------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `claude-code` | `docker exec -it nuphos-runtime claude auth login` (or run `claude` and use `/login`)          | `/home/node/.claude/.credentials.json`         |
-| `codex`       | `docker exec -it nuphos-runtime codex login --device-auth`                                     | `/home/node/.codex/auth.json`                  |
-| `grok`        | `docker exec -it nuphos-runtime grok login --device-auth`                                      | `/home/node/.grok/auth.json`                   |
-| `antigravity` | Sign in from the app (below)                                                                   | Official CLI keyring (status via `agy models`) |
-| `opencode`    | None for its free models; `docker exec -it nuphos-runtime opencode providers login` for others | `/home/node/.local/share/opencode/auth.json`   |
-| `hermes`      | Sign in from the app (below)                                                                   | `/home/node/.hermes/auth.json`                 |
-| `dsh`         | Sign in from the app (below)                                                                   | `/home/node/.dsh/.credentials.yaml`            |
+| Variant       | Sign in on the host                                                                       | Credential                                     |
+| ------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `claude-code` | `docker exec -it nuphos-runtime claude auth login` (or run `claude` and use `/login`)     | `/home/node/.claude/.credentials.json`         |
+| `codex`       | `docker exec -it nuphos-runtime codex login --device-auth`                                | `/home/node/.codex/auth.json`                  |
+| `grok`        | `docker exec -it nuphos-runtime grok login --device-auth`                                 | `/home/node/.grok/auth.json`                   |
+| `antigravity` | Sign in from the app (below)                                                              | Official CLI keyring (status via `agy models`) |
+| `opencode`    | None for its free models; `docker exec -it nuphos-runtime opencode auth login` for others | `/home/node/.local/share/opencode/auth.json`   |
+| `hermes`      | Sign in from the app (below)                                                              | `/home/node/.hermes/auth.json`                 |
+| `dsh`         | Sign in from the app (below)                                                              | `/home/node/.dsh/.credentials.yaml`            |
 
 You can also sign in from the app once the runtime is connected (see below). Either
 way the credential is written inside the container, so mount the `/home/node` volume
@@ -341,12 +348,14 @@ it only to teams that may share them.
 Mexerica conversations have separate CLI homes under
 `~/.nuphos/session-homes/<sha256-conversation-id>`. Both adapters give shell tools
 that conversation's `HOME`, XDG directories, and explicit config paths for gcloud,
-gh, AWS, Kubernetes, Azure, Docker, Git, npm and GPG. Exactly nine caches stay in
+gh, AWS, Kubernetes, Azure, Docker, Git, npm and GPG. Exactly ten caches stay in
 the runtime home and are shared by every conversation: `GOCACHE`, `GOMODCACHE`,
 `BUN_INSTALL_CACHE_DIR`, `PLAYWRIGHT_BROWSERS_PATH`, `PIP_CACHE_DIR`,
 `UV_CACHE_DIR`, the npm cache (`npm_config_cache`, `<runtime home>/.npm`), the pnpm
 store (`<runtime home>/.local/share/pnpm/store`, set through `pnpm_config_store_dir`
-and the conversation's `pnpm/rc`) and Gradle's `caches/` (the conversation's
+and the conversation's `pnpm/rc`), pnpm's registry metadata (the `metadata*`
+directories under the conversation's `$XDG_CACHE_HOME/pnpm` link into
+`<runtime home>/.cache/pnpm`; the rest of that directory stays per conversation) and Gradle's `caches/` (the conversation's
 `~/.gradle/caches` links to `<runtime home>/.gradle/caches`; `gradle.properties`
 stays per conversation). Cargo's registry is not shared: Cargo locks it from
 `CARGO_HOME`, so two homes sharing one registry would not see each other's lock. `XDG_CACHE_HOME` remains

@@ -50,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -66,7 +67,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Mirrors iOS `EditBotSheet.swift`: lets a Bot's owner edit its name, character,
- * background tint, and standing instructions. Save sends only what changed.
+ * background tint, and standing instructions. Save sends only what changed. A photo is the
+ * exception: like Desktop, it is uploaded and takes effect at once.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -78,10 +80,12 @@ internal fun EditBotSheet(
     instructions: String?,
     onSave: suspend (title: String?, face: Pair<String, String>?, instructions: String?) -> Unit,
     onDismiss: () -> Unit,
+    onUploadPhoto: (suspend (ByteArray) -> String)? = null,
     versions: @Composable (unsaved: Boolean, onRestored: (String) -> Unit) -> Unit = { _, _ -> },
 ) {
     val initialTitle = remember(botId) { title }
-    val initialAvatar = remember(botId) { avatar }
+    var initialAvatar by remember(botId) { mutableStateOf(avatar) }
+    var uploading by remember(botId) { mutableStateOf(false) }
     val initialBackground = remember(botId) { background ?: "none" }
     var initialInstructions by remember(botId) { mutableStateOf(instructions.orEmpty()) }
     // Key drafts only on botId (matching iOS @State): partial saves or background reloads must not wipe unsaved edits.
@@ -95,14 +99,15 @@ internal fun EditBotSheet(
 
     val faces = BotAvatars.choices
     val trimmed = name.trim()
-    val canSave = trimmed.isNotEmpty() && trimmed.length <= 120 && !saving
+    val photoUrl = ai.nuphos.android.model.SenderAvatar.trusted(face)
+    val canSave = trimmed.isNotEmpty() && trimmed.length <= 120 && !saving && !uploading
     val fieldShape = RoundedCornerShape(12.dp)
     val fieldFill = LocalMuted.current.copy(alpha = 0.12f)
     val hairline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
 
     fun commit() {
         val nextTitle = trimmed.takeUnless { it == initialTitle }
-        val nextFace = if (face == initialAvatar && tint == initialBackground) null else face to tint
+        val nextFace = if (photoUrl != null || (face == initialAvatar && tint == initialBackground)) null else face to tint
         val nextInstructions = text.takeUnless { it == initialInstructions }
         if (nextTitle == null && nextFace == null && nextInstructions == null) {
             onDismiss()
@@ -124,7 +129,7 @@ internal fun EditBotSheet(
     }
 
     ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() },
+        onDismissRequest = { if (!saving && !uploading) onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.statusBarsPadding().padding(top = 8.dp).testTag("edit-bot-sheet"),
         containerColor = MaterialTheme.colorScheme.background,
@@ -142,7 +147,7 @@ internal fun EditBotSheet(
             ) {
                 TextButton(
                     onClick = onDismiss,
-                    enabled = !saving,
+                    enabled = !saving && !uploading,
                     modifier = Modifier.align(Alignment.CenterStart).testTag("edit-bot-cancel"),
                 ) {
                     Text(stringResource(R.string.cancel), style = IosText.body, color = MaterialTheme.colorScheme.onSurface)
@@ -196,6 +201,15 @@ internal fun EditBotSheet(
                     }
                 }
 
+                if (onUploadPhoto != null) EditBotField(stringResource(R.string.mex_team_photo)) {
+                    ai.nuphos.android.mexerica.botphoto.AgentPhoto(
+                        face, photoUrl, tint, saving, uploading, { uploading = it }, onUploadPhoto,
+                    ) { url ->
+                        face = url
+                        initialAvatar = url
+                    }
+                }
+
                 EditBotField(stringResource(R.string.chat_bot_edit_character)) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         faces.chunked(6).forEach { row ->
@@ -210,7 +224,9 @@ internal fun EditBotSheet(
                                                 CircleShape,
                                             )
                                             .clip(CircleShape)
-                                            .clickable(enabled = !saving, role = Role.RadioButton) { face = option }
+                                            // The upload's photo would replace a character picked meanwhile.
+                                            .alpha(if (uploading) 0.4f else 1f)
+                                            .clickable(enabled = !saving && !uploading, role = Role.RadioButton) { face = option }
                                             .testTag("edit-bot-face:$option")
                                             .semantics {
                                                 contentDescription = BotAvatars.label(option)
@@ -230,7 +246,8 @@ internal fun EditBotSheet(
                     }
                 }
 
-                EditBotField(stringResource(R.string.chat_bot_edit_background)) {
+                // A photo covers the whole disc, so there is no tint to pick behind it.
+                if (photoUrl == null) EditBotField(stringResource(R.string.chat_bot_edit_background)) {
                     FlowRow(
                         Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -247,7 +264,7 @@ internal fun EditBotSheet(
                                         CircleShape,
                                     )
                                     .clip(CircleShape)
-                                    .clickable(enabled = !saving, role = Role.RadioButton) { tint = option }
+                                    .clickable(enabled = !saving && !uploading, role = Role.RadioButton) { tint = option }
                                     .testTag("edit-bot-bg:$option")
                                     .semantics {
                                         contentDescription = option

@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">اقدار کو ظاہر کریں</string>
     <string name="mexerica_vault_card_hide">اقدار کو چھپائیں</string>
     <string name="mexerica_vault_card_exists">اس نام کا ایک راز پہلے سے موجود ہے۔ بچت اس کی قیمت کو اس کے تمام آلات پر بدل دیتی ہے۔</string>
-    <string name="mexerica_vault_card_no_target">اس ایجنٹ کے کمپیوٹر پر ڈیسک ٹاپ سیٹنگز › والٹ آن کریں۔</string>
+    <string name="mexerica_vault_card_no_target">یہ ایجنٹ جس کمپیوٹر پر چلتا ہے، اس پر ڈیسک ٹاپ ایپ کی سیٹنگز › والٹ میں والٹ آن کریں، پھر دوبارہ کوشش کریں۔</string>
     <string name="mexerica_vault_card_footer">چیٹ میں یا AI کو کبھی نہیں دکھایا گیا۔</string>
     <string name="mexerica_vault_card_cancel">منسوخ کریں</string>
     <string name="mexerica_vault_card_save">محفوظ کریں</string>

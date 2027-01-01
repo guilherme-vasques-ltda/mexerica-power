@@ -25,11 +25,14 @@ enum VoiceAPI {
     }
 
     /// Nil on a server without voice (404) or where it is off; errors only for real failures.
-    static func capabilities(token: String) async throws -> VoiceCapabilities? {
-        let (data, status) = try await send("GET", "mexerica-voice/capabilities", token: token)
-        if status == 404 || status == 403 { return nil }
-        guard (200..<300).contains(status) else { throw NuphosAPI.Failure.http(status, message: nil, serverCode: nil) }
-        return try VoiceCapabilities.read(data)?.forOrigin(NuphosAPI.baseURL(for: token))
+    /// `standard`: whether the server has dictation of its own, nil on a server that does not say.
+    static func capabilities(token: String) async throws -> (offer: VoiceCapabilities?, standard: Bool?) {
+        let (data, http) = try await exchange("GET", "mexerica-voice/capabilities", token: token, body: nil, timeout: 30, audio: false,
+                                              contentType: "application/json", query: [])
+        if http.statusCode == 404 || http.statusCode == 403 { return (nil, nil) }
+        guard (200..<300).contains(http.statusCode) else { throw NuphosAPI.Failure.http(http.statusCode, message: nil, serverCode: nil) }
+        return (try VoiceCapabilities.read(data)?.forOrigin(NuphosAPI.baseURL(for: token)),
+                VoiceToTextChoice.standard(header: http.value(forHTTPHeaderField: VoiceToTextChoice.standardHeader)))
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {
@@ -128,27 +131,28 @@ enum VoiceAPI {
     static func checkedAnswer(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
                               expect: Int? = nil, audio: Bool = false, contentType: String = "application/json",
                               query: [URLQueryItem] = []) async throws -> (data: Data, reserveUsed: Bool) {
-        let (data, status, used) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
-                                                      contentType: contentType, query: query)
+        let (data, http) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
+                                              contentType: contentType, query: query)
+        let status = http.statusCode
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
         }
         // A proxy page answering 200 is not the server's answer: only the status it promises counts.
         if let expect, status != expect { throw NuphosAPI.Failure.invalidResponse }
-        return (data, used)
+        // The server's backup mark counts on a success only.
+        return (data, VoiceReserve.used(http.value(forHTTPHeaderField: VoiceReserve.header)))
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
                      audio: Bool = false, contentType: String = "application/json", query: [URLQueryItem] = []) async throws -> (Data, Int) {
-        let (data, status, _) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
-                                                   contentType: contentType, query: query)
-        return (data, status)
+        let (data, http) = try await exchange(method, path, token: token, body: body, timeout: timeout, audio: audio,
+                                              contentType: contentType, query: query)
+        return (data, http.statusCode)
     }
 
-    /// `reserveUsed`: the server's backup mark on a success only.
     private static func exchange(_ method: String, _ path: String, token: String, body: Data?, timeout: TimeInterval,
-                                 audio: Bool, contentType: String, query: [URLQueryItem]) async throws -> (Data, Int, Bool) {
+                                 audio: Bool, contentType: String, query: [URLQueryItem]) async throws -> (Data, HTTPURLResponse) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
         var url = origin.appending(path: path)
@@ -182,8 +186,7 @@ enum VoiceAPI {
             bytes.task.cancel()
             throw error is VoiceAnswer.TooLarge ? Refused(code: "voice_audio_too_large") : error
         }
-        let used = (200..<300).contains(http.statusCode) && VoiceReserve.used(http.value(forHTTPHeaderField: VoiceReserve.header))
-        return (data, http.statusCode, used)
+        return (data, http)
     }
 }
 

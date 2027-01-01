@@ -28,7 +28,7 @@
     <string name="mexerica_projects_no_more_repos">कोई और रिपॉजिटरी नहीं. अधिक देखने के लिए सेटिंग्स में GitHub कनेक्ट करें।</string>
     <string name="mexerica_projects_add_repo">GitHub रिपॉजिटरी को लिंक करें</string>
     <string name="mexerica_projects_who">इसे कौन देखता है</string>
-    <string name="mexerica_projects_shared_bots">जिन एजेंट से दूसरे लोग बात करते हैं, वे केवल उन प्रोजेक्ट में शामिल हो सकते हैं जिन्हें पूरी टीम देखती है।</string>
+    <string name="mexerica_projects_shared_bots">जिन एजेंटों से दूसरे लोग बात करते हैं, वे केवल उन परियोजनाओं में शामिल हो सकते हैं जिन्हें पूरी टीम देखती है।</string>
     <string name="mexerica_projects_delete">प्रोजेक्ट हटाएँ</string>
     <string name="mexerica_projects_create">प्रोजेक्ट बनाएं</string>
     <string name="mexerica_projects_save">सहेजें</string>

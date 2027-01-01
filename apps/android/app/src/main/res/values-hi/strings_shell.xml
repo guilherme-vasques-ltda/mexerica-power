@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">टीम अनुरोध अस्वीकार हुआ।</string>
     <string name="shell_workspace_conflict">टीम अनुरोध में टकराव है। ताज़ा करें।</string>
     <string name="shell_workspace_unconfirmed">परिणाम पक्का नहीं हो सका।</string>
-    <string name="shell_bot_no_runtime">इस टीम में अभी कोई AI इंजन नहीं। पहले एक जोड़ें।</string>
-    <string name="shell_bot_chat_failed">एजेंट बन गया, लेकिन चैट नहीं खुल सकी।</string>
+    <string name="shell_bot_no_runtime">इस टीम में अभी कोई AI इंजन नहीं है। Runtimes पेज पर एक जोड़ें, फिर अपना एजेंट बनाएँ।</string>
+    <string name="shell_bot_chat_failed">एजेंट बन गया, लेकिन उसकी चैट नहीं खुल सकी। फिर प्रयास करें।</string>
     <string name="shell_bot_create_failed">यह एजेंट नहीं बन सका। फिर प्रयास करें।</string>
     <string name="shell_chat_fallback_title">बातचीत</string>
     <string name="shell_rename_failed">इस कार्य का नाम नहीं बदला जा सका।</string>
     <string name="shell_action_failed">कार्रवाई विफल रही। सूची ताज़ा कर फिर प्रयास करें।</string>
-    <string name="shell_bot_now_chat_failed">अब यह एजेंट है, लेकिन चैट नहीं खुल सकी।</string>
+    <string name="shell_bot_now_chat_failed">अब यह एजेंट है, लेकिन इसकी चैट नहीं खुल सकी। दोबारा कोशिश करने के लिए इसे बातचीत से खोलें।</string>
     <string name="shell_watch_refresh_failed">स्थिति ताज़ा नहीं हो सकी।</string>
     <string name="shell_watch_saved_refresh_failed">बदलाव सहेजा गया, पर स्थिति ताज़ा नहीं हुई।</string>
     <string name="shell_watch_update_failed">स्थिति अपडेट नहीं हो सकी।</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">कार्य अलग नहीं किया जा सका।</string>
     <string name="shell_task_list_interrupted">काम सूची ताज़ा होना बाधित हुआ।</string>
     <string name="shell_inbox_empty_title">आप सब फंस गए हैं</string>
-    <string name="shell_inbox_empty_body">जब किसी एजेंट या काम को आपका निर्णय चाहिए, वह यहाँ दिखता है।</string>
+    <string name="shell_inbox_empty_body">जब किसी एजेंट या काम के लिए आपका निर्णय चाहिए हो, तो वह यहाँ दिखता है। इसका जवाब दें और यह इनबॉक्स से हट जाएगा।</string>
     <string name="shell_inbox_no_team_body">टीम से जुड़ने पर अनुरोध यहाँ दिखेंगे।</string>
     <string name="shell_inbox_no_team_title">अभी कोई टीम नहीं</string>
     <string name="shell_clear">साफ़ करें</string>
@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">स्नूज़ खोलें</string>
     <string name="desktop_fit_window">सामने की विंडो फिट करें</string>
     <string name="desktop_show_whole">पूरा डेस्कटॉप दिखाएँ</string>
+    <string name="shell_desktop_sharing_stopped">इस Mac पर स्क्रीन शेयर करना बंद कर दिया गया है। स्क्रीन दोबारा खोलने से पहले दो मिनट रुकें।</string>
     <string name="shell_desktop_permission_screen">Mac पर: सिस्टम सेटिंग्स &gt; गोपनीयता &gt; स्क्रीन रिकॉर्डिंग में %1$s की अनुमति दें।</string>
     <string name="shell_desktop_permission_accessibility">डेस्कटॉप को होस्ट करने वाले मैक पर: सिस्टम सेटिंग्स &gt; गोपनीयता और सुरक्षा &gt; एक्सेसिबिलिटी। %1$s को अनुमति दें और पुनः प्रयास करें।</string>
     <string name="shell_use_passkey">पासकी का प्रयोग करें</string>

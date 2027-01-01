@@ -15,7 +15,14 @@ import type { McpIconChange } from '../../shared/mexerica/mcp-icons'
 /** The icon a custom MCP connection shows on its card, or the plug. */
 export function McpIcon({ image, size = 16 }: { image?: string | null; size?: number }) {
   return image ? (
-    <img src={image} alt="" width={size} height={size} className="rounded-[3px] object-contain" />
+    <img
+      data-public-media=""
+      src={image}
+      alt=""
+      width={size}
+      height={size}
+      className="rounded-[3px] object-contain"
+    />
   ) : (
     <CatalogLogo provider="mcp" />
   )

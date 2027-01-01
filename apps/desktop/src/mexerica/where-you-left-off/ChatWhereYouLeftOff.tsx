@@ -5,6 +5,7 @@ import { textOf } from '../../components/channels/channelReply'
 import { showBotQuestion } from '../../components/channels/showBotQuestion'
 import { runtimeTypingIn } from '../../lib/runtimeExecution'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
+import { useReturnReminderCard } from '../return-reminder/ReturnReminderCard'
 
 import { useWhereYouLeftOff } from './useWhereYouLeftOff'
 import { WhereYouLeftOffCard } from './WhereYouLeftOffCard'
@@ -73,32 +74,45 @@ export function useChatWhereYouLeftOff({
     unavailable: Boolean(detail?.archivedAt),
   })
 
-  if (!back) return null
+  const scope =
+    detail && !detail.readOnly && !detail.archivedAt
+      ? { userId, teamId, sessionId: channelId }
+      : undefined
+  const reminder = useReturnReminderCard(scope, visible)
+
+  if (!back) {
+    if (!reminder) return null
+
+    return reminder
+  }
   const { brief, since, dismiss } = back
   const first = brief.fresh[0]
   const steps = plan && brief.fresh.includes(plan.after) ? plan : null
 
   return (
-    <WhereYouLeftOffCard
-      brief={brief}
-      replies={false}
-      pulls={bot ? { teamId, sessionId: bot, since } : undefined}
-      approvals={asked.length === 0}
-      steps={
-        steps
-          ? {
-              items: steps.items,
-              partial: steps.partial,
-              at: messages.find(({ id }) => id === steps.after)?.at ?? 0,
-            }
-          : undefined
-      }
-      onDismiss={dismiss}
-      onFirstFresh={() => first && jumpToMessage(first, { scrollRoot: scrollRef.current })}
-      onAsk={() => {
-        showBotQuestion(scrollRef.current, teamId, '', undefined, shown.current)
-        shown.current += 1
-      }}
-    />
+    <>
+      {reminder}
+      <WhereYouLeftOffCard
+        brief={brief}
+        replies={false}
+        pulls={bot ? { teamId, sessionId: bot, since } : undefined}
+        approvals={asked.length === 0}
+        steps={
+          steps
+            ? {
+                items: steps.items,
+                partial: steps.partial,
+                at: messages.find(({ id }) => id === steps.after)?.at ?? 0,
+              }
+            : undefined
+        }
+        onDismiss={dismiss}
+        onFirstFresh={() => first && jumpToMessage(first, { scrollRoot: scrollRef.current })}
+        onAsk={() => {
+          showBotQuestion(scrollRef.current, teamId, '', undefined, shown.current)
+          shown.current += 1
+        }}
+      />
+    </>
   )
 }

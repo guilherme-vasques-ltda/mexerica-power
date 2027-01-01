@@ -1,0 +1,23 @@
+{
+  "empresa": "LOJA-A",
+  "fatos": [
+    {
+      "campo": "REGIME-2026",
+      "valor": "Simples Nacional",
+      "desde": "2026-01-01",
+      "revisar": "2026-12-31",
+      "fonte": "Exemplo fictício de consulta de opção",
+      "estado": "informado",
+      "versao_anterior": 0
+    },
+    {
+      "campo": "VINCULO-S1-A",
+      "valor": "S1 administrador da loja A. Percentual a confirmar.",
+      "desde": "2026-03-01",
+      "revisar": "2026-12-15",
+      "fonte": "Relato fictício, falta ato da Junta",
+      "estado": "informado",
+      "versao_anterior": 0
+    }
+  ]
+}

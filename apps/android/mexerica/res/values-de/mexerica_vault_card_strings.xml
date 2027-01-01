@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">Werte offenbaren</string>
     <string name="mexerica_vault_card_hide">Werte ausblenden</string>
     <string name="mexerica_vault_card_exists">Ein Geheimnis mit diesem Namen existiert bereits; Das Sparen ersetzt seinen Wert auf allen seinen Geräten.</string>
-    <string name="mexerica_vault_card_no_target">Aktiviere den Tresor auf dem Computer dieses Agenten in den Desktop-Einstellungen › Tresor.</string>
+    <string name="mexerica_vault_card_no_target">Aktiviere den Tresor auf dem Computer, auf dem dieser Agent läuft, in der Desktop-App unter Einstellungen › Tresor und versuche es dann erneut.</string>
     <string name="mexerica_vault_card_footer">Wird nie im Chat oder der KI angezeigt.</string>
     <string name="mexerica_vault_card_cancel">Abbrechen</string>
     <string name="mexerica_vault_card_save">Speichern</string>

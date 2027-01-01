@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
+import { listTeamsKept } from '../mexerica/kept-chats/requests'
 import * as discordInstall from '../discord-install'
 import * as slackInstall from '../slack-install'
 
@@ -13,9 +14,27 @@ import type {
   TestTeamRecallAccountInput,
 } from '../../src/mexerica/meetings/recall-byok-types'
 import type { RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../../src/types/runtime'
+import type {
+  CloudCustomerReserveRequest,
+  CloudCustomerResumeRequest,
+  CloudCustomerSelection,
+} from '../../shared/mexerica/cloud-customer.ts'
 
 export const teamChannels = {
   ...migrationChannels,
+  'atlas:readMexericaCloud': (_e: unknown, teamId: string, selection?: CloudCustomerSelection) =>
+    atlas.readMexericaCloud(teamId, selection),
+  'atlas:reserveMexericaCloud': (
+    _e: unknown,
+    teamId: string,
+    request: CloudCustomerReserveRequest,
+  ) => atlas.reserveMexericaCloud(teamId, request),
+  'atlas:resumeMexericaCloud': (_e: unknown, teamId: string, request: CloudCustomerResumeRequest) =>
+    atlas.resumeMexericaCloud(teamId, request),
+  'atlas:notifyMeMexericaCloud': (_e: unknown, teamId: string) =>
+    atlas.notifyMeMexericaCloud(teamId),
+  'atlas:removeMexericaCloudNotification': (_e: unknown, teamId: string) =>
+    atlas.removeMexericaCloudNotification(teamId),
   'atlas:getTeamGoogleClient': (_e: unknown, teamId: string) => atlas.getTeamGoogleClient(teamId),
   'atlas:setTeamGoogleClient': (
     _e: unknown,
@@ -97,7 +116,7 @@ export const teamChannels = {
     runtimeId: string,
     hours: number,
   ) => atlas.getRuntimeInstanceMetrics(teamId, runtimeId, hours),
-  'atlas:listTeams': () => atlas.listTeams(),
+  'atlas:listTeams': () => listTeamsKept(),
   'atlas:getSidebarFavorites': (_e: unknown, teamId: string) => atlas.getSidebarFavorites(teamId),
   'atlas:putSidebarFavorites': (
     _e: unknown,

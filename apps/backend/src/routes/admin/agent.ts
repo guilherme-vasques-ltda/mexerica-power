@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   getAdminConversationStats,
   getAdminConversationWithMessages,
@@ -5,6 +6,7 @@ import {
   getAdminFeedback,
   listAgentEvents,
 } from '@/lib/agent/db'
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
@@ -91,7 +93,7 @@ export function registerAdminAgentRoutes(adminRoutes: Hono<{ Variables: AdminVar
 
     return c.json({
       ...serializeConversation(result.conversation),
-      messages: result.messages.map((message) => ({
+      messages: result.messages.map(withoutPersonalRecallNotice).map((message) => ({
         id: message.messageId,
         role: message.role,
         parts: message.parts,

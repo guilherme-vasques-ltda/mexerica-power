@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_bot_description">Статус Агент. Показывает нужного Агент или выберите одного.</string>
-    <string name="widget_bots_description">Статус ваших Агент — сначала те, кому вы нужны.</string>
-    <string name="widget_signed_out_message">Ваши Агенты и их статус появятся здесь.</string>
+    <string name="widget_bot_description">Состояние Агента. Показывает Агента, которому вы нужны, или выберите сами.</string>
+    <string name="widget_bots_description">Состояния ваших Агентов: сначала тех, кому вы нужны.</string>
+    <string name="widget_signed_out_message">Здесь отображаются ваши Агенты и их состояния.</string>
 </resources>

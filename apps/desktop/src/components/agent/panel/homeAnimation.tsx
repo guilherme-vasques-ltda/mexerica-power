@@ -9,7 +9,14 @@ import { getAgentLocale, splitForAnimation } from './textUtils'
 
 import type { ReactNode } from 'react'
 
-export function AgentHomeAnimation({ title = t('What should we work on?') }: { title?: string }) {
+export function AgentHomeAnimation({
+  title = t('What should we work on?'),
+  shown = true,
+}: {
+  title?: string
+  /** False while the page stays mounted behind another one. */
+  shown?: boolean
+}) {
   const segments = splitForAnimation(title, getAgentLocale() ?? navigator.language ?? 'en')
   const shouldReduceMotion = useReducedMotion()
   const titleStart = 0.45
@@ -37,7 +44,7 @@ export function AgentHomeAnimation({ title = t('What should we work on?') }: { t
         }
         className="origin-center"
       >
-        <SparkleIcon className="size-9" />
+        <SparkleIcon className="size-9" moving={shown} />
       </motion.div>
 
       <span className="text-lg font-semibold leading-snug text-main" aria-label={title}>
@@ -128,11 +135,18 @@ const STAR_LOOK = {
 /**
  * The agent's mark as a glossy holographic star: a glassy core over a slowly
  * shifting violet–cyan–rose sheen, two soft highlights and a violet glow.
- * The sheen holds still when the system asks for reduced motion.
+ * The sheen holds still when the system asks for reduced motion, and when nobody can see it:
+ * an SVG animation draws the whole window on every frame even inside an invisible page.
  */
-export function SparkleIcon({ className = 'size-4' }: { className?: string }) {
+export function SparkleIcon({
+  className = 'size-4',
+  moving = true,
+}: {
+  className?: string
+  moving?: boolean
+}) {
   const id = useId().replace(/:/g, '')
-  const still = useReducedMotion()
+  const still = useReducedMotion() || !moving
   const palette = STAR_LOOK
 
   return (

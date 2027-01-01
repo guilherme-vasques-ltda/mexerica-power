@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import net from 'node:net'
 
 import { describe, expect, test } from 'bun:test'
@@ -8,23 +9,27 @@ import { config } from '@/config'
 import { REDIS_SOCKET_TIMEOUT_MS, closeRedis, getRedis, withRedis } from './redis'
 import { anyClientEnded, forceReconnect } from './redis-wedge'
 
-type Mode = 'normal' | 'slow' | 'silent'
+type Mode = 'normal' | 'held' | 'silent'
+
+const isolatedCase = 'NUPHOS_REDIS_WEDGE_TEST_CASE'
 
 /**
  * One server playing both sentinel and master, slow enough to leave a
  * "connecting" window. `state.mode` makes the master answer data commands
- * late (`slow`) or never (`silent`, a half-open socket).
+ * late (`held`) or never (`silent`, a half-open socket).
  */
 async function fakeSentinel(): Promise<{
   port: number
   state: { mode: Mode }
+  releaseReplies: () => number
   close: () => void
 }> {
   let port = 0
   const state = { mode: 'normal' as Mode }
+  const held: { socket: net.Socket; text: string }[] = []
   const reply = (socket: net.Socket, text: string) => {
     if (state.mode === 'silent') return
-    if (state.mode === 'slow') setTimeout(() => socket.writable && socket.write(text), 1_000)
+    if (state.mode === 'held') held.push({ socket, text })
     else socket.write(text)
   }
   const server = net.createServer((socket) => {
@@ -52,7 +57,19 @@ async function fakeSentinel(): Promise<{
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   port = (server.address() as net.AddressInfo).port
 
-  return { port, state, close: () => server.close() }
+  return {
+    port,
+    state,
+    releaseReplies: () => {
+      const replies = held.splice(0)
+
+      state.mode = 'normal'
+      for (const { socket, text } of replies) if (socket.writable) socket.write(text)
+
+      return replies.length
+    },
+    close: () => server.close(),
+  }
 }
 
 async function until(condition: () => boolean): Promise<void> {
@@ -113,9 +130,9 @@ describe('anyClientEnded', () => {
 })
 
 describe('the shared client', () => {
-  async function withSharedClient(
-    run: (sentinel: Awaited<ReturnType<typeof fakeSentinel>>) => Promise<void>,
-  ) {
+  type SharedClientCase = (sentinel: Awaited<ReturnType<typeof fakeSentinel>>) => Promise<void>
+
+  async function withSharedClient(run: SharedClientCase) {
     const sentinel = await fakeSentinel()
     const saved = { ...config.redis }
 
@@ -132,32 +149,71 @@ describe('the shared client', () => {
     }
   }
 
-  test('slow replies time ops out without dropping the connection', async () => {
-    await withSharedClient(async (sentinel) => {
+  function sharedClientTest(name: string, run: SharedClientCase, timeout = 5_000) {
+    const isolated = process.env[isolatedCase] === name
+
+    test(
+      name,
+      async () => {
+        if (isolated) return withSharedClient(run)
+
+        const child = Bun.spawn(
+          [process.execPath, 'test', import.meta.path, '--test-name-pattern', name],
+          {
+            env: { ...process.env, [isolatedCase]: name },
+            stdout: 'ignore',
+            stderr: 'pipe',
+            timeout: timeout + 3_000,
+          },
+        )
+        const [status, output] = await Promise.all([
+          child.exited,
+          new Response(child.stderr).text(),
+        ])
+
+        expect(status, output).toBe(0)
+        expect(output).toMatch(/\b1 pass\b/u)
+      },
+      isolated ? timeout : timeout + 4_000,
+    )
+  }
+
+  sharedClientTest(
+    'slow replies time ops out without dropping the connection',
+    async (sentinel) => {
       const client = getRedis()
+      const commands: Promise<string | null>[] = []
       let closes = 0
 
       client.on('close', () => {
         closes += 1
       })
       await until(() => client.status === 'ready')
-      sentinel.state.mode = 'slow'
+      sentinel.state.mode = 'held'
       const results = await Promise.all(
-        Array.from({ length: 20 }, () => withRedis((c) => c.get('k'))),
+        Array.from({ length: 20 }, () =>
+          withRedis((c) => {
+            const command = c.get('k')
+
+            commands.push(command)
+
+            return command
+          }),
+        ),
       )
 
       expect(results.every((result) => result === null)).toBe(true)
-      // Let the late replies arrive; the socket keeps delivering bytes.
-      await new Promise((resolve) => setTimeout(resolve, 1_200))
+      expect(sentinel.releaseReplies()).toBe(20)
+      expect(await Promise.all(commands)).toEqual(Array.from({ length: 20 }, () => 'OK'))
       expect(closes).toBe(0)
       expect(client.status).toBe('ready')
-      sentinel.state.mode = 'normal'
       expect(await withRedis((c) => c.get('k'))).toBe('OK')
-    })
-  })
+    },
+  )
 
-  test('a half-open socket is dropped and the client reconnects', async () => {
-    await withSharedClient(async (sentinel) => {
+  sharedClientTest(
+    'a half-open socket is dropped and the client reconnects',
+    async (sentinel) => {
       const client = getRedis()
 
       await until(() => client.status === 'ready')
@@ -170,6 +226,7 @@ describe('the shared client', () => {
       sentinel.state.mode = 'normal'
       await until(() => client.status === 'ready')
       expect(await withRedis((c) => c.ping())).toBe('PONG')
-    })
-  }, 15_000)
+    },
+    15_000,
+  )
 })

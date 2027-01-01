@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">Ndereguerekói internet</string>
+    <string name="mexerica_no_connection_server">Ndaikatúi oñeguahẽ pe servidor-pe</string>
+    <string name="mexerica_no_connection_check">Ehecháke ne internet jeike ha eñeha’ã jey.</string>
+    <string name="mexerica_no_connection_opens">Mexerica ojepe’áta ijehegui ou jey vove internet.</string>
+</resources>

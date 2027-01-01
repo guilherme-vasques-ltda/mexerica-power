@@ -8,11 +8,11 @@ import { AppError } from '@/lib/errors'
 import { canSeeProject } from '../projects/access'
 import { projects } from '../projects/store'
 
-import { AgentApiError, readCapy } from './agent-clients'
+import { readCapy } from './agent-clients'
 import { personalCapyAccount } from './agents'
 import { CAPY_LINK_LIMIT } from './personal-capy-link-write'
 import { capyId, captainPage } from './personal-capy-schema'
-import { capyLost, capyView } from './personal-capy-view'
+import { captainGone, capyFailure, capyLost, capyView } from './personal-capy-view'
 import { conflict, member } from './store'
 
 import type { CapyLink } from './agents'
@@ -69,13 +69,14 @@ export async function runCapyLinks(
 
   if (!account) {
     if (op.kind === 'capy-tree' && !op.revision) return { connected: false as const }
-    throw capyLost()
+    throw capyLost('connection_changed')
   }
-  if (op.revision !== undefined && op.revision !== account.revision) throw capyLost()
+  if (op.revision !== undefined && op.revision !== account.revision)
+    throw capyLost('connection_changed')
   const reauthorize = async () => {
     const fresh = await authorize()
 
-    if (fresh?.revision !== account.revision) throw capyLost()
+    if (fresh?.revision !== account.revision) throw capyLost('connection_changed')
 
     return fresh
   }
@@ -87,9 +88,7 @@ export async function runCapyLinks(
   }
 
   return run().catch((error: unknown) => {
-    if (error instanceof AgentApiError && (error.kind === 'unauthorized' || error.status === 404))
-      throw capyLost()
-    throw error
+    throw capyFailure(error)
   })
 }
 
@@ -190,9 +189,13 @@ async function link(
     const id = capyView(key, get).opaque(sourceId)
     const found = z
       .object({ id: capyId })
-      .parse(await get(source === 'captain' ? `/captains/${id}` : `/projects/${id}`, key))
+      .parse(
+        source === 'captain'
+          ? await get(`/captains/${id}`, key).catch(captainGone)
+          : await get(`/projects/${id}`, key),
+      )
 
-    if (found.id !== sourceId) throw capyLost()
+    if (found.id !== sourceId) throw capyLost(source === 'captain' ? 'captain_gone' : undefined)
   }
   const fresh = await reauthorize()
 

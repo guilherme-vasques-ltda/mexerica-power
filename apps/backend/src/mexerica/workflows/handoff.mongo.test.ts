@@ -4,17 +4,22 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-metadata'
+import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
+import { taskMessageId, taskPrompt } from '@/lib/agent/reminder-task'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { mongoStore } from '@/mexerica/plugins/store'
 import { projects } from '@/mexerica/projects/store'
 import { WORKFLOWS_TEAM_DATA } from '@/mexerica/team-data/workflows-data'
 
 import { stageEndAfterRead } from './after-read'
+import { workflowFailureLead } from './failure-excerpt'
 import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { HANDED_OVER_NOTE } from './recover'
-import { recover } from './recovery'
+import { previewHandoff, recover } from './recovery'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, pauseRun, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -61,6 +66,24 @@ const read = async (run: WorkflowRun) => (await workflowRuns().findOne({ _id: ru
 const wakeUp = async (run: WorkflowRun) =>
   reminders().findOne({ dedupeKey: `wf-${(await read(run)).pendingEffectKey ?? ''}` })
 
+async function excerptForWake(run: WorkflowRun) {
+  const wake = await wakeUp(run)
+
+  if (!wake) throw new Error('Expected a queued workflow wake')
+  const message = {
+    id: taskMessageId(wake),
+    metadata: systemSender(`${SCHEDULED_WORK_SENDER}${wake._id.toHexString()}`, 'Scheduled work'),
+  }
+
+  expect(taskPrompt(wake)).not.toContain(`${first} says fail`)
+
+  return workflowFailureLead([message], {
+    teamId: team,
+    userId: wake.userId,
+    sessionId: wake.sessionId,
+  })
+}
+
 /** The Bot of that conversation reports the step the run is on, through its own tool. */
 async function report(sessionId: string, userId: string, run: WorkflowRun, outcome: string) {
   const { pendingEffectKey } = await read(run)
@@ -75,7 +98,7 @@ async function report(sessionId: string, userId: string, run: WorkflowRun, outco
   return (answer as { isError?: boolean }).isError === true ? 'refused' : 'taken'
 }
 
-async function failedOnSecond(): Promise<WorkflowRun> {
+async function failedOnSecond(input?: string): Promise<WorkflowRun> {
   const definition = await createWorkflow(
     team,
     projectId,
@@ -84,7 +107,7 @@ async function failedOnSecond(): Promise<WorkflowRun> {
     T0,
   )
   const run = await startRun(
-    { teamId: team, projectId, workflowId: definition._id.toHexString(), startedBy: ana },
+    { teamId: team, projectId, workflowId: definition._id.toHexString(), startedBy: ana, input },
     T0,
   )
 
@@ -101,7 +124,7 @@ const handOver = async (run: WorkflowRun, by: string, sessionId: string, guidanc
     team,
     run._id.toHexString(),
     by,
-    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance },
+    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance, checked: true },
     later(10),
   )
 
@@ -220,6 +243,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await read(run)).toMatchObject({ status: 'completed' })
   })
 
+  test('previews the exact forwarded excerpts without a write, or the withheld result of a skipped step', async () => {
+    const input = `Report:\n    keep this indentation\n${'<'.repeat(390)}\nDo not publish`
+    const failed = await failedOnSecond(input)
+    const guidance = 'Do not publish.\n    Review the archive instead.'
+    const answer = { version: failed.version, sessionId: second, guidance }
+    const preview = await previewHandoff(failed, ana, answer, later(9))
+
+    expect(preview).toEqual({
+      input: { state: 'partial', text: `${input.slice(0, 399)}…` },
+      previousOutput: { state: 'complete', text: `${first} says advance` },
+      guidance,
+    })
+    expect(await read(failed)).toEqual(failed)
+    expect(await wakeUp(failed)).toBeNull()
+
+    await workflowRuns().updateOne(
+      { _id: failed._id },
+      {
+        $set: { setAside: [{ stageKey: 'a', choice: 'skip', by: ana, at: T0 }] },
+        $inc: { version: 1 },
+      },
+    )
+    const run = await read(failed)
+    const nextAnswer = { ...answer, version: run.version }
+    const next = await previewHandoff(run, ana, nextAnswer, later(9))
+
+    expect(next).toEqual({ ...preview, previousOutput: { state: 'omitted' } })
+
+    await agentConversations().updateOne({ sessionId: second }, { $set: { archivedAt: T0 } })
+    expect(
+      await codeOf(
+        recover(team, run._id.toHexString(), ana, { choice: 'handoff', ...nextAnswer }, later(10)),
+      ),
+    ).toBe('invalid_session')
+    expect(await read(run)).toEqual(run)
+    await agentConversations().updateOne({ sessionId: second }, { $unset: { archivedAt: '' } })
+
+    const handed = await recover(
+      team,
+      run._id.toHexString(),
+      ana,
+      { choice: 'handoff', ...nextAnswer, checked: true },
+      later(10),
+    )
+
+    await sweepWorkflows(later(11))
+    const wake = await wakeUp(run)
+    const renderedInput = input.slice(0, 399).replaceAll('<', '&lt;')
+
+    expect(wake).toMatchObject({ sessionId: second, dedupeKey: `wf-${handed.idempotencyKey}` })
+    expect(handed.idempotencyKey).not.toBe(failed.idempotencyKey)
+    expect(wake?.text).toContain(`<workflow-input>\n${renderedInput}…\n</workflow-input>`)
+    expect(wake?.text).toContain(`<guidance>\n${guidance}\n</guidance>`)
+    expect(wake?.text).toContain('Skipped by a person, so there is no result: "a".')
+    expect(wake?.text).not.toContain(`${first} says advance`)
+    expect(wake?.text).not.toContain(`${first} says fail`)
+    expect((await read(run)).stageIndex).toBe(1)
+  })
+
   test('a person hands it only to a Bot of their own in the project', async () => {
     const run = await failedOnSecond()
 
@@ -275,7 +357,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
         team,
         run._id.toHexString(),
         by,
-        { choice: 'retry', version, guidance: 'Go on' },
+        { choice: 'retry', version, guidance: 'Go on', checked: true },
         later(20),
       )
 
@@ -329,7 +411,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       // Trying again does not wake it either.
       const { version } = await read(run)
 
-      await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
+      await recover(
+        team,
+        run._id.toHexString(),
+        ana,
+        { choice: 'retry', version, checked: true },
+        later(14),
+      )
       await sweepWorkflows(later(15))
       expect(await read(run)).toMatchObject({ status: ends })
       expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
@@ -350,6 +438,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await handOver(run, ana, second)).toMatchObject({ status: 'queued' })
   })
 
+  test('a confirmed handoff carries the excerpt only to the matched wake', async () => {
+    const run = await failedOnSecond()
+    const moved = await handOver(run, ana, second)
+
+    expect(moved.failureExcerpt).toMatchObject({ to: { sessionId: second, userId: ana } })
+    expect(
+      JSON.stringify(presentRun(moved, later(10), { userId: ana, canDecide: true })),
+    ).not.toContain(`${first} says fail`)
+    await sweepWorkflows(later(11))
+    expect(await excerptForWake(run)).toContain(`${first} says fail`)
+  })
+
+  test('an Agent in a private conversation that cannot read the earlier report gets no excerpt', async () => {
+    const run = await failedOnSecond()
+
+    expect((await handOver(run, bia, biaBot)).failureExcerpt).toBeUndefined()
+    await sweepWorkflows(later(11))
+    expect(await excerptForWake(run)).toBe('')
+  })
+
+  test.each(['source access', 'destination audience', 'destination session'] as const)(
+    'an already queued wake cannot prompt with the excerpt after a change to its %s',
+    async (change) => {
+      const run = await failedOnSecond()
+
+      expect((await handOver(run, ana, second)).failureExcerpt).toBeDefined()
+      await sweepWorkflows(later(11))
+      if (change === 'source access')
+        await agentConversations().updateOne(
+          { sessionId: first },
+          { $unset: { mexericaProjectId: '' } },
+        )
+      if (change === 'destination audience')
+        await agentConversations().updateOne(
+          { sessionId: second },
+          { $set: { participantIds: [bia] } },
+        )
+      if (change === 'destination session')
+        await workflowRuns().updateOne(
+          { _id: run._id, 'stepBots.sessionId': second },
+          { $set: { 'stepBots.$.sessionId': first } },
+        )
+      expect(await excerptForWake(run)).toBe('')
+      expect((await read(run)).failureExcerpt).toBeUndefined()
+    },
+  )
+
   test('a turn held after a plugin read ends the step only from the Bot that has it', async () => {
     const run = await failedOnSecond()
 
@@ -363,6 +498,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await held(first)).toBeNull()
     expect(await held(second)).toMatchObject({ outcome: 'advance', summary: '' })
   })
+
+  test.each(['retry', 'skip', 'handoff', 'resume'] as const)(
+    '%s preserves a failed step’s restriction only in its original conversation',
+    async (choice) => {
+      const run = await failedOnSecond()
+      const readAt = new Date(T0.getTime() - 8 * 24 * 60 * 60_000)
+
+      await workflowRuns().updateOne(
+        { _id: run._id },
+        {
+          $set: { 'failure.at': readAt, 'failure.summaryWithheld': true },
+          $unset: { 'failure.said': '' },
+        },
+      )
+      const id = run._id.toHexString()
+
+      if (choice === 'resume') {
+        expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe(
+          'workflow_repeat_check_required',
+        )
+        expect((await read(run)).failure).toBeDefined()
+        expect(await mongoStore.sessionReadAt({ teamId: team, userId: ana }, first)).toBeUndefined()
+        expect(
+          await mongoStore.sessionReadAt({ teamId: team, userId: bia }, biaBot),
+        ).toBeUndefined()
+        expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, first)).toBeUndefined()
+
+        return
+      }
+      const resumed =
+        choice === 'handoff'
+          ? await handOver(run, bia, biaBot)
+          : await recover(
+              team,
+              id,
+              ana,
+              { choice, version: run.version, ...(choice === 'retry' ? { checked: true } : {}) },
+              later(10),
+            )
+
+      expect(resumed.failure).toBeUndefined()
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: ana }, first)).toEqual(readAt)
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, biaBot)).toBeUndefined()
+      expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, first)).toBeUndefined()
+    },
+    30_000,
+  )
 
   test('others see that it was handed over, not to which conversation', async () => {
     const run = await handOver(await failedOnSecond(), bia, biaBot)

@@ -14,6 +14,6 @@
     <string name="mexerica_private_host_confirm_title">Bestätige deinen Agenten-Computer</string>
     <string name="mexerica_private_host_confirm_body">Name: %1$s\nID: %2$s\nFingerabdruck: %3$s\n\nPrüfe, ob dieser Fingerabdruck zu deinem Agent-Computer passt. Der Raumschlüssel wird nur für dieses Gerät verschlüsselt.</string>
     <string name="mexerica_private_host_confirm_use">Diesen Computer verwenden</string>
-    <string name="mexerica_private_host_pin_changed">Der Schlüssel dieses Agenten-Computers hat sich geändert. Nichts wurde gesendet. Prüfe die Tresor-Geräte auf dem Desktop.</string>
+    <string name="mexerica_private_host_pin_changed">Der Schlüssel dieses Agenten-Computers hat sich seit deiner Bestätigung geändert, daher wurde nichts gesendet. Prüfe die Tresor-Geräte auf dem Desktop, bevor du es erneut versuchst.</string>
     <string name="mexerica_private_host_ambiguous">Dein Agent-Computer konnte nicht sicher erkannt werden. Nichts wurde gesendet. Prüfe die Tresor-Geräte auf dem Desktop.</string>
 </resources>

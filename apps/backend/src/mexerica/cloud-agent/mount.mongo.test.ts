@@ -2,9 +2,10 @@
 
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { decryptLinodeToken } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { clientIp } from '@/lib/request-origin'
@@ -21,11 +22,26 @@ import { agentMachines } from './store'
 import type { ClientIpSource } from '@/config/core'
 
 const tag = randomBytes(5).toString('hex')
+const originalLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('the machine routes on the server app', () => {
   const app = new Hono()
+  const logs: string[] = []
+  let restoreLogs = () => {}
 
   beforeAll(async () => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY ??= '55'.repeat(32)
+    const log = spyOn(console, 'log').mockImplementation((...parts) => logs.push(parts.join(' ')))
+    const warn = spyOn(console, 'warn').mockImplementation((...parts) => logs.push(parts.join(' ')))
+    const error = spyOn(console, 'error').mockImplementation((...parts) =>
+      logs.push(parts.join(' ')),
+    )
+
+    restoreLogs = () => {
+      log.mockRestore()
+      warn.mockRestore()
+      error.mockRestore()
+    }
     await connectDb()
     const { app: server } = await import('@/index-app')
 
@@ -39,6 +55,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the machine routes on the server
     await agentMachines().deleteMany({ _id: { $in: ids } })
     await stockMachines().deleteMany({ provider: tag })
     await closeDb()
+    restoreLogs()
+    if (originalLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalLinodeKey
   })
 
   test('mounted, a machine needs no session and its address is never what it claims', async () => {
@@ -97,10 +116,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the machine routes on the server
 
       expect(response.status).toBe(200)
 
-      return ((await response.json()) as { problems: string[] }).problems
+      const answer = await response.json()
+
+      expect(JSON.stringify(answer)).not.toContain('203.0.113.20')
+
+      return (answer as { problems: string[] }).problems
     }
     const real = '203.0.113.20'
     const claimed = { 'X-Forwarded-For': '198.51.100.9', 'CF-Connecting-IP': '198.51.100.9' }
+
+    expect(JSON.stringify(await enrolled.clone().json())).not.toContain(real)
 
     expect(await report({ kind: 'socket' }, real, {})).toEqual([])
     expect(await report({ kind: 'socket' }, real, claimed)).toEqual([])
@@ -116,5 +141,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the machine routes on the server
     expect(await report({ kind: 'cloudflare' }, real, {})).toEqual(['egress_unknown'])
     expect(await report({ kind: 'socket' }, '203.0.113.99', {})).toEqual(['egress_changed'])
     expect(await report({ kind: 'socket' }, real, {})).toEqual(['egress_changed'])
+    const saved = await agentMachines().findOne({ _id: id })
+
+    expect(saved?.encryptedAddress).toBeDefined()
+    expect(JSON.stringify(saved)).not.toContain(real)
+    expect(decryptLinodeToken(saved!.encryptedAddress!)).toBe(real)
+    expect(logs.join('\n')).not.toContain(real)
   })
 })

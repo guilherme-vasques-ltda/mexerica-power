@@ -15,6 +15,11 @@ test('fetched conversations say which Agents have a pick and which do not', () =
   assert.equal(agentAvatarPick('b'), '07-ada')
 })
 
+test("Berga's conversation, which comes with no pick, still wears its face", () => {
+  receiveAgentAvatars([{ sessionId: 'berga', berga: true }], Date.now())
+  assert.equal(agentAvatarPick('berga'), 'berga')
+})
+
 test('a fetch that started before the save landed cannot undo the pick', async () => {
   receiveAgentAvatars([{ sessionId: 'c' }], Date.now())
   let finish = () => {}

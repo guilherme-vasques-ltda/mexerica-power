@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">সেশনের নাম বদলান</string>
     <string name="mexerica_home_delete">মুছে দিন</string>
     <string name="mexerica_home_delete_title">সেশন %1$s মুছবেন?</string>
-    <string name="mexerica_home_delete_body">এর এজেন্ট আমার এজেন্ট-এ ফিরে যাবে। কোনো এজেন্ট মুছবে না</string>
+    <string name="mexerica_home_delete_body">এর এজেন্ট আমার এজেন্টে ফিরে যাবে। কোনো এজেন্ট মুছবে না</string>
     <string name="mexerica_home_section_name">নাম</string>
     <string name="mexerica_home_section_placeholder">যেমন দোকান, ক্লায়েন্ট, ব্যক্তিগত</string>
     <string name="mexerica_home_create">তৈরি করুন</string>

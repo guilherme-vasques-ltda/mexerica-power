@@ -183,6 +183,33 @@ async function mount(ui: ReactNode) {
   return { host, render, close }
 }
 
+test('a model the server no longer runs says so, and only who may move the chat chooses another', async () => {
+  const gone = { ...runtime, local: { ...runtime.local, modelOff: true as const } }
+  const owner = { ...control, value: gone, options: [gone], onSelect: noop }
+  const { host, render, close } = await mount(<Composer {...chat} runtimeControl={owner} />)
+  const choose = () =>
+    [...host.querySelectorAll('button')].find((b) => b.textContent === 'Choose another model')
+
+  try {
+    assert.match(host.textContent ?? '', /This model is not available right now\./)
+    assert.ok(choose())
+    await render(
+      <Composer
+        {...chat}
+        runtimeControl={undefined}
+        modelSession={undefined}
+        runtimeState={{ ...idle, modelOff: true }}
+      />,
+    )
+    assert.match(host.textContent ?? '', /Only the owner can choose another one\./)
+    assert.equal(choose(), undefined)
+    await render(<Composer {...chat} />)
+    assert.doesNotMatch(host.textContent ?? '', /not available right now/)
+  } finally {
+    await close()
+  }
+})
+
 for (const surface of ['Chat', 'Home', 'Berga']) {
   test(`${surface} keeps sending inside the card and model settings underneath`, async () => {
     const home = surface === 'Home'
@@ -633,6 +660,7 @@ test('offline, Send itself keeps the message; an older server gets only text', a
     const editor = host.querySelector<HTMLElement>('[role=textbox]')
 
     assert.ok(editor)
+    assert.match(host.querySelector('[role="status"]')?.textContent ?? '', /^No connection\./)
     const type = async (text: string) => {
       await act(async () => {
         editor.textContent = text
@@ -1291,5 +1319,79 @@ test('the local draft command preserves mixed text and bypasses the ordinary cha
     assert.equal(onSend.mock.calls.length, 0)
   } finally {
     await close()
+  }
+})
+
+test('an accepted review clears a switched draft only when its model and computer still match', async () => {
+  const { modelChip } = await import('../../../mexerica/mention/modelHint')
+  let latest: {
+    state: ReturnType<typeof useComposerState>
+    actions: ReturnType<typeof useComposerActions>
+  } | null = null
+  let acceptance = Promise.withResolvers<boolean>()
+
+  function ReviewComposer({ draftKey }: { draftKey: string }) {
+    const state = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+    const actions = useComposerActions(state, {
+      draftKey,
+      readOnly: false,
+      clearStoredDraft: noop,
+      streaming: false,
+      onSend: () => acceptance.promise,
+    })
+
+    latest = { state, actions }
+
+    return <div ref={state.ref} contentEditable />
+  }
+
+  const first = 'test:review-first'
+  const second = 'test:review-second'
+  const reviewer = { model: 'model-b', label: 'Reviewer', runtimeId: 'computer-b' }
+  const draft = { text: 'Review with @Reviewer', filePaths: [], folderPaths: [], reviewer }
+
+  claimComposerDrafts('u')
+  const { render, close } = await mount(<ReviewComposer draftKey={first} />)
+
+  async function sendReview() {
+    await act(async () => {
+      latest?.state.ref.current?.replaceChildren(
+        document.createTextNode('Review with '),
+        modelChip({
+          value: reviewer.model,
+          label: reviewer.label,
+          runtimeId: reviewer.runtimeId,
+          required: true,
+          provider: '',
+        }),
+      )
+      latest?.actions.submit()
+    })
+  }
+
+  try {
+    saveComposerDraft(first, draft)
+    await sendReview()
+    await render(<ReviewComposer draftKey={second} />)
+    await act(async () => acceptance.resolve(true))
+    assert.equal(loadComposerDraft(first), null)
+
+    acceptance = Promise.withResolvers<boolean>()
+    await render(<ReviewComposer draftKey={first} />)
+    await sendReview()
+    await render(<ReviewComposer draftKey={second} />)
+    const newer = { ...draft, reviewer: { ...reviewer, runtimeId: 'computer-a' } }
+
+    saveComposerDraft(first, newer)
+    await act(async () => acceptance.resolve(true))
+    assert.deepEqual(loadComposerDraft(first), newer)
+  } finally {
+    await close()
+    clearComposerDrafts()
   }
 })

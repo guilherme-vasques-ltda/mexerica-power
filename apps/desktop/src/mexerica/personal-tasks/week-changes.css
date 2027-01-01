@@ -1,0 +1,77 @@
+/* The week's summary in My tasks: one quiet line that opens into the list of movements. */
+.personal-task-week {
+  margin-block-end: 1rem;
+  color: var(--pt-muted);
+}
+.personal-task-week summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin-inline: -0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+.personal-task-week summary::-webkit-details-marker {
+  display: none;
+}
+.personal-task-week summary:focus-visible {
+  outline: 2px solid var(--pt-focus);
+}
+.personal-task-week summary h2 {
+  flex: none;
+  color: var(--pt-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.personal-task-week summary span {
+  min-inline-size: 0;
+}
+.personal-task-week summary svg {
+  flex: none;
+  align-self: center;
+}
+.personal-task-week[open] summary svg {
+  transform: rotate(180deg);
+}
+.personal-task-week section {
+  margin-block-start: 0.5rem;
+}
+.personal-task-week h3 {
+  color: var(--pt-ink);
+  font-weight: 600;
+}
+.personal-task-week h4 {
+  margin-block-start: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.personal-task-week li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+.personal-task-week time {
+  flex: none;
+  inline-size: 7.5rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.personal-task-week li button {
+  min-inline-size: 0;
+  color: var(--pt-ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.personal-task-week li > span {
+  padding: 0.3rem 0.6rem;
+}
+.personal-task-week-failed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-end: 1rem;
+  color: var(--pt-muted);
+}

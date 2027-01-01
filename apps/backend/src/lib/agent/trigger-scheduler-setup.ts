@@ -7,6 +7,13 @@ export const AGENT_TRIGGER_QUEUE = 'atlas-agent-triggers'
  *  how many automations due together can start agents, perhaps all on one computer. */
 export const TRIGGER_WORKER_CONCURRENCY = 10
 
+/**
+ * How many servers may die on one job before it is given up (MEP-2656). BullMQ's default is one, so
+ * a second death lost the job whatever its attempts. Each delivers under an id of its own, so a
+ * repeated one is the same message; the limit still ends a job that is what kills the server.
+ */
+export const maxServerDeaths = () => (config.mexericaOwedWakes.enabled ? 5 : 1)
+
 export function buildBullMQConnection() {
   // Mirror lib/redis.ts buildOptions() and fail loudly when Redis is enabled
   // but sentinels are missing, so the misconfiguration shows up at startup

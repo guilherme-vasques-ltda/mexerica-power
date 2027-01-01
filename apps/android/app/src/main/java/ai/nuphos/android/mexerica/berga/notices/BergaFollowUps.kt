@@ -190,7 +190,7 @@ private fun WatchRow(watch: Watch, saving: Boolean, change: (String) -> Unit) {
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(watch.reference?.let { "$title · ‪#$it‬" } ?: title, style = MaterialTheme.typography.bodyMedium)
+            Text(watch.reference?.let { "$title · \u202a#$it\u202c" } ?: title, style = MaterialTheme.typography.bodyMedium)
             Text(watch.address, style = MaterialTheme.typography.bodySmall)
             Text(watch.deadline, style = MaterialTheme.typography.bodySmall)
             if (watch.decisionNeedsReview) Text(stringResource(R.string.berga_check_deadline), style = MaterialTheme.typography.bodySmall)

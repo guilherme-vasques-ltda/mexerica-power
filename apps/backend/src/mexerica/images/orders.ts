@@ -160,7 +160,7 @@ export async function ended(
 }
 
 /** What the answer to the one send says: an id, a sure refusal, or doubt. */
-function sendOutcome(answer: FalAnswer): { requestId: string } | ImageEnd {
+export function sendOutcome(answer: FalAnswer): { requestId: string } | ImageEnd {
   if (!answer.ok)
     return answer.sent
       ? { state: 'uncertain' }

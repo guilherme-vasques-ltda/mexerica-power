@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">ใช้พื้นที่ %1$s</string>
     <string name="mexerica_files_usage">ใช้ไป %1$d%% · %2$s จาก %3$s · ว่าง %4$s</string>
     <string name="mexerica_files_usage_near">พื้นที่ใกล้เต็มแล้ว ลบไฟล์หรือล้างถังขยะเพื่อเพิ่มพื้นที่</string>
-    <string name="mexerica_files_usage_full">พื้นที่เต็มแล้ว เอเจนต์ เก็บไฟล์ใหม่ไม่ได้จนกว่าคุณจะเพิ่มพื้นที่</string>
-    <string name="mexerica_files_usage_zero">บัญชีนี้ไม่มีพื้นที่สำหรับไฟล์ เอเจนต์ เก็บไฟล์ใหม่ไม่ได้</string>
+    <string name="mexerica_files_usage_full">พื้นที่เต็ม เอเจนต์เก็บไฟล์ใหม่ไม่ได้จนกว่าคุณจะเพิ่มพื้นที่</string>
+    <string name="mexerica_files_usage_zero">บัญชีนี้ไม่มีพื้นที่สำหรับไฟล์เอเจนต์เก็บไฟล์ใหม่ไม่ได้</string>
     <string name="mexerica_files_biggest">สิ่งที่ใช้พื้นที่มากที่สุด</string>
     <string name="mexerica_files_folder_received">ที่ได้รับ</string>
     <string name="mexerica_files_folder_generated">ที่สร้าง</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">ย้ายไปถังขยะ</string>
     <string name="mexerica_files_restore">กู้คืน</string>
     <string name="mexerica_files_download">ดาวน์โหลด</string>
-    <string name="mexerica_files_deletion_title">เอเจนต์ ขอลบไฟล์ถาวร</string>
+    <string name="mexerica_files_deletion_title">เอเจนต์ขอลบไฟล์ถาวร</string>
     <string name="mexerica_files_deletion_lost">สิ่งที่จะหายไป: %1$s, %2$s ย้อนกลับไม่ได้</string>
     <string name="mexerica_files_and_more">และอีก %1$d รายการ</string>
     <string name="mexerica_files_already_confirmed">คุณยืนยันแล้ว การลบหยุดก่อนเสร็จ</string>

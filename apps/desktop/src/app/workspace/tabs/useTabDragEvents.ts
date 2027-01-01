@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import type { TabDropPlacement } from './tabsTypes'
@@ -82,14 +83,14 @@ export function useTabDragEvents({
       return true
     }
 
-    const finishDrag = () => {
+    const finishDrag = (save: boolean) => {
       const drag = tabPointerDragRef.current
 
       if (!drag) return
 
       const target = dropTargetRef.current
 
-      if (drag.dragging && target && target.id !== drag.id) {
+      if (save && drag.dragging && target && target.id !== drag.id) {
         onReorder(drag.id, target.id, target.placement)
         suppressTabClickRef.current = drag.id
         window.setTimeout(() => {
@@ -99,7 +100,7 @@ export function useTabDragEvents({
         }, 200)
       }
 
-      if (drag.dragging) {
+      if (save && drag.dragging) {
         if (tabDropSettlingFrameRef.current !== null) {
           window.cancelAnimationFrame(tabDropSettlingFrameRef.current)
         }
@@ -133,7 +134,16 @@ export function useTabDragEvents({
       if (drag?.source !== 'pointer' || event.pointerId !== drag.pointerId) {
         return
       }
-      finishDrag()
+      finishDrag(true)
+    }
+
+    const handlePointerCancel = (event: PointerEvent) => {
+      const drag = tabPointerDragRef.current
+
+      if (drag?.source !== 'pointer' || event.pointerId !== drag.pointerId) {
+        return
+      }
+      finishDrag(false)
     }
 
     const handleMouseMove = (event: MouseEvent) => {
@@ -149,21 +159,43 @@ export function useTabDragEvents({
       const drag = tabPointerDragRef.current
 
       if (drag?.source !== 'mouse') return
-      finishDrag()
+      finishDrag(true)
+    }
+
+    const handleBlur = () => {
+      if (!tabPointerDragRef.current) return
+      finishDrag(false)
+    }
+
+    const handleHide = () => {
+      if (!tabPointerDragRef.current) return
+      if (document.hidden || document.visibilityState === 'hidden') finishDrag(false)
+    }
+
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || !tabPointerDragRef.current?.dragging) return
+      event.preventDefault()
+      finishDrag(false)
     }
 
     window.addEventListener('pointermove', handlePointerMove, { passive: false })
     window.addEventListener('pointerup', handlePointerUp)
-    window.addEventListener('pointercancel', handlePointerUp)
+    window.addEventListener('pointercancel', handlePointerCancel)
     window.addEventListener('mousemove', handleMouseMove, { passive: false })
     window.addEventListener('mouseup', handleMouseUp)
+    window.addEventListener('blur', handleBlur)
+    document.addEventListener('visibilitychange', handleHide)
+    window.addEventListener('keydown', handleKey, true)
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove)
       window.removeEventListener('pointerup', handlePointerUp)
-      window.removeEventListener('pointercancel', handlePointerUp)
+      window.removeEventListener('pointercancel', handlePointerCancel)
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseup', handleMouseUp)
+      window.removeEventListener('blur', handleBlur)
+      document.removeEventListener('visibilitychange', handleHide)
+      window.removeEventListener('keydown', handleKey, true)
       if (tabDropSettlingFrameRef.current !== null) {
         // A successful drop calls onReorder → new `tabs` → new
         // resolveTabDropTarget → this effect is torn down before the pending

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A working directory others can write must not run anything in the next
 // session: only user settings load, and its CLAUDE.md reaches the model as text.
 // Drives the pinned, patched adapter to its SDK options, then runs the real SDK
@@ -59,7 +60,7 @@ function project(root, name, claudeMd) {
 test('project settings stay off; the working directory CLAUDE.md is appended as text', (t) => {
   const instrumented = new URL(`./nuphos-instructions-smoke-${process.pid}.js`, target)
   const source = readFileSync(target, 'utf8')
-  const anchor = '        const q = query({'
+  const anchor = 'q = query({ prompt: input,'
   assert.equal(source.split(anchor).length, 2)
   writeFileSync(
     instrumented,

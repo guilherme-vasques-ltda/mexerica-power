@@ -20,6 +20,7 @@ mock.module('./analytics.ts', {
 })
 const { backendProxyEnv, dialBackend, keepBackendProxyIn, routeBackendSocketsThroughSystemProxy } =
   await import('./backend-socket.ts')
+const { RuntimeTunnelClient } = await import('./main/local-runtime/tunnel-client.ts')
 
 /** Dials and waits for the failure, which dialBackend has already handled. */
 function dial(url: string): Promise<void> {
@@ -64,23 +65,52 @@ test('a server that answers without upgrading reports a rejected handshake', asy
   ])
 })
 
-test('a refused dial tells its caller the status the server answered with', async () => {
-  const server = createServer((_req, res) => res.writeHead(404).end()).listen(0, '127.0.0.1')
+test('a refused dial tells its caller the status and reason the server answered with', async () => {
+  const server = createServer((_req, res) =>
+    res.writeHead(409, { 'X-Mexerica-Desktop-Refusal': 'mac_sharing_stopped' }).end(),
+  ).listen(0, '127.0.0.1')
 
   await new Promise((resolve) => server.once('listening', resolve))
   const { port } = server.address() as AddressInfo
-  const statuses: number[] = []
+  const refused: unknown[] = []
 
   await new Promise<void>((resolve) => {
     dialBackend(
       `http://127.0.0.1:${String(port)}/agent/devices/d/runtime-tunnel?reclaim=1`,
       { authorization: 'Bearer t' },
-      (status) => statuses.push(status),
+      (...refusal) => refused.push(refusal),
     ).addEventListener('error', () => resolve())
   })
   server.close()
 
-  assert.deepEqual(statuses, [404])
+  assert.deepEqual(refused, [[409, 'mac_sharing_stopped']])
+})
+
+test('two views of the same desktop receive their own refusal', async () => {
+  const server = createServer((req, res) => {
+    if (req.headers.authorization === 'second') res.writeHead(403).end()
+    else res.writeHead(409, { 'X-Mexerica-Desktop-Refusal': 'mac_sharing_stopped' }).end()
+  }).listen(0, '127.0.0.1')
+
+  await new Promise((resolve) => server.once('listening', resolve))
+  const { port } = server.address() as AddressInfo
+  const url = `http://127.0.0.1:${String(port)}/runtime-desktop/chat/0?binary=1`
+  const dialView = (authorization: string) =>
+    new Promise<unknown>((resolve) => {
+      dialBackend(url, { authorization }, (...failure) => resolve(failure)).addEventListener(
+        'error',
+        () => resolve(null),
+      )
+    })
+
+  try {
+    assert.deepEqual(await Promise.all([dialView('first'), dialView('second')]), [
+      [409, 'mac_sharing_stopped'],
+      [403, undefined],
+    ])
+  } finally {
+    server.close()
+  }
 })
 
 /** A session whose proxy config answers `rule` for every URL. */
@@ -89,7 +119,9 @@ function systemProxy(rule: string) {
 }
 
 /** A WebSocket server that only accepts the upgrade, enough for a dial to open. */
-async function upgradeServer(): Promise<{ port: number; close: () => void }> {
+async function upgradeServer(
+  onOpen?: (socket: Duplex) => void,
+): Promise<{ port: number; close: () => void }> {
   const server = createServer()
   const upgraded: Duplex[] = []
 
@@ -104,6 +136,7 @@ async function upgradeServer(): Promise<{ port: number; close: () => void }> {
     socket.write(
       `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
     )
+    onOpen?.(socket)
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)))
 
@@ -350,4 +383,55 @@ test('proxies that fail differently in turn report each failure once', async () 
     { host: 'api.example.test', code: 'ECONNREFUSED', $process_person_profile: false },
     { host: 'api.example.test', code: 'ECONNRESET', $process_person_profile: false },
   ])
+})
+
+/** One unmasked text frame, as a server sends it. */
+function textFrame(payload: string): Buffer {
+  const length = Buffer.byteLength(payload)
+  const header = Buffer.alloc(length < 126 ? 2 : 4)
+
+  header[0] = 0x81
+  header[1] = length < 126 ? length : 126
+  if (length >= 126) header.writeUInt16BE(length, 2)
+
+  return Buffer.concat([header, Buffer.from(payload)])
+}
+
+test('a message that takes longer than the idle timeout to arrive does not drop the tunnel', async (t) => {
+  const large = textFrame(JSON.stringify({ t: 'data', s: 's1', d: 'x'.repeat(60_000) }))
+  // One per connection: a redial must not take over the timer of the one before it.
+  const sending: ReturnType<typeof setInterval>[] = []
+  let dials = 0
+  const backend = await upgradeServer((socket) => {
+    socket.on('error', () => {})
+    // Pinging this often leaves the computer 600ms of silence; the message takes twice that.
+    socket.write(textFrame(JSON.stringify({ t: 'ping', every: 250 })))
+    let sent = 0
+    const sends = setInterval(() => {
+      socket.write(large.subarray(sent, sent + 5_000))
+      sent += 5_000
+      if (sent >= large.length) clearInterval(sends)
+    }, 100)
+
+    sending.push(sends)
+  })
+  const client = new RuntimeTunnelClient({
+    connectBackend: () => {
+      dials += 1
+
+      return dialBackend(`http://127.0.0.1:${String(backend.port)}/slow`, {})
+    },
+    connectRuntime: () => null,
+    status: () => ({ agents: {} }),
+  })
+
+  t.after(() => {
+    sending.forEach((timer) => clearInterval(timer))
+    client.stop()
+    backend.close()
+  })
+  client.start()
+  await new Promise((resolve) => setTimeout(resolve, 1_500))
+
+  assert.equal(dials, 1)
 })

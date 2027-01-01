@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useContext, useId, useState } from 'react'
@@ -5,16 +6,24 @@ import { useContext, useId, useState } from 'react'
 import { t } from '../../../i18n'
 import { saidOn } from '../../../mexerica/berga/answer-suggestion'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { ClosedOptions } from '../../../mexerica/option-images/ClosedOptions'
+import { withRecordedDetails } from '../../../mexerica/option-images/model'
+import { PushedFiles } from '../../channels/ChannelFiles'
 import { MessageResponse } from '../MessageResponse'
 
 import { computerOutcome, parseComputerRequest } from './computerCardModel'
 import { CardConversationContext } from './connectCardContext'
-import { parseChoiceRequest } from './connectCardModel'
-import { AskedCardsContext, WaitingAnswersContext } from './decisionAnswers'
+import { parseChoiceRequest } from './choiceRequest'
+import {
+  AskedCardsContext,
+  ClosedOptionDetailsContext,
+  WaitingAnswersContext,
+} from './decisionAnswers'
 import { ownBody } from './decisionFormModel'
 import { pickedOptions } from './decisionNotice'
 import { formatMessageTimestamp } from './streamText'
 
+import type { DecisionQuestion } from './decisionFormModel'
 import type { DecisionNotice } from './decisionNotice'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 import type { ReactNode } from 'react'
@@ -63,7 +72,11 @@ export function AnsweredNotice({
                 t('{name} answered', { name: notice.answeredBy })
               )
             }
-            pill={tookOver ? outcome.after : answer}
+            pill={
+              tookOver ? outcome.after : answer === '(files attached)' ? t('Sent a file') : answer
+            }
+            files={snapshot?.files?.filter((file) => file.index === index)}
+            requestId={notice.requestId}
             question={question}
             answer={answer}
             body={
@@ -98,17 +111,20 @@ export function AnsweredNotice({
 function AnsweredLine({
   who,
   pill,
+  requestId,
   question,
   answer,
   body,
   options,
   times,
   origin,
+  files,
 }: {
   /** "Sam answered", or "Sam took over Studio Box ·". */
   who: ReactNode
   /** The answer, or how long a desktop was held. */
   pill: string
+  requestId: string
   question: string
   answer: string
   body: string | undefined
@@ -116,12 +132,21 @@ function AnsweredLine({
   times: { asked: string | undefined; answered: string }
   /** Whose earlier answer it was, when Berga suggested it. */
   origin?: string
+  files?: NonNullable<NonNullable<AgentMessageMetadata['answeredCard']>['files']>
 }) {
   const [open, setOpen] = useState(false)
   const cardId = useId()
   // A file the body cites is read with the team's access, as in a reply.
-  const teamId = useContext(CardConversationContext)?.teamId
+  const conversation = useContext(CardConversationContext)
+  const teamId = conversation?.teamId
   const picked = pickedOptions(options, answer)
+  const closed = useContext(ClosedOptionDetailsContext).get(requestId)
+  const [asked] = withRecordedDetails<Omit<DecisionQuestion, 'multiSelect'>>(
+    [{ question, options: [...options] }],
+    closed,
+  )
+  // A picture is read as the asking conversation: without one, the options stay as words.
+  const detailed = Boolean(conversation && asked.optionDetails)
   const Chevron = open ? ChevronUp : ChevronDown
 
   return (
@@ -154,7 +179,8 @@ function AnsweredLine({
               {body}
             </MessageResponse>
           )}
-          {options.length > 0 && (
+          {detailed && <ClosedOptions questions={[asked]} chosen={picked[0]} />}
+          {!detailed && options.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {options.map((option) => (
                 <Option key={option} chosen={picked.includes(option)}>
@@ -163,14 +189,36 @@ function AnsweredLine({
               ))}
             </div>
           )}
-          {picked.length === 0 && (
+          {picked.length === 0 && answer !== '(files attached)' && (
             <div
               className={clsx(
                 'selectable rounded-[9px] bg-[rgba(var(--color-text-primary),0.05)] px-3 py-2 text-[13.5px] leading-5 whitespace-pre-wrap text-main',
                 options.length > 0 ? 'mt-2' : 'mt-3',
               )}
             >
-              {answer}
+              {answer.replace(/\[Image #(\d+)\]/gu, (reference, n: string) =>
+                files?.[Number(n) - 1] ? `${t('Image')} #${n}` : reference,
+              )}
+            </div>
+          )}
+          {!!files?.length && (
+            <div className="mt-2">
+              <ul className="space-y-1 break-all text-xs text-secondary">
+                {files.map(({ fileName, groupId }, index) => (
+                  <li key={groupId}>
+                    {answer.includes(`[Image #${String(index + 1)}]`) &&
+                      `${t('Image')} #${String(index + 1)} · `}
+                    {fileName}
+                  </li>
+                ))}
+              </ul>
+              {teamId && (
+                <PushedFiles
+                  teamId={teamId}
+                  groupIds={files.map((file) => file.groupId)}
+                  hideDelivered
+                />
+              )}
             </div>
           )}
           {origin && <div className="mt-2.5 text-[12px] leading-4 text-secondary">{origin}</div>}

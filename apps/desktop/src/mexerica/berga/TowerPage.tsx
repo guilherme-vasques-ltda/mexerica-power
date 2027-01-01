@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from './page'
 import { TowerRoute } from './TowerRoute'
 
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { ReactNode } from 'react'
 
 /** What the page needs of the team's page context (ScopeRenderContext). */
@@ -12,6 +13,7 @@ export type PageContext = {
   scope: { teamId: string }
   currentUserId: string
   onOpenConversation: (sessionId: string) => void
+  onOpenConversationWithDraft?: OpenAdjustmentDraft
   onSelectActive: (key: string) => void
   renderPage: (pageKey: string, title: string, icon: ReactNode, content: ReactNode) => ReactNode
 }

@@ -52,7 +52,10 @@ export function placeCards(
     if (draft.dismissed) continue
     const rule = rules.find((entry) => entry.key === draft.ruleKey)
     // An answer to this very card comes before the rule.
-    const answer = draft.answered ?? rule?.answer
+    const answer =
+      rule?.confirmed && !draft.critical
+        ? rule.answer
+        : (draft.answered ?? (rule?.confirmed ? undefined : rule?.answer))
 
     if (answer === 'never')
       silenced.set(draft.ruleKey ?? '', (silenced.get(draft.ruleKey ?? '') ?? 0) + 1)
@@ -60,7 +63,7 @@ export function placeCards(
     else if (answer === 'later' && summaryDaily) later.push(draft)
     else shown.push(draft)
   }
-  const learned: LearnedRule[] = rules.map(({ key, answer, at, name }) => ({
+  const learned: LearnedRule[] = rules.map(({ key, answer, at, name, confirmed }) => ({
     id: key,
     kind: key.startsWith('mail:')
       ? 'mail'
@@ -69,6 +72,7 @@ export function placeCards(
         : 'git_recovered',
     ...(name ? { name } : {}),
     answer,
+    ...(confirmed ? { confirmed } : {}),
     silenced: silenced.get(key) ?? 0,
     at: at.toISOString(),
   }))
@@ -77,7 +81,7 @@ export function placeCards(
 }
 
 /** Reads, changes and saves the learning; retried when another device saved first. */
-async function change<T extends BriefLearning>(
+export async function changeLearning<T extends BriefLearning>(
   scope: BriefScope,
   now: Date,
   apply: (learning: BriefLearning) => Promise<T> | T,
@@ -87,10 +91,19 @@ async function change<T extends BriefLearning>(
 
     if (!doc) throw notFound()
     const next = await apply(doc.learning ?? EMPTY_LEARNING)
-    const { revision, clues, rules } = next
+    const { revision, clues, rules, replyProofs } = next
     const { matchedCount } = await briefPreferences().updateOne(
-      { ...scope, 'learning.revision': doc.learning?.revision ?? { $exists: false } },
-      { $set: { learning: { revision, clues, rules }, updatedAt: now } },
+      {
+        ...scope,
+        'learning.revision': doc.learning?.revision ?? { $exists: false },
+        consentRevision: doc.consentRevision ?? { $exists: false },
+      },
+      {
+        $set: {
+          learning: { revision, clues, rules, ...(replyProofs?.length ? { replyProofs } : {}) },
+          updatedAt: now,
+        },
+      },
     )
 
     if (matchedCount) return next
@@ -111,7 +124,7 @@ export async function answerCard(
   if (!card || !key) throw notFound()
   if (!answersFor(card.kind).includes(answer))
     throw new AppError(400, 'invalid_berga_brief', 'This notice does not take that answer')
-  const { created } = await change(scope, now, async (learning) =>
+  const { created } = await changeLearning(scope, now, async (learning) =>
     learn(
       { ...learning, rules: await stillLive(scope, learning.rules, deps) },
       { key, answer, subject: card.subject ?? card.id },
@@ -129,7 +142,7 @@ export async function answerCard(
   return created
 }
 
-async function stillLive(
+export async function stillLive(
   scope: BriefScope,
   rules: BriefRule[],
   deps: Pick<BriefDeps, 'ruleTriggers'>,
@@ -140,7 +153,7 @@ async function stillLive(
 }
 
 export async function undoRule(scope: BriefScope, key: string, now: Date): Promise<void> {
-  await change(scope, now, (learning) => {
+  await changeLearning(scope, now, (learning) => {
     const next = unlearn(learning, key, now)
 
     if (!next) throw notFound()

@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_catalog_add">کیٹلاگ سے شامل کریں</string>
     <string name="mexerica_catalog_empty">دیگر خدمات کو اپنے اکاؤنٹ سے مربوط کریں۔ ہر ایجنٹ کو ایجنٹ کی تفصیلات میں اجازت دیں۔</string>
-    <string name="mexerica_catalog_each_starts_empty">ہر کنکشن ایجنٹ کی اجازت کے بغیر شروع ہوتا ہے۔ اسے ایجنٹ کی تفصیلات میں فی ایجنٹ کی اجازت دیں۔</string>
+    <string name="mexerica_catalog_each_starts_empty">ہر کنکشن شروع میں کسی ایجنٹ کو اجازت نہیں دیتا۔ ایجنٹ کی تفصیلات میں ہر ایجنٹ کو الگ سے اس کی اجازت دیں۔</string>
     <string name="mexerica_catalog_reconnect_required">دوبارہ جڑنا ضروری ہے</string>
     <string name="mexerica_catalog_reconnect">دوبارہ جڑیں</string>
     <string name="mexerica_catalog_rename">نام تبدیل کریں</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">صرف میں</string>
     <string name="mexerica_catalog_project_confirmed">پروجیکٹ کی تصدیق ہوگئی</string>
     <string name="mexerica_catalog_remove_title">اس کنکشن کو ہٹائیں؟</string>
-    <string name="mexerica_catalog_remove_body">ایجنٹ فوراً %1$s تک رسائی کھو دیتا ہے، اور اکاؤنٹ سروس سے منقطع ہو جاتا ہے۔</string>
+    <string name="mexerica_catalog_remove_body">ایجنٹ فوراً %1$s تک رسائی کھو دیتے ہیں، اور اکاؤنٹ سروس سے منقطع ہو جاتا ہے۔</string>
     <string name="mexerica_catalog_remove_failed">کنکشن ہٹایا نہیں جا سکا</string>
     <string name="mexerica_catalog_remove_changed">کنکشن بدل گیا؛ فہرست تازہ ہوئی۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_catalog_stays_private">اکاؤنٹ براہ راست گوگل کنکشن سے لایا گیا ہے: یہ صرف آپ کے پاس رہتا ہے۔</string>

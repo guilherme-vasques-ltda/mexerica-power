@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">आपका अपना कनेक्टर (MCP)</string>
     <string name="mexerica_chat_connect_mcp_admin_only">टीम एडमिन सेटिंग्स में MCP सर्वर जोड़ते हैं।</string>
     <string name="mexerica_chat_connect_mcp_add">स्वयं का कनेक्टर जोड़ें</string>
-    <string name="mexerica_chat_connect_mcp_blocked">इस सर्वर को चैट से एजेंट के लिए सक्षम नहीं किया जा सकता है।</string>
+    <string name="mexerica_chat_connect_mcp_blocked">इस सर्वर को चैट से एजेंटों के लिए सक्षम नहीं किया जा सकता है।</string>
     <string name="mexerica_chat_connect_mcp_all_actions">इस सर्वर की सभी गतिविधियाँ, जिनमें नई गतिविधियाँ भी शामिल हैं</string>
     <string name="mexerica_chat_connect_mcp_new">नया MCP सर्वर</string>
     <string name="mexerica_chat_connect_mcp_name">नाम</string>

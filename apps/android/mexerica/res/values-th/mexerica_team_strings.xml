@@ -10,7 +10,7 @@
     <string name="mexerica_team_member_count">สมาชิกที่ใช้ได้: %1$d</string>
     <string name="mexerica_team_members">สมาชิก</string>
     <string name="mexerica_team_members_title">ผู้ที่ใช้ %1$s ได้</string>
-    <string name="mexerica_team_members_body">เฉพาะสมาชิกที่เลือกไว้ที่นี่เท่านั้นที่ใช้การเชื่อมต่อนี้ ผ่าน เอเจนต์ ที่พวกเขาอนุญาต</string>
+    <string name="mexerica_team_members_body">เฉพาะสมาชิกที่เลือกไว้ที่นี่เท่านั้นที่ใช้การเชื่อมต่อนี้ ผ่านเอเจนต์ที่พวกเขาอนุญาต</string>
     <string name="mexerica_team_make_private">ทำให้เป็นส่วนตัว</string>
     <string name="mexerica_team_make_private_title">ทำให้การเชื่อมต่อนี้เป็นส่วนตัวหรือไม่</string>
     <string name="mexerica_team_make_private_body">%1$s จะกลับไปเป็นของสมาชิกที่แชร์ไว้ สมาชิกคนอื่นจะหยุดใช้ทันที</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_team_remove_body">สมาชิกทุกคนจะเสียสิทธิ์เข้าถึง %1$s ทันที และบัญชีจะถูกตัดการเชื่อมต่อที่บริการ</string>
     <string name="mexerica_team_share">แชร์กับทีม</string>
     <string name="mexerica_team_share_title">ขอแชร์กับทีมหรือไม่</string>
-    <string name="mexerica_team_share_body">ผู้ดูแลระบบจะตรวจสอบ %1$s เมื่ออนุมัติแล้วจะกลายเป็นการเชื่อมต่อของทีม และ เอเจนต์ ที่คุณอนุญาตยังใช้ได้ต่อ</string>
+    <string name="mexerica_team_share_body">ผู้ดูแลระบบจะตรวจสอบ %1$s เมื่ออนุมัติแล้วจะกลายเป็นการเชื่อมต่อของทีม และเอเจนต์ที่คุณอนุญาตยังใช้ได้ต่อ</string>
     <string name="mexerica_team_share_confirm">ขอแชร์</string>
     <string name="mexerica_team_share_sent">ส่งคำขอแล้ว ผู้ดูแลระบบของทีมจะตรวจสอบ</string>
     <string name="mexerica_team_requests">คำขอแชร์</string>

@@ -27,6 +27,12 @@ export const browserCopy = {
     instructions:
       'Abra o Mexerica na área de trabalho e entre com o e-mail que recebeu o convite. Se ainda não tiver o app, peça o instalador a quem enviou o convite.',
   },
+  conversation: {
+    title: 'Abrir conversa · Mexerica',
+    heading: 'Abrindo a conversa no Mexerica…',
+    instructions:
+      'Se o app não abriu, use o botão abaixo. Você precisa ter o Mexerica instalado neste aparelho e entrar com a sua conta.',
+  },
   oauth: {
     title: 'Autorizar · Mexerica',
     heading: 'Autorizar acesso',
@@ -100,6 +106,9 @@ export const browserCopy = {
     code: 'Código',
     instructions:
       'O terminal vai entrar com a sua conta. Esta página não emite tokens para agentes. Só aprove códigos que você solicitou.',
+    mfaInstructions:
+      'Para aprovar esta entrada, digite o código do autenticador ou um código de recuperação.',
+    mfaLocked: 'Muitas tentativas. Espere 15 minutos e tente de novo.',
     approve: 'Aprovar',
     deny: 'Recusar',
     denied: 'Entrada recusada. O terminal não vai entrar na sua conta.',

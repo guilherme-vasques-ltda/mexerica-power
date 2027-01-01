@@ -12,13 +12,13 @@ import { NotesContent } from './NotesContent'
 
 import type { NotesScope } from './contract'
 
-type Props = { scope: NotesScope }
+type Props = { scope: NotesScope; onOpenTask?: (id: string) => void }
 
-export function PersonalNotesPage({ scope }: Props) {
-  return <ScopedNotes key={JSON.stringify(notesKeys.all(scope))} scope={scope} />
+export function PersonalNotesPage(props: Props) {
+  return <ScopedNotes key={JSON.stringify(notesKeys.all(props.scope))} {...props} />
 }
 
-function ScopedNotes({ scope }: Props) {
+function ScopedNotes({ scope, onOpenTask }: Props) {
   const access = useQuery(notesCapabilityQuery(scope), queryClient)
   const list = useQuery({ ...notesListQuery(scope), enabled: access.data != null }, queryClient)
   const refused = access.data === null || denied(list.error)
@@ -57,6 +57,7 @@ function ScopedNotes({ scope }: Props) {
   return (
     <NotesContent
       scope={scope}
+      onOpenTask={onOpenTask}
       notes={list.data}
       teamName={access.data?.teamName}
       extras={access.data?.extras ?? false}

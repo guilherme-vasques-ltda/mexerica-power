@@ -8,11 +8,23 @@ import { readLocalStorage, writeLocalStorage } from './localStorage.ts'
 const LEGACY_OWNER_KEY = 'nuphos.accountStorage.legacyOwner'
 
 let account: string | null = null
+const accountListeners = new Set<() => void>()
+
+export function subscribeStorageAccount(listener: () => void): () => void {
+  accountListeners.add(listener)
+
+  return () => {
+    accountListeners.delete(listener)
+  }
+}
 
 /** The account this window shows, `<user id>@<backend>`. */
 export function setStorageAccount(key: string | null): void {
+  const changed = account !== key
+
   account = key
   if (key && !readLocalStorage(LEGACY_OWNER_KEY)) writeLocalStorage(LEGACY_OWNER_KEY, key)
+  if (changed) for (const listener of accountListeners) listener()
 }
 
 let left = false
@@ -28,6 +40,9 @@ export const accountLeft = (): boolean => left
 export function showsUser(userId: string): boolean {
   return !account || account.startsWith(`${userId}@`)
 }
+
+/** Who this window shows, by id; null before there is anyone. */
+export const storageUser = (): string | null => account?.slice(0, account.lastIndexOf('@')) ?? null
 
 /** `key` for the account this window shows; `key` itself before there is one. */
 export function accountScoped(key: string): string {

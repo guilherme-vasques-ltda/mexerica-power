@@ -28,6 +28,9 @@ import type {
   AgentPersistedMessage,
   AgentSlackThread,
   ConversationMoveCheck,
+  ConversationMoveOptions,
+  ProjectChangeFile,
+  ProjectChangesPackage,
   ConversationMoveFilesStatusView,
   ConversationMoveFilesSummary,
 } from './agent-types.ts'
@@ -55,11 +58,14 @@ export type WindowAgentApi = AgentDecisionApi & {
     runtimeId: string,
     grantComputerUse?: boolean,
     carryFiles?: boolean,
+    projectChanges?: ProjectChangeFile[],
+    options?: ConversationMoveOptions,
   ): Promise<{
     runtimeId: string
     runtimeLabel: string
     agentRuntime: AgentProvider
     files?: ConversationMoveFilesSummary
+    projectPackage?: ProjectChangesPackage
   }>
   agentGetConversationMoveFiles(
     sessionId: string,
@@ -124,6 +130,7 @@ export type WindowAgentApi = AgentDecisionApi & {
       taskCompletion?: boolean
       listedLifecycle?: boolean
       desktopFocused?: boolean
+      focusOnly?: boolean
       sort?: 'activity' | 'created' | 'archived'
       archivedStorage?: boolean
       pendingDecision?: boolean

@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
-import { contextPolicy } from '@/mexerica/context-policy'
+import { contextPolicy, pausedInstructions } from '@/mexerica/context-policy'
 import { contentRule } from '@/mexerica/agent-prompt/content-rule'
 import { renderBot } from '@/mexerica/agent-prompt/identity'
 import type { BotSelf } from '@/mexerica/agent-prompt/identity'
@@ -19,6 +19,7 @@ import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectPrompt } from '@/mexerica/projects/prompt'
+import { lostProjectBlock } from '@/mexerica/projects/reach'
 import { openingRulesGiven } from '@/mexerica/projects/rule-receipt'
 import { demoteEmbeddedH1 } from '@/mexerica/prompt-hygiene'
 import { renderResponseStyle } from '@/mexerica/response-style/prompt'
@@ -97,9 +98,10 @@ async function renderFor(
     contextPolicy(teamOid.toHexString(), userId),
   ])
 
+  const off = pausedInstructions(policy)
   const block = renderInstructionsBlock(
-    team.filter((doc) => policy.teamInstructions && doc.enabled),
-    personal.filter((doc) => policy.teamInstructions && policy.personalInstructions && doc.enabled),
+    team.filter((doc) => !off.team && doc.enabled),
+    personal.filter((doc) => !off.personal && doc.enabled),
     bot?.avatar && !task && !isBerga(bot)
       ? {
           name: bot.title,
@@ -116,7 +118,7 @@ async function renderFor(
 
   const worker =
     task && !engine
-      ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification. Report blocked only when the same blocking condition has persisted across three consecutive attempts or genuinely requires human input or an external state change you cannot advance; never report blocked merely because the work is hard, slow, or uncertain. Treat a resumed task after a block as a fresh audit.\n</nuphos_task_reporting>'
+      ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification. Report blocked only when the same blocking condition has persisted across three consecutive attempts or genuinely requires human input or an external state change you cannot advance; never report blocked merely because the work is hard, slow, or uncertain. A project note or Wiki page you were not given and have no tool to open is such a blocker the first time: report which fact is missing and end the turn, without looking for it elsewhere. Treat a resumed task after a block as a fresh audit.\n</nuphos_task_reporting>'
       : ''
 
   const language = await languageBlockFor(userId)
@@ -126,7 +128,7 @@ async function renderFor(
   const extra =
     worker +
     (topicRoot || engine ? '' : mexericaRole(conversation, teamOid.toHexString(), userId)) +
-    (project?.text ?? '') +
+    (project?.text ?? (await lostProjectBlock(conversation))) +
     (conversation ? movedFilesBlock(conversation) : '') +
     languageSection +
     (rule ? `\n\n${rule}` : '')

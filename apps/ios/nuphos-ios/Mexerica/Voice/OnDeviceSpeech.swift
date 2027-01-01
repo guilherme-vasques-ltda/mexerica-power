@@ -5,9 +5,27 @@ import Speech
 /// so the audio never reaches the network, the server or a provider.
 enum OnDeviceSpeech {
     /// Whether this iPhone recognizes its language offline.
-    static var available: Bool { recognizer() != nil }
+    static var available: Bool {
+        if let preview { return !preview.isEmpty }
+        return recognizer() != nil
+    }
 
-    private static func recognizer() -> SFSpeechRecognizer? {
+    /// The same answer without holding the screen: the system may take a while to say what it has.
+    static func checkAvailable() async -> Bool {
+        if let preview { return !preview.isEmpty }
+        return await Task.detached { recognizer() != nil }.value
+    }
+
+    /// `-preview-device-speech <words>` stands in for the recognizer in UI tests; empty is a language it does not know.
+    private static var preview: String? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "preview-device-speech")
+        #else
+        nil
+        #endif
+    }
+
+    private nonisolated static func recognizer() -> SFSpeechRecognizer? {
         guard let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(),
               VoiceToTextChoice.sameLanguage(recognizer.locale, Locale.current),
               recognizer.supportsOnDeviceRecognition else { return nil }
@@ -15,6 +33,7 @@ enum OnDeviceSpeech {
     }
 
     static func transcribe(_ file: URL) async throws -> String {
+        if let preview { return preview }
         guard await authorized() else {
             throw Whisper.Failure(errorDescription: String(localized: "Allow speech recognition for Mexerica in Settings to dictate with this iPhone."))
         }

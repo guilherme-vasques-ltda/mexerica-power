@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">Участники, которые могут его использовать: %1$d</string>
     <string name="mexerica_team_members">Члены</string>
     <string name="mexerica_team_members_title">Кто может использовать %1$s</string>
-    <string name="mexerica_team_members_body">Только выбранные здесь участники используют это соединение через разрешенный ими Агенты.</string>
+    <string name="mexerica_team_members_body">Только выбранные здесь участники используют это подключение через разрешённых ими Агентов.</string>
     <string name="mexerica_team_make_private">Сделать личным</string>
     <string name="mexerica_team_make_private_title">Сделать это соединение конфиденциальным?</string>
     <string name="mexerica_team_make_private_body">%1$s возвращается к участнику, который поделился им. Другие участники сразу же перестают его использовать.</string>
@@ -17,7 +17,7 @@
     <string name="mexerica_team_remove_body">Каждый участник сразу теряет доступ к %1$s, а учетная запись на сервисе отключается.</string>
     <string name="mexerica_team_share">Поделитесь с командой</string>
     <string name="mexerica_team_share_title">Попросить поделиться с командой?</string>
-    <string name="mexerica_team_share_body">Администратор проверяет %1$s. После одобрения оно становится командным соединением, и Агенты, которому вы разрешили, сохраняет его.</string>
+    <string name="mexerica_team_share_body">Администратор проверяет %1$s. После одобрения это станет подключением команды, и Агенты, которым вы дали доступ, сохранят его.</string>
     <string name="mexerica_team_share_confirm">Попросите поделиться</string>
     <string name="mexerica_team_share_sent">Запрос отправлен. Его проверяет администратор команды.</string>
     <string name="mexerica_team_requests">Просьбы поделиться</string>

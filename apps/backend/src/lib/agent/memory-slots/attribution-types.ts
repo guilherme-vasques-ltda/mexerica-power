@@ -38,6 +38,8 @@ export type MemoryAttributionEvent = {
   scope: MemoryScope
   tier: AttributionTier // DERIVED — recomputed on every signal write
   signals: AttributionSignalEntry[]
+  /** Owner's review of this fetch for a particular correction's prior revision. */
+  reviewedCorrections?: number[]
   createdAt: Date
   updatedAt: Date
 }

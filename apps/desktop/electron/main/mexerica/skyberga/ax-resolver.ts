@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -20,41 +19,15 @@ import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-
 import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
+import { joinsFormula } from './engine-cell.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
 import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 
+import type { AxSnapshot, Node } from './ax-snapshot.ts'
+
+export type { AxSnapshot } from './ax-snapshot.ts'
+
 type Bounds = OverlayTarget['bounds']
-type Node = {
-  index: number
-  parent_index: number | null
-  depth: number
-  role: string
-  label?: string
-  title?: string
-  description?: string
-  text?: string
-  automation_id?: string
-  enabled?: boolean
-  frame?: Bounds
-  element_token?: string
-}
-/** Structured output from get_window_state, with display metadata supplied by the main process. */
-export type AxSnapshot = {
-  snapshot_id: string
-  pid: number
-  window_id: number
-  frontmost: boolean
-  observedAt: number
-  surfaceIdentity: string
-  windowFrame: Bounds
-  displayId: string
-  scale: number
-  appName: string
-  windowTitle: string
-  site?: string | null
-  bundleId?: string
-  nodes: readonly Node[]
-}
 export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   target: OverlayTarget
   identity: string
@@ -97,7 +70,7 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 export const hasSurfaceIdentity = (identity: unknown): identity is string =>
   typeof identity === 'string' && identity.trim().length > 0
 
-function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
+export function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: Node[] }[] {
   if (
     !snapshot.frontmost ||
     !hasSurfaceIdentity(snapshot.surfaceIdentity) ||
@@ -200,6 +173,8 @@ export function createAxResolver(decide: Decide) {
     async resolve(snapshot: AxSnapshot, query: AxQuery, signal: AbortSignal): Promise<Resolution> {
       if (query.floor === 'deny') return { error: 'policy_denied' }
       if (signal.aborted) return { error: 'target_changed' }
+      if (query.action === 'type_text' && joinsFormula(snapshot, query.role))
+        return { error: 'policy_denied' }
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
       const all = members(snapshot)

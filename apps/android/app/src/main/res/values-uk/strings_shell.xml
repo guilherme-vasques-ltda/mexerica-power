@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">Запит відхилено. Перевірте назву або оновіть список.</string>
     <string name="shell_workspace_conflict">Запит конфліктує. Оновіть команди.</string>
     <string name="shell_workspace_unconfirmed">Не вдалося підтвердити результат. Оновіть команди.</string>
-    <string name="shell_bot_no_runtime">У цієї команди ще немає рушія ШІ. Спочатку додайте один.</string>
-    <string name="shell_bot_chat_failed">Агент створено, але чат не відкрився.</string>
+    <string name="shell_bot_no_runtime">У цієї команди ще немає рушія ШІ. Додайте його на сторінці «Рушії», а потім створіть свого Агента.</string>
+    <string name="shell_bot_chat_failed">Агента створено, але його чат не відкрився. Спробуйте ще раз.</string>
     <string name="shell_bot_create_failed">Не вдалося створити Агента. Спробуйте ще раз.</string>
     <string name="shell_chat_fallback_title">Чат</string>
     <string name="shell_rename_failed">Не вдалося перейменувати завдання. Спробуйте ще раз.</string>
     <string name="shell_action_failed">Дія не вдалася. Оновіть список і спробуйте ще раз.</string>
-    <string name="shell_bot_now_chat_failed">Тепер це Агент, але чат не відкрився. Відкрийте його в розділі «Розмови».</string>
+    <string name="shell_bot_now_chat_failed">Тепер це Агент, але його чат не вдалося відкрити. Відкрийте його в розділі «Розмови», щоб спробувати ще раз.</string>
     <string name="shell_watch_refresh_failed">Не вдалося оновити статус.</string>
     <string name="shell_watch_saved_refresh_failed">Зміну збережено, але статус не оновився.</string>
     <string name="shell_watch_update_failed">Не вдалося оновити статус.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Не вдалося відв’язати завдання. Спробуйте ще раз.</string>
     <string name="shell_task_list_interrupted">Оновлення списку доручень перервано. Спробуйте ще раз.</string>
     <string name="shell_inbox_empty_title">Ви все наздогнали</string>
-    <string name="shell_inbox_empty_body">Коли Агент або доручення чекають рішення, вони з’являються тут.</string>
+    <string name="shell_inbox_empty_body">Коли Агент або доручення чекають вашого рішення, вони з’являються тут. Дайте відповідь — і запис зникне з «Вхідних».</string>
     <string name="shell_inbox_no_team_body">Вхідні покажуть запити команди після приєднання.</string>
     <string name="shell_inbox_no_team_title">Команди поки немає</string>
     <string name="shell_clear">Очистити</string>
@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Скасувати відкладення</string>
     <string name="desktop_fit_window">Підігнати переднє вікно</string>
     <string name="desktop_show_whole">Показати весь робочий стіл</string>
+    <string name="shell_desktop_sharing_stopped">На цьому Mac припинено показ екрана. Зачекайте дві хвилини, перш ніж знову відкрити екран.</string>
     <string name="shell_desktop_permission_screen">На Mac: Системні налаштування &gt; Приватність &gt; Запис екрана. Дозвольте %1$s і перезапустіть.</string>
     <string name="shell_desktop_permission_accessibility">На комп’ютері Mac із робочим столом: Системні параметри &gt; Конфіденційність і безпека &gt; Спеціальні можливості. Дозвольте %1$s і повторіть спробу.</string>
     <string name="shell_use_passkey">Використовуйте ключ доступу</string>

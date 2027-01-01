@@ -1,7 +1,8 @@
 import { config } from '@/config'
 import { pageLinks, verifySearch, edition } from './wiki-links'
 import { missing, permissions } from './access'
-import { documents, ensureIndexes } from './storage'
+import { ensureIndexes } from './document-indexes'
+import { documents } from './storage'
 import { wikiMatches, words } from './wiki-search'
 
 import type { Actor } from './access'

@@ -9,6 +9,10 @@ export function privateFailureText(code: string | undefined): string {
       return t('Open {path} to check or add this computer.', {
         path: [t('Settings'), t('Privacy and security'), t('Vault')].join(' › '),
       })
+    case 'private_keys_unreadable':
+      return t(
+        "Mexerica couldn't read this computer's Vault key. Unlock the computer's password store and try again.",
+      )
     case 'private_no_host':
       return t(
         "Incognito couldn't verify the Bot's computer. Check where the Bot runs and whether that computer is available.",

@@ -1,6 +1,7 @@
 import { appendQuery, call, callMultipart } from './client.ts'
 import { requirePathId } from './request-path.ts'
 
+import type { GithubSkillUpdateInput } from '../../shared/types/plan-types.ts'
 import type { DashboardViewRange } from '../../src/dashboards/schema'
 
 export * from './maps.ts'
@@ -268,10 +269,11 @@ export async function teamSkillsGithubInstall(
 export async function teamSkillsGithubUpdates(
   teamId: string,
   scope?: SkillScope,
+  review?: string,
 ): Promise<unknown> {
   return call(
     'POST',
-    skillsRoute(teamId, 'github/updates', scope),
+    skillsRoute(teamId, 'github/updates', scope, review ? { review } : {}),
     {},
     { retry: true, timeoutMs: 180_000 },
   )
@@ -279,7 +281,7 @@ export async function teamSkillsGithubUpdates(
 
 export async function teamSkillsGithubUpdate(
   teamId: string,
-  input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+  input: GithubSkillUpdateInput,
   scope?: SkillScope,
 ): Promise<unknown> {
   return call('POST', skillsRoute(teamId, 'github/update', scope), input, {

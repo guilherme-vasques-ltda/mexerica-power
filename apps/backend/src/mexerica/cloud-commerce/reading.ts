@@ -1,6 +1,6 @@
-import { isDeepStrictEqual } from 'node:util'
-
 import { canStartCheckout } from './checkout'
+
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 
 import type { ReadCommerce, StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
@@ -34,6 +34,7 @@ type StripeInvoice = Cycle & {
   paidAt: Date | null
   settlement: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed' | 'review'
   subscriptionActive: boolean
+  cancelAt?: Date
 }
 
 type AutumnGrant = Cycle & {
@@ -61,18 +62,18 @@ function sameCycle(expected: Cycle, actual: Cycle) {
 
 export function matchesOrder(order: StockOrder, link: CycleLink, invoice: StripeInvoice) {
   return (
-    link.orderId === order._id &&
+    link.orderId === purchaseIdOf(order) &&
     link.teamId === order.teamId &&
     link.generation === order.generation &&
     link.stripeCustomerId.trim() !== '' &&
     link.subscriptionId.trim() !== '' &&
     link.invoiceId.trim() !== '' &&
     link.periodStart < link.periodEnd &&
-    invoice.orderId === order._id &&
+    invoice.orderId === purchaseIdOf(order) &&
     invoice.customerId === link.stripeCustomerId &&
     invoice.invoiceId === link.invoiceId &&
     sameCycle(link, invoice) &&
-    isDeepStrictEqual(invoice.quote, order.quote)
+    sameQuote(invoice.quote, order.quote)
   )
 }
 
@@ -85,16 +86,39 @@ export function matchesPlan(order: StockOrder, link: CycleLink, grant: AutumnGra
   )
 }
 
-export function settledInvoice(stripe: StripeInvoice, now: Date) {
+/** The money arrived, whether or not the subscription is still active. */
+export function paidInvoice(stripe: StripeInvoice, now: Date) {
   return (
     stripe.settlement === 'paid' &&
-    stripe.subscriptionActive &&
     Number.isSafeInteger(stripe.amountPaidMinor) &&
     stripe.amountPaidMinor > 0 &&
     stripe.amountPaidMinor === stripe.quote.amountMinor &&
     stripe.paidAt !== null &&
     stripe.paidAt <= now
   )
+}
+
+export const settledInvoice = (stripe: StripeInvoice, now: Date) =>
+  stripe.subscriptionActive && paidInvoice(stripe, now)
+
+export function confirmedPaymentAt(
+  order: StockOrder,
+  link: BillingLink,
+  stripe: StripeInvoice | null,
+  now: Date,
+) {
+  if (
+    !stripe ||
+    !canStartCheckout(order, link.checkoutOpenedAt, true) ||
+    !matchesOrder(order, link, stripe) ||
+    !paidInvoice(stripe, now) ||
+    stripe.paidAt === null ||
+    stripe.paidAt < link.checkoutOpenedAt ||
+    stripe.paidAt >= link.checkoutExpiresAt
+  )
+    return null
+
+  return stripe.paidAt
 }
 
 export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerce {
@@ -105,23 +129,11 @@ export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerc
 
     const { link, stripe, autumn } = snapshot
 
-    if (
-      !stripe ||
-      !autumn ||
-      !canStartCheckout(order, link.checkoutOpenedAt) ||
-      !matchesOrder(order, link, stripe) ||
-      !matchesPlan(order, link, autumn)
-    )
-      return null
-
-    const paid =
-      settledInvoice(stripe, now) &&
-      stripe.paidAt !== null &&
-      link.checkoutOpenedAt <= stripe.paidAt &&
-      stripe.paidAt < link.checkoutExpiresAt
+    if (!stripe?.subscriptionActive || !autumn || !matchesPlan(order, link, autumn)) return null
+    if (!confirmedPaymentAt(order, link, stripe, now)) return null
 
     return {
-      paid,
+      paid: true,
       granted: autumn.granted,
       quote: stripe.quote,
       periodStart: stripe.periodStart,

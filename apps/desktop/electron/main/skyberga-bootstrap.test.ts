@@ -95,6 +95,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     clipboard: {},
     screen: screens,
     powerMonitor: { on: () => {}, off: () => {} },
+    safeStorage: { isEncryptionAvailable: () => false },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
       register: () => {
@@ -209,6 +210,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./mexerica/skyberga/driver.ts', {
     desktopDriver: () => ({
       surface: () => surface,
+      probe: async () => surface,
+      holdProbe: () => {},
       glance: () => surface,
       look: async () => surface,
       metadata: () => ({

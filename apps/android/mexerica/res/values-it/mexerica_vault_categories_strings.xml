@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Password</string>
+    <string name="mexerica_vault_keys">Chiavi di accesso</string>
+    <string name="mexerica_vault_documents">Documenti</string>
+    <string name="mexerica_vault_personal">Dati personali</string>
+    <string name="mexerica_vault_notes">Note</string>
+    <string name="mexerica_vault_passwords_hint">Di un sito, un’app o un dispositivo</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub e altri servizi</string>
+    <string name="mexerica_vault_documents_hint">Un PDF o una foto, con la scadenza</string>
+    <string name="mexerica_vault_personal_hint">Nome, indirizzo e telefono</string>
+    <string name="mexerica_vault_notes_hint">Qualsiasi testo privato</string>
+    <string name="mexerica_vault_all">Tutto</string>
+    <string name="mexerica_vault_add">Aggiungi</string>
+    <string name="mexerica_vault_search">Cerca nel Caveau</string>
+    <string name="mexerica_vault_choose">Che cosa vuoi salvare?</string>
+    <string name="mexerica_vault_app_or_device">App o dispositivo</string>
+    <string name="mexerica_vault_for_agents">Per i tuoi Agenti</string>
+    <string name="mexerica_vault_for_programs">Per i programmi e il terminale</string>
+    <string name="mexerica_vault_used_by_programs">Usata dai programmi</string>
+    <string name="mexerica_vault_security">Dispositivi e sicurezza</string>
+    <string name="mexerica_vault_security_waiting">Qui serve il tuo intervento.</string>
+    <string name="mexerica_vault_security_hint">Quali dispositivi aprono il tuo Caveau e la sua password.</string>
+</resources>

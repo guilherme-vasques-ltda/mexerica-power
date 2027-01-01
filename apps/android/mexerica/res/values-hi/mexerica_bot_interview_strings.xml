@@ -39,7 +39,7 @@
     <string name="mexerica_bot_interview_status_improve">सुधार ज़रूरी</string>
     <string name="mexerica_bot_interview_status_old">निर्देश बदलने से पहले पास हुआ</string>
     <string name="mexerica_bot_interview_unsupported_title">इस एजेंट के AI का अभी इंटरव्यू नहीं लिया जा सकता</string>
-    <string name="mexerica_bot_interview_unsupported">फ़िलहाल इंटरव्यू उन एजेंट के साथ काम करता है जो Claude Code या Mexerica में कुंजी से जुड़े AI का इस्तेमाल करते हैं।</string>
+    <string name="mexerica_bot_interview_unsupported">फ़िलहाल इंटरव्यू उन एजेंटों के साथ काम करता है जो Claude Code या Mexerica में कुंजी से जुड़े AI का इस्तेमाल करते हैं।</string>
     <string name="mexerica_bot_interview_failure_unsupported">इंटरव्यू लेने से पहले इस एजेंट के कंप्यूटर को अपडेट करना होगा।</string>
     <string name="mexerica_bot_interview_failure_offline">इस एजेंट को चलाने वाला कंप्यूटर ऑफ़लाइन है। उसे चालू करके फिर कोशिश करें।</string>
     <string name="mexerica_bot_interview_failure_sign_in">इस एजेंट का AI आपसे फिर साइन इन करने को कह रहा है।</string>

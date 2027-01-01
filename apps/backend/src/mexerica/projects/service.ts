@@ -9,12 +9,19 @@ import { finishDeletion } from './deletion'
 import { keepRules, ruleState } from './rule-validity'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
+import { joinedTalk, openedTalk } from './talk/joined'
 import type { ProjectDeletions } from './deletion'
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
-export type ProjectActor = { teamId: string; userId: string; role: NuphosTeamRole }
+export type ProjectActor = {
+  teamId: string
+  userId: string
+  role: NuphosTeamRole
+  /** The person signed in to an app, never a token an agent may hold. */
+  signedIn?: boolean
+}
 
 export type ProjectDeps = {
   store: ProjectStore
@@ -31,6 +38,8 @@ export type ProjectDeps = {
   releaseBot?: (teamId: string, projectId: string, userId: string) => Promise<void>
   /** What was asked to go and is not all gone yet (MEP-1974). */
   deletions?: ProjectDeletions
+  /** A change to instructions or repositories marks the project's Wiki due (MEP-2771). */
+  wikiDue?: (teamId: string, projectId: string) => Promise<void>
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new Date()) {
@@ -40,6 +49,9 @@ export function serializeProject(doc: ProjectDoc, actor: ProjectActor, now = new
     ...(doc.category !== undefined ? { category: doc.category } : {}),
     folder: homeFolder(doc.folder),
     ...(doc.driveFolder !== undefined ? { driveFolder: doc.driveFolder } : {}),
+    ...(actor.signedIn && doc.personalDriveFolder?.ownerId === actor.userId
+      ? { personalDriveFolder: doc.personalDriveFolder.path }
+      : {}),
     repos: doc.repos.map((repo) => ({ ...repo, useWithBots: repo.useWithBots !== false })),
     instructions: doc.instructions,
     // Its maker's alone, drafts too, whoever else sees the project (MEP-1974).
@@ -93,7 +105,12 @@ export async function readProject(deps: ProjectDeps, actor: ProjectActor, id: st
   return doc
 }
 
-export async function createProject(deps: ProjectDeps, actor: ProjectActor, input: CreateProject) {
+export async function createProject(
+  deps: ProjectDeps,
+  actor: ProjectActor,
+  input: CreateProject,
+  selected?: { id: string; receipt: string; session: import('mongodb').ClientSession },
+) {
   if (!canCreateProject(actor.role))
     throw new AppError(403, 'forbidden', 'Viewers cannot create projects')
   const memberIds =
@@ -109,7 +126,7 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
 
   for (const folder of folders) {
     const doc: ProjectDoc = {
-      _id: randomUUID(),
+      _id: selected?.id ?? randomUUID(),
       teamId: actor.teamId,
       name: input.name,
       ...(input.category !== undefined ? { category: input.category } : {}),
@@ -121,11 +138,12 @@ export async function createProject(deps: ProjectDeps, actor: ProjectActor, inpu
       memberIds,
       createdBy: actor.userId,
       revision: 1,
+      ...(selected && { selectionReceipt: selected.receipt }),
       createdAt: now,
       updatedAt: now,
     }
 
-    if (await deps.store.insert(doc)) return doc
+    if (await deps.store.insert(doc, selected?.session)) return doc
   }
   throw new AppError(409, 'project_folder_taken', 'Too many projects share this name')
 }
@@ -148,14 +166,30 @@ export async function updateProject(
     visibility === 'members'
       ? await checkedMembers(deps, actor.teamId, memberIds ?? current.memberIds)
       : []
+  const nextRepos = repos ? keptRepos(repos, current.repos) : undefined
+  const wikiChanged =
+    (rest.instructions !== undefined && rest.instructions !== current.instructions) ||
+    (nextRepos !== undefined && JSON.stringify(nextRepos) !== JSON.stringify(current.repos))
+  const nextRules = rules ? keepRules(rules, current) : undefined
+  const instructed = rest.instructions !== undefined && rest.instructions !== current.instructions
+  const ruled =
+    nextRules !== undefined && JSON.stringify(nextRules) !== JSON.stringify(current.rules ?? [])
+  const what = instructed ? ('instructions' as const) : ('rules' as const)
+  const talkJoined = joinedTalk(current, visibility, members, deps.now())
+  const talkOpenedAt = openedTalk(current, visibility, deps.now())
   const saved = await deps.store.update(
     actor.teamId,
     id,
     expectedRevision,
     {
       ...rest,
-      ...(rules ? { rules: keepRules(rules, current) } : {}),
-      ...(repos ? { repos: keptRepos(repos, current.repos) } : {}),
+      ...(nextRules ? { rules: nextRules } : {}),
+      ...(instructed || ruled
+        ? { guidanceChanged: { userId: actor.userId, at: deps.now(), what } }
+        : {}),
+      ...(talkJoined ? { talkJoined } : {}),
+      ...(talkOpenedAt ? { talkOpenedAt } : {}),
+      ...(nextRepos ? { repos: nextRepos } : {}),
       memberIds: members,
     },
     deps.now(),
@@ -165,6 +199,7 @@ export async function updateProject(
     throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
   await deps.keepAreaOfViewers?.(saved)
   await deps.renameBot?.(saved, current.name)
+  if (wikiChanged) await deps.wikiDue?.(actor.teamId, id)
 
   return saved
 }

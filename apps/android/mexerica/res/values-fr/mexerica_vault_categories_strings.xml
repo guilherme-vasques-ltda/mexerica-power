@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Mots de passe</string>
+    <string name="mexerica_vault_keys">Clés d’accès</string>
+    <string name="mexerica_vault_documents">Documents</string>
+    <string name="mexerica_vault_personal">Données personnelles</string>
+    <string name="mexerica_vault_notes">Notes</string>
+    <string name="mexerica_vault_passwords_hint">Pour un site, une application ou un appareil</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub et d’autres services</string>
+    <string name="mexerica_vault_documents_hint">Un PDF ou une photo, avec sa date d’expiration</string>
+    <string name="mexerica_vault_personal_hint">Nom, adresse et téléphone</string>
+    <string name="mexerica_vault_notes_hint">N’importe quel texte privé</string>
+    <string name="mexerica_vault_all">Tous</string>
+    <string name="mexerica_vault_add">Ajouter</string>
+    <string name="mexerica_vault_search">Rechercher dans le Coffre</string>
+    <string name="mexerica_vault_choose">Que voulez-vous enregistrer ?</string>
+    <string name="mexerica_vault_app_or_device">Application ou appareil</string>
+    <string name="mexerica_vault_for_agents">Pour vos Agents</string>
+    <string name="mexerica_vault_for_programs">Pour les programmes et le terminal</string>
+    <string name="mexerica_vault_used_by_programs">Utilisée par des programmes</string>
+    <string name="mexerica_vault_security">Appareils et sécurité</string>
+    <string name="mexerica_vault_security_waiting">Quelque chose ici attend votre action.</string>
+    <string name="mexerica_vault_security_hint">Les appareils qui ouvrent votre Coffre, et son mot de passe.</string>
+</resources>

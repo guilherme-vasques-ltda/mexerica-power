@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">ব্যাকআপ প্রদানকারী</string>
     <string name="mexerica_voice_reserve_activate">ব্যাকআপ চালু করুন</string>
     <string name="mexerica_voice_reserve_save_first">ব্যাকআপ সেট করার আগে মূল ভয়েস সংরক্ষণ করুন।</string>
-    <string name="mexerica_voice_reserve_all_help">শুধু সেই এজেন্ট-এ প্রযোজ্য যাদের সংরক্ষিত মূল ভয়েস %1$s; বাকিগুলো আলাদাভাবে ব্যর্থ হয় এবং যেমন আছে তেমনই থাকে।</string>
+    <string name="mexerica_voice_reserve_all_help">শুধু সেই এজেন্টে প্রযোজ্য যাদের সংরক্ষিত মূল ভয়েস %1$s; বাকিগুলো আলাদাভাবে ব্যর্থ হয় এবং যেমন আছে তেমনই থাকে।</string>
     <string name="mexerica_voice_reserve_undo_note">আগের ব্যাকআপ নিজে থেকে ফিরে আসে না: চাইলে সেট করে আবার অনুমোদন দিন।</string>
     <string name="mexerica_voice_reserve_notice_title">ব্যাকআপ চালু করবেন?</string>
     <string name="mexerica_voice_reserve_notice_primary">মূল প্রদানকারী: %1$s</string>

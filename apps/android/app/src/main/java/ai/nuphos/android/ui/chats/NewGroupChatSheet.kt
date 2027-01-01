@@ -61,14 +61,22 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
                 val bots = NuphosApi.channelAgents(token, team.id, chat)
                 return (people.map { it.id } + bots.map { it.sessionId }).toSet()
             }
-            override suspend fun add(chat: String, people: List<String>, bots: List<String>) =
-                store.addGroupMembers(team.id, chat, people, bots)
-            override suspend fun create(title: String, people: List<String>, bots: List<String>) = store.createGroupChat(title, people, bots)
+            override suspend fun add(chat: String, people: List<String>, bots: List<String>, confirmed: Set<String>) =
+                store.addGroupMembers(team.id, chat, people, bots, confirmed)
+            override suspend fun create(title: String, people: List<String>, bots: List<String>, confirmed: Set<String>) = if (store.selectedTeam?.id == team.id) store.createGroupChat(title, people, bots, confirmed) else null
         }, auth.user?.id, store.addableBots)
     }
     val scope = rememberCoroutineScope()
     var search by remember { mutableStateOf("") }
     LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state) { state.loadGuests { NuphosApi.teamDirectory(token, team.id) } }
+    var guest by remember(state) { mutableStateOf<ai.nuphos.android.model.TeammateBot?>(null) }
+    guest?.let { bot ->
+        GuestAlert(bot.name, onDismiss = { guest = null }) {
+            guest = null
+            if (!state.creating && bot in state.guests && bot.sessionId !in state.picked) state.toggle(bot.sessionId)
+        }
+    }
     // Gone mid-create, the chat it makes would open after some later sheet instead.
     val created = state.created
     if (created != null && created.isNotEmpty()) {
@@ -125,6 +133,22 @@ fun NewGroupChatSheet(onCreated: (String) -> Unit, onDismiss: () -> Unit) {
                                                 style = IosText.body, color = MaterialTheme.colorScheme.onSurface)
                                             PickMark(bot.sessionId in state.picked)
                                         }
+                                    }
+                                }
+                            }
+                        }
+                        val guests = state.guests(search)
+                        if (guests.isNotEmpty()) item(key = "guests") {
+                            Group(null) {
+                                guests.forEachIndexed { index, bot ->
+                                    if (index > 0) RowDivider(Grouped.avatar + PickGap)
+                                    val selected = bot.sessionId in state.picked
+                                    Line(Modifier.toggleable(selected, enabled = !state.creating, role = Role.Checkbox) {
+                                        if (selected) state.toggle(bot.sessionId) else guest = bot
+                                    }, gap = PickGap, minHeight = Grouped.controlRowHeight) {
+                                        AgentAvatar(bot.sessionId, null, Grouped.avatar)
+                                        Text(bot.name, Modifier.weight(1f), style = IosText.body)
+                                        PickMark(selected)
                                     }
                                 }
                             }

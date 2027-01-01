@@ -1,16 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ObjectId } from 'mongodb'
-
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { OutboundBlockedError, resolvePublicTarget } from '@/lib/net/safe-outbound'
-import { logError, logEvent } from '@/lib/observability'
 import {
   DECLARATION_SCAN_BYTES,
   handoffCandidate,
   planCatalogHandoff,
 } from '@/mexerica/mcp-discovery/handoff'
-import { botPacksForTurn } from '@/mexerica/bot-packs/context'
+import { temporaryDeclarationFailure } from '@/mexerica/mcp-discovery/recovery'
 import { queryServerHandoff } from '@/mexerica/mcp-query-profile'
 
 import {
@@ -20,11 +16,12 @@ import {
   declarationBytes,
 } from './declaration-budget'
 import { listRemoteMcpDeclaration, mcpListFailure } from './remote-declaration'
-import { mcpServerUrlReason, reservedMcpServerName, teamMcpServers } from './team-servers'
+import { mcpServerUrlReason, reservedMcpServerName } from './team-servers'
 
 import type { McpToolDeclaration } from './declaration-budget'
 import type { TeamMcpServer } from './team-servers'
 import type { AcpHttpMcpServer } from '@/lib/claude-code-preview/openab-acp-session'
+import type { DiscoveryState } from '@/mexerica/mcp-discovery/recovery'
 import type { CatalogHandoff, HandoffCandidate } from '@/mexerica/mcp-discovery/handoff'
 
 export type ConversationMcpServers = {
@@ -72,12 +69,8 @@ export type AssembleMcpServersArgs = {
   }) => Promise<Declaration>
   /** Bytes the nuphos servers already occupy. Measured when omitted on Antigravity. */
   reservedBytes?: number
+  discoveryStates?: Map<string, DiscoveryState>
 }
-
-const HEX_ID = /^[a-f0-9]{24}$/i
-
-const LOAD_NOTICE =
-  'Custom MCP servers were not added: their selection could not be read for this turn.'
 
 /**
  * What may be logged or stored. Header values are not part of it: they exist only on the
@@ -98,14 +91,6 @@ export function customMcpLogFields(
     })),
     notices: [...notices],
   }
-}
-
-function databaseDisconnected(err: unknown): boolean {
-  return err instanceof Error && err.message.includes('Database not connected')
-}
-
-function objectIds(ids: readonly string[]): ObjectId[] {
-  return ids.filter((id) => HEX_ID.test(id)).map((id) => new ObjectId(id))
 }
 
 async function defaultEgress(url: string): Promise<void> {
@@ -172,7 +157,7 @@ async function antigravityRoom(
   headers: { name: string; value: string }[],
   used: number,
   listDeclaration: ListDeclaration,
-): Promise<{ notice?: string; used: number }> {
+): Promise<{ notice?: string; used: number; state: DiscoveryState }> {
   let declared: Declaration
 
   try {
@@ -182,13 +167,21 @@ async function antigravityRoom(
       maxBytes: Math.max(0, ANTIGRAVITY_NUPHOS_RESERVE - used),
     })
   } catch (err) {
-    return { used, notice: unreadNotice(server.name, err) }
+    return {
+      used,
+      notice: unreadNotice(server.name, err),
+      state: temporaryDeclarationFailure(err) ? 'temporary' : 'refused',
+    }
   }
   const bytes = declarationBytes(declared.tools, declared.instructions)
 
-  if (!customDeclarationFits(used, bytes)) return { used, notice: sizeNotice(server.name, bytes) }
+  if (!customDeclarationFits(used, bytes))
+    return { used, notice: sizeNotice(server.name, bytes), state: 'unconfirmed' }
 
-  return { used: used + bytes }
+  return {
+    used: used + bytes,
+    state: declared.tools.length && !declared.truncated ? 'offered' : 'unconfirmed',
+  }
 }
 
 /**
@@ -215,6 +208,7 @@ export async function assembleConversationMcpServers(
   const notices: string[] = []
   const servers: AcpHttpMcpServer[] = []
   const candidates: HandoffCandidate[] = []
+  const complete = new Set<string>()
   const discovery = antigravity && args.proxy && args.reservedBytes !== undefined && args.discovery
   let used = antigravity ? (args.reservedBytes ?? ANTIGRAVITY_NUPHOS_RESERVE) : args.reservedBytes
 
@@ -225,6 +219,9 @@ export async function assembleConversationMcpServers(
       notices.push(`MCP server ${id} is selected but is not registered for this team.`)
       continue
     }
+    const key = server._id.toHexString()
+
+    args.discoveryStates?.set(key, 'refused')
     const { notice, load } = queryServerHandoff(server, !!args.proxy)
 
     if (notice || reservedMcpServerName(server.name)) {
@@ -252,7 +249,7 @@ export async function assembleConversationMcpServers(
     if (discovery) {
       try {
         const protectedValues = headers.map(({ value }) => value)
-        const declared = await (load ?? listDeclaration)({
+        const declared: Declaration = await (load ?? listDeclaration)({
           url: server.url,
           headers,
           maxBytes: DECLARATION_SCAN_BYTES,
@@ -262,12 +259,16 @@ export async function assembleConversationMcpServers(
         })
 
         candidates.push(handoffCandidate(server, entry, declared, protectedValues))
+        args.discoveryStates?.set(key, 'unconfirmed')
+        if (args.discoveryStates && declared.tools.length && !declared.truncated) complete.add(key)
       } catch (err) {
         notices.push(unreadNotice(server.name, err))
+        if (temporaryDeclarationFailure(err)) args.discoveryStates?.set(key, 'temporary')
       }
     } else if (antigravity) {
       const room = await antigravityRoom(server, headers, used ?? 0, load ?? listDeclaration)
 
+      args.discoveryStates?.set(key, room.state)
       if (room.notice) {
         notices.push(room.notice)
         continue
@@ -283,84 +284,11 @@ export async function assembleConversationMcpServers(
 
     servers.push(...planned.servers)
     notices.push(...planned.omitted.map(({ eager, bytes }) => sizeNotice(eager.name, bytes)))
+    const omitted = new Set(planned.omitted.map(({ id }) => id))
+
+    for (const id of complete) if (!omitted.has(id)) args.discoveryStates?.set(id, 'offered')
     if (planned.notice) notices.push(planned.notice)
   }
 
   return { servers, notices }
-}
-
-/**
- * Selected team MCP servers for one conversation. A task under a Bot uses the Bot's
- * selection, the same way its other connectors do. Unselected servers are not loaded.
- */
-export async function selectedConversationMcpServers(args: {
-  conversationId: string
-  teamId: string
-  agentRuntime?: string
-  proxy?: CustomMcpProxyTarget
-  discovery?: CatalogHandoff
-  reservedBytes?: number
-  /** The turn asking, so a pack loaded or dropped during it shows from the next one. */
-  turnKey?: string
-}): Promise<ConversationMcpServers> {
-  const empty: ConversationMcpServers = { servers: [], notices: [] }
-  let source: Awaited<ReturnType<typeof credentialSourceOf>>
-
-  try {
-    source = await credentialSourceOf(args.conversationId)
-  } catch (err) {
-    if (databaseDisconnected(err)) return empty
-    logError('agent.mcp.selection_unreadable', err, {
-      session_id: args.conversationId,
-      team_id: args.teamId,
-    })
-
-    return { servers: [], notices: [LOAD_NOTICE] }
-  }
-  if (source?.teamId !== args.teamId) return empty
-  let selectedIds = source.credentialAccess?.mcpServerIds ?? []
-
-  if (selectedIds.length === 0) return empty
-  try {
-    const packs = await botPacksForTurn({
-      sessionId: args.conversationId,
-      teamId: args.teamId,
-      turn: args.turnKey,
-      begin: true,
-    })
-
-    if (packs) selectedIds = selectedIds.filter((id) => !packs.hiddenMcpIds.has(id.toLowerCase()))
-  } catch (err) {
-    logError('agent.mcp.packs_unreadable', err, {
-      session_id: args.conversationId,
-      team_id: args.teamId,
-    })
-
-    return { servers: [], notices: [LOAD_NOTICE] }
-  }
-  if (selectedIds.length === 0) return empty
-  const ids = objectIds(selectedIds)
-  const found =
-    ids.length === 0
-      ? []
-      : await teamMcpServers()
-          .find({ teamId: args.teamId, _id: { $in: ids } })
-          .toArray()
-  const built = await assembleConversationMcpServers({
-    selectedIds,
-    servers: found,
-    agentRuntime: args.agentRuntime ?? source.agentRuntime,
-    proxy: args.proxy,
-    discovery: args.discovery,
-    reservedBytes: args.reservedBytes,
-  })
-
-  logEvent('info', 'agent.mcp.custom_servers', {
-    session_id: args.conversationId,
-    team_id: args.teamId,
-    runtime: args.agentRuntime ?? source.agentRuntime,
-    ...customMcpLogFields(built.servers, built.notices),
-  })
-
-  return built
 }

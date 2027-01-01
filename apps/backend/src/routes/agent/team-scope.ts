@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId, getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { parseUrlContext } from '@/lib/agent/url-context'
@@ -72,7 +73,7 @@ export async function resolveVerifiedTeamId(
   const userId = c.get('userId')
   const membership = await getTeamMembership(userId, candidate)
 
-  return membership ? candidate : undefined
+  return membership ? candidate.toLowerCase() : undefined
 }
 
 export async function assertConversationWritable(
@@ -117,6 +118,17 @@ export async function assertConversationSendable(
     throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
   return conversation
+}
+
+/** Whatever a person does with a question needs the access that sending a message needs. */
+export async function assertCanAnswer(
+  conversation: AgentConversation,
+  userId: string,
+): Promise<void> {
+  if (conversation.teamId && !(await getTeamMembership(userId, conversation.teamId)))
+    throw new AppError(403, 'forbidden', 'You are not a member of this conversation’s team')
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 }
 
 export async function resolveReadableConversationForResume(

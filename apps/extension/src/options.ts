@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MexericaClient } from './api/mexerica-client'
 import { composerSendKeyRow } from './mexerica/composer-send-option'
+import { detectCodeRow } from './mexerica/detected-code'
 import { createAboutSection } from './shared/about-view'
 import { createAccessSection } from './shared/access-card'
 import { createAccountPill } from './shared/account-pill'
@@ -294,6 +295,7 @@ async function render(): Promise<void> {
       navigator.userAgent.includes('Macintosh'),
       flashSaved,
     ),
+    detectCodeRow(settings.detectCode, flashSaved),
   )
   shell.appendChild(prefsSection)
 

@@ -7,6 +7,7 @@ import { channelFacesField, channelFacesFields } from '@/lib/agent/channel-faces
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { getConversations } from '@/lib/agent/db/conversations-list'
 import { liveAttachment } from '@/lib/agent/db/shared'
+import { lastMessagesOf } from '@/lib/agent/last-message'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { closeDb, connectDb } from '@/lib/db'
 import { serializeConversationList } from '@/routes/agent/conversations-list-view'
@@ -204,5 +205,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a polled chat list', () => {
 
     expect(left?.faces?.map(({ name }) => name)).toEqual(['Gone', 'Ann'])
     expect(gone?.title).toBe('Reviewer')
+  })
+
+  test('unchanged transcripts skip both lookups and keep viewer-specific faces and previews', async () => {
+    const people = new Map([
+      [ME, { id: ME, name: 'Me' }],
+      [ANN, { id: ANN, name: 'Ann' }],
+    ])
+    const rows = CHANNELS.map((chat) => ({
+      ...chat,
+      transcriptUpdatedAt: at,
+    })) as AgentConversation[]
+    const poll = async (viewer: string) => {
+      const spy = spyOn(Collection.prototype, 'aggregate')
+
+      try {
+        const [faces, previews] = await Promise.all([
+          channelFacesFields(rows, viewer, people),
+          lastMessagesOf(rows, viewer),
+        ])
+
+        return { faces, previews, reads: spy.mock.calls.length }
+      } finally {
+        spy.mockRestore()
+      }
+    }
+    const cold = await poll(ME)
+    const warm = await poll(ANN)
+
+    expect(cold.reads).toBe(2)
+    expect(cold.previews[0]).toEqual({ text: 'hi', from: 'Old' })
+    expect(warm.previews[0]).toEqual({ text: 'hi', mine: true })
+    expect(warm.faces[0]?.faces).not.toEqual(cold.faces[0]?.faces)
+    expect(warm.reads).toBe(0)
+
+    await agentMessages().updateOne(
+      { sessionId: rows[0]!.sessionId, userId: ME, index: 3 },
+      { $set: { parts: [{ type: 'text', text: 'changed' }] } },
+    )
+    rows[0]!.transcriptUpdatedAt = new Date(at.getTime() + 1)
+    const updated = await poll(ME)
+
+    expect(updated.reads).toBe(2)
+    expect(updated.previews[0]?.text).toBe('changed')
+    expect((await poll(ME)).reads).toBe(0)
   })
 })

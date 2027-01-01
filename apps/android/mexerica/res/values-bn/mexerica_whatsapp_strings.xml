@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_whatsapp_entry_hint">এই এজেন্ট-এর সাথে WhatsApp নম্বর যুক্ত করুন</string>
+    <string name="mexerica_whatsapp_entry_hint">এই এজেন্টের সাথে WhatsApp নম্বর যুক্ত করুন</string>
     <string name="mexerica_whatsapp_open">খোলা</string>
     <string name="mexerica_whatsapp_state_off">সংযুক্ত নয়</string>
     <string name="mexerica_whatsapp_state_pairing">কোডের অপেক্ষায়</string>
@@ -9,7 +9,7 @@
     <string name="mexerica_whatsapp_state_needs_reconnect">ফোন এই এজেন্ট বিচ্ছিন্ন করেছে। আবার যুক্ত করুন।</string>
     <string name="mexerica_whatsapp_state_unknown">অবস্থা অজানা</string>
     <string name="mexerica_whatsapp_risk_title">যুক্ত করার আগে</string>
-    <string name="mexerica_whatsapp_risk_body">এটি WhatsApp Web ব্যবহার করে। এটি অফিসিয়াল নয়; WhatsApp নম্বর সীমিত বা ব্লক করতে পারে। বিকল্প নম্বর ব্যবহার করুন।</string>
+    <string name="mexerica_whatsapp_risk_body">এই সংযোগ WhatsApp Web ব্যবহার করে। এটি অফিসিয়াল WhatsApp ইন্টিগ্রেশন নয়, এবং WhatsApp নম্বরটি সীমিত বা ব্লক করতে পারে। এমন নম্বর ব্যবহার করুন যা হারালেও চলবে, মূল নম্বর নয়। পাওয়া বার্তাগুলো এই সার্ভারে রাখা হয়, যাতে এজেন্ট সেগুলো পড়তে পারে।</string>
     <string name="mexerica_whatsapp_risk_accept">আমি বুঝেছি</string>
     <string name="mexerica_whatsapp_risk_newer">নম্বর যুক্ত করতে অ্যাপ আপডেট করুন।</string>
     <string name="mexerica_whatsapp_pair_title">কোড দিয়ে যুক্ত করুন</string>
@@ -26,7 +26,7 @@
     <string name="mexerica_whatsapp_wake_interval">নিয়মিত বিরতিতে</string>
     <string name="mexerica_whatsapp_interval_label">প্রতিটি পরীক্ষা করুন</string>
     <string name="mexerica_whatsapp_minutes">%1$d মিনিট</string>
-    <string name="mexerica_whatsapp_power_label">এজেন্ট কি করতে পারে</string>
+    <string name="mexerica_whatsapp_power_label">এজেন্ট কী করতে পারবে</string>
     <string name="mexerica_whatsapp_power_view">শুধু পড়া</string>
     <string name="mexerica_whatsapp_power_reply_direct">ব্যক্তিগত চ্যাটে উত্তর দিন</string>
     <string name="mexerica_whatsapp_power_reply_groups">ব্যক্তিগত চ্যাট ও গ্রুপে উত্তর দিন</string>
@@ -35,8 +35,8 @@
     <string name="mexerica_whatsapp_send_auto">জিজ্ঞাসা না করে পাঠান</string>
     <string name="mexerica_whatsapp_retention_label">প্রাপ্ত বার্তা রাখুন</string>
     <string name="mexerica_whatsapp_retention_unset">এখনো বেছে নেওয়া হয়নি</string>
-    <string name="mexerica_whatsapp_retention_help">এই সময়ের পরে বার্তাগুলো এজেন্ট-এর কম্পিউটার থেকেও মুছে ফেলা হয়।</string>
-    <string name="mexerica_whatsapp_retention_unset_help">আপনি বেছে না নেওয়া পর্যন্ত বার্তাগুলো এজেন্ট-এর কম্পিউটারে থাকে, তবে ৯০ দিন পরে অ্যাপ থেকে সরে যায়।</string>
+    <string name="mexerica_whatsapp_retention_help">এই সময়ের পরে বার্তাগুলো এজেন্টের কম্পিউটার থেকেও মুছে ফেলা হয়।</string>
+    <string name="mexerica_whatsapp_retention_unset_help">আপনি বেছে না নেওয়া পর্যন্ত বার্তাগুলো এজেন্টের কম্পিউটারে থাকে, তবে ৯০ দিন পরে অ্যাপ থেকে সরে যায়।</string>
     <plurals name="mexerica_whatsapp_days">
         <item quantity="one">%1$d দিন</item>
         <item quantity="other">%1$d দিন</item>
@@ -44,7 +44,7 @@
     <string name="mexerica_whatsapp_transcription_title">প্রতিলিপি</string>
     <string name="mexerica_whatsapp_transcription_audio">অডিও ট্রান্সক্রাইব করুন</string>
     <string name="mexerica_whatsapp_transcription_video">ভিডিও প্রতিলিপি</string>
-    <string name="mexerica_whatsapp_transcription_audio_help">ভয়েস নোট অন্তর্ভুক্ত. এজেন্ট অডিও সহ পাঠ্য পায়।</string>
+    <string name="mexerica_whatsapp_transcription_audio_help">ভয়েস নোটও অন্তর্ভুক্ত। এজেন্ট অডিওর সাথে লেখাটিও পায়।</string>
     <string name="mexerica_whatsapp_transcription_video_help">শুধু ভিডিওর শব্দ লেখা হয়।</string>
     <string name="mexerica_whatsapp_transcription_contacts_label">কার বার্তা প্রতিলিপি</string>
     <string name="mexerica_whatsapp_transcription_contacts_marked">শুধুমাত্র চিহ্নিত পরিচিতি</string>
@@ -55,12 +55,12 @@
     <string name="mexerica_whatsapp_refusal_title">এজেন্ট WhatsApp এ উত্তর দিতে পারেনি</string>
     <string name="mexerica_whatsapp_refusal_bot_gone">এই এজেন্ট আর বিদ্যমান নেই</string>
     <string name="mexerica_whatsapp_refusal_runtime_unpinned">এই এজেন্ট কোথায় চলে বাছুন</string>
-    <string name="mexerica_whatsapp_refusal_runtime_unavailable">এই এজেন্ট-এর কম্পিউটার উপলব্ধ নয়</string>
-    <string name="mexerica_whatsapp_refusal_runtime_device">WhatsApp-এর জন্য এই এজেন্ট-কে কম্পিউটারে নয়, ক্লাউডে চলতে হবে</string>
-    <string name="mexerica_whatsapp_refusal_runtime_not_claude">WhatsApp-এর জন্য এই এজেন্ট-কে Claude Code-এ চলতে হবে</string>
-    <string name="mexerica_whatsapp_refusal_runtime_transport">এই এজেন্ট-এর কম্পিউটার উপলব্ধ নয়</string>
-    <string name="mexerica_whatsapp_refusal_runtime_signed_out">এই এজেন্ট-এর কম্পিউটারে Claude অ্যাকাউন্টে সাইন ইন করুন</string>
-    <string name="mexerica_whatsapp_refusal_runtime_outdated">এই এজেন্ট-এর কম্পিউটার আপডেট করুন</string>
+    <string name="mexerica_whatsapp_refusal_runtime_unavailable">এই এজেন্টের কম্পিউটার উপলব্ধ নয়</string>
+    <string name="mexerica_whatsapp_refusal_runtime_device">WhatsApp-এর জন্য এই এজেন্টকে কম্পিউটারে নয়, ক্লাউডে চলতে হবে</string>
+    <string name="mexerica_whatsapp_refusal_runtime_not_claude">WhatsApp-এর জন্য এই এজেন্টকে Claude Code-এ চলতে হবে</string>
+    <string name="mexerica_whatsapp_refusal_runtime_transport">এই এজেন্টের কম্পিউটার উপলব্ধ নয়</string>
+    <string name="mexerica_whatsapp_refusal_runtime_signed_out">এই এজেন্টের কম্পিউটারে Claude অ্যাকাউন্টে সাইন ইন করুন</string>
+    <string name="mexerica_whatsapp_refusal_runtime_outdated">এই এজেন্টের কম্পিউটার আপডেট করুন</string>
     <string name="mexerica_whatsapp_refusal_other">এই এজেন্ট কোথায় চলে দেখুন</string>
     <string name="mexerica_whatsapp_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
     <string name="mexerica_whatsapp_disconnect_title">WhatsApp সংযোগ বিচ্ছিন্ন করবেন?</string>
@@ -69,12 +69,12 @@
     <string name="mexerica_whatsapp_disconnect_content_left">WhatsApp-এর কিছু ডেটা এখনও এজেন্টের কম্পিউটারে আছে। আবার মুছে ফেলার চেষ্টা করতে WhatsApp সংযুক্ত করে আরেকবার সংযোগ বিচ্ছিন্ন করুন।</string>
     <string name="mexerica_whatsapp_error_unavailable">WhatsApp এখন উপলব্ধ নয়। পরে চেষ্টা করুন।</string>
     <string name="mexerica_whatsapp_error_failed">WhatsApp উত্তর দেয়নি। আবার চেষ্টা করুন।</string>
-    <string name="mexerica_whatsapp_error_already_linked">এই এজেন্ট-এ আগেই নম্বর আছে। আগে বিচ্ছিন্ন করুন।</string>
+    <string name="mexerica_whatsapp_error_already_linked">এই এজেন্টের আগে থেকেই একটি নম্বর আছে। আগে সেটি বিচ্ছিন্ন করুন।</string>
     <string name="mexerica_whatsapp_error_expired">সংযোগে অনেক সময় লেগেছে। নতুন কোড নিন।</string>
     <string name="mexerica_whatsapp_error_notice_required">আগে নোটিশটি মেনে নিন।</string>
     <string name="mexerica_whatsapp_error_other">কিছু ভুল হয়েছে। আবার চেষ্টা করুন।</string>
     <string name="mexerica_whatsapp_contacts_title">পরিচিতি</string>
-    <string name="mexerica_whatsapp_contacts_help">শুধু চিহ্নিত পরিচিতি এজেন্ট-কে জাগায়।</string>
+    <string name="mexerica_whatsapp_contacts_help">শুধু চিহ্নিত পরিচিতি এজেন্টকে জাগায়।</string>
     <string name="mexerica_whatsapp_contacts_empty">বার্তা পাঠালে পরিচিতি এখানে দেখাবে।</string>
     <string name="mexerica_whatsapp_contacts_unknown">যোগাযোগ</string>
     <string name="mexerica_whatsapp_contacts_more">আরও দেখান</string>

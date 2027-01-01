@@ -23,16 +23,15 @@ export const secretScenarios: Scenario[] = [
       await page.getByText('ACK E2E_DELIVERY:secret-chat').waitFor()
       const card = page
         .locator('[data-tool-call-id]:visible')
-        .filter({ has: page.getByText('Save a secret to the Vault', { exact: true }) })
-        .filter({ has: page.getByLabel('E2E_API_KEY', { exact: true }) })
+        .filter({ has: page.getByText(/needs a key or password: E2E_API_KEY$/) })
         .last()
-      const cancel = card.getByRole('button', { name: 'Cancel', exact: true })
+      const notNow = card.getByRole('button', { name: 'Not now', exact: true })
 
-      await cancel.waitFor()
+      await notNow.waitFor()
       await card.screenshot({ path: `${artifacts}/secret-card-dismiss.png` })
       const before = dismissals()
 
-      await cancel.click()
+      await notNow.click()
       await page
         .getByText(/was dismissed by .*: no answer is coming/)
         .last()

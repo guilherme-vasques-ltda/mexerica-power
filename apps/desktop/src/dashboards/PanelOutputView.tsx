@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { memo, useMemo } from 'react'
 
 import { tryParseChartPayload } from '../components/agent/chartPayload'
@@ -22,23 +24,53 @@ function formatValue(value: number, unit: 'usd' | 'count' | 'percent'): string {
 }
 
 function ScalarView({ output }: { output: Extract<DashboardPanelOutput, { kind: 'scalar' }> }) {
-  const up = (output.deltaPct ?? 0) > 0
-  const down = (output.deltaPct ?? 0) < 0
-
   return (
     <div className="flex flex-col px-1 py-1">
       <div className="text-3xl font-semibold tabular-nums text-main">
         {formatValue(output.value, output.unit)}
       </div>
       {output.deltaPct !== undefined && (
-        <div className="mt-1 text-[12px]">
-          <span
-            className={up ? 'text-status-warning' : down ? 'text-status-success' : 'text-tertiary'}
-          >
-            {up ? '▲' : down ? '▼' : ''} {Math.abs(output.deltaPct).toFixed(1)}%
-          </span>
-        </div>
+        <ScalarChange deltaPct={output.deltaPct} betterWhen={output.betterWhen} />
       )}
+    </div>
+  )
+}
+
+function ScalarChange({
+  deltaPct,
+  betterWhen,
+}: {
+  deltaPct: number
+  betterWhen?: 'higher' | 'lower'
+}) {
+  const up = deltaPct > 0
+  const changed = deltaPct !== 0
+  const knownDirection = betterWhen === 'higher' || betterWhen === 'lower'
+  const improved = changed && knownDirection ? up === (betterWhen === 'higher') : undefined
+  const label = !changed
+    ? t('No change')
+    : improved === undefined
+      ? undefined
+      : improved
+        ? t('Improved')
+        : t('Worsened')
+  const tone =
+    improved === undefined
+      ? 'text-tertiary'
+      : improved
+        ? 'text-status-success'
+        : 'text-status-warning'
+  const Arrow = up ? ArrowUp : ArrowDown
+  const sign = changed ? (up ? '+' : '−') : ''
+
+  return (
+    <div className={`mt-1 flex flex-wrap items-center gap-1 text-xs ${tone}`}>
+      {changed && <Arrow aria-hidden className="size-3" />}
+      <bdi>
+        {sign}
+        {Math.abs(deltaPct).toFixed(1)}%
+      </bdi>
+      {label && <span>· {label}</span>}
     </div>
   )
 }

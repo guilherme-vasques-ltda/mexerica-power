@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Dostawca zapasowy</string>
     <string name="mexerica_voice_reserve_activate">Włącz zapas</string>
     <string name="mexerica_voice_reserve_save_first">Zapisz główny głos przed skonfigurowaniem zapasu.</string>
-    <string name="mexerica_voice_reserve_all_help">Dotyczy tylko Agentów, których zapisany główny głos to %1$s; pozostałe zawodzą osobno i zostają bez zmian.</string>
+    <string name="mexerica_voice_reserve_all_help">Dotyczy tylko Agentów, których zapisany główny głos to %1$s; u pozostałych zmiana się nie powiedzie i zostaną bez zmian.</string>
     <string name="mexerica_voice_reserve_undo_note">Poprzedni zapas nie wraca sam: skonfiguruj go i autoryzuj ponownie, jeśli chcesz.</string>
     <string name="mexerica_voice_reserve_notice_title">Włączyć zapas?</string>
     <string name="mexerica_voice_reserve_notice_primary">Główny dostawca: %1$s</string>

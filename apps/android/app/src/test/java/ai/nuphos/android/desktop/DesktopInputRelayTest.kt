@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.desktop
 
 import java.net.InetAddress
@@ -12,6 +13,49 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DesktopInputRelayTest {
+    @Test fun aRefusedPreviewShowsTheReasonAndRetriesOnlyOnRequest() = runBlocking {
+        InputRelay().use { relay ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+            val session = DesktopSession("synthetic", "team", "chat", scope, { true }, OkHttpClient(),
+                relay.url, existingDisplay = 1, device = "mac-2")
+            try {
+                relay.refuse = true
+                session.start()
+                withTimeout(3000) { while (session.phase != DesktopSession.Phase.Failed) delay(10) }
+                assertEquals("mac_sharing_stopped", session.error)
+                assertFalse(session.controlling)
+                assertEquals(1, relay.attempts.get())
+                relay.refuse = false
+                session.retry()
+                withTimeout(3000) { while (session.phase != DesktopSession.Phase.Live) delay(10) }
+                assertNull(session.error)
+                assertFalse(session.controlling)
+                assertEquals(2, relay.attempts.get())
+            } finally { session.stop(); scope.cancel() }
+        }
+    }
+
+
+    @Test fun refusalAfterALiveFrameDropsControl() = runBlocking {
+        InputRelay().use { relay ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+            val session = DesktopSession("synthetic", "team", "chat", scope, { true }, OkHttpClient(),
+                relay.url, existingDisplay = 1)
+            try {
+                session.start()
+                withTimeout(3000) { while (session.phase != DesktopSession.Phase.Live) delay(10) }
+                session.control(true)
+                assertTrue(session.controlling)
+                relay.refuse = true
+                relay.drop()
+                withTimeout(7000) { while (session.phase != DesktopSession.Phase.Failed) delay(10) }
+                assertEquals("mac_sharing_stopped", session.error)
+                assertFalse(session.controlling)
+                assertEquals(2, relay.attempts.get())
+            } finally { session.stop(); scope.cancel() }
+        }
+    }
+
     @Test fun watchingTakeoverAndHandbackUseTheRealWebSocketTransport() = runBlocking {
         InputRelay().use { relay ->
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -56,6 +100,9 @@ private class InputRelay : AutoCloseable {
     private val server = ServerSocket(0, 4, InetAddress.getLoopbackAddress())
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val pool = Executors.newFixedThreadPool(2) { r -> Thread(r, "desktop-input-fixture").apply { isDaemon = true } }
+    fun drop() { sockets.forEach { it.close() } }
+    @Volatile var refuse = false
+    val attempts = java.util.concurrent.atomic.AtomicInteger()
     val messages = LinkedBlockingQueue<String>()
     val url = "http://127.0.0.1:${server.localPort}"
     init { pool.execute { while (!server.isClosed) {
@@ -78,6 +125,12 @@ private class InputRelay : AutoCloseable {
                 val body = "{\"display\":1}"
                 output.write("HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray()); output.flush()
             } else {
+                attempts.incrementAndGet()
+                if (refuse) {
+                    output.write("HTTP/1.1 409 Conflict\r\nx-mexerica-desktop-refusal: mac_sharing_stopped\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                    output.flush()
+                    return
+                }
                 val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((headers.getValue("sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray()))
                 output.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray())
                 val data = "RFB 003.008\n".toByteArray() + byteArrayOf(1, 1) + RfbProtocol.be32(0) +

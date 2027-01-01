@@ -2,8 +2,8 @@
 <resources>
     <string name="widget_bot_name">এজেন্ট</string>
     <string name="widget_bots_name">এজেন্ট</string>
-    <string name="widget_bot_description">এজেন্ট-এর অবস্থা। যে এজেন্ট আপনাকে চায় তা দেখায় বা একটি বাছুন।</string>
-    <string name="widget_bots_description">আপনার এজেন্ট-এর অবস্থা, প্রথমে যাদের আপনাকে দরকার।</string>
+    <string name="widget_bot_description">কোনো এজেন্টের সর্বশেষ পোস্ট। যে এজেন্টের আপনাকে দরকার তাকে দেখায়, অথবা একটি বেছে নিন।</string>
+    <string name="widget_bots_description">আপনার এজেন্টদের সর্বশেষ পোস্ট, প্রথমে যাদের আপনাকে দরকার।</string>
     <string name="widget_bot_pick_hint">জরুরি এজেন্ট দেখাতে খালি রাখুন।</string>
     <string name="widget_bots_pick_hint">গুরুত্বপূর্ণ এজেন্ট আগে দেখাতে খালি রাখুন।</string>
     <string name="widget_caught_up">সব দেখা হয়েছে</string>
@@ -12,7 +12,7 @@
     <string name="widget_no_bots">এখনও এজেন্ট নেই</string>
     <string name="widget_create_bot">পোস্ট দেখতে Mexerica-এ একটি এজেন্ট তৈরি করুন।</string>
     <string name="widget_sign_in">Mexerica-এ সাইন ইন করুন</string>
-    <string name="widget_signed_out_message">আপনার এজেন্ট ও তাদের অবস্থা এখানে দেখাবে।</string>
+    <string name="widget_signed_out_message">আপনার এজেন্ট ও তাদের সর্বশেষ পোস্ট এখানে দেখাবে।</string>
     <string name="widget_working">কাজ করছে...</string>
     <string name="widget_new_post">নতুন পোস্ট</string>
     <string name="widget_no_new_posts">কোনো নতুন পোস্ট নেই</string>

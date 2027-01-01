@@ -6,14 +6,14 @@
     <string name="mexerica_private_understand">Rozumiem</string>
     <string name="mexerica_private_new">Nowa prywatna rozmowa</string>
     <string name="mexerica_private_no_bot">Brak dostępnego Agenta.</string>
-    <string name="mexerica_private_no_bot_device">Komputera Agenta nie ma jeszcze w sejfie. Otwórz tam Mexerica i zatwierdź go.</string>
+    <string name="mexerica_private_no_bot_device">Komputera Agenta nie ma jeszcze w sejfie. Otwórz Mexerica na tym komputerze i najpierw go zatwierdź.</string>
     <string name="mexerica_private_approve_first">Najpierw zatwierdź to urządzenie w Mexerica Desktop (urządzenia sejfu).</string>
     <string name="mexerica_private_failed">Nie udało się tego zrobić. Spróbuj ponownie.</string>
     <string name="mexerica_private_message_hint">Wiadomość</string>
     <string name="mexerica_private_notification">Nowa wiadomość</string>
     <string name="mexerica_private_host_confirm_title">Potwierdź komputer Agenta</string>
-    <string name="mexerica_private_host_confirm_body">Nazwa: %1$s\nID: %2$s\nOdcisk: %3$s\n\nSprawdź, czy odcisk pasuje do komputera Agenta.</string>
+    <string name="mexerica_private_host_confirm_body">Nazwa: %1$s\nID: %2$s\nOdcisk: %3$s\n\nSprawdź, czy ten odcisk zgadza się z tym widocznym na komputerze Agenta. Klucz pokoju zostanie zaszyfrowany tylko dla tego urządzenia.</string>
     <string name="mexerica_private_host_confirm_use">Użyj tego komputera</string>
-    <string name="mexerica_private_host_pin_changed">Klucz komputera Agenta się zmienił. Nic nie wysłano. Sprawdź urządzenia sejfu.</string>
-    <string name="mexerica_private_host_ambiguous">Nie można bezpiecznie zidentyfikować komputera Agenta. Nic nie wysłano.</string>
+    <string name="mexerica_private_host_pin_changed">Klucz komputera Agenta zmienił się od Twojego potwierdzenia, więc nic nie wysłano. Przed ponowną próbą sprawdź urządzenia sejfu na Desktopie.</string>
+    <string name="mexerica_private_host_ambiguous">Nie udało się bezpiecznie zidentyfikować komputera Agenta. Nic nie wysłano. Sprawdź urządzenia sejfu na Desktopie.</string>
 </resources>

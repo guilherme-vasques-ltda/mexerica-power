@@ -5,7 +5,7 @@
     <string name="mexerica_files_takes_up">Occupa %1$s</string>
     <string name="mexerica_files_usage">%1$d%% usato · %2$s di %3$s · %4$s liberi</string>
     <string name="mexerica_files_usage_near">Quasi senza spazio. Elimina file o svuota il cestino per liberarne alcuni.</string>
-    <string name="mexerica_files_usage_full">Nessuno spazio rimasto. Agente non può conservare nuovi file finché non ne liberi alcuni.</string>
+    <string name="mexerica_files_usage_full">Nessuno spazio rimasto. L’Agente non può conservare nuovi file finché non ne liberi alcuni.</string>
     <string name="mexerica_files_usage_zero">Spazio insufficiente per i file su questo account. L’Agente non può conservare nuovi file.</string>
     <string name="mexerica_files_biggest">Occupa più spazio</string>
     <string name="mexerica_files_folder_received">Ricevuto</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Sposta nel cestino</string>
     <string name="mexerica_files_restore">Ripristina</string>
     <string name="mexerica_files_download">Scarica</string>
-    <string name="mexerica_files_deletion_title">Agente chiede di eliminare definitivamente i file</string>
+    <string name="mexerica_files_deletion_title">L’Agente chiede di eliminare definitivamente i file</string>
     <string name="mexerica_files_deletion_lost">Cosa andrà perso: %1$s, %2$s. Questa operazione non può essere annullata.</string>
     <string name="mexerica_files_and_more">e %1$d altro ancora</string>
     <string name="mexerica_files_already_confirmed">Hai già confermato. L\'eliminazione è stata interrotta prima del termine.</string>

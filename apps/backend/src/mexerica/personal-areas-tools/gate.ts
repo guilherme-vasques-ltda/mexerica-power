@@ -1,9 +1,10 @@
 // Who may use the personal areas through a tool: only the person, in their own private chat,
-// in a turn they started themselves. Checked when the tools are listed and again on every call.
+// for what they asked themselves. Checked when the tools are listed and again on every call.
 import { config } from '@/config'
 import { isStaleTurnBoundContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { getTeamMembership } from '@/lib/identity'
+import { postedInOwnChat } from '@/mexerica/own-bot-turn'
 import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -44,10 +45,25 @@ export async function ownerTurn(ctx: PreviewToolContext): Promise<boolean> {
   )
     return false
 
+  return reachesOwnAreas(ctx)
+}
+
+/** What holds however the person spoke: their own private audience, still in the team. */
+async function reachesOwnAreas(ctx: PreviewToolContext): Promise<boolean> {
   return (
     // A project's Bot, and what it opened, work without the person's own areas (MEP-1974).
     !(await projectBotOfSession(ctx.sessionId)) &&
     (await memoryAudience(ctx)) === 'private' &&
     Boolean(await getTeamMembership(ctx.userId, ctx.teamId))
   )
+}
+
+/**
+ * Who may use the areas' tools: the turn above, or the person's post in their one private chat with
+ * a Bot, which wakes it as a trigger. Acting without a card still asks `ownerTurn`.
+ */
+export async function areaTurn(ctx: PreviewToolContext): Promise<boolean> {
+  if (await ownerTurn(ctx)) return true
+
+  return ctx.bergaRole !== 'leader' && (await postedInOwnChat(ctx)) && (await reachesOwnAreas(ctx))
 }

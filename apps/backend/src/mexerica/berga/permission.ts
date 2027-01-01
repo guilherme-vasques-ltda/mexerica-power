@@ -15,6 +15,7 @@ import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 const coordination = new Set([
   'berga_bots',
   'berga_delegate',
+  'berga_method',
   'berga_director_lessons',
   'berga_director_settings',
   'berga_disk_space',

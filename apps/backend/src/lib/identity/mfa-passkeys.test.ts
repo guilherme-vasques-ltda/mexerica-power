@@ -93,6 +93,8 @@ useIdentity({
       : null) as unknown as typeof identityActual.authenticateToken,
   getNuphosUserById: (async (id: string) =>
     id === USER_ID ? USER : null) as unknown as typeof identityActual.getNuphosUserById,
+  getNuphosUserForSignIn: (async (id: string) =>
+    id === USER_ID ? USER : null) as unknown as typeof identityActual.getNuphosUserForSignIn,
 })
 useIdentitySessions({
   createUserSession: async (userId: string) => {

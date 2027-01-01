@@ -158,6 +158,7 @@ static class Windows {
 
   public static int PidOf(IntPtr window) { int pid; Native.GetWindowThreadProcessId(window, out pid); return pid; }
   static string Kind(IntPtr window) { var text = new StringBuilder(256); Native.GetClassName(window, text, 256); return text.ToString(); }
+  public static bool IsDialog(IntPtr window) { return Kind(window) == "#32770"; }
   public static string Title(IntPtr window) { var text = new StringBuilder(1024); Native.GetWindowText(window, text, 1024); return text.ToString(); }
   public static IntPtr At(int x, int y) {
     return Native.GetAncestor(Native.WindowFromPoint(new Native.Point { X = x, Y = y }), 2);
@@ -263,9 +264,12 @@ static class Windows {
         { "windowFrame", new Fields { { "x", place.X }, { "y", place.Y }, { "width", place.Width }, { "height", place.Height } } },
       };
       if (pageApps != null && (Regex.IsMatch(file, pageApps, RegexOptions.IgnoreCase) || Regex.IsMatch(name, pageApps, RegexOptions.IgnoreCase))) {
-        bool late;
-        var pages = Pages(window, out late);
-        if (pages != null) result["pages"] = pages;
+        bool late, takesExecution;
+        var pages = Pages(window, out late, out takesExecution);
+        if (pages != null) {
+          result["pages"] = pages;
+          if (takesExecution) result["pageTakesExecution"] = true;
+        }
         else if (late) result["pageTimedOut"] = true;
       }
       return result;
@@ -282,10 +286,12 @@ static class Windows {
     return found;
   }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
-  static string[] Pages(IntPtr window, out bool late) {
+  static string[] Pages(IntPtr window, out bool late, out bool takesExecution) {
     late = false;
+    takesExecution = false;
     var until = Tools.Now() + 300;
     var found = new SortedSet<string>();
+    var execution = false;
     try {
       var cache = new CacheRequest { TreeScope = TreeScope.Element };
       cache.Add(AutomationElement.ControlTypeProperty);
@@ -295,8 +301,11 @@ static class Windows {
       Func<AutomationElement, bool> read = item => {
         object pattern;
         if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
-        var page = Origin(((ValuePattern)pattern).Cached.Value);
-        return page != null && (found.Add(page) || true);
+        Uri url;
+        if (!Uri.TryCreate(((ValuePattern)pattern).Cached.Value, UriKind.Absolute, out url)) return false;
+        if (!execution) execution = PageTakesExecution(url);
+        found.Add(Origin(url));
+        return true;
       };
       using (cache.Activate()) {
         // Chrome, Edge and the like draw each page in a window of its own, much faster to ask than to look for.
@@ -304,8 +313,11 @@ static class Windows {
         var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).ToList();
         var whole = Frame(window) ?? Rect.Empty;
         if (!whole.IsEmpty && pages.All(item => item.Cached.ControlType == ControlType.Document && !item.Cached.BoundingRectangle.IsEmpty) &&
-            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2)
-          return pages.All(read) ? found.ToArray() : null;
+            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2) {
+          if (!pages.All(read)) return null;
+          takesExecution = execution;
+          return found.ToArray();
+        }
         var queue = new Queue<AutomationElement>();
         queue.Enqueue(AutomationElement.FromHandle(window));
         while (queue.Count > 0) {
@@ -317,13 +329,66 @@ static class Windows {
         }
       }
     } catch (Exception) { return null; }
+    takesExecution = execution;
     return found.Count == 0 ? null : found.ToArray();
   }
-  static string Origin(string address) {
-    if (address == "about:blank") return address;
-    Uri url;
-    if (!Uri.TryCreate(address, UriKind.Absolute, out url)) return null;
+  static string Origin(Uri url) {
+    if (url.OriginalString == "about:blank") return "about:blank";
     return url.Host == "" ? url.Scheme + ":" : url.Scheme + "://" + url.Host + (url.IsDefaultPort || url.Port < 0 ? "" : ":" + url.Port) + "/";
+  }
+
+  /** Percent escapes read once; a bad one keeps the path as written. */
+  static string Decoded(string path) {
+    if (Regex.IsMatch(path, "%(?![0-9A-Fa-f]{2})")) return path;
+    try {
+      return Regex.Replace(path, "(?:%[0-9A-Fa-f]{2})+", run => {
+        var text = run.Value; // Value copies the whole run on each read.
+        return new UTF8Encoding(false, true).GetString(
+          Enumerable.Range(0, text.Length / 3).Select(at => Convert.ToByte(text.Substring(at * 3 + 1, 2), 16)).ToArray());
+      });
+    } catch (ArgumentException) { return path; }
+  }
+
+  /** The path with its "." and ".." steps resolved, as a browser does before reading it. */
+  static string Resolved(string path) {
+    var parts = new List<string>();
+    foreach (var part in path.Split('/').Skip(1)) {
+      var step = part.ToLowerInvariant().Replace("%2e", ".");
+      if (step == "..") { if (parts.Count > 0) parts.RemoveAt(parts.Count - 1); }
+      else if (step != ".") parts.Add(part);
+    }
+    return "/" + string.Join("/", parts);
+  }
+
+  /** This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6. */
+  static bool Loopback(Uri url, string host) {
+    if (host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
+        Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$")) return true;
+    System.Net.IPAddress address;
+    // This runtime may spell ::1 out in full, so the address is compared, not its text.
+    if (url.HostNameType != UriHostNameType.IPv6 || !System.Net.IPAddress.TryParse(url.DnsSafeHost, out address)) return false;
+    var bytes = address.GetAddressBytes();
+    return address.Equals(System.Net.IPAddress.IPv6Loopback) ||
+      (bytes.Take(10).All(part => part == 0) && bytes[10] == 255 && bytes[11] == 255 && bytes[12] == 127);
+  }
+
+  /** Without one of these ends the rule cannot match, and a long path would restart it at every step. */
+  static bool ExecutionPath(string path) {
+    return (path.StartsWith("/terminals/", StringComparison.Ordinal) || path.EndsWith(".ipynb", StringComparison.Ordinal) ||
+        path.EndsWith(".ipynb/", StringComparison.Ordinal)) &&
+      Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[\s\S]+?/)?tree)/[\s\S]+\.ipynb/?)\z");
+  }
+
+  internal static bool PageTakesExecution(Uri url) {
+    if (url.Scheme != "http" && url.Scheme != "https") return false;
+    var host = url.Host.ToLowerInvariant().TrimEnd('.');
+    if (host == "colab.research.google.com") return true;
+    if (!Loopback(url, host)) return false;
+    // The path as the browser wrote it: this runtime rewrites escapes in AbsolutePath.
+    var written = Regex.Match(url.OriginalString, @"^[^/]*//[^/?#]*([^?#]*)").Groups[1].Value;
+    var read = Regex.Replace(Decoded(Resolved(written)), "/{2,}", "/").ToLowerInvariant();
+    // As written or as read: reading a path another way never drops one already refused as written.
+    return new[] { url.AbsolutePath, read }.Any(ExecutionPath);
   }
 }
 
@@ -343,6 +408,12 @@ static class Control {
       case "Document": return item.Current.AutomationId == "RootWebArea" ? "AXWebArea" : "AXTextArea";
       case "Hyperlink": return "AXLink";
       case "Text": return "AXStaticText";
+      case "Button":
+        if (item.Current.AutomationId == "DropDown") {
+          var parent = TreeWalker.RawViewWalker.GetParent(item);
+          if (parent != null && parent.Current.ControlType == ControlType.ComboBox) return "AXMenuButton";
+        }
+        return "AXButton";
       case "ListItem": case "DataItem": case "TreeItem": return "AXRow";
       case "DataGrid": case "Table": return "AXTable";
       case "Tree": return "AXOutline";
@@ -711,8 +782,11 @@ sealed class Guard {
       int width = Math.Abs(to.Value.X - from.X), height = Math.Abs(to.Value.Y - from.Y);
       message["gesture"] = "pick";
       message["picked"] = surface["identity"];
-      if (width >= 16 && height >= 16)
-        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) }, { "y", Math.Min(from.Y, to.Value.Y) }, { "width", width }, { "height", height } };
+      // A long and thin area is a line of text or a column: it grows to the least a crop can have.
+      if (width >= 16 || height >= 16) {
+        int wide = Math.Max(16, width), tall = Math.Max(16, height);
+        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) - (wide - width) / 2 }, { "y", Math.Min(from.Y, to.Value.Y) - (tall - height) / 2 }, { "width", wide }, { "height", tall } };
+      }
       else message["at"] = new Fields { { "x", from.X }, { "y", from.Y } };
     }
     Tools.Print(message);
@@ -1076,11 +1150,95 @@ sealed class Executor {
   }
 
   static string Lines(string text) { return text.Replace("\r\n", "\n").Replace('\r', '\n'); }
+  AutomationElement ReplaceField(AutomationElement item) {
+    if (role != "AXComboBox") return item;
+    if (!Windows.IsDialog(window)) return null;
+    var id = item.Current.AutomationId == "FileNameControlHost" ? "1001" :
+      item.Current.AutomationId == "1148" ? "1148" : null;
+    if (id == null) return null;
+    var children = item.FindAll(TreeScope.Children, new AndCondition(
+      new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+      new PropertyCondition(AutomationElement.AutomationIdProperty, id)));
+    return children.Count == 1 ? children[0] : null;
+  }
+  bool SameField(AutomationElement item, AutomationElement field) {
+    var now = ReplaceField(item);
+    var bounds = Control.Frame(field);
+    return now != null && Automation.Compare(now, field) && bounds != null &&
+      (role != "AXComboBox" || place.Contains(bounds.Value)) &&
+      field.Current.ProcessId == pid && field.Current.IsEnabled && !field.Current.IsPassword &&
+      InFront() && May(item);
+  }
+  string WholeValue(AutomationElement field) {
+    try {
+      if (field.Current.IsPassword) return null;
+      var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+      var text = value == null ? Control.As<TextPattern>(field, TextPattern.Pattern) : null;
+      var full = value != null ? value.Current.Value : text == null ? null : text.DocumentRange.GetText(4097);
+      return full != null && full.Length <= 4096 ? full : null;
+    } catch (Exception) { return null; }
+  }
+  bool HasFocus(AutomationElement field) {
+    var focused = Focused();
+    return focused != null && Automation.Compare(focused, field) && field.Current.HasKeyboardFocus;
+  }
+  Fields ReplaceText(AutomationElement item, string text) {
+    if (mode != "act" || action != "type_text" || (role != "AXTextArea" && text.Contains("\n"))) return Refused;
+    var field = ReplaceField(item);
+    if (field == null || !SameField(item, field)) return Refused;
+    var before = WholeValue(field);
+    if (before == null) return Refused;
+    if (Lines(before) == text) return Told("ax-value", "unconfirmed");
+    var value = Control.As<ValuePattern>(field, ValuePattern.Pattern);
+    if (value != null) {
+      if (value.Current.IsReadOnly || !SameField(item, field) || WholeValue(field) != before) return Refused;
+      try {
+        value.SetValue(text.Replace("\n", "\r\n"));
+      } catch (NotSupportedException) {
+        if (!SameField(item, field) || WholeValue(field) != before) return Told("ax-value", "unconfirmed");
+        return ReplaceUsingSelection(item, field, before, text);
+      } catch (Exception) {
+        return Told("ax-value", "unconfirmed");
+      }
+      return ReadReplacement(item, field, text, "ax-value");
+    }
+    return ReplaceUsingSelection(item, field, before, text);
+  }
+  Fields ReplaceUsingSelection(AutomationElement item, AutomationElement field, string before, string text) {
+    if (text.Contains("\n")) return Refused;
+    var pattern = Control.As<TextPattern>(field, TextPattern.Pattern);
+    if (pattern == null || !SameField(item, field) || WholeValue(field) != before) return Refused;
+    try {
+      var range = pattern.DocumentRange;
+      field.SetFocus();
+      if (!SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
+      range.Select();
+      var selection = pattern.GetSelection();
+      if (selection.Length != 1 ||
+          selection[0].CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.Start) != 0 ||
+          selection[0].CompareEndpoints(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.End) != 0 ||
+          !SameField(item, field) || WholeValue(field) != before || !HasFocus(field)) return Refused;
+    } catch (Exception) { return Refused; }
+    if (!Send.Text(text, tag)) return Told("pid-events", "unconfirmed");
+    return ReadReplacement(item, field, text, "pid-events");
+  }
+  Fields ReadReplacement(AutomationElement item, AutomationElement field, string text, string via) {
+    for (var i = 0; i < 15 && InTime(1200); i++) {
+      Thread.Sleep(30);
+      if (!InFront() || field.Current.IsPassword) break;
+      var now = ReplaceField(item);
+      if (now == null || !Automation.Compare(now, field) || !Fits(item)) break;
+      var current = WholeValue(field);
+      if (current != null && Lines(current) == text) return Told(via, "value_changed", true);
+    }
+    return Told(via, "unconfirmed");
+  }
   Fields Type(AutomationElement item) {
     var text = Lines(Tools.Text(request, "text") ?? "");
     if (text.Length == 0 || text.Length > 4096 || text.Any(c => char.IsControl(c) && c != '\n')) return Refused;
     if (action != "paste" && !Control.IsText(role)) return Refused;
     if (text.Contains("\n") && role == "AXTextField") return Refused;
+    if (Tools.Get(request, "replace", false)) return ReplaceText(item, text);
     var before = Control.Value(item);
     if (before == null) return Refused;
     if (mode == "background") {

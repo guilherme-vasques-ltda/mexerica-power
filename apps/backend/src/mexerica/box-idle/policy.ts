@@ -8,6 +8,9 @@ export const MAX_IDLE_MINUTES = 60
 /** The choice that never pauses it. */
 export const ALWAYS_ON = 0
 
+/** A computer on a plan, on the deployment's account, pauses after this long without use. */
+export const PLAN_IDLE_MS = 10 * 60_000
+
 /** A computer from before this rule joins it this long after its manager was told. */
 export const NOTICE_MS = 7 * 86_400_000
 
