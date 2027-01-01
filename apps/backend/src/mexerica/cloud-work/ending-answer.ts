@@ -3,11 +3,13 @@ import { setConversationArchived } from '@/lib/agent/db/archive'
 import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 
+import { cloudReason } from './availability'
 import { startCloudComputer } from './computer'
 import { endUnkept } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { endingCardId, endingKind } from './ending-card'
-import { openSpanOf } from './spans'
+import { lastSpans, openSpanOf } from './spans'
+import { usedSince } from './undelivered'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -46,11 +48,15 @@ async function askedAbout(
 async function turnOn({ teamId, userId }: CloudMachine, workId: string, deps: CloudWorkDeps) {
   const started = await startCloudComputer({ workId, teamId, userId }, deps)
 
-  if ('refused' in started)
-    throw new AppError(409, 'box_unavailable', 'The cloud computer cannot start now.', {
-      place: 'cloud',
-      reason: started.refused === 'server_limit' ? 'busy' : started.refused,
-    })
+  if (!('refused' in started)) {
+    // The card closes only on a computer that is really there.
+    if (await started.done) return
+    throw new AppError(503, 'box_unavailable', 'The cloud computer could not start. Try again.')
+  }
+  throw new AppError(409, 'box_unavailable', 'The cloud computer cannot start now.', {
+    place: 'cloud',
+    reason: cloudReason(started.refused),
+  })
 }
 
 /**
@@ -75,13 +81,24 @@ export async function answerEnding(
       answer.choices?.length === 1 &&
       answer.choices[0] === request.options?.[1])
 
+  const close = () => resolveInputRequestRecord(sessionId, userId, request.id)
+
   // Carried out before the card closes: cut short in between, it is asked again, never lost.
-  if (kind === 'left') {
-    if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
-  } else if (!letGo) await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
-  else if (kind === 'unkept' && answer !== 'dismissed') {
-    if (!(await endUnkept(await askedAbout(task, request.id, kind, deps), deps)))
+  if (kind !== 'left' && !letGo) {
+    await turnOn(await askedAbout(task, request.id, kind, deps), sessionId, deps)
+    // The sweep may have closed it already, seeing the computer on.
+    await close()
+
+    return
+  }
+  if (!letGo) await setConversationArchived(sessionId, false, { source: 'user', userId: actorId })
+  if (kind === 'unkept' && answer !== 'dismissed') {
+    const row = await askedAbout(task, request.id, kind, deps)
+    const { on } = await lastSpans(row._id)
+
+    // Used since, it holds more than what the card spoke of.
+    if (!row.unkept || usedSince(row.unkept.at, on) || !(await endUnkept(row, deps)))
       throw noLongerOpen()
   }
-  if (!(await resolveInputRequestRecord(sessionId, userId, request.id))) throw noLongerOpen()
+  if (!(await close())) throw noLongerOpen()
 }

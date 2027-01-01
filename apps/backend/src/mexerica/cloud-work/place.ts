@@ -6,7 +6,7 @@ import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
 import { cloudAvailability, cloudReason } from './availability'
-import { startCloudComputer } from './computer'
+import { goes, startCloudComputer } from './computer'
 import { openSpanOf } from './spans'
 import { plantCloudDevice } from './device'
 
@@ -70,7 +70,11 @@ export async function wakeCloudComputer(
   if (!(await deps.isMember(userId, teamId))) throw unavailable('off')
   const start = await startCloudComputer({ workId, teamId, userId }, deps)
 
-  if ('refused' in start) throw unavailable(cloudReason(start.refused))
+  if ('refused' in start) {
+    // Its disk began to go just now: the message waits for the next machine here too.
+    if (row?.machineId && goes(await deps.lifecycle.machines.find(row._id))) return true
+    throw unavailable(cloudReason(start.refused))
+  }
 
   return true
 }

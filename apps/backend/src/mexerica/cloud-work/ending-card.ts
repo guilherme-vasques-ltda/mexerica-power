@@ -14,7 +14,7 @@ export const HOLDS_ENDING_CARD = {
 export type EndingKind = 'left' | 'idle' | 'unkept'
 
 export const endingCardId = (kind: EndingKind, key: string) =>
-  `${ENDING_CARD}${kind === 'left' ? '' : `${kind}-`}${key}`
+  ENDING_CARD + (kind === 'left' ? '' : `${kind}-`) + key
 
 export const endingKind = (id: string): EndingKind =>
   (['idle', 'unkept'] as const).find((kind) => id.startsWith(`${ENDING_CARD}${kind}-`)) ?? 'left'

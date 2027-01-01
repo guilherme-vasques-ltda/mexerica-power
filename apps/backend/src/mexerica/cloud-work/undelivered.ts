@@ -9,38 +9,46 @@ import { botDeletions } from '../bot-deletion/store'
 import { endUnkept } from './deliver'
 import { closeEndingCards } from './ending-notice'
 import { TOLD_BEFORE_MS } from './left-behind'
-import { lastSpanEnd, openSpanOf } from './spans'
+import { lastSpans, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkDeps } from './deps'
 import type { EndingKind } from './ending-card'
+import type { CloudWorkSpan } from './spans'
 
 /** Two hours short of the provider's 14 days. */
 export const ASLEEP_MS = (14 * 24 - 2) * 60 * 60_000
 
+/** Whether it was turned on again after its files could not be kept. */
+export const usedSince = (at: Date, on: CloudWorkSpan | null) => on !== null && on.from > at
+
 async function check(row: CloudMachine, sessionId: string, deps: CloudWorkDeps): Promise<void> {
-  const { _id, teamId, userId, unkept, expiresAt } = row
+  const { _id, teamId, userId, unkept, notice } = row
   const { machines } = deps.lifecycle
 
   // A deleted Agent's computer follows its Tasks instead (left-behind).
   if (await botDeletions().findOne({ sessionIds: sessionId })) return
-  if (await openSpanOf(_id)) {
-    if (!unkept && !expiresAt) return
+  const open = await openSpanOf(_id)
+
+  if (open) {
+    if (!open.readyAt || (!unkept && !notice)) return
     await closeEndingCards(sessionId)
-    await machines.clearEnding(_id)
+    await machines.clearTold(_id)
 
     return
   }
+  const { on, tried } = await lastSpans(_id)
+  const used = tried?.to ?? row.createdAt
   const now = deps.now().getTime()
 
-  if (expiresAt) {
-    if (expiresAt.getTime() <= now && (await endUnkept(row, deps)))
+  // What was said of an earlier use, or before a start that failed, no longer counts.
+  if (notice?.used.getTime() === used.getTime()) {
+    if (notice.until.getTime() <= now && (await endUnkept(row, deps)))
       logEvent('info', 'mexerica.cloud_work.expired', { team_id: teamId, cloud_machine_id: _id })
 
     return
   }
-  const used = (await lastSpanEnd(_id)) ?? row.createdAt
-  const end = used.getTime() + ASLEEP_MS
+  const end = (on?.to ?? row.createdAt).getTime() + ASLEEP_MS
   const tell = async (kind: EndingKind, key: Date, until: Date) => {
     const task = await agentConversations().findOne({ sessionId }, { projection: { title: 1 } })
 
@@ -60,14 +68,14 @@ async function check(row: CloudMachine, sessionId: string, deps: CloudWorkDeps):
     const until = new Date(Math.max(end, now + TOLD_BEFORE_MS))
 
     await tell('idle', used, until)
-    await machines.setExpiresAt(_id, until)
-  } else if (unkept && !unkept.told) {
+    await machines.setNotice(_id, { used, until })
+  } else if (unkept && !unkept.told && !usedSince(unkept.at, on)) {
     await tell('unkept', unkept.at, new Date(end))
     await machines.setUnkept(_id, { ...unkept, told: true })
   }
 }
 
-/** Runs before the expired ones are ended, which would take the work's computer with the machine. */
+/** Each on its own: one that cannot be read now is left as it is. */
 export async function checkUndelivered(rows: CloudMachine[], deps: CloudWorkDeps): Promise<void> {
   for (const row of rows) {
     if (!row.workId || !row.deviceId || row.endingAt) continue

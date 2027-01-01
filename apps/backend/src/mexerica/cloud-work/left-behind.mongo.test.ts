@@ -448,6 +448,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     expect(bench.api.sandboxes.size).toBe(1)
   })
 
+  test('brought back and at work past the old day, it stays whatever the sweep fails to write', async () => {
+    await deleteBot()
+    for (const task of tasks) await archive(task)
+    await sweep()
+    bench.pass(25 * HOUR)
+    await archive(tasks[0]!, false)
+    bench.machines.clearExpiresAt = () => Promise.reject(new Error('unavailable'))
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(1)
+  })
+
   test('a Task brought back in that day keeps it', async () => {
     await deleteBot()
     for (const task of tasks) await archive(task)

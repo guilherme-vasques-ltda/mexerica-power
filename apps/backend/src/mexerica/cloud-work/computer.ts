@@ -213,6 +213,13 @@ async function bringUp(
   }
 }
 
+/** Whether the machine, with its disk, is going or gone. */
+export const goes = (row: CloudMachine | null) =>
+  !row ||
+  row.endingAt !== undefined ||
+  row.delivered === true ||
+  (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
+
 /** Starts the work's computer, or says why not; one already on or starting is left to it. */
 export async function startCloudComputer(
   owner: CloudWorkOwner,
@@ -237,6 +244,12 @@ export async function startCloudComputer(
     return span
   }
 
+  // Its disk may have begun to go since the record was read.
+  if (goes(await deps.lifecycle.machines.find(cloudMachineId))) {
+    await closeSpan(span._id, deps.now())
+
+    return { refused: 'busy' }
+  }
   await markCloudStart(owner)
 
   return { cloudMachineId, done: bringUp(owner, row, span, deps) }

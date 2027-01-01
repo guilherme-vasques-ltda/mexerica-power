@@ -11,6 +11,7 @@ import { cloudDeviceId } from './device'
 import { dropKept, isKept, keepFiles } from './kept'
 import { tasksOn } from './left-behind'
 import { PACK_COMMAND, readPacked, sendPackage } from './package'
+import { openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkOwner } from './computer'
@@ -51,9 +52,16 @@ async function endAlone(row: CloudMachine, by: string, deps: CloudWorkDeps): Pro
 
 /** The same with nothing kept: its person said so, or was told and let the time pass. */
 export async function endUnkept(row: CloudMachine, deps: CloudWorkDeps): Promise<boolean> {
-  const by = await deps.lifecycle.machines.claimDelivery(row._id)
+  const { machines } = deps.lifecycle
+  const by = await machines.claimDelivery(row._id, true)
 
-  return by !== null && (await endAlone(row, by, deps))
+  if (!by) return false
+  // Looked at with the claim held, as a start looks for the claim once its span is open: whichever
+  // comes second sees the other.
+  if (!(await openSpanOf(row._id)) && (await endAlone(row, by, deps))) return true
+  await machines.releaseDelivery(row._id, by)
+
+  return false
 }
 
 /** With the claim held: no other server packs, keeps or deletes anything of this machine. */

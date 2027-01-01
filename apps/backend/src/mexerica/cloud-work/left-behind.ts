@@ -7,10 +7,13 @@ import { logError } from '@/lib/observability'
 
 import { botDeletions } from '../bot-deletion/store'
 
+import { endCloudMachines } from '../box-drivers/lifecycle'
+
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
 import { closeEndingCards } from './ending-notice'
 import { addKeptTasks, keptOwners, keptTasks } from './kept'
+import { openSpanOf } from './spans'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
@@ -68,7 +71,13 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
     return
   }
   if (!last) return endCloudWork(owner, deps)
-  if (row.expiresAt) return
+  if (row.expiresAt) {
+    // Only here, where its Tasks were just read: what could not be read never ends it.
+    if (row.expiresAt <= deps.now() && !(await openSpanOf(row._id)))
+      await endCloudMachines(deps.lifecycle, [row])
+
+    return
+  }
   // Told first: a server that stops in between tells them again, never ends it unsaid.
   const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
 

@@ -16,8 +16,8 @@ import { startCloudComputer } from './computer'
 import { cloudDeviceId } from './device'
 import { answerEnding } from './ending-answer'
 import { tellEnding } from './ending-notice'
-import { placeInCloud } from './place'
-import { cloudWorkSpans, openSpanOf } from './spans'
+import { placeInCloud, wakeCloudComputer } from './place'
+import { cloudWorkSpans, openSpanOf, openSpans } from './spans'
 import { sweepCloudWork } from './sweep'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -188,6 +188,139 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
     await sweep()
     bench.pass(20 * DAY)
     await sweep()
+    expect(state()).toBe('paused')
+  })
+
+  const told = async () => {
+    await asleep()
+    bench.pass(13 * DAY)
+    await sweep()
+    expect(bench.kinds).toEqual(['idle'])
+  }
+  /** It is asleep with its files, and its person is told again before it goes. */
+  const toldAgain = async () => {
+    await sweep()
+    expect(bench.api.sandboxes.has(machineId)).toBe(true)
+    bench.pass(DAY - 5)
+    await sweep()
+    expect(bench.api.sandboxes.has(machineId)).toBe(true)
+  }
+
+  test.each(['kept', 'sent a message'])(
+    'on again after the notice (%s), it outlives the old day though the server was away',
+    async (how) => {
+      await told()
+      bench.pass(DAY - 20)
+      await (how === 'kept' ? pick(0) : start())
+      bench.pass(40)
+      bench.providerStops(machineId)
+      await toldAgain()
+      bench.pass(11 * DAY)
+      await sweep()
+      expect(bench.kinds).toEqual(['idle'])
+      bench.pass(1.5 * DAY)
+      await sweep()
+      expect(bench.kinds).toEqual(['idle', 'idle'])
+    },
+  )
+
+  test('kept, but the provider does not start it: the card stays, and a whole day is given', async () => {
+    await told()
+    bench.pass(DAY - 20)
+    const resume = bench.driver.resume
+
+    bench.driver.resume = () => Promise.reject(new Error('unavailable'))
+    expect(await refusal(pick(0))).toBe('box_unavailable')
+    bench.driver.resume = resume
+    expect(await card()).toBeDefined()
+    bench.pass(30)
+    await toldAgain()
+    expect(bench.kinds).toEqual(['idle', 'idle'])
+    bench.pass(10)
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(0)
+  })
+
+  test('at work past the old day, it stays whatever the sweep fails to write', async () => {
+    await told()
+    bench.pass(DAY - 1)
+    await start()
+    bench.pass(2)
+    bench.working.add(cloudDeviceId(owner))
+    bench.machines.clearTold = () => Promise.reject(new Error('unavailable'))
+    await sweep()
+    expect(state()).toBe('running')
+  })
+
+  test('while another server holds it, it is left to that one, and the Task keeps its place', async () => {
+    await told()
+    bench.pass(DAY + 5)
+    const row = (await bench.machines.findByWork(owner.workId))!
+
+    expect(await bench.machines.claimDelivery(row._id)).not.toBeNull()
+    await sweep()
+    expect(state()).toBe('paused')
+    expect(await agentDevices().countDocuments({ deviceId: cloudDeviceId(owner) })).toBe(1)
+  })
+
+  test('turned on as its disk begins to go, it either stays or is never said to be on', async () => {
+    await told()
+    bench.pass(DAY + 5)
+    const { claimDelivery, markDelivered } = bench.machines
+    const device = { userId, deviceId: cloudDeviceId(owner), cloudWork: owner }
+
+    // Before the claim: it is on, and stays.
+    bench.machines.claimDelivery = async (...args) => {
+      await start()
+
+      return claimDelivery(...args)
+    }
+    await sweep()
+    expect(state()).toBe('running')
+    bench.machines.claimDelivery = claimDelivery
+    await sweep()
+    await asleep()
+    bench.pass(13 * DAY)
+    await sweep()
+    bench.pass(DAY + 5)
+
+    // After it was looked at: the start is refused, and a message waits for the next machine.
+    bench.machines.markDelivered = async (...args) => {
+      expect(await startCloudComputer(owner, bench.deps)).toEqual({ refused: 'busy' })
+      expect(await wakeCloudComputer(device, bench.deps, bench.now())).toBe(true)
+
+      return markDelivered(...args)
+    }
+    await sweep()
+    expect(bench.api.sandboxes.size).toBe(0)
+    expect(await openSpans()).toEqual([])
+    await start()
+    expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('a card about files never kept deletes nothing made since', async () => {
+    await unkept()
+    const request = (await card())!
+
+    bench.delivered.clear()
+    bench.pass(1)
+    await start()
+    await asleep()
+    await agentConversations().updateOne(
+      { sessionId: owner.workId, 'inputRequests.id': request.id },
+      { $set: { 'inputRequests.$.status': 'open' } },
+    )
+    expect(
+      await refusal(
+        answerEnding(
+          { sessionId: owner.workId, userId },
+          request,
+          { choices: [request.options![1]!] },
+          userId,
+          bench.deps,
+        ),
+      ),
+    ).toBe('decision_already_answered')
     expect(state()).toBe('paused')
   })
 

@@ -122,10 +122,11 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       if (row) row.tasks = [...new Set([...(row.tasks ?? []), ...sessionIds])]
     },
     setUnkept: (id, unkept) => setWhileKept(id, { unkept }),
-    clearEnding: async (id) => {
+    setNotice: (id, notice) => setWhileKept(id, { notice }),
+    clearTold: async (id) => {
       const row = rows.get(id)
 
-      delete row?.expiresAt
+      delete row?.notice
       delete row?.unkept
     },
     clearExpiresAt: async (id) => {
@@ -141,7 +142,7 @@ export function memoryCloudMachineStore(): CloudMachineStore {
     listTeam: async (teamId) => [...rows.values()].filter((row) => row.teamId === teamId),
     listDue: async (now, limit, afterId) =>
       [...rows.values()]
-        .filter((row) => (row.expiresAt && row.expiresAt <= now) || row.endingAt)
+        .filter((row) => (!row.workId && row.expiresAt && row.expiresAt <= now) || row.endingAt)
         .filter((row) => !afterId || row._id > afterId)
         .sort((a, b) => a._id.localeCompare(b._id))
         .slice(0, limit),
