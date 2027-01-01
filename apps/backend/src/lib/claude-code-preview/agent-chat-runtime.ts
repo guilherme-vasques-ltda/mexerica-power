@@ -404,7 +404,7 @@ async function promptTurn(
       }).then(() => false, unasked))
 
     if (skipped || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (args.endpoint.engineKind) {
+    if (args.endpoint.engineKind || args.endpoint.provider === 'pi') {
       await captureReplyOrigin(
         args,
         session.openabSessionId,

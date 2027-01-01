@@ -1,7 +1,7 @@
 // The lock inside the AI's own program. The server turns it on for the session and starts nothing on
 // a runtime that does not say it has it: an older app would run the request with no lock at all.
-import { AppError } from '@/lib/errors'
 import { runtimeBuildInfo } from '@/lib/claude-code-preview/openab-acp-runtime-meta'
+import { AppError } from '@/lib/errors'
 
 import { planLocks } from './lock'
 import { planFirstOf } from './state'
@@ -11,7 +11,7 @@ import type { PlanFirst } from './state'
 export const PLAN_FIRST_ENV = 'MEXERICA_PLAN_FIRST'
 export const PLAN_FIRST_MARK = 'mexerica-plan-first.1'
 
-const PROVIDERS: ReadonlySet<string> = new Set(['claude-code', 'codex', 'opencode'])
+const PROVIDERS: ReadonlySet<string> = new Set(['claude-code', 'codex', 'opencode', 'pi'])
 
 export const planFirstProvider = (provider: string | undefined): boolean =>
   provider !== undefined && PROVIDERS.has(provider)

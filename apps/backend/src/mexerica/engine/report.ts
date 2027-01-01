@@ -112,6 +112,8 @@ export type EngineSummary = {
   model?: string
   models?: string[]
   hiddenModels?: string[]
+  /** How a person reads each model, where its id alone does not say. */
+  modelNames?: Record<string, string>
   decisionModels?: string[]
   company?: string
   piConnection?: string
