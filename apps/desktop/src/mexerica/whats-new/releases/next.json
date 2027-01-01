@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When your AI's usage limit runs out in the middle of a request, the Agent now goes on from where it stopped once the limit renews, without doing the same thing twice. If it cannot, it stops and tells you what was already done.",
+        "pt-BR": "Quando o limite de uso da sua IA acaba no meio de um pedido, o Agente agora continua de onde parou assim que o limite renova, sem fazer a mesma coisa duas vezes. Se não conseguir, ele para e diz o que já foi feito.",
+        "pt-PT": "Quando o limite de utilização da sua IA acaba a meio de um pedido, o Agente agora continua de onde parou assim que o limite é renovado, sem fazer a mesma coisa duas vezes. Se não conseguir, para e diz o que já foi feito.",
+        "es": "Cuando el límite de uso de tu IA se acaba a mitad de una petición, el Agente ahora sigue donde se quedó en cuanto se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho.",
+        "es-AR": "Cuando el límite de uso de tu IA se acaba a mitad de un pedido, el Agente ahora sigue donde quedó apenas se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho.",
+        "fr": "Quand la limite d’utilisation de votre IA est atteinte au milieu d’une demande, l’Agent reprend désormais là où il s’était arrêté dès qu’elle est renouvelée, sans refaire deux fois la même chose. S’il ne le peut pas, il s’arrête et vous dit ce qui est déjà fait.",
+        "it": "Quando il limite di utilizzo della tua IA finisce a metà di una richiesta, l’Agente ora continua da dove si era fermato appena il limite si rinnova, senza fare due volte la stessa cosa. Se non può, si ferma e ti dice cosa è già stato fatto.",
+        "de": "Wenn das Nutzungslimit deiner KI mitten in einer Anfrage erreicht ist, macht der Agent jetzt dort weiter, wo er aufgehört hat, sobald das Limit erneuert ist, ohne dasselbe zweimal zu tun. Geht das nicht, hält er an und sagt dir, was schon erledigt ist.",
+        "pl": "Gdy limit użycia Twojej AI skończy się w połowie zadania, Agent kontynuuje teraz od miejsca, w którym przerwał, gdy tylko limit się odnowi, i nie robi tego samego dwa razy. Jeśli nie może, zatrzymuje się i mówi, co już zrobiono.",
+        "ru": "Если лимит использования вашего ИИ заканчивается посреди запроса, Агент теперь продолжает с того места, где остановился, как только лимит обновится, и не делает одно и то же дважды. Если не может, он останавливается и сообщает, что уже сделано.",
+        "uk": "Якщо ліміт використання вашого ШІ закінчується посеред запиту, Агент тепер продовжує з того місця, де зупинився, щойно ліміт оновиться, і не робить те саме двічі. Якщо не може, він зупиняється й повідомляє, що вже зроблено.",
+        "id": "Saat batas penggunaan AI Anda habis di tengah permintaan, Agen kini melanjutkan dari tempat terakhir berhenti begitu batas diperbarui, tanpa melakukan hal yang sama dua kali. Jika tidak bisa, Agen berhenti dan memberi tahu apa yang sudah dikerjakan.",
+        "ja": "依頼の途中で AI の利用上限に達しても、上限が更新されるとエージェントが止まったところから続け、同じことを二度行わないようになりました。続けられない場合は停止し、すでに終わったことを伝えます。",
+        "ko": "요청 도중에 AI 사용 한도가 다 되면 이제 한도가 갱신되는 대로 에이전트가 멈춘 곳부터 이어서 하며 같은 일을 두 번 하지 않습니다. 이어 갈 수 없으면 멈추고 이미 한 일을 알려 줍니다.",
+        "zh-CN": "如果您的 AI 使用额度在请求进行到一半时用完，智能体现在会在额度恢复后从中断处继续，不会重复做同一件事。如果无法继续，它会停下并告诉您已经完成了什么。",
+        "zh-TW": "如果您的 AI 使用額度在請求進行到一半時用完，智慧體現在會在額度恢復後從中斷處繼續，不會重複做同一件事。如果無法繼續，它會停下並告訴您已經完成了什麼。",
+        "th": "เมื่อขีดจำกัดการใช้งาน AI ของคุณหมดกลางคำขอ ตอนนี้เอเจนต์จะทำต่อจากจุดที่หยุดไว้ทันทีที่ขีดจำกัดต่ออายุ โดยไม่ทำสิ่งเดิมซ้ำ หากทำต่อไม่ได้ เอเจนต์จะหยุดและบอกว่าทำอะไรไปแล้วบ้าง",
+        "hi": "जब किसी अनुरोध के बीच में आपकी AI की उपयोग सीमा खत्म हो जाती है, तो सीमा रीन्यू होते ही एजेंट अब वहीं से आगे बढ़ता है जहाँ रुका था, और एक ही काम दो बार नहीं करता। अगर वह आगे नहीं बढ़ सकता, तो रुककर बताता है कि क्या हो चुका है।",
+        "bn": "কোনো অনুরোধের মাঝখানে আপনার AI-এর ব্যবহারের সীমা শেষ হলে, সীমা নবায়ন হতেই এজেন্ট এখন যেখানে থেমেছিল সেখান থেকে চালিয়ে যায়, একই কাজ দুবার না করে। না পারলে সে থেমে যায় এবং কী কী হয়ে গেছে তা জানায়।",
+        "ur": "جب کسی درخواست کے بیچ میں آپ کی AI کے استعمال کی حد ختم ہو جائے تو حد کی تجدید ہوتے ہی ایجنٹ اب وہیں سے جاری رکھتا ہے جہاں رکا تھا، اور ایک ہی کام دو بار نہیں کرتا۔ اگر جاری نہ رکھ سکے تو رک کر بتاتا ہے کہ کیا ہو چکا ہے۔",
+        "gn": "Opa jave límite de uso nde IA mba’e oñembojerure mbytépe, Agente ko’ág̃a oku’e jey opytahague guive oñembopyahúvo límite, ndojapói mokõi jey peteĩ mba’e. Ndaikatúirõ, opyta ha he’i ndéve mba’épa ojejapóma."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "New projects start with a choice: **Simple** or **With code**. A new project starts visible only to you and opens as soon as you create it.",
@@ -596,6 +622,58 @@
         "bn": "একটি প্রকল্প Linear-এর সঙ্গে যুক্ত করে চ্যাটের পাশেই তার **Issues** সামলান: তালিকা, বোর্ড এবং প্রতিটি issue-এর পাতা, উপ-issue ও মন্তব্যসহ। আপনি অনুমতি দিলে আপনার কাজগুলো নিজেই issue হালনাগাদ করে, আর আপনার এজেন্ট বড় issue কয়েক ভাগে ভাগ করতে পারে।",
         "ur": "کسی پروجیکٹ کو Linear سے جوڑیں اور چیٹ کے ساتھ ہی اس کے **Issues** سنبھالیں: فہرست، بورڈ اور ہر issue کا صفحہ، ذیلی issues اور تبصروں کے ساتھ۔ آپ اجازت دیں تو آپ کے کام اپنا issue خود اپ ڈیٹ کرتے ہیں، اور آپ کا ایجنٹ بڑے issue کو حصوں میں بانٹ سکتا ہے۔",
         "gn": "Embojoaju peteĩ proyecto Linear ndive ha eñangareko umi **Issues** rehe ñomongeta ykére: lista, tablero ha peteĩteĩ issue rogue, subissue ha ñe’ẽmbohovái reheve. Remoneĩramo, ne rembiapokuéra ombopyahu ijehegui issue, ha ne Agente ikatu omboja’o peteĩ issue tuicháva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In a channel, Agents no longer repeat each other. When a message calls several at once, the first one answers and another writes only to add something.",
+        "pt-BR": "Num canal, os Agentes não repetem mais a mesma resposta. Quando uma mensagem chama vários de uma vez, o primeiro responde e outro só escreve se tiver algo a acrescentar.",
+        "pt-PT": "Num canal, os Agentes já não repetem a mesma resposta. Quando uma mensagem chama vários de uma vez, o primeiro responde e outro só escreve se tiver algo a acrescentar.",
+        "es": "En un canal, los Agentes ya no repiten la misma respuesta. Cuando un mensaje llama a varios a la vez, responde el primero y otro solo escribe si tiene algo que añadir.",
+        "es-AR": "En un canal, los Agentes ya no repiten la misma respuesta. Cuando un mensaje llama a varios a la vez, responde el primero y otro solo escribe si tiene algo para agregar.",
+        "fr": "Dans un canal, les Agents ne répètent plus la même réponse. Quand un message en appelle plusieurs à la fois, le premier répond et un autre n’écrit que s’il a quelque chose à ajouter.",
+        "it": "In un canale gli Agenti non ripetono più la stessa risposta. Quando un messaggio ne chiama diversi insieme, il primo risponde e un altro scrive solo se ha qualcosa da aggiungere.",
+        "de": "In einem Kanal wiederholen Agenten nicht mehr dieselbe Antwort. Ruft eine Nachricht mehrere zugleich auf, antwortet der erste, und ein anderer schreibt nur, wenn er etwas zu ergänzen hat.",
+        "pl": "W kanale Agenci nie powtarzają już tej samej odpowiedzi. Gdy wiadomość wywołuje kilku naraz, odpowiada pierwszy, a inny pisze tylko wtedy, gdy ma coś do dodania.",
+        "ru": "В канале Агенты больше не повторяют один и тот же ответ. Если сообщение вызывает сразу нескольких, отвечает первый, а другой пишет, только если ему есть что добавить.",
+        "uk": "У каналі Агенти більше не повторюють ту саму відповідь. Якщо повідомлення викликає відразу кількох, відповідає перший, а інший пише, лише якщо має що додати.",
+        "id": "Di sebuah kanal, para Agen tidak lagi mengulang jawaban yang sama. Saat satu pesan memanggil beberapa Agen sekaligus, yang pertama menjawab dan yang lain hanya menulis jika ada yang perlu ditambahkan.",
+        "ja": "チャンネルで、エージェントが同じ返信を繰り返さなくなりました。1 つのメッセージで複数のエージェントが呼ばれると、最初のエージェントが返信し、ほかのエージェントは付け加えることがあるときだけ書き込みます。",
+        "ko": "채널에서 에이전트들이 같은 답을 되풀이하지 않습니다. 메시지 하나가 여러 에이전트를 한꺼번에 부르면 첫 번째가 답하고, 다른 에이전트는 덧붙일 내용이 있을 때만 글을 씁니다.",
+        "zh-CN": "在频道中，智能体不再重复同样的回答。一条消息同时叫到多个智能体时，由第一个回答，其他智能体只在有补充时才发言。",
+        "zh-TW": "在頻道中，智慧體不再重複同樣的回答。一則訊息同時叫到多個智慧體時，由第一個回答，其他智慧體只在有補充時才發言。",
+        "th": "ในช่อง เอเจนต์จะไม่ตอบซ้ำกันอีก เมื่อข้อความหนึ่งเรียกเอเจนต์หลายตัวพร้อมกัน ตัวแรกจะตอบ ส่วนตัวอื่นจะเขียนเฉพาะเมื่อมีอะไรจะเสริม",
+        "hi": "चैनल में एजेंट अब एक ही जवाब नहीं दोहराते। जब एक संदेश कई एजेंट को एक साथ बुलाता है, तो पहला जवाब देता है और दूसरा तभी लिखता है जब उसके पास जोड़ने के लिए कुछ हो।",
+        "bn": "চ্যানেলে এজেন্টরা আর একই উত্তর বারবার দেয় না। একটি বার্তা একসঙ্গে কয়েকজনকে ডাকলে প্রথমজন উত্তর দেয়, আর অন্যজন কেবল কিছু যোগ করার থাকলে লেখে।",
+        "ur": "چینل میں ایجنٹ اب ایک ہی جواب نہیں دہراتے۔ جب ایک پیغام کئی ایجنٹوں کو ایک ساتھ بلاتا ہے تو پہلا جواب دیتا ہے اور دوسرا صرف تب لکھتا ہے جب اس کے پاس کچھ اضافہ کرنے کو ہو۔",
+        "gn": "Peteĩ canal-pe, umi Agente ndojapovéima peteĩchagua mbohovái. Peteĩ marandu ohenói jave heta Agente-pe oñondive, peteĩha ombohovái ha ambue ohai oguerekóramo añoite mba’e ombojoapýva."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On Windows, changing one line of a file in a working copy no longer shows, or sends to GitHub, the whole file as changed.",
+        "pt-BR": "No Windows, mudar uma linha de um arquivo numa cópia de trabalho não mostra mais o arquivo inteiro como alterado, nem o envia assim ao GitHub.",
+        "pt-PT": "No Windows, mudar uma linha de um ficheiro numa cópia de trabalho já não mostra o ficheiro inteiro como alterado, nem o envia assim para o GitHub.",
+        "es": "En Windows, cambiar una línea de un archivo en una copia de trabajo ya no muestra el archivo entero como modificado ni lo envía así a GitHub.",
+        "es-AR": "En Windows, cambiar una línea de un archivo en una copia de trabajo ya no muestra el archivo entero como modificado ni lo envía así a GitHub.",
+        "fr": "Sous Windows, modifier une ligne d’un fichier dans une copie de travail n’affiche plus tout le fichier comme modifié et ne l’envoie plus ainsi à GitHub.",
+        "it": "Su Windows, cambiare una riga di un file in una copia di lavoro non mostra più l’intero file come modificato, né lo invia così a GitHub.",
+        "de": "Unter Windows wird beim Ändern einer Zeile in einer Arbeitskopie nicht mehr die ganze Datei als geändert angezeigt oder so an GitHub gesendet.",
+        "pl": "W systemie Windows zmiana jednego wiersza pliku w kopii roboczej nie pokazuje już całego pliku jako zmienionego ani nie wysyła go tak do GitHub.",
+        "ru": "В Windows изменение одной строки файла в рабочей копии больше не показывает весь файл изменённым и не отправляет его так в GitHub.",
+        "uk": "У Windows зміна одного рядка файлу в робочій копії більше не показує весь файл зміненим і не надсилає його так у GitHub.",
+        "id": "Di Windows, mengubah satu baris file dalam salinan kerja tidak lagi menampilkan seluruh file sebagai berubah atau mengirimnya seperti itu ke GitHub.",
+        "ja": "Windows で、作業コピーのファイルを 1 行変えただけでファイル全体が変更扱いになり、そのまま GitHub に送られることがなくなりました。",
+        "ko": "Windows에서 작업 사본의 파일을 한 줄만 바꿔도 파일 전체가 변경된 것으로 표시되거나 그대로 GitHub로 보내지던 문제를 고쳤습니다.",
+        "zh-CN": "在 Windows 上，修改工作副本中文件的一行，不会再把整个文件显示为已更改，也不会这样发送到 GitHub。",
+        "zh-TW": "在 Windows 上，修改工作副本中檔案的一行，不會再把整個檔案顯示為已變更，也不會這樣傳送到 GitHub。",
+        "th": "บน Windows การแก้ไฟล์เพียงหนึ่งบรรทัดในสำเนางานจะไม่แสดงว่าทั้งไฟล์ถูกแก้ และไม่ส่งไปยัง GitHub แบบนั้นอีก",
+        "hi": "Windows पर काम की कॉपी में किसी फ़ाइल की एक पंक्ति बदलने पर अब पूरी फ़ाइल बदली हुई नहीं दिखती और न ही वैसे GitHub पर भेजी जाती है।",
+        "bn": "Windows-এ কাজের কপিতে ফাইলের একটি লাইন বদলালে আর পুরো ফাইল পরিবর্তিত দেখায় না, সেভাবে GitHub-এ পাঠানোও হয় না।",
+        "ur": "Windows پر کام کی نقل میں فائل کی ایک سطر بدلنے سے اب پوری فائل بدلی ہوئی نہیں دکھائی دیتی اور نہ ہی اس طرح GitHub پر بھیجی جاتی ہے۔",
+        "gn": "Windows-pe, emoambuéramo peteĩ línea archivo kopia de trabajo-pe, ndohechaukavéima archivo tuichakue iñambueva’ekuéicha ha nomondovéima upéicha GitHub-pe."
       }
     }
   ]

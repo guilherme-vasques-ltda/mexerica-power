@@ -11,6 +11,8 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
+import { markTurnProduced } from '@/lib/claude-code-preview/runtime-refusal'
+import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
 import * as previewToken from '@/lib/claude-code-preview/mcp-token'
 import * as runtimeCatalog from '@/lib/claude-code-preview/runtime-catalog'
 import { refusal, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
@@ -2172,6 +2174,62 @@ test('a queued turn whose agent is out of usage waits for its reset, at most an 
     await clearPendingUserMessages(OWNER, session)
   }
 }, 10_000)
+
+test('a turn a usage limit cut after it acted leaves only what goes on with it in the queue', async () => {
+  const session = 'usage-cut-session'
+  const resetsAt = new Date(Date.now() + 30 * 60_000).toISOString()
+  const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockResolvedValue(resetsAt)
+
+  usageRuntime = 'claude-1'
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {},
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      const cut = new OpenAbRpcError(
+        "**Internal Error** (code: -32603)\nInternal error: You've hit your session limit · resets 8am (UTC)",
+        -32603,
+      )
+
+      // As the chat turn does once it recorded what the agent had done.
+      markTurnProduced(cut)
+      await continueAfterLimit(
+        {
+          userId: OWNER,
+          actorUserId: OWNER,
+          teamId: 'team',
+          sessionId: session,
+          runtimeId: 'claude-1',
+          locale: 'en-US',
+        },
+        args.startedBy,
+        [{ toolName: 'Bash' }],
+        cut,
+      )
+      throw cut
+    },
+  })
+  try {
+    const event = agent('send the report')
+
+    await enqueuePendingUserMessage(OWNER, session, event)
+    await startQueuedTurn(OWNER, session)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(runs).toHaveLength(1)
+    const waiting = await listPendingUserMessages(OWNER, session)
+
+    expect(waiting).toEqual([
+      expect.objectContaining({ id: `${event.id}-after-limit-1`, retryAfter: resetsAt }),
+    ])
+    expect(waiting[0]!.renderedText).not.toContain('send the report')
+  } finally {
+    resets.mockRestore()
+    usageRuntime = undefined
+    await clearPendingUserMessages(OWNER, session)
+  }
+})
 
 test.each([
   "Internal error: You've hit your weekly limit · resets Dec 31, 6am (UTC)",

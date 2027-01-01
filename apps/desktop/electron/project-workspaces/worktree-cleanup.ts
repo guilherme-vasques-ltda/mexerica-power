@@ -16,22 +16,19 @@ export async function removeEmptyDirectory(directory: string) {
 
 /** The folders above a copy must be real directories, not links. Missing ones are allowed. */
 export async function verifyStorageParents(directory: string, record: StoredWorktree) {
-  const parents = record.setId
-    ? [directory, path.join(directory, 'sets'), setRootPath(directory, requireUuid(record.setId))]
-    : [
-        directory,
-        path.join(directory, 'worktrees'),
-        path.join(directory, 'worktrees', record.repositoryId),
-      ]
+  const parent = record.setId
+    ? setRootPath(directory, requireUuid(record.setId))
+    : path.dirname(expectedRoot(directory, record))
+  const parents = [directory, path.dirname(parent), parent]
 
-  for (const parent of parents) {
-    const physical = await lstat(parent).catch((error: unknown) => {
-      if (missingFile(error) && parent !== directory) return null
+  for (const folder of parents) {
+    const physical = await lstat(folder).catch((error: unknown) => {
+      if (missingFile(error) && folder !== directory) return null
       throw error
     })
 
     if (!physical) return
-    if (!physical.isDirectory() || (await realpath(parent)) !== parent)
+    if (!physical.isDirectory() || (await realpath(folder)) !== folder)
       throw new Error('Worktree storage identity changed')
   }
 }

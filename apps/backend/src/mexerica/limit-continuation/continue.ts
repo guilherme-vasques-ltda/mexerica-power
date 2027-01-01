@@ -1,0 +1,72 @@
+// Puts the continuation of a turn that a usage limit cut in the queue, where it waits for the limit.
+import { usageTriesSpent } from '@/lib/agent/pending-message-types'
+import { usageResetsAtOf } from '@/lib/agent/reply-failed'
+import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { limitCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { logError, logEvent } from '@/lib/observability'
+import { fillTemplate, pushTemplate, savedLanguage } from '@/mexerica/push-copy'
+
+import { CannotContinueError, continuationOf, stepsDone } from './note'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+
+/** The errors of cut turns whose continuation waits in the queue: nobody else answers for them. */
+const continued = new WeakSet<Error>()
+
+export const continuesAfterLimit = (error: unknown) =>
+  error instanceof Error && continued.has(error)
+
+/** A delivery with its own rules on when it may run is only recorded as cut. */
+const mayContinue = (cut: PendingUserMessage) =>
+  !cut.gateConsent &&
+  !cut.rehearsal &&
+  !cut.routineRecovery &&
+  !cut.metadata?.botTopicRelay &&
+  !usageTriesSpent(cut)
+
+/** What the conversation says under the cut reply, in the person's language. */
+export async function continueAfterLimit(
+  turn: {
+    /** The conversation's owner, whose queue it is. */
+    userId: string
+    actorUserId: string
+    teamId: string
+    sessionId: string
+    runtimeId?: string
+    locale: string
+  },
+  cut: PendingUserMessage | undefined,
+  steps: readonly { toolName: string }[],
+  error: unknown,
+): Promise<string | undefined> {
+  if (!(error instanceof Error)) return undefined
+  const lost = error instanceof CannotContinueError
+
+  if (!lost && !limitCutTurn(error)) return undefined
+  const language = (await savedLanguage(turn.actorUserId).catch(() => null)) ?? turn.locale
+  const done = lost ? error.steps : stepsDone(steps)
+  const ask = fillTemplate(pushTemplate(language, 'limitAskNotice'), { steps: done || '–' })
+
+  if (lost || !cut || !mayContinue(cut)) return ask
+  try {
+    await requeueTurnQueue(
+      turn.userId,
+      turn.sessionId,
+      [],
+      continuationOf(
+        { ...cut, actorUserId: cut.actorUserId ?? turn.actorUserId },
+        pushTemplate(language, 'limitContinueAsk'),
+        done,
+      ),
+      { usage: { until: await usageResetsAtOf(turn).catch((): undefined => undefined) } },
+    )
+  } catch (failure) {
+    logError('mexerica.limit_continuation.queue_failed', failure, { session_id: turn.sessionId })
+
+    return ask
+  }
+  continued.add(error)
+  logEvent('info', 'mexerica.limit_continuation.queued', { session_id: turn.sessionId })
+
+  return pushTemplate(language, 'limitContinueNotice')
+}
