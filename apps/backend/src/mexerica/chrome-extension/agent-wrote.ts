@@ -108,9 +108,9 @@ export async function joinAgentWriting(
 
 /** A waiting message keeps who wrote it, whoever sends it into the running turn. */
 export const agentWroteWaiting = (
-  waiting: { metadata?: unknown; chat?: { message: { metadata?: unknown } } } | null,
+  waiting: { metadata?: unknown; chat?: { message?: { metadata?: unknown } } } | null,
 ) =>
-  [waiting?.metadata, waiting?.chat?.message.metadata].some((raw) => {
+  [waiting?.metadata, waiting?.chat?.message?.metadata].some((raw) => {
     const metadata = parseMessageMetadata(raw)
 
     return metadata !== undefined && writtenByAgent(metadata)
