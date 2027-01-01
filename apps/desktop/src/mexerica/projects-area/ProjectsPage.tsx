@@ -19,6 +19,8 @@ import {
   useProjectsAreaEnabled,
 } from '../projects/queries'
 
+import { ProjectTalk } from '../project-talk/ProjectTalk'
+
 import { CaptainChat } from './CaptainChat'
 import { CatalogStatus } from './CatalogStatus'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
@@ -101,6 +103,7 @@ function ProjectsArea({
   const keepsWiki = useProjectWikiPagesEnabled(teamId)
   const hasIssues = useCapability(teamId, 'issues')
   const hasVault = useCapability(teamId, 'vault')
+  const hasTalk = useCapability(teamId, 'talk')
   const catalog = useProjectCatalog(teamId)
   const { projects } = catalog
   const manage = useProjectManagementEnabled(teamId)
@@ -252,6 +255,10 @@ function ProjectsArea({
 
   const at = group ? undefined : projectPlaceOf(filter)
   const place = ownsBot ? at : undefined
+  // A shared project opens on its one conversation, and its groups page sits one step further.
+  const talks = hasTalk && project.visibility !== 'private'
+  const toGroups = (next: string) =>
+    onFilterChange((ownsBot || talks) && next === project.id ? projectGroupsFilter(next) : next)
   const captain = talkTo && (
     <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
       {t('Talk to the captain')}
@@ -297,6 +304,19 @@ function ProjectsArea({
       />
     )
 
+  if (talks && !groupKey && at?.screen === 'chat')
+    return (
+      <ProjectTalk
+        key={`${userId}:${teamId}:${project.id}`}
+        teamId={teamId}
+        project={project}
+        onBack={() => onFilterChange('')}
+        onTasks={() => onFilterChange(projectGroupsFilter(project.id))}
+        onSettings={() => openProjectPage(teamId, project.id)}
+        onChooseAi={() => chatHost.onOpenSettingsSection?.('workspace.computers')}
+      />
+    )
+
   // The maker of a private project has the issues beside its Bot instead.
   const issues =
     hasIssues && !ownsBot
@@ -316,11 +336,16 @@ function ProjectsArea({
           onAct={act}
           onMove={move}
           onChanged={refetch}
-          onNavigate={onFilterChange}
+          onNavigate={talks ? toGroups : onFilterChange}
           issues={issues}
           onOpenConversation={onOpenConversation}
           actions={
             <>
+              {talks && (
+                <Button size="sm" variant="secondary" onClick={() => onFilterChange(project.id)}>
+                  {t('Back to the conversation')}
+                </Button>
+              )}
               <GroupWiki
                 key={JSON.stringify([teamId, userId, project.id])}
                 teamId={teamId}
@@ -361,9 +386,7 @@ function ProjectsArea({
         onAct={act}
         onChanged={refetch}
         // From a group, the project's name leads to its groups, one step up.
-        onNavigate={(next) =>
-          onFilterChange(ownsBot && next === project.id ? projectGroupsFilter(next) : next)
-        }
+        onNavigate={toGroups}
         onMove={move}
         onOpenAgentChat={onOpenAgentChat}
       />

@@ -293,7 +293,7 @@ export function createSkybergaRuntime(options: Options) {
           },
           pending.eventTag,
           // The isolated browser outlives its steps, so a click in it never ends its process.
-          pending.eventTag === undefined ? undefined : observed.intent.target,
+          observed.intent.browser ? undefined : observed.intent.target,
         )
 
         finished =
