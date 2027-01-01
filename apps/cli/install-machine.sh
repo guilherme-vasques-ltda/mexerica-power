@@ -50,6 +50,25 @@ id "$NAME" >/dev/null 2>&1 ||
 install -d -m 700 -o "$NAME" -g "$NAME" "$STATE"
 id "$AGENT" >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir "$AGENT_HOME" --shell /bin/bash "$AGENT"
 chmod 700 "$AGENT_HOME"
+
+# Node.js and OpenCode are here before the computer is offered, so a team can talk to an Agent as
+# soon as it joins. Node.js is the official build, checked against the release's own list.
+if [ ! -x "$ROOT/node/bin/node" ]; then
+  dist=https://nodejs.org/dist/latest-v24.x
+  work=$(mktemp -d)
+  curl -fsS --proto '=https' "$dist/SHASUMS256.txt" | grep 'linux-x64\.tar\.gz$' >"$work/sums" ||
+    fail "could not read the Node.js release"
+  asset=$(cut -d ' ' -f 3 "$work/sums")
+  curl -fsS --proto '=https' -o "$work/$asset" "$dist/$asset" || fail "could not download Node.js"
+  (cd "$work" && sha256sum --quiet -c sums) || fail "the Node.js download does not match its checksum"
+  mkdir -p "$ROOT/node"
+  tar -xzf "$work/$asset" -C "$ROOT/node" --strip-components=1 --no-same-owner
+  rm -rf "$work"
+fi
+TOOLS=$AGENT_HOME/.local/bin:$ROOT/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+(cd "$AGENT_HOME" && runuser -u "$AGENT" -- env -i HOME="$AGENT_HOME" PATH="$TOOLS" \
+  npm install --global --silent --prefix "$AGENT_HOME/.local" @opencode/cli </dev/null) ||
+  fail "could not install OpenCode"
 systemctl stop "$NAME.service" >/dev/null 2>&1 || true
 
 code=
@@ -107,10 +126,11 @@ After=network-online.target
 User=$AGENT
 Group=$AGENT
 WorkingDirectory=$AGENT_HOME
-Environment=HOME=$AGENT_HOME MEXERICA_AGENT_HOME=$AGENT_HOME/agent MEXERICA_API_URL=${server%/}
+Environment=HOME=$AGENT_HOME PATH=$TOOLS
+Environment=MEXERICA_AGENT_HOME=$AGENT_HOME/agent MEXERICA_API_URL=${server%/}
 # Root only reads the credential: what writes in a folder the Agents control is their own user.
 LoadCredential=joined:$JOINED
-ExecStartPre=/bin/sh -c 'umask 077 && mkdir -p agent && cp %d/joined agent/device-credential.json'
+ExecStartPre=/bin/sh -c 'umask 077 && mkdir -p agent && install -m 600 %d/joined agent/device-credential.json'
 ExecStart=$ROOT/bin/mexerica agent
 Restart=always
 RestartSec=10
