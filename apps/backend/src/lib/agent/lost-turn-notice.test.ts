@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test'
 
 import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { LOCAL_TURN_DISCONNECT_NOTICE } from '@/mexerica/local-turn-disconnect'
 
 import { NEVER_DELIVERED } from './lost-prompt'
 import { noteLostTurn } from './undelivered-send'
@@ -66,7 +67,7 @@ test('a turn the runtime kept running or finished, or a session that did not com
 })
 
 /** A restarted runtime, giving a prompt back or not; `puts` counts how often it waits again. */
-async function lose(reclaim: () => Promise<boolean>, putBackCovers = true, told = false) {
+async function lose(reclaim: () => Promise<boolean>, putBackCovers = true, localTurnKey?: string) {
   const asked: string[] = []
   let puts = 0
 
@@ -84,7 +85,7 @@ async function lose(reclaim: () => Promise<boolean>, putBackCovers = true, told 
   } as unknown as TeamSession)
   await noteLostTurn({
     ...target,
-    told,
+    ...(localTurnKey ? { localTurnKey } : {}),
     lost: {
       id: 'prompt-1',
       sentAt: new Date(),
@@ -127,9 +128,20 @@ test('a prompt the runtime may have delivered is not sent again', async () => {
   }
 })
 
-test('a turn that already said its computer dropped only sends again', async () => {
-  expect((await lose(async () => true, true, true)).puts).toBe(1)
-  expect((await lose(async () => false, true, true)).said).toEqual([])
+test('a turn lost with its computer says the connection dropped, under the id the sweep uses', async () => {
+  expect(await lose(async () => true, true, 'turn-1')).toMatchObject({ puts: 1, said: [] })
+  expect((await lose(async () => false, true, 'turn-1')).said).toEqual([
+    [{ type: 'text', text: LOCAL_TURN_DISCONNECT_NOTICE }],
+  ])
+  expect(appended[0]?.messages[0]?.id).toBe('local-turn-disconnect:turn-1')
+})
+
+test('a computer back with the turn still running, or its answer kept, says nothing', async () => {
+  for (const [state, outcome] of [['active'], ['dormant', ended]] as const) {
+    attach(state, true, outcome)
+    await noteLostTurn({ ...target, localTurnKey: 'turn-1' })
+  }
+  expect(appended).toEqual([])
 })
 
 test('a connection that drops under the question is asked again once it is back', async () => {
