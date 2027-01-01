@@ -126,7 +126,8 @@ export async function bench(out, say) {
     const openab = process.env.OPENAB ? ` --openab "${process.env.OPENAB}"` : ''
     // --require also demands the Mac screen's WebRTC peer, which needs Go and this proof never uses.
     const require = process.platform === 'darwin' ? '' : ' --require'
-    sh(`node local-runtime/prepare.mjs --targets ${target}${require}${openab}`, desktop)
+    // The agent's release profile (full LTO) takes over 20 of the job's 40 minutes; the proof skips it.
+    sh(`node local-runtime/prepare.mjs --targets ${target}${require}${openab}`, desktop, { CARGO_PROFILE_RELEASE_LTO: 'false', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16' })
     say('agente local montado')
   }
   const screens = join(temp, 'telas')
