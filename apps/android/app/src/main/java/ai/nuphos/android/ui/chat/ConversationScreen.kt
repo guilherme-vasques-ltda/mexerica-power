@@ -1335,7 +1335,7 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
  * call that waits for approval or failed keeps the tinted card with its command.
  */
 @Composable
-internal fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, answer: ApprovalAnswer? = null, onOpen: (ChatPart.Tool) -> Unit) {
+internal fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSession, onOpen: (ChatPart.Tool) -> Unit, answer: ApprovalAnswer? = null) {
     val tint = when (part.state) {
         ChatPart.Tool.State.ApprovalRequested -> IosOrange
         ChatPart.Tool.State.OutputError -> MaterialTheme.colorScheme.error

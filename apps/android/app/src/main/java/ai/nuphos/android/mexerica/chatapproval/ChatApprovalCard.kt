@@ -23,10 +23,10 @@ internal fun ChatApprovalCard(approval: ChatApproval, session: ChatSession, appr
         input = approval.call["input"], title = approval.call["title"]?.stringValue,
         approval = ChatPart.Tool.Approval(approval.waitId, explainable = approval.explainable))
     Column(Modifier.testTag("chat-approval:${approval.waitId}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ToolCallRow(part, canDecide = true, session = session,
+        ToolCallRow(part, canDecide = true, session = session, onOpen = { onOpen() },
             answer = ApprovalAnswer(approval.planStatus, approval.waitId !in approvals.sending) { answer ->
                 if (allowed()) scope.launch { approvals.decide(session.sessionId, approval, answer) }
-            }) { onOpen() }
+            })
         approvals.failures[approval.waitId]?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
