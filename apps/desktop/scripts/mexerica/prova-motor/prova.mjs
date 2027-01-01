@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const output = process.argv[process.argv.indexOf('--saida') + 1]
-const summary = { packaged: false, launched: false, cookieProbe: false, fullRequests: null }
+const summary = { packaged: false, launched: false, cookieProbe: false, noAutomaticPost: false, fullRequests: null }
 
 await mkdir(output, { recursive: true })
 try {
@@ -41,6 +41,11 @@ try {
     join(desktop, 'scripts/mexerica/prova-motor/corner-cookies.cjs'),
   ], { timeout: 45_000, stdio: 'inherit' })
   summary.cookieProbe = true
+  execFileSync('node', [
+    join(desktop, 'node_modules/electron/cli.js'),
+    join(desktop, 'scripts/mexerica/prova-motor/corner-no-submit.cjs'),
+  ], { timeout: 45_000, stdio: 'pipe' })
+  summary.noAutomaticPost = true
   const fixtures = await mkdtemp(join(process.env.RUNNER_TEMP, 'corner-fixtures-'))
 
   execFileSync('curl', [
