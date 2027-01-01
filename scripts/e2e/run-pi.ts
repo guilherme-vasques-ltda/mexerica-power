@@ -1,8 +1,6 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi.ts`. A person with IA do Mexerica and
-// no AI of their own makes an Agent on a computer that has only what Mexerica brought, and it works
-// there through Pi: answers, asks before a command, edits a file, stops, and keeps its history when
-// the server and the computer start again. Everything is the real one except the model.
-// RUNTIME_DIR names a local runtime built with `local-runtime/prepare.mjs`.
+// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi.ts`. A new Agent on Pi, with only what
+// Mexerica brought to the computer: everything is the real one except the model. RUNTIME_DIR names a
+// local runtime built with `local-runtime/prepare.mjs`.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
