@@ -54,7 +54,9 @@ export async function openEgress() {
   server.on('connection', track)
   server.on('connect', (request, client, head) => {
     client.pause()
-    client.setTimeout(CONNECT_MS, () => client.destroy())
+    const deadline = setTimeout(() => client.destroy(), CONNECT_MS)
+
+    client.once('close', () => clearTimeout(deadline))
     void publicTarget(request.url ?? '')
       .then((target) => {
         if (closed || client.destroyed || !target) return client.destroy()
@@ -65,7 +67,7 @@ export async function openEgress() {
         client.on('close', () => upstream.destroy())
         upstream.once('connect', () => {
           if (closed || client.destroyed) return upstream.destroy()
-          client.setTimeout(0)
+          clearTimeout(deadline)
           client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
           if (head.length) upstream.write(head)
           client.pipe(upstream).pipe(client)

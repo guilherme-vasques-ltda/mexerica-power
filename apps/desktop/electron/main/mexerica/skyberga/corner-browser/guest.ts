@@ -73,7 +73,11 @@ export async function createTemporaryGuest(signal: AbortSignal) {
     })
     page.on('select-client-certificate', (event, _url, _certificates, reply) => {
       event.preventDefault()
-      reply()
+      const decline: (certificate?: Electron.Certificate) => void = reply as (
+        certificate?: Electron.Certificate,
+      ) => void
+
+      decline()
     })
     page.on('login', (event, _details, _auth, reply) => {
       event.preventDefault()
