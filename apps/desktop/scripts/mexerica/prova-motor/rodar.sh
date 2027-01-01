@@ -33,6 +33,15 @@ if ! command -v rustfs >/dev/null; then
   test -x "$rustbin"
   export RUSTFS="$rustbin"
 fi
+mongod --version >/dev/null
+dbport=27197
+mkdir -p "$SCRATCH/db"
+mongod --bind_ip 127.0.0.1 --port "$dbport" --dbpath "$SCRATCH/db" --replSet rs0 --nounixsocket --logpath "$SCRATCH/mongo.log" --fork || {
+  echo 'Could not start the disposable database';
+  grep -oE '"msg":"[^"]+"' "$SCRATCH/mongo.log" | tail -12 || true;
+  exit 1;
+}
+export E2E_MONGODB_URI="mongodb://127.0.0.1:$dbport/?directConnection=true"
 F="$SCRATCH/Fixture.app"
 mkdir -p "$F/Contents/MacOS"
 /usr/libexec/PlistBuddy -c 'Add CFBundleExecutable string Fixture' -c 'Add CFBundleIdentifier string app.fixture.window-watch' -c 'Add CFBundleName string Fixture' -c 'Add CFBundlePackageType string APPL' "$F/Contents/Info.plist"
@@ -42,4 +51,7 @@ export E2E_ARTIFACTS="$SCRATCH/logs"
 mkdir -p "$E2E_ARTIFACTS"
 cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
 cd "$HOME/src"
-node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F"
+if ! node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F"; then
+  grep -oE '"msg":"[^"]+"' "$SCRATCH/mongo.log" | tail -12 || true
+  exit 1
+fi
