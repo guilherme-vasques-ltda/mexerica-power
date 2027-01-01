@@ -2,6 +2,7 @@
 // Bundle with Bun, then run with Node as the final image's regular user.
 import { strict as assert } from 'node:assert'
 import { mkdtempSync, rmSync } from 'node:fs'
+import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -120,10 +121,18 @@ try {
 
   assert.equal((await read('second', first, '1')).isError, true)
   assert.equal((await read('first', second, '1')).isError, true)
-  const fromLocal = (await read('first', first, 'document.body.innerText.includes("403")'))
-    .content[0]
-  assert.equal(fromLocal?.type, 'text')
-  assert.equal(fromLocal.text, 'true')
+  const proxyAddress = egress.flags.find((flag) => flag.startsWith('--proxy-server='))
+
+  assert.ok(proxyAddress)
+  const proxy = new URL(proxyAddress.slice('--proxy-server='.length))
+  const status = await new Promise<number | undefined>((resolve, reject) => {
+    get({ hostname: proxy.hostname, port: proxy.port, path: 'http://127.0.0.1/' }, (response) => {
+      response.resume()
+      resolve(response.statusCode)
+    }).on('error', reject)
+  })
+
+  assert.equal(status, 403)
   const { targetInfos } = await cdp.send<{ targetInfos: { url: string }[] }>('Target.getTargets')
 
   assert.ok(targetInfos.length >= 2)

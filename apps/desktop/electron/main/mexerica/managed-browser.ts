@@ -38,7 +38,13 @@ const text = (value: unknown): CuaToolResult => ({
 function payload<T>(value: CuaToolResult): T {
   const part = value.content[0]
 
-  if (value.isError || !part || typeof part !== 'object' || !('text' in part) || typeof part.text !== 'string')
+  if (
+    value.isError ||
+    !part ||
+    typeof part !== 'object' ||
+    !('text' in part) ||
+    typeof part.text !== 'string'
+  )
     throw new Error(failedNavigation)
 
   return JSON.parse(part.text) as T
@@ -55,7 +61,7 @@ async function publicPage(value: string) {
   return url
 }
 
-const scope = /^[^\u0000-\u001f]{1,160}$/u
+const scope = /^[a-z0-9._:-]{1,160}$/i
 
 type Call = BrowserCall & { owner?: string }
 type Tab = { tab: number; url: string }
@@ -186,7 +192,8 @@ export function managedBrowser(
 
     if (![owner, team, session, turn].every((part) => typeof part === 'string' && scope.test(part)))
       return failed('The conversation does not have a browser turn.')
-    if (status !== 'available' || !proxy || !executable) return failed('The managed browser is unavailable.')
+    if (status !== 'available' || !proxy || !executable)
+      return failed('The managed browser is unavailable.')
     const key = JSON.stringify([owner, team, session, turn])
     let active = turns.get(key)
 
