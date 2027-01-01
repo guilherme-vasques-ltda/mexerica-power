@@ -13,6 +13,7 @@ export function StickerPartView({ part }: { part: StickerPart }) {
 
   return (
     <img
+      data-public-media=""
       src={stickerUrl(part)}
       alt={emoji}
       width={128}

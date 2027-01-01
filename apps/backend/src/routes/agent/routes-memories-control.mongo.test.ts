@@ -192,6 +192,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     await userSessions().deleteMany({ userId })
     await closeDb()
   })
+  test('the memory model is offered to every confirmed account, checked and saved', async () => {
+    const original = { ...config.mexericaAiGateway }
+    const read = async () =>
+      (await (await call('memory-settings')).json()) as Record<string, unknown>
+    const pick = { routeId: 'memoria', effort: 'medium' }
+
+    try {
+      Object.assign(config.mexericaAiGateway, {
+        enabled: true,
+        allowedUsers: [],
+        routes: [
+          { id: 'mexerica', route: 'dynamic/mexerica' },
+          { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' },
+        ],
+      })
+      expect((await read()).memoryModels).toEqual([])
+      expect((await update(0, { memoryModel: pick })).status).toBe(400)
+      await users().updateOne(
+        { _id: new ObjectId(userId) },
+        { $set: { signupSource: { via: 'email' } } },
+      )
+      config.mexericaAiGateway.enabled = false
+      expect((await read()).memoryModels).toEqual([])
+      config.mexericaAiGateway.enabled = true
+      const offered = await read()
+
+      expect(offered.memoryModel).toBeUndefined()
+      expect(offered.memoryModels).toMatchObject([
+        { id: 'memoria', provider: 'openrouter', recommended: true },
+      ])
+      expect((await update(0, { memoryModel: { ...pick, routeId: 'mexerica' } })).status).toBe(400)
+      expect((await update(0, { memoryModel: { ...pick, effort: 'max' } })).status).toBe(400)
+      expect((await update(0, { memoryModel: pick })).status).toBe(200)
+      expect((await update(1, { paused: true })).status).toBe(200)
+      expect((await read()).memoryModel).toEqual(pick)
+      expect((await update(2, { memoryModel: null })).status).toBe(200)
+      expect((await read()).memoryModel).toBeNull()
+      expect(
+        (await update(3, { memoryModel: { runtimeId: 'not-mine', model: 'gpt-6-luna' } })).status,
+      ).toBe(400)
+      expect((await update(3, { memoryModel: 'auto' })).status).toBe(200)
+      expect(await read()).not.toHaveProperty('memoryModel')
+      expect((await read()).memoryConnections).toEqual([])
+    } finally {
+      Object.assign(config.mexericaAiGateway, original)
+      await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { signupSource: '' } })
+    }
+  })
   test('strict owner, team and human identity checks protect history and changes', async () => {
     const key = await fact('Design rules')
 
@@ -607,6 +655,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     const ordinary = 'Prefiro café e reuniões curtas'
     const accepted = await said(sessionId, ordinary)
 
+    await said(sessionId, ordinary, { moderationRemovedAt: now })
+    await said(sessionId, ordinary, { textRemovedAt: now })
+
     for (const character of [
       '\u0001',
       '\u200b',
@@ -623,6 +674,136 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(quotes).toHaveLength(1)
     expect(quotes[0]?.pointer.id.equals(accepted)).toBe(true)
     expect(quotes[0]?.text).toBe(ordinary)
+  })
+  test('Dreaming queues only private evidence of the previous day and leaves decisions to the owner', async () => {
+    const text = 'Idioma: inglês'
+    const key = await fact(text)
+
+    await task(sessionId)
+    await task(second)
+    await said(sessionId, text, { createdAt: new Date(now.getTime() - 2 * 86400000) })
+    await said(sessionId, 'Idioma: português')
+    await said(second, 'Idioma: espanhol')
+    await said(sessionId, 'Idioma: francês', { turnOrigin: 'autonomous' })
+    await said(sessionId, 'Idioma: alemão', { createdAt: new Date(now.getTime() + 86400000) })
+    const defaults = await preferences(owner)
+
+    expect(defaults).toMatchObject({ captureEnabled: false, dreamingEnabled: false })
+    expect((await update(0, { dreamingTimeZone: 'invalid' })).status).toBe(400)
+    expect(
+      (
+        await update(0, {
+          dreamingEnabled: true,
+          dreamingTimeZone: 'UTC',
+          captureEnabled: true,
+          ignoreSource: { id: second, enabled: true },
+        })
+      ).status,
+    ).toBe(200)
+    const night = (await settings().findOne(owner))!.nextDream!
+    const run = (at: Date) =>
+      reviewDue({ now: () => at, controls: () => createReviewControls({ now: () => at }) })
+
+    await run(new Date(night.getTime() - 1))
+    expect(await list()).toEqual([])
+    await run(night)
+    expect(await preferences(owner)).toMatchObject({
+      captureEnabled: true,
+      reviewEnabled: false,
+      lastDreamingReview: { reviewed: 1, suggestions: 1 },
+    })
+    const [suggestion] = await list()
+
+    expect(suggestion).toMatchObject({ kind: 'conflict', suggestedText: 'Idioma: português' })
+    expect((await item(key))?.text).toBe(text)
+    expect((await decide(suggestion!, 'dismiss')).status).toBe(200)
+    await settings().updateOne(owner, { $set: { nextDream: night } })
+    await run(night)
+    expect(await list()).toEqual([])
+    expect((await preferences(owner)).lastDreamingReview?.suggestions).toBe(1)
+    await update(1, { paused: true })
+    await run(new Date(night.getTime() + 86400000))
+    expect((await preferences(owner)).lastDreamingReview?.reviewedAt).toEqual(night)
+  })
+  test('Dreaming checks yesterday’s private tasks even before the first memory', async () => {
+    await task(sessionId, { metadata: { source: 'agent.berga' } })
+    await task(second, { mexericaProjectId: id() })
+    await said(second, 'Eu prefiro respostas detalhadas')
+    await said(sessionId, 'Eu prefiro respostas curtas')
+    await said(sessionId, 'Eu prefiro respostas diretas', { metadata: undefined })
+    await update(0, { dreamingEnabled: true })
+    const night = (await settings().findOne(owner))!.nextDream!
+
+    await reviewDue({
+      now: () => night,
+      controls: () => createReviewControls({ now: () => night }),
+    })
+    expect((await preferences(owner)).lastDreamingReview).toMatchObject({
+      reviewed: 0,
+      statements: 1,
+      suggestions: 0,
+    })
+    expect(await agentMemories().countDocuments({ teamId })).toBe(0)
+    expect(await list()).toEqual([])
+  })
+  test('a night compares preferences in the same category and tolerates another worker failing', async () => {
+    await task(sessionId)
+    await fact('Prefiro respostas curtas.')
+    await said(sessionId, 'Prefiro respostas curtas.')
+    await said(sessionId, 'Prefiro modo escuro.')
+    await update(0, { dreamingEnabled: true })
+    const night = (await settings().findOne(owner))!.nextDream!
+    const run = (at: Date) =>
+      reviewDue({ now: () => at, controls: () => createReviewControls({ now: () => at }) })
+
+    await reviewDue({
+      now: () => night,
+      controls: () => ({
+        scan: async () => {
+          throw new Error('Worker stopped')
+        },
+      }),
+    })
+    expect((await preferences(owner)).lastDreamingReview).toBeUndefined()
+    await run(new Date(night.getTime() + 3600000))
+    expect(await list()).toEqual([])
+    await said(sessionId, 'Prefiro respostas detalhadas.', {
+      createdAt: new Date(night.getTime() + 5000),
+    })
+    await run(new Date(night.getTime() + 86400000))
+    expect(await list()).toMatchObject([{ suggestedText: 'Prefiro respostas detalhadas.' }])
+  })
+  test('a nightly pass excludes old conflicts, wrong memories and revoked evidence', async () => {
+    const at = new Date(now.getTime() - 3 * 86400000)
+    const text = 'Idioma: inglês'
+
+    await task(sessionId)
+    await fact(text, { createdAt: at, updatedAt: at })
+    await said(sessionId, text, { createdAt: at })
+    await said(sessionId, 'Idioma: francês', { createdAt: new Date(at.getTime() + 1000) })
+    await fact('Editor: Emacs', { feedback: 'wrong' })
+    await said(sessionId, 'Editor: Emacs')
+    await said(sessionId, 'Editor: TeXstudio')
+    await fact('Projeto: Laranja')
+    await said(sessionId, 'Projeto: Laranja')
+    await task(second)
+    const ref = await said(second, 'Projeto: Manga')
+
+    await update(0, { dreamingEnabled: true })
+    const night = (await settings().findOne(owner))!.nextDream!
+    const controls = createReviewControls({ now: () => night })
+
+    await reviewDue({ now: () => night, controls: () => controls })
+    expect((await preferences(owner)).lastDreamingReview).toMatchObject({
+      reviewed: 2,
+      suggestions: 1,
+    })
+    const [suggestion] = await list()
+
+    expect(suggestion?.suggestedText).toBe('Projeto: Manga')
+    await agentMessages().deleteOne({ _id: ref })
+    expect((await decide(suggestion!)).status).toBe(409)
+    expect(await list()).toEqual([])
   })
   test('only verified owner speech creates review evidence, durable dismissals and human methods', async () => {
     const text = 'Run tests before every deploy'

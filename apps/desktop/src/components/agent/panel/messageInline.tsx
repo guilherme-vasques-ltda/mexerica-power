@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Image as ImageIcon, FileSearch, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../../../mexerica/broadcast-mode/usePrivateMediaCovered'
 import { UiIcon } from '../../ui/ui-icon'
 
 import { fileNameFromPath } from './textUtils'
@@ -71,26 +74,34 @@ export function ImageAttachmentThumb({
   transfer?: { groupId: string; id: string; contentType?: string | null }
   onError?: () => void
 }) {
+  const itemKey = transfer?.id ?? url ?? ''
+  const covered = usePrivateMediaCovered(itemKey)
+
   return (
     // Outer wrapper is not clipped so the remove badge can straddle the corner.
-    <div className={clsx('relative flex-shrink-0', THUMB_SIZE[size])} title={fileName}>
+    <div
+      className={clsx('relative flex-shrink-0', THUMB_SIZE[size])}
+      title={covered ? undefined : fileName}
+    >
       <div className="h-full w-full overflow-hidden rounded-lg border border-line-control bg-surface-sheet">
         {url ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            data-transfer-group-id={transfer?.groupId}
-            data-transfer-file-id={transfer?.id}
-            data-transfer-content-type={transfer?.contentType ?? undefined}
-            className="block h-full w-full cursor-zoom-in outline-none"
-          >
-            <img
-              src={url}
-              alt={fileName}
-              onError={onError}
-              className="h-full w-full object-cover"
-            />
-          </button>
+          <PrivateMedia itemKey={itemKey} compact className="block h-full w-full">
+            <button
+              type="button"
+              onClick={onOpen}
+              data-transfer-group-id={transfer?.groupId}
+              data-transfer-file-id={transfer?.id}
+              data-transfer-content-type={transfer?.contentType ?? undefined}
+              className="block h-full w-full cursor-zoom-in outline-none"
+            >
+              <img
+                src={url}
+                alt={fileName}
+                onError={onError}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          </PrivateMedia>
         ) : (
           <div className="flex h-full w-full items-center justify-center text-tertiary">
             <UiIcon size={14} icon={ImageIcon} className="h-3.5 w-3.5" />

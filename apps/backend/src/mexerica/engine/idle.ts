@@ -12,6 +12,9 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 export const busy = () =>
   new AppError(409, 'conversation_busy', 'Wait until the Bot and its tasks are idle.')
 
+/** What is reserved while the topics of a Bot change: see bot-topics/reserve.ts. */
+export const topicsOf = (botSessionId: string) => `topics:${botSessionId}`
+
 type Work = Pick<
   AgentConversation,
   | 'userId'
@@ -83,12 +86,27 @@ const checks = {
   approvals: listPendingPreviewWaits,
 }
 
+/**
+ * For a way out of a Pi its team no longer has: nothing new starts there, so what waits for an
+ * answer or in the queue goes along instead of keeping the Bot where it cannot answer.
+ */
+export const leavingChecks: typeof checks = {
+  ...checks,
+  tasks: async (bot) =>
+    (await tasks(bot))
+      .filter(({ runtimeId }) => runtimeId === bot.runtimeId)
+      .map((task) => ({ ...task, inputRequests: undefined, taskReport: undefined })),
+  queued: async () => false,
+}
+
 /** Reserve rather than stopping a turn. Hold the Bot and its tasks through the compare-and-set. */
 export async function whileIdle<T>(
   bot: AgentConversation,
   change: () => Promise<T>,
   deps = checks,
   recover = false,
+  /** Conversations that change with the Bot and must be idle too, read once none can be added. */
+  topics?: () => Promise<Work[]>,
 ) {
   const releases: (() => void)[] = []
   const reserve = async (task: Work) => {
@@ -109,9 +127,20 @@ export async function whileIdle<T>(
       throw busy()
   }
 
+  const holdTopics = async (list: () => Promise<Work[]>) => {
+    const release = await deps.claim(bot.userId, topicsOf(bot.sessionId), true)
+
+    if (!release) throw busy()
+    releases.push(release)
+
+    return list()
+  }
+
   try {
     await reserve(bot)
-    for (const task of await deps.tasks(bot)) await reserve(task)
+    const moving = topics ? await holdTopics(topics) : []
+
+    for (const task of [...moving, ...(await deps.tasks(bot))]) await reserve(task)
 
     return await change()
   } finally {

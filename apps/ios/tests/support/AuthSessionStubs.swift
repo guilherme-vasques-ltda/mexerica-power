@@ -120,6 +120,8 @@ final class PushNotifications {
 enum TransferFiles {
     nonisolated(unsafe) static var clears = 0
     static func clear() { clears += 1 }
+    nonisolated(unsafe) static var looseClears = 0
+    static func clearLoose() { looseClears += 1 }
 }
 
 enum MexericaOfflineSend {

@@ -121,6 +121,7 @@ export function useConversationCatchUp(acc: Acc) {
                     nextPrompt: probe.nextPrompt,
                     waitingAnswers: probe.waitingAnswers,
                     answeredInChat: probe.answeredInChat,
+                    closedOptionDetails: probe.closedOptionDetails,
                     approvalCards: probe.approvalCards,
                     canRewind: probe.canRewind,
                     canStartSelectedProject: probe.canStartSelectedProject,
@@ -264,7 +265,7 @@ export function useConversationCatchUp(acc: Acc) {
 
     refresh.current = () => poll(true)
 
-    const stopReads = scheduleReads(sessionId, poll, readTab)
+    const stopReads = scheduleReads({ teamId: teamId ?? '', sessionId }, poll, readTab)
     const pollIfThisSession = (event: Event) => {
       if ((event as CustomEvent<string>).detail === sessionId) void poll()
     }

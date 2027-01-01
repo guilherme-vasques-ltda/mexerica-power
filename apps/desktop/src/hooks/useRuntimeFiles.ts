@@ -35,7 +35,7 @@ type Result = {
 }
 
 const MEDIA: [MediaKind, RegExp][] = [
-  ['image', /\.(png|jpe?g|gif|webp|bmp|svg)$/i],
+  ['image', /\.(png|jpe?g|gif|webp|bmp)$/i],
   ['video', /\.(mp4|mov|m4v|webm)$/i],
   ['audio', /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i],
   ['pdf', /\.pdf$/i],

@@ -1165,6 +1165,123 @@ test('reserves time for a task without leaving the editor, and only where the se
   }
 })
 
+test('Today shows time reserved today with the deadline, and drops it with the last reservation', async () => {
+  setSystemTime(new Date(2026, 11, 16, 9, 0))
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const task = (id: string, date: string) => ({
+    id,
+    rev: 1,
+    title: id,
+    listId: 'inbox',
+    priority: 'none',
+    due: { date },
+    completedAt: null,
+  })
+  const block = (id: string, taskId: string, hour: number) => ({
+    id,
+    rev: 2,
+    taskId,
+    zone,
+    instant: new Date(2026, 11, 16, hour).toISOString(),
+    minutes: 60,
+    status: 'open',
+  })
+  let blocks: ReturnType<typeof block>[] | undefined = [
+    block('b2', 'Friday task', 16),
+    block('b1', 'Friday task', 14),
+    block('b3', 'Due task', 11),
+  ]
+  const items = [task('Friday task', '2026-12-18'), task('Due task', '2026-12-16')]
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability')
+      return { ok: true, value: { ...ready.value, features: ['blocks'] } }
+    if (op.kind === 'snapshot')
+      return {
+        ok: true,
+        value: {
+          lists: [],
+          revision: 1,
+          items: structuredClone(items),
+          ...(blocks && { blocks: [...blocks] }),
+        },
+      }
+    const { operation } = op as unknown as { operation: { kind: string; id: string } }
+
+    if (operation.kind === 'block.delete')
+      blocks = blocks?.filter((entry) => entry.id !== operation.id)
+    else
+      items.find((entry) => entry.id === operation.id)!.completedAt =
+        operation.kind === 'item.complete' ? new Date().toISOString() : null
+
+    return { ok: true, value: { revision: 2 } }
+  })
+  const rows = () =>
+    [...view.container.querySelectorAll('.personal-task-row')].map((row) => row.textContent)
+  const count = () => button(view.container, 'Today').querySelector('small')?.textContent
+  const times = (title: string) =>
+    [
+      ...view.container
+        .querySelector(`[aria-label="Edit ${title}"]`)!
+        .closest('li')!
+        .querySelectorAll('.personal-task-row-reserved time'),
+    ].map((time) => time.textContent)
+
+  try {
+    assert.equal(rows().length, 2)
+    assert.equal(count(), '2')
+    assert.match(view.container.textContent, /Reserved time 1/u)
+    assert.deepEqual(times('Friday task'), ['14:00–15:00', '16:00–17:00'])
+    assert.deepEqual(times('Due task'), ['11:00–12:00'])
+    assert.match(rows().join(' '), /Dec 18/u)
+    assert.match(view.container.textContent, /Due today: 0 of 1 done/u)
+    assert.equal(
+      view.container.querySelector('progress')?.getAttribute('aria-label'),
+      'Progress of what is due today',
+    )
+
+    const press = (label: string) =>
+      act(() => view.container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click())
+
+    await press('Complete Friday task')
+    assert.equal(count(), '1')
+    assert.doesNotMatch(view.container.textContent, /Friday task/u)
+    await act(() => button(view.container, 'Completed').click())
+    await press('Reopen Friday task')
+    await act(() => button(view.container, 'Today').click())
+    assert.equal(count(), '2')
+
+    const search = view.container.querySelector<HTMLInputElement>('input[type="search"]')!
+    const type = (value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+          search,
+          value,
+        )
+        search.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+      })
+
+    await type('Due')
+    assert.equal(rows().length, 1)
+    assert.equal(count(), '2')
+    await type('')
+
+    await press('Edit Friday task')
+    await press('Remove reserved time')
+    await press('Remove reserved time')
+    assert.equal(rows().length, 1)
+    assert.equal(count(), '1')
+
+    // A server that predates reserved time sends no blocks.
+    blocks = undefined
+    await focus()
+    assert.equal(rows().length, 1)
+    assert.equal(view.container.querySelector('.personal-task-row-reserved'), null)
+  } finally {
+    await view.close()
+    setSystemTime()
+  }
+})
+
 /** Tasks that count every read of what a row shows and of what sorts it into a group. */
 function countedTasks(count: number) {
   const reads = { title: 0, due: 0 }
@@ -1197,7 +1314,7 @@ test('typing a quick task does not render, sort or count the tasks again', async
     const input = quickInput(view.container)
 
     assert.equal(view.container.querySelectorAll('.personal-task-row').length, 20)
-    assert.match(view.container.textContent, /5 of 20 done today/u)
+    assert.match(view.container.textContent, /Due today: 5 of 20 done/u)
     reads.title = 0
     reads.due = 0
     for (const text of ['C', 'Ca', 'Call tomorrow']) await typeInto(input, text)

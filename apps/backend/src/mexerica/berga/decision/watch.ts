@@ -22,7 +22,7 @@ export async function taskFor(doc: CouncilDocument, sessionId: string) {
 
   if (
     !(await stillVisible(scope, [sessionId])).has(sessionId) ||
-    !(await sameBoundary(doc.originSessionId, sessionId))
+    !(await sameBoundary(doc.originSessionId, sessionId, { reading: true }))
   )
     return null
 

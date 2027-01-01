@@ -617,6 +617,22 @@ describe('reclaimSessionHomes', () => {
     expect(row.sessionHomeReclaimedAt).toBeInstanceOf(Date)
   })
 
+  test('the sweep keeps the copy a move left while the conversation is not archived', async () => {
+    const queued = [{ epoch: 0, runtimeId: LOCAL, provider: 'claude-code' }]
+    const row = conversation({ archivedAt: undefined, archiveHomePendingEpochs: queued })
+
+    offered = ['session-homes', 'session-homes-v2']
+    await retryArchivedHomes()
+    expect(jobs).toEqual([])
+    expect(row.archiveHomePendingEpochs).toEqual(queued)
+
+    // Archiving then removes every generation, as before.
+    row.archivedAt = new Date(now.getTime() - 1000)
+    await retryArchivedHomes()
+    expect(jobs.map((job) => JSON.parse(job.stdin).epoch)).toEqual([0])
+    expect(row.archiveHomePendingEpochs).toEqual([])
+  })
+
   test('an offline computer retains its queued generation', async () => {
     offline = [LOCAL]
     instances = [{ id: LOCAL, provider: 'claude-code' }]

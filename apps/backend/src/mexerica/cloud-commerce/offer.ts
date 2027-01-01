@@ -1,14 +1,23 @@
-import { isDeepStrictEqual } from 'node:util'
-
+import { sameQuote } from '../cloud-stock/commerce'
 import type { StockQuote } from '../cloud-stock/commerce'
 
 type Price = Pick<StockQuote, 'currency' | 'priceId' | 'amountMinor'>
-
-export type RegionalOffer = Pick<StockQuote, 'offerId' | 'planId' | 'version'> & {
+type Prices = {
   local: Price & { country: string }
   international: Price & { countries: readonly string[] }
   localMinorPerInternationalUnit: number
 }
+
+export type RegionalOffer = Pick<StockQuote, 'offerId' | 'planId' | 'version'> & {
+  /** Configured by the server; the browser cannot change the number of units. */
+  units?: number
+  audience?: Exclude<StockQuote['audience'], undefined>
+  people?: number
+  maxPeople?: number
+  simulated?: boolean
+  /** The existing local/international fields below are the monthly prices. */
+  yearly?: Prices & Pick<StockQuote, 'planId'>
+} & Prices
 
 export type BillingMarket = {
   billingCountry: string | null
@@ -26,13 +35,8 @@ const validPrice = (price: Price) =>
   price.priceId.trim() !== '' &&
   positiveInteger(price.amountMinor)
 
-function validOffer(offer: RegionalOffer) {
-  const { local, international, localMinorPerInternationalUnit } = offer
-
+function validPrices({ local, international, localMinorPerInternationalUnit }: Prices) {
   return (
-    offer.offerId.trim() !== '' &&
-    offer.planId.trim() !== '' &&
-    positiveInteger(offer.version) &&
     /^[A-Z]{2}$/.test(local.country) &&
     !international.countries.includes(local.country) &&
     validPrice(local) &&
@@ -45,23 +49,80 @@ function validOffer(offer: RegionalOffer) {
   )
 }
 
+function validOffer(offer: RegionalOffer, interval: StockQuote['interval']) {
+  const prices = interval === 'month' ? offer : offer.yearly
+  const planId = interval === 'month' ? offer.planId : offer.yearly?.planId
+  const yearlyPlanIsDistinct =
+    interval === 'month' ||
+    (!!planId?.trim() &&
+      planId.trim() !== offer.planId.trim() &&
+      !!offer.yearly &&
+      ![offer.local.priceId, offer.international.priceId].includes(offer.yearly.local.priceId) &&
+      ![offer.local.priceId, offer.international.priceId].includes(
+        offer.yearly.international.priceId,
+      ))
+
+  return (
+    offer.offerId.trim() !== '' &&
+    !!planId?.trim() &&
+    yearlyPlanIsDistinct &&
+    positiveInteger(offer.version) &&
+    (offer.units === undefined ||
+      (Number.isSafeInteger(offer.units) && offer.units >= 1 && offer.units <= 20)) &&
+    ((offer.audience === undefined && offer.people === undefined) ||
+      (offer.audience === 'personal' && offer.people === 1) ||
+      (offer.audience === 'business' &&
+        Number.isSafeInteger(offer.people) &&
+        offer.people! > 0 &&
+        Number.isSafeInteger(offer.maxPeople) &&
+        offer.maxPeople! >= offer.people!)) &&
+    !!prices &&
+    validPrices(prices)
+  )
+}
+
 export function resolveCloudOffer(
   offer: RegionalOffer,
   market: BillingMarket,
   available: boolean,
   reviewed?: StockQuote,
+): OfferResult
+export function resolveCloudOffer(
+  offer: RegionalOffer,
+  market: BillingMarket,
+  available: boolean,
+  interval: StockQuote['interval'],
+  reviewed?: StockQuote,
+): OfferResult
+export function resolveCloudOffer(
+  offer: RegionalOffer,
+  market: BillingMarket,
+  available: boolean,
+  intervalOrReviewed?: StockQuote['interval'] | StockQuote,
+  maybeReviewed?: StockQuote,
 ): OfferResult {
+  const interval = typeof intervalOrReviewed === 'string' ? intervalOrReviewed : 'month'
+  const intervalWasSelected = typeof intervalOrReviewed === 'string'
+  const reviewed = typeof intervalOrReviewed === 'string' ? maybeReviewed : intervalOrReviewed
   const billingCountry = market.billingCountry?.trim().toUpperCase()
 
-  if (!available || !billingCountry || !/^[A-Z]{2}$/.test(billingCountry) || !validOffer(offer))
+  if (
+    !available ||
+    !billingCountry ||
+    !/^[A-Z]{2}$/.test(billingCountry) ||
+    !validOffer(offer, interval)
+  )
     return { status: 'unavailable' }
 
-  const isLocal = billingCountry === offer.local.country
+  const prices = interval === 'month' ? offer : offer.yearly!
+  const { local, international } = prices
 
-  if (!isLocal && !offer.international.countries.includes(billingCountry))
+  const isLocal = billingCountry === local.country
+
+  if (!isLocal && !international.countries.includes(billingCountry))
     return { status: 'unavailable' }
 
-  const { currency, amountMinor, priceId } = isLocal ? offer.local : offer.international
+  const { currency, amountMinor, priceId } = isLocal ? local : international
 
   if (market.lockedCurrency !== null && market.lockedCurrency.toLowerCase() !== currency)
     return { status: 'currency_mismatch' }
@@ -72,10 +133,13 @@ export function resolveCloudOffer(
     billingCountry,
     currency,
     amountMinor,
-    interval: 'month',
-    planId: offer.planId,
+    interval,
+    planId: interval === 'month' ? offer.planId : offer.yearly!.planId,
     priceId,
+    ...(offer.units === undefined && !intervalWasSelected ? {} : { units: offer.units ?? 1 }),
+    ...(offer.audience === undefined ? {} : { audience: offer.audience }),
+    ...(offer.people === undefined ? {} : { people: offer.people }),
   }
 
-  return { status: isDeepStrictEqual(reviewed, quote) ? 'confirmed' : 'review', quote }
+  return { status: reviewed && sameQuote(reviewed, quote) ? 'confirmed' : 'review', quote }
 }

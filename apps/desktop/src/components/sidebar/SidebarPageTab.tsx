@@ -12,7 +12,7 @@ import { SIDEBAR_PAGES } from './swipe-gesture'
 import { useTabPickup } from './useTabPickup'
 
 import type { SidebarPage } from './swipe-gesture'
-import type { KeyboardEvent, RefObject } from 'react'
+import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 
 const REST = { scale: 1, y: 0, rotate: 0, boxShadow: 'none' }
 /** Picked up: a slight tilt and a lift, like Arc's sidebar. */
@@ -41,6 +41,7 @@ export function SidebarPageTab({
   shortcut,
   shortcutHint,
   caption,
+  dress,
   tooltipSide,
   count,
   active,
@@ -57,6 +58,8 @@ export function SidebarPageTab({
   shortcut: string
   shortcutHint?: string
   caption?: string
+  /** An icon in place of the tab's own, and a notice on it. */
+  dress?: { icon: ReactNode; mark: ReactNode }
   /** Where the name shows; beside the tab in the vertical rail. */
   tooltipSide?: 'top' | 'right'
   count: number
@@ -122,10 +125,12 @@ export function SidebarPageTab({
           />
         }
       >
-        {id === 'bots' && <BotsIcon className="size-5 shrink-0" />}
+        {dress?.icon}
+        {id === 'bots' && !dress && <BotsIcon className="size-5 shrink-0" />}
         {id === 'tasks' && <TasksIcon className="size-4" />}
         {id === 'inbox' && <InboxIcon className="size-4" />}
         {caption && <span aria-hidden>{caption}</span>}
+        {dress?.mark && <span data-rail-notice>{dress.mark}</span>}
         {shortcutHint && (
           <kbd aria-hidden data-sidebar-shortcut-hint className="sidebar-page-shortcut">
             {shortcutHint}

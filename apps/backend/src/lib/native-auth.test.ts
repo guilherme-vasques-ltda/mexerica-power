@@ -96,8 +96,8 @@ const USER = {
 
 useDb({ db: (() => ({ collection })) as unknown as typeof dbActual.db })
 useIdentity({
-  getNuphosUserById: (async (id: string) =>
-    id === USER.id ? USER : null) as unknown as typeof identityActual.getNuphosUserById,
+  getNuphosUserForSignIn: (async (id: string) =>
+    id === USER.id ? USER : null) as unknown as typeof identityActual.getNuphosUserForSignIn,
 })
 
 const {
@@ -105,10 +105,10 @@ const {
   completeNativeSession,
   findNativeDeliveryTarget,
   findPendingNativeSession,
-  isLoopbackRedirectUri,
   redeemNativeSession,
   registerNativeSession,
 } = await import('@/lib/native-auth')
+const { isLoopbackRedirectUri } = await import('@/lib/native-auth-redirect')
 
 const VERIFIER = 'a'.repeat(64)
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url')
@@ -152,7 +152,7 @@ describe('the happy path', () => {
 
     const deliveryCode = await complete(handle)
 
-    expect(await redeemNativeSession(handle, VERIFIER, deliveryCode)).toEqual(USER)
+    expect((await redeemNativeSession(handle, VERIFIER, deliveryCode)).user).toEqual(USER)
   })
 
   test('the handle is never stored in the clear', async () => {
@@ -254,7 +254,7 @@ describe('PKCE binds the handle to the process that registered it', () => {
     const deliveryCode = await complete(handle)
 
     await expect(redeemNativeSession(handle, 'b'.repeat(64), deliveryCode)).rejects.toThrow()
-    expect(await redeemNativeSession(handle, VERIFIER, deliveryCode)).toEqual(USER)
+    expect((await redeemNativeSession(handle, VERIFIER, deliveryCode)).user).toEqual(USER)
   })
 
   test('registration insists on S256 and a well-formed challenge', async () => {
@@ -296,7 +296,7 @@ describe('the delivery code binds the session to the machine that received the r
     await expect(redeemNativeSession(handle, VERIFIER, 'wrong-code')).rejects.toThrow()
     expect(sessions().docs).toHaveLength(1)
 
-    expect(await redeemNativeSession(handle, VERIFIER, deliveryCode)).toEqual(USER)
+    expect((await redeemNativeSession(handle, VERIFIER, deliveryCode)).user).toEqual(USER)
   })
 
   test('a delivery code from one flow cannot redeem another', async () => {
@@ -425,7 +425,7 @@ describe('resolving a handle to its delivery target', () => {
     })
     const deliveryCode = await complete(handle)
 
-    expect(await redeemNativeSession(handle, VERIFIER, deliveryCode)).toEqual(USER)
+    expect((await redeemNativeSession(handle, VERIFIER, deliveryCode)).user).toEqual(USER)
   })
 
   test('a completed-but-undelivered session still resolves', async () => {

@@ -248,7 +248,10 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
         path: spacePath(team, op.target, 'folders', { folder: op.folder }),
       }
     case 'publicLinks':
-      return { method: 'GET', path: spacePath(team, op.target, 'links') }
+      return {
+        method: 'GET',
+        path: spacePath(team, op.target, 'links', op.inventory ? { inventory: 'true' } : {}),
+      }
     case 'createPublicLink':
       return {
         method: 'POST',

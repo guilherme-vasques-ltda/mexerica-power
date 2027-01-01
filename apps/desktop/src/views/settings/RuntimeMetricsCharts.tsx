@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 import { useRuntimeMetricsQuery } from '../../lib/query/runtime'
 
-import { MetricChart, RangeSwitch } from './MetricChart'
+import { RangeSwitch } from '../../components/ui/range-switch'
+import { MetricChart } from './MetricChart'
 import { PanelHeading } from './RuntimePanel'
 import { reportedSeries } from './runtimePresentation'
 

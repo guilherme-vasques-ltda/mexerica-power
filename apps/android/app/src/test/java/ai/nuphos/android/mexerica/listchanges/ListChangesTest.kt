@@ -79,4 +79,17 @@ class ListChangesTest {
         advanceTimeBy(40_000)
         assertTrue("${gaps()}", gaps().drop(before).all { it == 3_000L })
     }
+
+    @Test fun aChatAtRestWakesEveryReadThatWaits() = runTest {
+        val pace = ListChanges(now = { testScheduler.currentTime })
+        val woken = mutableListOf<Long>()
+        pace.heard(up = true)
+        advanceTimeBy(ListChanges.WARM_MS)
+        for (quick in listOf(3_000L, 4_000L)) backgroundScope.launch { pace.pause(quick) { false }; woken += testScheduler.currentTime }
+        advanceTimeBy(5_000)
+        assertTrue(woken.isEmpty())
+        pace.heard()
+        testScheduler.runCurrent()
+        assertEquals(List(2) { testScheduler.currentTime }, woken)
+    }
 }

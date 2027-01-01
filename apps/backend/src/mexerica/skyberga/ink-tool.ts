@@ -58,6 +58,7 @@ export async function handleSkybergaInk(params: {
     !inkEnabled() ||
     !ctx.turnKey ||
     ctx.turnOrigin !== 'user' ||
+    ctx.turnHuman !== true ||
     (device !== undefined && typeof device !== 'string')
   )
     return toolError('policy_denied')

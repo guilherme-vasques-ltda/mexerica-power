@@ -17,7 +17,11 @@ export function buildAtlasError(message: string, code?: string, details?: unknow
 }
 
 /** The message and code of a backend error buildAtlasError made, for main-side callers. */
-export function atlasErrorInfo(e: unknown): { message: string; code?: string } {
+export function atlasErrorInfo(e: unknown): {
+  message: string
+  code?: string
+  details?: unknown
+} {
   const raw = e instanceof Error ? e.message : String(e)
   const at = raw.indexOf(ATLAS_ERROR_SENTINEL)
 
@@ -26,9 +30,12 @@ export function atlasErrorInfo(e: unknown): { message: string; code?: string } {
     const parsed = JSON.parse(raw.slice(at + ATLAS_ERROR_SENTINEL.length)) as {
       message?: string
       code?: string
+      details?: unknown
     }
 
-    return { message: parsed.message ?? raw, code: parsed.code }
+    const { message = raw, code, details } = parsed
+
+    return { message, code, ...(details !== undefined && { details }) }
   } catch {
     return { message: raw }
   }

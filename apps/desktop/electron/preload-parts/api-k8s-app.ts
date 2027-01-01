@@ -234,9 +234,6 @@ export const k8sAppApi = {
   authRemoveAvatar: () => ipcRenderer.invoke('auth:removeAvatar'),
   authStatus: () => ipcRenderer.invoke('auth:status'),
   authLogout: () => ipcRenderer.invoke('auth:logout'),
-  analyticsIdentify: (userId: string, props?: Record<string, unknown>) =>
-    ipcRenderer.invoke('analytics:identify', userId, props),
-  analyticsSetTeam: (teamId: string | null) => ipcRenderer.invoke('analytics:setTeam', teamId),
   appGetVersion: () => ipcRenderer.invoke('app:getVersion'),
   appSetApiEndpoint: (url: string | null) => ipcRenderer.invoke('app:setApiEndpoint', url),
   apiUrlSync: (): string => getBootApiUrl(),
@@ -288,8 +285,8 @@ export const k8sAppApi = {
   selectLocalFolder: () => ipcRenderer.invoke('dialog:selectLocalFolder'),
   saveTextFile: (defaultPath: string, content: string) =>
     ipcRenderer.invoke('dialog:saveTextFile', { defaultPath, content }),
-  listLocalAgentSessions: (source: 'claude-code' | 'codex') =>
-    ipcRenderer.invoke('dialog:listLocalAgentSessions', source),
+  listLocalAgentSessions: (source: 'claude-code' | 'codex', limit?: number) =>
+    ipcRenderer.invoke('dialog:listLocalAgentSessions', source, limit),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   savePastedAttachments: (payload: {
     files: { name: string; type: string; bytes: ArrayBuffer }[]

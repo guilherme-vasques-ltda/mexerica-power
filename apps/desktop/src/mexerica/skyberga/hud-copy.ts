@@ -188,8 +188,10 @@ export const ERROR_COPY: Record<CommandError, ErrorCopy> = {
     actions: ['retry'],
   },
   target_changed: {
-    title: 'The screen changed',
-    lines: ['The screen changed after the approval. Nothing was done.'],
+    title: 'I could not go on',
+    lines: [
+      'The window was not as I expected at this step, so I stopped there. Check the app before asking again.',
+    ],
     actions: ['retry'],
   },
   target_not_found: {

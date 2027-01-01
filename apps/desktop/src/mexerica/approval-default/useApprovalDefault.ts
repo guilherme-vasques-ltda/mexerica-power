@@ -65,6 +65,8 @@ export function useApprovalDefault(apply: (mode: PermissionMode) => void): void 
             onClick: () => requestSettingsSection(ACTION_APPROVAL_SECTION),
           },
           timeoutMs: 0,
+          // A narrow page keeps it off the conversation (web/web.css).
+          kind: 'approval-default',
         },
       )
     }

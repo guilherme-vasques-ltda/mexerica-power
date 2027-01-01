@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">Les notes et décisions que vous avez écrites dans des projets sont supprimées avec votre compte, y compris celles que votre équipe utilise. Pour en garder une pour l’équipe, demandez à un collègue de la réécrire avant de supprimer votre compte.</string>
+    <string name="mexerica_deletion_full_when">Dans les 30 jours suivant votre demande, votre compte est désactivé et nous commençons à supprimer définitivement vos données. Si un autre service ne confirme pas la fin de votre connexion, nous réessayons avant de terminer.</string>
+    <string name="mexerica_deletion_full_now">Dès votre demande, nous supprimons vos connexions à d’autres services, les clés de service que vous avez enregistrées et votre photo.</string>
+    <string name="mexerica_deletion_full_shared_team">Si vous êtes propriétaire d’une équipe où se trouvent d’autres personnes, retirez-les d’abord dans Membres, ou supprimez l’équipe dans Réglages → Général sur un ordinateur.</string>
+    <string name="mexerica_deletion_goes">Ce qui est supprimé</string>
+    <string name="mexerica_deletion_goes_profile">Votre adresse e-mail, nom, photo, numéro de téléphone, moyens de connexion, coffre de mots de passe, mémoires, instructions et Skills personnels.</string>
+    <string name="mexerica_deletion_goes_chats">Les conversations que vous seul pouviez ouvrir, avec leurs fichiers, rappels et automatisations.</string>
+    <string name="mexerica_deletion_goes_text">Le texte que vous avez écrit dans des conversations que d’autres personnes utilisent encore. Une mention indique à sa place que le message a été supprimé.</string>
+    <string name="mexerica_deletion_goes_computers">L’enregistrement de vos propres ordinateurs dans Mexerica, qui sont déconnectés.</string>
+    <string name="mexerica_deletion_goes_teams">Les équipes dont vous êtes propriétaire et seul membre. Une partie de leurs données est effacée 30 jours plus tard.</string>
+    <string name="mexerica_deletion_stays">Ce qui peut rester</string>
+    <string name="mexerica_deletion_stays_history">Ce que vous avez fait sur l’ordinateur de quelqu’un d’autre reste dans son historique jusqu’à 90 jours, sous « Personne supprimée ». Une commande que vous y avez exécutée est conservée telle quelle.</string>
+    <string name="mexerica_deletion_stays_files">Les fichiers sur vos propres ordinateurs. Un ordinateur Mexerica d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient.</string>
+    <string name="mexerica_deletion_stays_team">Les fichiers, documents et Skills que vous avez enregistrés pour une équipe restent à l’équipe.</string>
+    <string name="mexerica_deletion_stays_records">Les données dont vos équipes ont besoin, comme l’usage de l’IA, les demandes de base de données et les plans, restent sans votre nom. Le texte d’un plan, ou le message d’une autre personne, peut encore vous mentionner.</string>
+    <string name="mexerica_deletion_stays_backups">Les sauvegardes de Mexerica peuvent conserver vos données jusqu’à 30 jours après leur suppression. Si vous avez utilisé Mexerica Plugins, l’entreprise qui fournit ces connexions peut conserver des traces de cet usage jusqu’à un an.</string>
+    <string name="mexerica_deletion_apple">Mettez fin à l’accès de Mexerica dans votre compte Apple</string>
+    <string name="mexerica_deletion_apple_how">La suppression de votre compte ne le fait pas pour vous. Sur votre iPhone ou iPad, ouvrez Réglages, touchez votre nom, puis Se connecter avec Apple, choisissez Mexerica et supprimez-la. Faites-le quand vous n’aurez plus besoin de vous connecter ici.</string>
+    <string name="mexerica_deletion_apple_steps">Voir les étapes d’Apple</string>
 </resources>

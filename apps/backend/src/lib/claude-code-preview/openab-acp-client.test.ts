@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { receivedMeta } from '@/mexerica/calm-shutdown/received-output'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { FakeSocket } from '@/mexerica/turn-guards/scripted-runtime'
@@ -212,6 +213,22 @@ describe('OpenAbAcpClient', () => {
       params: { sessionId: 'sess-slow' },
     })
     expect(h.socket().closeCalls).toBe(1)
+  })
+
+  test('only a cancel that asks for it ends background work', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+
+    client.cancel('sess-1', true)
+    client.cancel('sess-1', true, true)
+    expect(h.socket().sent.map((frame) => JSON.parse(frame).params)).toEqual([
+      { sessionId: 'sess-1' },
+      { sessionId: 'sess-1', _meta: { 'dev.openab/stopBackground': true } },
+    ])
   })
 
   test('the automation deadline begins at admission, cancels once and leaves the transport usable', async () => {
@@ -1037,6 +1054,63 @@ describe('OpenAbAcpClient', () => {
     h.socket().receive({ jsonrpc: '2.0', id: 1, result: {} })
     await loading
     client.close()
+  })
+
+  test('a resumed session names the last piece it got and hears the next ones once', async () => {
+    const h = harness()
+    const connect = () =>
+      OpenAbAcpClient.connect({
+        url: 'ws://openab/acp',
+        authKey: 'key',
+        socketFactory: h.connect,
+      })
+    const heard: unknown[] = []
+    const say = (n: number, text: string) => {
+      h.socket().receive({
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: {
+          _meta: { 'ai.mexerica/output': { run: 'run-1', n } },
+          sessionId: 'sess-lost',
+          update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } },
+        },
+      })
+    }
+    const listen = (client: OpenAbAcpClient) =>
+      client.onSessionUpdate('sess-lost', (update) => {
+        if (update.kind === 'text') heard.push(update.text)
+      })
+    const before = await connect()
+    const stop = listen(before)
+
+    say(1, 'One ')
+    stop()
+    // Nobody listens here any more, so this one was not received.
+    say(2, 'two ')
+
+    const after = await connect()
+
+    listen(after)
+    const loading = after.loadSession(
+      'sess-lost',
+      '/workspace',
+      [],
+      undefined,
+      undefined,
+      undefined,
+      receivedMeta('sess-lost'),
+    )
+    const sent = await nextSent(h.socket(), 0)
+
+    expect(sent).toMatchObject({
+      params: { _meta: { 'ai.mexerica/outputReceived': { run: 'run-1', n: 1 } } },
+    })
+    say(2, 'two ')
+    say(2, 'two ')
+    say(3, 'three')
+    h.socket().receive({ jsonrpc: '2.0', id: 1, result: {} })
+    await loading
+    expect(heard).toEqual(['One ', 'two ', 'three'])
   })
 
   test('loadSession reports pool liveness from the resume meta', async () => {
@@ -1974,6 +2048,15 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
     authKey: 'key',
     socketFactory: h.connect,
   })
+  const initialized = client.initialize()
+
+  await nextSent(h.socket(), 0)
+  h.socket().receive({
+    jsonrpc: '2.0',
+    id: 1,
+    result: { agentCapabilities: { _meta: { 'ai.mexerica/promptInstance': 'process-1' } } },
+  })
+  await initialized
   const prompt = (sessionId: string) =>
     client
       .prompt(
@@ -1987,9 +2070,9 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
       .catch((error: unknown) => error)
   const accepted = prompt('a')
   const pending = prompt('b')
-  const acceptedRequest = await nextSent(h.socket(), 0)
+  const acceptedRequest = await nextSent(h.socket(), 1)
 
-  await nextSent(h.socket(), 1)
+  await nextSent(h.socket(), 2)
   h.socket().receive({
     jsonrpc: '2.0',
     method: '_openab/session/prompt_accepted',
@@ -1998,7 +2081,7 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
   h.socket().reject(1006, 'offline')
 
   expect(await accepted).toMatchObject({ admitted: true })
-  expect(await pending).toMatchObject({ admitted: false })
+  expect(await pending).toMatchObject({ admitted: false, sentTo: 'process-1' })
 })
 
 test('session/resume refuses aborted reservation signals and superseded generations with 0 wire frames', async () => {

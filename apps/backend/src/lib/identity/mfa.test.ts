@@ -49,6 +49,7 @@ useIdentity({
         ? { user: USER, cacheHit: false, provider: 'nuphos' as const, agentRun: true }
         : null) as unknown as typeof identityActual.authenticateToken,
   getNuphosUserById: async (id: string) => (id === USER_ID ? USER : null),
+  getNuphosUserForSignIn: async (id: string) => (id === USER_ID ? USER : null),
   getNuphosUserForCredential: async (id: string) => (id === USER_ID ? USER : null),
   signInWithGoogleCode: (async () => USER) as unknown as typeof identityActual.signInWithGoogleCode,
 })

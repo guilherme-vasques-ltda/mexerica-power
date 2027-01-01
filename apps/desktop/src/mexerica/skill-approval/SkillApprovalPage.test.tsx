@@ -85,7 +85,11 @@ function setUpDom() {
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function render(state: { data: SkillApprovalQueue | null; failed?: boolean }) {
+async function render(state: {
+  data: SkillApprovalQueue | null
+  failed?: boolean
+  initial?: { name: string; revision: string }
+}) {
   const { SkillApprovalPage } = await import('./SkillApprovalPage')
   const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
   const client = new QueryClient()
@@ -114,6 +118,7 @@ async function render(state: { data: SkillApprovalQueue | null; failed?: boolean
         createElement(SkillApprovalPage, {
           teamId: 'team',
           offered: ['allow', 'require_approval', 'block'],
+          initial: state.initial,
           queue: {
             data: state.data,
             failed: state.failed ?? false,
@@ -282,5 +287,12 @@ test('declining a new version says the approved one keeps working', async () => 
   assert.deepEqual(calls.find((call) => call.name === 'success')?.args, [
     'New version of planilhas declined',
   ])
+  await view.unmount()
+})
+
+test('a version that changed since it was compared in a conversation says so', async () => {
+  const view = await render({ data: queue(), initial: { name: 'planilhas', revision: 'r0' } })
+
+  assert.ok(view.text().includes('This changed since you opened it.'))
   await view.unmount()
 })

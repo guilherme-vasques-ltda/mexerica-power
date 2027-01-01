@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // How much of each agent's subscription was used over time. Every reading a
 // provider actually answers is kept as one row, so the history costs the
 // provider nothing beyond the reads the agent page already makes.
@@ -45,9 +46,14 @@ export async function setupRuntimeQuotaHistoryIndexes(): Promise<void> {
   )
 }
 
+/** The reading this process last wrote for each agent. Every read of an agent's usage
+ *  records it, so without this each one would send the database the same row again. */
+const written = new Map<string, string>()
+
 export async function recordRuntimeQuotaSample(quota: RuntimeQuota): Promise<void> {
-  if (!quota.available) return
-  await samples().updateOne(
+  if (!quota.available || written.get(quota.runtimeId) === quota.fetchedAt) return
+  written.set(quota.runtimeId, quota.fetchedAt)
+  const write = samples().updateOne(
     { _id: `${quota.runtimeId}:${quota.fetchedAt}` },
     {
       $setOnInsert: {
@@ -58,6 +64,11 @@ export async function recordRuntimeQuotaSample(quota: RuntimeQuota): Promise<voi
     },
     { upsert: true },
   )
+
+  await write.catch((error: unknown) => {
+    written.delete(quota.runtimeId) // the next read tries again
+    throw error
+  })
 }
 
 export async function listRuntimeQuotaHistory(

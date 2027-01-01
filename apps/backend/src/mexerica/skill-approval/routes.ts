@@ -6,6 +6,8 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
+import { getReadableConversation } from '@/lib/agent/db/conversations'
 import {
   deleteSkillByName,
   putSkillObjects,
@@ -17,6 +19,7 @@ import {
   requireSkillsStore,
   scopeRelativeKey,
 } from '@/lib/agent/skill-store/service/shared'
+import { skillObjectKey } from '@/lib/agent/skill-store/scope'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -27,6 +30,7 @@ import { holdLocalSkillEdit } from '../skill-packs/stored-origins'
 import { dropKept, editView, keptKey } from './edits'
 import { skillApprovalEnabled, skillApprovalStore } from './gate'
 import { SKILL_POLICIES, skillRevision } from './policy'
+import { conversationProposals } from './proposals'
 
 import type { ScopeContext, ScopeVariables as Variables } from '../skill-packs/scope-gates'
 import type { HeldEdit } from './policy'
@@ -60,6 +64,11 @@ export type SkillApprovalRouteDeps = {
   ) => Promise<unknown>
   /** Deletes the kept files of a held change once it is decided. */
   dropEdit: (scope: string, edit: HeldEdit) => Promise<void>
+  /** Whether this team is in the pilot of the proposal card in conversations. */
+  showsProposals: (teamId: string) => boolean
+  canReadConversation: (sessionId: string, userId: string, teamId: string) => Promise<boolean>
+  /** A file's text: the approved one, or with `kept` the one waiting beside it. */
+  text: (scope: string, key: string, kept: boolean) => Promise<string>
 }
 
 /** Who decides: an administrator signed in to the app, as the decision routes require. */
@@ -101,6 +110,20 @@ export const skillApprovalRouteDeps: SkillApprovalRouteDeps = {
       edit.changed.map((file) => file.key),
     )
   },
+  showsProposals: (teamId) => {
+    const teams = config.mexericaSkillApproval.changeCardTeams
+
+    return teams.includes('*') || teams.includes(teamId)
+  },
+  canReadConversation: async (sessionId, userId, teamId) =>
+    Boolean(await getReadableConversation(sessionId, userId, teamId)),
+  text: async (scope, key, kept) => {
+    const body = await requireSkillsStore(scope).getObjectBody(
+      kept ? keptKey(scope, key) : skillObjectKey(scope, key),
+    )
+
+    return body.toString('utf8')
+  },
 }
 
 const policySchema = z.object({ policy: z.enum(SKILL_POLICIES) })
@@ -109,6 +132,8 @@ const decisionSchema = z.object({
   /** The version the administrator reviewed, as the queue sent it. */
   revision: z.string().regex(/^[0-9a-f]{64}$/),
 })
+
+const proposalsSchema = z.object({ sessionId: z.string().trim().min(1).max(200) })
 
 const requireAppSession = appSessionGate('skill approvals')
 const requireAdmin = requireTeamAdmin
@@ -168,6 +193,24 @@ export function createSkillApprovalRoutes(deps: SkillApprovalRouteDeps = skillAp
       canDecide: c.get('teamRole') === 'ADMINISTRATOR',
       pending,
     })
+  })
+
+  app.get('/proposals', requireAppSession, zv('query', proposalsSchema), async (c) => {
+    const teamId = teamIdOf(c)
+
+    if (!deps.showsProposals(teamId))
+      throw new AppError(
+        404,
+        'mexerica_skill_proposals_disabled',
+        'This server does not support this',
+      )
+    const { sessionId } = c.req.valid('query')
+
+    if (!(await deps.canReadConversation(sessionId, c.get('userId'), teamId)))
+      throw new AppError(404, 'conversation_not_found', 'Conversation not found')
+    c.header('Cache-Control', 'private, no-store')
+
+    return c.json({ proposals: await conversationProposals(deps, teamScopeOf(c), sessionId) })
   })
 
   app.put('/policy', requireAdmin, requireAppSession, zv('json', policySchema), async (c) => {

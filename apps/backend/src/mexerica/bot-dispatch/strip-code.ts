@@ -1,4 +1,4 @@
-import { Lexer } from 'marked'
+import { getDefaults, Lexer, Tokenizer } from 'marked'
 
 import type { Token, Tokens } from 'marked'
 
@@ -8,6 +8,7 @@ export const MEXERICA_DISPATCH_MARKER_PREFIX = '<!-- mexerica:bot-dispatch'
 
 const HTML_CODE_TAG_PATTERN = /^<\/?(code|pre)\b/i
 const CONFIRMATION_TEXT_PREFIX = 'Mexerica acionou '
+const MAX_PARSE_MS = 300
 
 type WalkState = {
   htmlCodeDepth: number
@@ -162,17 +163,48 @@ function collectNonCodeTokens(tokens: readonly Token[], out: string[], state: Wa
   for (const token of tokens) collectSingleToken(token, out, state)
 }
 
+/** Gives up past its time. The lexer asks for `space` before each block and `escape` before each
+ * piece of text, so every step of a reading passes through one of them. */
+class TimedTokenizer extends Tokenizer {
+  readonly #end = performance.now() + MAX_PARSE_MS
+
+  #check() {
+    if (performance.now() > this.#end) throw new Error('Markdown took too long to read')
+  }
+
+  override space(src: string) {
+    this.#check()
+
+    return super.space(src)
+  }
+
+  override escape(src: string) {
+    this.#check()
+
+    return super.escape(src)
+  }
+}
+
+/** Reads the start of a message as Markdown, or nothing when it is too tangled to read quickly. */
+export function lexBounded(text: string): Token[] {
+  try {
+    return new Lexer({ ...getDefaults(), tokenizer: new TimedTokenizer() }).lex(
+      text.slice(0, MAX_PARSE_INPUT_CHARS),
+    )
+  } catch {
+    return []
+  }
+}
+
 /**
  * Bound input size and strip Markdown code blocks (fenced, indented, and nested
  * inside blockquotes/lists), inline codespans, HTML tags including `<code>` / `<pre>`
  * spans, and quoted Mexerica notices using marked's Lexer.
  */
 export function stripMarkdownCode(text: string): string {
-  const bounded = text.slice(0, MAX_PARSE_INPUT_CHARS)
-  const tokens = Lexer.lex(bounded)
   const out: string[] = []
 
-  collectNonCodeTokens(tokens, out, { htmlCodeDepth: 0 })
+  collectNonCodeTokens(lexBounded(text), out, { htmlCodeDepth: 0 })
 
   return out.join('')
 }
@@ -184,8 +216,7 @@ export function stripMarkdownCode(text: string): string {
  */
 export function hasTopLevelDispatchMarker(text: string | null | undefined): boolean {
   if (!text?.includes(MEXERICA_DISPATCH_MARKER_PREFIX)) return false
-  const bounded = text.slice(0, MAX_PARSE_INPUT_CHARS)
-  const tokens = Lexer.lex(bounded)
+  const tokens = lexBounded(text)
   const first = tokens.find((token) => token.type !== 'space')
 
   if (first?.type !== 'html' || !first.raw.includes(MEXERICA_DISPATCH_MARKER_PREFIX)) return false

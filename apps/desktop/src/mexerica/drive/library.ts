@@ -38,7 +38,7 @@ export function scopeOptions(choices: DriveChoices) {
   ]
 
   for (const { id, name } of choices.groups)
-    options.push({ target: { scope: 'group', ref: id }, label: t('Group · {name}', { name }) })
+    options.push({ target: { scope: 'group', ref: id }, label: t('Channel · {name}', { name }) })
   for (const { id, name } of choices.bots)
     options.push({ target: { scope: 'bot', ref: id }, label: t('Bot · {name}', { name }) })
 

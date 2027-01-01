@@ -4,7 +4,7 @@ import { isHumanTurn } from '../device-apps/live-turn'
 
 import { directChat } from './direct-chat'
 import { eventInput } from './input'
-import { calendarToolModule } from './tools'
+import { calendarHandler, calendarToolModule } from './tools'
 
 import type { DirectChatConversation, DirectChatDeps } from './direct-chat'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -143,6 +143,27 @@ describe('the calendar tools', () => {
 
     expect(result.isError).toBe(true)
     expect(asked).toBe(false)
+  })
+
+  test('what a tool read leaves its mark on the conversation', async () => {
+    const marked: string[][] = []
+    const read = calendarHandler(
+      ctx,
+      {
+        enabled: () => true,
+        direct: deps(),
+        membership: async () => 0,
+        calendar: {},
+        markRead: async (...mark) => {
+          marked.push(mark)
+        },
+      },
+      'calendar_events',
+      async () => ({ events: [] }),
+    )
+
+    expect((await read({})).isError).toBeUndefined()
+    expect(marked).toEqual([['bot-1', 'google-calendar']])
   })
 
   test('event times need an offset or a plain date', () => {

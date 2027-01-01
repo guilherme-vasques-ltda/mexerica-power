@@ -410,7 +410,7 @@ fun HomeScreen(
 ) {
     val store = LocalAgentStore.current
     val toolbarFocus = androidx.compose.ui.platform.LocalFocusManager.current
-    var page by rememberSaveable(user.id) { mutableStateOf(if (startOnChats) HomePage.launch.route else HomePage.Agent.route) }
+    var page by rememberSaveable { mutableStateOf(if (startOnChats) HomePage.launch.route else HomePage.Agent.route) }
     val shares = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).incomingShares
     val shared by shares.state.collectAsState()
     val current = HomePage.fromRoute(page)
@@ -681,7 +681,7 @@ fun HomeScreen(
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     ai.nuphos.android.ui.inbox.InboxNoTeam(onSetup = { showSetup = true })
                 }
-            } else if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded) {
+            } else if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded && (mexericaHome.searchOpen || current != HomePage.Areas)) {
                 // As iOS's AgentPage: the shared setup empty state, centred on the canvas.
                 Box(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.background)) {
                     ai.nuphos.android.ui.components.SetupEmptyState(stringResource(R.string.shell_no_team_title),

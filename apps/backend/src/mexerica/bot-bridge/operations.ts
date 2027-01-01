@@ -27,6 +27,9 @@ const label = z
 /** Every owner operation the bridge accepts, checked before anything runs. */
 export const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('list') }).strict(),
+  z
+    .object({ kind: z.literal('receipts'), channel: id, requestIds: z.array(id).min(1).max(100) })
+    .strict(),
   z.object({ kind: z.literal('capabilities') }).strict(),
   z
     .object({
@@ -108,6 +111,30 @@ export const operation = z.discriminatedUnion('kind', [
       ...capyTarget,
       after: capyEvent.optional(),
       before: capyEvent.optional(),
+      files: z.literal(true).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('capy-save-file'),
+      ...capyTarget,
+      after: capyEvent.optional(),
+      before: capyEvent.optional(),
+      message: capyId,
+      file: capyId,
+      folder: z.string().max(1024),
+      // What the person saw and agreed to save.
+      expected: z
+        .object({
+          name: z.string().max(255),
+          size: z.number().int().min(0),
+          version: z.string().max(100).optional(),
+          mark: z
+            .string()
+            .regex(/^[a-f0-9]{64}$/u)
+            .optional(),
+        })
+        .strict(),
     })
     .strict(),
   z.object({ kind: z.literal('capy-tree'), revision: capyRevision.optional() }).strict(),

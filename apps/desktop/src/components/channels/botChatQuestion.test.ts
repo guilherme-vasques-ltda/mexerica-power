@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import {
-  parseChoiceRequest,
-  parseConnectRequest,
-  parseSecretRequest,
-} from '../agent/panel/connectCardModel.ts'
+import { parseChoiceRequest } from '../agent/panel/choiceRequest.ts'
+import { parseConnectRequest, parseSecretRequest } from '../agent/panel/connectCardModel.ts'
 
 import { botChatQuestion } from './botChatQuestion.ts'
 

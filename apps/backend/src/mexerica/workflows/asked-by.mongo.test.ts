@@ -10,8 +10,11 @@ import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { triggerMetadata } from '@/lib/agent/trigger-executor'
 import { closeDb, connectDb } from '@/lib/db'
 import { askedByOwner, stampChromeAsk } from '@/mexerica/chrome-extension/asker'
+import { turnAsked } from '@/mexerica/chrome-extension/turn-asked'
+import { asAgentRequest } from '@/mexerica/own-request/agent-written'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
+import { setWorkflowEnabled } from './management'
 import { resetStageRunners, setStageRunners } from './ports'
 import { recover } from './recovery'
 import { workflowStageRunners } from './runners'
@@ -194,7 +197,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     await report(failed, 'fail')
     const { version } = await read(failed)
 
-    await recover(team, failed, by, { choice: 'retry', version }, later(4))
+    await recover(team, failed, by, { choice: 'retry', version, checked: true }, later(4))
     await sweepWorkflows(later(5))
     expect(await stepReaches(failed)).toBe(expected)
     await endTurn()
@@ -255,6 +258,101 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     await sweepWorkflows(later(4))
     expect((await read(id)).lastOutput).toBe('Said')
     expect(await stepReaches(id)).toBe(false)
+  })
+
+  test('a run an Agent starts, moves on or switched on as the person is not their request alone', async () => {
+    const begin = (workflowId: string) =>
+      startRun({ teamId: team, projectId, workflowId, startedBy: ana }, T0)
+    const swept = async (run: { _id: ObjectId }) => {
+      await sweepWorkflows(later(1))
+
+      return run._id.toHexString()
+    }
+    const ask = (by: <T>(run: () => T) => T): Record<string, () => Promise<string>> => ({
+      start: async () => {
+        const workflowId = await define([agent('a')])
+
+        return swept(await by(() => begin(workflowId)))
+      },
+      resume: async () => {
+        const id = await started([agent('a')], ana)
+
+        await by(() => pauseRun(team, id, later(2), ana))
+        await by(() => resumeRun(team, id, later(3), ana))
+
+        return id
+      },
+      decide: async () => {
+        const id = await started([approval, agent('a')], ana)
+
+        await by(() => decide(team, id, ana, 'approve', true, later(2)))
+
+        return id
+      },
+      recover: async () => {
+        const id = await started([agent('a')], ana)
+
+        await report(id, 'fail')
+        const { version } = await read(id)
+
+        await by(() =>
+          recover(team, id, ana, { choice: 'retry', version, checked: true }, later(3)),
+        )
+
+        return id
+      },
+      create: async () => swept(await begin(await by(() => define([agent('a')])))),
+      enable: async () => {
+        const workflowId = await define([agent('a')])
+
+        await by(() => setWorkflowEnabled(team, projectId, workflowId, true, later(0)))
+
+        return swept(await begin(workflowId))
+      },
+    })
+    const alone = async (id: string) => {
+      await sweepWorkflows(later(9))
+      await stepReaches(id)
+      const turn = await turnAsked({ userId: ana, sessionId: bot })
+
+      await endTurn()
+      await forgetAsks()
+      await workflowRuns().deleteMany({ teamId: team })
+
+      return turn.alone
+    }
+    const person = ask((run) => run())
+    const theirs = ask(asAgentRequest)
+
+    for (const way of Object.keys(person)) {
+      expect([way, await alone(await person[way]!())]).toEqual([way, true])
+      expect([way, await alone(await theirs[way]!())]).toEqual([way, false])
+    }
+    // The person switching it on takes the steps over.
+    const workflowId = await asAgentRequest(() => define([agent('a')]))
+
+    await setWorkflowEnabled(team, projectId, workflowId, true, later(0))
+    expect(await alone(await swept(await begin(workflowId)))).toBe(true)
+  })
+
+  test('a run their Bot starts with its own tool, in their turn, stays their request', async () => {
+    for (const [metadata, expected] of [
+      [wrote(ana), true],
+      [{ ...wrote(ana), agentWritten: true as const }, false],
+    ] as const) {
+      const workflowId = await define([agent('a')])
+
+      await startTurn(metadata)
+      await asAgentRequest(() => tools()[START_TOOL]!({ workflowId }))
+      await endTurn()
+      await sweepWorkflows(later(1))
+      const run = await workflowRuns().findOne({ workflowId: new ObjectId(workflowId) })
+
+      await stepReaches(run!._id.toHexString())
+      expect((await turnAsked({ userId: ana, sessionId: bot })).alone).toBe(expected)
+      await endTurn()
+      await forgetAsks()
+    }
   })
 
   test('an automation is its owner’s request, except when something outside fires it', async () => {

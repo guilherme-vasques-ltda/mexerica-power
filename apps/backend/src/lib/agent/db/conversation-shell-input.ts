@@ -12,6 +12,8 @@ export type ConversationShellInput = {
   userId: string
   teamId?: string
   title: string
+  /** The title was chosen for it, not taken from what the person wrote. */
+  titleChosen?: true
   firstMessage: string
   locale?: string
   provider?: string
@@ -59,6 +61,8 @@ export type ConversationShellInput = {
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>
+  /** Mexerica: born with content of the person's Chrome (chrome-extension/model-lock.ts). */
+  readChrome?: boolean
   /** Mexerica (MEP-1974): opened by a project's own Bot, it is born in that project. */
   projectWork?: { projectId: string; botId: string }
 }

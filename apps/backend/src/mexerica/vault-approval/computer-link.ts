@@ -28,7 +28,7 @@ export async function assertLinkable(userId: string, id: string, deviceId: strin
   if (await devices().findOne({ _id: id, userId, ...readsFor() })) throw refused()
   const registered = await agentDevices().findOne(computer)
 
-  if (registered?.box) throw refused()
+  if (registered?.box || registered?.cloudWork) throw refused()
   if (approvalEnabled() && (!registered || registered.credentialHash)) throw refused()
   // Its own key, added through the CLI on it: it stays the reader it is, never replaced here.
   if (await devices().findOne({ userId, ...readsFor(computer) }))

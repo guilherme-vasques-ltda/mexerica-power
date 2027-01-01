@@ -19,7 +19,6 @@
     <string name="vault_remove">ہٹا دیں</string>
     <string name="vault_remove_title">اپنے والٹ سے %1$s کو ہٹائیں؟</string>
     <string name="vault_remove_body">اسے نئے آئٹمز نہیں ملیں گے۔</string>
-    <string name="vault_items">اشیاء</string>
     <string name="vault_empty">آپ کی والٹ خالی ہے۔</string>
     <string name="vault_shared_with">%1$s کے ساتھ اشتراک کیا گیا</string>
     <string name="vault_add">آئٹم شامل کریں</string>

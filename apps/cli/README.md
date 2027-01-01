@@ -32,16 +32,19 @@ Automatic updates are off.
 ## Stock machines
 
 For whoever runs a server's stock of cloud computers, not for people's own computers. A machine
-enrolls with a one-time code that lasts 10 minutes, keeps its own key and only reports its
-health; it joins no team, opens no port and runs nothing the server sends. On an empty Ubuntu
-24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside `install.sh`:
+enrolls with a one-time code that lasts 10 minutes, keeps its own key, reports its health and
+opens no port. While in stock it belongs to no team and runs nothing the server sends. Within a
+minute of a team getting it, it joins by itself and starts that team's Agents, as the user
+`mexerica-agent`: without administrator rights and without access to the machine's own key. On an
+empty Ubuntu 24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside
+`install.sh`:
 
 ```sh
 sh install-machine.sh --server URL
 ```
 
 Running it again with a new code reinstalls the identity, and the earlier one stops being
-accepted. No server offers these routes yet.
+accepted. A machine a team has used is refused: wipe it first.
 
 ## Usage
 
@@ -206,13 +209,14 @@ To remove the CLI after stopping its service, remove only
 ### wacli, run by hand
 
 `mexerica wacli install` puts the official
-[wacli](https://github.com/openclaw/wacli) 0.30.2 in `~/.mexerica/wacli` on
+[wacli](https://github.com/openclaw/wacli) 0.31.0 in `~/.mexerica/wacli` on
 Linux or macOS, after checking its pinned checksums; `status` shows the
 installed version and the command that links your phone, and `uninstall` removes
 the program and leaves wacli's session and messages. No sign-in is needed, and
 Mexerica connects no Bot to it. Once your phone is linked, though, a Bot that
 runs on the same computer can read your messages and send in your name. The
-app's Plugins page does the same on a desktop.
+app's Plugins page does the same on a desktop. To update, stop
+`wacli sync --follow`, run `mexerica wacli install` again and start sync again.
 
 ### Your own model provider
 

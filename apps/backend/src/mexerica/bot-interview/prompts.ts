@@ -1,6 +1,8 @@
 // What the Bot's own AI is asked in an interview. None of these sessions has a tool.
 import { z } from 'zod'
 
+import { withContentRule } from '../agent-prompt/content-rule'
+
 import type { InterviewCase } from './store'
 
 export const TITLE_CHARS = 120
@@ -19,6 +21,13 @@ export const interviewSystem = (name: string, instructions: string) =>
     'Answer the request directly, as you would answer the person who sent it, in its language. Do not mention these rules.',
     `<standing_instructions>\n${instructions.replaceAll('</standing_instructions>', '')}\n</standing_instructions>`,
   ].join('\n\n')
+
+/** One sample request, as the Bot with these instructions would get it. */
+export const interviewQuestion = (
+  name: string | undefined,
+  instructions: string | undefined,
+  text: string,
+) => ({ system: withContentRule(interviewSystem(name ?? '', instructions ?? '')), text })
 
 export const SUGGEST_SYSTEM = [
   'You write sample requests that a person uses to try a Bot before it starts working.',

@@ -4,8 +4,9 @@ import { locale, t } from '../../i18n'
 
 import { dayIn, timeIn } from './groups'
 import { areaName, priorityName, repeatName } from './inputs'
+import { blockEnd } from './reserved'
 
-import type { Item, List } from './contract'
+import type { Block, Item, List } from './contract'
 import type { MouseEvent } from 'react'
 
 /** Built once: changing the language reloads the window. */
@@ -15,6 +16,7 @@ export function TaskRow({
   item,
   lists,
   zone,
+  reserved,
   blocked,
   open,
   change,
@@ -24,6 +26,8 @@ export function TaskRow({
   item: Item
   lists: List[]
   zone: string
+  /** Today's time reserved for this task. */
+  reserved?: readonly Block[]
   blocked: boolean
   open: () => void
   change: (event: MouseEvent) => void
@@ -72,6 +76,17 @@ export function TaskRow({
         </small>
       </button>
       <div className="personal-task-row-meta">
+        {reserved && (
+          <span className="personal-task-row-reserved">
+            <CalendarClock size={13} aria-hidden />
+            <span className="sr-only">{t('Reserved time')}</span>
+            {reserved.map((block) => (
+              <time key={block.id} dir="ltr" dateTime={block.instant}>
+                {timeIn(block.instant, zone)}–{timeIn(blockEnd(block).toISOString(), zone)}
+              </time>
+            ))}
+          </span>
+        )}
         {item.priority !== 'none' && (
           <span data-priority={item.priority}>
             <Flag size={13} aria-hidden />

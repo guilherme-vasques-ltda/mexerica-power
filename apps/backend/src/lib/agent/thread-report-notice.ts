@@ -5,6 +5,10 @@ const prefix = 'unreported-task-'
 export const threadReportNoticeId = (childSessionId: string, wokeMessageId: string) =>
   `${prefix}${childSessionId}-${wokeMessageId}`
 
+/** The message that asks a conversation again when its turn ended without an answer to its sender. */
+export const threadReminderId = (sessionId: string, wokeMessageId: string) =>
+  `thread-reminder-${sessionId}-${wokeMessageId}`
+
 /** The server's notice to inspect an unreported child's outcome carries this reference. */
 export function childFromThreadReportNotice(
   teamId: string,

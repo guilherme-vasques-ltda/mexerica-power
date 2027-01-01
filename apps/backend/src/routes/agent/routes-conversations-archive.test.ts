@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -49,6 +50,7 @@ useArchiveCleanup({
   },
 })
 useAgentDb({
+  getConversationBySessionId: async () => null,
   getReadableConversation: async (sessionId, _user, team) =>
     team === teamId
       ? { sessionId, userId: owner, teamId, participantIds, ...(kind ? { kind } : {}) }

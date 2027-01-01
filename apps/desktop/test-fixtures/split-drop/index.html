@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Split drop preview</title>
+    <script>
+      const params = new URLSearchParams(location.search)
+      localStorage.setItem('nuphos.locale', params.get('lang') ?? 'en')
+      if (params.has('broadcast')) localStorage.setItem('mexerica.broadcast-mode.v1', '1')
+      else localStorage.removeItem('mexerica.broadcast-mode.v1')
+      if (params.get('theme') === 'light') document.documentElement.classList.add('light')
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

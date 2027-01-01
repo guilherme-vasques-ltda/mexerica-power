@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { afterStep, NO_DRAFTS, openNames, recipientOf } from './recipient.ts'
+import { openNames } from './window-names.ts'
+import { afterStep, NO_DRAFTS, recipientOf } from './recipient.ts'
 import { readWorkSteps, sendsOnReturn } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -256,4 +257,20 @@ test('Return in a search box searches, also when it was marked as sending a form
   assert.equal(ends(type('Search'), { ...enter, to: 'Bia' }), 'send')
   assert.equal(ends(type('Search'), { ...enter, what: 'message' }), 'send')
   assert.equal(ends(type('Search'), { ...enter, keys: 'cmd+return' }), 'send')
+})
+
+test('a field name that repeats itself is read at once, as anyone who can name a field may', () => {
+  const addressed = (label: string) =>
+    readWorkSteps([{ action: 'type', role: 'AXTextField', label, text: 'x' }])!.reduce(
+      afterStep,
+      NO_DRAFTS,
+    ).addressed.size
+
+  for (const word of ['to ', 'an ']) {
+    const started = performance.now()
+
+    assert.equal(addressed(word.repeat(28) + 'x'), 0)
+    assert.equal(addressed(word.repeat(28)), 1)
+    assert.ok(performance.now() - started < 1000, word)
+  }
 })

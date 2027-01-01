@@ -28,6 +28,8 @@ export type WebSearchEngineDeps = {
   fetchFn?: SafeFetchFn
   resolveTarget?: ResolveTargetFn
   meter?: WebSearchMeterFn
+  /** Whether the conversation has content from the person's Google account. */
+  holdsGoogle?: (sessionId: string) => Promise<boolean>
 }
 
 export type WebSearchEngine = {

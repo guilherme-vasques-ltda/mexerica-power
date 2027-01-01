@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 304] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -12,6 +13,7 @@ import type { DriverResult } from './session-controller.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { Part } from './field-reader.ts'
 
 type Request = {
   pid: number
@@ -19,13 +21,24 @@ type Request = {
   windowId: number
   mode: SessionMode
   action:
-    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
+    | 'click'
+    | 'type_text'
+    | 'scroll'
+    | 'paste'
+    | 'keys'
+    | 'live_keys'
+    | 'window_scroll'
+    | 'menu'
+    | 'name_text'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
+  /** What has to be selected still, with the same text around it, for anything to be written. */
+  chosen?: Part
   bounds: Bounds
   button?: string
   text?: string
+  replace?: true
   direction?: string
   amount?: number
   keys?: string
@@ -91,6 +104,9 @@ function takeExecutor(executable: string) {
   return job
 }
 
+/** The X11 helper has no way to read a field back: it takes no `--check-draft`. */
+export const readsFields = (executable: string) => !executable.endsWith('.py')
+
 export async function checkNativeDraft(
   executable: string,
   target: Pick<Request, 'pid' | 'startTime' | 'windowId'>,
@@ -110,6 +126,40 @@ export async function checkNativeDraft(
 
     child.stdin?.on('error', () => resolve(false))
     child.stdin?.end(JSON.stringify({ ...target, draft, keys }) + '\n')
+  })
+}
+
+/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean }
+
+/** The text of the message about to go, or null when it was not read. Only this process gets it. */
+export async function readNativeMessage(
+  executable: string,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean },
+  from: MessageFrom,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return null
+
+  return new Promise<string | null>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--read-message'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 256 * 1024, signal },
+      (error, out) => {
+        if (error || signal.aborted) return resolve(null)
+        try {
+          const { text } = JSON.parse(out) as { text?: unknown }
+
+          resolve(typeof text === 'string' ? text : null)
+        } catch {
+          resolve(null)
+        }
+      },
+    )
+
+    child.stdin?.on('error', () => resolve(null))
+    child.stdin?.end(JSON.stringify({ ...target, ...from }) + '\n')
   })
 }
 
@@ -183,12 +233,17 @@ export async function prepareNativeExecution(
     eventTag,
     discard,
     canWrite,
-    send(): Promise<DriverResult> {
+    /** `still` is asked with the control already in the executor's hand, right before it is used. */
+    send(still?: () => Promise<boolean>): Promise<DriverResult> {
       if (sent || !canWrite()) return Promise.resolve('not_dispatched')
       sent = true
 
       return new Promise((resolve) => {
-        const timer = setTimeout(() => finish('unknown'), 1500)
+        // A long text goes in parts of 20 letters and of one line break, and the field is read before
+        // each one.
+        const rows = (request.text ?? '').split('\n')
+        const parts = rows.reduce((sum, row) => sum + Math.ceil(row.length / 20), rows.length - 2)
+        const timer = setTimeout(() => finish('unknown'), 1500 + Math.max(0, parts) * 250)
         const aborted = () => finish('unknown')
 
         finish = (result) => {
@@ -198,7 +253,7 @@ export async function prepareNativeExecution(
           resolve(result)
         }
         signal.addEventListener('abort', aborted, { once: true })
-        lines.once('line', (line) => {
+        const answered = (line: string) => {
           try {
             const evidence: unknown = JSON.parse(line)
 
@@ -222,6 +277,14 @@ export async function prepareNativeExecution(
           } catch {
             finish('unknown')
           }
+        }
+
+        lines.once('line', (line) => {
+          if (!still || line !== 'held') return answered(line)
+          lines.once('line', answered)
+          void still()
+            .catch(() => false)
+            .then((same) => child.stdin.write(same && canWrite() ? 'go\n' : 'no\n'))
         })
         // The sample predates receipt, so pipe latency can only shorten the deadline.
         const remaining = Math.max(0, Math.floor((expiresAt - clock.receivedAt) * 1_000_000))
@@ -230,6 +293,7 @@ export async function prepareNativeExecution(
         child.stdin.write(
           JSON.stringify({
             ...request,
+            ...(still && { hold: true }),
             eventTag,
             deadlineNs: String(clock.uptime + BigInt(remaining)),
           }) + '\n',

@@ -5,6 +5,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { ownedBot } from '@/mexerica/bot-storage/access'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
+import { holdsGoogle } from '@/mexerica/chrome-extension/web-lock'
 import { meterWebSearch } from '@/mexerica/metering/sources'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 import { safeWebFetch } from '@/mexerica/websearch/policy'
@@ -78,6 +79,7 @@ const moduleDeps = (): ResearchModuleDeps => ({
   choices: mongoResearchChoiceStore(),
   keys: mongoResearchKeyStore(),
   deletionPending: accountDeletionRequested,
+  holdsGoogle,
   sealer,
   usage: mongoResearchUsageStore(),
   pages,

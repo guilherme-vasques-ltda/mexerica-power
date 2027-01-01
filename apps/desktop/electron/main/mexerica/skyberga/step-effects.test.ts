@@ -70,6 +70,48 @@ test('the same request cannot restart a cancelled send with a new work id', asyn
   assert.deepEqual(mac.sent, ['message:Ticket'])
 })
 
+for (const confirmed of [true, false]) {
+  test(`the question comes once for a repeated ${confirmed ? 'confirmed' : 'uncertain'} delivery`, async () => {
+    const { run, mac, hold } = await rig((desktop) => {
+      if (!confirmed)
+        desktop.windows.Messenger!.controls[1]!.press = () => desktop.sent.push('attempt')
+    })
+    const asked = new Set<string>()
+
+    hold.subscribe((notice) => {
+      if (notice) asked.add(notice.id)
+    })
+    const result = await run([...send, ...send.slice(1)])
+
+    assert.equal(asked.size, 1)
+    assert.equal(result?.status, 'uncertain')
+    assert.equal((await run(send))?.steps.at(-1)?.reason, 'already_handled')
+    assert.deepEqual(mac.sent, [confirmed ? 'message:Ticket' : 'attempt'])
+  })
+}
+
+test('a shortcut that depends on the current app gets its own question', async () => {
+  const { run, mac, hold } = await rig((desktop) => {
+    const chat = desktop.windows.Messenger!
+
+    chat.key = (now) => chat.controls[1]!.press!(now)
+  })
+  const asked = new Set<string>()
+
+  hold.subscribe((notice) => {
+    if (notice) asked.add(notice.id)
+  })
+  const result = await run([
+    ...send,
+    { ...send[1], text: 'Second ticket' },
+    { action: 'keys', keys: 'cmd+shift+d', to: 'Bia' },
+  ])
+
+  assert.equal(result?.status, 'done')
+  assert.equal(asked.size, 2)
+  assert.deepEqual(mac.sent, ['message:Ticket', 'message:Second ticket'])
+})
+
 for (const cancelled of [true, false]) {
   test(`writing in another app cannot revive a ${cancelled ? 'cancelled' : 'doubtful'} delivery`, async () => {
     const { run, mac, hold } = await rig((desktop) => {
@@ -151,4 +193,94 @@ test('a longer contact name suggested for an exact recipient cannot receive the 
   assert.equal(result?.steps.at(-1)?.reason, 'recipient_unknown')
   assert.deepEqual(mac.sent, [])
   assert.equal(mac.windows.Messenger!.controls[0]?.value, undefined)
+})
+
+test('in the turn of a saved request only what it has goes out, however it is worded', async () => {
+  const again = [send[0]!, { ...send[1], text: 'Other words' }, send[2]!]
+  const other = [...again.slice(0, 2), { ...send[2], to: 'Ana' }]
+  const sent = async (planned: object[] | undefined, next: object[]) => {
+    const mac = fakeMac()
+    const { steps, controller } = await fakeSession(mac)
+    const run = (id: string, actions: object[]) => {
+      const work = readWorkSteps(actions)!
+      const all = planned && readWorkSteps(planned)!
+
+      steps.start(controller.grant()!, 'saved-1', id, work, undefined, undefined, all)
+
+      return steps.wait(id, 12_000)
+    }
+
+    await run('one', send)
+    const reason = (await run('two', next))?.steps.at(-1)?.reason
+
+    return [mac.sent, reason]
+  }
+
+  assert.deepEqual(await sent(send, again), [['message:Ticket'], 'already_handled'])
+  assert.deepEqual(await sent(send, other), [['message:Ticket'], 'target_changed'])
+  assert.deepEqual((await sent([...send, ...again], again))[0], [
+    'message:Ticket',
+    'message:Other words',
+  ])
+  // Two messages a person asked the Bot for are two messages.
+  assert.deepEqual((await sent(undefined, again))[0], ['message:Ticket', 'message:Other words'])
+})
+
+test('a saved request in the middle of a turn does not make it forget what it sent', async () => {
+  const mac = fakeMac()
+  const { steps, controller } = await fakeSession(mac)
+  let id = 0
+  const run = (actions: object[], turn: string) => {
+    const work = readWorkSteps(actions)!
+    const name = 'id-' + String(++id)
+
+    steps.start(
+      controller.grant()!,
+      turn,
+      name,
+      work,
+      undefined,
+      undefined,
+      turn.startsWith('saved-') ? work : undefined,
+    )
+
+    return steps.wait(name, 12_000)
+  }
+
+  assert.equal((await run(send, 'agent'))?.status, 'done')
+  assert.equal((await run(note.slice(0, 1), 'saved-1'))?.status, 'done')
+  assert.equal((await run(note.slice(0, 1), 'saved-2'))?.status, 'done')
+  assert.equal((await run(send, 'agent'))?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.sent, ['message:Ticket'])
+  assert.equal((await run(send, 'asked-again'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Ticket', 'message:Ticket'])
+})
+
+test('a session that starts over with a saved request leaves the next turn free to send', async () => {
+  const mac = fakeMac()
+  const { steps, controller, owner } = await fakeSession(mac)
+  let id = 0
+  const run = (actions: object[], turn: string) => {
+    const work = readWorkSteps(actions)!
+    const name = 'id-' + String(++id)
+    const planned = turn.startsWith('saved-') ? work : undefined
+
+    steps.start(controller.grant()!, turn, name, work, undefined, undefined, planned)
+
+    return steps.wait(name, 12_000)
+  }
+
+  assert.equal((await run(note.slice(0, 1), 'agent'))?.status, 'done')
+  const { sessionId, generation } = controller.grant()!
+
+  await controller.command(owner, { type: 'stop', sessionId, generation })
+  // What the session before it left behind is put away first.
+  for (let tries = 0; !controller.grant() && tries < 50; tries++) {
+    await controller.command(owner, { type: 'start', conversationId: owner.conversationId })
+    await new Promise((done) => setTimeout(done, 20))
+  }
+  assert.notEqual(controller.grant()?.sessionId, sessionId)
+  assert.equal((await run(note.slice(0, 1), 'saved-1'))?.status, 'done')
+  assert.equal((await run(send, 'agent'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:Ticket'])
 })

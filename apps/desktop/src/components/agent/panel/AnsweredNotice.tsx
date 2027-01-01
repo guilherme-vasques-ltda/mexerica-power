@@ -6,17 +6,24 @@ import { useContext, useId, useState } from 'react'
 import { t } from '../../../i18n'
 import { saidOn } from '../../../mexerica/berga/answer-suggestion'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { ClosedOptions } from '../../../mexerica/option-images/ClosedOptions'
+import { withRecordedDetails } from '../../../mexerica/option-images/model'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { MessageResponse } from '../MessageResponse'
 
 import { computerOutcome, parseComputerRequest } from './computerCardModel'
 import { CardConversationContext } from './connectCardContext'
-import { parseChoiceRequest } from './connectCardModel'
-import { AskedCardsContext, WaitingAnswersContext } from './decisionAnswers'
+import { parseChoiceRequest } from './choiceRequest'
+import {
+  AskedCardsContext,
+  ClosedOptionDetailsContext,
+  WaitingAnswersContext,
+} from './decisionAnswers'
 import { ownBody } from './decisionFormModel'
 import { pickedOptions } from './decisionNotice'
 import { formatMessageTimestamp } from './streamText'
 
+import type { DecisionQuestion } from './decisionFormModel'
 import type { DecisionNotice } from './decisionNotice'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 import type { ReactNode } from 'react'
@@ -69,6 +76,7 @@ export function AnsweredNotice({
               tookOver ? outcome.after : answer === '(files attached)' ? t('Sent a file') : answer
             }
             files={snapshot?.files?.filter((file) => file.index === index)}
+            requestId={notice.requestId}
             question={question}
             answer={answer}
             body={
@@ -103,6 +111,7 @@ export function AnsweredNotice({
 function AnsweredLine({
   who,
   pill,
+  requestId,
   question,
   answer,
   body,
@@ -115,6 +124,7 @@ function AnsweredLine({
   who: ReactNode
   /** The answer, or how long a desktop was held. */
   pill: string
+  requestId: string
   question: string
   answer: string
   body: string | undefined
@@ -127,8 +137,16 @@ function AnsweredLine({
   const [open, setOpen] = useState(false)
   const cardId = useId()
   // A file the body cites is read with the team's access, as in a reply.
-  const teamId = useContext(CardConversationContext)?.teamId
+  const conversation = useContext(CardConversationContext)
+  const teamId = conversation?.teamId
   const picked = pickedOptions(options, answer)
+  const closed = useContext(ClosedOptionDetailsContext).get(requestId)
+  const [asked] = withRecordedDetails<Omit<DecisionQuestion, 'multiSelect'>>(
+    [{ question, options: [...options] }],
+    closed,
+  )
+  // A picture is read as the asking conversation: without one, the options stay as words.
+  const detailed = Boolean(conversation && asked.optionDetails)
   const Chevron = open ? ChevronUp : ChevronDown
 
   return (
@@ -161,7 +179,8 @@ function AnsweredLine({
               {body}
             </MessageResponse>
           )}
-          {options.length > 0 && (
+          {detailed && <ClosedOptions questions={[asked]} chosen={picked[0]} />}
+          {!detailed && options.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {options.map((option) => (
                 <Option key={option} chosen={picked.includes(option)}>

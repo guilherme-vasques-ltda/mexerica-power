@@ -11,7 +11,7 @@ const user = { id: '507f1f77bcf86cd799439011', email: 'person@example.test', nam
 const sessionId = '64b7f0c2a1b2c3d4e5f60001'
 const account = `/teams/${user.id}/box-accounts/box-1`
 const now = new Date('2026-12-20T12:00:00Z').getTime()
-const windowMs = 10 * 60 * 1000
+const windowMs = 30 * 60 * 1000
 let mfa: boolean
 let verified: Date | undefined
 let signedIn: Date

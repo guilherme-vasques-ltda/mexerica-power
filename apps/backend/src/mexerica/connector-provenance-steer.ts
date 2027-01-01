@@ -121,6 +121,8 @@ export async function prepareExecutionBoundSteer(params: {
         sessionId,
         'claudeCodePreviewContext.activeTurnKey': turnKey,
         'claudeCodePreviewContext.activeTurnCompaction': { $ne: true },
+        // A turn that has the project's folder takes nothing its person did not type (MEP-2839).
+        'projectFolder.turnKey': { $ne: turnKey },
       },
       {
         $unset: REVOKE_DIRECT,

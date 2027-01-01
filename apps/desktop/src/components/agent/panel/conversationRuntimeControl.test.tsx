@@ -4,7 +4,7 @@ import { expect, mock, test } from 'bun:test'
 let moveCalls = 0
 let checks = 0
 let notice: string | undefined
-let checkResult: unknown = {}
+let checkResult: unknown = { computer: null, losing: [], canGrant: false }
 let moveError: unknown
 const moveResult: unknown = {
   runtimeId: 'next',
@@ -40,11 +40,12 @@ mock.module('react', () => ({
   createContext: () => ({ Provider: ({ children }: { children: unknown }) => children }),
   createElement: (type: unknown, props?: unknown) => ({ type, props }),
   forwardRef: (render: unknown) => render,
-  useContext: () => undefined,
+  useContext: () => {},
   useMemo: (fn: () => unknown) => fn(),
   useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
   useCallback: (fn: unknown) => fn,
   useEffect: () => {},
+  useLayoutEffect: (run: () => void) => run(),
   useRef: (value: unknown) => {
     const i = cursor++
 
@@ -80,11 +81,12 @@ mock.module('../../../api', () => ({
 
       return checkResult
     },
-    agentGetConversationMoveFiles: async () => undefined,
-    agentRetryConversationMoveFiles: async () => undefined,
+    agentGetConversationMoveFiles: async () => {},
+    agentRetryConversationMoveFiles: async () => {},
   },
 }))
 mock.module('../../../api/errors', () => ({
+  isRouteNotFound: () => false,
   decideErrorToast: () => ({ action: 'show' }),
   parseAtlasError: (e: unknown) => {
     const raw = e instanceof Error ? e.message : String(e)
@@ -102,9 +104,15 @@ mock.module('../../../i18n/index.ts', () => ({
 }))
 // The untouched-topic change has its own tests (useTopicRepick.test.tsx).
 mock.module('../../../mexerica/bot-topics/useTopicRepick', () => ({
-  useTopicRepick: () => undefined,
+  useTopicRepick: () => {},
 }))
-mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => undefined }))
+let avatar: string | undefined
+const chosen: unknown[] = []
+
+mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => avatar }))
+mock.module('../../../mexerica/engine/chooseEngineModel', () => ({
+  chooseEngineModel: async (input: unknown) => void chosen.push(input),
+}))
 mock.module('../../../hooks/useRuntimeInstances', () => ({
   useRuntimeInstances: () => ({
     instances: [runtime, embedded, otherEmbedded],
@@ -198,6 +206,36 @@ test('ordinary moves cannot enter or leave an embedded Bot binding', async () =>
   ).toBeUndefined()
 })
 
+test('an Agent whose model is gone may choose the built-in AI of its computer, its owner alone', async () => {
+  const local = { ownerUserId: 'owner', deviceId: 'desk', deviceLabel: 'Desk' }
+  const gone = { ...runtime, id: 'pi', provider: 'pi', local: { ...local, modelOff: true } }
+  const here = { ...embedded, local }
+  const list = {
+    runtimeInstances: [
+      gone,
+      runtime,
+      here,
+      { ...otherEmbedded, local: { ...local, deviceId: 'x' } },
+    ],
+    activeTab: { ...base.activeTab, runtimeId: 'pi', agentRuntime: 'pi' },
+  }
+
+  expect(render(list)?.options).toEqual([gone, runtime] as never)
+  avatar = 'codaba'
+  try {
+    const control = render(list)
+
+    expect(control?.options).toEqual([gone, runtime, here] as never)
+    await control?.onSelect?.(here.id)
+    expect(chosen).toEqual([{ teamId: 'team', sessionId: 'bot-task', from: 'pi', target: here }])
+    expect(
+      render({ ...list, activeTab: { ...list.activeTab, foreign: true } })?.onSelect,
+    ).toBeUndefined()
+  } finally {
+    avatar = undefined
+  }
+})
+
 test('Bot and Task runtime controls preserve access, confirmation, and move deduplication', async () => {
   globalThis.window = new EventTarget() as never
   expect(render({ activeTab: null })).toBeUndefined()
@@ -221,7 +259,9 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
   expect(moveCalls).toBe(0)
   const confirmation = render()?.confirm
 
-  expect(confirmation?.description).toBe(notice)
+  expect(confirmation?.description).toBe(
+    'The conversation history moves to Next runtime. ' + notice,
+  )
   confirmation?.onConfirm()
   confirmation?.onConfirm()
   await settle()
@@ -231,7 +271,7 @@ test('Bot and Task runtime controls preserve access, confirmation, and move dedu
   )
 })
 
-test('files are carried only after consent and an old server keeps its move untouched', async () => {
+test('files that go along move without asking, and an old server keeps its move untouched', async () => {
   globalThis.window = new EventTarget() as never
   slots.length = 0
   notice = undefined
@@ -252,16 +292,12 @@ test('files are carried only after consent and an old server keeps its move unto
   }
   render({ runtimeInstances: [source, runtime, managed] })?.onSelect?.('next', 'owner')
   await settle()
-  expect(moveArgs).toHaveLength(1)
-  const confirmation = render({ runtimeInstances: [source, runtime, managed] })?.confirm
-
-  expect(confirmation?.confirmLabel).toBe('Move with files')
-  expect(confirmation?.icon).toBeDefined()
-  expect(confirmation?.description).toBe('2 files (3.4 MB) from this conversation go along.')
-  confirmation?.onConfirm()
-  await settle()
+  expect(render({ runtimeInstances: [source, runtime, managed] })?.confirm).toBeUndefined()
   expect(moveArgs).toHaveLength(2)
   expect(moveArgs[1]?.[4]).toBe(true)
+  // A server that never said it takes them gets neither `whenIdle` nor `undo`.
+  expect(moveArgs[1]).toHaveLength(6)
+  expect(moveArgs[1]?.[5]).toBeUndefined()
 })
 
 test('files that stay behind keep the conversation moving under Move without files', async () => {
@@ -299,7 +335,9 @@ test('files that stay behind keep the conversation moving under Move without fil
 
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
-  expect(confirmation?.description).toBe('Only the conversation moves; its files do not go along.')
+  expect(confirmation?.description).toBe(
+    'The conversation history moves to Next runtime. Only the conversation moves; its files do not go along.',
+  )
 
   slots.length = 0
   checkResult = {
@@ -316,7 +354,7 @@ test('files that stay behind keep the conversation moving under Move without fil
   expect(confirmation?.confirmLabel).toBe('Move without files')
   expect(confirmation?.icon).toBeUndefined()
   expect(confirmation?.description).toBe(
-    'This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; its files do not go along.',
+    'The conversation history moves to Next runtime. This conversation has 620 files (240 MB), over the limit of 500 files or 200 MB. Only the conversation moves; its files do not go along.',
   )
   confirmation?.onConfirm()
   await settle()
@@ -345,4 +383,78 @@ test('a file copy refusal says the conversation stayed and why', async () => {
     "The conversation stayed on Notebook da Ana. This conversation's files are over the limit to move. Only the conversation moves; its files do not go along.",
   )
   moveError = undefined
+})
+
+const servicesCheck = (revision: string, state = 'unavailable') => ({
+  computer: null,
+  losing: [],
+  canGrant: false,
+  services: {
+    revision,
+    items: [{ kind: 'connection', key: 'composio:agenda', name: 'Agenda da loja', state }],
+  },
+})
+const openServices = async (check: unknown) => {
+  globalThis.window = new EventTarget() as never
+  slots.length = 0
+  notice = undefined
+  moveArgs.length = 0
+  moveError = undefined
+  checkResult = check
+  render()?.onSelect?.('next')
+  await settle()
+}
+
+test('a service lost on the destination asks first, and everything working asks nothing', async () => {
+  await openServices(servicesCheck('one', 'available'))
+  expect(moveArgs).toHaveLength(1)
+  await openServices(servicesCheck('one'))
+  expect(moveArgs).toHaveLength(0)
+  expect(render()?.confirm?.details).toBeDefined()
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('a list that changed after it was read stays open and moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  checkResult = servicesCheck('two')
+  const first = render()?.confirm
+
+  await first?.onConfirm()
+  first?.onCancel()
+  expect(moveArgs).toHaveLength(0)
+  const second = render()?.confirm as unknown as { details: { props: Record<string, unknown> } }
+
+  expect(second.details.props).toMatchObject({ changed: true, services: { revision: 'two' } })
+  await render()?.confirm?.onConfirm()
+  await settle()
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('another team or conversation never confirms with this list', async () => {
+  await openServices(servicesCheck('one'))
+  expect(render({ teamId: 'agencia' })?.confirm).toBeUndefined()
+  expect(
+    render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })?.confirm,
+  ).toBeUndefined()
+  expect(render()?.confirm).toBeDefined()
+})
+
+test('what the conversation already leaves out asks nothing new', async () => {
+  const left = servicesCheck('one')
+
+  Object.assign(left.services.items[0] ?? {}, { reason: 'not_allowed' })
+  await openServices(left)
+  expect(moveArgs).toHaveLength(1)
+})
+
+test('going to another conversation while the list is checked again moves nothing', async () => {
+  await openServices(servicesCheck('one'))
+  const confirming = render()?.confirm?.onConfirm()
+
+  render({ activeTab: { ...base.activeTab, sessionId: 'outra-conversa' } })
+  await confirming
+  await settle()
+  expect(moveArgs).toHaveLength(0)
 })

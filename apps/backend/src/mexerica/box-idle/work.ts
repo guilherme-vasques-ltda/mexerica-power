@@ -1,7 +1,7 @@
 // Whether something still needs a computer from Mexerica, so it must not pause now: a queued
 // message, a reply being prepared, a schedule about to fire, and what each of its agents says of
 // itself (a turn, an approval someone has to give, a task left running). What cannot be read
-// counts as work, unlike boxBusy, which only delays an update.
+// counts as work, as boxBusy does before a pause.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { onDevice } from '@/lib/agent/deliver-waiting-answers'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -42,9 +42,12 @@ const sessionsOn = ({ userId, deviceId }: AgentDevice): Promise<Session[]> =>
     })
     .toArray()
 
-/** A card the person can still answer, also after the agent's own wait for it ended. */
+/**
+ * An agent waiting for an answer right now. Once its wait timed out the answer comes as a new
+ * message, which wakes the computer, so the card alone does not keep it on.
+ */
 const awaitsApproval = ({ approvalCards }: Session) =>
-  approvalCards?.some(({ status }) => status === 'waiting' || status === 'timed_out')
+  approvalCards?.some(({ status }) => status === 'waiting')
 
 async function running(sessions: Session[]): Promise<Work | undefined> {
   if (sessions.some(({ userId, sessionId }) => localSessionHasWork(userId, sessionId)))
@@ -92,7 +95,7 @@ async function scheduledSoon(device: AgentDevice, now: number): Promise<boolean>
   const sessions = await sessionsOn(device)
   const triggers = await agentTriggers()
     .find({
-      teamId: device.box?.teamId,
+      teamId: device.box?.teamId ?? device.cloudWork?.teamId,
       enabled: true,
       triggerType: 'cron',
       targetSessionId: { $in: sessions.map(({ sessionId }) => sessionId) },
@@ -169,13 +172,14 @@ export async function boxWork(device: AgentDevice, now: number): Promise<Work | 
 
   if (held) return held
   if (await scheduledSoon(device, now)) return 'schedule'
-  const { userId, deviceId, box } = device
+  const { userId, deviceId, box, cloudWork } = device
+  const teamId = box?.teamId ?? cloudWork?.teamId
   const status = (await runtimePresenceStore().get(userId, deviceId))?.status
 
   // With its host away there is no agent to ask; the sweep counts the time since then instead.
-  if (!box || !status) return undefined
+  if (!teamId || !status) return cloudWork ? 'unknown' : undefined
   for (const runtimeId of hostAgents({ userId, deviceId }, status)) {
-    const work = await agentWork(box.teamId, runtimeId, userId)
+    const work = await agentWork(teamId, runtimeId, userId)
 
     if (work) return work
   }

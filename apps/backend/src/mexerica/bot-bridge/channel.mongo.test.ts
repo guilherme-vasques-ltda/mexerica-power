@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
+
 import { expect, setSystemTime, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -16,8 +17,8 @@ import { signNuphosToken } from '@/lib/identity/token'
 import * as outbound from '@/lib/net/safe-outbound'
 
 import { bellSealer, ringDueBells } from './bell'
-import { bridgeLinks } from './store'
 import { createBotBridge } from './routes'
+import { bridgeLinks } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AuthVariables } from '@/middleware/auth'
@@ -273,12 +274,21 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           conversations: {
             channel: string
             kind: string
+            paused?: boolean
             waiting: boolean
             delivery?: Record<string, unknown>
           }[]
         }[]
 
-        return links.find((link) => link.id === id)?.conversations
+        return links
+          .find((link) => link.id === id)
+          ?.conversations.map(({ channel, kind, paused, waiting, delivery }) => ({
+            channel,
+            kind,
+            ...(paused && { paused }),
+            waiting,
+            ...(delivery && { delivery }),
+          }))
       }
 
       expect(
@@ -448,8 +458,24 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           renews: true,
           bell: { configured: false },
           conversations: [
-            { channel: privateChat, kind: 'direct', waiting: false },
-            { channel: room, kind: 'room', waiting: false },
+            {
+              channel: privateChat,
+              kind: 'direct',
+              waiting: false,
+              lastCheckInAt: expect.any(String),
+              pendingCount: 0,
+              recoverableCount: 0,
+              receipts: [],
+            },
+            {
+              channel: room,
+              kind: 'room',
+              waiting: false,
+              lastCheckInAt: null,
+              pendingCount: 0,
+              recoverableCount: 0,
+              receipts: [],
+            },
           ],
         },
       ])
@@ -517,7 +543,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(retries.map((item) => item.status)).toEqual([200, 200])
 
-      const privateTurn = (await retries[0]!.json()) as { id: string }
+      const privateTurn = (await retries[0].json()) as { id: string }
 
       expect(await readGrants(offer.id)).toEqual([
         {
@@ -554,7 +580,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       for (const privateValue of [ask.text, ask.request, credential, routineKey, path])
         expect(ownerView).not.toContain(privateValue)
 
-      expect(await retries[1]!.json()).toEqual(privateTurn)
+      expect(await retries[1].json()).toEqual(privateTurn)
       const roomTurn = (await (
         await mutate({ ...ask, channel: room, text: 'Somente Sala' })
       ).json()) as { id: string }

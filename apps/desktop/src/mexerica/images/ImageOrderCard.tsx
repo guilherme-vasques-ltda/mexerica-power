@@ -3,6 +3,7 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
 import { BotMotion, ImagePlaceholder } from '../chat/BotMotion'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
 import { PocketFacts } from '../pocket/PocketFacts'
@@ -117,7 +118,9 @@ function ImageArea({ order, url }: { order: ImageOrder; url?: string }) {
       style={{ aspectRatio: `${order.width} / ${order.height}`, maxHeight: '24rem' }}
     >
       {url ? (
-        <img src={url} alt={order.prompt} className="h-full w-full object-contain" />
+        <PrivateMedia itemKey={order.file?.id ?? url} className="block h-full w-full">
+          <img src={url} alt={order.prompt} className="h-full w-full object-contain" />
+        </PrivateMedia>
       ) : (
         <ImagePlaceholder />
       )}

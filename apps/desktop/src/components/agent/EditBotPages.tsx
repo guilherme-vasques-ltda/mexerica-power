@@ -51,7 +51,10 @@ export function GeneralPage({
   isPublic,
   onPublicChange,
   runtime,
+  role,
 }: {
+  /** The field for what the Bot does, under its name. */
+  role?: ReactNode
   name: string
   onNameChange: (name: string) => void
   /** The picked role id, or `base`. */
@@ -93,7 +96,7 @@ export function GeneralPage({
           <img src={photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
         )}
         <div className="min-w-0 flex-1">
-          <Field label={t('Name')}>
+          <Field label={t('Name|person')}>
             <input
               maxLength={120}
               value={name}
@@ -106,6 +109,7 @@ export function GeneralPage({
           </Field>
         </div>
       </div>
+      {role}
       <Group label={t('Character')}>
         {!avatar && defaultArt && (
           <span className="mb-1.5 block text-[12px] text-tertiary">

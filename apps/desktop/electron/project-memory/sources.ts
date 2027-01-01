@@ -65,7 +65,7 @@ function allowedDocument(relative: string) {
 export function sensitive(text: string) {
   return (
     INVISIBLE.test(text.replace(/[\t\n\r]/g, '')) ||
-    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/.test(text) ||
+    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/.test(text) ||
     /\b(?:gh[pousr]_|github_pat_|sk-|xox[baprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/.test(text) ||
     /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]+/.test(text) ||
     /:\/\/[^/\s:@]+:[^/\s@]+@/.test(text) ||

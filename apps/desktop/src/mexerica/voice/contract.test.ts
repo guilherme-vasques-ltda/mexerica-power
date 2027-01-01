@@ -20,6 +20,7 @@ import {
   voiceOriginIsSafe,
 } from './contract.ts'
 import { parseTranscript } from './transcript.ts'
+import { availableVoiceKeyProviders } from '../../../shared/mexerica/voice/model-catalog.ts'
 
 const offer = {
   version: 1,
@@ -77,6 +78,15 @@ test('the personal model catalog is additive and does not add providers to Live 
     parseVoiceCapabilities({ voice: { ...offer, modelCatalog: { ...modelCatalog, version: 2 } } }),
     offer,
   )
+})
+
+test('Qwen joins the catalog and the saved keys only where the server offers it', () => {
+  const entry = { provider: 'qwen', model: 'qwen-audio-4-asr', funding: 'personal' }
+  const modelCatalog = { version: 1, tts: [], stt: [entry] }
+  const voice = parseVoiceCapabilities({ voice: { ...offer, modelCatalog } })
+
+  assert.deepEqual(availableVoiceKeyProviders(voice ?? null), ['qwen'])
+  assert.deepEqual(availableVoiceKeyProviders(parseVoiceCapabilities({ voice: offer }) ?? null), [])
 })
 
 test('the screen in blocks shows only where the server announces it, and an older server keeps the earlier one', () => {

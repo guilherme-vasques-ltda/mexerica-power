@@ -26,6 +26,8 @@ internal fun AgentPhoto(
     busy: (Boolean) -> Unit, upload: suspend (ByteArray) -> String, saved: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val unreadable = stringResource(R.string.profile_edit_image_unreadable)
+    val failed = stringResource(R.string.profile_edit_photo_failed)
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -35,12 +37,12 @@ internal fun AgentPhoto(
             scope.launch {
                 try {
                     val image = withContext(Dispatchers.IO) { avatarJpeg(context, uri) }
-                    if (image == null) error = context.getString(R.string.profile_edit_image_unreadable)
+                    if (image == null) error = unreadable
                     else saved(upload(image))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    error = context.getString(R.string.profile_edit_photo_failed)
+                    error = failed
                 } finally {
                     busy(false)
                 }

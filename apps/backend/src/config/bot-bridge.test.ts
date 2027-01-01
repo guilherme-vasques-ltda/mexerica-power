@@ -19,7 +19,12 @@ test('production defaults to all teams, with an explicit team opt-out and a serv
   })
   for (const enabled of ['false', '1', 'yes', 'TRUE'])
     expect(grokBridgeScopes(prod, enabled, entry(scope))).toEqual(off)
+  expect(grokBridgeScopes(prod, 'false', entry(scope), other.teamId)).toEqual({
+    ...off,
+    disabledTeams: [other.teamId],
+  })
   expect(() => grokBridgeScopes(prod, 'true', '', '*')).toThrow('invalid disabled team')
+  expect(() => grokBridgeScopes(prod, 'false', '', '*')).toThrow('invalid disabled team')
   expect(grokBridgeScopes(dev)).toEqual(off)
   expect(() => grokBridgeScopes(dev, 'true')).toThrow('explicit list')
 })

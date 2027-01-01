@@ -2,10 +2,12 @@ import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:t
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
-import { renewHeldSessions } from './session-holder'
+import { openConversationSession } from './open-conversation-session'
+import { holdsSession, renewHeldSessions } from './session-holder'
 import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
 
 import type { OpenAbSessionUpdate } from './openab-acp-client'
+import type { SessionConfigOption } from './session-config-options'
 import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
 
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -17,14 +19,22 @@ import { runtimeRestarted } from '@/lib/agent/undelivered-send'
 import * as lifecycle from '@/lib/lifecycle'
 import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { setSessionResumeFence } from '@/mexerica/handoff-admission'
+import * as handed from '@/mexerica/work-executor/handed'
 
 const endpoint = {
   url: 'wss://runtime.invalid/acp',
   authKey: 'fixture',
   provider: 'claude-code' as const,
 }
-let attachment: { openabSessionId: string; runtimeUrl: string; forceNew?: boolean } | null
+let attachment: {
+  openabSessionId: string
+  runtimeUrl: string
+  forceNew?: boolean
+  sessionConfig?: SessionConfigOption[]
+} | null
 
 let attachmentError: Error | null = null
 let attachmentErrorOnce = false
@@ -38,6 +48,7 @@ const renewed: string[] = []
 useRedis({
   withRedis: (op) =>
     op({
+      get: async (key: string) => keys.get(key) ?? null,
       set: async (key: string, value: string) => {
         keys.set(key, value)
 
@@ -68,6 +79,11 @@ useRedis({
       del: async () => 0,
     } as never),
 })
+
+/** What the conversation says of its turns: every one raises it. */
+let rank: { claudeCodePreviewGeneration: number } | null = null
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => rank }) }) as never })
 
 useAgentDb({
   isConversationArchived: () => Promise.resolve(archived),
@@ -133,6 +149,7 @@ let acquire: ReturnType<typeof spyOn>
 const instant = async () => undefined
 
 beforeEach(() => {
+  rank = null
   workLost = null
   handoffs.clear()
   keys.clear()
@@ -170,7 +187,12 @@ test('resumes an observed session on a fresh transport when its transport closes
   await Bun.sleep(5)
 
   expect(session.client).toBe(replacement)
-  expect(replacement.loads).toEqual([['sess-1', '/workspace', [], 'context', undefined]])
+  // It held the session, so it asks for what was lost on the way.
+  const received = { 'ai.mexerica/outputReceived': {} }
+
+  expect(replacement.loads).toEqual([
+    ['sess-1', '/workspace', [], 'context', undefined, undefined, received],
+  ])
   expect(await session.reattached).toBe(true)
 })
 
@@ -412,12 +434,50 @@ test('a reattach that finds the inner agent gone marks the loss for the next pro
   expect(workLost).toBe('session_lost')
 })
 
+test('a reattach that finds the inner agent gone cuts short the turn handed to it', async () => {
+  const lose = spyOn(handed, 'trackHandedTurn').mockImplementation((_, reattached) => reattached)
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement', false))
+  try {
+    observeSession(session)
+    lost.close()
+    await Bun.sleep(5)
+
+    expect(lose).toHaveBeenCalledWith(session, session.reattached)
+    expect(session.innerSessionLost).toBe(true)
+  } finally {
+    lose.mockRestore()
+  }
+})
+
 test('a reattach onto a live inner agent leaves nothing to report', async () => {
   acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement'))
 
   expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
   expect(session.innerSessionLost).toBeUndefined()
   expect(workLost).toBeNull()
+})
+
+// A model picked after the last reply is in the database only: the agent has not
+// recorded it, and this session still holds the settings of that reply.
+test('a reattach sends the model stored now, not the one of the last turn', async () => {
+  const replacement = fakeClient('replacement')
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(replacement)
+  session.runtime = { defaults: { model: 'last-turn' } }
+  attachment!.sessionConfig = [
+    {
+      id: 'model',
+      kind: 'model',
+      name: 'Model',
+      currentValue: 'picked-since',
+      options: [{ value: 'picked-since', name: 'Picked since' }],
+    },
+  ]
+
+  expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
+  expect(replacement.loads[0]?.[4]).toEqual({ defaults: { model: 'picked-since' } })
 })
 
 test('a runtime that stays unreachable is reported as lost contact, not certain death', async () => {
@@ -564,6 +624,32 @@ test('a bookkeeping read that keeps throwing reports nothing', async () => {
   expect(await reattachAfterTransportLoss(session, session.client, [0, 0], instant)).toBe(false)
   expect(acquire).not.toHaveBeenCalled()
   expect(workLost).toBeNull()
+})
+
+test('a connection a turn moved to, dropped while the last one is still being replaced, is replaced too', async () => {
+  const dropped = fakeClient('dropped too')
+  const replacement = fakeClient('replacement')
+  let online = false
+
+  acquire = spyOn(registry, 'acquire').mockImplementation(async () => {
+    if (!online) throw new Error('the computer is offline')
+
+    return replacement
+  })
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  observeSession(session)
+  lost.close()
+  await Bun.sleep(5)
+  // The first attempt failed and waits for the next; a new turn opens its own connection.
+  session.client = dropped
+  observeSession(session)
+  online = true
+  dropped.close()
+
+  expect(await session.reattached).toBe(true)
+  expect(session.client).toBe(replacement)
+  expect(replacement.loads).toHaveLength(1)
 })
 
 test('a replacement closing during resume does not start a second reattach loop', async () => {
@@ -774,4 +860,34 @@ test('a stale waiter that wakes after a newer reattach succeeded changes nothing
   } finally {
     warn.mockRestore()
   }
+})
+
+test('a server prompted again holds the session another one took in between', async () => {
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('unused'))
+  keys.set('agent:openab-session-holder:sess-1', 'another-server')
+  expect(await holdsSession(session)).toBe(false)
+  const opened = await openConversationSession(
+    'team',
+    'conv',
+    'user',
+    'en-US',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+  )
+
+  expect(opened).toBe(session)
+  expect(await holdsSession(session)).toBe(true)
+  expect(acquire).not.toHaveBeenCalled()
+})
+
+test('a server comes back with the rank of the last turn, not the one it opened the chat with', async () => {
+  const replacement = fakeClient('replacement')
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(replacement)
+  setSessionResumeFence(session, { generation: 3 })
+  rank = { claudeCodePreviewGeneration: 8 }
+  expect(await reattachAfterTransportLoss(session, session.client, [0], instant)).toBe(true)
+  expect(replacement.loads[0]?.[5]).toMatchObject({ generation: 8 })
 })

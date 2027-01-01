@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">Anda</string>
+    <string name="mexerica_settings_agents">Agen Anda</string>
+    <string name="mexerica_settings_help">Bantuan</string>
+    <string name="mexerica_settings_security">Privasi dan keamanan</string>
+    <string name="mexerica_settings_mode">Seberapa banyak yang ditampilkan Pengaturan</string>
+    <string name="mexerica_settings_simple">Sederhana</string>
+    <string name="mexerica_settings_complete">Lengkap</string>
+    <string name="mexerica_settings_simple_hint">Hanya yang dipakai kebanyakan orang.</string>
+    <string name="mexerica_settings_complete_hint">Semua terlihat. Tidak ada yang pindah tempat.</string>
+    <string name="mexerica_settings_more">Tampilkan lebih banyak opsi</string>
+</resources>

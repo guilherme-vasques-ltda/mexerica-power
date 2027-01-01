@@ -13,6 +13,7 @@ import {
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
+import { markGoogleRead } from './chrome-extension/web-lock'
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { countConnectorCall } from './connector-usage/count'
 import { assertLegacyLinearProxyClosed, assertLegacyPersonalLinearClosed } from './linear/links'
@@ -34,6 +35,8 @@ import {
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
+import { mimeRecipients } from './destinations/addresses'
+import { assertDestinations } from './destinations/guard'
 import { ruleConnectionId } from './github-account-rules/rules'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
@@ -127,7 +130,16 @@ export function createDirectConnectorWriteRoutes(deps: {
     const provenance = await resolveProvenanceForClaims(claims)
     const rawMime = buildRawGmailMime(input)
 
-    if (provenance.kind !== 'owner_direct') await assertDirectGmailReply(personal.token, input)
+    await assertDestinations(claims, 'gmail_send', {
+      to: input.rawMime ? mimeRecipients(input.rawMime) : input.to,
+      threadId: input.threadId,
+    })
+
+    if (provenance.kind !== 'owner_direct') {
+      // Its refusal tells the addresses read.
+      await markGoogleRead(claims.sid, 'gmail')
+      await assertDirectGmailReply(personal.token, input)
+    }
 
     const stampedMime =
       provenance.kind === 'owner_direct'

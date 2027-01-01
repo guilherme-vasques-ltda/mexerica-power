@@ -4,9 +4,8 @@ import fs from 'node:fs/promises'
 
 import { app, BrowserWindow, dialog, nativeTheme, shell } from 'electron'
 
-import * as agentChatSkill from '../agent-chat-skill'
 import { importLocalSession } from '../agent/local-session-import'
-import { setAnalyticsTeam, setAnalyticsUser } from '../analytics'
+import * as agentChatSkill from '../agent-chat-skill'
 import * as atlas from '../atlas'
 import * as auth from '../auth'
 import { readAIConsent, saveAIConsent } from '../auth/ai-consent'
@@ -20,6 +19,8 @@ import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
 import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
+import { rememberResponsesAttachmentPaths } from '../mexerica/responses-attachment-channels.ts'
+import { forgetSignedOutReminders } from '../mexerica/return-reminder/channels'
 import { raiseWindow } from '../window-raise'
 
 import { mayLeaveAccount } from './account-leave'
@@ -28,29 +29,29 @@ import { broadcastBootConfig } from './boot-config'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
 import { pickPaths, savePastedAttachments } from './dialogs'
-import { rememberResponsesAttachmentPaths } from '../mexerica/responses-attachment-channels.ts'
 import { claimFirstLaunchPending } from './first-launch'
 import { setMainLocale } from './i18n-electron.ts'
+import { bundleRoot } from './local-runtime/index'
+import { screenHost } from './local-runtime/mac-screen'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { readLoginItem, writeLoginItem } from './login-item'
-import { openNotificationSettings, requestNotifications } from './notification-permission'
-import { openExternal } from './open-external'
-import { writePersistedThemeSource } from './theme'
 import {
   askMacPermission,
   readDesktopMacPermissions,
   relaunchApp,
   revealMacApp,
 } from './mac-permissions'
-import { bundleRoot } from './local-runtime/index'
-import { screenHost } from './local-runtime/mac-screen'
+import { forgetErasedRequests } from './mexerica/skyberga/saved/erased-desktop.ts'
+import { openNotificationSettings, requestNotifications } from './notification-permission'
+import { openExternal } from './open-external'
+import { writePersistedThemeSource } from './theme'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
 import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
-import type { PastedAttachmentPayload } from './dialogs'
-import type { ThemeSource } from './theme'
 import type { AgentProvider } from '../../src/types/runtime'
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import type { PastedAttachmentPayload } from './dialogs'
+import type { ThemeSource } from './theme'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user) => {
@@ -100,37 +101,38 @@ export const appChannels = {
   'auth:uploadAvatar': (_e: unknown, image: Uint8Array) => uploadAvatar(image),
   'auth:removeAvatar': () => removeAvatar(),
   'auth:status': () => auth.status().finally(() => void forgetLeftChats()),
-  // login/logout PostHog events are owned by the renderer (posthog-js in
-  // App.tsx), which has the user object at the moment of success. The main
-  // process only manages identity stitching (alias/identify/reset), not the
-  // events, to avoid double-counting.
   'auth:socialProviders': () => auth.socialProviders(),
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
-  // The analytics identity is reset when the account is left (account-leave.ts),
-  // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => thenForgetLeft(auth.logout()).finally(forgetSignedOutMessages),
+  'auth:logout': () =>
+    thenForgetLeft(auth.logout())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
-  'auth:switchAccount': (_e: unknown, key: string) => thenForgetLeft(auth.switchAccount(key)),
+  'auth:switchAccount': (_e: unknown, key: string) =>
+    thenForgetLeft(auth.switchAccount(key)).finally(forgetSignedOutReminders),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    thenForgetLeft(auth.signOutAccount(key)).finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAccount(key))
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:signOutAllAccounts': () =>
-    thenForgetLeft(auth.signOutAllAccounts()).finally(forgetSignedOutMessages),
+    thenForgetLeft(auth.signOutAllAccounts())
+      .finally(forgetSignedOutMessages)
+      .finally(forgetSignedOutReminders),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),
   'auth:mfaVerify': (_e: unknown, mfaToken: string, code: string) => auth.verifyMfa(mfaToken, code),
   'auth:mfaVerifyPasskey': (_e: unknown, mfaToken: string) => auth.verifyMfaWithPasskey(mfaToken),
-  'analytics:identify': (_e: unknown, userId: string, props?: Record<string, unknown>) => {
-    setAnalyticsUser(userId, props)
-  },
-  'analytics:setTeam': (_e: unknown, teamId: string | null) => {
-    setAnalyticsTeam(teamId)
-  },
   // The server may have just refused the account saved here.
-  'app:bootState': () => handleBootState().finally(() => void forgetLeftChats()),
+  'app:bootState': () =>
+    handleBootState().finally(() => {
+      void forgetLeftChats()
+      void forgetSignedOutReminders()
+      void forgetErasedRequests()
+    }),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)
 
@@ -207,10 +209,14 @@ export const appChannels = {
       withChildren?: boolean
     },
   ) => importLocalSession(args),
-  'dialog:listLocalAgentSessions': async (_e: IpcMainInvokeEvent, rawSource: string) => {
+  'dialog:listLocalAgentSessions': async (
+    _e: IpcMainInvokeEvent,
+    rawSource: string,
+    limit?: number,
+  ) => {
     const source = validateLocalSessionSource(rawSource)
 
-    return listLocalAgentSessions(source)
+    return listLocalAgentSessions(source, limit)
   },
   // Generic "save this text to a file the user picks" — used by the log
   // viewer's Download as Text / CSV. The renderer builds the content; the main

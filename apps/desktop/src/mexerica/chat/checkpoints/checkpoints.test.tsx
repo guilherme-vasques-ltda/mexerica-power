@@ -43,10 +43,18 @@ const skipped: UndoItem[] = [
 ]
 
 Reflect.set(dom, 'api', {
+  localRuntimeGetState: async () => ({ userId: 'owner', deviceId: 'here', agents: {} }),
+  onLocalRuntimeState: () => () => {},
   mexericaCheckpoints: async (request: CheckpointsRequest) => {
     asked.push(request)
     if (request.kind === 'list') return turns
-    if (request.kind === 'preview') return { turns, restorable, skipped }
+    if (request.kind === 'preview')
+      return {
+        turns,
+        restorable,
+        skipped,
+        ticket: request.remote ? 'ticket-' + asked.length : undefined,
+      }
     if (request.kind === 'restore')
       return restoreReply ?? { ok: true, restored: restorable, skipped, stopped: false }
     if (request.kind === 'settings') return { keep: true, usedBytes: 2_500_000 }
@@ -225,6 +233,38 @@ test('the round of a follow-up stays on its own reply, and the link shows for tw
   await act(async () => buttons('Undo')[1]?.click())
   await tick()
   assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c2'])
+})
+
+test('a moved conversation offers both histories and retries with a fresh remote review', async () => {
+  turns = [turn(), turn({ checkpointId: 'c2', turnKey: 'k2' })]
+  const tab = { ...makeTab(), runtimeId: 'local_owner_other' }
+  const el = await render(<UndoGate tab={tab} teamId="team" list={<p>transcript</p>} />)
+
+  assert.match(el.textContent ?? '', /Changes in this conversation/)
+  await act(async () => button('Latest changes on the other computer')?.click())
+  await tick()
+  assert.deepEqual(asked.find((r) => r.kind === 'preview')?.remote, {
+    teamId: 'team',
+    runtimeId: tab.runtimeId,
+  })
+  restoreReply = { ok: false, block: 'active' }
+  await act(async () => button('Undo 1 file')?.click())
+  const first = asked.find((r) => r.kind === 'restore')
+
+  assert.ok(first?.ticket)
+  restoreReply = null
+  restorable = [...someRestorable, { checkpointId: 'c1', rel: 'later.txt', change: 'created' }]
+  await act(async () => button('Try again')?.click())
+  await tick()
+  assert.equal(asked.filter((r) => r.kind === 'preview').length, 2)
+  assert.equal(asked.filter((r) => r.kind === 'restore').length, 1)
+  assert.match(el.textContent ?? '', /later.txt/)
+  await act(async () => button('Undo 1 file')?.click())
+  const second = asked.filter((r) => r.kind === 'restore')[1]
+
+  assert.ok(second?.ticket)
+  assert.notEqual(second.ticket, first.ticket)
+  assert.deepEqual(second.rels, ['src/app.ts'])
 })
 
 test('a round saved just after its reply ends still gets its card', async () => {

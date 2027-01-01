@@ -15,6 +15,7 @@ export type Bell = {
   claim?: string
   claimUntil?: Date
   notifiedAt?: Date
+  attemptedAt?: Date
   /** Rings sent for the messages waiting now; reset by a new message after Grok came. */
   attempts?: number
   lastAttemptIds?: string[]
@@ -22,8 +23,16 @@ export type Bell = {
   missedAt?: Date
   /** Why the last ring was not accepted, in a word. */
   failed?: 'rejected' | 'unreachable'
+  /** The latest failure was a test that carried no queued requests. */
+  testOnlyFailure?: true
   /** The person asked for a test ring. */
   test?: true
+  testResult?: {
+    id: string
+    status: 'scheduled' | 'accepted' | 'rejected' | 'unreachable'
+    scheduledAt: Date
+    completedAt?: Date
+  }
   hour?: { start: Date; count: number }
 }
 
@@ -86,6 +95,7 @@ export function bellView(link: Pick<Link, 'bell'>) {
   const bell = link.bell
 
   if (!bell) return { configured: false as const }
+  const test = bell.testResult
 
   return {
     configured: true as const,
@@ -100,6 +110,14 @@ export function bellView(link: Pick<Link, 'bell'>) {
           : ('idle' as const),
     ...(bell.notifiedAt ? { notifiedAt: bell.notifiedAt.toISOString() } : {}),
     ...(bell.failed ? { failed: bell.failed } : {}),
+    ...(bell.failed && bell.testOnlyFailure ? { testOnlyFailure: true as const } : {}),
+    ...(test && {
+      test: {
+        status: test.status,
+        scheduledAt: test.scheduledAt.toISOString(),
+        ...(test.completedAt && { completedAt: test.completedAt.toISOString() }),
+      },
+    }),
   }
 }
 

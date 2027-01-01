@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 
 import { pageOutcomeReminders } from '../pages/outcomes/reminders'
+import { waitingRoutineReconnects } from '../routine-reconnect/decide'
 
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
@@ -25,6 +26,7 @@ export type BergaAttentionItem = {
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
+    | 'routine_reconnect'
     | 'autopilot_paused'
     | 'autopilot_review'
     | 'page_check'
@@ -50,6 +52,9 @@ export type BergaAttentionItem = {
   resultWithheld?: true
   triggerId?: string
   configRevision?: number
+  routineId?: string
+  recoveryId?: string
+  routineReconnect?: 'waiting' | 'ready' | 'check'
   at: string
 }
 
@@ -198,13 +203,14 @@ export async function listBergaAttention(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines, autopilot, waiting, pageChecks] = await Promise.all([
+  const [steps, reports, routines, autopilot, waiting, pageChecks, reconnects] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
     autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
     pageOutcomeReminders(scope).catch(() => []),
+    waitingRoutineReconnects(scope),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
   const sessionIds = [...new Set(steps.flatMap((item) => item.sessionId ?? []))]
@@ -232,6 +238,7 @@ export async function listBergaAttention(
     ...autopilot,
     ...waiting,
     ...pageChecks,
+    ...reconnects,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)

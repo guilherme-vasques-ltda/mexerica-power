@@ -6,6 +6,7 @@ export const GOAL_OUTCOMES = [
   'waiting',
   'sent',
   'saved',
+  'answered',
   'uncertain',
   'skipped',
   'cancelled',
@@ -13,16 +14,23 @@ export const GOAL_OUTCOMES = [
 ] as const
 /** One thing the request sends, saves or deletes, and what the record of the work knows of it. */
 export type BarGoal = {
-  action: (typeof GOAL_ACTIONS)[number]
+  /** `type` never crosses the wire as a goal: the bar adds it for `BarJob.half`. */
+  action: (typeof GOAL_ACTIONS)[number] | 'type'
   outcome: (typeof GOAL_OUTCOMES)[number]
 }
 /** The request in several steps, from its own record and not from what the Bot said of it. */
 export type BarJob = {
   over: boolean
   goals: BarGoal[]
+  receiptId?: string
   /** It ended at a password, the Vault, a payment or a protected app: that part is the person's. */
   yours: boolean
+  /** A field was cut while being typed: it may hold only part of its text. */
+  half?: true
 }
+export const isReceiptId = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value)
 /** What the bar says of the work. Translated, and never a password or typed text. */
 export type Activity = {
   step: string | null
@@ -49,16 +57,29 @@ export const isBarDestination = (value: unknown): value is string =>
 export type BarEnding = {
   id: string
   check: string
-  seconds: number
-  endsAt: number
-  kind: 'send' | 'delete'
+  /** `approve`: a control that answers for the person. `to` is its name on the screen. */
+  kind: 'send' | 'delete' | 'pay' | 'approve'
   what: (typeof WORK_KINDS)[number]
-  count: number
   to: string | null
+  /**
+   * The message about to go, as its field has it now. Null when it holds a password or a code, which
+   * is never shown. Left out when it was not read. It stays on this computer. For `approve`, the
+   * words of the question that the button answers.
+   */
+  message?: string | null
 }
+/** More than anyone reads in the bar: a longer one is not shown in part. */
+export const MESSAGE_MAX = 20_000
+/** What could make a message look like another one: marks that turn the text or cannot be seen. */
+const HIDDEN = /[^\P{Cc}\n]|[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/u
+export const isShownMessage = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= MESSAGE_MAX &&
+  value.trim().length > 0 &&
+  !HIDDEN.test(value)
 export type BarProof =
   | { type: 'holdShown'; id: string; check: string; x: number; y: number }
-  | { type: 'holdCancel' | 'holdHidden'; id: string }
+  | { type: 'holdYes' | 'holdCancel' | 'holdHidden'; id: string }
 /** Whether what works outside the session, such as a batch in Chrome, stopped with the pause. */
 export const HALTS = ['running', 'stopping', 'stopped', 'unconfirmed'] as const
 export type Halt = (typeof HALTS)[number]
@@ -77,6 +98,42 @@ export const POINT_PROBLEMS = [
 export type PointProblem = (typeof POINT_PROBLEMS)[number]
 /** `lesson`: the short example of how to point, shown once. */
 export type PointHelp = { problem: PointProblem | null; lesson: boolean }
+/** The numbers on the window in front. `null`: they can be asked for. */
+export const NUMBER_STATES = [
+  'showing',
+  'changed',
+  'renewed',
+  'missing',
+  'clicking',
+  'clicked',
+  /** Asked while the app was reconnecting, and it did not come back in time. */
+  'lost',
+] as const
+export type BarNumbers = {
+  state: (typeof NUMBER_STATES)[number]
+  /** The first and last number on screen, and how many there are. */
+  from?: number
+  to?: number
+  total?: number
+  /** The number said, and the name of its control. */
+  asked?: number
+  label?: string
+  /** The words that asked for it. */
+  said?: string
+}
+/** A saved request being done again. `step` is translated, and never holds the text it types. */
+export type BarSaved = {
+  name: string
+  /** The step it is at, from 0. */
+  at: number
+  total: number
+  step: string
+  state: 'running' | 'done' | 'stopped'
+  /** The AI is looking for the control named in `step`, or it found one of them. */
+  help?: true
+  /** The person types a password. `leave`: the cursor has to leave the field first. */
+  yours?: 'type' | 'leave'
+}
 export type BarUpdate = Activity &
   BarFrame & {
     ending: BarEnding | null
@@ -85,4 +142,8 @@ export type BarUpdate = Activity &
     /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
     hearsStop: boolean
     point?: PointHelp
+    saved?: BarSaved
+    /** Absent where numbers are not offered. */
+    numbers?: BarNumbers | null
+    watch?: import('./watch.ts').WatchFrame
   }

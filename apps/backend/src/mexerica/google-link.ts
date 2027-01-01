@@ -222,7 +222,7 @@ export async function completeAccountSocialLink(
     throw new AppError(403, 'invalid_handle', 'This request belongs to another sign-in')
   if (!pending.email || !pending.sub || pending.status !== 'ready')
     throw new AppError(400, 'invalid_handle', 'Start again from the app')
-  const redeemed = await redeemNativeSession(
+  const { user: redeemed } = await redeemNativeSession(
     input.handle,
     input.codeVerifier,
     input.code,

@@ -197,3 +197,19 @@ export async function reserveKeyCheck(
     throw error
   }
 }
+
+/** True for one caller only until `keptMs` pass. Unlike a budget, it has no window to roll over. */
+export async function claimOnce(id: string, keptMs: number): Promise<boolean> {
+  try {
+    await keyCheckCounters().insertOne({
+      _id: id,
+      count: 1,
+      expiresAt: new Date(Date.now() + keptMs),
+    })
+
+    return true
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 11000) return false
+    throw error
+  }
+}

@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">你在專案中寫下的備註和決定會隨帳號一起刪除，包括團隊正在使用的內容。如需為團隊保留，請在刪除帳號前請隊友重新寫一遍。</string>
+    <string name="mexerica_deletion_full_when">在您提出要求後的 30 天內，您的帳號會停用，我們會開始永久刪除您的資料。如果其他服務沒有確認您的連線已結束，我們會繼續嘗試，然後才完成刪除。</string>
+    <string name="mexerica_deletion_full_now">您提出要求後，我們會立即移除您與其他服務的連線、您儲存的服務金鑰和您的照片。</string>
+    <string name="mexerica_deletion_full_shared_team">如果您擁有的團隊中還有其他人，請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除團隊。</string>
+    <string name="mexerica_deletion_goes">會刪除的內容</string>
+    <string name="mexerica_deletion_goes_profile">您的電子郵件地址、姓名、照片、電話號碼、登入方式、密碼保險庫，以及個人記憶、指示和 Skills。</string>
+    <string name="mexerica_deletion_goes_chats">只有您能開啟的對話，以及其中的檔案、提醒和自動化。</string>
+    <string name="mexerica_deletion_goes_text">您在其他人仍在使用的對話中寫下的文字。原處會顯示訊息已移除的提示。</string>
+    <string name="mexerica_deletion_goes_computers">您自己的電腦在 Mexerica 中的註冊資訊（電腦會中斷連線）。</string>
+    <string name="mexerica_deletion_goes_teams">您擁有且沒有其他成員的團隊。其中部分資料會在 30 天後刪除。</string>
+    <string name="mexerica_deletion_stays">可能保留的內容</string>
+    <string name="mexerica_deletion_stays_history">您在他人電腦上的操作會以「已刪除的使用者」的名義在其歷程記錄中保留最多 90 天。您在那裡執行的指令會按原樣保留。</string>
+    <string name="mexerica_deletion_stays_files">您自己電腦上的檔案。您建立的團隊 Mexerica 電腦會連同其中的檔案轉給團隊擁有者。</string>
+    <string name="mexerica_deletion_stays_team">您為團隊儲存的檔案、文件和 Skills 會留在團隊中。</string>
+    <string name="mexerica_deletion_stays_records">您的團隊需要的記錄，例如 AI 用量、資料庫要求和計畫，會在移除您的姓名後保留。計畫的內文或其他人的訊息仍可能提到您。</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica 的備份可能會在資料刪除後繼續保留最多 30 天。如果您使用過 Mexerica Plugins，提供這些連線的公司可能會將使用記錄保留最多一年。</string>
+    <string name="mexerica_deletion_apple">在您的 Apple 帳號中結束 Mexerica 的存取權</string>
+    <string name="mexerica_deletion_apple_how">刪除帳號不會替您完成此操作。在 iPhone 或 iPad 上打開「設定」，點一下您的姓名，再點一下「使用 Apple 登入」，選擇 Mexerica 並將其刪除。請在不再需要登入此處之後再操作。</string>
+    <string name="mexerica_deletion_apple_steps">查看 Apple 的步驟</string>
 </resources>

@@ -392,7 +392,7 @@ test('groups work by state and lists a request once, with its steps inside', asy
   assert.match(view.text(), /Contrato da Aurora/)
   assert.match(view.text(), /1 of 2 steps/)
   // The Inbox has a question on this session, so it needs the person even though the server says working.
-  const needs = view.container.querySelector('section[aria-label="Needs you"]')
+  const needs = view.container.querySelector('section[aria-label="Waiting for you"]')
 
   assert.match(needs?.textContent ?? '', /Revisar resposta à Aurora/)
   assert.match(
@@ -400,7 +400,7 @@ test('groups work by state and lists a request once, with its steps inside', asy
     /Executar testes/,
   )
   // The step's own session shows under the request, not again as a loose row.
-  assert.equal(view.container.querySelector('section[aria-label="Delivered"]'), null)
+  assert.equal(view.container.querySelector('section[aria-label="Done"]'), null)
   await view.click('Show steps')
   assert.match(view.text(), /Agenda offline/)
   await view.click('Open')
@@ -417,6 +417,34 @@ test('the request detail shows the route and the owned Task report without dupli
   assert.equal(view.container.querySelector('ol[id^="berga-request-steps"]'), null)
   assert.match(view.text(), /Assinatura conferida/)
   assert.match(view.text(), /Mac da equipe por regra do bot/)
+  await act(() => view.root.unmount())
+})
+
+test('the request list and compact rail show what is active and what waits for an answer', async () => {
+  const base = tower.requests[0]
+  const steps = [
+    { botId: 'inbox', title: 'Read the contract', status: 'running' },
+    { botId: 'inbox', title: 'Check the totals', status: 'running' },
+    { botId: 'agenda', title: 'Choose the date', status: 'waiting' },
+    { botId: 'agenda', title: 'Book the meeting', status: 'pending' },
+  ]
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [{ ...base, steps }] } }
+      : serve(op)
+  const view = await render()
+  const row = () =>
+    [...view.container.querySelectorAll('[data-tower-row]')].find((entry) =>
+      entry.textContent?.includes('Contrato da Aurora'),
+    )
+
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.match(row()?.textContent ?? '', /0 of 4 steps/)
+  await view.click('Contrato da Aurora')
+  assert.match(row()?.textContent ?? '', /2 in progress · 1 waiting/)
+  assert.doesNotMatch(row()?.textContent ?? '', /0 of 4 steps/)
+  assert.ok(view.button('Open origin conversation'))
   await act(() => view.root.unmount())
 })
 
@@ -475,7 +503,7 @@ test('an open detail sits in the center, keeps the request rail clickable and re
   assert.equal(header.children[2], actions)
   assert.ok(meta.parentElement?.querySelector('button[aria-label="Close details"]'))
   assert.equal(actions.querySelector('button[aria-label="Close details"]'), null)
-  assert.match(meta.textContent ?? '', /In progress/)
+  assert.match(meta.textContent ?? '', /Running/)
   assert.match(meta.textContent ?? '', /1 of 2 completed · 1 waits for you · Created at /)
   assert.ok(
     [...actions.querySelectorAll('button')].some(
@@ -518,7 +546,7 @@ test('an open detail sits in the center, keeps the request rail clickable and re
       node.textContent?.includes(title),
     )
 
-  assert.match(railRow('Contrato da Aurora')?.textContent ?? '', /In progress/)
+  assert.match(railRow('Contrato da Aurora')?.textContent ?? '', /Running/)
   assert.doesNotMatch(railRow('Contrato da Aurora')?.textContent ?? '', /1 of 2 steps/)
   assert.match(railRow('Publicar resumo')?.textContent ?? '', /Blocked/)
 
@@ -2377,23 +2405,23 @@ test('a failed request paused by outcomes shows needs you in the list and header
       node.textContent?.includes('Contrato da Aurora'),
     )
 
-  assert.doesNotMatch(view.text(), /Needs you ·/)
+  assert.doesNotMatch(view.text(), /Waiting for you ·/)
   assert.doesNotMatch(view.text(), /Failed/)
   assert.equal(
     view.container.querySelector('h1')?.nextElementSibling?.textContent,
     '2 waiting for you · 1 blocked',
   )
   assert.match(row()?.textContent ?? '', /1 of 3 steps/)
-  assert.match(row()?.textContent ?? '', /Needs you/)
+  assert.match(row()?.textContent ?? '', /Waiting for you/)
   await view.click('Contrato da Aurora')
   const meta = view.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
   const badge = meta?.querySelector('span')
   const metaText = meta?.textContent ?? ''
 
-  assert.equal(badge?.textContent?.trim(), 'Needs you')
-  assert.doesNotMatch(metaText, /Needs you ·/)
+  assert.equal(badge?.textContent?.trim(), 'Waiting for you')
+  assert.doesNotMatch(metaText, /Waiting for you ·/)
   assert.match(metaText, /1 of 3 completed · 2 wait for you · Created at /)
-  assert.match(row()?.textContent ?? '', /Needs you/)
+  assert.match(row()?.textContent ?? '', /Waiting for you/)
   assert.doesNotMatch(row()?.textContent ?? '', /1 of 3 steps/)
   await act(() => view.root.unmount())
   queryClient.clear()
@@ -2408,13 +2436,13 @@ test('a failed request paused by outcomes shows needs you in the list and header
   const failedView = await render()
 
   assert.match(failedView.text(), /Failed/)
-  assert.doesNotMatch(failedView.text(), /Needs you ·/)
+  assert.doesNotMatch(failedView.text(), /Waiting for you ·/)
   await failedView.click('Contrato da Aurora')
   const failedMeta = failedView.container.querySelector<HTMLElement>('[data-tower-detail-meta]')
   const failedMetaText = failedMeta?.textContent ?? ''
 
   assert.match(failedMetaText, /Failed/)
-  assert.doesNotMatch(failedMetaText, /Needs you/)
+  assert.doesNotMatch(failedMetaText, /Waiting for you/)
   assert.match(failedMetaText, /1 of 4 completed · 2 wait for you · Created at /)
   await act(() => failedView.root.unmount())
 })

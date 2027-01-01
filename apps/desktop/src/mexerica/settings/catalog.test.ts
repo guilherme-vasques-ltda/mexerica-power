@@ -15,7 +15,6 @@ import { withImageSettings } from '../images/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
-  APPEARANCE_PARTS,
   APPEARANCE_SECTION,
   APPROVALS_SECTION,
   BOTS_SECTION,
@@ -27,11 +26,13 @@ import {
   HELP_SECTION,
   NOTICES_SECTION,
   PAGES_SECTION,
+  KEYS_SECTION,
   PROJECTS_SECTION,
   resolveSection,
   unifiedSettingsGroups,
 } from './catalog.ts'
 import { CHAT_SETTINGS_ENTRY } from './chat-settings-entry.ts'
+import { pageOf, SECTION_HINTS, SETTINGS_PAGES, settingsPageList } from './pages.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 import type { ReactionCapabilities } from '../reactions/contract'
@@ -64,8 +65,7 @@ test('one Settings list holds every section of User and Team settings, each once
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const keys = keysOf(groups)
 
-  for (const key of old.filter((oldKey) => !(oldKey in APPEARANCE_PARTS)))
-    assert.ok(keys.includes(key), `${key} is still in Settings`)
+  for (const key of old) assert.ok(keys.includes(key), `${key} is still in Settings`)
   assert.equal(new Set(keys).size, keys.length)
   assert.ok(!groups.some((group) => group.title === 'More'), 'nothing falls outside the layout')
 })
@@ -74,32 +74,35 @@ test('the sections come in plain words, in the agreed order', () => {
   assert.deepEqual(
     unifiedSettingsGroups(everything(), ALL_OFFERS).map((group) => group.title),
     [
-      'You',
-      'Team',
+      'Account',
+      'Appearance',
+      'Notices and focus',
+      'Privacy and security',
       'Agents',
       'AI and voice',
+      'Keys and passwords',
       'Computers',
-      'Connections',
-      'Privacy and security',
-      'Updates',
+      'People',
+      'Plan and usage',
       'Help',
-      'Server administration',
+      'Advanced',
+      'Elsewhere in the app',
     ],
   )
 })
 
-test('what moved: preferences into You, AI for Bots with voice, the computers together', () => {
+test('what is alike sits together: memories with the Bots, keys with the Vault', () => {
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
-  assert.equal(groupOf('workspace.memories'), 'You')
+  assert.equal(groupOf('workspace.memories'), 'Agents')
   assert.equal(groupOf(BOTS_SECTION), 'Agents')
   for (const term of ['global rules', 'group chats', 'Berga']) {
     assert.ok(keysOf(filterSettingsNavGroups(groups, term)).includes(BOTS_SECTION))
   }
   assert.equal(groupOf('preferences.instructions'), undefined)
   assert.equal(groupOf('workspace.instructions'), undefined)
-  assert.equal(groupOf(APPEARANCE_SECTION), 'You')
+  assert.equal(groupOf(APPEARANCE_SECTION), 'Appearance')
   assert.equal(groupOf('device.connectAi'), 'AI and voice')
   assert.equal(groupOf('account.voice'), 'AI and voice')
   assert.equal(groupOf('account.research'), 'AI and voice')
@@ -107,18 +110,19 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   assert.equal(groupOf('device.localExec'), 'Computers')
   assert.equal(groupOf('workspace.computers'), 'Computers')
   assert.equal(groupOf(CONNECTORS_SECTION), undefined, 'Connectors open from the sidebar only')
-  assert.equal(groupOf('workspace.webhooks'), 'Connections')
-  assert.equal(groupOf('account.vault'), 'Privacy and security')
-  assert.equal(groupOf(APPROVALS_SECTION), 'Privacy and security')
+  assert.equal(groupOf('device.updates'), undefined, 'Updates are not a Settings section')
+  assert.equal(groupOf('workspace.webhooks'), 'Advanced')
+  assert.equal(groupOf('account.vault'), 'Keys and passwords')
+  assert.equal(groupOf(APPROVALS_SECTION), 'Agents')
   assert.equal(groupOf(HELP_SECTION), 'Help')
 })
 
-test('the hidden order check sits with privacy, and only when the server offers it', () => {
+test('the hidden order check sits with the Bots, and only when the server offers it', () => {
   const offered = (on: boolean) =>
     unifiedSettingsGroups(withOutsideCheckSettings(everything(), on), ALL_OFFERS)
   const group = offered(true).find((g) => g.items.some((i) => i.key === OUTSIDE_CHECK_SECTION))
 
-  assert.equal(group?.title, 'Privacy and security')
+  assert.equal(group?.title, 'Agents')
   assert.ok(!keysOf(offered(false)).includes(OUTSIDE_CHECK_SECTION))
 })
 
@@ -148,8 +152,8 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('my preferences').includes('workspace.memories'))
   assert.ok(found('local exec').includes('device.localExec'))
   assert.ok(found('terminal').includes('workspace.computers'))
-  assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
-  assert.ok(found('emoji').includes(APPEARANCE_SECTION))
+  assert.ok(found('quiet hours').includes(NOTICES_SECTION))
+  assert.ok(found('emoji').includes(BOT_REACTIONS_SECTION))
   assert.ok(found('what the agent changed').includes(APPEARANCE_SECTION))
   assert.ok(found('claude code').includes('device.connectAi'))
   assert.ok(found('engines').includes('device.connectAi'))
@@ -160,11 +164,9 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.deepEqual(found('privacy and security'), [
     'account.authentication',
     'account.devices',
-    'account.vault',
     'device.privacy',
-    ACTION_APPROVAL_SECTION,
-    APPROVALS_SECTION,
   ])
+  assert.ok(found('fal.ai').includes(KEYS_SECTION))
 })
 
 test('legacy memory and instruction targets resolve to the same settings page', () => {
@@ -228,34 +230,15 @@ test('the chat shortcut and search point to General without adding another setti
   }
 })
 
-test('Notices and focus and Bot reactions are no longer in the list, and nothing falls under More', () => {
-  const keys = keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS))
-
-  for (const key of [NOTICES_SECTION, BOT_REACTIONS_SECTION])
-    assert.ok(!keys.includes(key), `${key} left the list`)
-})
-
-test('a search for Do not disturb finds Appearance when the server keeps it, even without Berga', () => {
+test('a search for Do not disturb finds Notices when the server keeps it, even without Berga', () => {
   const words = (silence: boolean) =>
     unifiedSettingsGroups(everything(), { berga: false, files: false, silence })
       .flatMap((group) => group.items)
-      .find((item) => item.key === APPEARANCE_SECTION)?.keywords ?? []
+      .find((item) => item.key === NOTICES_SECTION)?.keywords ?? []
 
   assert.ok(words(true).includes('Do not disturb'))
   assert.ok(!words(true).includes('Daily summary'))
-  assert.ok(!words(false).includes('Do not disturb'))
-})
-
-test('an old link to those sections lands on Appearance, at the right part', () => {
-  assert.deepEqual(resolveSection(NOTICES_SECTION), {
-    section: APPEARANCE_SECTION,
-    anchor: 'settings-notices',
-  })
-  assert.deepEqual(resolveSection(BOT_REACTIONS_SECTION), {
-    section: APPEARANCE_SECTION,
-    anchor: 'settings-bot-reactions',
-  })
-  assert.deepEqual(resolveSection(HELP_SECTION), { section: HELP_SECTION })
+  assert.deepEqual(words(false), [])
 })
 
 test('Connect your AI and Engines are one screen, AI for Bots', () => {
@@ -281,10 +264,10 @@ test('Authentication is now Security, with a shield, and the old words still fin
     )
 })
 
-test('Projects shows under Team only where the server has the management page', () => {
+test('Projects is found by the search only where the server has the management page', () => {
   const keys = (projects: boolean) =>
     unifiedSettingsGroups(everything(), { berga: false, files: false, projects })
-      .find((group) => group.title === 'Team')
+      .find((group) => group.title === 'Elsewhere in the app')
       ?.items.map((item) => item.key) ?? []
 
   assert.equal(keys(false).includes(PROJECTS_SECTION), false)
@@ -297,25 +280,18 @@ test('Projects shows under Team only where the server has the management page', 
   assert.equal(found.includes(PROJECTS_SECTION), true)
 })
 
-test('both approvals are under Privacy and security, with the same routes, search, and availability', () => {
+test('both approvals sit with the Bots, with the same routes, search, and availability', () => {
   for (const berga of [false, true]) {
     const groups = unifiedSettingsGroups(everything(), { berga, files: false })
-    const bots = groups.find((group) => group.title === 'Agents')
-    const security = groups.find((group) => group.title === 'Privacy and security')
     const found = (text: string) => keysOf(filterSettingsNavGroups(groups, text))
 
     assert.deepEqual(
-      bots?.items.map(({ key }) => key),
-      [BOTS_SECTION],
-    )
-    assert.deepEqual(
-      security?.items.map(({ key }) => key),
+      groups.find((group) => group.title === 'Agents')?.items.map(({ key }) => key),
       [
-        'account.authentication',
-        'account.devices',
-        'account.vault',
-        'device.privacy',
         ACTION_APPROVAL_SECTION,
+        BOTS_SECTION,
+        'workspace.memories',
+        BOT_REACTIONS_SECTION,
         ...(berga ? [APPROVALS_SECTION] : []),
       ],
     )
@@ -328,21 +304,69 @@ test('both approvals are under Privacy and security, with the same routes, searc
   assert.deepEqual(resolveSection('bots.approvals'), { section: APPROVALS_SECTION })
 })
 
-test('the Team Wiki belongs to Team when enabled, separately from Bot settings', () => {
+test('the Team Wiki is not a setting: only the search finds it', () => {
   const groups = unifiedSettingsGroups(everything(), { ...ALL_OFFERS, wiki: true })
 
   assert.ok(!keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS)).includes(WIKI_SECTION))
-  assert.equal(groups.find((g) => g.items.some((i) => i.key === WIKI_SECTION))?.title, 'Team')
+  assert.ok(!keysOf(settingsPageList(groups, { full: true, section: '' })).includes(WIKI_SECTION))
   assert.ok(keysOf(filterSettingsNavGroups(groups, 'published pages')).includes(WIKI_SECTION))
   assert.ok(!keysOf(groups).includes('bots.instructions'))
 })
 
-test('My pages is under You only on a server that publishes pages, and search finds it', () => {
+test('My pages is found only on a server that publishes pages, and search finds it', () => {
   const groups = (pages: boolean) =>
     unifiedSettingsGroups(everything(), { berga: false, files: false, pages })
-  const you = groups(true).find((group) => group.title === 'You')
+  const elsewhere = groups(true).find((group) => group.title === 'Elsewhere in the app')
 
   assert.ok(!keysOf(groups(false)).includes(PAGES_SECTION))
-  assert.ok(you?.items.some((item) => item.key === PAGES_SECTION))
+  assert.ok(elsewhere?.items.some((item) => item.key === PAGES_SECTION))
   assert.ok(keysOf(filterSettingsNavGroups(groups(true), 'mexerica.page')).includes(PAGES_SECTION))
+})
+
+test('the Simple list has eleven pages, and the Complete one only adds Advanced', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+  const pages = (full: boolean, section = 'account.profile') =>
+    keysOf(settingsPageList(groups, { full, section }))
+
+  assert.equal(pages(false).length, 11)
+  assert.deepEqual(
+    pages(true).filter((key) => key !== 'page.advanced'),
+    pages(false),
+  )
+  assert.ok(pages(true).includes('page.advanced'))
+  assert.ok(pages(false, 'workspace.webhooks').includes('page.advanced'), 'the page in view shows')
+})
+
+test("what is the person's stays apart from what is the team's, under the name of the team", () => {
+  const list = settingsPageList(unifiedSettingsGroups(everything(), ALL_OFFERS), {
+    full: false,
+    section: '',
+    teamName: 'Example',
+  })
+  const under = (title: string) =>
+    list.find((group) => group.title === title)?.items.map((item) => item.label)
+
+  assert.deepEqual(under('Team: Example'), ['People', 'Plan and usage'])
+  assert.ok(under('You')?.includes('Privacy and security'))
+  assert.ok(under('Your Agents')?.includes('Computers'))
+})
+
+test('a page shows only when this server offers something on it', () => {
+  const groups = unifiedSettingsGroups(everything(), { berga: false, files: false })
+
+  assert.ok(
+    !keysOf(settingsPageList(groups, { full: true, section: '' })).includes(NOTICES_SECTION),
+  )
+})
+
+test('each section is on one page, and each row says what it is for', () => {
+  const rows = SETTINGS_PAGES.filter((page) => !page.searchOnly).flatMap((page) => [
+    ...(page.rows ?? []),
+    ...(page.more ?? []),
+  ])
+
+  assert.equal(new Set(rows).size, rows.length)
+  for (const key of rows) assert.ok(SECTION_HINTS[key], key)
+  assert.equal(pageOf('account.voice')?.key, 'page.ai')
+  assert.equal(pageOf(KEYS_SECTION)?.key, KEYS_SECTION)
 })

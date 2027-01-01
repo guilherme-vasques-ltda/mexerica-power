@@ -102,6 +102,7 @@ export type Tab = {
   nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
   /** Answered questions still waiting for the agent, refreshed with every detail read. */
   answeredInChat?: import('../../../api/agent-types').AgentConversation['answeredInChat']
+  closedOptionDetails?: import('../../../api/agent-types').AgentConversation['closedOptionDetails']
   approvalCards?: import('../../../api/agent-types').AgentConversation['approvalCards']
   waitingAnswers?: import('../../../api/agent-types').AgentConversation['waitingAnswers']
   /** When this tab loaded the session; timeline events after it animate in. */

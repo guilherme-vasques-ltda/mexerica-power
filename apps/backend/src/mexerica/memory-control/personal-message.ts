@@ -22,6 +22,7 @@ export async function personalMessageTask(
   owner: Task,
   session?: ClientSession,
   locked?: Preferences,
+  includeBerga = false,
 ) {
   const { userId, teamId, sessionId } = owner
 
@@ -41,7 +42,7 @@ export async function personalMessageTask(
     !task.reservedMemberId &&
     !task.agentSessionIds?.length &&
     (!task.memoryProvider || task.memoryProvider === 'native') &&
-    privateAppTask(task, owner, await externalLinks([sessionId])),
+    privateAppTask(task, owner, await externalLinks([sessionId]), includeBerga),
   )
 }
 
@@ -55,7 +56,7 @@ export async function personalMemoryText(text: string) {
   )
 }
 
-function ownerText(row: AgentMessage, userId: string) {
+export function ownerText(row: AgentMessage, userId: string) {
   if (
     row.role !== 'user' ||
     row.origin ||
@@ -87,8 +88,9 @@ export async function personalMessageDraft(
   owner: Message,
   session?: ClientSession,
   locked?: Preferences,
+  includeBerga = false,
 ) {
-  if (!(await personalMessageTask(owner, session, locked))) return
+  if (!(await personalMessageTask(owner, session, locked, includeBerga))) return
   const { userId, sessionId, messageId } = owner
   const row = await agentMessages().findOne({ userId, sessionId, messageId }, { session })
   const text = row && ownerText(row, userId)

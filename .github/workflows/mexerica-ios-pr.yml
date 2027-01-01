@@ -1,0 +1,53 @@
+name: Mexerica iPhone build
+
+# Builds the iPhone app and its tests on every pull request that changes apps/ios, so code that
+# does not compile is seen before the merge and not on the day of a release. It only compiles:
+# mexerica-prova-ios.yml runs the tests. A standard hosted Mac costs nothing on a public
+# repository. It uses no secret, signs nothing and publishes nothing.
+#
+# It is not a required check: a workflow that `paths` skips would never report one.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/ios/**'
+      - '!apps/ios/**/*.md'
+      - '!apps/ios/app-store/**'
+      - '!apps/ios/whats-new.txt'
+      - '.github/workflows/mexerica-ios-pr.yml'
+
+concurrency:
+  group: mexerica-ios-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  build:
+    name: iPhone app builds
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the app and its tests
+        working-directory: apps/ios
+        run: |
+          set -euo pipefail
+          status=0
+          xcodebuild build-for-testing -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build.log" 2>&1 || status=$?
+          if [ "$status" != 0 ]; then
+            grep -E '(^|[^a-z])error: ' "$RUNNER_TEMP/build.log" | sort -u | head -40 || true
+            tail -n 40 "$RUNNER_TEMP/build.log"
+          fi
+          exit "$status"

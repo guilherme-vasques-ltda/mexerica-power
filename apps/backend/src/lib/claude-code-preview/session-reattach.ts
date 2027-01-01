@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
-import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { parseLocalRuntimeUrl, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
@@ -10,13 +9,16 @@ import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
-import { getSessionResumeFence } from '@/mexerica/handoff-admission'
+import { reattachNext } from '@/mexerica/calm-shutdown/next-loss'
+import { heardOrSavedMeta } from '@/mexerica/calm-shutdown/saved-output'
+import { currentResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
 import { markBackgroundWorkLost } from './background-work'
 import { publishLostSessionHandoff } from './runtime-handoff-store'
 import { forgetRuntimeState, holdRuntimeState } from './runtime-state-store'
+import { storedRuntime } from './session-context'
 import { claimSession, holdSession } from './session-holder'
 import { releaseSession } from './session-release'
 import { closeAutonomousTranscript, RUNTIME_CWD, sessionWorking } from './team-openab-runtime'
@@ -36,9 +38,8 @@ export async function isOnline(url: string): Promise<boolean> {
 }
 
 /**
- * Resolves once the computer holding a local runtime is online: at once while
- * its tunnel is open, else at that tunnel's next heartbeat. A cloud runtime has
- * no such signal and resolves at once.
+ * Resolves once the computer holding a local runtime is online: at once while its tunnel is
+ * open, else at that tunnel's next heartbeat. A cloud runtime has no such signal: at once.
  */
 export async function untilOnline(url: string): Promise<void> {
   const computer = parseLocalRuntimeUrl(url)
@@ -102,8 +103,8 @@ export function observeSession(session: TeamSession): void {
     // The card says the runtime cannot be reached; its next report moves it on.
     notifyLiveActivities(session.conversationId, { state: 'disconnected' })
     // A close after a retire finds the first attempt running; keep its outcome.
-    if (session.reattaching) return
-    session.reattached = reattachAfterTransportLoss(session, transport)
+    if (session.reattaching === transport) return
+    session.reattached = reattachNext(session, transport, reattachAfterTransportLoss)
     // A turn in flight continues once the session is back. Giving up ends it,
     // and so does a reattach that found the agent gone: no frame will come.
     const ended = session.reattached.then(
@@ -144,8 +145,9 @@ export async function resumeSessionOn(
       RUNTIME_CWD,
       session.mcpServers,
       session.systemPrompt,
-      session.runtime,
-      getSessionResumeFence(session),
+      await storedRuntime(session),
+      await currentResumeFence(session),
+      await heardOrSavedMeta(session.openabSessionId),
     )
   } catch (error) {
     if (session.client === client) {

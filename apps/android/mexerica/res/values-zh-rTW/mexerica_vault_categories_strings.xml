@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">密碼</string>
+    <string name="mexerica_vault_keys">存取金鑰</string>
+    <string name="mexerica_vault_documents">文件</string>
+    <string name="mexerica_vault_personal">個人資料</string>
+    <string name="mexerica_vault_notes">筆記</string>
+    <string name="mexerica_vault_passwords_hint">用於網站、應用程式或裝置</string>
+    <string name="mexerica_vault_keys_hint">OpenAI、GitHub 和其他服務</string>
+    <string name="mexerica_vault_documents_hint">PDF 或照片，附到期日</string>
+    <string name="mexerica_vault_personal_hint">姓名、地址和電話</string>
+    <string name="mexerica_vault_notes_hint">任何私密文字</string>
+    <string name="mexerica_vault_all">全部</string>
+    <string name="mexerica_vault_add">新增</string>
+    <string name="mexerica_vault_search">搜尋保險庫</string>
+    <string name="mexerica_vault_choose">你想儲存什麼？</string>
+    <string name="mexerica_vault_app_or_device">應用程式或裝置</string>
+    <string name="mexerica_vault_for_agents">供你的智慧體使用</string>
+    <string name="mexerica_vault_for_programs">供程式和終端機使用</string>
+    <string name="mexerica_vault_used_by_programs">由程式使用</string>
+    <string name="mexerica_vault_security">裝置與安全性</string>
+    <string name="mexerica_vault_security_waiting">這裡有事項需要你處理。</string>
+    <string name="mexerica_vault_security_hint">哪些裝置可以開啟你的保險庫，以及它的密碼。</string>
+</resources>

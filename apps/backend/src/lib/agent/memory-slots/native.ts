@@ -183,6 +183,12 @@ export const nativeMemoryProvider: MemoryProvider = {
 
   records: {
     controls,
+    // Loaded on use: the capture reaches areas that themselves resolve this provider.
+    captureOwnerTurn: async (message, typed) => {
+      const { captureOwnerTurn } = await import('../memory-native/store/owner-capture')
+
+      return captureOwnerTurn(message, typed)
+    },
     personalMessage: {
       eligible: personalMessageTask,
       draft: personalMessageDraft,

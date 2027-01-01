@@ -10,6 +10,7 @@ import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
 import { hasUsageHold, reviewerStatus } from './request-status'
 import { useBergaEnabled } from './queries'
+import { requestActivity } from './request-activity'
 import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
 import { RequestDetail } from './TowerDetail'
@@ -119,6 +120,7 @@ function Feed({
       key: `request:${request.id}`,
       status: towerStatusOf(request.status),
       title: request.title,
+      activity: requestActivity(request),
       note: hasUsageHold(request)
         ? t('Usage limit reached')
         : (reviewerStatus(request) ?? t('{done} of {total} steps', stepProgress(request))),

@@ -39,12 +39,14 @@ const stateText = (state: Permissions['state']) =>
   state === 'full_access'
     ? t('This Bot has full access and does not ask. The list counts when full access is off.')
     : state === 'not_applied'
-      ? t('The AI of this Bot does not ask before each action, so this list does not apply to it.')
+      ? t('The AI of this Bot does not follow this list, so it does not apply to it.')
       : t('Send the Bot a first message to choose what this automation can do alone.')
 
 type Props = {
   teamId: string
   triggerId: string
+  /** The Bot it wakes, when it is one. */
+  botId?: string
   /** The form has changes: saving other instructions would end what is allowed now. */
   unsaved: boolean
 }
@@ -56,7 +58,13 @@ export function AutomationPermissions(props: Props) {
   return data ? <PermissionList {...props} data={data} /> : null
 }
 
-function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Permissions }) {
+function PermissionList({
+  teamId,
+  triggerId,
+  botId,
+  unsaved,
+  data,
+}: Props & { data: Permissions }) {
   const here = useThisComputer()
   const client = useQueryClient()
   const section = useRef<HTMLFieldSetElement>(null)
@@ -163,6 +171,7 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
       )}
       <LeftOutSteps
         runs={data.leftOut}
+        botId={botId}
         disabled={unsaved || data.state !== 'ready'}
         onAllow={(action) => void allow(action)}
       />

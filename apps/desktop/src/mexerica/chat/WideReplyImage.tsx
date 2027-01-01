@@ -1,5 +1,6 @@
 import { MediaPreview } from '../../components/agent/panel/MediaPreview'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
 
 import type { ViewerKind } from '../../components/agent/panel/transferDownloads'
 import type { FileTransferFile } from '../../types'
@@ -10,29 +11,33 @@ import type { FileTransferFile } from '../../types'
  */
 export function WideReplyImage({
   url,
+  itemKey = url,
   name,
   onOpen,
   onError,
 }: {
   url: string
+  itemKey?: string
   name: string
   onOpen: () => void
   onError: () => void
 }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={t('Preview {name}', { name })}
-      className="block max-w-full cursor-zoom-in"
-    >
-      <img
-        src={url}
-        alt={name}
-        onError={onError}
-        className="block max-h-96 max-w-full rounded-lg border border-line-control bg-surface-sheet object-contain"
-      />
-    </button>
+    <PrivateMedia itemKey={itemKey} className="block w-fit max-w-full">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t('Preview {name}', { name })}
+        className="block max-w-full cursor-zoom-in"
+      >
+        <img
+          src={url}
+          alt={name}
+          onError={onError}
+          className="block max-h-96 max-w-full rounded-lg border border-line-control bg-surface-sheet object-contain"
+        />
+      </button>
+    </PrivateMedia>
   )
 }
 
@@ -50,6 +55,7 @@ export function CitedMedia(props: {
 
   return (
     <WideReplyImage
+      itemKey={file.id}
       url={file.downloadUrl}
       name={alt?.trim() ? alt : file.fileName}
       onOpen={onOpen}

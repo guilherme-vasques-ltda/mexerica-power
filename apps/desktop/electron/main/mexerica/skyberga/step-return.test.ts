@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { HOLD_MS } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 
@@ -29,7 +28,6 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
   const field = chat.controls[0]!
   const verified: DraftCheck[] = []
   const notices = new Set<string>()
-  const seconds = new Set<number>()
   let returns = 0
   let lastCheck = 0
 
@@ -52,13 +50,13 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
 
     return draft.text === hash(field.value ?? '') && draft.title === hash(chat.title)
   }
+  mac.readsNoFields = change === 'no reading'
   const { controller, steps, work, hold } = await fakeSession(mac, { holdMs })
   const countdown = new Promise<Hold>((resolve) => {
     hold.subscribe((value) => {
       if (!value) return
       notices.add(value.id)
       if (notices.size === 2) {
-        seconds.add(value.seconds)
         if (change === 'during') field.value = 'Changed while counting'
       }
       resolve(value)
@@ -95,21 +93,15 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
     return steps.wait(id, 12_000)
   }
 
-  return { report, mac, notices, seconds, verified, returns, replay, elapsed: lastCheck - resumed }
+  return { report, mac, notices, verified, returns, replay, elapsed: lastCheck - resumed }
 }
 
-test('Continue returns through the running app, proves the draft, counts again and finishes once', async () => {
-  const { report, mac, notices, verified, returns, seconds, elapsed } = await paused(
-    'none',
-    false,
-    HOLD_MS,
-  )
+test('Continue returns through the running app, proves the draft, asks again and finishes once', async () => {
+  const { report, mac, notices, verified, returns } = await paused()
 
   assert.equal(report?.status, 'done', JSON.stringify(report))
   assert.equal(returns, 1)
   assert.equal(notices.size, 2)
-  assert.deepEqual([...seconds], [3, 2, 1])
-  assert.ok(elapsed >= HOLD_MS)
   assert.equal(verified.length, 2)
   assert.deepEqual(verified[0], verified[1])
   assert.equal(verified[0]?.text, hash(text))
@@ -121,7 +113,7 @@ test('Continue returns through the running app, proves the draft, counts again a
   assert.equal(mac.windows.Notes!.controls[0]!.value, text)
 })
 
-for (const change of ['recipient', 'content', 'closed', 'stop', 'draft']) {
+for (const change of ['recipient', 'content', 'closed', 'stop', 'draft', 'no reading']) {
   test(`no pending send after ${change} while the person looks at another app`, async () => {
     const { report, mac, notices, verified, returns } = await paused(change)
 
@@ -190,6 +182,89 @@ test('a Bot cannot supply its own proof for a button or a key', () => {
   assert.equal(readWorkSteps([{ ...message[2], draft }]), null)
   assert.equal(readWorkSteps([{ action: 'keys', keys: 'return', to: 'Bia', draft }]), null)
 })
+
+for (const scenario of [
+  'same text',
+  'changed text',
+  'new window',
+  'changed destination',
+  'rewritten',
+  'uncertain edit',
+]) {
+  test(`an edit followed by Return keeps its proof in the same request: ${scenario}`, async () => {
+    const mac = fakeMac()
+    const chat = mac.windows.Messenger!
+    const field = chat.controls[0]!
+    const { controller, steps, hold } = await fakeSession(mac)
+    const notices = new Map<string, string>()
+    let returns = 0
+
+    const original = 'Sample draft'
+    const edited = 'Revised draft'
+    const edit = { action: 'keys', keys: 'shift+delete' }
+    const enter = { action: 'keys', keys: 'return', to: 'Bia' }
+
+    mac.checkDraft = (proof) =>
+      proof.text === hash(field.value ?? '') && proof.title === hash(chat.title)
+    chat.key = (desktop, keys) => {
+      if (keys === 'shift+delete') {
+        if (scenario === 'changed text' || scenario === 'rewritten') field.value = edited
+        else if (scenario !== 'uncertain edit') chat.file = 1
+      } else {
+        assert.equal(keys, 'return')
+        returns++
+        chat.controls[1]!.press!(desktop)
+      }
+    }
+    hold.subscribe((notice) => {
+      if (notice) notices.set(notice.id, notice.kind)
+    })
+    const run = (id: string, actions: object[]) => {
+      steps.start(controller.grant()!, 'request', id, readWorkSteps(actions)!)
+
+      return steps.wait(id, 12_000)
+    }
+
+    assert.equal(
+      (await run('draft', [message[0]!, { ...message[1], text: original }]))?.status,
+      'done',
+    )
+    if (scenario === 'uncertain edit') {
+      assert.equal((await run('edit', [edit]))?.steps.at(-1)?.status, 'unconfirmed')
+      assert.equal((await run('again', [edit]))?.steps.at(-1)?.reason, 'already_handled')
+      assert.equal((await run('send', [enter]))?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(mac.acted.filter((act) => act === 'Messenger:shift+delete').length, 1)
+      assert.deepEqual([...notices.values()], [])
+      assert.equal(returns, 0)
+
+      return
+    }
+    if (scenario === 'rewritten') {
+      const result = await run('edit-and-send', [
+        edit,
+        { ...message[1], text: edited + ' final' },
+        enter,
+      ])
+
+      assert.equal(result?.status, 'done')
+      assert.deepEqual([...notices.values()], ['send'])
+      assert.deepEqual(mac.sent, ['message:Revised draft final'])
+
+      return
+    }
+    assert.equal((await run('edit', [edit]))?.status, 'done')
+    assert.deepEqual([...notices.values()], [])
+    if (scenario === 'new window') chat.id++
+    if (scenario === 'changed destination') chat.title = 'Caio - Messenger'
+    const result = await run('send', [enter])
+    const blocked = scenario !== 'same text'
+
+    assert.equal(result?.status, blocked ? 'failed' : 'done')
+    if (blocked) assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual([...notices.values()], blocked ? [] : ['send'])
+    assert.equal(returns, blocked ? 0 : 1)
+  })
+}
 
 for (const incoming of [true, false]) {
   test(`Return with no changed control ${incoming ? 'stops on an incoming echo' : 'continues on a new marked display item'}`, async () => {

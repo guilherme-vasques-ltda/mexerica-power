@@ -53,6 +53,7 @@ function conversationShell(data: ConversationTranscriptSync) {
     parentSessionId: data.parentSessionId,
     webhookId: data.webhookId,
     workspace: data.workspace,
+    readChrome: data.readChrome,
   })
 }
 

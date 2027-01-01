@@ -10,6 +10,7 @@ export const engineUpdatesPreloadApi: EngineUpdatesWindowApi = {
   mexericaEngineUpdatesScan: () => ipcRenderer.invoke('mexerica:engineUpdatesScan'),
   mexericaEngineUpdatesRetry: (provider) =>
     ipcRenderer.invoke('mexerica:engineUpdatesRetry', provider),
+  mexericaOpenCodeMove: () => ipcRenderer.invoke('mexerica:openCodeMove'),
   onMexericaEngineUpdates: (cb) => {
     const handler = (_e: unknown, state: Parameters<typeof cb>[0]) => cb(state)
 

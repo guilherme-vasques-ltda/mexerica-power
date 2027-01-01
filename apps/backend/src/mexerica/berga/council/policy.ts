@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
@@ -76,7 +77,8 @@ export async function councilOrigin(scope: CouncilScope, originSessionId?: strin
 
 export async function councilRoute(scope: CouncilScope, routeId?: string) {
   const settings = config.mexericaAiGateway
-  const route = routeId ? settings.routes.find((item) => item.id === routeId) : settings.routes[0]
+  const routes = chatRoutes(settings.routes)
+  const route = routeId ? routes.find((item) => item.id === routeId) : routes[0]
 
   if (
     !settings.enabled ||

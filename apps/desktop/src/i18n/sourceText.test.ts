@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -6,15 +7,14 @@ Object.assign(globalThis, {
   window: { addEventListener() {} },
   localStorage: { getItem: () => 'ja' },
 })
-const { t } = await import('./index.ts')
-const { sanitizeReportText } = await import('../lib/reportRedaction.ts')
+const { sourceText, t } = await import('./index.ts')
 
-test('error reports carry the English text, not the translation', () => {
+test('the English text is found from the translation', () => {
   const shown = t('Failed to remove {name}', { name: 'Alex' })
 
   assert.notEqual(shown, 'Failed to remove Alex')
-  assert.equal(sanitizeReportText(shown), 'Failed to remove Alex')
-  assert.equal(sanitizeReportText('backend said no'), 'backend said no')
+  assert.equal(sourceText(shown), 'Failed to remove Alex')
+  assert.equal(sourceText('backend said no'), 'backend said no')
 })
 
 test('the error inside a repeated-failure message survives', () => {
@@ -23,13 +23,13 @@ test('the error inside a repeated-failure message survives', () => {
   const shown = t(key, { error: 'socket closed', count: 3 })
 
   assert.equal(
-    sanitizeReportText(shown),
+    sourceText(shown),
     "socket closed (This has failed 3 times in a row — retrying the same way won't help. If it persists, reopen this job or continue in a new one.)",
   )
 })
 
-test('translated text inside another message is reported in English too', () => {
+test('translated text inside another message comes back in English too', () => {
   const shown = t('{action}: {n} failed', { action: t('Restart pods'), n: 2 })
 
-  assert.equal(sanitizeReportText(shown), 'Restart pods: 2 failed')
+  assert.equal(sourceText(shown), 'Restart pods: 2 failed')
 })

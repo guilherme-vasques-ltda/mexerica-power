@@ -38,6 +38,10 @@ export type LocalEngine = {
     protocol?: CompatibleProtocol
     models?: string[]
     decisionModels?: string[]
+    /** The connection Pi keeps on this computer with the same key at the same address. */
+    piConnection?: string
+    /** Hidden by the owner and still offered by the provider. */
+    hiddenModels?: string[]
   })[]
 }
 export type EngineSetup = {

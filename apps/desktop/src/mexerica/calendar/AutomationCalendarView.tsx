@@ -5,7 +5,6 @@ import { Modal } from '../../components/Modal'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { addDays } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { LoopsPanel } from '../loops/LoopsPanel'
 import { loopsSupportedQuery } from '../loops/queries'
@@ -24,6 +23,7 @@ import {
 import { calendarDetail } from './calendarDetail'
 import { CalendarEmpty, CalendarLoadNotice } from './CalendarEmpty'
 import { CalendarPeriod } from './CalendarPeriodView'
+import { CalendarSidebar } from './CalendarSidebar'
 import { CalendarUpcoming } from './CalendarUpcoming'
 import {
   hiddenOutsideUpcoming,
@@ -34,10 +34,8 @@ import {
 } from './calendarSources'
 import { CalendarSourcesBar, SourceIcon } from './CalendarSourcesBar'
 import { EventDetails } from './EventDetails'
-import { MiniMonth } from './MiniMonth'
 import { NewInCalendar } from './NewInCalendar'
 import { shownTab } from './shownTab'
-import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
 import { useCalendarPeriodSelection } from './useCalendarPeriodSelection'
 
@@ -122,8 +120,11 @@ export function AutomationCalendarView({
     writeHiddenSources(teamId, next)
   }
 
+  // With a calendar not fully read, only the filters may explain an empty grid.
+  const unsure = own.notice.sources.length > 0 || own.notice.unlisted || own.notice.listing
+  const mayBeEmpty = !unsure || (hiddenCount > 0 && triggers.length > 0)
   const empty =
-    query.isSuccess && !events.size ? (
+    query.isSuccess && !events.size && mayBeEmpty ? (
       <CalendarEmpty
         automations={triggers.length}
         hiddenCount={hiddenCount}
@@ -213,31 +214,22 @@ export function AutomationCalendarView({
           }}
           sidebar={
             !panelHidden && (
-              <aside
-                id="automation-calendar-sidebar"
-                aria-label={t('Calendar sidebar')}
-                className="flex w-[min(15rem,38%)] shrink-0 flex-col gap-4 overflow-y-auto border-e border-line-control px-3 py-2"
-              >
-                {!upcoming && (
-                  <MiniMonth
-                    day={day}
-                    now={now}
-                    range={mode === 'week' ? [days[0], addDays(days[6], 1)] : undefined}
-                    marked={marked}
-                    onSelect={selectDay}
-                  />
-                )}
-                <SourceFilters
-                  sources={sources}
-                  hidden={hidden}
-                  onChange={changeHidden}
-                  layers={layers}
-                  hiddenLayers={hiddenLayers}
-                  onLayers={changeLayers}
-                />
-              </aside>
+              <CalendarSidebar
+                period={period}
+                marked={marked}
+                filters={{
+                  sources,
+                  hidden,
+                  onChange: changeHidden,
+                  layers,
+                  hiddenLayers,
+                  onLayers: changeLayers,
+                  ...own.freshness,
+                }}
+              />
             )
           }
+          freshness={upcoming ? undefined : own.notice}
           mode={mode}
           onMode={(next) => {
             period.changeMode(next)

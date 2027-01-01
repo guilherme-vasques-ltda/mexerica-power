@@ -13,6 +13,7 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow } from './client'
+import { confirmationSettingsOf } from './confirmation-settings'
 import { ConfirmationFields } from './ConfirmationFields'
 import { notifyWorkflowError } from './errors'
 import {
@@ -21,15 +22,10 @@ import {
   templateTitle,
   workflowStagesFromTemplate,
 } from './labels'
-import {
-  DEFAULT_CONCURRENT_RUNS,
-  isConfirmationReference,
-  isWorkflowId,
-  WORKFLOW_LIMITS,
-} from './model'
+import { DEFAULT_CONCURRENT_RUNS, WORKFLOW_LIMITS } from './model'
 import { refreshWorkflows, workflowConversations, workflowTemplatesQuery } from './queries'
 
-import type { ConfirmationFieldsValue } from './ConfirmationFields'
+import type { ConfirmationFieldsValue } from './confirmation-settings'
 import type { WorkflowTemplate } from './model'
 
 const MAX_RUNS = WORKFLOW_LIMITS.maxConcurrentRuns
@@ -136,6 +132,7 @@ function WorkflowFields(props: FieldsProps) {
             <ConfirmationFields
               value={props.confirmation}
               defaultTimeout={props.confirmationTimeout}
+              follow={selected?.follow}
               disabled={disabled}
               onChange={props.onConfirmation}
             />
@@ -184,6 +181,7 @@ export function NewWorkflowModal({
     triggerId: '',
     event: '',
     timeout: '',
+    instruction: '',
   })
   const templateId = chosenId || templates[0]?.id || ''
   const selected = templates.find((template) => template.id === templateId)
@@ -192,22 +190,11 @@ export function NewWorkflowModal({
   const confirmationTimeout = selected?.stages.find(
     (stage) => stage.kind === 'confirmation_wait',
   )?.timeoutMinutes
-  const confirmationSettings =
-    confirmationTimeout === undefined
-      ? undefined
-      : {
-          triggerId: confirmation.triggerId.trim(),
-          event: confirmation.event.trim(),
-          timeoutMinutes:
-            confirmation.timeout === '' ? confirmationTimeout : Number(confirmation.timeout),
-        }
-  const validConfirmation =
-    !confirmationSettings ||
-    (isWorkflowId(confirmationSettings.triggerId) &&
-      isConfirmationReference(confirmationSettings.event) &&
-      Number.isInteger(confirmationSettings.timeoutMinutes) &&
-      confirmationSettings.timeoutMinutes >= 1 &&
-      confirmationSettings.timeoutMinutes <= WORKFLOW_LIMITS.timeoutMinutes)
+  const { settings: confirmationSettings, valid: validConfirmation } = confirmationSettingsOf(
+    confirmation,
+    confirmationTimeout,
+    selected?.follow,
+  )
   const create = useMutation(
     {
       mutationFn: () => {

@@ -23,6 +23,7 @@ const grid = (open: {
     agendas: { open: open.agendas === true, setOpen: () => closed.push('agendas') },
     otto: { open: open.otto === true, setOpen: () => closed.push('otto') },
     todoist: { open: open.todoist === true, setOpen: () => closed.push('todoist') },
+    inbox: { open: false, setOpen: () => closed.push('personal-inbox') },
     boxAccounts: { open: open.boxAccounts === true, setOpen: () => closed.push('box-accounts') },
     mintlify: { open: open.mintlify === true, setOpen: () => closed.push('mintlify') },
   }) as unknown as CatalogGridState

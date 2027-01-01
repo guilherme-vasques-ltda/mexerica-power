@@ -3,7 +3,7 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -18,14 +18,19 @@ export function KeyForm({
   refused,
   busy,
   onSubmit,
+  autoFocus = true,
 }: {
   provider: AgentProviderId
+  /** Off where the form can appear on its own, so it never takes the focus. */
+  autoFocus?: boolean
   refused?: boolean
   busy: boolean
   onSubmit: (key: string, org: string) => void
 }) {
   const [key, setKey] = useState('')
   const [org, setOrg] = useState('')
+  // Two key forms can be open at once, the page's and Manage's.
+  const id = useId()
   const devin = provider === 'devin'
   const ready = key.trim().length >= 16 && (!devin || /^org-[\w-]{2,80}$/u.test(org.trim()))
 
@@ -56,13 +61,13 @@ export function KeyForm({
         </p>
       )}
       <div className="space-y-1.5">
-        <label htmlFor="agent-key" className="block font-medium text-main">
+        <label htmlFor={`${id}-key`} className="block font-medium text-main">
           {t('{service} key', { service: serviceName(provider) })}
         </label>
         <input
-          id="agent-key"
-          aria-describedby="agent-key-help"
-          autoFocus
+          id={`${id}-key`}
+          aria-describedby={`${id}-help`}
+          autoFocus={autoFocus}
           type="password"
           autoComplete="off"
           spellCheck={false}
@@ -71,7 +76,7 @@ export function KeyForm({
           value={key}
           onChange={(event) => setKey(event.target.value)}
         />
-        <p id="agent-key-help" className="text-[12px] text-tertiary">
+        <p id={`${id}-help`} className="text-[12px] text-tertiary">
           {devin
             ? t('In Devin, open Settings › API keys and create a key.')
             : t('In Capy, open Settings › API and create a key. It shows only once.')}

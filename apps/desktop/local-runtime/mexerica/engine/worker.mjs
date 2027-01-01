@@ -6,6 +6,7 @@ import { streamSimple as messages } from '@earendil-works/pi-ai/api/anthropic-me
 import { streamSimple as responses } from '@earendil-works/pi-ai/api/openai-responses'
 import { OPENAI_MODELS } from '@earendil-works/pi-ai/providers/openai.models'
 
+import { anthropicActions } from './anthropic-actions.mjs'
 import { responsesContext } from './responses-context.mjs'
 import { responsesEvents } from './responses-events.mjs'
 import { responsesUsage } from './responses-usage.mjs'
@@ -105,6 +106,8 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
     return response.json()
   }
   let terminal = false
+  let invalidAction = false
+  let pendingAction = false
   let followers = false
   const agent = new Agent({
     initialState: {
@@ -141,6 +144,7 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
     },
     identity: { userAgent: { custom: 'Mexerica Engine' }, attribution: null },
     toolExecution: 'sequential',
+    missingToolError: () => 'Use only the actions provided for this turn.',
     ...(planTurn === 1 && {
       beforeToolCall({ assistantMessage, toolCall }) {
         if (terminal) return { block: true, reason: 'The plan ended this turn.' }
@@ -162,6 +166,16 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
         fetch: localFetch,
         apiKey: ticket,
         maxRetries: 0,
+        ...(anthropic && {
+          onProviderStreamEvent: anthropicActions(
+            () => {
+              invalidAction = true
+            },
+            (open) => {
+              pendingAction = open
+            },
+          ),
+        }),
         ...(official && {
           onPayload: (payload) =>
             contextBudget.prepare(
@@ -252,9 +266,15 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
 
     if (part?.type === 'text_delta') send({ kind: 'text', text: part.delta })
   })
-  await agent.prompt(prompt)
+  try {
+    await agent.prompt(prompt)
+  } catch (error) {
+    if (!invalidAction && !pendingAction) throw error
+  }
   const last = agent.state.messages.at(-1)
 
+  if (invalidAction || pendingAction)
+    return send({ kind: 'error', reason: 'invalid_messages_action' })
   if (!terminal && !['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
   send({
     kind: 'done',

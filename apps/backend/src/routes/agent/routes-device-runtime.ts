@@ -24,6 +24,7 @@ import { adoptAnnouncedAccess } from '@/mexerica/computer-access/adopt'
 import { presenceChanged } from '@/lib/agent/devices/presence-alerts'
 import { wakeMissedPosts } from '@/lib/agent/channel-missed-posts'
 import { deliverWaitingAnswersOn, onDevice } from '@/lib/agent/deliver-waiting-answers'
+import { stopRevokedTurns } from '@/lib/agent/devices/revoked-turns'
 import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 import { recordDeviceMetricSample } from '@/lib/claude-code-preview/runtime-metrics-store'
 import { AppError } from '@/lib/errors'
@@ -31,6 +32,8 @@ import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
+import { returnFromPi } from '@/mexerica/engine/pi-return'
+import { piOnFor } from '@/mexerica/engine/pi-switch'
 import { outsideRequestReads } from '@/mexerica/request-reads/reads'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
@@ -67,11 +70,13 @@ const reportDeps: {
   settleRemovals: typeof settlePendingRemovals
   settleResets: typeof settlePendingResets
   adoptAccess?: typeof adoptAnnouncedAccess
+  returnFromPi?: typeof returnFromPi
 } = {
   record: recordDeviceAgents,
   settleRemovals: settlePendingRemovals,
   settleResets: settlePendingResets,
   adoptAccess: adoptAnnouncedAccess,
+  returnFromPi,
 }
 
 /** Notes a status report. Back online, the computer deletes what was removed while it was
@@ -98,6 +103,7 @@ export function settleReported(
   void deps.settleRemovals(userId, deviceId, status).catch(() => undefined)
   void deps.settleResets(userId, deviceId, status).catch(() => undefined)
   void deps.adoptAccess?.(userId, deviceId, status).catch(() => undefined)
+  void deps.returnFromPi?.(userId, deviceId, status).catch(() => undefined)
 }
 
 export function defaultDependencies(): DeviceRuntimeRouteDependencies {
@@ -121,6 +127,9 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
           void deliverWaitingAnswersOn(onDevice(userId, deviceId))
           // Mexerica (MEP-796): sends held for this computer look at their queue again.
           void wakeComputerWaits(userId, deviceId)
+          void stopRevokedTurns(userId, deviceId).catch((error: unknown) => {
+            logError('agent.revoked_turns.failed', error, { device_id: deviceId }, 'warn')
+          })
         } else void noteBoxEviction(userId, deviceId, getAgentDevice)
       },
       // The computer stayed connected: every agent on it can run again. Not on connect, since a
@@ -271,6 +280,8 @@ export function createDeviceRuntimeRoutes(
     const authorization = c.req.header('Authorization')
     const { recordAgents } = deps.holder
     const { signedIn } = deps
+    // Read before the tunnel opens: a failed read is a failed connection, never a wrong answer.
+    const pi = await piOnFor(userId)
     // Bounded: it is the caller's own text, kept only to tell one app version from another.
     const client = c.req.header('x-atlas-client')?.trim().slice(0, 80)
 
@@ -281,6 +292,7 @@ export function createDeviceRuntimeRoutes(
         deviceId,
         {
           ...deps.holder,
+          pi,
           // Seen from where this connection came from.
           ...(recordAgents
             ? { recordAgents: (owner, id, status) => recordAgents(owner, id, status, from) }

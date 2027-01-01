@@ -20,7 +20,7 @@ import { usableConnection } from '../usable-connection'
 
 import { askPaidCard, confirmPaid, shownInput } from './card'
 import { tregClient } from './client'
-import { keep, keptAnswer, within } from './pending'
+import { GONE, keep, keptAnywhere, within } from './pending'
 import { TREG_TOOL_ID, quoteOf } from './quote'
 
 import type { PaidCard } from './card'
@@ -238,16 +238,12 @@ async function runPaid(ctx: PreviewToolContext, raw: unknown, deps: TregToolDeps
 
 async function readAnswer(ctx: PreviewToolContext, raw: unknown, deps: TregToolDeps) {
   const { ref } = answerArgs.parse(raw)
-  const answer = keptAnswer(keyOf(ctx), ref)
+  const found = await keptAnywhere(keyOf(ctx), ref)
 
-  if (!answer) {
-    return toolError(
-      'treg_answer_gone: this result is no longer here. The use may have been charged, so do not repeat it. Tell the person to check the usage in Treg first.',
-    )
-  }
+  if (!found) return toolError(GONE)
 
   return (
-    (await within(answer, deps.replyWithinMs ?? REPLY_WITHIN_MS)) ??
+    (await within(found.answer, deps.replyWithinMs ?? REPLY_WITHIN_MS)) ??
     toolResult({ status: 'running', ref, note: 'Still running. Call treg_answer again.' })
   )
 }

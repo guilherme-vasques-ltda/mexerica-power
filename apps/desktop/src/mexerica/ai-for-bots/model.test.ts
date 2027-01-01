@@ -41,6 +41,25 @@ test('with the engine and nothing turned on yet, Mexerica AI is offered as inclu
   })
 })
 
+test('retiring the engine, Pi answers for whoever has nothing in it', () => {
+  const base = { engineEnabled: true, offer: offer([]), links: [], cardName }
+  const pi = { runtimeId: 'pi', connections: [], ai: true }
+
+  assert.deepEqual(nowStatus({ ...base, pi }), { kind: 'mexerica' })
+  assert.deepEqual(nowStatus({ ...base, pi: { ...pi, ai: false } }), { kind: 'choose' })
+  assert.deepEqual(
+    nowStatus({ ...base, pi: { ...pi, connections: [{ name: 'Work', ready: true }] } }),
+    {
+      kind: 'own',
+      name: 'Work',
+    },
+  )
+  assert.deepEqual(nowStatus({ ...base, offer: offer([profile('maritaca')]), pi }), {
+    kind: 'own',
+    name: 'maritaca',
+  })
+})
+
 test('an own account in the engine is named', () => {
   assert.deepEqual(
     nowStatus({ engineEnabled: true, offer: offer([profile('maritaca')]), links: [], cardName }),

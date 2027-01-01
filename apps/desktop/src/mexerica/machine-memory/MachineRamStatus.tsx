@@ -3,17 +3,21 @@
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { MemoryStick } from 'lucide-react'
+import { useState } from 'react'
 
 import { Tooltip } from '../../components/ui/tooltip'
 import { locale, t } from '../../i18n'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 import { deskReadings } from '../../views/settings/boxMetricsPresentation'
 import { MetricChart } from '../../views/settings/MetricChart'
 
-import { MACHINE_MEMORY_POLL_MS, useReadingHistory } from './useMachineMemory'
+import { MACHINE_MEMORY_POLL_MS } from './memoryPace'
+import { useReadingHistory } from './useMachineMemory'
 import { bytesLabel, RAM_TONE_CLASS, ramTone, sessionLabel } from './presentation'
 
 import type { AgentDevice } from '../../api/device-types'
 import type { MachineMemory } from './presentation'
+import type { RefObject } from 'react'
 
 const time = new Intl.DateTimeFormat(locale, {
   hour: '2-digit',
@@ -124,48 +128,77 @@ function MachinePopup({ memory, device }: { memory: MachineMemory; device: Agent
 export function MachineRamStatus({
   memory,
   device,
+  reload,
+  menuAnchor,
 }: {
   memory: MachineMemory | null
   device: AgentDevice | undefined
+  reload: () => void
+  /** Berga's new screen: a row of the AI menu opens the panel on that menu's button. */
+  menuAnchor?: RefObject<HTMLElement | null>
 }) {
+  const [open, setOpen] = useState(false)
+
   if (!memory || !device || memory.percent === null) return null
   const tone = ramTone(memory.percent, memory.limit)
   const label = t('RAM {percent}%', { percent: String(memory.percent) })
 
+  const change = (next: boolean) => {
+    setOpen(next)
+    if (next) reload()
+  }
+  const chip = menuAnchor ? (
+    <BergaMenuEntry
+      id="memory"
+      label={label}
+      hint={memory.blocked ? `${memory.name} · ${limitText(memory)}` : memory.name}
+      className={RAM_TONE_CLASS[tone]}
+      icon={<MemoryStick aria-hidden className="size-3.5" strokeWidth={1.8} />}
+      onSelect={() => change(true)}
+    />
+  ) : null
+
   return (
-    <Popover.Root>
-      <Tooltip
-        align="end"
-        trigger={
-          <Popover.Trigger
-            aria-label={`${label} · ${memory.name}`}
-            className={clsx(
-              'ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus data-[popup-open]:bg-state-selected',
-              RAM_TONE_CLASS[tone],
-            )}
-          />
-        }
-        content={
-          <span className="flex min-w-44 flex-col gap-1">
-            <span className="font-medium">{memory.name}</span>
-            {usedText(memory) && <span>{usedText(memory)}</span>}
-            <span>{limitText(memory)}</span>
-            <Sessions memory={memory} />
-          </span>
-        }
-      >
-        <MemoryStick aria-hidden className="size-3.5" strokeWidth={1.8} />
-        <span>{label}</span>
-      </Tooltip>
+    // The next read may be half a minute away: opening the charts reads now, and often from then on.
+    <Popover.Root open={open} onOpenChange={change}>
+      {chip ?? (
+        <Tooltip
+          align="end"
+          trigger={
+            <Popover.Trigger
+              aria-label={`${label} · ${memory.name}`}
+              className={clsx(
+                'ml-auto inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-[11px] hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus data-[popup-open]:bg-state-selected',
+                RAM_TONE_CLASS[tone],
+              )}
+            />
+          }
+          content={
+            <span className="flex min-w-44 flex-col gap-1">
+              <span className="font-medium">{memory.name}</span>
+              {usedText(memory) && <span>{usedText(memory)}</span>}
+              <span>{limitText(memory)}</span>
+              <Sessions memory={memory} />
+            </span>
+          }
+        >
+          <MemoryStick aria-hidden className="size-3.5" strokeWidth={1.8} />
+          <span>{label}</span>
+        </Tooltip>
+      )}
       <Popover.Portal>
         <Popover.Positioner
+          anchor={menuAnchor}
           side="top"
           align="end"
           sideOffset={6}
           collisionPadding={12}
           className="z-floating"
         >
-          <Popover.Popup className="w-[340px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none">
+          <Popover.Popup
+            finalFocus={menuAnchor}
+            className="w-[340px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none"
+          >
             <MachinePopup memory={memory} device={device} />
           </Popover.Popup>
         </Popover.Positioner>

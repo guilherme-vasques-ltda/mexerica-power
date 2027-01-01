@@ -5,7 +5,11 @@ type Row = Pick<AgentConversation, 'userId' | 'sessionId' | 'teamId'> &
 
 // A short backstop for writes sharing the same millisecond. Hits never extend it.
 const MAX_AGE = 30_000
-const LIMIT = 5000
+// A transcript already still for SETTLED when it was read can no longer share it, clocks apart
+// included. Apps read a list at rest every 30 s, so a shorter life would never be reused.
+const SETTLED = 60_000
+const SETTLED_MAX_AGE = 5 * 60_000
+const LIMIT = 20_000
 
 /** Cache only compact, viewer-independent results. Read all changed rows in one batch. */
 export function perTranscript<T>(read: (rows: Row[]) => Promise<Map<string, T>>) {
@@ -39,7 +43,9 @@ export function perTranscript<T>(read: (rows: Row[]) => Promise<Map<string, T>>)
       result.set(row.sessionId, value)
       if (!row.teamId || !Number.isFinite(stamp)) continue
       kept.delete(key)
-      kept.set(key, { stamp, count: row.messageCount, until: now + MAX_AGE, value })
+      const until = now + (now - stamp >= SETTLED ? SETTLED_MAX_AGE : MAX_AGE)
+
+      kept.set(key, { stamp, count: row.messageCount, until, value })
       if (kept.size > LIMIT) kept.delete(kept.keys().next().value!)
     }
 

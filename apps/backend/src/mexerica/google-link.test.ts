@@ -133,7 +133,8 @@ async function returnFromGoogle(user: Doc, sessionId: string, google = claims())
 
   expect(captured?.user.id).toBe(idOf(user))
   await readyAccountSocialLink(handle, 'google', google.sub, idOf(user), captured!.user.email)
-  const code = (await completeNativeSession(handle, idOf(user), 'social-link'))!.deliveryCode
+  const code = (await completeNativeSession(handle, idOf(user), new Date(), 'social-link'))!
+    .deliveryCode
 
   return { handle, code }
 }

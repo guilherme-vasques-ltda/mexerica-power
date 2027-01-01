@@ -18,6 +18,7 @@ export type AgentFace = {
   provider?: AgentProvider
   inactiveGuest?: true
   mentionModes?: true
+  callOnly?: true
   removable?: boolean
   presence?: BotPresence
 }
@@ -27,6 +28,8 @@ export type ChannelAgent = AgentFace & {
   runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   sessionId: string
   title: string
+  /** What the Bot does, in its owner's words. Older servers omit it. */
+  role?: string
   ownerId: string
   ownerName?: string
   externalLinkId?: string

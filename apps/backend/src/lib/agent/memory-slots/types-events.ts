@@ -89,3 +89,15 @@ export type MemorySearchedEvent = {
   /** Optional per-kind breakdown, e.g. { record: 3, playbook: 1 }. */
   hitsByKind?: Record<string, number>
 }
+
+export type OwnerTurnMessage = {
+  userId: string
+  teamId: string
+  sessionId: string
+  messageId: string
+  turnKey: string
+  bot?: boolean
+}
+
+/** Automatic capture of the owner's own words, when they turned it on. Never an agent tool. */
+export type OwnerTurnCapture = (message: OwnerTurnMessage, typed?: string) => Promise<unknown>

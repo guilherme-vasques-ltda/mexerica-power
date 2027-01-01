@@ -19,7 +19,8 @@ export const DEFAULT_TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
 
 /**
  * The providers a person may pick to turn the microphone into text: the first three and the ones
- * added with their own key (Deepgram, ElevenLabs Scribe, Meta's Muse).
+ * added with their own key (Deepgram, ElevenLabs Scribe, Meta's Muse). Qwen is offered only when
+ * the switch list names it.
  */
 export const DEFAULT_DICTATION_PROVIDERS = [
   'openai',

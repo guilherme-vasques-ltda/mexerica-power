@@ -16,7 +16,12 @@ import type { SkillApprovalStore } from './store'
 import type { SkillObjectWrite } from '@/lib/agent/skill-store/service/types'
 
 /** `appSession` is set only for a person signed in to the app, never for a CLI token or a task. */
-type Actor = { userId: string | null; source: string; appSession?: boolean }
+type Actor = {
+  userId: string | null
+  source: string
+  appSession?: boolean
+  conversationId?: string | null
+}
 
 export type SkillApprovalDeps = {
   enabled: () => boolean
@@ -124,7 +129,7 @@ export async function gateTeamSkillWrite(
 
   if (waiting && !waiting.edit) return null
   if (policy === 'block') throw skillEditBlocked()
-  const { edit, saved } = await keepEdit(
+  const { edit, saved, continued } = await keepEdit(
     scope,
     before,
     change.writes,
@@ -132,6 +137,11 @@ export async function gateTeamSkillWrite(
     waiting?.edit,
     waiting?.source === 'import' && actor.source === 'import',
   )
+
+  // A conversation only shows an edit that is wholly its own: one that adds to what a person or
+  // another conversation saved is reviewed in the queue.
+  const ownConversation =
+    actor.source === 'agent' && (!continued || waiting?.conversationId === actor.conversationId)
 
   await active.store.hold({
     scope,
@@ -141,6 +151,7 @@ export async function gateTeamSkillWrite(
     source: actor.source,
     requestedAt: new Date(),
     edit,
+    ...(ownConversation && actor.conversationId && { conversationId: actor.conversationId }),
   })
 
   return saved

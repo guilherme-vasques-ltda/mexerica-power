@@ -8,6 +8,7 @@ import ai.nuphos.android.mexerica.ConversationSwipeRow
 import ai.nuphos.android.mexerica.home.BotActivity
 import ai.nuphos.android.mexerica.home.BotRole
 import ai.nuphos.android.mexerica.home.BotRoleTag
+import ai.nuphos.android.mexerica.home.ConversationsScreen
 import ai.nuphos.android.mexerica.home.activity
 import ai.nuphos.android.mexerica.resolveConversationSwipe
 import ai.nuphos.android.model.AgentConversation
@@ -188,9 +189,20 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     }
     val notices = remember { SnackbarHostState() }
     LaunchedEffect(store.notice) { store.notice?.let { notices.showSnackbar(it); store.notice = null } }
-    val showInitialLoading = store.hasRuntimes != false && !store.channelsLoaded && store.botsList.isEmpty()
+    val noComputer = store.hasRuntimes == false
+    val screen = ConversationsScreen.of(noComputer, store.channelsLoaded,
+        hasRows = store.botsList.isNotEmpty() || store.pins.isNotEmpty(), narrowed = unreadOnly)
+    val showInitialLoading = screen == ConversationsScreen.Loading
+    // The dialog lives here, so scrolling the card away leaves it open.
+    var connecting by remember { mutableStateOf(false) }
+    if (connecting) ai.nuphos.android.ui.agent.ConnectComputerFlow { connecting = false }
+    val withCard = screen == ConversationsScreen.ChatsWithCard
+    // The computers are read after the list may be up: a card that arrives then is still in view.
+    LaunchedEffect(withCard) {
+        if (withCard && listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0)
+    }
     Column(Modifier.fillMaxSize()) {
-    if (home != null && store.hasRuntimes != false && (unreadOnly || store.botsList.isNotEmpty()))
+    if (home != null && screen != ConversationsScreen.Loading && screen != ConversationsScreen.Prompt && (unreadOnly || store.botsList.isNotEmpty()))
         ai.nuphos.android.mexerica.home.UnreadFilterBar(unreadOnly) { swipes.dismiss(); home.unreadBots = it }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         PullToRefreshBox(
@@ -199,8 +211,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
             modifier = Modifier.fillMaxSize().testTag("chats-refresh"),
         ) {
             when {
-                // Like iOS, no "+" either: a Bot would have nothing to run on.
-                store.hasRuntimes == false -> RefreshableChatsState { ai.nuphos.android.ui.agent.FirstRuntimePrompt() }
+                screen == ConversationsScreen.Prompt -> RefreshableChatsState { ai.nuphos.android.ui.agent.FirstRuntimePrompt() }
                 showInitialLoading -> RefreshableChatsState {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = LocalMuted.current)
@@ -230,7 +241,9 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         .dismissRowActionsOnOutsidePress(swipes),
                     state = listState,
                 ) {
-                    if (!unreadOnly) ai.nuphos.android.mexerica.berga.bergaItem(this, berga, home, openSession)
+                    if (withCard) item(key = "connect-computer") { ai.nuphos.android.ui.agent.FirstRuntimeCard { connecting = true } }
+                    // Berga runs on a computer, so it waits for one.
+                    if (!unreadOnly && !noComputer) ai.nuphos.android.mexerica.berga.bergaItem(this, berga, home, openSession)
                     if (!unreadOnly && store.pins.isNotEmpty()) item(key = "pinned-bots-shelf") {
                         PinShelf(
                             store.pins,
@@ -265,7 +278,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                             accessibilityActions = listOf<Pair<String, () -> Unit>>(pinLabel to { pin(row, !pinned) }) +
                                 rowActions.filter { it.enabled }.map { it.label to it.invoke },
                             fullSwipe = swipeSettings.fullSwipe) {
-                            ChatRow(row, typing = row.botTyping(store::typingIn), activity = store.activity(row), role = BotRole.title(bot)?.let { stringResource(it) }, selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
+                            ChatRow(row, typing = row.botTyping(store::typingIn), activity = store.activity(row), role = BotRole.label(bot) { stringResource(it) }, selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
                                 pinned = pinned, pinEnabled = !store.savingPins, onPin = { pin(row, !pinned) }, actions = rowActions, bot = bot) {
                                 // A tap on any row first closes an open swipe, as on iOS.
                                 if (swipes.revealedId != null) swipes.dismiss()

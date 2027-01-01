@@ -1,12 +1,13 @@
 import { useState } from 'react'
 
+import { removalFolderName } from '../../../shared/mexerica/workspace-set-removal.ts'
 import { Modal } from '../../components/Modal.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { t } from '../../i18n/index.ts'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout.tsx'
 
 import { CopySyncButtons } from './CopySyncButtons.tsx'
-import { disabledReason, folderName, plainActionError, statusSummary } from './plain-status.ts'
+import { disabledReason, plainActionError, statusSummary } from './plain-status.ts'
 import { PublishButton } from './publish/PublishButton.tsx'
 
 import type { WorkspaceSetStatus, WorktreeAction, WorktreeRecord } from './contract.ts'
@@ -28,7 +29,7 @@ export function SetActions({
   status?: WorkspaceSetStatus
   teamId?: string
   onClose: () => void
-  onAction: (action: SetAction) => Promise<boolean>
+  onAction: (action: SetAction) => Promise<void>
   onMemberAction?: (id: string, action: WorktreeAction) => Promise<boolean>
   onRefresh: () => Promise<unknown>
   onAskBot?: (prompt: string) => void
@@ -36,7 +37,10 @@ export function SetActions({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const rows = members.map((record) => {
-    const current = status?.members.find((member) => member.id === record.id)?.status
+    const current =
+      record.state === 'closed'
+        ? undefined
+        : status?.members.find((member) => member.id === record.id)?.status
 
     return { record, current, reason: current && disabledReason(record, current) }
   })
@@ -79,18 +83,22 @@ export function SetActions({
           {rows.map(({ record, current, reason }) => (
             <li key={record.id} className="grid gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-main">{folderName(record)}</span>
+                <span className="font-medium text-main">{removalFolderName(record)}</span>
                 <code className="text-primary">{record.branch}</code>
               </div>
               {current && statusSummary(current).map((line) => <span key={line}>{line}</span>)}
-              {(record.state !== 'ready' || current?.missing) && (
-                <span>{t('Isolated copy unavailable')}</span>
+              {record.state === 'closed' ? (
+                <span>{t('Folder removed')}</span>
+              ) : (
+                (record.state !== 'ready' || current?.missing) && (
+                  <span>{t('Isolated copy unavailable')}</span>
+                )
               )}
               {reason && <span role="status">{reason}</span>}
               {onMemberAction && record.state !== 'closed' && (
                 <div
                   role="group"
-                  aria-label={folderName(record)}
+                  aria-label={removalFolderName(record)}
                   className="flex flex-wrap gap-2 pt-1"
                 >
                   <Button

@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react'
 import { AppSelect } from '../../components/ui/select.tsx'
 import { t } from '../../i18n/index.ts'
 
+import { CopyOptions } from './CopyOptions.tsx'
 import { useMultiRepoEnabled } from './multi-repo-preference.ts'
-import { RepoChecklist } from './RepoChecklist.tsx'
-import { needsMoreRepos, newCopySelection, setRepos } from './repo-selection.ts'
-import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
+import { needsMoreRepos, newCopySelection, setRepos } from './repo-selection.ts'
+import { RepoChecklist } from './RepoChecklist.tsx'
+import { useProjectWorkspaces } from './useProjectWorkspaces.ts'
 
 import type { ProjectWorkspace, WorkspaceSelection } from './contract.ts'
 import type { ProjectRepository } from './repo-selection.ts'
@@ -145,11 +146,23 @@ export function WorktreeSelector({
               {project.baseBranch && wholeFolder && (
                 <span>{t('From {branch}', { branch: project.baseBranch })}</span>
               )}
+              {project.baseBranch && wholeFolder && (
+                <CopyOptions
+                  key={JSON.stringify([teamId, project.id])}
+                  teamId={teamId}
+                  projectId={project.id}
+                  selection={selection}
+                  onSelect={onSelect}
+                  disabled={disabled || preparing}
+                />
+              )}
               {multi && (
                 <RepoChecklist
                   repositories={repositories}
                   selection={selection}
-                  disabled={disabled}
+                  disabled={
+                    disabled || selection.alternative !== undefined || Boolean(selection.prepare)
+                  }
                   onSelect={onSelect}
                 />
               )}

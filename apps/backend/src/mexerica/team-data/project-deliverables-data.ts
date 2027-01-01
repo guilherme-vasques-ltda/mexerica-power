@@ -15,14 +15,18 @@ const projects = () =>
   )
 
 /** A person's own projects go with them, and so do the rows `collection` keeps for those projects. */
-export async function eraseOwnProjectRows(collection: Collection, userId: string) {
+export async function eraseOwnProjectRows(
+  collection: Collection,
+  userId: string,
+  key: 'projectId' | '_id' = 'projectId',
+) {
   const own = await projects()
     .find({ createdBy: userId, visibility: { $ne: 'team' } }, { projection: { _id: 1, teamId: 1 } })
     .toArray()
 
   if (own.length)
     await collection.deleteMany({
-      $or: own.map((project) => ({ teamId: project.teamId, projectId: project._id })),
+      $or: own.map((project) => ({ teamId: project.teamId, [key]: project._id })),
     })
 }
 

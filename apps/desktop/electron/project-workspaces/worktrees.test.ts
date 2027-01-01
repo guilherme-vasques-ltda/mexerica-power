@@ -17,6 +17,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { repository } from './git.ts'
+import { managedWorktreePath } from './paths.ts'
 import { worktreeAction } from './worktree-actions.ts'
 import { Worktrees } from './worktrees.ts'
 
@@ -42,6 +43,8 @@ async function fixture(t: TestContext) {
 
   await mkdir(projectPath, { recursive: true })
   git(root, 'init', '-b', 'main')
+  // The tests compare whole files: Git for Windows installs with CRLF.
+  git(root, 'config', 'core.autocrlf', 'false')
   git(root, 'config', 'user.name', 'Worktree Test')
   git(root, 'config', 'user.email', 'worktree-test@example.invalid')
   await writeFile(path.join(projectPath, 'readme.txt'), 'base\n')
@@ -260,7 +263,10 @@ test(
       }
       await worktreeAction(store, record.id, action, yes, guard, proceed)
       assert.equal(store.get(record.id).state, 'closed')
-      assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(record.id))
+      assert.doesNotMatch(
+        git(root, 'worktree', 'list', '--porcelain'),
+        new RegExp(path.basename(record.worktreeRoot)),
+      )
     }
   },
 )
@@ -302,9 +308,9 @@ test('removes only the selected stale Git registration from a missing checkout',
   assert.equal(store.binding(completed.sessionId!)?.sessionId, null)
   const listed = git(root, 'worktree', 'list', '--porcelain')
 
-  assert.doesNotMatch(listed, new RegExp(discarded.id))
-  assert.doesNotMatch(listed, new RegExp(completed.id))
-  assert.match(listed, new RegExp(retained.id))
+  assert.doesNotMatch(listed, new RegExp(path.basename(discarded.worktreeRoot)))
+  assert.doesNotMatch(listed, new RegExp(path.basename(completed.worktreeRoot)))
+  assert.match(listed, new RegExp(path.basename(retained.worktreeRoot)))
   assert.equal(
     await worktreeAction(store, completed.id, 'delete-branch', yes, guard, proceed),
     true,
@@ -327,7 +333,10 @@ test('discards a stale registration when the managed repository directory is gon
   }
   assert.equal(await worktreeAction(store, record.id, 'discard', yes, guard, proceed), true)
   assert.equal(store.get(record.id).state, 'closed')
-  assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(record.id))
+  assert.doesNotMatch(
+    git(root, 'worktree', 'list', '--porcelain'),
+    new RegExp(path.basename(record.worktreeRoot)),
+  )
   assert.equal(git(root, 'branch', '--show-current'), 'main')
 })
 
@@ -364,7 +373,9 @@ test('opens a corrupt registry for browsing and preserves it when a folder is re
 test('failed creation clears its reservation and removes a checkout created before authorization expired', async (t) => {
   const { root, create, store, project } = await fixture(t)
   const sessionId = randomUUID()
-  const subdirectory = path.join(store.directory, 'worktrees', project.git!.repositoryId)
+  const subdirectory = path.dirname(
+    managedWorktreePath(store.directory, project.git!.repositoryId, sessionId),
+  )
 
   git(root, 'config', 'filter.fixture.smudge', 'exit 1')
   await assert.rejects(create(sessionId), /external filters/)
@@ -390,3 +401,60 @@ test('failed creation clears its reservation and removes a checkout created befo
   assert.equal(git(root, 'branch', '--list', 'mep/*'), '')
   assert.ok(await create(sessionId))
 })
+
+for (const action of ['complete', 'discard'] as const) {
+  test(`${action} checks ignored notes and generated files before removing a copy`, async (t) => {
+    const { store, create } = await fixture(t)
+    const record = await create()
+    const note = path.join(record.worktreeRoot, 'ignored.txt')
+    const generated = path.join(record.worktreeRoot, 'build')
+    const output = path.join(generated, 'output.txt')
+    const excludes = git(
+      record.worktreeRoot,
+      'rev-parse',
+      '--path-format=absolute',
+      '--git-path',
+      'info/exclude',
+    )
+
+    await writeFile(excludes, 'build/\n')
+    await mkdir(generated)
+    await writeFile(note, 'note one')
+    await writeFile(output, 'output one')
+    assert.equal(
+      await worktreeAction(
+        store,
+        record.id,
+        action,
+        async (status) => {
+          assert.equal(status.ignored, 2)
+
+          return false
+        },
+        guard,
+        proceed,
+      ),
+      false,
+    )
+    assert.equal(await readFile(note, 'utf8'), 'note one')
+    assert.equal(await readFile(output, 'utf8'), 'output one')
+
+    await assert.rejects(
+      worktreeAction(
+        store,
+        record.id,
+        action,
+        async () => {
+          await writeFile(output, 'output two')
+
+          return true
+        },
+        guard,
+        proceed,
+      ),
+      /Local files changed during confirmation/,
+    )
+    assert.equal(store.get(record.id).state, 'ready')
+    assert.equal(await readFile(output, 'utf8'), 'output two')
+  })
+}

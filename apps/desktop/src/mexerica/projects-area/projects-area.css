@@ -352,10 +352,60 @@
 }
 .projects-toolbar {
   display: flex;
+  min-height: 34px;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+.projects-toolbar-end {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.projects-work {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  outline: none;
+}
+/* The issues scroll by themselves, up to the edges of the window, in line with the title. */
+.projects-page[data-issues] {
+  --issues-edge: max(32px, calc((100cqi - 1040px) / 2 + 32px));
+  --project-bar-end: 12px;
+
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+.projects-page[data-issues] > :not(.projects-issues) {
+  margin-inline: var(--issues-edge);
+}
+.projects-issues {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  margin-top: -10px;
+  outline: none;
+}
+/* An issue is a page of its own, as in a private project. */
+.projects-page[data-issue] {
+  padding-top: 0;
+}
+.projects-page[data-issue] > :not(.projects-issues) {
+  display: none;
+}
+.projects-page[data-issue] > .projects-issues {
+  margin-top: 0;
+}
+[data-workspace-focus-surface='session']
+  .workspace-content-surface:not(.workspace-content-surface--leading)
+  .projects-page[data-issue] {
+  --project-bar-end: var(--dock-toggle-pad);
 }
 .projects-cards {
   display: grid;

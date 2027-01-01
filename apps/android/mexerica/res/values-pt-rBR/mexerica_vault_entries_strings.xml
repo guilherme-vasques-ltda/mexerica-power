@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_vault_entries_title">Fichas</string>
-    <string name="mexerica_vault_entries_new">Nova ficha</string>
-    <string name="mexerica_vault_entries_search">Buscar pelo título</string>
-    <string name="mexerica_vault_entries_all_types">Todos os tipos</string>
-    <string name="mexerica_vault_entries_empty">Nenhuma ficha ainda.</string>
     <string name="mexerica_vault_entries_no_match">Nada encontrado.</string>
     <string name="mexerica_vault_entries_clear">Limpar filtros</string>
     <string name="mexerica_vault_entries_unavailable">Indisponível neste aparelho</string>

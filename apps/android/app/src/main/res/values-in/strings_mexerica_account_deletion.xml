@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">Catatan dan keputusan yang Anda tulis di proyek dihapus bersama akun Anda, termasuk yang digunakan tim Anda. Untuk menyimpannya bagi tim, minta rekan tim menulisnya ulang sebelum Anda menghapus akun.</string>
+    <string name="mexerica_deletion_full_when">Dalam 30 hari setelah permintaan Anda, akun Anda dinonaktifkan dan kami mulai menghapus data Anda secara permanen. Jika layanan lain tidak memastikan bahwa koneksi Anda telah berakhir, kami terus mencoba sebelum selesai.</string>
+    <string name="mexerica_deletion_full_now">Begitu Anda meminta, kami menghapus koneksi Anda ke layanan lain, kunci layanan yang Anda simpan, dan foto Anda.</string>
+    <string name="mexerica_deletion_full_shared_team">Jika Anda memiliki tim yang berisi orang lain, keluarkan mereka dulu di Anggota, atau hapus tim di Pengaturan → Umum pada komputer.</string>
+    <string name="mexerica_deletion_goes">Yang dihapus</string>
+    <string name="mexerica_deletion_goes_profile">Alamat email, nama, foto, nomor telepon, metode masuk, brankas kata sandi, serta memori, instruksi, dan Skills pribadi Anda.</string>
+    <string name="mexerica_deletion_goes_chats">Percakapan yang hanya bisa Anda buka, beserta file, pengingat, dan otomatisasinya.</string>
+    <string name="mexerica_deletion_goes_text">Teks yang Anda tulis dalam percakapan yang masih digunakan orang lain. Sebagai gantinya muncul pemberitahuan bahwa pesan telah dihapus.</string>
+    <string name="mexerica_deletion_goes_computers">Pendaftaran komputer milik Anda sendiri di Mexerica, yang akan diputuskan.</string>
+    <string name="mexerica_deletion_goes_teams">Tim milik Anda yang tidak memiliki anggota lain. Sebagian datanya dihapus 30 hari kemudian.</string>
+    <string name="mexerica_deletion_stays">Yang mungkin tetap ada</string>
+    <string name="mexerica_deletion_stays_history">Yang Anda lakukan di komputer orang lain tetap ada di riwayatnya hingga 90 hari, ditampilkan sebagai “Orang yang dihapus”. Perintah yang Anda jalankan di sana disimpan sebagaimana ditulis.</string>
+    <string name="mexerica_deletion_stays_files">File di komputer Anda sendiri. Komputer Mexerica tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya.</string>
+    <string name="mexerica_deletion_stays_team">File, dokumen, dan Skills yang Anda simpan untuk tim tetap menjadi milik tim.</string>
+    <string name="mexerica_deletion_stays_records">Catatan yang dibutuhkan tim Anda, seperti penggunaan AI, permintaan database, dan rencana, tetap ada tanpa nama Anda. Teks rencana, atau pesan dari orang lain, mungkin masih menyebut Anda.</string>
+    <string name="mexerica_deletion_stays_backups">Cadangan Mexerica dapat menyimpan data Anda hingga 30 hari setelah dihapus. Jika Anda menggunakan Mexerica Plugins, perusahaan yang menyediakan koneksi tersebut dapat menyimpan catatan penggunaan itu hingga satu tahun.</string>
+    <string name="mexerica_deletion_apple">Akhiri akses Mexerica di Akun Apple Anda</string>
+    <string name="mexerica_deletion_apple_how">Menghapus akun tidak melakukan ini untuk Anda. Di iPhone atau iPad, buka Pengaturan, ketuk nama Anda, lalu Masuk dengan Apple, pilih Mexerica dan hapus. Lakukan setelah Anda tidak perlu lagi masuk di sini.</string>
+    <string name="mexerica_deletion_apple_steps">Lihat langkah-langkah dari Apple</string>
 </resources>

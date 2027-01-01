@@ -1,4 +1,5 @@
-import { beforeEach, expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { beforeEach, expect, mock, test } from 'bun:test'
 
 import { backgroundWorkPrompt } from './background-work'
 
@@ -31,34 +32,43 @@ beforeEach(() => {
 })
 
 test('an ordinary turn prompts the message itself', async () => {
-  expect(await backgroundWorkPrompt(session, false, args)).toBe('Continue')
+  expect((await backgroundWorkPrompt(session, args)).message).toBe('Continue')
 })
 
 test('a resume that answered the session is gone is stated as fact', async () => {
   workLost = 'session_lost'
-  expect(await backgroundWorkPrompt(session, false, args)).toBe('certain')
+  expect((await backgroundWorkPrompt(session, args)).message).toBe('certain')
 })
 
 test('giving up without an answer is hedged', async () => {
   workLost = 'unreachable'
-  expect(await backgroundWorkPrompt(session, false, args)).toBe('hedged')
-})
-
-test('a session this turn had to create is fact, whatever was only suspected', async () => {
-  // The inner session really is new, so a pending suspicion must not soften
-  // what this turn already knows.
-  workLost = 'unreachable'
-  expect(await backgroundWorkPrompt(session, true, args)).toBe('certain')
+  expect((await backgroundWorkPrompt(session, args)).message).toBe('hedged')
 })
 
 test('the in-memory flag is consumed alongside the durable mark', async () => {
   session.innerSessionLost = true
-  expect(await backgroundWorkPrompt(session, false, args)).toBe('certain')
+  expect((await backgroundWorkPrompt(session, args)).message).toBe('certain')
   expect(session.innerSessionLost).toBe(false)
 })
 
 test('the mark is consumed even when nothing renders it', async () => {
   workLost = 'unreachable'
-  expect(await backgroundWorkPrompt(session, false, { message: 'Continue' })).toBe('Continue')
+  expect((await backgroundWorkPrompt(session, { message: 'Continue' })).message).toBe('Continue')
   expect(workLost).toBeNull()
+})
+
+test('Drive access is checked only on recovery and checked again for each new session', async () => {
+  const freshDriveEdit = mock(async (): Promise<string | null> => null).mockResolvedValueOnce(
+    'version 2',
+  )
+  const prompt = async () =>
+    (await backgroundWorkPrompt(session, { ...args, freshDriveEdit })).message
+
+  expect(await prompt()).toBe('Continue')
+  expect(freshDriveEdit).not.toHaveBeenCalled()
+  workLost = 'session_lost'
+  expect(await prompt()).toBe('version 2\n\ncertain')
+  workLost = 'unreachable'
+  expect(await prompt()).toBe('hedged')
+  expect(freshDriveEdit).toHaveBeenCalledTimes(2)
 })

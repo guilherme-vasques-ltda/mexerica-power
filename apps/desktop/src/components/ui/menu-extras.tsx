@@ -51,14 +51,20 @@ export const MenuCheckboxItem = React.forwardRef<HTMLDivElement, MenuCheckboxIte
 /** A single choice among the rows of a MenuRadioGroup: shows a check when chosen. */
 export const MenuRadioItem = React.forwardRef<
   HTMLDivElement,
-  { children: React.ReactNode; value: string; disabled?: boolean; className?: string }
->(function MenuRadioItem({ children, value, disabled, className }, ref) {
+  {
+    children: React.ReactNode
+    value: string
+    disabled?: boolean
+    closeOnClick?: boolean
+    className?: string
+  }
+>(function MenuRadioItem({ children, value, disabled, closeOnClick = false, className }, ref) {
   return (
     <MenuPrimitive.RadioItem
       ref={ref}
       value={value}
       disabled={disabled}
-      closeOnClick={false}
+      closeOnClick={closeOnClick}
       className={(state) =>
         clsx(
           'flex min-h-8 cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-main outline-none transition-colors',
@@ -95,6 +101,45 @@ export function MenuRadioGroup<T extends string>({
   )
 }
 
+/** The choices of a MenuRadioGroup side by side, for two to four short words. */
+export function MenuSegments<T extends string>({
+  label,
+  value,
+  options,
+  onValueChange,
+}: {
+  label: string
+  value: T
+  options: readonly { value: T; label: string }[]
+  onValueChange: (value: T) => void
+}) {
+  return (
+    <MenuPrimitive.RadioGroup
+      aria-label={label}
+      value={value}
+      onValueChange={(next: T) => onValueChange(next)}
+      className="flex gap-0.5 rounded-md border border-line-control/70 p-0.5"
+    >
+      {options.map((option) => (
+        <MenuPrimitive.RadioItem
+          key={option.value}
+          value={option.value}
+          closeOnClick={false}
+          className={(state) =>
+            clsx(
+              'flex min-h-7 flex-1 cursor-default select-none items-center justify-center rounded px-1.5 text-center text-[12px] outline-none',
+              state.checked ? 'bg-state-selected text-main' : 'text-tertiary',
+              state.highlighted && 'text-main ring-1 ring-inset ring-line-focus',
+            )
+          }
+        >
+          {option.label}
+        </MenuPrimitive.RadioItem>
+      ))}
+    </MenuPrimitive.RadioGroup>
+  )
+}
+
 type MenuSubmenuTriggerProps = {
   children: React.ReactNode
   icon?: React.ReactNode
@@ -119,6 +164,9 @@ export const MenuSubmenuTrigger = React.forwardRef<HTMLDivElement, MenuSubmenuTr
         disabled={disabled}
         title={title}
         onClick={onClick}
+        // Base UI ignores a mouse press on a hover trigger, and after a close it waits for the
+        // pointer to enter the row again. A press counts as entering, so it opens the submenu.
+        onMouseDown={(event) => event.currentTarget.dispatchEvent(new MouseEvent('mouseenter'))}
         className={(state) =>
           clsx(
             'flex min-h-8 cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-main outline-none transition-colors',

@@ -47,11 +47,16 @@ const store = {
     }),
     item('b', 'Revisar o catálogo de janeiro', { due: { date: '2026-12-22' } }),
     item('c', 'Ligar para o contador'),
+    item('d', 'Montar o cardápio de Natal', { due: { date: '2026-12-26' } }),
+    item('e', 'Enviar a nota fiscal', { due: { date: '2026-12-24' } }),
   ] as Item[],
   blocks: [
     block('b1', 'a', '2026-12-22', '15:00', 60),
     block('b2', 'a', '2026-12-23', '09:00', 90),
     block('b3', 'b', '2026-12-24', '10:00', 30),
+    block('b4', 'd', '2026-12-24', '16:00', 60),
+    block('b5', 'd', '2026-12-24', '14:00', 60),
+    block('b6', 'c', '2026-12-24', '11:00', 45),
   ] as Block[],
 }
 
@@ -102,7 +107,8 @@ function apply(op: Operation) {
 
 function answer(request: Request) {
   if (request.kind === 'apply') return apply(request.operation)
-  if (request.kind === 'snapshot') return structuredClone(store)
+  if (request.kind === 'snapshot')
+    return structuredClone({ ...store, ...(params.has('old') && { blocks: undefined }) })
 
   return {
     personalTasks: true,

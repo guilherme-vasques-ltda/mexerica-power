@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
@@ -13,6 +14,8 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { agentSessions } from '@/routes/agent-sessions'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 

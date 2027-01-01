@@ -108,3 +108,14 @@ test('a run replaced on the same commit no longer counts, but a cancelled run no
     'GitHub CI finished on aaaaaaa: failed (Lint).',
   )
 })
+
+test('a passing job cannot hide another of the same name that failed or is still running', () => {
+  const sha = 'a'.repeat(40)
+
+  expect(settledCi(sha, [lint(1, 'failure'), lint(2, 'success')], [])?.summary).toBe(
+    'GitHub CI finished on aaaaaaa: failed (Lint).',
+  )
+  expect(
+    settledCi(sha, [{ ...lint(1, ''), status: 'in_progress' }, lint(2, 'success')], []),
+  ).toBeNull()
+})

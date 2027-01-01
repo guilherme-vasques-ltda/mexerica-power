@@ -32,6 +32,7 @@ Object.defineProperty(globalThis, 'ResizeObserver', {
 })
 
 const { Conversation } = await import('../../components/agent/panel/Conversation')
+const { BergaScreenContext } = await import('./screen/context')
 const { createRoot } = await import('react-dom/client')
 
 const chat = (extra: Partial<Tab>): Tab =>
@@ -58,7 +59,7 @@ const chat = (extra: Partial<Tab>): Tab =>
     ...extra,
   }) as unknown as Tab
 
-async function render(tab: Tab) {
+async function render(tab: Tab, screen = false) {
   const host = document.createElement('div')
   const root = createRoot(host)
 
@@ -67,7 +68,11 @@ async function render(tab: Tab) {
       createElement(
         QueryClientProvider,
         { client: new QueryClient() },
-        createElement(Conversation, { tab, teamId: 'team' }),
+        createElement(
+          BergaScreenContext.Provider,
+          { value: screen },
+          createElement(Conversation, { tab, teamId: 'team' }),
+        ),
       ),
     ),
   )
@@ -108,4 +113,10 @@ test("a Bot's own conversation is unchanged", async () => {
 
   assert.deepEqual(headers(html), [])
   assert.doesNotMatch(html, />Berga</)
+})
+
+test("in Berga's new screen a short chat sits by the box, and an empty one stays as it was", async () => {
+  assert.match(await render(chat({ berga: true }), true), /min-h-full/)
+  assert.doesNotMatch(await render(chat({ berga: true, messages: [] }), true), /min-h-full/)
+  assert.doesNotMatch(await render(chat({ berga: true })), /min-h-full/)
 })

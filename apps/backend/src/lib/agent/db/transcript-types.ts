@@ -32,4 +32,6 @@ export type ConversationTranscriptSync = {
   parentSessionId?: string
   webhookId?: string
   workspace?: NonNullable<AgentConversation['workspace']>
+  /** Mexerica: its messages were copied from a conversation that read the person's Chrome. */
+  readChrome?: boolean
 }

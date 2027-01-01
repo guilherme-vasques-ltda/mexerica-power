@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-internal-api-use -- Regression tests exercise the exact pinned adapter bundle patched in the runtime image. */
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { promisify } from 'node:util'
 
 import { ClaudeAcpAgent } from '../image/claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js'
 import { Pushable } from '../image/claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/utils.js'
@@ -323,6 +326,102 @@ test('a prompt suggestion after the turn is forwarded as session info', async (t
     h.updates.map(({ update }) => update._meta?.['ai.nuphos/promptSuggestion']).filter(Boolean),
     [{ suggestion: 'run the tests' }],
   )
+})
+
+// The real Claude Code, against a stub API: it asked for three titles per session,
+// one of them with the whole first message again, and no screen shows any.
+test('an ordinary conversation asks the model for its answer and for no title', async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'claude-titles-'))
+  const requests = []
+  const api = createServer((req, res) => {
+    let body = ''
+    req.on('data', (chunk) => (body += chunk))
+    req.on('end', () => {
+      if (!req.url.startsWith('/v1/messages') || req.url.includes('count_tokens'))
+        return res.writeHead(404).end()
+      const { model, messages } = JSON.parse(body)
+      requests.push(JSON.stringify(messages))
+      const events = [
+        {
+          type: 'message_start',
+          message: {
+            id: 'msg_stub',
+            type: 'message',
+            role: 'assistant',
+            model,
+            content: [],
+            stop_reason: null,
+            stop_sequence: null,
+            usage: { input_tokens: 1, output_tokens: 1 },
+          },
+        },
+        { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+        { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'answered' } },
+        { type: 'content_block_stop', index: 0 },
+        {
+          type: 'message_delta',
+          delta: { stop_reason: 'end_turn', stop_sequence: null },
+          usage: { output_tokens: 1 },
+        },
+        { type: 'message_stop' },
+      ]
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.end(
+        events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(''),
+      )
+    })
+  })
+  await new Promise((ready) => api.listen(0, '127.0.0.1', ready))
+  t.after(async () => {
+    api.close()
+    await rm(home, { recursive: true, force: true })
+  })
+  const adapter = new URL(
+    '../image/claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js',
+    import.meta.url,
+  )
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import { ClaudeAcpAgent } from ${JSON.stringify(adapter.href)};
+    const states = [];
+    const agent = new ClaudeAcpAgent({ sessionUpdate: async ({ update }) => {
+      const state = update._meta?.['ai.nuphos/sessionState']?.state;
+      if (state) states.push(state);
+    } }, { log() {}, error() {} });
+    const { sessionId } = await agent.newSession({ cwd: process.env.HOME, mcpServers: [],
+      _meta: { claudeCode: { options: { env: { NUPHOS_SESSION_ID: 'ordinary', NUPHOS_TOKEN: 'synthetic' } } } } });
+    const { stopReason } = await agent.prompt({ sessionId,
+      prompt: [{ type: 'text', text: 'Explain this project. ' + 'word '.repeat(500) }] });
+    // Titles were asked for beside the answer and after the turn went idle.
+    await new Promise((done) => setTimeout(done, 3000));
+    console.log(JSON.stringify({ stopReason, last: states.at(-1) }));
+    process.exit(0);
+  `,
+    ],
+    {
+      cwd: home,
+      env: {
+        PATH: process.env.PATH,
+        HOME: home,
+        CLAUDE_CONFIG_DIR: join(home, '.claude'),
+        ANTHROPIC_API_KEY: 'sk-ant-stub',
+        ANTHROPIC_BASE_URL: `http://127.0.0.1:${api.address().port}`,
+      },
+      encoding: 'utf8',
+      timeout: 60_000,
+    },
+  )
+
+  assert.deepEqual(JSON.parse(stdout.trim().split('\n').at(-1)), {
+    stopReason: 'end_turn',
+    last: 'idle',
+  })
+  assert.equal(requests.length, 1, requests.map((body) => body.slice(0, 200)).join('\n'))
+  assert.match(requests[0], /Explain this project/)
 })
 
 // Recorded from SDK 0.3.322: a steer sent with priority 'now' during a

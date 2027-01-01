@@ -30,6 +30,8 @@ type SectionListProps = {
   onItemMenu: (menu: ItemMenuRequest) => void
   onSelect: (key: string) => void
   onOpenKey?: (key: string, favoriteLabel: string | null, newTab: boolean) => void
+  /** The page open in the main area, for marking the project it belongs to. */
+  currentHref?: string | null
 }
 
 export function SidebarSectionList({

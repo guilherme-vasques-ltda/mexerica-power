@@ -5,6 +5,14 @@ import { encoderStatus } from '@/mexerica/memory-hybrid/encoder'
 
 import { resolveRecordsProvider } from './records-wire'
 
+import type { OwnerTurnMessage } from './types-events'
+
+export {
+  memoryConnections,
+  memoryModelOptions,
+  memoryModelSelection,
+  ownSelection,
+} from '@/mexerica/memory-control/model-config'
 export { preferences, updatePreferences } from '@/mexerica/memory-control/settings'
 
 /** Search by meaning in this process: a status only, never the installation path. */
@@ -20,6 +28,13 @@ export function personalMessageMemory() {
   const resolved = resolveRecordsProvider()
 
   if (resolved?.providerId === 'native') return resolved.provider.records?.personalMessage
+}
+
+export async function captureOwnerTurn(message: OwnerTurnMessage, typed?: string) {
+  const resolved = resolveRecordsProvider()
+
+  if (resolved?.providerId === 'native')
+    await resolved.provider.records?.captureOwnerTurn?.(message, typed)
 }
 
 export function controls() {

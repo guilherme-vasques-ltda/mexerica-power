@@ -156,6 +156,7 @@ export function TopBar({
               loading={teamLoading}
               onOpenSettings={teamActions.onOpenSettings}
               onCreateTeam={teamActions.onCreateTeam}
+              onLogout={teamActions.onLogout}
             />
           ) : (
             showCreateTeam &&

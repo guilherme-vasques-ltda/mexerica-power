@@ -144,6 +144,7 @@ test('a pinned Bot right-click shows all the normal Bot menu actions', async () 
         'Unpin Agent',
         'Copy link',
         'Copy Agent code',
+        'Download conversation',
         'Edit Agent',
         'Change avatar',
         'Watch Agent',

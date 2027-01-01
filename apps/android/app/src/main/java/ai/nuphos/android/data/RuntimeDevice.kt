@@ -27,6 +27,9 @@ sealed interface ComputerPresence {
             }
         }
 
+        /** Whether a message can go to this runtime now: a paused Box wakes for it. */
+        fun reachable(host: RuntimeHost?, devices: List<RuntimeDevice>): Boolean = of(host, devices).let { it is Online || it is Paused }
+
         /**
          * The workspace's Box that brings its runtime by itself, while it has no runtime yet: one coming
          * up, or one whose host is up but whose runtime is not listed yet, as a host goes online before

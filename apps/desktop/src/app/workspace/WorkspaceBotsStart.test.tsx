@@ -7,6 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 // The first-use guide reads the team's runtimes, which a page rendered alone has no client for.
 mock.module('../../mexerica/first-use/FirstUseGuide', () => ({ FirstUseGuide: () => null }))
+mock.module('../../mexerica/continue-sessions/ContinueSessions', () => ({
+  ContinueSessions: () => null,
+}))
 
 const { WorkspaceBotsStart } = await import('./WorkspaceBotsStart')
 

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The disk-almost-full banner: a computer with nothing to free, and a Box that clears caches.
 // Then the out-of-memory notice on a computer's card (#4345).
+import { aiListOpener } from './ai-list.ts'
 import { join } from 'node:path'
 
 import { instaboxMachines } from './instabox-stub.ts'
@@ -26,12 +27,17 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-disk')
         await page.getByText('ACK E2E_DELIVERY:before-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
-          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
+        // The note of the move sits where the handoff banner goes, until it is closed.
+        await page
+          .getByRole('group', { name: `The conversation now runs on ${LAPTOP}` })
+          .getByRole('button', { name: 'Dismiss', exact: true })
+          .click()
         const banner = diskPressure(page, LAPTOP, 93)
 
         await banner.waitFor()
@@ -40,7 +46,7 @@ export const diskScenarios: Scenario[] = [
         // message clear of it. A short, narrow window makes the transcript scroll and the reason
         // wrap, so the banner has something to cover.
         const last = page
-          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .last()
         const resize = await sizeWindow(page)
@@ -106,12 +112,17 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-box-disk')
         await page.getByText('ACK E2E_DELIVERY:before-box-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, BOX, /Claude Code/)
         await page
-          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code · E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
+        // The note of the move sits where the handoff banner goes, until it is closed.
+        await page
+          .getByRole('group', { name: `The conversation now runs on ${BOX}` })
+          .getByRole('button', { name: 'Dismiss', exact: true })
+          .click()
         const banner = diskPressure(page, BOX, 93)
 
         await banner.getByRole('button', { name: 'Free space' }).click()

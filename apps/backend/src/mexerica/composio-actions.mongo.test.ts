@@ -11,6 +11,7 @@ import { teams } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models/personal-credentials'
 
 import { livePackItems } from './bot-packs/items'
+import * as webLock from './chrome-extension/web-lock'
 import { createComposioActionRoutes } from './composio-action-routes'
 import {
   RATE_LIMIT_PER_MINUTE,
@@ -337,6 +338,30 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       outcome: 'succeeded',
     })
     expect(JSON.stringify(logged[0])).not.toContain('"q"')
+  })
+
+  test('what a Google service answers leaves its mark on the conversation', async () => {
+    const mark = spyOn(webLock, 'markGoogleRead').mockResolvedValue()
+    const mail = await connection(alice, 'gmail')
+
+    tools.set('GMAIL_FETCH_EMAILS', {
+      slug: 'GMAIL_FETCH_EMAILS',
+      toolkit: { slug: 'gmail' },
+      tags: ['readOnlyHint'],
+    })
+    await grant(mail, 'selected', ['read'])
+    try {
+      const response = await appFor(team, gmailActions).request(
+        '/execute',
+        post({ connection: mail._id.toHexString(), action: 'GMAIL_FETCH_EMAILS' }),
+      )
+
+      expect(response.status).toBe(200)
+      expect(mark.mock.calls).toEqual([['bot-alice', 'gmail']])
+    } finally {
+      mark.mockRestore()
+      tools.delete('GMAIL_FETCH_EMAILS')
+    }
   })
 
   test('projects Gmail after one dispatch and keeps message contents out of the audit', async () => {

@@ -1,3 +1,4 @@
+import { conversationMoveApi } from '../mexerica/conversation-move/agent-api.ts'
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import { publishRuntimeStates } from '../lib/agentRuntimeStates.ts'
@@ -68,26 +69,7 @@ export const agentApi = {
   cloudProbeCliVersion: (provider: CloudCliProvider, probeId?: string) =>
     window.api.cloudProbeCliVersion(provider, probeId),
   cloudProbeCli: (provider: CloudCliProvider) => window.api.cloudProbeCli(provider),
-  agentMoveConversationRuntime: (
-    sessionId: string,
-    teamId: string,
-    runtimeId: string,
-    grantComputerUse?: boolean,
-    carryFiles?: boolean,
-  ) =>
-    window.api.agentMoveConversationRuntime(
-      sessionId,
-      teamId,
-      runtimeId,
-      grantComputerUse,
-      carryFiles,
-    ),
-  agentCheckConversationMove: (sessionId: string, teamId: string, runtimeId: string) =>
-    window.api.agentCheckConversationMove(sessionId, teamId, runtimeId),
-  agentGetConversationMoveFiles: (sessionId: string, teamId: string) =>
-    window.api.agentGetConversationMoveFiles(sessionId, teamId),
-  agentRetryConversationMoveFiles: (sessionId: string, teamId: string) =>
-    window.api.agentRetryConversationMoveFiles(sessionId, teamId),
+  ...conversationMoveApi,
   agentImportLocalSession: (args: {
     source: LocalSessionSource
     id: string

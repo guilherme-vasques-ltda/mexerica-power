@@ -24,7 +24,7 @@ export function DocumentMove({ session, canMove }: { session: Session; canMove: 
       {head.payerLeft && (
         <p role="status" className="mr-auto text-warning">
           {t(
-            "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.",
+            "The owner of this channel left the team. The channel stays read-only until the documents move to the team owner's place.",
           )}
         </p>
       )}

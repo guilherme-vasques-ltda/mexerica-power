@@ -4,6 +4,7 @@ import type { QuickRunResult } from './quick-runner-types.ts'
 import type { SkybergaQuickSettings } from '../../../../src/mexerica/skyberga/quick-preferences.ts'
 import type { AsrEngine } from './voice/asr.ts'
 import type { LocalVoiceControlAction } from './voice/control.ts'
+import type { SkybergaHold } from './hold.ts'
 import type { SkybergaWork } from './work.ts'
 
 export type PanelVoiceOptions = {
@@ -28,6 +29,8 @@ export type PanelVoiceOptions = {
   /** Turns what the Mac plays down while the person talks, and back after. */
   quiet?: (on: boolean) => void
   work: Pick<SkybergaWork, 'activity' | 'onActivity' | 'paused'>
+  /** The question on the bar, which a spoken yes or no answers. */
+  hold?: Pick<SkybergaHold, 'answer' | 'answers'>
   /** `hearsStop` changed. */
   onHearsStop?: () => void
   locale: () => string

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="composer_draft_save_failed">Não foi possível guardar este rascunho. Libere espaço de armazenamento e tente de novo.</string>
     <string name="composer_voice_unavailable">Escolha uma equipa e confirme sua escolha sobre o compartilhamento com IA para usar a entrada de voz.</string>
@@ -113,7 +114,7 @@
     <string name="composer_loading_attachments">A carregar anexos…</string>
     <string name="composer_save_file">Guardar %1$s</string>
     <string name="composer_downloading">A transferir…</string>
-    <string name="composer_attachments_expired">Anexos expirados ou indisponíveis</string>
+    <string name="composer_attachments_expired">O ficheiro expirou e já não está disponível.</string>
     <string name="composer_save_failed">Não foi possível guardar o ficheiro. Tente de novo.</string>
     <string name="composer_retry_attachments">Tentar de novo os anexos</string>
     <string name="composer_no_computers_connected">Nenhum computador ligado</string>

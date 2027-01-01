@@ -1,7 +1,7 @@
 import { useUpdaterState } from '../../components/useReadyUpdate'
-import { requestSettingsSection } from '../settings-link/openSettings'
 import { RailButton } from '../shell/RailButton'
 
+import { openUpdates } from './open'
 import { updateRailStatus } from './updateRailStatus'
 
 export function UpdateRailEntry() {
@@ -16,7 +16,7 @@ export function UpdateRailEntry() {
       label={label}
       className={error ? '!text-status-danger' : ready ? '!text-action-primary' : undefined}
       icon={<Icon strokeWidth={1.8} aria-hidden />}
-      onClick={() => requestSettingsSection('device.updates')}
+      onClick={openUpdates}
     />
   )
 }

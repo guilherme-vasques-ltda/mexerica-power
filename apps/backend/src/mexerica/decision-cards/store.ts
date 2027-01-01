@@ -7,6 +7,7 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { Document } from 'mongodb'
+import type { PaymentMark } from '../payment-card/mark'
 import type { AskedAction } from './asked'
 
 export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
@@ -39,6 +40,8 @@ export type ApprovalCard = {
   explain?: { asked?: number; pendingAt?: Date }
   /** What it asked, with keys masked: kept only while it is expired and not yet answered. */
   action?: AskedAction
+  /** The payment a yes lets out, and when it left. */
+  payment?: PaymentMark
 }
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
@@ -109,7 +112,7 @@ export async function finishApprovalWait(
         ...(status === 'timed_out' && { 'approvalCards.$.timedOutAt': now }),
         ...(action && { 'approvalCards.$.action': action }),
         ...(receipt && {
-          'approvalCards.$.resolutionId': receipt.resolutionId,
+          ...(receipt.resolutionId && { 'approvalCards.$.resolutionId': receipt.resolutionId }),
           'approvalCards.$.decision': receipt.decision,
         }),
       },
@@ -132,9 +135,12 @@ export async function persistApprovalDecision(
       decision.timedOut ? 'timed_out' : 'finished',
       new Date(),
       toolCall,
-      !decision.timedOut && typeof resolutionId === 'string'
-        ? { resolutionId, decision: choice === 'approved' ? 'allow' : 'reject' }
-        : undefined,
+      decision.timedOut
+        ? undefined
+        : {
+            ...(typeof resolutionId === 'string' && { resolutionId }),
+            decision: choice === 'approved' ? 'allow' : 'reject',
+          },
     )
 }
 
@@ -166,6 +172,16 @@ export async function markLateApprovalDelivery(
   )
 
   return result.matchedCount > 0
+}
+
+/** Its person was told it did not arrive: a copy a sweep queued meanwhile must not run after all. */
+export async function lateAnswerGaveUp(scope: CardScope, messageId: string): Promise<boolean> {
+  return Boolean(
+    await agentConversations().findOne(
+      { ...scope, approvalCards: { $elemMatch: { messageId, delivery: 'failed' } } },
+      { projection: { _id: 1 } },
+    ),
+  )
 }
 
 export async function wasApprovalTimedOut(wait: WaitAddress) {

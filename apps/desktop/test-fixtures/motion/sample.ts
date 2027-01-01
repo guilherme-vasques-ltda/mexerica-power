@@ -2,6 +2,8 @@ import { sambaConversation } from './samba'
 import { bookConversation } from './book'
 import { launchConversation } from './launch'
 import { project } from './project'
+import { parseProduction, productionRequest } from '../../src/mexerica/motion/production'
+import cutSkill from '../../electron/mexerica/bot-packages/packages/mexerica-motion/skills/corte/SKILL.md?raw'
 
 import type { AgentPersistedMessage } from '../../src/api/agent-types'
 import type { UserInfo } from '../../src/types'
@@ -75,10 +77,23 @@ const answer =
     : proposal(
         'Eu abriria com a lata. Dá para reconhecer a GOMO no primeiro segundo, mesmo sem som. Na opção B, a fruta aparece primeiro. Qual você prefere?',
       ))
+// ?pedido adds a request to edit a scene of a general project, as the studio writes it.
+const cutBlock = /```mexerica-producao\n([\s\S]+?)\n```/.exec(cutSkill)?.[1] ?? '{}'
+const cut = params.has('pedido') ? parseProduction(JSON.parse(cutBlock)) : undefined
 const createdAt = new Date(Date.now() - 120000).toISOString()
 const messages = [
   post('brief', false, first, createdAt),
   post('reply', true, answer, new Date(Date.now() - 60000).toISOString()),
+  ...(cut
+    ? [
+        post(
+          'request',
+          false,
+          productionRequest('editar', cut, cut.cenas.at(-1)?.id ?? ''),
+          new Date().toISOString(),
+        ),
+      ]
+    : []),
 ]
 
 function channel() {

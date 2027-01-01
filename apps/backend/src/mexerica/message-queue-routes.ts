@@ -16,6 +16,7 @@ import { json, parsed } from './bot-storage/http'
 import { OFFLINE_SEND_CAPABILITY } from './chat-receipts/send-once'
 import { newComputerWaitsAllowed } from './computer-wait/maintenance'
 import { COMPUTER_WAIT_CAPABILITY } from './computer-wait/routes'
+import { engineRemovalCapabilities } from './engine/removal'
 import { reorderOwnQueued } from './message-queue-store'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -77,6 +78,7 @@ export function createMessageQueueRoutes(
     return c.json({
       ...messageQueueCapabilities(flags()),
       ...(offlineSend() ? { offlineSend: OFFLINE_SEND_CAPABILITY } : {}),
+      ...engineRemovalCapabilities(),
       computerWait: {
         ...COMPUTER_WAIT_CAPABILITY,
         firstMessage: allowNew,

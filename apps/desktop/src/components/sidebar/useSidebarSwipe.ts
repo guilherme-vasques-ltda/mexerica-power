@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
 import { api } from '../../api'
+import { appIsRtl } from '../../mexerica/shell/inline-direction'
 
 import { attachSidebarSwipe } from './sidebar-swipe-controller'
 import { pageAtSlot, slotOf, trackStep } from './sidebar-tab-order'
@@ -10,7 +11,7 @@ import type { SidebarPage, SidebarPageChange } from './swipe-gesture'
 
 /**
  * Track transforms are batched once per animation frame; React only sees committed pages.
- * The track works in slots (left to right on screen); `order` maps a slot to its page.
+ * The track works in slots (in reading order on screen); `order` maps a slot to its page.
  */
 export function useSidebarSwipe(
   page: SidebarPage,
@@ -47,7 +48,7 @@ export function useSidebarSwipe(
         // nothing to report, and reporting it would reopen that page's home.
         if (next !== shown.current) change.current(next)
       },
-      { onThreshold: () => api.sidebarAlignmentFeedback?.() },
+      { onThreshold: () => api.sidebarAlignmentFeedback?.(), rtl: appIsRtl },
     )
     const unsubscribe = api.onSidebarGesture?.(controller.nativePhase)
 

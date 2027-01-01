@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto'
 
 import { optional } from '@/config/env'
 import { AppError } from '@/lib/errors'
@@ -42,6 +42,8 @@ function openWith(key: Buffer, envelope: EncryptedSecret): string | null {
 export type Sealer = {
   seal: (plaintext: string) => EncryptedSecret
   open: (envelope: EncryptedSecret) => string
+  /** Domain-separated HMACs, current first and previous second while a key rotates. */
+  hmacs: (domain: string, value: string) => string[]
   /** The envelope re-sealed with the current key, or null when it already opens with it. */
   rewrap: (envelope: EncryptedSecret) => EncryptedSecret | null
   /** Whether a usable key is configured, i.e. `seal` can work on this server. */
@@ -143,9 +145,24 @@ export function createSealer(options: {
     }
   }
 
+  function hmacs(domain: string, value: string): string[] {
+    if (!domain.trim()) throw new TypeError('HMAC domain is required')
+    const { current, previous } = keys()
+    const info = `mexerica-sealer-hmac:${subject}:${domain}`
+
+    return [current, previous]
+      .filter((key): key is Buffer => key !== undefined)
+      .map((key) => {
+        const derived = Buffer.from(hkdfSync('sha256', key, '', info, 32))
+
+        return createHmac('sha256', derived).update(value, 'utf8').digest('hex')
+      })
+  }
+
   return {
     seal,
     available,
+    hmacs,
     open: (envelope) => unseal(envelope).plaintext,
     rewrap: (envelope) => {
       const { plaintext, current } = unseal(envelope)

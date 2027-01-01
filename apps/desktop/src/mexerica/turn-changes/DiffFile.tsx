@@ -2,6 +2,7 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
 import { ChevronRight } from 'lucide-react'
+import { memo } from 'react'
 
 import { t } from '../../i18n/index.ts'
 import { FileStatusIcon } from '../../views/github-repo/FileStatusIcon.tsx'
@@ -12,23 +13,30 @@ import { diffBodyHeight } from './diffModel.ts'
 import { useDrawnNearScreen } from './useDrawnNearScreen.ts'
 
 import type { ChangedFileView } from '../project-workspaces/contract.ts'
+import type { DiffCommentDraft, UpdateDiffCommentDraft } from './diffCommentDrafts.ts'
 import type { TurnChangesLayout } from './preference.ts'
 
-export function DiffFile({
+export const DiffFile = memo(function DiffFile({
   file,
   layout,
   colorBlind,
   draftKey,
   drawAtOnce,
+  base,
+  drafts,
+  updateDraft,
 }: {
   file: ChangedFileView
   layout: TurnChangesLayout
   colorBlind: boolean
   draftKey?: string
   drawAtOnce: boolean
+  base: string
+  drafts: readonly DiffCommentDraft[]
+  updateDraft: UpdateDiffCommentDraft
 }) {
   const status = file.status === 'deleted' ? 'removed' : file.status
-  const { ref, drawn } = useDrawnNearScreen(drawAtOnce || !file.patch)
+  const { ref, drawn } = useDrawnNearScreen(drawAtOnce || !file.patch || drafts.length > 0)
 
   return (
     <Collapsible.Root
@@ -73,11 +81,19 @@ export function DiffFile({
           </div>
         )}
         {drawn ? (
-          <DiffFileBody file={file} layout={layout} colorBlind={colorBlind} draftKey={draftKey} />
+          <DiffFileBody
+            file={file}
+            layout={layout}
+            colorBlind={colorBlind}
+            draftKey={draftKey}
+            base={base}
+            drafts={drafts}
+            updateDraft={updateDraft}
+          />
         ) : (
           <div style={{ height: diffBodyHeight(file.patch, layout) }} />
         )}
       </Collapsible.Panel>
     </Collapsible.Root>
   )
-}
+})

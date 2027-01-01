@@ -9,11 +9,12 @@ import { locale, t } from '../../i18n'
 
 import { ReadStatus } from './Controls'
 import { MemoryHealth } from './MemoryHealth'
+import { MemoryModelSettings } from './MemoryModelSettings'
 import { centerKey, useCenterRead, useCenterWrite } from './queries'
 
+import type { AgentConversation } from '../../api'
 import type { CenterCommand, PreferenceChange, Preferences } from './contract'
 import type { Owner } from './queries'
-import type { AgentConversation } from '../../api'
 
 type Configure = Extract<CenterCommand, { op: 'configure' }>
 type TaskListItem = AgentConversation & {
@@ -207,6 +208,20 @@ export function MemoryPreferences({ owner }: { owner: Owner }) {
       ),
     },
     {
+      key: 'captureEnabled',
+      label: t('Save automatically'),
+      description: t(
+        'In private conversations, Agents can save preferences in memory, decisions in Notes and contacts in People.',
+      ),
+    },
+    {
+      key: 'dreamingEnabled',
+      label: t('Dreaming'),
+      description: t(
+        'Each night, compare your messages from the day with personal memories and suggest changes in Reviews.',
+      ),
+    },
+    {
       key: 'reviewEnabled',
       label: t('Periodic reviews'),
       description: t(
@@ -215,24 +230,48 @@ export function MemoryPreferences({ owner }: { owner: Owner }) {
     },
   ] as const
 
+  const last = settings.lastDreamingReview
+
   return (
     <>
       <div className="divide-y divide-line-control/60 rounded-xl border border-line-control/60 px-4">
-        {controls.map(({ key, label, description }) => (
-          <div className="flex items-center justify-between gap-4 py-3" key={key}>
-            <div className="space-y-1">
-              <h3 className="font-semibold">{label}</h3>
-              <p className="text-secondary">{description}</p>
-            </div>
-            <Switch
-              label={label}
-              checked={settings[key]}
-              disabled={write.isPending}
-              onChange={(value) => update({ [key]: value })}
-            />
-          </div>
-        ))}
+        {controls.map(
+          ({ key, label, description }) =>
+            typeof settings[key] === 'boolean' && (
+              <div className="flex items-center justify-between gap-4 py-3" key={key}>
+                <div className="space-y-1">
+                  <h3 className="font-semibold">{label}</h3>
+                  <p className="text-secondary">{description}</p>
+                  {key === 'dreamingEnabled' && last && (
+                    <p className="text-tertiary">
+                      {t(
+                        'Dreaming on {date} · Memories checked: {count} · Suggestions: {suggestions}',
+                        {
+                          date: new Date(last.reviewedAt).toLocaleString(locale),
+                          count: last.reviewed,
+                          suggestions: last.suggestions,
+                        },
+                      )}
+                    </p>
+                  )}
+                </div>
+                <Switch
+                  label={label}
+                  checked={settings[key]}
+                  disabled={write.isPending}
+                  onChange={(value) => {
+                    const change: PreferenceChange = { [key]: value }
+
+                    if (change.dreamingEnabled)
+                      change.dreamingTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+                    update(change)
+                  }}
+                />
+              </div>
+            ),
+        )}
       </div>
+      <MemoryModelSettings settings={settings} pending={write.isPending} update={update} />
       <MemoryHealth
         status={settings.semantic?.status}
         shelfLife={settings.shelfLife}

@@ -1,13 +1,5 @@
 import { z } from 'zod'
 
-import { config } from '@/config'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
-import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
-import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
-import { AppError } from '@/lib/errors'
-import { toolError, toolResult } from '@/lib/mcp/protocol'
-
-import { overviewQueues } from './agent-queues'
 import { SPACE_TOOL } from '../specialists/berga-tool'
 
 import { alwaysLoaded } from './always-loaded'
@@ -15,23 +7,32 @@ import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
-import { captureRequestSource } from './request-source'
+import { overview } from './overview-tool'
 import { ownerAsked } from './owner-asked'
 import { privateTurn } from './private-turn'
-
-export { offeredEmailFollowUp } from './email-follow-up-tool'
-export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
+import { captureRequestSource } from './request-source'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { METHOD_TOOL, runMethodAction } from './tools-method'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
+import type { RequestSource } from './request-source'
 import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
-import type { RequestSource } from './request-source'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
+
+import { config } from '@/config'
+import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
+import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
+import { AppError } from '@/lib/errors'
+import { toolError, toolResult } from '@/lib/mcp/protocol'
+
+export { offeredEmailFollowUp } from './email-follow-up-tool'
+export { offeredProjectDecisions } from './project-decision-tool'
 
 const LEADER_READS = new Set([
   BOTS_TOOL.name,
@@ -105,7 +106,7 @@ function tool<T extends z.ZodType>(
               },
               turnKey,
             },
-            data.data as z.output<T>,
+            data.data,
           )
 
           if (!(await privateTurn(ctx))) return toolError('The private turn ended.')
@@ -136,33 +137,6 @@ async function directory({ scope, actor }: Input) {
       access,
       ...(meetingJoin ? { meetingJoin } : {}),
     }))
-}
-
-async function overview({ scope, actor }: Input) {
-  const { towerPage, catalogBerga, listBergaOverviewRequests, bergaBrief } = berga()
-  const [page, bots, { requests, more }, brief, guide] = await Promise.all([
-    towerPage(scope, undefined, true),
-    catalogBerga(scope, { forAgent: true }),
-    listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope, { forAgent: true }),
-    berga().delegationGuide?.(scope) ?? null,
-  ])
-
-  return {
-    bots,
-    queues: await overviewQueues(scope, bots),
-    requests: requests.slice(0, 12),
-    recent: page.items.slice(0, 16).map(({ sessionId, title, status, botName, updatedAt }) => ({
-      sessionId,
-      title,
-      status,
-      botName,
-      updatedAt,
-    })),
-    more: more || Boolean(page.nextCursor) || page.items.length > 16 || requests.length > 12,
-    brief: brief.items.slice(0, 5),
-    ...(guide ? { delegationGuide: guide } : {}),
-  }
 }
 
 function manual() {
@@ -206,10 +180,17 @@ export function leaderTools() {
     manual(),
     tool(
       'berga_delegate',
-      'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
+      'Start one durable request per user turn. Group up to six independent or dependent steps and name the whole request in title. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request(),
-      ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
+      ({ actor, turnKey }, { title, steps, reviewBeforeSending }) =>
+        berga().dispatchBerga(actor, turnKey, steps, undefined, {
+          title,
+          ...(reviewBeforeSending ? { reviewBeforeSending: true as const } : {}),
+        }),
     ),
+    ...(config.mexericaBergaRequiredMethod
+      ? [tool(METHOD_TOOL.name, METHOD_TOOL.description, METHOD_TOOL.input, runMethodAction)]
+      : []),
     tool(
       'berga_propose_bot',
       'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',
@@ -245,6 +226,7 @@ const decision = z
     multiSelect: z.boolean().optional(),
     // A secret the person types into the Vault card: its name, never its value.
     secretName: z.string().regex(SECRET_NAME).optional(),
+    askAgain: z.boolean().optional(),
   })
   .strict()
   .refine((d) => (d.category === 'credential') === (d.secretName !== undefined))

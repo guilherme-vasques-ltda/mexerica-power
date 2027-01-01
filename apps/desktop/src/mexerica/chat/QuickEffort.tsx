@@ -23,7 +23,8 @@ export function QuickEffort({
   const popup = useRef<HTMLDivElement>(null)
 
   if (!effortRows(effort).length) return null
-  const label = effortName(effort) || t('Effort')
+  const level = effortName(effort)
+  const label = level || t('Effort')
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -38,7 +39,7 @@ export function QuickEffort({
             className="h-7 min-w-0 max-w-[36cqw] @[380px]:text-[13px] gap-1 rounded-md px-1 aria-expanded:bg-state-selected"
           >
             <ChartNoAxesColumn aria-hidden className="size-3.5 shrink-0" />
-            <span className="hidden @[460px]:inline">{t('Effort')}</span>
+            {level && <span className="hidden @[460px]:inline">{t('Effort')}</span>}
             <span className="truncate">{label}</span>
             <ChevronUp aria-hidden className="hidden size-3 shrink-0 @[380px]:block" />
           </Button>

@@ -8,11 +8,16 @@ localStorage.setItem('nuphos.locale', params.get('locale') ?? 'pt-BR')
 localStorage.setItem('atlas.theme', params.get('theme') ?? 'light')
 localStorage.removeItem('nuphos.agentPermissionMode')
 localStorage.removeItem('mexerica.approvalDefaultNotice')
+localStorage.removeItem('mexerica.outsideCheckInvite')
 
 Object.assign(window, {
   api: {
     mexericaCatastropheGuard: () => Promise.resolve(true),
     appSetNativeTheme: () => Promise.resolve(),
+    mexericaOutsideCheck: ({ kind }: { kind: string }) =>
+      Promise.resolve(
+        kind === 'offer' ? { outsideCheck: { readsPerDay: 2000 } } : { enabled: false, keys: [] },
+      ),
   },
 })
 

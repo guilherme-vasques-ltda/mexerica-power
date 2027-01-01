@@ -2,17 +2,23 @@
 // Vault and a payment, where the action waits on the approval card. No setting turns it off.
 // Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
 // only the class leaves. Protected apps and secure input stay refused before.
+import { books, finishes } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import {
+  CARD_FIELDS,
+  CARD_SCRIPTS,
+  OTHER_CARDS,
+  OTHER_SCRIPTS,
   PAYMENT_BUNDLES,
   PAYMENT_DOMAINS,
   PAYMENT_FIELDS,
   PAYMENT_NAMES,
 } from './payment-surfaces.ts'
-import { pressLocks } from './press-lock.ts'
+import { pressLocks, purchaseLabelKind } from './press-lock.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
 import type { Pressed } from './press-lock.ts'
+import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type ConfirmReason = ApprovalLock
@@ -63,23 +69,39 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
-/** A named part of a button is pressed as the button, but may also be plain text on the page. */
-const BUTTONS = new Set(['button', 'menuitem', 'menubutton', 'popupbutton'])
-const LINKS = new Set(['link', 'hyperlink', 'statictext', 'text', 'image', 'group'])
-
 function finishesPurchase(role: string, label: string): boolean {
-  const kind = role.replace(/^AX/, '').replace(/\s+/g, '').toLowerCase()
+  const kind = purchaseLabelKind(role)
 
-  return (BUTTONS.has(kind) || LINKS.has(kind)) && paysNow(label, LINKS.has(kind))
+  return kind !== null && paysNow(label, kind === 'link')
 }
 
-export type AxFacts = { role: string; label?: string; title?: string; description?: string }
+export type AxFacts = {
+  role: string
+  label?: string
+  title?: string
+  description?: string
+  /** The field where Finder edits a name. */
+  nameField?: true
+  /** The title of an event, in the editor of Calendar. */
+  eventTitle?: true
+  /** Where the cursor is in a text, how much is selected and how long the text is. */
+  cursor?: string
+}
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
 
 const axText = (value: unknown) =>
   typeof value === 'string' && value.length <= 1024 ? value : value === undefined ? '' : null
 
-const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description'])
+const FOCUS_KEYS = new Set([
+  'focus',
+  'role',
+  'label',
+  'title',
+  'description',
+  'nameField',
+  'eventTitle',
+  'cursor',
+])
 
 /**
  * The guard's focus answer: a focused control, or the window when AX says nothing is focused.
@@ -87,7 +109,10 @@ const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description'])
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description } = value as Record<string, unknown>
+  const { focus, role, label, title, description, nameField, eventTitle, cursor } = value as Record<
+    string,
+    unknown
+  >
   const names = [axText(label), axText(title), axText(description)]
 
   if (
@@ -95,12 +120,24 @@ export function focusFacts(value: unknown): AxFacts | null {
     !Object.keys(value).every((key) => FOCUS_KEYS.has(key)) ||
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
-    names.includes(null)
+    names.includes(null) ||
+    [nameField, eventTitle].some(
+      (mark) => mark !== undefined && (mark !== true || role !== 'AXTextField'),
+    ) ||
+    (cursor !== undefined && !(typeof cursor === 'string' && /^\d+:\d+:\d+$/.test(cursor)))
   )
     return null
   const [l, t, d] = names as string[]
 
-  return { role, ...(l && { label: l }), ...(t && { title: t }), ...(d && { description: d }) }
+  return {
+    role,
+    ...(l && { label: l }),
+    ...(t && { title: t }),
+    ...(d && { description: d }),
+    ...(nameField === true && { nameField }),
+    ...(eventTitle === true && { eventTitle }),
+    ...(typeof cursor === 'string' && { cursor }),
+  }
 }
 
 /** The guard's `--focus` output as text; anything that is not its JSON is null. */
@@ -119,13 +156,33 @@ export const axLock = ({ role, label, title, description }: AxFacts, place: AxPl
 /** `clickLock` is for a click only: it lands on another button, drawn at the center of this one. */
 type AxLocks = { lock: ConfirmReason | null; clickLock: ConfirmReason | null }
 
+const CARD_FIELD = /^AX(?:TextField|ComboBox)$/u
+
+/** Whether the window has a field for a card: a button that books, orders or finishes there pays. */
+export const asksCard = (nodes: readonly AxFacts[]) =>
+  nodes.some(({ role, label, title, description }) => {
+    if (!CARD_FIELD.test(role)) return false
+    const name = [label, title, description].filter(Boolean).join(' ')
+    const named = (list: readonly string[], scripts: readonly string[]) =>
+      hasWord(words(name), list) || scripts.some((word) => name.includes(word))
+
+    return named(CARD_FIELDS, CARD_SCRIPTS) && !named(OTHER_CARDS, OTHER_SCRIPTS)
+  })
+
 /** The locks of one window: a control's own, or the one of the button a press on it reaches. */
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
   const locks = pressLocks(nodes, (node) => axLock(node, place))
+  const card = asksCard(nodes)
+  const charges = pressLocks(nodes, ({ role, label, title, description }) => {
+    const pays = (name?: string) =>
+      !!name && (books(name) || (role === 'AXButton' && finishes(name)))
+
+    return card && [label, title, description].some(pays) ? 'payment' : null
+  })
 
   return (node: AxFacts & Pressed, parents: readonly (AxFacts & Pressed)[]): AxLocks => ({
     lock: axLock(node, place) ?? locks.around(parents),
-    clickLock: locks.under(node),
+    clickLock: locks.under(node) ?? charges.around([node, ...parents]) ?? charges.under(node),
   })
 }
 
@@ -154,4 +211,10 @@ export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
     return 'payment'
 
   return null
+}
+
+export function appOpenLocked({ name, shown, declared, bundleName, bundleId }: ResolvedQuickApp) {
+  return [name, shown, declared, bundleName].some(
+    (appName) => appName && confirmReason({ appName, bundleId }),
+  )
 }

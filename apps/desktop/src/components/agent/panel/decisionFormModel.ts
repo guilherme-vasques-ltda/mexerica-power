@@ -1,10 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseOptionDetails } from '../../../mexerica/option-images/model.ts'
 import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText.ts'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types.ts'
+import type { OptionDetail } from '../../../mexerica/option-images/model.ts'
 
 /** One question of a decision card: its choices, and whether several may be picked. */
-export type DecisionQuestion = { question: string; options: string[]; multiSelect: boolean }
+export type DecisionQuestion = {
+  question: string
+  options: string[]
+  multiSelect: boolean
+  optionDetails?: OptionDetail[]
+}
 
 /** A card's own questions as the agent sent them. */
 export type DecisionFormInput = {
@@ -12,6 +19,7 @@ export type DecisionFormInput = {
   options: string[]
   multiSelect?: boolean
   questions?: DecisionQuestion[]
+  optionDetails?: OptionDetail[]
 }
 
 /** The questions a card answers: its own `questions`, or the one it asks. */
@@ -19,18 +27,26 @@ export function formQuestions(card: DecisionFormInput): DecisionQuestion[] {
   if (card.questions?.length) return card.questions
 
   return [
-    { question: card.question, options: card.options, multiSelect: card.multiSelect === true },
+    {
+      question: card.question,
+      options: card.options,
+      multiSelect: card.multiSelect === true,
+      ...(card.optionDetails && { optionDetails: card.optionDetails }),
+    },
   ]
 }
 
 /**
  * The options a click answers, which keys choose: those of one question with one answer, read
- * from the question itself; none for a multi-select or several questions, which Send answers.
+ * from the question itself; none for a multi-select or several questions, which Send answers,
+ * nor for one with a picture to look at before answering.
  */
 export function clickOptions(questions: readonly DecisionQuestion[]): string[] | undefined {
   const [first] = questions
 
-  return questions.length === 1 && first && !first.multiSelect ? first.options : undefined
+  const one = questions.length === 1 && first && !first.multiSelect
+
+  return one && !first.optionDetails?.some((detail) => detail.image) ? first.options : undefined
 }
 
 /** Text on one line, as the written-out list has it. */
@@ -90,6 +106,38 @@ export function blankStates(questions: readonly DecisionQuestion[], typeable: bo
     : initialStates(questions, typeable)
 }
 
+export function matchingPlaces(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+): number[] {
+  return after.map(({ question }) =>
+    before.filter((q) => q.question === question).length === 1 &&
+    after.filter((q) => q.question === question).length === 1
+      ? before.findIndex((q) => q.question === question)
+      : -1,
+  )
+}
+
+export function placesBefore(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+  matching = matchingPlaces(before, after),
+) {
+  return matching.map((same, index) => {
+    if (same >= 0) return same
+    const old = before.at(index)?.question
+    const next = after[index]?.question
+    const replaced =
+      old !== undefined &&
+      before.filter((q) => q.question === old).length === 1 &&
+      after.filter((q) => q.question === next).length === 1 &&
+      !before.some((q) => q.question === next) &&
+      !after.some((q) => q.question === old)
+
+    return replaced ? index : -1
+  })
+}
+
 /**
  * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
  * with their question, or in their place when that question is worded in another way. A field that
@@ -102,12 +150,11 @@ export function keepWords(
   after: readonly DecisionQuestion[],
   typeable: boolean,
   dictating?: number,
+  matching = matchingPlaces(before, after),
+  places = placesBefore(before, after, matching),
 ): QuestionState[] {
-  const stays = (index: number) => after.some((q) => q.question === before[index]?.question)
-
   return blankStates(after, typeable).map((blank, index) => {
-    const same = before.findIndex((q) => q.question === after[index]?.question)
-    const from = same < 0 && !stays(index) ? index : same
+    const from = places[index]
     const typed = states[from]
 
     if (!typed) return blank
@@ -116,7 +163,10 @@ export function keepWords(
     return {
       picked: [],
       other: typeable && (blank.other || (typed.other && Boolean(chosen))),
-      words: stripPhotoMarkers(typed.words),
+      words:
+        matching[index] >= 0 && after[index]?.options.length === 0
+          ? typed.words
+          : stripPhotoMarkers(typed.words),
     }
   })
 }
@@ -167,7 +217,8 @@ export function parseDecisionQuestions(value: unknown): DecisionQuestion[] | und
   if (!Array.isArray(value)) return undefined
   const questions = value.flatMap((entry: unknown) => {
     if (!entry || typeof entry !== 'object') return []
-    const { question, options, multiSelect } = entry as Record<string, unknown>
+    const { question, options, multiSelect, optionDetails } = entry as Record<string, unknown>
+    const details = parseOptionDetails(optionDetails)
 
     if (typeof question !== 'string' || !question.trim()) return []
 
@@ -178,6 +229,7 @@ export function parseDecisionQuestions(value: unknown): DecisionQuestion[] | und
           ? options.filter((o): o is string => typeof o === 'string' && o.trim() !== '')
           : [],
         multiSelect: multiSelect === true,
+        ...(details && { optionDetails: details }),
       },
     ]
   })

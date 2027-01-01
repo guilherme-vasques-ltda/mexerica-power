@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
+import { PrivateMedia } from '../../../mexerica/broadcast-mode/PrivateMedia'
+import { SvgFrame } from '../../../mexerica/svg-frame/SvgFrame'
+import { useUndrawable } from '../../../mexerica/svg-frame/useUndrawable'
 import { MessageResponse } from '../MessageResponse'
 
 import { ArtifactThumbnail } from './ArtifactFrame'
-import { svgDataUrl } from './artifactSandbox'
 import { ARTIFACT_DOCUMENT_TYPE } from './artifactTypography'
 
 import type { ArtifactPayload } from './artifactPayload'
@@ -20,18 +22,20 @@ export function ArtifactPreview({
   payload: ArtifactPayload
   teamId: string | undefined
 }) {
-  return (
+  const { undrawable, onStuck } = useUndrawable(payload.kind, payload.content)
+
+  const preview = (
     <span className="relative block aspect-[16/7] w-full overflow-hidden border-b border-line-control">
       {payload.kind === 'html' && (
         <ArtifactThumbnail html={payload.content} title={payload.title} />
       )}
-      {payload.kind === 'svg' && (
-        <span className="absolute inset-0 flex items-center justify-center bg-white p-5">
-          <img
-            src={svgDataUrl(payload.content)}
-            alt=""
-            className="m-0 max-h-full max-w-full object-contain"
-            draggable={false}
+      {payload.kind === 'svg' && !undrawable && (
+        <span aria-hidden inert className="pointer-events-none absolute inset-0 block bg-white p-5">
+          <SvgFrame
+            svg={payload.content}
+            title={payload.title}
+            className="h-full w-full"
+            onStuck={onStuck}
           />
         </span>
       )}
@@ -55,7 +59,7 @@ export function ArtifactPreview({
           </MessageResponse>
         </span>
       )}
-      {payload.kind === 'code' && (
+      {(payload.kind === 'code' || (payload.kind === 'svg' && undrawable)) && (
         <span
           aria-hidden
           className={clsx('absolute inset-0 block overflow-hidden bg-surface-muted', FADE)}
@@ -66,5 +70,18 @@ export function ArtifactPreview({
         </span>
       )}
     </span>
+  )
+
+  // An excerpt keeps its text readable; its images are shown from the artifact once opened.
+  return (
+    <PrivateMedia
+      kind="preview"
+      itemKey={payload.content}
+      className="block w-full"
+      toggle={payload.kind === 'html' || payload.kind === 'svg'}
+      inert={false}
+    >
+      {preview}
+    </PrivateMedia>
   )
 }

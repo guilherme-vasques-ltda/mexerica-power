@@ -61,6 +61,7 @@ function areas() {
     const ctx = context(`run-tasks-${crypto.randomUUID()}`, change)
     const module = await personalAreasToolModule(ctx, {
       turn: () => Promise.resolve(turn),
+      hidden: async () => [],
       area: () => true,
       services: () => services,
       autosave: () => Promise.resolve(true),
@@ -104,7 +105,7 @@ test('list, create, then edit only what was asked; the rest of the task stays', 
   })
   await call('personal_task_update', { id: task!.id, title: 'Ligar para a Ana', priority: 'high' })
   await call('personal_task_update', { id: task!.id, time: null })
-  expect(tasksOf(await call('personal_tasks_list', {}))).toEqual([
+  expect(tasksOf(await call('personal_tasks_list', { query: 'Ana' }))).toEqual([
     {
       id: task!.id,
       title: 'Ligar para a Ana',

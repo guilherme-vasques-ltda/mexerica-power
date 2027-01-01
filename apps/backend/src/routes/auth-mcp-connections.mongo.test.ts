@@ -584,6 +584,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('connected AI tools', () => {
     await expectRefused(clientId, tokens)
   })
 
+  test('signing out the other devices ends every connection', async () => {
+    const clientId = await register()
+    const tokens = await signIn(clientId)
+    const connected = db().collection('mexerica_external_mcp_connections')
+
+    await connected.insertMany([{ userId }, { userId: `other-${RUN}` }])
+    const response = await app.request('/auth/sessions', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${session}` },
+    })
+
+    expect(response.status).toBe(200)
+    expect(await list()).toEqual([])
+    await expectRefused(clientId, tokens)
+    expect(await connected.countDocuments({ userId })).toBe(0)
+    expect((await connected.deleteMany({ userId: `other-${RUN}` })).deletedCount).toBe(1)
+    expect(await listUserSessions(userId)).toHaveLength(1)
+  })
+
+  test('an app approved before the other devices were signed out is refused afterwards', async () => {
+    const signOut = () =>
+      app.request('/auth/sessions', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session}` },
+      })
+    const known = await register()
+    const before = new Date()
+
+    await signIn(known)
+    expect((await signOut()).status).toBe(200)
+    // Approved before, but its code only landed afterwards: a first connection and an earlier one.
+    for (const clientId of [await register(), known]) {
+      const late = await exchange(clientId, await approve(clientId, LOOPBACK, userId, before))
+
+      expect(late.status).toBe(400)
+      expect(await list()).toEqual([])
+      await expectWorks(clientId, await signIn(clientId))
+      await disconnect(clientId)
+    }
+  })
+
+  // The clients offer the action only while another device is listed.
+  test('keeps the other devices listed when the apps cannot be disconnected', async () => {
+    await createUserSession(userId)
+    const updateMany = Reflect.get(Collection.prototype, 'updateMany') as Collection['updateMany']
+    const failing = spyOn(Collection.prototype, 'updateMany').mockImplementation(async function (
+      this: Collection,
+      ...args
+    ) {
+      if (this.collectionName === mcpConnections().collectionName) throw new Error('write failed')
+
+      return updateMany.apply(this, args)
+    })
+
+    try {
+      const response = await app.request('/auth/sessions', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session}` },
+      })
+
+      expect(response.status).toBe(500)
+    } finally {
+      failing.mockRestore()
+    }
+    expect(await listUserSessions(userId)).toHaveLength(2)
+  })
+
   describe('only the person signed in to a session', () => {
     test('a request without a credential is refused', async () => {
       expect((await app.request('/auth/mcp-connections')).status).toBe(401)

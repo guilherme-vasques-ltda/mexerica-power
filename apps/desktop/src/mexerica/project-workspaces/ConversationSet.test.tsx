@@ -6,8 +6,20 @@ import { act } from 'react'
 import { record, renderUi, status } from './ui-test-fixtures.tsx'
 
 const setId = '0b9c2d4e-1f3a-4b5c-8d6e-7f8a9b0c1d2e'
-const api = { ...record, id: 'm1', sourceRoot: '/projects/api', setId }
-const site = { ...record, id: 'm2', sourceRoot: '/projects/site', setId }
+const member = (id: string, folder: string) => {
+  const worktreeRoot = `/copies/sets/${setId}/${folder}`
+
+  return {
+    ...record,
+    id,
+    sourceRoot: `/projects/${folder}`,
+    worktreeRoot,
+    workspacePath: worktreeRoot,
+    setId,
+  }
+}
+const api = member('m1', 'api')
+const site = member('m2', 'site')
 const clean = { ...status, dirty: false, staged: 0, modified: 0, untracked: 0, ahead: 0, behind: 0 }
 
 test('shows one pill per folder and finishes or discards the whole copy', async () => {
@@ -108,6 +120,136 @@ test('turns a set error into a plain sentence', async () => {
         /Save or discard the pending changes, then try again/,
       )
       assert.doesNotMatch(body.textContent, /Workspace set member/)
+    },
+  )
+})
+
+test('reports partial removal by name while refreshing the conversation and the worktree list', async () => {
+  const closed = { ...api, state: 'closed' as const }
+  const calls: string[] = []
+  let removed = false
+
+  await renderUi(
+    async () => {
+      const { ToastProvider } = await import('../../components/ui/ToastProvider.tsx')
+      const { ConversationSet } = await import('./ConversationSet.tsx')
+
+      return (
+        <ToastProvider>
+          <ConversationSet
+            setId={setId}
+            members={[api, site]}
+            teamId="partial-team"
+            visible
+            managing
+            onManage={() => {}}
+          />
+        </ToastProvider>
+      )
+    },
+    async ({ body, click }) => {
+      assert.ok(body.querySelector('button[aria-label="Manage isolated copy of api"]'))
+      calls.length = 0
+      await click('Discard isolated copy')
+      assert.deepEqual(calls, [
+        'project-workspaces:set-action',
+        'project-workspaces:set-status',
+        'project-workspaces:list',
+      ])
+      assert.equal(body.querySelector('button[aria-label="Manage isolated copy of api"]'), null)
+      assert.equal(body.querySelector('[role=group][aria-label="api"]'), null)
+      assert.ok(body.querySelector('[role=group][aria-label="site"]'))
+      assert.match(body.querySelector('[role=dialog]')?.textContent ?? '', /api.*Folder removed/)
+      assert.match(body.textContent, /The isolated copy was only partly removed\./)
+      assert.match(body.textContent, /Removed api\. Removal stopped at site\./)
+      assert.doesNotMatch(body.textContent, /m1|m2|\/projects\//)
+
+      await click('Refresh')
+      assert.match(body.textContent, /Removed api\. Removal stopped at site\./)
+      await click('Dismiss')
+      assert.doesNotMatch(body.textContent, /The isolated copy was only partly removed/)
+      assert.match(body.querySelector('[role=dialog]')?.textContent ?? '', /api.*Folder removed/)
+      assert.equal(calls.filter((channel) => channel === 'project-workspaces:set-action').length, 1)
+    },
+    (channel) => {
+      calls.push(channel)
+      if (channel === 'project-workspaces:set-action') {
+        removed = true
+
+        return Promise.resolve({ removedFolders: ['api'], stoppedAt: 'site' })
+      }
+      if (channel === 'project-workspaces:set-status')
+        return Promise.resolve({
+          set: { id: setId, members: [removed ? closed : api, site] },
+          members: [
+            {
+              id: 'm1',
+              status: { ...clean, id: 'm1', branch: removed ? null : api.branch },
+              closed: removed,
+            },
+            { id: 'm2', status: { ...clean, id: 'm2' }, closed: false },
+          ],
+        })
+
+      return Promise.resolve(removed ? [closed, site] : [api, site])
+    },
+  )
+})
+
+test('refreshes both reads after a rejected action and keeps cancellation silent', async () => {
+  const calls: string[] = []
+  let cancelled = true
+
+  await renderUi(
+    async () => {
+      const { ConversationSet } = await import('./ConversationSet.tsx')
+
+      return (
+        <ConversationSet
+          setId={setId}
+          members={[api, site]}
+          teamId="cancelled-team"
+          visible
+          managing
+          onManage={() => {}}
+        />
+      )
+    },
+    async ({ body, click }) => {
+      await click('Discard isolated copy')
+      assert.equal(body.querySelector('[role=alert]'), null)
+      assert.ok(body.querySelector('[role=group][aria-label="api"]'))
+      assert.ok(body.querySelector('[role=group][aria-label="site"]'))
+
+      calls.length = 0
+      cancelled = false
+      await click('Discard isolated copy')
+      assert.deepEqual(calls, [
+        'project-workspaces:set-action',
+        'project-workspaces:set-status',
+        'project-workspaces:list',
+      ])
+      assert.match(
+        body.querySelector('[role=alert]')?.textContent ?? '',
+        /The isolated copy changed while you confirmed/,
+      )
+    },
+    (channel) => {
+      calls.push(channel)
+      if (channel === 'project-workspaces:set-action')
+        return cancelled
+          ? Promise.resolve(false)
+          : Promise.reject(new Error('Worktree changed during confirmation at project p1'))
+      if (channel === 'project-workspaces:set-status')
+        return Promise.resolve({
+          set: { id: setId, members: [api, site] },
+          members: [
+            { id: 'm1', status: { ...clean, id: 'm1' }, closed: false },
+            { id: 'm2', status: { ...clean, id: 'm2' }, closed: false },
+          ],
+        })
+
+      return Promise.resolve([api, site])
     },
   )
 })

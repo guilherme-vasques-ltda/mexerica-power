@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { isLiveShortcut, LIVE_BLOCKED, LIVE_KEYS } from './live-keys.ts'
+import { isLiveShortcut, LIVE_BLOCKED, LIVE_KEYS, shortcutOf } from './live-keys.ts'
+import { readWorkSteps } from './work-step.ts'
 import { isQuickShortcut, QUICK_SHORTCUTS } from './quick-input.ts'
 import { DRAFT_SHORTCUTS } from './work-step.ts'
 
@@ -104,4 +105,22 @@ test('the executor and the step agree on which shortcuts can check a draft', () 
 
   assert.deepEqual(keys.sort(), [...DRAFT_SHORTCUTS].sort())
   assert.ok(keys.every(isLiveShortcut))
+})
+
+test('the other names of a key are the same key, for every rule too', () => {
+  for (const [said, keys] of [
+    ['option+right', 'opt+right'],
+    ['cmd+alt+f', 'cmd+opt+f'],
+    ['Command+N', 'cmd+n'],
+    ['Control+ArrowLeft', 'ctrl+left'],
+    ['Esc', 'escape'],
+    ['a', 'a'],
+  ])
+    assert.equal(shortcutOf(said), keys)
+  for (const said of ['option+command+esc', 'control+command+q', 'alt+opt+f', 'A', 'hyper+a', ''])
+    assert.equal(shortcutOf(said), null, said)
+  const ends = (keys: string) => readWorkSteps([{ action: 'keys', keys }])![0]!.ends
+
+  assert.equal(ends('Command+Return'), 'send')
+  assert.equal(ends('command+delete'), 'delete')
 })

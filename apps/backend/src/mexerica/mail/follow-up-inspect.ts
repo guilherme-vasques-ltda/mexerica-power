@@ -103,10 +103,6 @@ export async function inspectWatch(
 
       return { state: removed.matchedCount ? ('closed' as const) : ('hidden' as const) }
     }
-    const decision = await privateDecisionDeadline(ctx.scope, item)
-
-    if (!(await allowed(ctx, row, item.consent))) return { state: 'hidden' as const }
-    if (!(await canCheck(ctx))) return { state: 'paused' as const }
     const failures =
       outcome === 'unavailable' ? Math.min((item.failures ?? 0) + 1, MAX_FAILURES) : 0
     const after = failures ? Math.min(2 ** failures, 60) : 15
@@ -145,7 +141,6 @@ export async function inspectWatch(
       state: early && outcome === 'pending' ? ('scheduled' as const) : outcome,
       checkVersion: lease.id,
       deadlineVersion,
-      ...decision,
     }
   } finally {
     // If authorization was lost, leave the old card untouched. Do not strand the lease.
@@ -189,7 +184,7 @@ export async function readWatch(
   if (current && action.action === 'detail' && message) {
     const source = await message(row, ctx.run, item.messageId, false)
 
-    const decision = await privateDecisionDeadline(ctx.scope, item)
+    const decision = await privateDecisionDeadline(ctx.scope, item, result.state)
 
     if (!(await valid())) return { ok: true as const, current: false, busy: true }
 

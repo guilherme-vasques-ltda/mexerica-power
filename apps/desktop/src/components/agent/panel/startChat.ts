@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track } from '../../../lib/analytics.ts'
@@ -11,7 +12,6 @@ import {
 import { confirmedModeApi } from '../../../mexerica/approval-default/confirm.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepSend, keepsNow } from '../../../mexerica/files/keep-send.ts'
-import { isUploadOffline } from '../../../../shared/mexerica/upload-offline.ts'
 import { takesOfflineSends } from '../../../mexerica/queue/queue-first.ts'
 import { toast } from '../../ui/toast.ts'
 
@@ -64,7 +64,7 @@ export function runStartChatWith(
     run: () => Promise<TransferUploadPart>
     filePaths?: string[]
   },
-  prepared?: PreparedWorkspace,
+  prepared?: PreparedWorkspace & { planFirst?: { source: string } },
   // Kept for later (MEP-725), the draft is taken only once it is on disk.
 ): boolean | Promise<boolean> {
   const {
@@ -102,9 +102,31 @@ export function runStartChatWith(
   const canvasContext = canvasAtSend(teamId)
   const id = uid()
   const sessionId = prepared?.sessionId ?? uid()
-  const mexericaProjectId = nextTaskProjectId(teamId)
-  const mexericaProjectGroupId = nextTaskGroupId(teamId)
-  const selectedFolder = takeNextTaskWorkspace(teamId, newConversationRuntime)
+  const kept = {
+    userId: currentUser?.id,
+    teamId,
+    sessionId,
+    first: true,
+    hasFiles: Boolean(deferredUpload),
+  }
+  const paired = Boolean(prepared?.alternative || prepared?.originalProject)
+  const offline = keepsNow(kept)
+
+  // Refuse before taking the project intent, which also holds the second draft.
+  if (paired && offline) {
+    toast.error(t('You are offline'))
+
+    return false
+  }
+  const mexericaProjectId = prepared?.originalProject
+    ? prepared.originalProject.projectId
+    : nextTaskProjectId(teamId)
+  const mexericaProjectGroupId = prepared?.originalProject
+    ? prepared.originalProject.groupId
+    : nextTaskGroupId(teamId)
+  const selectedFolder = prepared?.originalProject
+    ? undefined
+    : takeNextTaskWorkspace(teamId, newConversationRuntime)
   const workspace = prepared
     ? { kind: 'folder' as const, path: prepared.workspacePath }
     : selectedFolder
@@ -134,16 +156,10 @@ export function runStartChatWith(
     agentRuntime: newConversationRuntime.provider,
     runtimeId: newConversationRuntime.id,
     workspace,
+    ...(prepared?.planFirst && { planFirst: prepared.planFirst }),
     mexericaProjectId,
     ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
     ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
-  }
-  const kept = {
-    userId: currentUser?.id,
-    teamId,
-    sessionId,
-    first: true,
-    hasFiles: Boolean(deferredUpload),
   }
   const keep = () =>
     keepSend(
@@ -153,7 +169,15 @@ export function runStartChatWith(
       creation,
     )
 
-  if (keepsNow(kept)) return keep()
+  if (offline) {
+    if (prepared?.planFirst) {
+      toast.error(t('You are offline'), t('See the plan first when the connection is back.'))
+
+      return false
+    }
+
+    return keep()
+  }
 
   // Preserve the mode while transcript sync and the first turn initialize permissions.
   setBypassBySession((prev) => ({
@@ -225,8 +249,11 @@ export function runStartChatWith(
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
         canvasContext,
-        ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
-        ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
+        ...(!paired &&
+          !prepared?.planFirst && {
+            ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
+            ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
+          }),
       })
       .catch((err: unknown) => turnStartFailed(setTabs, sId, sessionId, err))
   }

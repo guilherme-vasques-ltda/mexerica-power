@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver } from './ax-resolver.ts'
+import { sightOf } from './window-view.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import { createDecisionClient, standsIn } from './decision-client.ts'
 import { createDriverWindowObserver, decodeDriverAx } from './driver-window.ts'
@@ -77,11 +78,11 @@ const words =
 
 test('the text or the picture inside a payment button is locked as the button', async () => {
   const resolver = createAxResolver(async () => ({ ok: false, reason: 'consent_required' }))
-  const inside = (label: string) => ({
+  const inside = (label: string, role: string) => ({
     ...snapshot,
     nodes: [
       snapshot.nodes[0]!,
-      { ...snapshot.nodes[1]!, label },
+      { ...snapshot.nodes[1]!, label, role },
       {
         depth: 2,
         parent_index: 1,
@@ -93,9 +94,9 @@ test('the text or the picture inside a payment button is locked as the button', 
       },
     ],
   })
-  const lockOf = async (label: string) => {
+  const lockOf = async (label: string, role: string) => {
     const found = await resolver.resolve(
-      inside(label),
+      inside(label, role),
       { ...query, role: 'AXStaticText', label: 'R$ 50' },
       signal(),
     )
@@ -105,8 +106,10 @@ test('the text or the picture inside a payment button is locked as the button', 
     return found.target.lock
   }
 
-  assert.equal(await lockOf('Comprar agora'), 'payment')
-  assert.equal(await lockOf('Ver detalhes'), null)
+  for (const role of ['AXButton', 'AXMenuButton', 'AXPopUpButton', 'AXSplitButton']) {
+    assert.equal(await lockOf('Comprar agora', role), 'payment', role)
+    assert.equal(await lockOf('Ver detalhes', role), null, role)
+  }
 })
 
 test('a click on a group lands on the payment button at its center, and only a click', async () => {
@@ -151,6 +154,11 @@ test('a click on a group lands on the payment button at its center, and only a c
   assert.deepEqual(await around({}), [null, 'payment'])
   assert.deepEqual(await around({ label: 'Ver detalhes' }), [null, null])
   assert.deepEqual(await around({ frame: { x: 80, y: 50, width: 15, height: 8 } }), [null, null])
+  for (const role of ['AXMenuButton', 'AXPopUpButton', 'AXSplitButton']) {
+    assert.deepEqual(await around({ role }), [null, 'payment'], role)
+    assert.deepEqual(await around({ role, label: 'Ver detalhes' }), [null, null], role)
+  }
+  assert.deepEqual(await around({ role: 'AXStaticText' }), [null, null])
 })
 
 test('AX chooses the clear deterministic winner locally and caps Jev at 15 tied candidates', async () => {
@@ -471,6 +479,49 @@ test('a list item opens by its name whatever its preview says, and a control tha
   assert.equal(standsIn('ana')('ana, vou excluir o arquivo', { role: 'AXRow' }), true)
 })
 
+test('explicit requests can still match the action shown on the control', () => {
+  assert.ok(standsIn('enviar')('enviar arquivo', { description: 'Enviar' }))
+  assert.ok(standsIn('não salvar')('não salvar arquivo', { title: 'Não salvar' }))
+  const move = 'переместить файл примера в корзину'
+
+  assert.ok(standsIn(move)(move))
+})
+
+test('a status does not change which action a partial label names', () => {
+  const save = standsIn('salvar')
+
+  assert.ok(save('salvar arquivo', { title: 'Arquivo não salvo' }))
+  assert.ok(save('salvar arquivo', { title: 'Not saved yet' }))
+  assert.ok(save('salvar arquivo', { title: 'Não enviar' }))
+  assert.ok(!save('salvar arquivo', { title: '💾 Não salvar arquivo' }))
+  assert.ok(!standsIn('save')('save file', { title: 'Do not save' }))
+  assert.ok(!standsIn('enregistrer')('enregistrer le brouillon', { title: 'Ne pas enregistrer' }))
+  assert.ok(!save('salvar arquivo', { title: '保存しない' }))
+  assert.ok(!standsIn('arquivo')('arquivo de teste', { description: '📤 Compartilhar arquivo' }))
+})
+
+test('compound words in a description keep their action', async () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('settled locally')
+  })
+  const pick = (description: string) =>
+    resolver.resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, label: 'Message thread', description },
+        ],
+      },
+      { ...query, label: 'Message', floor: 'allow' },
+      signal(),
+    )
+
+  assert.deepEqual(await pick('Auto-delete this message now'), { error: 'target_not_found' })
+  assert.deepEqual(await pick('📁 Auto‑delete this message now'), { error: 'target_not_found' })
+  assert.ok('target' in (await pick('Auto-save is on')))
+})
+
 test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {
@@ -659,6 +710,38 @@ test('structured cua-driver snapshots project frames and tokens without values, 
     decodeDriverAx({ ...payload, window_id: 99 }, target, meta, snapshot.observedAt),
     null,
   )
+})
+
+test('an icon of the desktop held by nothing stays out of a Finder window, which is still read', () => {
+  const target = { appPid: snapshot.pid, windowId: snapshot.window_id }
+  const { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity } =
+    snapshot
+  const meta = { frontmost, displayId, scale, windowFrame, appName, windowTitle, surfaceIdentity }
+  const at = { x: 0, y: 0, w: 10, h: 10 }
+  const read = (...loose: object[]) => {
+    const elements = [
+      { element_index: 0, role: 'AXWindow', depth: 0, frame: at },
+      { element_index: 1, role: 'AXButton', depth: 1, parent_index: 0, label: 'Back', frame: at },
+      ...loose,
+    ]
+    const payload = {
+      pid: target.appPid,
+      window_id: target.windowId,
+      snapshot_id: 's1',
+      total_element_count: elements.length,
+      elements,
+    }
+
+    return decodeDriverAx(payload, target, meta, snapshot.observedAt)?.nodes.map(
+      ({ index }) => index,
+    )
+  }
+  const icon = { element_index: 2, role: 'AXImage', depth: 2, label: 'note.txt', frame: at }
+  const inside = { element_index: 3, role: 'AXTextField', depth: 3, parent_index: 2, frame: at }
+
+  assert.deepEqual(read(icon, inside), [0, 1])
+  assert.equal(read({ ...icon, role: 'AXSecureTextField' }), undefined)
+  assert.equal(read(icon, { ...inside, subrole: 'AXSecureTextField' }), undefined)
 })
 
 test('C.1 Cloud and BYOK export functional labels and suppress Unicode names, emails, addresses and dates', async () => {
@@ -884,6 +967,107 @@ test('an identical title at a different origin is not the same reading or dispat
   assert.equal(stillThere(metadata, { ...current, pages: [] }), false)
   assert.equal(stillThere(elsewhere, current), false)
   assert.notEqual(placeOf(metadata), placeOf(elsewhere))
+  assert.equal(await observer({ target, grant }, signal()), null)
+})
+
+// The driver stops at 250 elements and one second when the read does not say how far to go.
+test('a window is read short until told to read it whole, with a ceiling, and no other', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const long = Array.from({ length: 700 }, (_, index) => ({
+    element_index: index,
+    depth: 0,
+    role: 'AXLink',
+    label: 'Item ' + index,
+  }))
+  const asked: Record<string, unknown>[] = []
+  const observer = createDriverWindowObserver(
+    async (_tool, args) => {
+      asked.push(args)
+      const elements = long.slice(0, (args.max_elements as number | undefined) ?? 250)
+
+      return {
+        pid: 31,
+        window_id: 12,
+        snapshot_id: 'long',
+        elements,
+        total_element_count: elements.length,
+        truncated: elements.length < long.length,
+      }
+    },
+    () => ({ ...snapshot }),
+  )
+  const read = async () => {
+    const state = await observer({ target, grant }, signal())
+
+    return [state?.nodes.length, state?.cut, asked.at(-1)!.max_elements, asked.at(-1)!.timeout_ms]
+  }
+  const short = [250, 'start', undefined, undefined]
+
+  assert.deepEqual(await read(), short)
+  observer.readWhole({ ...target, windowId: 99 })
+  assert.deepEqual(await read(), short)
+  observer.readWhole(target)
+  // With a ceiling on both: never an open-ended read.
+  assert.deepEqual(await read(), [700, undefined, 2500, 3000])
+  observer.readWhole(null)
+  assert.deepEqual(await read(), short)
+})
+
+// Past the ceiling the end of the page was never seen: nothing says it is as it was.
+test('a reading the driver cut is told as cut, and what is around in it matches no other', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const elements = Array.from({ length: 400 }, (_, index) => ({
+    element_index: index,
+    depth: 0,
+    role: 'AXLink',
+    label: 'Item ' + index,
+  }))
+  let reads = 0
+  const read = (truncated: boolean) => {
+    const observer = createDriverWindowObserver(
+      async () => ({
+        pid: 31,
+        window_id: 12,
+        snapshot_id: 'read-' + String(++reads),
+        elements,
+        total_element_count: elements.length,
+        truncated,
+      }),
+      () => ({ ...snapshot }),
+    )
+
+    observer.readWhole(target)
+
+    return observer({ target, grant }, signal())
+  }
+  const whole = [sightOf((await read(false))!), sightOf((await read(false))!)]
+  const cut = [sightOf((await read(true))!), sightOf((await read(true))!)]
+
+  assert.equal(whole[0]!.around, whole[1]!.around)
+  assert.notEqual(cut[0]!.around, cut[1]!.around)
+  assert.equal(cut[0]!.screen.more, true)
+  // What goes to the Agent does not grow with what is read.
+  assert.equal(whole[0]!.screen.controls.length, 150)
+})
+
+test('the tab number comes with the reading, and a tab changed during it gives up', async () => {
+  const target = { appPid: 31, windowId: 12 } as OverlayTarget
+  const metadata = { ...snapshot, startTime: '100:0', stepTab: 'helper:1:1' }
+  let during = 'helper:1:1'
+  const observer = createDriverWindowObserver(
+    async () => {
+      metadata.stepTab = during
+
+      return { pid: 31, window_id: 12, snapshot_id: 'fresh', elements: [], total_element_count: 0 }
+    },
+    () => ({ ...metadata }),
+  )
+
+  assert.equal((await observer({ target, grant }, signal()))?.tab, '100:0/helper:1:1')
+  // The same page on another address is still this window, told with the address it has now.
+  during = 'helper:1:2'
+  assert.equal((await observer({ target, grant }, signal()))?.tab, '100:0/helper:1:2')
+  during = 'helper:2:2'
   assert.equal(await observer({ target, grant }, signal()), null)
 })
 

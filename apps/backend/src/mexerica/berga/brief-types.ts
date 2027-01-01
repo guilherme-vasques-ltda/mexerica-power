@@ -91,6 +91,8 @@ export type BergaBrief = {
 export type TriggerCheck = {
   status: 'ok' | 'paused'
   name: string
+  /** Only a title verified by the calendar while reading. Never the Trigger name. */
+  meetingTitle?: string
   configRevision: number
   filter: string
 } | null
@@ -117,7 +119,7 @@ export type BriefDeps = {
   director(scope: BriefScope, now: Date, words: BriefWords): Promise<Draft | null>
   /** Until when the person silenced their notices, in every team. */
   silencedUntil(userId: string): Promise<SilencedUntil>
-  meetingPrep?(scope: BriefScope): Promise<PreMeetingPrep>
+  meetingPrep?(scope: BriefScope, meetingTitle: string): Promise<PreMeetingPrep>
 }
 
 /** A card before quiet hours, focus and dismissals are applied. */

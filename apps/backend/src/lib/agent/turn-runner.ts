@@ -3,6 +3,7 @@ import { outsideHiddenSessions } from '@/lib/identity/token-team-scope'
 
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PendingUserMessage, QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { LarkReplyToolContext, SlackReplyToolContext } from '@/lib/agent/tools-skilled/types'
@@ -23,6 +24,9 @@ export type TriggerRunParams = {
   scheduledTriggerId?: string
   /** Mexerica (MEP-1790): the automation this turn runs, by its schedule or by Run now. */
   automationId?: string
+  packageRoutineId?: string
+  /** A chosen recovery can only use the runtime and account that were verified. */
+  recoveryAccount?: { runtimeId: string; accountKey: string }
   /** Its owner watches this run and answers what it asks: what the automation was when it started. */
   rehearsal?: string
   triggerTimeoutSeconds?: number
@@ -62,10 +66,16 @@ export type TriggerRunParams = {
   slackReply?: SlackReplyToolContext
   larkReply?: LarkReplyToolContext
   frameSink?: AgentRunFrameSink
+  /** The connection dropped with the turn left to the runtime. */
+  onPromptLost?: (prompt: LostPrompt) => void
+  /** The connection dropped after the agent had acted: nothing of the turn is sent again. */
+  onCutAfterActing?: () => void
   /** A refused turn is not recorded as interrupted; the caller requeues its messages. */
   clientResendsRefusal?: boolean
   /** An agent out of usage is not recorded either; the caller requeues its messages. */
   waitsOutUsage?: boolean
+  /** The queued message it runs: if a usage limit cuts the turn, what goes on is asked in its place. */
+  startedBy?: PendingUserMessage
   /** The channels whose posts this turn answers. */
   channelIds?: string[]
   /** Only channel posts started this turn: its end is not pushed to the owner. */

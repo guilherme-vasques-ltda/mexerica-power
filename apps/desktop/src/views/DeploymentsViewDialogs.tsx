@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { api } from '../api'
+import { api, parseAtlasError } from '../api'
 import { Modal } from '../components/Modal'
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
@@ -40,7 +40,7 @@ function ScaleReplicasDialog({
     try {
       await onApply(nextReplicas)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('Failed to scale deployment.'))
+      setError(e instanceof Error ? parseAtlasError(e).message : t('Failed to scale deployment.'))
       setSaving(false)
     }
   }

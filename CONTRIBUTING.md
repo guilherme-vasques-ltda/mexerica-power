@@ -69,6 +69,12 @@ Before opening a pull request, run `bun run check:changed --fix`. Use the full
 commands below only for a part CI does not cover (runtime, WhatsApp bridge, CLI,
 or backend tests that need a database), or to investigate a failure:
 
+`bun install` at the repository root turns on a Git hook that checks lint, types and format before each
+push. It checks one push at a time on each computer, and lets the push go, with a notice, when there is
+little free memory or a package is missing: CI covers it. In a worktree with no packages it installs
+them first. To push without it, give the reason:
+`MEXERICA_SKIP_PUSH_CHECK="reason" git push`. If you set your own `core.hooksPath`, the hook stays off.
+
 ```sh
 bun run test                                                         # root tests (brand, scripts, eslint-rules, packages)
 bun run lint                                                         # root lint (scripts/, eslint-rules/)

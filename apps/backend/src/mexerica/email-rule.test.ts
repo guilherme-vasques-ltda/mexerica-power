@@ -61,9 +61,9 @@ describe('temporary email on every way in', () => {
   test('a session is never issued for a temporary address, even an old account', async () => {
     const { issueSession } = await import('@/lib/identity/start-session')
 
-    await expect(issueSession({} as never, { email: DISPOSABLE } as never)).rejects.toMatchObject(
-      REFUSED,
-    )
+    await expect(
+      issueSession({} as never, { user: { email: DISPOSABLE } } as never),
+    ).rejects.toMatchObject(REFUSED)
   })
 
   test('password sign-in is refused', async () => {

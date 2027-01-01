@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">비밀번호</string>
+    <string name="mexerica_vault_keys">액세스 키</string>
+    <string name="mexerica_vault_documents">문서</string>
+    <string name="mexerica_vault_personal">개인 정보</string>
+    <string name="mexerica_vault_notes">메모</string>
+    <string name="mexerica_vault_passwords_hint">웹사이트, 앱 또는 기기용</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub 및 기타 서비스</string>
+    <string name="mexerica_vault_documents_hint">만료일이 있는 PDF 또는 사진</string>
+    <string name="mexerica_vault_personal_hint">이름, 주소, 전화번호</string>
+    <string name="mexerica_vault_notes_hint">비공개 텍스트</string>
+    <string name="mexerica_vault_all">전체</string>
+    <string name="mexerica_vault_add">추가</string>
+    <string name="mexerica_vault_search">보관함 검색</string>
+    <string name="mexerica_vault_choose">무엇을 저장할까요?</string>
+    <string name="mexerica_vault_app_or_device">앱 또는 기기</string>
+    <string name="mexerica_vault_for_agents">내 에이전트용</string>
+    <string name="mexerica_vault_for_programs">프로그램 및 터미널용</string>
+    <string name="mexerica_vault_used_by_programs">프로그램에서 사용</string>
+    <string name="mexerica_vault_security">기기 및 보안</string>
+    <string name="mexerica_vault_security_waiting">여기에서 확인이 필요합니다.</string>
+    <string name="mexerica_vault_security_hint">보관함을 여는 기기와 비밀번호.</string>
+</resources>

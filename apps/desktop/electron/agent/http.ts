@@ -105,6 +105,9 @@ async function request<T>(
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    ...(CLIENT_VERSION_VALUE.startsWith('nuphos-desktop/') && {
+      'x-atlas-workflow-repeat-check': '1',
+    }),
     ...(asksConsent && LEGAL_CONSENT_SUPPORT),
   }
   const requestId = tagRequest(headers)

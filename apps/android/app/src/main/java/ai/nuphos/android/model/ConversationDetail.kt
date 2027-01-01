@@ -136,6 +136,16 @@ data class AgentConversationDetail(
     /** Mexerica (MEP-1551): the viewer may rewind it. Absent from an older server, which has no such action. */
     val canRewind: Boolean? = null,
     val rewinds: List<ai.nuphos.android.mexerica.rewind.ConversationRewind>? = null,
+    /** Mexerica: what says whether the chat may stay on this device (`KeptChats`). */
+    val reservedFromBots: Boolean? = null,
+    val reservedMemberId: String? = null,
+    val externalBotDirect: Boolean? = null,
+    val externalBotPrivateRoom: Boolean? = null,
+    val parentSessionId: String? = null,
+    val botTopicOf: JsonValue? = null,
+    val agentSessionIds: List<String>? = null,
+    /** Mexerica: only on a read this device kept, when the server's had more than words. */
+    val mexericaCut: Boolean = false,
 ) {
     val isChannel: Boolean get() = kind == "channel"
 

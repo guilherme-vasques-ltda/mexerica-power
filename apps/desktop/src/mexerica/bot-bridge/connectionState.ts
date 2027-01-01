@@ -16,6 +16,7 @@ export type BridgeState =
   | { kind: 'noticed'; at: string }
   | { kind: 'fetched'; at: string }
   | { kind: 'answered'; at: string }
+  | { kind: 'checked-in'; at: string | null }
   | { kind: 'seen'; at: string }
   | { kind: 'unknown' }
 
@@ -49,8 +50,14 @@ export function nextBotName(taken: readonly string[], base = 'Grok') {
   return `${base} ${String(n)}`
 }
 
-const isDate = (value: unknown): value is string =>
+export const isDate = (value: unknown): value is string =>
   typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
+export function conversationCheckIn(link: Pick<BridgeLink, 'conversations'>, channel: string) {
+  const at = link.conversations.find((grant) => grant.channel === channel)?.lastCheckInAt
+
+  return at === null || isDate(at) ? at : undefined
+}
 
 function readDelivery(value: unknown): Delivery | undefined {
   if (!value || typeof value !== 'object') return undefined
@@ -100,14 +107,17 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
 
   if (grant?.paused) return { kind: 'paused' }
   if (link.expiresAt && Date.parse(link.expiresAt) <= now) return { kind: 'expired' }
+  const at = conversationCheckIn(link, channel)
+  const bell = link.bell?.configured ? link.bell : undefined
+  const failed = bell?.failed !== undefined && !bell.testOnlyFailure
+  const missed = Boolean(grant?.waiting && bell?.on && (bell.state === 'missed' || failed))
+
+  if (at !== undefined) return missed ? { kind: 'missed' } : { kind: 'checked-in', at }
   // An older server says nothing about Grok's visits.
   if (link.seenAt === undefined) return { kind: 'unknown' }
   if (link.seenAt === null) return { kind: 'setup' }
-  const bell = link.bell?.configured ? link.bell : undefined
-  const missed = Boolean(grant?.waiting && (bell?.state === 'missed' || bell?.failed))
-
   if (grant?.delivery) return deliveryState(grant.delivery, missed)
-  if (grant?.waiting && (bell?.state === 'missed' || bell?.failed)) return { kind: 'missed' }
+  if (missed) return { kind: 'missed' }
   if (grant?.waiting && bell?.state === 'rung' && bell.notifiedAt)
     return { kind: 'rung', at: bell.notifiedAt }
   if (grant?.waiting) return { kind: 'waiting' }

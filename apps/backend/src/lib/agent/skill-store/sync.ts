@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
@@ -11,6 +12,7 @@ import { readSkillSnapshotObject } from '@/mexerica/skill-validation/store-snaps
 import { safeJoinUnder } from './safe-path'
 import { normalizeSkillScope, s3KeyToCacheRelativePath, skillScopeS3Prefix } from './scope'
 import { getSkillsStore, isSkillsS3Configured } from './skills-s3'
+import { watchSync } from './watch'
 
 import type { SkillS3Object } from './skills-s3'
 
@@ -159,6 +161,9 @@ export async function pruneInvalidCachedSkillDirs(scopeDir: string): Promise<num
 /** How many skill objects a sync fetches at once. One at a time, a cold cache took 15–30s. */
 const DOWNLOAD_CONCURRENCY = 16
 
+/** A sync still running after this is logged as slow. */
+const SLOW_SYNC_MS = 3_000
+
 /** One sync per scope at a time: concurrent requests on a cold pod share it. */
 const syncing = new Map<string, Promise<SkillSyncResult>>()
 
@@ -175,19 +180,21 @@ export async function syncScope(scope: string): Promise<SkillSyncResult> {
   let running = syncing.get(normalized)
 
   if (!running) {
-    running = runSync(normalized).finally(() => syncing.delete(normalized))
+    running = watchSync(normalized, SLOW_SYNC_MS, (signal) => runSync(normalized, signal)).finally(
+      () => syncing.delete(normalized),
+    )
     syncing.set(normalized, running)
   }
 
   return running
 }
 
-async function runSync(normalized: string): Promise<SkillSyncResult> {
+async function runSync(normalized: string, signal: AbortSignal): Promise<SkillSyncResult> {
   const scopeDir = getScopeCacheDir(normalized)
   const s3 = getSkillsStore({ scope: normalized })
   const prefix = skillScopeS3Prefix(normalized)
 
-  const remoteObjects = await s3.listUnderPrefix(prefix)
+  const remoteObjects = await s3.listUnderPrefix(prefix, signal)
   const previous = await readManifest(scopeDir, normalized)
 
   let downloaded = 0
@@ -216,8 +223,19 @@ async function runSync(normalized: string): Promise<SkillSyncResult> {
     toFetch.push({ obj, relPath })
   }
 
+  // Nothing is written until every changed file is here, so a request answered meanwhile reads
+  // the previous version whole.
+  const fetched: { relPath: string; body: Buffer }[] = []
+
   await mapPool(toFetch, DOWNLOAD_CONCURRENCY, async ({ obj, relPath }) => {
-    const body = await readSkillSnapshotObject(obj, s3.getObjectBody.bind(s3))
+    const body = await readSkillSnapshotObject(obj, (key, options) =>
+      s3.getObjectBody(key, options && { ...options, signal }),
+    )
+
+    fetched.push({ relPath, body })
+  })
+
+  for (const { relPath, body } of fetched) {
     const dest = safeJoinUnder(scopeDir, relPath)
 
     await fs.mkdir(path.dirname(dest), { recursive: true })
@@ -232,7 +250,7 @@ async function runSync(normalized: string): Promise<SkillSyncResult> {
     nextObjects[relPath]!.sha256 = createHash('sha256').update(body).digest('hex')
     downloaded += 1
     totalBytes += body.byteLength
-  })
+  }
 
   let deleted = 0
 

@@ -24,6 +24,7 @@ useDb({
   db: () =>
     ({
       collection: () => ({
+        findOne: async () => null,
         findOneAndUpdate: async () => ({ grantId: 'current', connectedAt: new Date() }),
       }),
     }) as never,
@@ -77,7 +78,7 @@ describe('OAuth tokens for an account on a temporary address', () => {
     ['code exchange', code],
     ['refresh', refresh],
   ])('%s still works for a personal address', async (_name, fields) => {
-    user = 'personal'
+    user = '64b7f0c2a1b2c3d4e5f60001'
     expect(await post(fields)).toMatchObject({
       status: 200,
       body: { token_type: 'Bearer', refresh_token: 'refresh-2' },

@@ -48,7 +48,7 @@ export async function takeWebhookDelivery(
   const { delivery } = opened
 
   if (opened.state === 'claimed') return { state: 'taken', delivery }
-  const found = await interruptedDelivery(trigger, webhookFireId(delivery))
+  const found = await whereDelivery(trigger, webhookFireId(delivery))
 
   logEvent('info', 'webhook.interrupted_retry', { trigger_id: triggerId, found })
   if (found === 'lost') return { state: 'taken', delivery }
@@ -64,7 +64,7 @@ export async function takeWebhookDelivery(
 }
 
 /** Whether the Bot already has it, or will; 'unknown' when the queue cannot be read. */
-async function interruptedDelivery(
+export async function whereDelivery(
   trigger: AgentTrigger,
   fireId: string,
 ): Promise<'accepted' | 'lost' | 'unknown'> {

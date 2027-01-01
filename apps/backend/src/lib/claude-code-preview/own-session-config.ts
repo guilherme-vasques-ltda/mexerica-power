@@ -162,6 +162,11 @@ async function confirmPending(
 /** Answers meaning a queued pick cannot apply as it stands (session-config.ts). */
 const DROPPED_PICK_CODES = new Set(['invalid_runtime_config', 'runtime_config_rejected'])
 
+const sessionDormant = (error: unknown) =>
+  error instanceof AppError &&
+  error.code === 'runtime_config_unavailable' &&
+  (error.details as { status?: unknown } | undefined)?.status === 'dormant'
+
 /** Confirm queued settings before a prompt: model first, then that model's effort. */
 export async function applyPendingSessionConfig(
   client: ConfigClient,
@@ -182,6 +187,8 @@ export async function applyPendingSessionConfig(
     try {
       options = await confirmPending(client, current.openabSessionId, { configId, value }, embedded)
     } catch (error) {
+      // Not running: it opens on this prompt with the pick among its settings, and confirms it later.
+      if (sessionDormant(error)) return current
       if (!(error instanceof AppError) || !DROPPED_PICK_CODES.has(error.code)) throw error
       // The agent no longer offers this pick, or turned it down. Drop it so later prompts
       // run on the last confirmed settings instead of failing every turn. Logged, not retried.

@@ -261,3 +261,20 @@ test('only an advertised embedded profile claims this version of topic relay', (
     [1],
   )
 })
+
+test('the report names the provider of a connected key, never one typed by hand', () => {
+  const profile = { label: 'Key', model: 'm', ready: true, runtimeId: 'r' }
+  const reported = advertisedProfiles({
+    build: 'example',
+    profiles: [
+      { ...profile, instanceId: 'a', card: 'openai', kind: 'card' },
+      { ...profile, instanceId: 'b', card: 'other', kind: 'card' },
+      { ...profile, instanceId: 'c', card: 'mexerica', kind: 'managed' },
+    ],
+  }).mexericaEngine?.profiles
+
+  assert.deepEqual(
+    reported?.map(({ company }) => company),
+    ['openai', undefined, undefined],
+  )
+})

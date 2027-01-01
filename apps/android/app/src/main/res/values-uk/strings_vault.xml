@@ -19,7 +19,6 @@
     <string name="vault_remove">видалити</string>
     <string name="vault_remove_title">Видалити %1$s зі свого сховища?</string>
     <string name="vault_remove_body">Він перестане отримувати нові елементи.</string>
-    <string name="vault_items">Предмети</string>
     <string name="vault_empty">Ваше сховище порожнє.</string>
     <string name="vault_shared_with">Спільно з %1$s</string>
     <string name="vault_add">Додати елемент</string>
@@ -31,7 +30,7 @@
     <string name="vault_delete">Видалити</string>
     <string name="vault_delete_title">Видалити %1$s?</string>
     <string name="vault_delete_body">Кожен пристрій втрачає його. Це неможливо скасувати.</string>
-    <string name="vault_name">Ім\'я</string>
+    <string name="vault_name">Назва</string>
     <string name="vault_name_rules">Літери, цифри, «.», «_» або «-», до 128.</string>
     <string name="vault_value">Значення</string>
     <string name="vault_too_large">До 64 КіБ.</string>

@@ -1,21 +1,21 @@
 import { useMemo, useState } from 'react'
 
 import { useOpenedConversation } from '../../../lib/openedConversation'
-import { useAgentSessions } from '../../sidebar/agentSessions'
+import { useTeamChats } from '../../../mexerica/work-tree/useTeamChats'
 import { useSessionTransferGroups } from '../panel/useTransferDownloads'
 
-import { findConversation, outputFilesOf, subThreadsOf } from './chatSummaryModel'
+import { findConversation, outputFilesOf } from './chatSummaryModel'
 
 import type { OutputFile } from './chatSummaryModel'
 import type { AgentConversation } from '../../../api/agent-types'
+import type { TeamChats } from '../../../mexerica/work-tree/useTeamChats'
 
 export type ChatSummary = {
   /** False until the sidebar has listed this team's chats once. */
   loaded: boolean
   conversation: AgentConversation | undefined
-  threads: AgentConversation[]
   outputs: OutputFile[]
-}
+} & Omit<TeamChats, 'own'>
 
 /**
  * Reads what the sidebar and the transcript already loaded: the chat lists the
@@ -24,7 +24,7 @@ export type ChatSummary = {
  * asks the backend.
  */
 export function useChatSummary(sessionId: string, teamId: string): ChatSummary {
-  const own = useAgentSessions(teamId).data
+  const { own, ...team } = useTeamChats(teamId)
   const opened = useOpenedConversation(sessionId)
   const groups = useSessionTransferGroups(sessionId)
   const lists = useMemo(() => [own ?? []], [own])
@@ -35,7 +35,7 @@ export function useChatSummary(sessionId: string, teamId: string): ChatSummary {
   return {
     loaded: own !== undefined || opened !== undefined,
     conversation: findConversation(sessionId, lists, opened),
-    threads: subThreadsOf(sessionId, lists),
+    ...team,
     outputs: outputFilesOf(groups, openedAt),
   }
 }

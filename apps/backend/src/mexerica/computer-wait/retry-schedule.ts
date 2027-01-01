@@ -15,22 +15,31 @@ export function retrySchedule(
     offlineSince,
   }: { usage: PendingUserMessage['usageHold'] | false; offlineSince: string | undefined },
 ) {
-  // A try that found the computer away is no refusal: the count starts over.
-  const attempts = offlineSince ? 1 : (queued.attempts ?? 0) + 1
+  // Each try has its own number, which says whether the agent got it (queue-delivery).
+  const attempts = (queued.attempts ?? 0) + 1
+  // One that found the computer away is no refusal: the count of those starts over.
+  const awayTries = offlineSince ? attempts - 1 : queued.awayTries
   const now = Date.now()
   // Each try reads the whole history. A runtime still refusing after a few quick
   // ones is busy for minutes, so every replica's backstop and retry wait it out.
   // A known end of the wait, such as a usage reset, is waited out from the first try.
-  const waited = attempts >= QUICK_REFUSALS
+  const waited = attempts - (awayTries ?? 0) >= QUICK_REFUSALS
   const reset = Math.min(Date.parse((usage || undefined)?.until ?? ''), now + USAGE_WAIT_MS)
+  const resetAhead = reset > now
+  // Out of usage with no reset ahead, each wait doubles, up to the hourly look. Only such refusals
+  // in a row count, not the busy tries or known resets before them.
+  const unknownTries = usage && !resetAhead ? (queued.usageHold?.unknownTries ?? 0) + 1 : 0
+  const doublings = Math.max(0, unknownTries - QUICK_REFUSALS)
+  const wait = Math.min(REFUSED_WAIT_MS * 2 ** doublings, USAGE_WAIT_MS)
   // A send held for an offline computer (MEP-796) looks again now and then; its reconnect wakes it sooner.
   const held = queued.computerWait && offlineSince ? queued.computerWait : undefined
-  const retryAfter =
-    reset > now
-      ? new Date(reset).toISOString()
-      : (held && computerWaitRecheckAt(held, now)) ||
-        (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) ||
-        undefined
+  const retryAfter = resetAhead
+    ? new Date(reset).toISOString()
+    : (held && computerWaitRecheckAt(held, now)) ||
+      (waited && new Date(now + wait).toISOString()) ||
+      undefined
 
-  return { attempts, now, retryAfter }
+  const usageHold = usage ? { ...usage, ...(unknownTries && { unknownTries }) } : undefined
+
+  return { attempts, awayTries: awayTries || undefined, now, retryAfter, usageHold }
 }

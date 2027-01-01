@@ -7,6 +7,8 @@ import path from 'node:path'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
+import { ownNodeEnv } from '../../mexerica/own-node.ts'
+
 import { envValue } from './agent-cli-apps.ts'
 import { claudeCodeScript } from './agent-cli-find.ts'
 import { codexModeEnv } from './codex-mode.ts'
@@ -48,6 +50,8 @@ export type LocalRuntimeLaunch = {
   env: NodeJS.ProcessEnv
   /** A machine Nuphos made (a Box, a managed runtime's pod), never a person's computer. */
   ownsMachine?: boolean
+  /** Mexerica (MEP-2839): the app's list of the folders picked for projects, and whose picks count. */
+  projectFolders?: { file: string; owner: string }
   /** A custom provider's key: in openab's environment, passed on by name, never in its config. */
   secretEnv?: Record<string, string>
 }
@@ -151,8 +155,30 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
+    ...(launch.projectFolders
+      ? {
+          MEXERICA_PROJECT_FOLDERS_FILE: launch.projectFolders.file,
+          MEXERICA_PROJECT_FOLDERS_OWNER: launch.projectFolders.owner,
+        }
+      : {}),
+    // Mexerica: Pi relays Mexerica AI by itself everywhere; OpenCode only on a cloud computer, which
+    // has no app to do it.
+    ...(launch.provider === 'pi' || (launch.ownsMachine && launch.provider === 'opencode')
+      ? { MEXERICA_AI_RELAY: '1' }
+      : {}),
+    // Mexerica: the shim reads the person's own OpenCode rules there, only to deny or ask.
+    ...(launch.provider === 'opencode' ? ownerOpenCodeConfig(launch.env) : {}),
     ...shellGuardEnv(launch),
+    ...ownNodeEnv(launch.nodeExecPath, envValue(launch.env, 'PATH')),
   }
+}
+
+/** Where OpenCode keeps this computer's own global configuration, on every system. */
+function ownerOpenCodeConfig(env: NodeJS.ProcessEnv): Record<string, string> {
+  const home = envValue(env, 'HOME') ?? envValue(env, 'USERPROFILE')
+  const config = envValue(env, 'XDG_CONFIG_HOME') ?? (home && path.join(home, '.config'))
+
+  return config ? { MEXERICA_OPENCODE_OWNER_CONFIG: path.join(config, 'opencode') } : {}
 }
 
 export function sessionHomesRoot(agentHome: string): string {

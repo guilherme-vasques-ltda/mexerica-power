@@ -71,9 +71,17 @@ export type ProjectDoc = {
   folder: string
   /** A path in the team's Drive (MEP-1608): a shortcut only, so it never grants access to it. */
   driveFolder?: string
+  /** The folder made in its maker's own Drive (MEP-2830): sent to that person alone, never to an agent. */
+  personalDriveFolder?: { ownerId: string; path: string }
   repos: ProjectRepo[]
   instructions: string
   rules?: ProjectRule[]
+  /** Who last changed what every AI of the project follows (MEP-2716). */
+  guidanceChanged?: { userId: string; at: Date; what?: 'instructions' | 'rules' }
+  /** Who was added to a members-only project, and when, for the line in its conversation. */
+  talkJoined?: { userId: string; at: Date }[]
+  /** When it was last opened to the whole team, for the line in its conversation. */
+  talkOpenedAt?: Date
   visibility: ProjectVisibility
   memberIds: string[]
   createdBy: string

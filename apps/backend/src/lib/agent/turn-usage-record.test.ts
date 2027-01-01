@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { deliverOpenAbSessionUpdate } from '@/lib/claude-code-preview/openab-acp-updates'
@@ -41,6 +42,7 @@ const usageCollection = {
     return Promise.resolve()
   },
   aggregate: () => ({ toArray: () => Promise.resolve(summaryRows) }),
+  countDocuments: () => Promise.resolve(inserted.length),
 }
 const conversationCollection = {
   findOne: () => Promise.resolve({ claudeCodePreview: preview }),

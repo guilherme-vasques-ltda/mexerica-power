@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { AgentCredentialsCard } from '../../mexerica/agent-credentials/AgentCredentialsCard'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
-import { ChatSettingsShortcut } from '../../mexerica/chat-ui/ChatSettingsShortcut'
+import { hasComputer } from '../../mexerica/computer/here'
+import { VaultInApp } from '../../mexerica/computer/VaultInApp'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { MoveFilesPreference } from '../../mexerica/conversation-move/MoveFilesPreference'
 import { OutsideCheckSection } from '../../mexerica/outside-check/OutsideCheckSection'
@@ -10,7 +10,10 @@ import { ImageSettingsSection } from '../../mexerica/images/ImageSettingsSection
 import { ResearchSettingsSection } from '../../mexerica/research/ResearchSettingsSection'
 import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsPage } from '../../mexerica/device-apps/DeviceAppsPage'
-import { SpecialistPilotSetting } from '../../mexerica/specialist-choice/SpecialistPilotSetting'
+import { AppearanceOptions } from '../../mexerica/settings/AppearanceOptions'
+import { MoreOptions } from '../../mexerica/settings/MoreOptions'
+import { TimeFormatPreference } from '../../mexerica/settings/TimeFormatPreference'
+import { ServiceKeysSection } from '../../mexerica/service-keys/ServiceKeysSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
 
 import { GeneralSection } from './GeneralSection'
@@ -21,7 +24,6 @@ import { NativeControlSection } from './NativeControlSection'
 import { PrivacySection } from './PrivacySection'
 import { ProfileSection } from './ProfileSection'
 import { SignedInDevicesSection } from './SignedInDevicesSection'
-import { UpdatesSection } from './UpdatesSection'
 import { VaultSection } from './VaultSection'
 import { WebhooksSection } from './WebhooksSection'
 
@@ -62,7 +64,9 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.authentication': ({ user, onSignOut }) => (
     <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
-  'account.vault': ({ user }) => <VaultSection userId={user.id} />,
+  'account.keys': ({ user, team }) => <ServiceKeysSection userId={user.id} team={team} />,
+  'account.vault': ({ user }) =>
+    hasComputer() ? <VaultSection userId={user.id} /> : <VaultInApp />,
   'account.voice': ({ user, team, onOpenBotsFromVoice, voiceCardRef }) => (
     <VoiceSettingsSection
       userId={user.id}
@@ -78,20 +82,27 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   'account.images': ({ user, team }) => <ImageSettingsSection userId={user.id} teamId={team?.id} />,
   'device.appearance': ({ team, user, onUserUpdated, onSelect }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated}>
-      <ChatSettingsShortcut teamId={team?.id} onSelect={onSelect} />
-      {team && <SpecialistPilotSetting teamId={team.id} userId={user.id} />}
+      <TimeFormatPreference />
+      <MoreOptions>
+        <AppearanceOptions
+          teamId={team?.id}
+          teamName={team?.name}
+          userId={user.id}
+          onSelect={onSelect}
+        />
+      </MoreOptions>
     </AppearanceSection>
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
   'device.deviceApps': ({ team }) => (team ? <DeviceAppsPage teamId={team.id} /> : null),
-  'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (
     <>
       <LocalExecSection currentTeamId={team?.id} onOpenConversation={onOpenConversation} />
-      <AgentCredentialsCard />
-      <NativeControlSection />
-      <MoveFilesPreference />
+      <MoreOptions>
+        <NativeControlSection />
+        <MoveFilesPreference />
+      </MoreOptions>
     </>
   ),
 }

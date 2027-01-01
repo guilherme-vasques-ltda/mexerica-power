@@ -1,20 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { LogOut, Settings, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { waitingAccounts } from '../../app/accounts'
-import { signOutLocally } from '../../app/signOutLocally'
-import { t } from '../../i18n'
+import { openUpdates } from '../../mexerica/desktop-updates/open'
+import { ProfileMenuItems } from '../../mexerica/shell/ProfileMenuItems'
 import { Avatar } from '../Avatar'
 import { SidebarSearchButton } from '../session-search/SidebarSearchButton'
 import { SkeletonReveal } from '../SkeletonReveal'
-import { Kbd } from '../ui/kbd'
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../ui/menu'
-import { toast } from '../ui/toast'
+import { Menu, MenuContent, MenuSeparator, MenuTrigger } from '../ui/menu'
 
-import { SidebarAccountItems } from './account-items'
 import { SidebarHistoryButtons } from './history-buttons'
 import { SidebarToggleButton } from './nav-stack'
 import { TeamSwitcherMenu } from './team-switcher-menu'
@@ -120,43 +116,45 @@ export function SidebarUserEntry({
   onOpenUserSettings,
   onLogout,
   compact = false,
-  pages,
+  usage,
+  teams,
+  extra,
 }: {
+  /** Mexerica: rows of this menu that left a button. */
+  extra?: ReactNode
   compact?: boolean
   user: UserInfo
   onOpenUserSettings?: () => void
   onLogout: () => void
-  /** Mexerica: pages opened from this menu, above Settings. */
-  pages?: ReactNode
+  /** Mexerica: the pages under Usage in this menu. */
+  usage?: ReactNode
+  /** Mexerica: the person's teams, to switch between. */
+  teams?: BreadcrumbSegment
 }) {
   const name = user.name || user.username || user.email
   const [waiting, setWaiting] = useState<AccountSummary[]>([])
-
-  async function logOutOfAll() {
-    if (!(await api.authMayLeave())) return
-    const undo = signOutLocally(true)
-
-    try {
-      await api.authSignOutAllAccounts()
-    } catch (e: unknown) {
-      // Said, not downgraded to signing out of this account alone; and
-      // this window's drafts come back, since every account stays.
-      undo(user)
-      toast.apiError(t('Could not log out'), e)
-    }
-  }
+  const trigger = useRef<HTMLButtonElement>(null)
+  const updatesRequested = useRef(false)
 
   return (
     <Menu
+      onOpenChangeComplete={(open) => {
+        if (open || !updatesRequested.current) return
+        updatesRequested.current = false
+        trigger.current?.focus({ preventScroll: true })
+        openUpdates()
+      }}
       onOpenChange={(open) => {
-        if (open)
-          api
-            .authListAccounts()
-            .then((accounts) => setWaiting(waitingAccounts(accounts)))
-            .catch(() => {})
+        if (!open) return
+        teams?.onExpand?.()
+        api
+          .authListAccounts()
+          .then((accounts) => setWaiting(waitingAccounts(accounts)))
+          .catch(() => {})
       }}
     >
       <MenuTrigger
+        ref={trigger}
         aria-label={name}
         title={compact ? name : undefined}
         className={clsx(
@@ -188,26 +186,17 @@ export function SidebarUserEntry({
           </div>
         </div>
         <MenuSeparator />
-        <SidebarAccountItems waiting={waiting} />
-        <MenuSeparator />
-        {pages}
-        {onOpenUserSettings && (
-          <MenuItem
-            icon={<Settings className="h-3.5 w-3.5" />}
-            hint={<Kbd combo="mod+," />}
-            onClick={() => onOpenUserSettings()}
-          >
-            {t('Settings')}
-          </MenuItem>
-        )}
-        <MenuItem icon={<LogOut className="h-3.5 w-3.5" />} onClick={() => onLogout()}>
-          {t('Log out')}
-        </MenuItem>
-        {waiting.length > 0 && (
-          <MenuItem icon={<Users className="h-3.5 w-3.5" />} onClick={() => void logOutOfAll()}>
-            {t('Log out of all accounts')}
-          </MenuItem>
-        )}
+        <ProfileMenuItems
+          extra={extra}
+          usage={usage}
+          teams={teams?.options}
+          waiting={waiting}
+          onOpenSettings={onOpenUserSettings}
+          onOpenUpdates={() => {
+            updatesRequested.current = true
+          }}
+          onLogout={onLogout}
+        />
       </MenuContent>
     </Menu>
   )

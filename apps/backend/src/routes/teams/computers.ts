@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { revokeTeamStreams } from '@/lib/agent/devices/box-access'
 import { dropDeviceShareTrusts } from '@/lib/agent/devices/local-share-trust'
 import { removeTeamGrant } from '@/lib/agent/devices/owner-grants'
+import { revokeComputerUse } from '@/lib/agent/devices/revoked-turns'
 import { getAgentDevice, listDevicesGrantedInTeam } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
@@ -70,7 +72,9 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
 
       await removeTeamGrant(teamId, ownerUserId, deviceId, by)
       await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
-      await revokeTeamStreams([device], teamId)
+      await revokeComputerUse([device], memberIds, teamId, {
+        closeStreams: () => revokeTeamStreams([device], teamId),
+      })
       // A person who left has no one to tell; one still here hears their computer was removed.
       if (memberIds.includes(ownerUserId) && ownerUserId !== c.get('userId'))
         notifyComputerChanged([ownerUserId], {

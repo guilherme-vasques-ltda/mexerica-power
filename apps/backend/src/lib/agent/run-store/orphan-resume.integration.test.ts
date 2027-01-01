@@ -41,7 +41,7 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
     } as never
 
     await enqueuePendingUserMessage(userId, sessionId, item)
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -53,11 +53,99 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
     startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 })
     mirrorAgentRunFrame(
       userId,
+      sessionId,
       streamId,
       `data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`,
     )
 
     expect(await body).not.toContain('stream_unresumable')
+  }, 20_000)
+
+  test('reconnecting after one answer frame does not replay it or read a neighbor', async () => {
+    const { buildPendingUserMessage, enqueuePendingUserMessage } =
+      await import('../pending-messages')
+    const { takePendingUserMessages } = await import('../pending-queue')
+    const userId = `queued-reconnect-${randomUUID()}`
+    const sessionId = 'order'
+    const streamId = randomUUID()
+    const neighbor = randomUUID()
+    const trace = { userId, sessionId, streamId }
+    const releases: (() => void)[] = []
+    const first = { type: 'text-delta', id: 'answer', delta: 'The order ' }
+    const last = { type: 'text-delta', id: 'answer', delta: 'is ready.' }
+    const completion = { type: 'atlas-stream-done' }
+    const mirror = (stream: string, part: Record<string, unknown>) =>
+      mirrorAgentRunFrame(
+        userId,
+        stream === neighbor ? `${sessionId}-other` : sessionId,
+        stream,
+        `data: ${JSON.stringify(part)}\n\n`,
+      )
+    const item = {
+      ...buildPendingUserMessage({
+        renderedText: 'Check this order',
+        source: 'app',
+        actorUserId: userId,
+      }),
+      chat: {
+        streamId,
+        message: {
+          id: randomUUID(),
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'Check this order' }],
+        },
+        locale: 'en',
+        localTools: false,
+      },
+    }
+
+    expect(await enqueuePendingUserMessage(userId, sessionId, item)).toBe(true)
+    const reader = (
+      await streamAgentRunFromRedis(userId, sessionId, streamId, 0, trace)
+    )?.body?.getReader()
+
+    if (!reader) throw new Error('Expected a response while the send was queued')
+    try {
+      expect(await takePendingUserMessages(userId, sessionId, [item], 'delivered')).toEqual([item])
+      expect(await takePendingUserMessages(userId, sessionId, [item], 'delivered')).toEqual([])
+      releases.push(
+        startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 }),
+        startAgentRunOwnership(userId, `${sessionId}-other`, neighbor, { heartbeatMs: 1e9 }),
+      )
+      mirror(neighbor, { ...first, delta: 'Other order' })
+      mirror(streamId, first)
+
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let data: Record<string, unknown>[] = []
+
+      while (!data.length) {
+        const { done, value } = await reader.read()
+
+        if (done) throw new Error('The response closed before its first frame')
+        buffer += decoder.decode(value, { stream: true })
+        const end = buffer.lastIndexOf('\n\n')
+
+        if (end < 0) continue
+        data = parseSseFrames(buffer.slice(0, end + 2))
+        buffer = buffer.slice(end + 2)
+      }
+      expect(data).toEqual([first])
+      await reader.cancel()
+
+      const resumed = await streamAgentRunFromRedis(userId, sessionId, streamId, 1, trace)
+      const body = resumed?.text()
+
+      mirror(neighbor, { ...last, delta: 'is not ready.' })
+      mirror(neighbor, completion)
+      mirror(streamId, last)
+      mirror(streamId, completion)
+      expect(resumed?.headers.get('x-atlas-stream-id')).toBe(streamId)
+      expect(parseSseFrames((await body) ?? '')).toEqual([last, completion])
+    } finally {
+      await reader.cancel()
+      for (const release of releases) release()
+    }
   }, 20_000)
 })
 
@@ -110,7 +198,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     const streamId = randomUUID()
 
     await markAgentRunAdopting(userId, sessionId, streamId)
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -121,11 +209,13 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
       release = startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 })
       mirrorAgentRunFrame(
         userId,
+        sessionId,
         streamId,
         `data: ${JSON.stringify({ type: 'text-delta', delta: 'continued' })}\n\n`,
       )
       mirrorAgentRunFrame(
         userId,
+        sessionId,
         streamId,
         `data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`,
       )
@@ -151,7 +241,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     const streamId = randomUUID()
     const startedAt = Date.now()
 
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -173,7 +263,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     const startedAt = Date.now()
 
     await markAgentRunAdopting(userId, sessionId, streamId)
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -196,7 +286,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     const releaseClaim = await reserveActiveAgentRunForSession(userId, sessionId, randomUUID())
 
     await markAgentRunAdopting(userId, sessionId, streamId)
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -207,6 +297,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
       release = startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 })
       mirrorAgentRunFrame(
         userId,
+        sessionId,
         streamId,
         `data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`,
       )
@@ -229,7 +320,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     const startedAt = Date.now()
 
     await markAgentRunAdopting(userId, sessionId, streamId)
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -264,11 +355,13 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
       release = startAgentRunOwnership(userId, sessionId, streamId, { heartbeatMs: 1e9 })
       mirrorAgentRunFrame(
         userId,
+        sessionId,
         streamId,
         `data: ${JSON.stringify({ type: 'text-delta', delta: 'after-slow-preflight' })}\n\n`,
       )
       mirrorAgentRunFrame(
         userId,
+        sessionId,
         streamId,
         `data: ${JSON.stringify({ type: 'atlas-stream-done' })}\n\n`,
       )
@@ -276,7 +369,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     })
 
     await new Promise((resolve) => setTimeout(resolve, 50))
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
@@ -308,7 +401,7 @@ describe.skipIf(!client)('a preview-wait continuation waiting to be adopted', ()
     }).catch(() => {})
 
     await new Promise((resolve) => setTimeout(resolve, 50))
-    const response = await streamAgentRunFromRedis(userId, streamId, 0, {
+    const response = await streamAgentRunFromRedis(userId, sessionId, streamId, 0, {
       userId,
       sessionId,
       streamId,
