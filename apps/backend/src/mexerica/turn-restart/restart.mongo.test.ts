@@ -18,6 +18,7 @@ import { sessionHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { closeDb, connectDb } from '@/lib/db'
 import { RunHandoff } from '@/lib/lifecycle'
 import { outsideInTurn } from '@/mexerica/act-alone/outside'
+import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
@@ -252,6 +253,38 @@ run(
     emit?.({ kind: 'status', status: 'idle' })
     await until(async () => (await said(sessionId)).includes('second half.'))
     await until(async () => !(await read(sessionId)).claudeCodePreviewContext?.activeTurnKey)
+  },
+)
+
+run(
+  'what a turn sent is settled when the server that carried it on saw it end by itself',
+  async () => {
+    for (const lastOutcome of [
+      { stopReason: 'end_turn' },
+      { stopReason: 'cancelled' },
+      undefined,
+    ]) {
+      const { sessionId, prompt } = await started()
+      const _id = randomUUID()
+
+      await bergaRequests().insertOne({
+        _id,
+        userId: owner,
+        teamId,
+        status: 'running',
+        steps: [{ sessionId, sent: [{ kind: 'pay', to: [], at: new Date(), line: [sessionId] }] }],
+      } as never)
+      crash()
+      expect(await adoptRuntimeHandoff(crashOf(sessionId, prompt!))).toBe('adopted')
+      emit?.({ kind: 'status', status: 'active' })
+      emit?.({ kind: 'text', text: 'second half.' })
+      emit?.({ kind: 'status', status: 'idle', runtimeSnapshot: { lastOutcome } } as never)
+      await until(async () => !(await read(sessionId)).claudeCodePreviewContext?.activeTurnKey)
+      await Bun.sleep(50)
+      const sent = (await bergaRequests().findOneAndDelete({ _id }))!.steps[0]!.sent!
+
+      expect(sent[0]!.cut).toBe(lastOutcome?.stopReason === 'end_turn' ? undefined : true)
+    }
   },
 )
 

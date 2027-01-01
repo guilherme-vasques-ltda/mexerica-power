@@ -1,0 +1,193 @@
+// The server is killed in the middle of a turn that paid. Whoever goes on with the work, on the
+// server that comes back or on another, pays nothing a second time without the person.
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { bergaRequests } from '@/mexerica/berga/dispatch-store'
+
+export type Work = {
+  sessionId: string
+  tool?: string
+  /** The turn goes on after it, until its server dies. */
+  hang?: true
+  /** The Agent outlived the server and is still in the turn it was in. */
+  sameTurn?: true
+}
+
+const OWNER = new ObjectId().toHexString()
+const TEAM = new ObjectId().toHexString()
+/** What the outside saw, in order: each payment, each card, and each turn that waits to be killed. */
+let seen: string[] = []
+let up: ((port: string) => void) | undefined
+const bank = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch: async (request) => {
+    const what = new URL(request.url).pathname.slice(1)
+
+    if (what === 'up') up?.(await request.text())
+    else seen.push(what)
+
+    return new Response()
+  },
+})
+
+async function serve() {
+  const port = new Promise<string>((resolve) => {
+    up = resolve
+  })
+  const child = Bun.spawn(
+    [process.execPath, 'test', './src/routes/agent/berga-server-death.fixture.ts'],
+    {
+      cwd: new URL('../../..', import.meta.url).pathname,
+      env: { ...process.env, BANK: bank.url.origin, OWNER, TEAM },
+      stdout: 'ignore',
+      stderr: 'ignore',
+    },
+  )
+  const at = `http://127.0.0.1:${await port}`
+  const server = {
+    does: (work: Work) => fetch(at, { method: 'POST', body: JSON.stringify(work) }),
+    /** Starts a turn and kills the server in the middle of it. */
+    diesIn: async (work: Work) => {
+      const hanging = seen.filter((what) => what === 'hanging').length
+
+      server.does({ ...work, hang: true }).catch(() => {})
+      while (seen.filter((what) => what === 'hanging').length === hanging) await Bun.sleep(10)
+      await server.kill()
+    },
+    kill: async () => {
+      child.kill('SIGKILL')
+      await child.exited
+    },
+  }
+
+  return server
+}
+
+/** A Task, the thread it opened and the one that thread opened. */
+async function family() {
+  const now = new Date()
+  const line = [randomUUID(), randomUUID(), randomUUID()] as const
+
+  await agentConversations().insertMany(
+    line.map((sessionId, index) => ({
+      sessionId,
+      userId: OWNER,
+      teamId: TEAM,
+      title: 'Fixture',
+      firstMessage: 'hi',
+      messageCount: 2,
+      agentRuntime: 'claude-code',
+      createdAt: now,
+      lastActiveAt: now,
+      ...(index ? { parentSessionId: line[index - 1] } : {}),
+    })) as never,
+  )
+  await bergaRequests().insertOne({
+    _id: randomUUID(),
+    userId: OWNER,
+    teamId: TEAM,
+    originSessionId: 'berga',
+    turnKey: 'turn',
+    stepsHash: '',
+    locale: 'en',
+    title: 'Shop',
+    status: 'running',
+    createdAt: now,
+    updatedAt: now,
+    deadlineAt: new Date(now.getTime() + 600_000),
+    steps: [
+      {
+        index: 0,
+        botId: 'shop',
+        title: 'Shop',
+        prompt: 'x',
+        dependsOn: [],
+        key: `key-${line[0]}`,
+        sessionId: line[0],
+        status: 'running',
+      },
+    ],
+  })
+
+  return line
+}
+
+const tool = 'pay_invoice'
+const outside = () => seen.filter((what) => what !== 'hanging')
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('a server killed after paying', () => {
+  /** The one that is never killed, and the one that is. */
+  let other: Awaited<ReturnType<typeof serve>>
+  let server: Awaited<ReturnType<typeof serve>>
+
+  beforeAll(async () => {
+    await connectDb()
+    other = await serve()
+  }, 60_000)
+  beforeEach(async () => {
+    server = await serve()
+  }, 60_000)
+  afterEach(async () => {
+    await server.kill()
+    seen = []
+    await bergaRequests().deleteMany({ userId: OWNER })
+    await agentConversations().deleteMany({ userId: OWNER })
+    await agentMessages().deleteMany({ userId: OWNER })
+  })
+  afterAll(async () => {
+    await other.kill()
+    await bank.stop(true)
+    await closeDb()
+  })
+
+  // Who pays as the server dies, and who pays again on the one that comes back: 0 is the Task.
+  for (const [pays, again, sameTurn] of [
+    [1, 0, undefined],
+    [1, 1, undefined],
+    [1, 1, true],
+    [2, 0, undefined],
+    [0, 0, undefined],
+  ] as const)
+    test(`chat ${String(pays)} paid and chat ${String(again)} goes on${sameTurn ? ' in the same turn' : ''}`, async () => {
+      const line = await family()
+
+      await server.diesIn({ sessionId: line[pays], tool })
+      await other.does({ sessionId: line[again], tool, sameTurn })
+      expect(outside()).toEqual(['paid', 'asked'])
+    }, 120_000)
+
+  test('the chat between the one that paid and the Task died before telling it', async () => {
+    const line = await family()
+
+    await other.does({ sessionId: line[2], tool })
+    await server.diesIn({ sessionId: line[1] })
+    await other.does({ sessionId: line[0], tool })
+    expect(outside()).toEqual(['paid', 'asked'])
+  }, 120_000)
+
+  test('a message is not sent again either, once the chat that sent it starts over', async () => {
+    const line = await family()
+
+    await server.diesIn({ sessionId: line[1], tool: 'send_email' })
+    await other.does({ sessionId: line[1] })
+    await other.does({ sessionId: line[0], tool: 'send_email' })
+    expect(outside()).toEqual(['paid', 'asked'])
+  }, 120_000)
+
+  test('nothing is asked when every turn that paid had ended, though its server died later', async () => {
+    const line = await family()
+
+    await server.does({ sessionId: line[1], tool })
+    await server.does({ sessionId: line[0], tool })
+    await server.kill()
+    await other.does({ sessionId: line[1], tool })
+    await other.does({ sessionId: line[0], tool })
+    expect(outside()).toEqual(['paid', 'paid', 'paid', 'paid'])
+  }, 120_000)
+})
