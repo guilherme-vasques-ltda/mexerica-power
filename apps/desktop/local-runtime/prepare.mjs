@@ -58,19 +58,19 @@ export const ADAPTERS = {
     profile: 'mexerica/whatsapp-turn-profile.mjs',
     voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-guest-turn.2+mexerica-toolless-turn.1+mexerica-voice-turn.1+mexerica-plan-first.1',
   },
   codex: {
     dir: 'codex-acp',
     patchTarget: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
     entry: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
-    version: 'codex-acp@1.1.4',
+    version: 'codex-acp@1.1.4+mexerica-plan-first.1',
   },
   // Agents that speak ACP themselves run behind the image's ACP shim, on the
   // computer's own CLI.
   grok: { shim: true, entry: 'index.mjs', version: 'grok@acp-shim' },
   antigravity: { shim: true, entry: 'index.mjs', version: 'antigravity-cli@acp-shim' },
-  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim' },
+  opencode: { shim: true, entry: 'index.mjs', version: 'opencode@acp-shim+mexerica-plan-first.1' },
   dsh: { shim: true, entry: 'index.mjs', version: 'dsh@acp-shim' },
   hermes: { shim: true, entry: 'index.mjs', version: 'hermes@acp-shim' },
   // Pi speaks its own RPC: the shim runs it through the pi-acp adapter, installed beside it with

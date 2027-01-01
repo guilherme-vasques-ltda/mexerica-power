@@ -23,6 +23,7 @@ export function NewProjectFields({
   onChange,
   start,
   onStart,
+  makesFolders,
   busy,
 }: {
   teamId: string
@@ -33,6 +34,7 @@ export function NewProjectFields({
   onChange: (patch: Partial<ProjectDraft>) => void
   start: StartChoice
   onStart: (patch: Partial<StartChoice>) => void
+  makesFolders: boolean
   busy: boolean
 }) {
   const cloneEnabled = useProjectCloneEnabled()
@@ -84,6 +86,7 @@ export function NewProjectFields({
         teamId={teamId}
         userId={userId}
         draft={draft}
+        makesFolders={makesFolders}
         disabled={busy}
         onChange={onChange}
       />
