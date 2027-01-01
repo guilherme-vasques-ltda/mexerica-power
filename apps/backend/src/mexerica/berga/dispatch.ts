@@ -18,6 +18,7 @@ import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView } from './dispatch-store'
 import { isBerga } from './marker'
+import { projectsOfSteps } from './project-bots'
 import { reserveRequest } from './request-slots'
 import { assertDispatchReviewer } from './reviewer-dispatch'
 import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
@@ -107,7 +108,7 @@ export async function dispatchBerga(
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
   keptStopPoints?: string[],
-  delivery?: { returnToOrigin: true },
+  options?: { returnToOrigin?: true; title?: string },
 ): Promise<BergaRequestView> {
   // Reports reach a request through the native report queue; without it nothing would come back.
   if (!redisEnabled())
@@ -127,13 +128,15 @@ export async function dispatchBerga(
   const stepsHash = hash(reviewer ? [parsed, reviewer] : parsed)
   const existing = await bergaRequests().findOne({ _id: id })
 
-  const inline = !delivery?.returnToOrigin && isBerga(origin)
+  const inline = !options?.returnToOrigin && isBerga(origin)
 
   if (existing) return resume(existing, origin, stepsHash, inline)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
+  const projectOf = await projectsOfSteps(scope, parsed, bots)
+
   if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
   let deadlineCheckId: string | undefined
 
@@ -159,9 +162,11 @@ export async function dispatchBerga(
     const key = `${BERGA_STEP_KEY_PREFIX}${id.slice(0, 16)}:${nonce}:${String(index)}`
 
     const check = methods[index]
+    const project = projectOf.get(step.botId)
 
     return {
       ...step,
+      ...(project ? { project } : {}),
       ...(check?.pin ? { methodPin: check.pin } : {}),
       ...(check?.problem ? { methodWait: methodWait(check.problem) } : {}),
       ...(reviewer ? { requiredReviewer: reviewer } : {}),
@@ -185,7 +190,8 @@ export async function dispatchBerga(
     turnKey,
     stepsHash,
     locale: actor.locale,
-    title: parsed.length > 1 ? `${first} (+${String(parsed.length - 1)})` : first,
+    title:
+      options?.title || (parsed.length > 1 ? `${first} (+${String(parsed.length - 1)})` : first),
     ...(stopPoints.length ? { stopPoints } : {}),
     status: 'running',
     steps: stored,

@@ -326,7 +326,6 @@ async function launchChat(
   release: () => void,
   expectedEpoch?: number,
 ): Promise<boolean> {
-  const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
   const scope = { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId }
   const { userId, sessionId, teamId } = target

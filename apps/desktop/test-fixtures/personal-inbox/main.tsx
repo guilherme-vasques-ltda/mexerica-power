@@ -1,4 +1,4 @@
-// ?scene=full|empty|partial|reconnect|down|two, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
+// ?scene=full|empty|partial|reconnect|down|two|slack|readonly|late|restarted|gap|recovering|comment|commentreadonly|commentlate, ?page=connectors, ?theme=light|dark, ?locale=pt-BR
 // Every person, task and message here is invented.
 import { createRoot } from 'react-dom/client'
 
@@ -65,8 +65,55 @@ const items: PersonalInbox['items'] = [
     read: true,
   },
 ]
+const thread = (
+  n: number,
+  over: Partial<PersonalInbox['items'][number]>,
+): PersonalInbox['items'][number] => ({
+  key: `s1:C${n}:${n}`,
+  accountId: 's1',
+  source: 'slack',
+  reasons: ['mention'],
+  title: '#entregas',
+  place: '',
+  person: 'Marina Lopes',
+  at: ago(n * 20),
+  version: n,
+  url: `https://padaria.slack.com/archives/C${n}/p${n}`,
+  read: false,
+  following: false,
+  ...over,
+})
+const threads = [
+  thread(1, { title: '@ana o forno novo chega às 14h?', place: '#entregas' }),
+  thread(2, {
+    title: 'Fechei a lista de quinta, falta só o fermento.',
+    place: '#compras',
+    person: 'Caio Reis',
+    reasons: ['mention', 'following'],
+    following: true,
+  }),
+  thread(3, { title: 'Pode confirmar o horário?', place: '#loja', read: true }),
+]
+const lacking = (recovering: boolean, truncated: boolean) => ({
+  ...slack,
+  coverage: 'partial' as const,
+  gap: { from: ago(60 * 27), to: ago(35), recovering, truncated },
+})
 const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
+  slack: { accounts: [slack], items: threads },
+  readonly: { accounts: [slack], items: threads },
+  late: { accounts: [slack], items: threads },
+  recovering: { accounts: [lacking(true, false)], items: threads },
+  gap: { accounts: [lacking(false, true)], items: threads },
+  // What a restart of the server leaves: the channel and the person, with no excerpt.
+  restarted: {
+    accounts: [{ ...slack, coverage: 'partial' }],
+    items: [thread(1, {}), thread(2, { title: '#compras', person: 'Caio Reis' })],
+  },
   full: { accounts: [asana, slack], items },
+  comment: { accounts: [asana], items: [items[0]!, items[2]!] },
+  commentreadonly: { accounts: [asana], items: [items[0]!, items[2]!] },
+  commentlate: { accounts: [asana], items: [items[0]!, items[2]!] },
   empty: { accounts: [asana, slack], items: [] },
   partial: { accounts: [{ ...asana, coverage: 'partial' }, slack], items },
   reconnect: {
@@ -81,11 +128,17 @@ const scenes: Record<string, Omit<PersonalInbox, 'sources'>> = {
 }
 let inbox: PersonalInbox = {
   sources: [
-    { source: 'slack', available: true, canReply: false },
-    { source: 'asana', available: true, canReply: false },
+    { source: 'slack', available: true, canReply: true, followsLinks: true },
+    { source: 'asana', available: true, canReply: true },
   ],
   ...(scenes[scene] ?? scenes.full!),
 }
+
+if (params.get('accounts') === '2')
+  inbox = {
+    ...inbox,
+    accounts: [slack, account('s2', 'slack', 'ana.prado · Moinho Azul Distribuidora')],
+  }
 const { applyMark } = await import('../../src/mexerica/personal-inbox/view')
 const known: Record<string, unknown> = {
   mexericaPersonalInboxList: async () => {
@@ -96,10 +149,48 @@ const known: Record<string, unknown> = {
   mexericaPersonalInboxMark: async (_team: string, mark: InboxMark) => {
     inbox = applyMark(inbox, mark)
   },
+  mexericaPersonalInboxFollow: async (
+    _team: string,
+    _account: string,
+    key: string,
+    following: boolean,
+  ) => {
+    inbox = {
+      ...inbox,
+      items: inbox.items.map((item) => (item.key === key ? { ...item, following } : item)),
+    }
+  },
+  mexericaPersonalInboxFollowLink: async () => ({ error: 'personal_inbox_link_private' }),
+  mexericaPersonalInboxAckGap: async () => undefined,
   mexericaPersonalInboxContext: async () => ({
     entries: [{ id: '1', person: 'Marina', text: 'Confirma até quinta, por favor.', at: ago(50) }],
     partial: false,
+    // ?scene=slack can reply; readonly has not allowed it yet; late never answers. The same for
+    // comment, commentreadonly and commentlate on Asana.
+    ...(scene.startsWith('comment') && {
+      reply: {
+        as: 'ana@example.com',
+        place: '',
+        shared: false,
+        allowed: scene !== 'commentreadonly',
+      },
+    }),
+    ...(['slack', 'readonly', 'late'].includes(scene) && {
+      reply: {
+        as: 'ana · Padaria Sol',
+        place: '#entregas',
+        person: 'Marina Lopes',
+        shared: true,
+        allowed: scene !== 'readonly',
+      },
+    }),
   }),
+  mexericaPersonalInboxReply: async () => ({
+    state: scene.endsWith('late') ? 'unknown' : 'sent',
+  }),
+  mexericaPersonalInboxCheckReply: async () => ({ state: 'unknown', canResolve: true }),
+  mexericaPersonalInboxResolveReply: async (_t: string, _o: string, sent: boolean) =>
+    sent ? { state: 'sent' } : { state: 'failed', reason: 'not_found' },
   mexericaPersonalInboxStart: async () => undefined,
   mexericaPersonalInboxDisconnect: async () => ({ revoked: true }),
   agentListChannelMentions: async () => ({ mentions: [] }),

@@ -88,11 +88,11 @@ const said = (error: unknown, pattern: RegExp) => {
   return false
 }
 
+export const historyBeyondCompaction = (error: unknown) => said(error, HISTORY_BEYOND_COMPACTION)
+
 /** Either way Codex's lookup of the ChatGPT account's workspace fails. */
 export const codexAccountLookupFailed = (error: unknown) =>
   said(error, /\bworkspace routing discovery (?:failed|timed out)\b/u)
-
-export const historyBeyondCompaction = (error: unknown) => said(error, HISTORY_BEYOND_COMPACTION)
 
 /**
  * A failure the user's own setup caused: a conversation too long for the model, a model the
@@ -122,8 +122,9 @@ export function plainTurnFailure(error: unknown): string | undefined {
   if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)
     return CHAT_MODEL_INCOMPATIBLE_MESSAGE
 
-  // attachmentFailure's message already names the file and what to change.
-  return error instanceof AppError && error.code === 'attachment_failed'
+  // These messages already say what to change.
+  return error instanceof AppError &&
+    (error.code === 'attachment_failed' || error.code === 'plan_first_unavailable')
     ? error.message
     : runtimeProductStateMessage(error)
 }

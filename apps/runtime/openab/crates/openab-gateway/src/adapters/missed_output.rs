@@ -61,6 +61,8 @@ struct Output {
     others: u64,
     /// Said while a turn that was let go of still hands over what it had: it goes after that.
     waiting: Option<Vec<Value>>,
+    /// The session was closed: nothing is kept until a client resumes it.
+    closed: bool,
     last: Instant,
 }
 
@@ -76,6 +78,7 @@ impl Output {
             cut: 0,
             others: 0,
             waiting: None,
+            closed: false,
             last: Instant::now(),
         }
     }
@@ -83,6 +86,10 @@ impl Output {
     /// Over the limit the oldest go first: the end of an answer matters most.
     fn record(&mut self, update: &Value, missed: bool) {
         self.last = Instant::now();
+        if self.closed {
+            self.n += 1;
+            return;
+        }
         let active = (update["sessionUpdate"] == "runtime_state")
             .then(|| update["snapshot"]["state"] == "active");
         let payload = update.to_string();
@@ -124,6 +131,13 @@ impl Output {
         match &mut self.waiting {
             Some(waiting) => waiting.push(update),
             None => self.record(&update, true),
+        }
+    }
+
+    fn reopen(&mut self) {
+        if self.closed {
+            self.settle();
+            self.closed = false;
         }
     }
 
@@ -192,6 +206,7 @@ impl MissedOutput {
         received: Option<&Received>,
     ) -> Vec<String> {
         self.with(channel, |output| {
+            output.reopen();
             output.settle();
             let after = match received {
                 Some(received) if received.run == output.run => received.n.max(output.others),
@@ -233,6 +248,19 @@ impl MissedOutput {
             }
             frames
         })
+    }
+
+    /// The session was closed: what its agent still says is for nobody.
+    pub fn close(&self, channel: &str) {
+        self.with(channel, |output| {
+            *output = Output::new();
+            output.closed = true;
+        });
+    }
+
+    /// A client resumed the session, even while a turn from before the close still runs.
+    pub fn reopen(&self, channel: &str) {
+        self.with(channel, Output::reopen);
     }
 
     pub fn forget(&self, channel: &str) {
@@ -285,6 +313,27 @@ mod tests {
 
         missed.forget("acp_b");
         assert!(missed.take("acp_b", "sess_b", None).is_empty());
+    }
+
+    #[test]
+    fn a_closed_session_keeps_nothing_until_it_is_resumed() {
+        let output = MissedOutput::default();
+        let (out, _sent) = unbounded_channel();
+        let nothing = Received {
+            run: String::new(),
+            n: 0,
+        };
+        output.send("acp_a", "sess_a", &json!({"n": 1}), &out);
+        output.close("acp_a");
+        output.send("acp_a", "sess_a", &json!({"n": 2}), &out);
+        output.wait_for_turn("acp_a");
+        output.keep("acp_a", json!({"n": 3}));
+        assert!(output.take("acp_a", "sess_a", Some(&nothing)).is_empty());
+
+        output.keep("acp_a", json!({"n": 4}));
+        let frames = parse(output.take("acp_a", "sess_a", Some(&nothing)));
+        assert_eq!(frames.len(), 1);
+        assert_eq!(frames[0]["update"]["n"], 4);
     }
 
     #[test]

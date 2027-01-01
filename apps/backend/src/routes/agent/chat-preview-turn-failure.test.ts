@@ -13,12 +13,15 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+
+usePlanFirst(noPlanFirst)
 
 type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
 

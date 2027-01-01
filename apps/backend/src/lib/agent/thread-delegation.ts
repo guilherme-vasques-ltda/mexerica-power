@@ -61,6 +61,7 @@ export async function prepareThread(
     userId: actor.userId,
     teamId: actor.teamId,
     title,
+    titleChosen: true,
     firstMessage: prompt,
     locale: actor.locale,
     source: 'agent.thread',
