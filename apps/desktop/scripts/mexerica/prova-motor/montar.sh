@@ -13,7 +13,7 @@ wait; unzip -q -o -j /tmp/old.zip 'Mexerica.app/Contents/Resources/local-runtime
 s deps; bun install --frozen-lockfile >/tmp/bun.log 2>&1 || { tail -20 /tmp/bun.log; exit 1; }
 cd apps/desktop; pnpm install --frozen-lockfile >/tmp/pnpm.log 2>&1 || { tail -20 /tmp/pnpm.log; exit 1; }
 s runtime; node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab ~/t/openab >/tmp/prep.log 2>&1 || { tail -30 /tmp/prep.log; exit 1; }
-s vite; pnpm exec vite build >/tmp/vite.log 2>&1 || { tail -20 /tmp/vite.log; exit 1; }
+s vite; pnpm exec vite build >/tmp/vite.log 2>&1 || { grep -i -A20 error /tmp/vite.log | head -60; exit 1; }
 s pack; ./node_modules/.bin/electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false >/tmp/eb.log 2>&1 || { tail -20 /tmp/eb.log; exit 1; }
 A=$(find release -maxdepth 2 -name Mexerica.app | head -1)
 ditto "$A" /Applications/Mexerica.app
