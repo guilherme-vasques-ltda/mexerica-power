@@ -16,6 +16,7 @@ import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
 import { failureText } from './failure-text.ts'
+import { cancelSplit, isSplitCancel, splitAware } from './issue-split.ts'
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
@@ -37,6 +38,11 @@ export async function runProjects(
     // Loaded on use: it reaches Electron's dialog and this computer's identity.
     if (isFolderOperation(op))
       return await (await import('./project-folders.ts')).runFolders(teamId, op)
+    if (isSplitCancel(op)) {
+      cancelSplit(op)
+
+      return { ok: true, value: null }
+    }
     const own = isIssuesOperation(op) ? null : await privateOperation(teamId, op)
 
     if (own) return own
@@ -51,7 +57,11 @@ export async function runProjects(
     const { method, path: route, body } = request
     const account = await agentAccount()
 
-    return { ok: true, value: await callJson(method, route, body, 30_000, account) }
+    const value = await splitAware(op, (timeout, cancel) =>
+      callJson(method, route, body, timeout, account, cancel),
+    )
+
+    return { ok: true, value }
   } catch (error) {
     if (error instanceof AtlasHttpError)
       return {

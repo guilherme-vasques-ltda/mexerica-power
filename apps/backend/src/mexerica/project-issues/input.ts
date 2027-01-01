@@ -19,6 +19,16 @@ export const linkBody = z
   })
   .strict()
 
+export const splitBody = z
+  .object({
+    botId: z.string().min(1).max(128).optional(),
+    locale: z
+      .string()
+      .regex(/^[a-zA-Z0-9-]{1,35}$/u)
+      .optional(),
+  })
+  .strict()
+
 export const syncBody = z
   .object({
     sync: z.object({ enabled: z.boolean(), createIssue: z.boolean() }).strict(),
