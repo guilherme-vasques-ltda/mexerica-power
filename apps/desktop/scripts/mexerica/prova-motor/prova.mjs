@@ -57,15 +57,15 @@ try {
   const runner = join(source, 'scripts/e2e/skyberga-requests/corner-run.mjs')
   const stack = join(source, 'scripts/e2e/stack.ts')
   const stackCode = await readFile(stack, 'utf8')
-  const loop = '  for (const [label, name, provider] of ['
+  const first = '    computers.push(computer)'
   const storage = '    ...(await startStorage(storagePort)),'
   const replica = "  await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri))"
 
-  assert.ok(stackCode.includes(loop))
+  assert.ok(stackCode.includes(first))
   assert.ok(stackCode.includes(storage))
   assert.ok(stackCode.includes(replica))
   await writeFile(stack, stackCode
-    .replace(loop, `  if (process.env.CORNER_BENCH === '1') return stack\n\n${loop}`)
+    .replace(first, `${first}\n    if (process.env.CORNER_BENCH === '1') break`)
     .replace(storage, `    ...(process.env.CORNER_BENCH === '1' ? {} : await startStorage(storagePort)),`)
     .replace(replica, `  if (process.env.CORNER_BENCH !== '1') {\n  ${replica}\n  }`))
 

@@ -34,6 +34,7 @@ const marker = 'corner-fixture=present'
 const outcomes = []
 let stage = 'mongo'
 let failure
+let openedApp
 
 function item(id, status, reason) {
   return { id, status, reason }
@@ -197,6 +198,7 @@ try {
   const stack = await startStack()
   stage = 'app'
   const app = await openApp(stack)
+  openedApp = app
   tied = app.browser
   stage = 'sign-in'
   await signIn(app.page, stack)
@@ -236,6 +238,13 @@ try {
   const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
+  if (stage === 'bar' && openedApp) {
+    const state = await openedApp.page
+      .evaluate(() => window.mexericaSkyberga.host.availability())
+      .catch(() => null)
+    const known = ['ready', 'not_offered', 'not_seen', 'offline', 'off', 'unreachable', 'failed', 'busy']
+    if (known.includes(state)) failure.availability = state
+  }
   process.exitCode = 1
 } finally {
   const ran = new Set(outcomes.map(({ id }) => id))
