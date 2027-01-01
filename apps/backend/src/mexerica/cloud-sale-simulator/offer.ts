@@ -8,6 +8,8 @@ export const TEST_SIMULATOR_OFFER: RegionalOffer = {
   offerId: STOCK_OFFER.id,
   planId: 'test_sim_cloud_month',
   version: 1,
+  units: 1,
+  simulated: true,
   local: {
     country: 'BR',
     currency: 'brl',
@@ -37,6 +39,31 @@ export const TEST_SIMULATOR_OFFER: RegionalOffer = {
     },
     localMinorPerInternationalUnit: 200,
   },
+}
+
+const testTotals = [
+  { brl: 3, usd: 2 },
+  { brl: 5, usd: 4 },
+  { brl: 7, usd: 6 },
+  { brl: 9, usd: 8 },
+  { brl: 11, usd: 10 },
+  { brl: 13, usd: 12 },
+] as const
+
+export function simulatorOfferFor(
+  audience: 'personal' | 'business',
+  people: number,
+): RegionalOffer {
+  const totals = testTotals[people - 1] ?? testTotals[0]
+
+  return {
+    ...TEST_SIMULATOR_OFFER,
+    audience,
+    people,
+    ...(audience === 'business' ? { maxPeople: testTotals.length } : {}),
+    local: { ...TEST_SIMULATOR_OFFER.local, amountMinor: totals.brl },
+    international: { ...TEST_SIMULATOR_OFFER.international, amountMinor: totals.usd },
+  }
 }
 
 export const SIMULATOR_GRACE_MS = 60_000

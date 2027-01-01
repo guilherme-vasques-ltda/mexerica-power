@@ -11,6 +11,10 @@ type Prices = {
 export type RegionalOffer = Pick<StockQuote, 'offerId' | 'planId' | 'version'> & {
   /** Configured by the server; the browser cannot change the number of units. */
   units?: number
+  audience?: StockQuote['audience']
+  people?: StockQuote['people']
+  maxPeople?: number
+  simulated?: boolean
   /** The existing local/international fields below are the monthly prices. */
   yearly?: Prices & Pick<StockQuote, 'planId'>
 } & Prices
@@ -65,6 +69,13 @@ function validOffer(offer: RegionalOffer, interval: StockQuote['interval']) {
     positiveInteger(offer.version) &&
     (offer.units === undefined ||
       (Number.isSafeInteger(offer.units) && offer.units >= 1 && offer.units <= 20)) &&
+    ((offer.audience === undefined && offer.people === undefined) ||
+      (offer.audience === 'personal' && offer.people === 1) ||
+      (offer.audience === 'business' &&
+        Number.isSafeInteger(offer.people) &&
+        offer.people! > 0 &&
+        Number.isSafeInteger(offer.maxPeople) &&
+        offer.maxPeople! >= offer.people!)) &&
     !!prices &&
     validPrices(prices)
   )
@@ -126,6 +137,8 @@ export function resolveCloudOffer(
     planId: interval === 'month' ? offer.planId : offer.yearly!.planId,
     priceId,
     ...(offer.units === undefined && !intervalWasSelected ? {} : { units: offer.units ?? 1 }),
+    ...(offer.audience === undefined ? {} : { audience: offer.audience }),
+    ...(offer.people === undefined ? {} : { people: offer.people }),
   }
 
   return { status: reviewed && sameQuote(reviewed, quote) ? 'confirmed' : 'review', quote }

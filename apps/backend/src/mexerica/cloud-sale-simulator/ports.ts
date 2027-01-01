@@ -28,7 +28,11 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     environment: 'test',
     verify: { stripe: verifySimulatorEvent, autumn: verifySimulatorEvent },
     offer: async (order) => {
-      const context = await settings.offerContext(order.teamId)
+      const selection =
+        order.quote.audience && order.quote.people
+          ? { audience: order.quote.audience, people: order.quote.people }
+          : undefined
+      const context = await settings.offerContext(order.teamId, selection)
 
       if (!context || !context.enabledRegion || !context.compatibleAI)
         throw new Error('No simulated offer is available for this team')
@@ -36,7 +40,11 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
       return context.offer
     },
     preview: async (order) => {
-      const context = await settings.offerContext(order.teamId)
+      const selection =
+        order.quote.audience && order.quote.people
+          ? { audience: order.quote.audience, people: order.quote.people }
+          : undefined
+      const context = await settings.offerContext(order.teamId, selection)
 
       if (!context || !context.enabledRegion || !context.compatibleAI)
         throw new Error('No simulated offer is available for this team')
