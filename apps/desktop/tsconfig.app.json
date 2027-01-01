@@ -29,6 +29,7 @@
     "test-fixtures/quick-question/*.tsx",
     "test-fixtures/bot-packs/*.tsx",
     "test-fixtures/option-images/*.tsx",
+    "test-fixtures/saved-answers/*.tsx",
     "test-fixtures/option-images/*.ts",
     "test-fixtures/bot-editor/*.tsx",
     "test-fixtures/appearance/*.tsx",

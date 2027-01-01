@@ -7,6 +7,8 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { SavedAnswerLine } from '../../../mexerica/saved-answers/SavedAnswerLine'
+import { readUsedSavedAnswer } from '../../../mexerica/saved-answers/used'
 import { FileChanges } from '../../../mexerica/approvals/FileChanges'
 import { PocketCode } from '../../../mexerica/pocket/PocketCode'
 import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
@@ -142,6 +144,10 @@ export function ToolPartView({
   const acted = part.state === 'output-available' && readActed(part.toolName, part.output)
 
   if (acted) return <ActedLine item={acted} />
+  // Mexerica: a kept answer the Agent used reads as its own line, with the ways out.
+  const used = part.state === 'output-available' && readUsedSavedAnswer(part.toolName, part.output)
+
+  if (used) return <SavedAnswerLine used={used} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
