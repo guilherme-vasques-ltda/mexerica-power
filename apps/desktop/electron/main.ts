@@ -82,6 +82,7 @@ import {
   mobileSimulatorChannels,
   stopMobileSimulator,
 } from './main/mexerica/mobile-simulator/channels.ts'
+import { previewWatchChannels } from './main/mexerica/preview-watch/channels'
 import { resourceMonitorChannels } from './main/mexerica/resource-monitor/channels'
 import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
 import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
@@ -113,6 +114,8 @@ import * as slackInstall from './slack-install'
 import * as terminal from './terminal'
 
 initDeepLinkWindowHooks({ focusedAppWindow, showMainWindow })
+
+app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false')
 
 // Electron implements elastic overscroll through a renderer-process switch.
 // Set it before app readiness so shared renderer processes also receive it;
@@ -358,6 +361,7 @@ const channels = {
   ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localDiagnosticsChannels,
+  ...previewWatchChannels,
   ...resourceMonitorChannels,
   ...localTerminalChannels,
   ...projectWorkspaceChannels,

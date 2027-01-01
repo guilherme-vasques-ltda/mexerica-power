@@ -66,6 +66,8 @@ export type AgentStartArgs = {
   initialSessionConfig?: SessionConfigPick
   /** The project folder a new task works in. */
   workspace?: { kind: 'folder'; path: string }
+  /** Mexerica (MEP-2722): `workspace` is the copy the plan is made in, `source` the project itself. */
+  planFirst?: { source: string }
   /** The team project a new task opens in (MEP-500). */
   mexericaProjectId?: string
   /** The person's group in that project (Projects area); an older server ignores it. */
@@ -89,7 +91,13 @@ export type NativeCuaApprovalSummary = {
 export type ToolApprovalDetails = {
   summary?: NativeCuaApprovalSummary
   /** Absent from a server that only knows the summary. */
-  call?: { title: string; input?: unknown; risk?: unknown; automation?: unknown }
+  call?: {
+    title: string
+    input?: unknown
+    risk?: unknown
+    automation?: unknown
+    payment?: unknown
+  }
 }
 
 export type AgentDecisionApi = {

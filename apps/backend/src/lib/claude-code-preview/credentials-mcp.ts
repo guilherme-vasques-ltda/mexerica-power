@@ -12,6 +12,8 @@ import { packageBlock } from '@/mexerica/bot-packages/context'
 import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { selectedConversationMcpServers } from '@/mexerica/mcp-discovery/selected-servers'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
+import { planFirstEnv } from '@/mexerica/plan-first/runtime'
+import { RESENDS_HISTORY_ENV } from '@/mexerica/session-history'
 
 import { listSelectedCredentials } from './credential-listing'
 import { hiddenSkills } from './hidden-skills'
@@ -149,7 +151,8 @@ export async function previewSessionAccess(
   conversationOwnerUserId = userId,
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
-  const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId }
+  const planEnv = await planFirstEnv(conversationId)
+  const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId, ...planEnv }
   const routineConnections = options?.routineConnections
 
   if (routineConnections && (!options?.turnKey || options?.engine))
@@ -268,6 +271,7 @@ export async function previewSessionAccess(
       : await selectedConversationMcpServers({
           conversationId,
           teamId,
+          actorUserId: userId,
           agentRuntime: options?.agentRuntime,
           turnKey: options?.turnKey,
           ...(options?.humanTurn && userId === conversationOwnerUserId
@@ -316,6 +320,9 @@ export async function previewSessionAccess(
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
+      // Mexerica: this server answers for the AI's own web search (chrome-extension/web-lock.ts).
+      MEXERICA_WEB_SEARCH_ASKS: '1',
+      ...RESENDS_HISTORY_ENV,
       NUPHOS_HIDDEN_SKILLS: [
         ...hiddenSkills(selected, coding),
         ...(packs?.hiddenSkills ?? []),
@@ -335,6 +342,7 @@ export async function previewSessionAccess(
       // needs the headroom, #3970, #4195); a Bot skips the next-prompt suggestion nobody sees.
       CLAUDE_CODE_AUTO_COMPACT_WINDOW: '200000',
       ...nextPromptEnv,
+      ...planEnv,
     },
   }
 }

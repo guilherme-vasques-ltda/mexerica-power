@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useState } from 'react'
@@ -5,14 +6,21 @@ import { useState } from 'react'
 import { api } from '../../../api'
 import { queryKeys } from '../../../lib/query/keys'
 
+import { SvgButton } from '../../../mexerica/svg-frame/SvgButton'
+
 import { copyTransferImage } from './copyTransferImage'
 import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
-import { previewKind, transferIsGone } from './transferDownloads'
+import { MEDIA_BOX, previewKind, transferExpired, transferIsGone } from './transferDownloads'
+import { PrivateMediaPosition } from '../../../mexerica/broadcast-mode/mediaLabel'
 
 import type { FileTransferFile } from '../../../types'
+import type { TransferFailure } from './transferDownloads'
+import type { LightboxImage } from './viewerItems'
 import type { ReactNode } from 'react'
+
+type Media = FileTransferFile & { groupId: string } & Exclude<LightboxImage, { pdf: unknown }>
 
 // Inline previews for the images, videos and audio in a transfer group (or several,
 // drawn as one row with one pager), whichever side sent it. Presigned URLs last minutes, so a preview that breaks after
@@ -39,7 +47,11 @@ export function TransferPreviews({
   onDownload?: (file: FileTransferFile & { groupId: string }) => void
   /** A chat's files load through the chat, so every member sees them. */
   channelId?: string
-  children?: (previewed: ReadonlySet<string> | null) => ReactNode
+  children?: (
+    previewed: ReadonlySet<string> | null,
+    failure: TransferFailure | null,
+    reread: () => void,
+  ) => ReactNode
 }) {
   /** The picture open full size, by id: a group that comes late moves the others along the row. */
   const [preview, setPreview] = useState<string | null>(null)
@@ -52,7 +64,8 @@ export function TransferPreviews({
           .then((resolved) => resolved.files.map((f) => ({ ...f, groupId: id })))
           .catch((error: unknown) => {
             // An expired group has nothing to show; the others still do.
-            if (transferIsGone(error)) return []
+            if (transferExpired(error)) return null
+            if (transferIsGone(error)) return 'unavailable' as const
             throw error
           }),
       // Links that came stay until one breaks; a read that failed goes again on focus and reconnect.
@@ -80,7 +93,7 @@ export function TransferPreviews({
             <ImageAttachmentThumb key={i} size="md" fileName="" />
           ))}
         </div>
-        {children?.(null)}
+        {children?.(null, null, () => {})}
       </>
     )
   // A link that fails right after resolving is broken, not expired: don't loop.
@@ -89,42 +102,61 @@ export function TransferPreviews({
       if (Date.now() - read.dataUpdatedAt > 60_000) void read.refetch({ cancelRefetch: false })
   }
   const media = reads
-    .flatMap((read) => read.data ?? [])
-    .flatMap((f) => {
+    .flatMap((read) => (Array.isArray(read.data) ? read.data : []))
+    .flatMap((f): Media[] => {
       const kind = previewKind(f)
 
-      return f.downloadUrl && kind
-        ? [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
-        : []
+      if (!f.downloadUrl || !kind) return []
+      if (kind === 'svg')
+        return [{ ...f, svg: { teamId, groupId: f.groupId, fileId: f.id, channelId } }]
+
+      return [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
     })
   const open = media.findIndex((f) => f.id === preview)
+  const failed = reads.filter((read) => read.isError || read.data === 'unavailable')
+  const gone = reads.some((read) => read.data === null)
+  const failure: TransferFailure | null = failed.length ? 'error' : gone ? 'gone' : null
+  const reread = () => {
+    for (const read of failed) void read.refetch({ cancelRefetch: false })
+  }
 
   return (
     <>
       {media.length > 0 && (
         <div className={rowClass}>
-          {media.map((f) =>
-            f.video || f.audio ? (
-              <VideoThumb
-                key={f.id}
-                url={f.url}
-                name={f.fileName}
-                audio={f.audio}
-                onOpen={() => setPreview(f.id)}
-                onError={retry}
-              />
-            ) : (
-              <ImageAttachmentThumb
-                key={f.id}
-                size="md"
-                url={f.url}
-                fileName={f.fileName}
-                transfer={f}
-                onOpen={() => setPreview(f.id)}
-                onError={retry}
-              />
-            ),
-          )}
+          {media.map((f, n) => (
+            <PrivateMediaPosition key={f.id} value={media.length > 1 ? n + 1 : undefined}>
+              {'svg' in f ? (
+                <SvgButton
+                  key={f.id}
+                  source={f.svg}
+                  name={f.fileName}
+                  className={clsx('shrink-0', MEDIA_BOX)}
+                  onOpen={() => setPreview(f.id)}
+                />
+              ) : f.video || f.audio ? (
+                <VideoThumb
+                  key={f.id}
+                  itemKey={f.id}
+                  url={f.url}
+                  name={f.fileName}
+                  audio={f.audio}
+                  onOpen={() => setPreview(f.id)}
+                  onError={retry}
+                />
+              ) : (
+                <ImageAttachmentThumb
+                  key={f.id}
+                  size="md"
+                  url={f.url}
+                  fileName={f.fileName}
+                  transfer={f}
+                  onOpen={() => setPreview(f.id)}
+                  onError={retry}
+                />
+              )}
+            </PrivateMediaPosition>
+          ))}
           <ImageLightbox
             images={media}
             index={open < 0 ? null : open}
@@ -145,7 +177,7 @@ export function TransferPreviews({
           />
         </div>
       )}
-      {children?.(new Set(media.map((f) => f.fileName)))}
+      {children?.(new Set(media.map((f) => f.fileName)), failure, reread)}
     </>
   )
 }

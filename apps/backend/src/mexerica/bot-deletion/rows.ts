@@ -18,9 +18,9 @@ import { documents } from '../drive/storage'
 import { privatePackets, privateRooms } from '../private-rooms/store'
 
 import { sharedWithBot } from './documents'
+import { eraseImported } from './imported'
 
 import type { BotDeletion } from './store'
-import type { ObjectId } from 'mongodb'
 
 type Ids = Pick<BotDeletion, '_id' | 'teamId' | 'userId' | 'sessionIds'>
 type Row = Record<string, unknown>
@@ -45,6 +45,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_automation_permissions: 'sessionId',
   mexerica_routine_notices: 'sessionId',
   mexerica_bot_interviews: 'sessionId',
+  mexerica_bot_comparisons: 'sessionId',
   mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
@@ -65,6 +66,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_held_messages: 'sessionId',
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
+  mexerica_project_issue_tasks: 'sessionId',
   mexerica_loops: 'sessionId',
   mexerica_goals: 'sessionId',
   mexerica_alone_actions: 'sessionId',
@@ -72,6 +74,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_mcp_external_reads: 'sessionId',
   mexerica_official_mcp_kept_accounts: '_id',
   mexerica_project_limits: '_id',
+  mexerica_project_cited: 'botId',
   mexerica_meeting_transcripts: 'sessionId',
   mexerica_moderation_reports: 'evidence.target.conversationId',
   mexerica_outside_suspect_turns: '_id',
@@ -125,6 +128,8 @@ export const BY_BOT: Record<string, string> = {
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
   mexerica_berga_councils: 'participantBotIds',
+  mexerica_project_agents: 'agentId',
+  mexerica_project_cited: 'agentId',
 }
 
 const rows = (name: string) => db().collection<Row>(name)
@@ -213,35 +218,6 @@ async function unlink(ids: Ids) {
   await rows('mexerica_session_recents').updateMany(
     { 'visits.sessionId': { $in: ids.sessionIds } },
     { $pull: { visits: { sessionId: { $in: ids.sessionIds } } }, $inc: { revision: 1 } } as never,
-  )
-}
-
-/** The record of an import keeps each Bot whole: its instructions, memories and schedules. */
-async function eraseImported({ teamId, userId, sessionIds }: Ids) {
-  const imports = rows('agent_bot_imports')
-  const found = await imports
-    .find({ teamId, userId, 'items.sessionId': { $in: sessionIds } })
-    .project<{ _id: ObjectId; items: { key: string; kind: string; sessionId: string }[] }>({
-      items: 1,
-    })
-    .toArray()
-
-  for (const { _id, items } of found)
-    for (const { key } of items.filter(
-      (item) => item.kind === 'bot' && sessionIds.includes(item.sessionId),
-    ))
-      await imports.updateOne({ _id }, {
-        $pull: { 'manifest.bots': { key }, items: { kind: 'bot', key } },
-        $unset: { [`avatars.${key}`]: '' },
-      } as never)
-  // A group that came along lists the Bots it was made with.
-  await imports.updateMany(
-    { teamId, userId, 'items.members': { $in: sessionIds } },
-    {
-      $pull: { 'items.$[].members': { $in: sessionIds } },
-      $unset: { 'items.$[led].lead': '' },
-    } as never,
-    { arrayFilters: [{ 'led.lead': { $in: sessionIds } }] },
   )
 }
 

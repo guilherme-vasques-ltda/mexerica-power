@@ -166,6 +166,20 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
+  correctionDestination: (base, op) => ({
+    method: 'GET',
+    path: `${base}/corrections/${segment(op.sessionId)}`,
+  }),
+  confirmCorrection: (base, op) => ({
+    method: 'POST',
+    path: `${base}/corrections/${segment(op.sessionId)}`,
+    body: {
+      messageId: checked(op.messageId, ID),
+      originSessionId: checked(op.originSessionId, ID),
+      excerpt: op.excerpt,
+      ...(op.replaces ? { replaces: checked(op.replaces, /^[a-f0-9]{64}$/u) } : {}),
+    },
+  }),
   specialistView: (base, op) => ({
     method: 'GET',
     path: `${base}/specialist/${segment(op.sessionId)}?${new URLSearchParams({
@@ -217,6 +231,11 @@ const HANDLERS: {
   },
   pause: pauseRequest,
   resume: pauseRequest,
+  startStep: (base, op) => ({
+    method: 'POST',
+    path: `${base}/requests/${segment(op.id)}/start`,
+    body: { index: op.index, receipt: op.receipt },
+  }),
   stop: (base, op) => ({
     method: 'POST',
     path: `${base}/requests/${segment(op.id)}/stop`,

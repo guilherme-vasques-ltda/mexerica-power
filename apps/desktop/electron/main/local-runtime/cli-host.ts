@@ -58,6 +58,7 @@ import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.t
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
 import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
@@ -153,6 +154,7 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
+includeBundledPi(bundleRoot, dataDir)
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
@@ -185,6 +187,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       allowLocalExec: true,
     })
   },
+  // The server shows it only to whoever may use IA do Mexerica (pi-mexerica-ai.ts).
+  offersPi: () => Promise.resolve(true),
   createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {

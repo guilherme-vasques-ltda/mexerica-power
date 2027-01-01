@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { OptionDetail, RecordedDetails } from '../mexerica/option-images/model.ts'
 import type { ToolRisk } from '../mexerica/outside-signals/tool-risk.ts'
+import type { Payment } from '../mexerica/payment-card/payment-field.ts'
 import type { PersonalCredentialProvider } from '../types/team.ts'
 
 /** The desktop a `computer` request hands over: its Box, its X display, and the title its card shows. */
@@ -22,7 +24,14 @@ export type AgentInputRequest = {
   /** Any number of `options` may be picked. */
   multiSelect?: boolean
   /** Related questions answered together; `question` is their headline. */
-  questions?: { question: string; options?: string[]; multiSelect?: boolean }[]
+  questions?: {
+    question: string
+    options?: string[]
+    multiSelect?: boolean
+    optionDetails?: OptionDetail[]
+  }[]
+  /** Mexerica: more about one of `options`; only its owner gets the picture. */
+  optionDetails?: OptionDetail[]
   /** Transfer groups the agent pushed, shown as file cards with the question. */
   files?: string[]
   /** The secret a `credential` request asks for, the providers an `integration` one connects (any access) or the member's own credentials it asks for (only selecting one answers), or the plan it approves. */
@@ -47,6 +56,8 @@ export type AgentInputRequest = {
   input?: unknown
   /** Mexerica: why the external tool that call uses deserves attention. */
   risk?: ToolRisk
+  /** Mexerica: what that call pays. */
+  payment?: Payment
   /** The desktop a `computer` request hands over. */
   desktop?: ComputerDesktop
   /** A Mexerica Plugins card (`preference`): the service it connects, absent for an MCP server. */
@@ -77,7 +88,13 @@ export type AgentApprovalCard = {
   explainable?: boolean
   late?: boolean
   /** What it asks, keys masked; only for the person it waits for, and absent from an older server. */
-  action?: { title?: string; description?: string; command?: string; input?: string }
+  action?: {
+    title?: string
+    description?: string
+    command?: string
+    input?: string
+    payment?: unknown
+  }
   /** The server takes `again` and `dismiss`, which allow nothing. */
   askAgain?: boolean
   delivery?: 'pending' | 'delivered' | 'failed'
@@ -86,4 +103,6 @@ export type AgentApprovalCard = {
 export type AgentDecisionCardState = {
   approvalCards?: AgentApprovalCard[]
   answeredInChat?: { requestId: string; messageId?: string }[]
+  /** Mexerica: the option details of closed questions, sent to their owner. */
+  closedOptionDetails?: ({ requestId: string } & RecordedDetails)[]
 }

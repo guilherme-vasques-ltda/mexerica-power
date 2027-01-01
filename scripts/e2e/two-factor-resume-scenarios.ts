@@ -17,7 +17,11 @@ export const twoFactorResumeScenarios: Scenario[] = [
       signedInAgo(stack.mongoUri, stack.email, 11)
       await page.getByRole('button', { name: stack.email, exact: true }).click()
       await page.getByRole('menuitem', { name: /^Settings\b/ }).click()
-      await page.getByRole('button', { name: 'Security', exact: true }).click()
+      await page.getByRole('button', { name: 'Privacy and security', exact: true }).click()
+      await page
+        .getByRole('button', { name: /^Security/ })
+        .first()
+        .click()
       const twoStep = page.getByRole('switch', { name: 'Two-step verification', exact: true })
 
       await twoStep.click()

@@ -13,7 +13,8 @@ import {
 } from '../../mexerica/conversation-lifecycle/queries'
 import { SnoozeUntilDialog } from '../../mexerica/conversation-lifecycle/SnoozeUntilDialog'
 import { useTaskCompletionMenu } from '../../mexerica/conversation-lifecycle/taskCompletion'
-import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
+import { useBergaColumn } from '../../mexerica/berga/screen/rail/useBergaColumn'
+import { NAMED_RAIL_WIDTH, RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { towardInlineStart } from '../../mexerica/shell/inline-direction'
 import { ListResizeHandle } from '../../mexerica/shell/ListResizeHandle'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
@@ -56,6 +57,7 @@ export const Sidebar = memo(function Sidebar({
   scopeChipForPath,
   kubeconfigContext = null,
   user,
+  onLogout,
   grafanaInstance,
   teamSegment,
   identitySegment,
@@ -88,7 +90,17 @@ export const Sidebar = memo(function Sidebar({
   const teamId = scope.teamId
   const fullWidthMainPage = isFullWidthTeamPage(active)
   const canPeek = collapsed && !fullWidthMainPage
-  const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
+  const view = dynamicNavigation
+    ? sidebarView(scope, active, grafanaInstance, repositoryNav)
+    : { key: `team:${teamId}`, level: 0 }
+  const teamView = view.level === 0
+  const column = useBergaColumn(teamId, user?.id ?? '', {
+    teamView,
+    collapsed,
+    docked: !collapsed && !fullWidthMainPage,
+  })
+  const railWidth = column?.named ? NAMED_RAIL_WIDTH : RAIL_WIDTH
+  const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: railWidth })
   const { width, dragging, setDragging, peek, setPeek } = chrome
   const {
     agentSessions,
@@ -134,10 +146,6 @@ export const Sidebar = memo(function Sidebar({
         customResourceTypeSections,
       )
     : teamSections(rootIntegrations, rootIntegrationsLoading, chatItems)
-  const view = dynamicNavigation
-    ? sidebarView(scope, active, grafanaInstance, repositoryNav)
-    : { key: `team:${teamId}`, level: 0 }
-  const teamView = view.level === 0
   const settingsBack = dynamicNavigation ? settingsBackTarget(scope, active) : null
   const { favoriteMatch, canFavorite, toggleFavorite, favoriteItems, botPins } =
     useSidebarFavorites({
@@ -192,6 +200,7 @@ export const Sidebar = memo(function Sidebar({
     onItemMenu: setItemMenu,
     onSelect: projects.select,
     onOpenKey,
+    currentHref,
   }
   const showSidebar = !fullWidthMainPage && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }
@@ -200,12 +209,14 @@ export const Sidebar = memo(function Sidebar({
       ...rail,
       scope,
       active,
+      teamSegment,
       onSearch,
       onSelect,
       onOpenPath,
       agentSessionId,
       chatShown,
       user,
+      onLogout,
       ...teamMenu,
     },
     {
@@ -219,6 +230,7 @@ export const Sidebar = memo(function Sidebar({
       page: sidebarPage,
       onPage: changeSidebarPage,
       listHidden: !showSidebar,
+      column,
     },
   )
   const header = useSidebarHeader({
@@ -237,6 +249,7 @@ export const Sidebar = memo(function Sidebar({
     teamId: scope?.teamId,
     ...teamMenu,
     onCreateTeam,
+    onLogout,
   })
 
   useSuspendTitlebarDrag(collapsed && showSidebar)
@@ -253,17 +266,17 @@ export const Sidebar = memo(function Sidebar({
       {canPeek && (
         <div
           className="absolute top-0 bottom-0 z-30 w-2.5"
-          style={{ insetInlineStart: RAIL_WIDTH }}
+          style={{ insetInlineStart: railWidth }}
           onMouseEnter={() => setPeek(true)}
         />
       )}
       <aside
         inert={!showSidebar}
         style={{
-          insetInlineStart: RAIL_WIDTH,
+          insetInlineStart: railWidth,
           width,
           // Hidden, it slides out from under the rail, past the window's edge.
-          transform: showSidebar ? 'translateX(0)' : towardInlineStart(RAIL_WIDTH),
+          transform: showSidebar ? 'translateX(0)' : towardInlineStart(railWidth),
         }}
         onMouseEnter={collapsed ? () => setPeek(true) : undefined}
         onMouseLeave={collapsed ? () => setPeek(false) : undefined}
@@ -288,6 +301,7 @@ export const Sidebar = memo(function Sidebar({
             listProps={listProps}
             lifecycle={lifecycle}
             sidebarVisible={showSidebar}
+            berga={column && { sessions: agentSessions, openId: chatShown ? agentSessionId : null }}
             onScroll={chrome.handleNavScroll}
           />
         ) : (

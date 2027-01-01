@@ -1,5 +1,8 @@
 import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
+import { agentsRequest, isAgentsOperation } from '../../shared/mexerica/project-agents.ts'
 import { homeRequest, isHomeOperation } from '../../shared/mexerica/project-home.ts'
+import { isIssuesOperation, issuesRequest } from '../../shared/mexerica/project-issues/request.ts'
+import { isWikiOperation, wikiRequest } from '../../shared/mexerica/project-wiki.ts'
 import {
   isWorkflowsOperation,
   workflowsRequest,
@@ -15,6 +18,7 @@ import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
 import { failureText } from './failure-text.ts'
+import { cancelSplit, isSplitCancel, splitAware } from './issue-split.ts'
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
@@ -36,7 +40,12 @@ export async function runProjects(
     // Loaded on use: it reaches Electron's dialog and this computer's identity.
     if (isFolderOperation(op))
       return await (await import('./project-folders.ts')).runFolders(teamId, op)
-    const own = await privateOperation(teamId, op)
+    if (isSplitCancel(op)) {
+      cancelSplit(op)
+
+      return { ok: true, value: null }
+    }
+    const own = isIssuesOperation(op) ? null : await privateOperation(teamId, op)
 
     if (own) return own
     let request
@@ -45,11 +54,18 @@ export async function runProjects(
     else if (isDeliverablesOperation(op)) request = deliverablesRequest(teamId, op)
     else if (isAreaOperation(op)) request = areaRequest(teamId, op)
     else if (isHomeOperation(op)) request = homeRequest(teamId, op)
+    else if (isAgentsOperation(op)) request = agentsRequest(teamId, op)
+    else if (isWikiOperation(op)) request = wikiRequest(teamId, op)
+    else if (isIssuesOperation(op)) request = issuesRequest(teamId, op)
     else request = projectRequest(teamId, op)
     const { method, path: route, body } = request
     const account = await agentAccount()
 
-    return { ok: true, value: await callJson(method, route, body, 30_000, account) }
+    const value = await splitAware(op, (timeout, cancel) =>
+      callJson(method, route, body, timeout, account, cancel),
+    )
+
+    return { ok: true, value }
   } catch (error) {
     if (error instanceof AtlasHttpError)
       return {

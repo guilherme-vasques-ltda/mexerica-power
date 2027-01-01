@@ -10,6 +10,7 @@ import './index.css'
 import './mexerica/theme/classic.css'
 import './mexerica/theme/rtl.css'
 import './mexerica/chat/composer-emphasis.css'
+import './mexerica/broadcast-mode/privateMedia.css'
 import App from './App.tsx'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { ToastProvider } from './components/ui/ToastProvider'
@@ -26,6 +27,10 @@ import { GlobalDictationHost } from './mexerica/voice/GlobalDictationHost'
 import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndicator'
 import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkReload'
 import { ShowOnScreenHost } from './mexerica/show-on-screen/ShowOnScreenHost'
+
+declare const __E2E_MODULES__: boolean
+
+if (typeof __E2E_MODULES__ !== 'undefined' && __E2E_MODULES__) void import('./mexerica/e2e/modules')
 
 initAnalytics()
 

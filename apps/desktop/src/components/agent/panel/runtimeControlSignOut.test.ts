@@ -56,6 +56,13 @@ test('yellow: a signed-out agent on an online Box cannot send', () => {
   assert.equal(runtimeControlSendBlock(signedOut), 'The AI needs to sign in')
 })
 
+test('a refused sign-in is shown as signed out, but a message can still try it again', () => {
+  const refused = control({ online: true, signedIn: false, signInRefused: true })
+
+  assert.equal(selectedAgentReachability(refused), 'signIn')
+  assert.equal(runtimeControlSendBlock(refused), null)
+})
+
 test('red: an agent on a computer that is away cannot send, whatever its sign-in', () => {
   const offline = control({ online: false, signedIn: false })
 
@@ -137,6 +144,10 @@ test('sending sets up an agent only when the team surely has none to run', () =>
 
   assert.equal(noAgentToRun([agent({ local: { ...local, signedIn: false } })], false, null), true)
   assert.equal(noAgentToRun([agent({ local: { ...local, online: false } })], false, null), true)
+  // A paused Box wakes for the message, so there is an agent to run.
+  const box = { ...local, online: false, box: { provider: 'instabox' as const } }
+
+  assert.equal(noAgentToRun([agent({ local: box })], false, null), false)
   assert.equal(noAgentToRun([agent()], false, null), false)
   assert.equal(noAgentToRun([agent({ starting: true })], false, null), false)
   // Not known yet, or not knowable: the composer stays as it is.

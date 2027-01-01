@@ -71,7 +71,7 @@ export type PanelRequest =
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
-  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
+  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' }
   | {
       type:
         | 'startVoice'
@@ -83,6 +83,7 @@ export type PanelRequest =
         | 'context'
         | 'clearInk'
         | 'barState'
+        | 'carryOn'
         | 'show'
     }
 const line = (v: unknown) => v === null || (typeof v === 'string' && v.length <= 500)
@@ -90,26 +91,17 @@ const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && 
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 const notice = (v: unknown) =>
   v === null ||
-  (fields(v, ['id', 'check', 'seconds', 'endsAt', 'kind', 'what', 'count', 'to']) &&
+  (fields(v, ['id', 'check', 'kind', 'what', 'to']) &&
     uuid(v.id) &&
     uuid(v.check) &&
-    positive(v.endsAt) &&
-    Number.isSafeInteger(v.endsAt) &&
-    typeof v.seconds === 'number' &&
-    positive(v.seconds) &&
-    Number.isSafeInteger(v.seconds) &&
-    v.seconds <= 3 &&
-    typeof v.count === 'number' &&
-    positive(v.count) &&
-    Number.isSafeInteger(v.count) &&
-    v.count <= 20 &&
-    (v.kind === 'send' || v.kind === 'delete') &&
+    (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 
 const job = (v: unknown) =>
   v === null ||
-  (fields(v, ['over', 'goals', 'yours', 'receiptId'], false) &&
+  (fields(v, ['over', 'goals', 'yours', 'receiptId', 'half'], false) &&
+    (!Object.hasOwn(v, 'half') || v.half === true) &&
     typeof v.over === 'boolean' &&
     typeof v.yours === 'boolean' &&
     (!Object.hasOwn(v, 'receiptId') || isReceiptId(v.receiptId)) &&
@@ -127,11 +119,29 @@ const isPointHelp = (v: unknown) =>
   typeof v.lesson === 'boolean' &&
   (v.problem === null || POINT_PROBLEMS.some((problem) => problem === v.problem))
 
-export function isBarUpdate(v: unknown): v is BarUpdate {
-  if (typeof v !== 'object' || v === null || !('point' in v)) return isBarState(v)
-  const { point, ...state } = v
+const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const isBarSaved = (v: unknown) =>
+  (fields(v, ['name', 'at', 'total', 'step', 'state']) ||
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'help']) && v.help === true) ||
+    (fields(v, ['name', 'at', 'total', 'step', 'state', 'yours']) &&
+      (v.yours === 'type' || v.yours === 'leave'))) &&
+  typeof v.name === 'string' &&
+  v.name.length <= 60 &&
+  typeof v.step === 'string' &&
+  line(v.step) &&
+  count(v.at) &&
+  count(v.total) &&
+  (v.state === 'running' || v.state === 'done' || v.state === 'stopped')
 
-  return isPointHelp(point) && isBarState(state)
+export function isBarUpdate(v: unknown): v is BarUpdate {
+  if (typeof v !== 'object' || v === null) return false
+  const { point, saved, ...state } = v as Record<string, unknown>
+
+  return (
+    (!('point' in v) || isPointHelp(point)) &&
+    (!('saved' in v) || isBarSaved(saved)) &&
+    isBarState(state)
+  )
 }
 
 const isBarState = (v: unknown): v is BarUpdate =>
@@ -195,7 +205,7 @@ const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boole
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
     (fields(v, ['type', 'id']) &&
-      (v.type === 'holdCancel' || v.type === 'holdHidden') &&
+      (v.type === 'holdYes' || v.type === 'holdCancel' || v.type === 'holdHidden') &&
       uuid(v.id)) ||
     (fields(v, ['type', 'id', 'check', 'x', 'y']) &&
       v.type === 'holdShown' &&
@@ -215,7 +225,8 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       (v.part === 'jev' ||
         v.part === 'protectedApps' ||
         v.part === 'live' ||
-        v.part === 'quick')) ||
+        v.part === 'quick' ||
+        v.part === 'saved')) ||
     (fields(v, ['type']) &&
       [
         'startVoice',
@@ -227,6 +238,7 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
         'context',
         'clearInk',
         'barState',
+        'carryOn',
         'show',
       ].some((t) => t === v.type))
   )

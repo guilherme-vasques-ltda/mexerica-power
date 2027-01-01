@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PrivateMedia } from '../broadcast-mode/PrivateMedia'
+import { usePrivateMediaCovered } from '../broadcast-mode/usePrivateMediaCovered'
 
 import { useReduceImages, setReduceImages } from './reducePref'
 import { createVisionPreparer, VISION_FORMATS, VisionImageError } from './resize'
@@ -42,7 +44,11 @@ export function ImagePicker({
   const [preparing, setPreparing] = useState(false)
   const chosen = useRef<File | undefined>(undefined)
   const Icon = preparing ? LoaderCircle : ImagePlus
-  const label = file?.name ?? t('Image')
+  const itemKey = file
+    ? `vision:${file.name}:${String(file.size)}:${String(file.lastModified)}`
+    : ''
+  const covered = usePrivateMediaCovered(itemKey)
+  const label = (!covered && file?.name) || t('Image')
 
   useEffect(() => () => preparer.cancel(), [preparer])
 
@@ -122,13 +128,15 @@ export function ImagePicker({
           }}
         />
         {file ? (
-          <canvas
-            aria-hidden
-            ref={preview}
-            width={112}
-            height={112}
-            className="size-14 rounded-lg bg-surface-sunken"
-          />
+          <PrivateMedia itemKey={itemKey} compact className="block shrink-0">
+            <canvas
+              aria-hidden
+              ref={preview}
+              width={112}
+              height={112}
+              className="block size-14 rounded-lg bg-surface-sunken"
+            />
+          </PrivateMedia>
         ) : (
           <Icon
             aria-hidden

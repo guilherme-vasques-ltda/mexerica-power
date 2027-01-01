@@ -21,10 +21,41 @@ export type MemoryChange =
 
 export type CheckCounts = { stale: number; soon: number }
 export type SemanticStatus = 'off' | 'loading' | 'ready' | 'failed'
+export const memoryEfforts = ['default', 'low', 'medium', 'high'] as const
+export type MemoryEffort = (typeof memoryEfforts)[number]
+export type MemoryModel = {
+  id: string
+  provider: string
+  model: string
+  recommended: boolean
+  efforts: readonly MemoryEffort[]
+}
+export type MemoryModelSelection = { routeId: string; effort: MemoryEffort }
+/** A key the person connected on a computer of theirs that the server reaches. */
+export type MemoryConnection = {
+  runtimeId: string
+  label: string
+  company: string
+  online: boolean
+  models: string[]
+  /** What helps when the choice is automatic, and the model it stands in for. */
+  model: string
+  insteadOf?: string
+  inUse?: boolean
+}
+/** `null` is Local. Nothing saved is automatic. */
+export type MemoryChoice = MemoryModelSelection | { runtimeId: string; model: string } | null
 export type Preferences = {
   revision: number
   paused: boolean
   reviewEnabled: boolean
+  /** Older servers omit each unsupported preference. */
+  captureEnabled?: boolean
+  dreamingEnabled?: boolean
+  memoryModels?: MemoryModel[]
+  memoryConnections?: MemoryConnection[]
+  memoryModel?: MemoryChoice
+  lastDreamingReview?: { day: string; reviewedAt: string; suggestions: number; reviewed: number }
   ignoredSources: string[]
   temporaryTasks: string[]
   /** Search by meaning in the server that answered. Absent on older servers. */
@@ -39,6 +70,10 @@ type Toggle = { id: string; enabled: boolean }
 export type PreferenceChange = {
   paused?: boolean
   reviewEnabled?: boolean
+  captureEnabled?: boolean
+  dreamingEnabled?: boolean
+  dreamingTimeZone?: string
+  memoryModel?: MemoryChoice | 'auto'
   ignoreSource?: Toggle
   temporaryTask?: Toggle
 }

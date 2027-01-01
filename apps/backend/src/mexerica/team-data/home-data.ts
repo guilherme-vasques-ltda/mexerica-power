@@ -9,6 +9,8 @@ import {
 } from './automation-permissions-data'
 import { BERGA_TEAM_DATA } from './berga-data'
 import { DELIVERABLE_COMMENTS_TEAM_DATA } from './deliverable-comments-data'
+import { DELIVERABLE_CORRECTIONS_TEAM_DATA } from './deliverable-corrections-data'
+import { DELIVERABLE_SHORTCUTS_TEAM_DATA } from './deliverable-shortcuts-data'
 import { DELIVERABLE_VERSIONS_TEAM_DATA } from './deliverable-versions-data'
 import { GATE_READS_TEAM_DATA } from './gate-reads-data'
 import { HELD_MESSAGES_TEAM_DATA } from './held-messages-data'
@@ -16,9 +18,11 @@ import { IDLE_COMPACTION_TEAM_DATA } from './idle-compaction-data'
 import { LOOPS_TEAM_DATA } from './loops-data'
 import { SCHEDULED_CHECKS_TEAM_DATA } from './scheduled-checks-data'
 import { DELIVERABLES_TEAM_DATA } from './project-deliverables-data'
+import { PROJECT_WIKI_TEAM_DATA } from './project-wiki-data'
 import {
   PROJECT_AREA_TEAM_DATA,
   PROJECT_DELETIONS_TEAM_DATA,
+  PROJECT_AGENTS_TEAM_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   PROJECT_LIMITS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
@@ -34,12 +38,16 @@ const recents = () => db().collection('mexerica_session_recents')
 export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...BERGA_TEAM_DATA,
   DELIVERABLE_COMMENTS_TEAM_DATA,
+  DELIVERABLE_CORRECTIONS_TEAM_DATA,
+  DELIVERABLE_SHORTCUTS_TEAM_DATA,
   DELIVERABLE_VERSIONS_TEAM_DATA,
   DELIVERABLES_TEAM_DATA,
+  ...PROJECT_WIKI_TEAM_DATA,
   PROJECTS_TEAM_DATA,
   PROJECT_DELETIONS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
   ...PROJECT_AREA_TEAM_DATA,
+  ...PROJECT_AGENTS_TEAM_DATA,
   PROJECT_FOLDERS_TEAM_DATA,
   PROJECT_LIMITS_TEAM_DATA,
   ...LOOPS_TEAM_DATA,

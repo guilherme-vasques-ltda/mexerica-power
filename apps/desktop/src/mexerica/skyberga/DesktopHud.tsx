@@ -10,6 +10,9 @@ import { sky } from './copy.ts'
 import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
 import { HudReply } from './HudReply'
+import { SaveButton, SavedCard } from './saved/SavedCard'
+import { SavedNames } from './saved/SavedNames'
+import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
 
@@ -108,18 +111,24 @@ export function DesktopHud() {
       off?.()
     }
   }, [bridge])
+  const { state: saved, send: sendSaved } = useSaved(bridge?.api.saved)
+  const card = saved?.card ?? null
+  const canSave = saved?.on === true && saved.now !== null && card === null
+  const answered = reply?.status === 'done' && reply.text !== ''
   const onProof = useCallback((proof: BarProof) => bridge?.host.request(proof), [bridge])
   const bar = useMemo(
     () => ({
       update,
       onProof,
+      onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
+      above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
       onPoint:
         pcPanel && !(isWindows && update.point)
           ? undefined
           : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
-    [bridge, update, onProof],
+    [bridge, update, onProof, saved, sendSaved, answered],
   )
 
   useEffect(() => {
@@ -175,7 +184,23 @@ export function DesktopHud() {
           useDictation={useDictation}
           onContentSize={resizeContent}
           result={result}
-          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
+          reply={
+            card ? (
+              <SavedCard
+                card={card}
+                send={sendSaved}
+                onEdit={() => host.request({ type: 'settings', part: 'saved' })}
+              />
+            ) : (
+              reply && (
+                <HudReply
+                  reply={reply}
+                  onClose={() => setReply(null)}
+                  action={canSave && <SaveButton send={sendSaved} />}
+                />
+              )
+            )
+          }
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

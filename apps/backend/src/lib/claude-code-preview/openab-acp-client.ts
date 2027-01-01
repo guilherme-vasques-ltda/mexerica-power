@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
-import { connectOpenAbAcpSocket, OpenAbConnectError } from './openab-acp-connect.ts'
+import { connectOpenAbAcpSocket, OpenAbConnectionClosedError } from './openab-acp-connect.ts'
 import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './openab-acp-errors.ts'
 import { OpenAbAcpLifecycle, attachmentPrompt } from './openab-acp-lifecycle.ts'
 import { answerPermissionRequest } from './openab-acp-permission.ts'
@@ -17,6 +17,8 @@ import { rememberPushedRuntimeState } from './runtime-state-store'
 import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
+import { newOutput } from '@/mexerica/calm-shutdown/received-output'
+import { noteSaved } from '@/mexerica/calm-shutdown/saved-output'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { parseRuntimeFrame } from '@/mexerica/secrets/runtime-frame'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -51,6 +53,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   supportsComputerWait = false
   /** Mexerica: the runtime holds a prompt to `dev.openab/requiredModel`. */
   supportsRequiredModel = false
+  private promptInstance: string | undefined
   private readonly pending = new Map<number, PendingCall>()
   private readonly sessionUpdateHandlers = new Map<
     string,
@@ -97,6 +100,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     this.supportsComputerWait = capabilities?._meta?.['ai.mexerica/computerWait'] === 1
     this.supportsRequiredModel = capabilities?._meta?.['dev.openab/requiredModel'] === true
+    const instance = capabilities?._meta?.['ai.mexerica/promptInstance']
+
+    this.promptInstance = typeof instance === 'string' ? instance : undefined
 
     return result
   }
@@ -168,6 +174,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
     fence?: SessionResumeFence,
+    received?: Record<string, unknown>,
   ): Promise<{ alive: boolean }> {
     if (fence?.signal?.aborted) {
       throw new StaleHandoffAbortError('Reservation lost before session/resume')
@@ -188,13 +195,19 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         handoffEpoch: epoch,
       })
     }
-    const meta = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
+    const { _meta: meta } = this.attachResumeFenceMeta(systemPrompt, runtime, fence)
+    const allMeta = { ...(meta as Record<string, unknown> | undefined), ...received }
 
     return {
       alive: resumeSessionAlive(
         await this.call(
           'session/resume',
-          { sessionId, cwd, mcpServers, ...meta },
+          {
+            sessionId,
+            cwd,
+            mcpServers,
+            ...(Object.keys(allMeta).length > 0 ? { _meta: allMeta } : {}),
+          },
           { sessionId, ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
         ),
       ),
@@ -258,9 +271,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       watchdog.dispose()
     })
   }
-  cancel(sessionId: string, requireDelivery = false): void {
+  cancel(sessionId: string, requireDelivery = false, stopBackground = false): void {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
-    const delivered = cancelSession(this.socket, sessionId)
+    const delivered = cancelSession(this.socket, sessionId, stopBackground)
 
     if (delivered) {
       for (const call of this.pending.values()) {
@@ -280,7 +293,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     params: Record<string, unknown>,
     context: PendingCallContext & { abortSignal?: AbortSignal; triggerTimeoutMs?: number } = {},
     timeoutMs = this.callTimeoutMs,
-    closeOnTimeout = false,
+    retireOnTimeout = false,
     progressWindowMs = 0,
     firstOutputMs = 0,
   ): Promise<JsonRpcResult> {
@@ -290,7 +303,8 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       return Promise.reject(new StaleHandoffAbortError(`Reservation lost before ${method}`))
     }
     // No bytes sent. Calls already in flight still get OpenAbConnectionLostError.
-    if (this.disconnected) return Promise.reject(new OpenAbConnectError('connection closed'))
+    if (this.disconnected)
+      return Promise.reject(new OpenAbConnectionClosedError('connection closed'))
     const id = this.nextId++
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
@@ -324,7 +338,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
           this.cancel(pendingContext.sessionId)
           // A stall still had live frames; only silence implicates the shared socket.
           if (!hard && !timer.stalled()) this.retireTransport()
-        } else if (closeOnTimeout) this.closeSocket()
+        } else if (retireOnTimeout) this.retireTransport()
       }
       const timer = createCallTimer(onTimeout, timeoutMs, progressWindowMs, firstOutputMs)
 
@@ -382,6 +396,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       return
     }
     if (message.method === 'session/update') {
+      if (this.hears(message.params) && !newOutput(message.params, noteSaved)) return
       refreshSessionTimers(this.pending.values(), message.params)
       rememberPushedRuntimeState(this, message.params)
       routeOpenAbSessionUpdate({
@@ -418,6 +433,18 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     this.closeRetiredTransportIfDrained()
   }
 
+  /** What arrives where nobody listens any more was not received. */
+  private hears(params: unknown): boolean {
+    const { sessionId } = (params ?? {}) as { sessionId?: string }
+
+    if (!sessionId) return false
+
+    return (
+      this.sessionUpdateHandlers.has(sessionId) ||
+      [...this.pending.values()].some((call) => call.sessionId === sessionId && call.onTextDelta)
+    )
+  }
+
   private retireTransport(): void {
     if (!this.hasRetired()) {
       this.retire()
@@ -452,9 +479,17 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     this.disconnected = true
     if (this.retireTimer) clearTimeout(this.retireTimer)
     this.retireTimer = undefined
+    // A runtime that drops on a prompt never admitted would be woken for it again, forever.
+    if ([...this.pending.values()].some((call) => call.accepted === false)) this.retire()
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer)
-      pending.reject(new OpenAbConnectionLostError(event?.reason, pending.accepted === true))
+      pending.reject(
+        new OpenAbConnectionLostError(
+          event?.reason,
+          pending.accepted === true,
+          this.promptInstance,
+        ),
+      )
     }
     this.pending.clear()
     // Observers hear nothing: a lost transport is not the end of the agent's

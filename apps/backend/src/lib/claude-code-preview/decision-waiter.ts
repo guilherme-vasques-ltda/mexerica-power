@@ -13,7 +13,7 @@ import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
-import type { CardExtras } from '@/mexerica/plan-status-approval/card'
+import type { CardExtras, CardRecord } from '@/mexerica/plan-status-approval/card'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -36,13 +36,13 @@ export type PreviewWait = {
   nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
   /** Server-owned metadata. Never contains the command or its inputs. */
-  approvalCard?: { toolName: string; chatClosable: boolean }
+  approvalCard?: CardRecord
   deadlineAt?: number
 }
 
 export type PreviewToolCall = { title: string; input?: unknown } & CardExtras
 
-const SHOWN_INPUT_CHARS = 8000
+export const SHOWN_INPUT_CHARS = 8000
 
 /** A call as a list of waits carries it: what it was given is cut long, so a snapshot stays small. */
 export function previewToolCall(title: string, input: unknown): PreviewToolCall {

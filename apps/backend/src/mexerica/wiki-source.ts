@@ -41,7 +41,8 @@ function unavailable(): never {
 }
 
 export function covers(room: AgentConversation, project?: ProjectDoc) {
-  if (project && (room.kind || room.mexericaProjectId !== project._id)) return false
+  if (project && (room.kind || room.projectVisit || room.mexericaProjectId !== project._id))
+    return false
   if (generalAccessOf(room) !== 'none') return true
   if (!project || project.visibility === 'team') return false
   const readers =
@@ -234,7 +235,8 @@ export async function recheckOrigin(who: Owner, origin: Origin, projectId?: stri
   }
 }
 
-export function copyId(who: Owner, receipt: Capture) {
+/** The same person and stamp always name the same document. */
+export function copyId(who: Owner, receipt: Pick<Capture, 'stamp'>) {
   const hex = digest('wiki-copy', who.teamId, who.userId, receipt.stamp)
 
   return [

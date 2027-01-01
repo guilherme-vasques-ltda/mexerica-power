@@ -9,6 +9,8 @@ import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
+import { visitBelow } from '@/mexerica/projects/agents/child'
+import { readPrepared } from '@/mexerica/request-reads/reads'
 
 import { fallbackTitle } from '../title-fallback'
 
@@ -16,6 +18,7 @@ import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
 import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
+import { redacted } from './transcript-message-writes'
 import { withoutStoredInstructions } from './transcript-tool-output'
 import { initialWatcherIds } from './watch'
 
@@ -46,6 +49,8 @@ export async function upsertConversationShell(
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   // Mexerica (MEP-1974): work a project's Bot opens is within its reach from this write on.
   if (data.projectWork) admitToProject(data.sessionId)
+  // Mexerica (MEP-2961): work a cited Agent opens keeps the limit of the project it answered in.
+  const visit = data.parentSessionId ? await visitBelow(data) : undefined
   const now = new Date()
   // MongoDB rejects a field in both $setOnInsert and $set, so default only an empty title here.
   const setOnInsert: Record<string, unknown> = {
@@ -98,12 +103,14 @@ export async function upsertConversationShell(
     ...(data.botStarter ? { botStarter: data.botStarter } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.readChrome ? { mexericaChromeReadAt: now } : {}),
     ...(data.projectWork
       ? {
           mexericaProjectId: data.projectWork.projectId,
           projectBotId: data.projectWork.botId,
         }
       : {}),
+    ...(visit ? { projectVisit: visit, mexericaProjectId: visit.projectId } : {}),
     ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
@@ -115,6 +122,7 @@ export async function upsertConversationShell(
   }
 
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
+  else if (data.titleChosen) setOnInsert.titleNamed = data.title
   const fields = {
     lastActiveAt: now,
     ...(data.teamId ? { teamId: data.teamId } : {}),
@@ -193,7 +201,9 @@ export async function getConversation(
 export async function getConversationBySessionId(
   sessionId: string,
 ): Promise<AgentConversation | null> {
-  return withLinks(await agentConversations().findOne({ sessionId }))
+  return readPrepared(`conversation:${sessionId}`, async () =>
+    withLinks(await agentConversations().findOne({ sessionId })),
+  )
 }
 
 export async function setConversationPreviewContext(
@@ -292,7 +302,7 @@ export async function setMessageFeedback(args: {
             'feedback.rating': args.rating,
             'feedback.userId': args.voterUserId,
             'feedback.updatedAt': new Date(),
-            ...(args.comment ? { 'feedback.comment': args.comment } : {}),
+            ...(args.comment ? { 'feedback.comment': await redacted(args.comment) } : {}),
           },
         },
   )

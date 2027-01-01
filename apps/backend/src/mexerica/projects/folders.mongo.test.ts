@@ -1,16 +1,19 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
 import { PROJECT_FOLDERS_TEAM_DATA } from '../team-data/projects-data'
 
-import { keepFoldersOfViewers, projectFolders } from './folders'
+import { keepFoldersOfViewers, projectFolders, repoNamesOn } from './folders'
+import { projectBlock, renderProjectBlock } from './prompt'
 import { createProjectRoutes } from './routes'
 import { mongoProjectStore, projects } from './store'
 
@@ -46,7 +49,7 @@ function project(over: Partial<ProjectDoc> = {}): ProjectDoc {
   }
 }
 
-type Who = { userId: string; cli?: 'agent' | 'personal' }
+type Who = { userId: string; cli?: 'agent' | 'personal'; session?: string }
 
 function harness(on = true) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -57,6 +60,7 @@ function harness(on = true) {
     c.set('teamId', team)
     c.set('userId', who.userId)
     c.set('teamRole', 'EDITOR')
+    if (who.session) c.set('sessionId', who.session)
     if (who.cli) c.set('cliToken', { id: 't1', kind: who.cli, name: 'cli' })
     await next()
   })
@@ -114,6 +118,46 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
     await closeDb()
   })
 
+  test('where the reserved Bots work is told to the project’s only person, in the app, about a computer of theirs', async () => {
+    const { call, as } = harness()
+    const own = project({ visibility: 'private' })
+    const bot = randomUUID()
+    const placed = (sessionId: string, userId: string, path: string, more = {}) => ({
+      sessionId,
+      teamId: team,
+      userId,
+      title: 'x',
+      workspace: {
+        path,
+        runtimeId: localRuntimeId({ userId, deviceId: 'mesa', provider: 'claude-code' }),
+      },
+      ...more,
+    })
+    const ask = (id: string) => call('GET', `/${id}/reserved-folders/mesa`)
+
+    await mongoProjectStore.insert(own)
+    await agentConversations().insertMany([
+      placed(bot, ana, '/casa/reservado', { reservedFromBots: true }),
+      placed(randomUUID(), ana, '/casa/comum'),
+      placed(randomUUID(), bia, '/casa/da-bia', { reservedFromBots: true }),
+    ] as never)
+    try {
+      as({ userId: ana, session: 's' })
+      expect(await (await ask(own._id)).json()).toEqual({ apart: ['/casa/reservado'] })
+      expect((await ask(open._id)).status).toBe(404)
+      as({ userId: bia, session: 's' })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana, session: 's', cli: 'personal' })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana, session: 's', cli: 'agent' })
+      expect((await ask(own._id)).status).toBe(403)
+    } finally {
+      await agentConversations().deleteMany({ teamId: team })
+    }
+  })
+
   test('each computer reports its own state; a person reads only their own computers', async () => {
     const { call, as } = harness()
 
@@ -160,6 +204,47 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
     ])
       expect((await call('PUT', `/${open._id}/folders/${notebook}`, bad)).status).toBe(400)
     expect((await call('PUT', `/${open._id}/folders/not-a-ref`, report)).status).toBe(400)
+  })
+
+  test('the Agent is told the name a linked repository has on the computer it runs on, never where it is', async () => {
+    const { call } = harness()
+    const device = 'notebook-da-ana'
+    const ref = createHash('sha256')
+      .update(`mexerica-project-folders\0${device}`)
+      .digest('hex')
+      .slice(0, 32)
+    const put = (name: string) =>
+      call('PUT', `/${open._id}/folders/${ref}`, {
+        ...report,
+        repos: [{ fullName: 'acme/site', state: 'ready', name }, report.repos[1]],
+      })
+    const runtimeId = localRuntimeId({ userId: ana, deviceId: device, provider: 'claude-code' })
+
+    for (const bad of ['../site', '/Users/ana/site', 'site`', 'a b', '.', ''])
+      expect((await put(bad)).status).toBe(400)
+    expect((await put('site-2')).status).toBe(200)
+    const names = await repoNamesOn(open, runtimeId)
+
+    expect([...names]).toEqual([['acme/site', 'site-2']])
+    const told = renderProjectBlock(open, '/x', [], [], false, '', names)
+
+    expect(told).toContain('`./site-2`, or `./site` when that one is not there')
+    expect(told).toContain('→ `./api`')
+    // The project's own Agent has no folder of its own, only the computer it runs on.
+    for (const place of [
+      { runtimeId },
+      { workspace: { kind: 'folder' as const, path: '/x', runtimeId } },
+    ])
+      expect(
+        await projectBlock({ teamId: team, userId: ana, mexericaProjectId: open._id, ...place }),
+      ).toContain('/site-2`')
+    for (const other of [
+      undefined,
+      'not-a-local-runtime',
+      localRuntimeId({ userId: ana, deviceId: 'mesa', provider: 'claude-code' }),
+      localRuntimeId({ userId: bia, deviceId: device, provider: 'claude-code' }),
+    ])
+      expect((await repoNamesOn(open, other)).size).toBe(0)
   })
 
   test('a project the person does not see answers as missing, and nothing is kept', async () => {

@@ -4,7 +4,9 @@
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { careOf } from './careful-labels.ts'
+import { endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { paysNow } from './pay-labels.ts'
+import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
@@ -22,11 +24,14 @@ export type WorkKind = (typeof WORK_KINDS)[number]
 export type WorkMark = { ends: EndingKind | null; what: WorkKind; to: string | null }
 
 type Selector = { role: string; redactedLabel: string }
+/** `at`: that window as it was when the person continued, and the tab of the password. */
+export type Landing = { appPid: number; windowId: number; site?: string; at?: LandsAt }
+type LandsAt = Pick<Place, 'window'> & { tab?: string }
 export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }
 ) & {
-  /** It cannot be taken back, so the three seconds come first. */
+  /** It cannot be taken back, so the person is asked first. */
   ends: EndingKind | null
   /** The step as the Bot wrote it. */
   said: Record<string, unknown>
@@ -36,11 +41,20 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** In a saved request, the name of what it approves, without its count. */
+  approves?: string
+  /** In a saved request, a key that presses whatever has the cursor. */
+  presses?: true
+  /** Right after a password: the only place where this press may land. */
+  lands?: Landing
   saveAs?: string
+  chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
   asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
+  /** It types in, edits or commits a name being edited in Finder. */
+  name?: true
   /** Scrolls on until the person pauses it or the page ends. */
   keepsGoing: boolean
 }
@@ -59,17 +73,29 @@ function placeOf(direct: LiveDirectStep): string | null {
 export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =>
   !!saveAs || (direct?.action === 'keys' && savesWith(direct.keys))
 
-const returns = (direct: LiveDirectStep | null) =>
+export const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
 export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
 
+/** Anything but typing may bring up another window of the same app, or change what this one shows. */
+export const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
+
+export const opens = ({ direct }: WorkStep) =>
+  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
+/** It works on the disk: what is in front neither matters nor changes. */
+export const offScreen = ({ direct }: WorkStep) => direct?.action === 'move_file'
 /** It goes out to whatever is open. */
 export const goesOut = ({ ends, direct, stays }: WorkStep) =>
   ends !== null || (!stays && returns(direct))
 
+/** It only lands in the very window it was planned for. */
+export const needsPlace = (step?: WorkStep) =>
+  !!step && (!!step.chooseDesktop || goesOut(step) || editsDraft(step))
+
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
-const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
+
+export const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
 const EDIT_TEXT = [
   ...MOVE_TO_TRASH,
   'shift+delete',
@@ -79,6 +105,21 @@ const EDIT_TEXT = [
 ]
 
 export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+export const unmarkedMailShortcut = ({ direct, said }: WorkStep) =>
+  direct?.action === 'keys' && said.ends === undefined && MAIL_SEND.includes(direct.keys)
+
+export function ordinaryShortcut(step: WorkStep, direct: LiveDirectStep): WorkStep {
+  return {
+    ...step,
+    direct,
+    selector: null,
+    step: null,
+    ends: null,
+    marked: false,
+    mark: step.mark && step.said.what ? { ...step.mark, ends: null } : null,
+  }
+}
 
 /** A shortcut or a button's own name can also identify a step that must wait. */
 function endingOf(
@@ -99,13 +140,11 @@ function endingOf(
   if (said === 'send' || said === 'delete') return said
   const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
 
-  if (step?.action !== 'click' && !item) return null
-  const care = careOf((item ?? selector.redactedLabel).normalize('NFKC').toLowerCase())
+  if (item) return endingOfLabel(item, 'AXMenuItem')
+  if (step?.action !== 'click') return null
+  if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  if (care.denies || care.undoes) return null
-  if (care.deletes) return 'delete'
-
-  return care.sends ? 'send' : null
+  return endingOfLabel(selector.redactedLabel, selector.role)
 }
 
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
@@ -132,25 +171,30 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
     return step
   const place = bind()
   const finder = place?.window.bundleId === 'com.apple.finder'
-  const ordinary =
-    finder && (MAIL_SEND.includes(direct.keys) || MOVE_TO_TRASH.includes(direct.keys))
+  const ordinary = finder && MAIL_SEND.includes(direct.keys)
   const draft = EDIT_TEXT.includes(direct.keys) && place?.content && place.draft
 
   if (!ordinary && !draft) return step
 
-  return {
-    ...step,
-    direct: draft ? { ...direct, draft } : direct,
-    selector: null,
-    step: null,
-    ends: null,
-    marked: false,
-    mark: mark && said.what ? { ...mark, ends: null } : null,
-  }
+  return ordinaryShortcut(step, draft ? { ...direct, draft } : direct)
 }
 
 function readStep(value: unknown, place: string | null): WorkStep | null {
   if (!record(value)) return null
+  const move = readMoveFile(value)
+
+  if (move)
+    return {
+      direct: move,
+      selector: null,
+      step: null,
+      said: value,
+      ends: null,
+      recipient: null,
+      marked: false,
+      mark: null,
+      keepsGoing: false,
+    }
   const { ends: said, until_stopped: until, what, to, ...input } = value
   const call = readCall('act', input)
 
@@ -167,11 +211,14 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
   const ends = endingOf(call, said)
-  const recipient = to?.trim() ?? null
-  const marked = ends === 'send' && (said === 'send' || direct?.action === 'keys')
+  const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
+  // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
+  // either as the person it writes to.
+  const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
+  const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   const mark =
     ends || what
-      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
+      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
       : null
 
   const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
@@ -242,7 +289,12 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
         : said
 
     now = afterStep(now, step)
+    // The search is done: another Return goes to whatever it opened.
+    if (returns(said.direct)) searching = false
 
     return step
   })
 }
+
+export const typedIn = (steps: readonly WorkStep[]) =>
+  steps.flatMap(({ step }) => (step?.action === 'type_text' ? [step.args.text] : []))

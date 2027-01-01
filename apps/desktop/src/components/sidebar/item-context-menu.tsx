@@ -25,6 +25,7 @@ import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { moveToItems } from '../../mexerica/home/moveToItems'
 import { rowMarkItems } from '../../mexerica/mark-unread/actions'
 import { botProjectItems } from '../../mexerica/projects/botMenu'
+import { downloadConversationItem } from '../../mexerica/save-conversation/download'
 import { agentSessionUrl } from '../agent/sessionUrl'
 import { lifecycleMenuItems } from '../../mexerica/conversation-lifecycle/sidebarLifecycleItems'
 import { makeBot } from '../channels/botChannel'
@@ -91,7 +92,9 @@ export function SidebarItemContextMenu({
   // A Bot's chat row stands for the Bot: its ID, name and face are the Bot's.
   const botId = menu.item.botChannelOf ?? sessionId
   const viewerId = useCurrentUser()?.id ?? ''
-  const moveTo = moveToItems(teamId, viewerId, menu.item, favoriteMatch, toggleFavorite)
+  const moveTo = menu.fixed
+    ? []
+    : moveToItems(teamId, viewerId, menu.item, favoriteMatch, toggleFavorite)
   const project = botProjectItems(teamId, viewerId, menu.item)
   const lifecycle = lifecycleEnabled && menu.item.lifecycle ? menu.item.lifecycle : null
   const lifecycleItems = lifecycle
@@ -143,6 +146,7 @@ export function SidebarItemContextMenu({
                 icon: Hash,
                 onSelect: () => copy(botId, noun),
               },
+              downloadConversationItem(teamId, sessionId),
               ...rowMarkItems(sessionId),
               ...(menu.item.readOnlyChat
                 ? []

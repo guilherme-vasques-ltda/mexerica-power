@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import {
   Check as CheckIcon,
@@ -15,6 +16,9 @@ import { DetailSidebarTransition } from '../../components/DetailSidebarTransitio
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
+import { PrivateMedia } from '../../mexerica/broadcast-mode/PrivateMedia'
+import { OutsideImageLink } from '../../mexerica/outside-images/OutsideImageLink'
+import { OUTSIDE_IMAGES } from '../../mexerica/outside-images/where'
 
 import { isImageObject, isTextObject, s3ConsoleObjectUrl, s3Uri } from './s3-helpers'
 import { basename, formatBytes } from './shared'
@@ -146,13 +150,18 @@ export function S3ObjectPreviewPanel({
             </dl>
 
             <div className="px-3 pb-3">
-              {looksImage && downloadUrl && (
+              {looksImage && downloadUrl && OUTSIDE_IMAGES === 'new-tab' && (
+                <OutsideImageLink href={downloadUrl} host={new URL(downloadUrl).hostname} />
+              )}
+              {looksImage && downloadUrl && OUTSIDE_IMAGES === 'here' && (
                 <div className="border border-line-control rounded bg-surface-sheet p-2 flex items-center justify-center">
-                  <img
-                    src={downloadUrl}
-                    alt={basename(object.key)}
-                    className="max-w-full max-h-[400px] object-contain"
-                  />
+                  <PrivateMedia itemKey={`s3:${scope}:${bucket.name}:${object.key}`}>
+                    <img
+                      src={downloadUrl}
+                      alt={basename(object.key)}
+                      className="max-w-full max-h-[400px] object-contain"
+                    />
+                  </PrivateMedia>
                 </div>
               )}
               {looksImage && !downloadUrl && previewError && (

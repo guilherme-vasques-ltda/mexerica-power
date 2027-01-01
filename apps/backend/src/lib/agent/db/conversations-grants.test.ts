@@ -13,6 +13,7 @@ let inserted: Record<string, unknown> | undefined
 useDb({
   db: () => ({
     collection: () => ({
+      findOne: () => Promise.resolve(null),
       updateOne(_filter: unknown, update: { $setOnInsert: Record<string, unknown> }) {
         inserted = update.$setOnInsert
 

@@ -1,6 +1,12 @@
 // What projects keep (MEP-500), for the registry.
 import { db } from '@/lib/db'
 
+import {
+  PROJECT_AGENTS_COLLECTION,
+  PROJECT_CITED_COLLECTION,
+  projectAgents,
+  projectCited,
+} from '../projects/agents/store'
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
 
 import { eraseOwnProjectRows } from './project-deliverables-data'
@@ -14,20 +20,26 @@ const placements = () => db().collection('mexerica_project_placements')
 const folders = () => db().collection('mexerica_project_folders')
 const deletions = () => db().collection('mexerica_project_deletions')
 const projects = () =>
-  db().collection<{ memberIds: string[]; rules?: unknown }>('mexerica_projects')
+  db().collection<{ memberIds: string[]; rules?: unknown; personalDriveFolder?: unknown }>(
+    'mexerica_projects',
+  )
 
 /** What a project holds. An eraser of one of these may have failed just before this one runs. */
 const HELD = [
+  'mexerica_project_issue_links',
   'mexerica_notebook_entries',
   'mexerica_deliverable_comments',
+  'mexerica_deliverable_corrections',
   'mexerica_deliverable_versions',
   'mexerica_project_deliverables',
+  'mexerica_project_wikis',
+  'mexerica_project_wiki_versions',
 ]
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_projects',
   holds:
-    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, who sees each",
+    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, the path of its Drive folder, who sees each",
   exported: false,
   why: 'Projects need their own ZIP part first; a team imported elsewhere makes them again',
   eraseTeam: (teamId) => projects().deleteMany({ teamId: sameTeam(teamId) }),
@@ -39,7 +51,7 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
     await projects().updateMany(
       { createdBy: userId },
-      { $set: { createdBy: '' }, $unset: { rules: '' } },
+      { $set: { createdBy: '' }, $unset: { rules: '', personalDriveFolder: '' } },
     )
   },
 }
@@ -94,6 +106,27 @@ export const PROJECT_LIMITS_TEAM_DATA: TeamDataEntry = {
   eraseTeam: (teamId) => projectLimits().deleteMany({ teamId: sameTeam(teamId) }),
   eraseAccount: (userId) => projectLimits().deleteMany({ userId }),
 }
+
+/** Other Agents in a project's conversation (MEP-2961). */
+export const PROJECT_AGENTS_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: PROJECT_AGENTS_COLLECTION,
+    holds: 'Which of their Agents each person added to a project (ids only)',
+    exported: false,
+    why: 'It names projects, which do not migrate yet',
+    eraseTeam: (teamId) => projectAgents().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => projectAgents().deleteMany({ userId }),
+  },
+  {
+    collection: PROJECT_CITED_COLLECTION,
+    holds:
+      'Each Agent cited in a project conversation: ids, how its answer stands and the text it was shown of that conversation',
+    exported: false,
+    why: 'Delivery state of projects, which do not migrate yet',
+    eraseTeam: (teamId) => projectCited().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => projectCited().deleteMany({ userId }),
+  },
+]
 
 /** What each person's computers said about a project's folders: never a path (MEP-1314). */
 export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {

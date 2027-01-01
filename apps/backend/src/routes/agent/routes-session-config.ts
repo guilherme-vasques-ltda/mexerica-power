@@ -2,11 +2,14 @@
 import { Hono } from 'hono'
 
 import { getReadableConversation } from '@/lib/agent/db'
+import { wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { conversationSettingsHistoryResponseSchema } from '@/lib/api/conversation-settings'
 import { conversationSessionConfig } from '@/lib/claude-code-preview/session-config'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
 import { assertModel, limitedOptions } from '@/mexerica/ios-model-limits/guard'
+import { introduceOnceChosen } from '@/mexerica/model-config/introduce-once-chosen'
+import { pickSessionConfig } from '@/mexerica/model-config/late-pick'
 import { savedConfigView } from '@/mexerica/model-config/saved-config'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -82,21 +85,24 @@ sessionConfigRoutes.patch('/conversations/:sessionId/model-config', async (c) =>
   // still preparing its context has not entered the runtime; a setting applied
   // then is valid for that next prompt. Redis stream ownership is not execution
   // state and may outlive runtime completion, so it cannot veto this action.
-  return c.json(
-    await limitedOptions(
-      c,
-      await conversationSessionConfig(
-        conversation,
-        { configId: body.configId, value: body.value },
-        c.get('userId'),
-        {
-          actorId: c.get('userId'),
-          via: 'picker',
-          client: requestClient((name) => c.req.header(name)),
-        },
-      ),
-    ),
+  const state = await pickSessionConfig(
+    conversation,
+    { configId: body.configId, value: body.value },
+    {
+      actorId: c.get('userId'),
+      via: 'picker',
+      client: requestClient((name) => c.req.header(name)),
+    },
   )
+
+  if (body.configId === 'model') {
+    // The introduction that waited for a model starts now; the answer does not wait for it.
+    void introduceOnceChosen(conversation.sessionId, c.get('userId'))
+    // Another model may take what this one refused: chats still without a reply are tried again.
+    void wakeWhereReplyFailed(conversation.sessionId)
+  }
+
+  return c.json(await limitedOptions(c, state))
 })
 
 sessionConfigRoutes.get('/conversations/:sessionId/settings-history', async (c) => {

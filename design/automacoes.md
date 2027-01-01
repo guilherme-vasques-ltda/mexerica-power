@@ -24,7 +24,7 @@ Em **Precisa de atenção**, **Abrir automação** mostra a rotina exata do avis
 
 No Desktop, **Calendário** usa uma folha única na área principal, ao lado da lista da equipe quando ela está aberta. O período fica logo abaixo do título. Na mesma barra, o seletor de vista, até quatro atalhos de fontes, os filtros, as setas, **Hoje** e os botões de criação. A pessoa abre o mês e todos os filtros pelo botão de ajustes. O painel de filtros do calendário começa recolhido e respeita a escolha salva. Com esse painel aberto, as caixas de seleção substituem os atalhos.
 
-Em **Semana** e **Dia**, cada hora ocupa 56 px e cresce quando há eventos simultâneos. Os itens de 26 px mostram origem, horário, nome e estado. O rótulo acessível mantém os detalhes. A grade abre perto do primeiro compromisso e permite voltar aos horários anteriores. O dia atual tem fundo sutil e número em destaque. Com menos de 720 px na grade, **Semana** mantém sete datas selecionáveis e mostra os horários e itens sem hora do dia escolhido. Na grade larga, clicar na data abre **Dia**. A legenda, o fuso e a hora local ficam no rodapé. O triângulo indica início da execução e o visto indica conclusão.
+Em **Semana** e **Dia**, cada hora ocupa 56 px e cresce quando há eventos simultâneos. Os itens de 26 px mostram origem, horário, nome e estado. O rótulo acessível mantém os detalhes. A grade abre perto do primeiro compromisso e permite voltar aos horários anteriores. O dia atual tem fundo sutil e número em destaque. Com menos de 720 px na grade, **Semana** mantém sete datas selecionáveis no alto e mostra de três a cinco dias seguidos em volta do escolhido, presos às pontas da semana, cada dia com 112 px ou mais (sem contar a coluna de horas) e cabeçalho próprio. Nesses dias o bloco deixa o quadradinho de ícone para o título e mantém a barra de cor, o horário, o rótulo, a dica e o estado. Se três não couberem, mostra só o dia escolhido. As horas da grade vêm da semana inteira, para redimensionar sem perder a rolagem. Na grade larga ou no cabeçalho de uma coluna, clicar na data abre **Dia**. A legenda, o fuso e a hora local ficam no rodapé. O triângulo indica início da execução e o visto indica conclusão.
 
 Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma automação no mesmo dia do fuso exibido ocupam uma linha na posição do primeiro horário. A linha usa a cor da origem e mostra o nome truncável e a quantidade legível, como **Estoque · 8 horários**. O rótulo acessível inclui o nome completo, o Agente responsável quando disponível, a data, a quantidade e **Abrir o dia**. A linha abre o dia com os horários individuais e os mesmos filtros. Até três horários, pausas, falhas, registros e itens de outras fontes mantêm linhas individuais. A grade larga mostra até três linhas, ou duas e **+N mais** quando há excedente. O número soma as ocorrências das linhas ocultas. Na grade estreita, há um ponto por linha visível, até quatro, com **+** quando sobram linhas. O rótulo da data anuncia o total de ocorrências depois dos filtros.
 
@@ -33,6 +33,10 @@ Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma autom
 ### Sugestão ao criar no Calendário
 
 Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome e instruções preenchidos pela sugestão ficam marcados. O horário selecionado no Calendário vale até você escolher **Aplicar** na proposta de agenda. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
+
+## Recusa em outro canal
+
+Num turno automático, o Agente que tenta postar, ler ou reagir fora do canal que o chamou é recusado quando não há quem aprove. No Desktop, a conversa mostra uma linha própria (`activity-detail/RefusedChannelLine.tsx`), fora do grupo de etapas: `surface.sunken`, `Lock` quieto, o texto do servidor e **Mudar acesso** (`secondary`, `sm`), que abre o editor do Agente em **Conexões**, onde fica o **Acesso total**. O botão só aparece para o dono. Na automação, a mesma recusa entra em **O que ficou de fora**, com o mesmo botão em `xs`. Sem cor de erro: nada quebrou.
 
 ## 5.21 Editor de automações
 
@@ -46,7 +50,7 @@ Desmarcar uma concessão retira o acesso no servidor, sem salvar o restante do e
 
 Em **Editar** (último problema) e nos detalhes da ocorrência na Agenda, só o dono vê se a conversa estava ocupada ou se a checagem ou permissão já não valia. Sem esse detalhe, o texto continua **Não iniciou**. O descarte não oferece uma nova tentativa automática.
 
-Quando a semana fica estreita, os dias com compromissos têm um ponto sob a data. Selecionar uma data mostra os horários desse dia.
+Quando a semana fica estreita, os dias com compromissos têm um ponto sob a data do alto. Selecionar uma data mostra esse dia e os vizinhos que couberem.
 
 No Calendário de automações do Desktop, **Próximos 7 dias** fica no seletor de vista junto a Mês, Semana e Dia. A lista parte de agora, preserva os filtros de Agente, inclui as rotinas da Berga com a arte oficial e reúne as execuções restantes da mesma rotina em uma linha por dia, com o próximo horário. Não mostra **Nova automação**, navegação de datas nem legenda de estados. Abrir uma linha usa os mesmos detalhes da grade. O leitor de tela também anuncia a verificação da linha de Loop, sem mudar seu visual. A Semana continua inicial.
 

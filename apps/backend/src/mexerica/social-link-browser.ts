@@ -1,6 +1,7 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById } from '@/lib/identity/auth'
+import { getNuphosUserById, signInTime } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { issueSession } from '@/lib/identity/start-session'
@@ -30,9 +31,10 @@ import {
   socialLinkResultPage,
   socialLinkReturnPage,
 } from '@/mexerica/social-link-page'
+import { webHome } from '@/mexerica/web-return'
 
 import type { SocialProvider } from '@/lib/identity/social'
-import type { NuphosUser } from '@/lib/identity'
+import type { SignIn } from '@/lib/identity/start-session'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
 import type { SecondFactor } from '@/mexerica/external-mcp/pages'
 import type { NativeConfirmationFlow } from '@/mexerica/social-link-handoff'
@@ -57,21 +59,23 @@ const isOtherSite = (c: Context) => {
 }
 
 const handoffPage = (c: Context) =>
-  c.html(socialLinkReturnPage(c.req.header('Accept-Language'), true), 200, {
+  c.html(socialLinkReturnPage(c.req.header('Accept-Language'), true, webHome(c)), 200, {
     Refresh: `0; url=${SOCIAL_LINK_RETURN_PATH}`,
   })
 
 export async function returnNativeSocialLink(c: Context) {
   const lang = c.req.header('Accept-Language')
 
-  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 403)
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const receipt = token ? await readSocialLinkReceipt(token) : null
 
-  if (!receipt) return c.html(socialLinkPage(lang, 'restart'), 400)
+  if (!receipt) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
   const handoff = await findSocialLinkHandoff(receipt)
 
-  return handoff ? redirectToNative(c, handoff, receipt.code) : c.html(socialLinkReturnPage(lang))
+  return handoff
+    ? redirectToNative(c, handoff, receipt.code)
+    : c.html(socialLinkReturnPage(lang, false, webHome(c)))
 }
 
 export async function beginConfirmation(
@@ -95,50 +99,51 @@ export async function beginConfirmation(
     maxAge: SOCIAL_LINK_TTL_SECONDS,
   })
 
-  return c.html(socialLinkPage(c.req.header('Accept-Language'), 'entry'))
+  return c.html(socialLinkPage(c.req.header('Accept-Language'), 'entry', webHome(c)))
 }
 
 export async function confirmSocialLink(c: Context) {
   const lang = c.req.header('Accept-Language')
 
-  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 403)
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const pending = token ? await findSocialLinkConfirmation(token) : null
 
   if (!pending)
     return token && (await readSocialLinkReceipt(token))
       ? handoffPage(c)
-      : c.html(socialLinkPage(lang, 'restart'), 400)
+      : c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
   const delivery = pending.handle ? await findPendingNativeSession(pending.handle) : null
 
-  if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart'), 400)
+  if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
   const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)
   const code = typeof body.code === 'string' ? body.code.trim() : ''
 
   try {
+    const signedInAt = signInTime()
     const userId = await finishSocialLinkConfirmation(pending, code)
 
     if (pending.handle && delivery)
       return await deliverNative(
         c,
         pending.handle,
-        userId,
+        { userId, signedInAt },
         delivery,
         pending.signedIn ? 'social-link' : 'sign-in',
       )
     deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
     const user = await getNuphosUserById(userId)
 
-    if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
+    if (!user) return c.html(socialLinkPage(lang, 'restart', webHome(c)), 400)
 
-    return await finishSignIn(c, user, pending, delivery, true)
+    return await finishSignIn(c, { user, signedInAt }, pending, delivery, true)
   } catch (error) {
     if (error instanceof AppError && error.code === 'otp_invalid')
-      return c.html(socialLinkPage(lang, 'invalid'), 400)
+      return c.html(socialLinkPage(lang, 'invalid', webHome(c)), 400)
     deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
 
     return c.html(
-      socialLinkPage(lang, 'restart'),
+      socialLinkPage(lang, 'restart', webHome(c)),
       error instanceof AppError && error.status === 429 ? 429 : 400,
     )
   }
@@ -147,12 +152,12 @@ export async function confirmSocialLink(c: Context) {
 async function deliverNative(
   c: Context,
   handle: string,
-  userId: string,
+  { userId, signedInAt }: { userId: string; signedInAt: Date },
   delivery: NativeDeliveryTarget,
   flow?: NativeConfirmationFlow,
 ) {
   const purpose = flow === 'social-link' ? flow : undefined
-  const completed = await completeNativeSession(handle, userId, purpose)
+  const completed = await completeNativeSession(handle, userId, signedInAt, purpose)
 
   if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
   if (flow) {
@@ -178,20 +183,27 @@ function redirectToNative(c: Context, delivery: NativeDeliveryTarget, code: stri
 
 export async function finishSignIn(
   c: Context,
-  user: NuphosUser,
+  signIn: SignIn,
   attempt: { handle?: string; next?: string },
   delivery: NativeDeliveryTarget | null,
   linked = false,
 ) {
-  if (attempt.handle && delivery) return deliverNative(c, attempt.handle, user.id, delivery)
+  const { user, signedInAt } = signIn
+
+  if (attempt.handle && delivery)
+    return deliverNative(c, attempt.handle, { userId: user.id, signedInAt }, delivery)
   if (await isMfaEnabled(user.id))
     return askSecondFactor(
       c,
-      { mfaToken: await createMfaChallenge(user.id), next: attempt.next, linked },
+      {
+        mfaToken: await createMfaChallenge(user.id, false, signedInAt),
+        next: attempt.next,
+        linked,
+      },
       401,
     )
 
-  return openBrowserSession(c, user, attempt.next, linked)
+  return openBrowserSession(c, signIn, attempt.next, linked)
 }
 
 /** Asks for the second factor, still saying which app the sign-in is for. */
@@ -204,11 +216,11 @@ export async function askSecondFactor(c: Context, step: SecondFactor, status: 40
 /** Signs the browser in, once every factor the account requires has passed. */
 export async function openBrowserSession(
   c: Context,
-  user: NuphosUser,
+  signIn: SignIn,
   next?: string,
   linked = false,
 ) {
-  const session = await issueSession(c, user)
+  const session = await issueSession(c, signIn)
 
   setCookie(c, '__Host-nuphos-social', session.token, {
     httpOnly: true,

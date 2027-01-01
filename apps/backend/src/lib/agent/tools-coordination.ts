@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
 import { getTeamMembership } from '@/lib/identity'
+import { mayReadChrome } from '@/mexerica/chrome-extension/model-lock'
 
 import { getConversationBySessionId, getConversations } from './db'
 import { openInputRequests } from './db/pending-decision'
@@ -32,7 +34,7 @@ export function createCoordinationTools(userId: string, sessionId: string, teamI
       .refine((data) => JSON.stringify(data).length <= 8192, 'data must be at most 8 KB as JSON.')
       .optional()
       .describe(
-        'Optional JSON object passed unchanged to webhooks as task_report.data, in a shape the instructions that started this Task define. Never include secrets.',
+        'Optional JSON object passed to webhooks as task_report.data, recognized secrets hidden, in a shape the instructions that started this Task define. Never include secrets.',
       ),
   }
 
@@ -69,15 +71,20 @@ export function createCoordinationTools(userId: string, sessionId: string, teamI
                 .toArray()
             : []
           const reportById = new Map(reports.map((report) => [report._id, report]))
+          const told = await mayReadChrome(
+            sessionId,
+            page.conversations.flatMap((task) => (task.taskReport ? [task.sessionId] : [])),
+          )
 
           return {
             tasks: page.conversations.map((task) => ({
               session_id: task.sessionId,
               title: task.title,
               reported_status: task.taskReport?.status ?? 'unknown',
-              report: task.taskReport
-                ? { summary: task.taskReport.summary, at: task.taskReport.at }
-                : null,
+              report:
+                told && task.taskReport
+                  ? { summary: task.taskReport.summary, at: task.taskReport.at }
+                  : null,
               open_questions: openInputRequests(task).length,
               archived: Boolean(task.archivedAt),
               report_delivery:

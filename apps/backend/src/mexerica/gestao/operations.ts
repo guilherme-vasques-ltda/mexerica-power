@@ -3,7 +3,9 @@ import { createHmac, hkdfSync } from 'node:crypto'
 import { ticketOperations } from '../support-chat/operations'
 
 import { accessOf } from './access'
+import { billingOperations } from './billing'
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
+import { auditReadOperation } from './audit-operation'
 import { readGestaoAudit } from './audit-read'
 import { connectorReport, REPORT_DAYS } from './connector-report'
 import { contactOperations } from './contact'
@@ -17,6 +19,7 @@ import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { publicationReviewOperations } from './publication-review'
 import { stockOperations } from './stock'
+import { reclaimServerDeps } from './stock-reclaim-confirmation'
 import { usageOf } from './usage'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
@@ -30,7 +33,7 @@ import type { StockDeps } from './stock'
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400 | 404 | 409 | 503
+  status?: 200 | 202 | 400 | 404 | 409 | 503
   body: unknown
   target?: GestaoAuditTarget
   termHmac?: string
@@ -105,6 +108,7 @@ export function createOperations(deps: {
   personActions?: PersonActionDeps
   stock?: StockDeps
   tickets?: ReturnType<typeof ticketOperations>
+  billing?: NonNullable<Parameters<typeof billingOperations>[0]>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -122,7 +126,8 @@ export function createOperations(deps: {
     ...peopleOperations(deps.termHmac, deps.people),
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),
-    ...stockOperations(deps.stock),
+    ...stockOperations(deps.stock ?? reclaimServerDeps()),
+    ...billingOperations({ ...deps.billing, termHmac: deps.termHmac }),
     ...moderationOperations(),
     ...publicationReviewOperations(),
     ...(deps.tickets ?? ticketOperations()),
@@ -240,60 +245,6 @@ export function createOperations(deps: {
         return { body: await access(subject, now), target: subject }
       },
     },
-    'POST /v1/audit/read': {
-      action: 'audit.read',
-      capability: 'audit.read',
-      run: async ({ body }) => {
-        const limit = body.limit ?? 50
-        const from = date(body.from)
-        const to = date(body.to)
-        const text = (value: unknown) =>
-          value === undefined
-            ? undefined
-            : typeof value === 'string' && value.length <= 80
-              ? value
-              : null
-        const operatorId = text(body.operatorId)
-        const action = text(body.action)
-        const outcome =
-          body.outcome === undefined
-            ? undefined
-            : typeof body.outcome === 'string' &&
-                ['allowed', 'refused', 'failed'].includes(body.outcome)
-              ? (body.outcome as 'allowed' | 'refused' | 'failed')
-              : null
-        const kinds = ['account', 'team', 'operator', 'ticket'] as const
-        const kind = kinds.find((k) => k === body.targetKind)
-        const target =
-          body.targetKind === undefined && body.targetId === undefined
-            ? undefined
-            : kind && isRecordId(body.targetId)
-              ? { kind, id: body.targetId }
-              : null
-        const before =
-          body.before === undefined ? undefined : isRecordId(body.before) ? body.before : null
-
-        if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 100)
-          return BAD('invalid_limit')
-        if ([from, to, operatorId, action, outcome, target, before].includes(null))
-          return BAD('invalid_filter')
-        if (from && to && from >= to) return BAD('invalid_filter')
-
-        return {
-          body: await audit({
-            filter: {
-              operatorId: operatorId ?? undefined,
-              action: action ?? undefined,
-              outcome: outcome ?? undefined,
-              target: target ?? undefined,
-              from: from ?? undefined,
-              to: to ?? undefined,
-            },
-            limit,
-            before: before ?? undefined,
-          }),
-        }
-      },
-    },
+    'POST /v1/audit/read': auditReadOperation(audit),
   }
 }

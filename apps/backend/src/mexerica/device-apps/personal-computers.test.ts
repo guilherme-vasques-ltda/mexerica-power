@@ -77,18 +77,13 @@ useDb({
                   }
                 : null
             }
-            if (name === 'teams' && team.equals(filter._id)) {
-              const wanted = filter.members.$elemMatch.userId as ObjectId
-
-              return members.some((id) => id.equals(wanted))
-                ? {
-                    _id: team,
-                    ownerID: ana,
-                    createdAt: sessionDate,
-                    members: members.map((userId) => ({ userId, role: 'member' })),
-                  }
-                : null
-            }
+            if (name === 'teams' && team.equals(filter._id))
+              return {
+                _id: team,
+                ownerID: ana,
+                createdAt: sessionDate,
+                members: members.map((userId) => ({ userId, role: 'member' })),
+              }
             throw new Error(`Unexpected read: ${name}`)
           },
         }
@@ -198,7 +193,6 @@ async function verifyPersonalList() {
     'user_sessions.findOne',
     'user_sessions.updateOne',
     'users.findOne',
-    'users.findOne',
     'teams.findOne',
     'agent_devices.find',
   ])
@@ -230,7 +224,6 @@ async function verifyPersonalList() {
   expect(dbCalls).toEqual([
     'user_sessions.findOne',
     'users.findOne',
-    'users.findOne',
     'teams.findOne',
     'agent_devices.find',
   ])
@@ -246,12 +239,7 @@ async function verifyPersonalList() {
   const denied = await get()
 
   expect(denied.status).toBe(403)
-  expect(dbCalls).toEqual([
-    'user_sessions.findOne',
-    'users.findOne',
-    'users.findOne',
-    'teams.findOne',
-  ])
+  expect(dbCalls).toEqual(['user_sessions.findOne', 'users.findOne', 'teams.findOne'])
   expect(presenceCalls).toHaveLength(3)
   expect(authWrites).toHaveLength(1)
   expect((await get(token, path.replace(String(team), 'bad-team'))).status).toBe(400)

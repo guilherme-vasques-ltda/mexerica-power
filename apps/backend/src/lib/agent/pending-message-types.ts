@@ -39,6 +39,8 @@ export type QueuedChatTurn = {
   signedIn?: true
   /** A verified composer send with text, eligible to close decision cards. */
   composer?: true
+  /** Mexerica: the same send with only a file or a crop: it too drops what Skyberga had left. */
+  filesOnly?: true
 }
 
 import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
@@ -60,6 +62,8 @@ export type PendingUserMessage = {
   /** Execution principal this instruction is allowed to steer. */
   actorUserId?: string
   metadata?: MessageMetadata
+  /** A task or agent token sent it, whichever sender `metadata` names. */
+  byAgent?: true
   /** Fully rendered for the model by the bridge that received it, so draining
    *  never has to know which channel the message came from. */
   contentHash?: string
@@ -70,14 +74,17 @@ export type PendingUserMessage = {
   chat?: QueuedChatTurn
   /** Times a turn took this message and could not run it. */
   attempts?: number
+  /** Those of `attempts` up to the last that found its computer away: they do not lengthen its wait. */
+  awayTries?: number
   /** A runtime that kept refusing it: no replica tries again before this time. */
   retryAfter?: string
   /** When the try that set `retryAfter` was refused: its own releases come just after. */
   refusedAt?: string
   /** When a turn first found its computer offline or failed to start; reported once that outlasts the grace. */
   offlineSince?: string
-  /** Its last try was refused for the usage limit, which resets at `until` when known. */
-  usageHold?: { until?: string }
+  /** Its last try was refused for the usage limit, which resets at `until` when known.
+   *  `unknownTries` counts the refusals in a row that had no reset ahead. */
+  usageHold?: { until?: string; unknownTries?: number }
   /** The question this notice answers: open again when the notice never runs. */
   answers?: InputRequest
   answerSessionId?: string
@@ -139,6 +146,17 @@ export function usageHeld(head: PendingUserMessage | undefined) {
   return { reason: 'usage_limit' as const, ...(until ? { until } : {}) }
 }
 
+// With no reset to wait for, about 25 hours of tries: longer than a rolling daily allowance.
+const UNKNOWN_RESET_TRIES = 30
+
+/** Refused for usage this often in a row with no reset ahead: the next refusal fails the message. */
+export const usageTriesSpent = (head: PendingUserMessage | undefined) =>
+  (head?.usageHold?.unknownTries ?? 0) >= UNKNOWN_RESET_TRIES
+
+/** An answer keeps its own wait, with its question (#3055). A message out of tries fails. */
+export const waitsForUsage = (messages: readonly PendingUserMessage[]) =>
+  !messages.some((message) => message.answers) && !usageTriesSpent(messages[0])
+
 /** A chat a turn shows typing in though no post there woke it: an answered question's, or a new Bot's own. */
 export const speaksInOf = (message: Pick<PendingUserMessage, 'answers' | 'speaksIn'>) =>
   message.answers?.channelId ?? message.speaksIn
@@ -162,7 +180,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 
 /**
  * Mexerica: a notice someone other than the owner left the agent, such as a teammate's answer to its
- * question. It runs as a turn of its own, as that person, never as the owner.
+ * question or the browser they handed back. It runs as a turn of its own, as that person, never as the owner.
  */
 export const isTeammateNotice = (message: PendingUserMessage, ownerUserId: string) =>
   message.source === 'agent.resource' && (message.actorUserId ?? ownerUserId) !== ownerUserId

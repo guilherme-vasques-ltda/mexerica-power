@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The computer's own agents this host lists: one per provider, named by its provider, kept in
 // agents.json until someone removes it. Added agents (instances.json) are named by an instance id.
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -11,6 +11,7 @@ import { codexOwnerHome } from './agent-home.ts'
 import { prepareHomeFor, userDir } from './controller-types.ts'
 import { isAgent, providerAccount } from './custom-provider.ts'
 import { agentHomeName } from './providers.ts'
+import { configuredOpenCode, usedAgent } from './used-agent.ts'
 import { writeVaultRef } from './vault-token.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
@@ -54,22 +55,31 @@ export function readOwnAgents(dir: string): LocalAgentProvider[] | undefined {
   }
 }
 
-export function writeOwnAgents(dir: string, agents: Iterable<LocalAgentProvider>): void {
+/** Whether this list was already offered the Pi that answers through IA do Mexerica. */
+function offeredPi(dir: string): boolean {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, FILE), 'utf8')).piOffered === true
+  } catch {
+    return false
+  }
+}
+
+/** `piOffered` stays once set, so a Pi someone removed is not listed again. */
+export function writeOwnAgents(
+  dir: string,
+  agents: Iterable<LocalAgentProvider>,
+  piOffered = offeredPi(dir),
+): void {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const file = path.join(dir, FILE)
 
-  writeFileSync(`${file}.tmp`, JSON.stringify({ agents: [...agents] }), { mode: 0o600 })
+  writeFileSync(
+    `${file}.tmp`,
+    JSON.stringify({ agents: [...agents], ...(piOffered ? { piOffered } : {}) }),
+    { mode: 0o600 },
+  )
   renameSync(`${file}.tmp`, file)
 }
-
-/** openab keeps a session map from an agent's first session on: the agent was used. */
-export const usedAgent = (dir: string, provider: LocalAgentProvider) =>
-  existsSync(path.join(dir, `openab-home-${provider}`, '.openab', 'thread_map.json'))
-
-/** OpenCode runs signed out on its free models, so on a person's computer only a config Nuphos
- *  wrote, a custom provider's, says someone set it up. A Box's was installed for it. */
-const configuredOpenCode = (dir: string) =>
-  existsSync(path.join(dir, agentHomeName('opencode'), '.config', 'opencode', 'opencode.json'))
 
 /**
  * A Box's whole computer is Nuphos's, so its Codex login, which the agent's home links to, is
@@ -148,6 +158,19 @@ export class OwnAgents {
 
       listed = LOCAL_AGENT_PROVIDERS.filter((_, index) => adopted[index])
       writeOwnAgents(dir, listed)
+    }
+    if (
+      this.deps.bundle()?.adapters.pi &&
+      !offeredPi(dir) &&
+      (await this.deps.offersPi?.().catch(() => false))
+    ) {
+      const env = await this.deps.userEnv()
+      const home = prepareHomeFor(this.deps, 'pi', userId, env)
+
+      if ((await this.deps.probeCli('pi', env, home)).installed) {
+        listed = [...new Set([...listed, 'pi' as const])]
+        writeOwnAgents(dir, listed, true)
+      }
     }
     if (userId === this.userId) for (const provider of listed) this.listed.add(provider)
   }

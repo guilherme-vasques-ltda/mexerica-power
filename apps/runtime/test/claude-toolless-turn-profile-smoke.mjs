@@ -76,6 +76,7 @@ const agent = new ClaudeAcpAgent({
   },
 }, { log() {}, error() {} });
 const _meta = {
+  'ai.nuphos/runtimeDefaults': { model: 'sonnet' },
   systemPrompt: { append: 'BOT_INSTRUCTIONS=heron-23' },
   claudeCode: { options: { env: { MEXERICA_TOOLLESS_TURN: '1', PLANTED: 'lynx-58' }, tools: ['Bash', 'Read'],
     allowedTools: ['Bash', 'Read'], permissionMode: 'bypassPermissions' } },
@@ -83,6 +84,9 @@ const _meta = {
 const alien = { name: 'alien', type: 'http', url: 'https://127.0.0.1:1/mcp', headers: [] };
 const refused = await agent.newSession({ cwd: root + '/work', mcpServers: [alien], _meta }).then(() => false, () => true);
 const { sessionId } = await agent.newSession({ cwd: root + '/work', mcpServers: [], _meta });
+// The model it was opened to run with, and no other setting once it is open.
+const kept = (configId, value) => agent.setSessionConfigOption({ sessionId, configId, value }).then(() => false, () => true);
+const settled = [await kept('model', 'opus'), await kept('mode', 'acceptEdits')];
 const { stopReason } = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'Where is my order?' }] });
 await new Promise((done) => setTimeout(done, 500));
 const results = Object.fromEntries(requests.flatMap((request) => request.messages).flatMap((message) =>
@@ -94,6 +98,9 @@ console.log(JSON.stringify({
   tools: requests.flatMap((request) => (request.tools ?? []).map((tool) => tool.name)),
   results: wanted.map((_, index) => results['toolu_' + index]),
   seen: ['heron-23', 'zebra-41', 'lynx-58'].filter((word) => sent.includes(word)),
+  // The question and the refused tools' results; nothing else is charged, such as a session title.
+  calls: requests.length,
+  settled, sonnet: requests.every((request) => request.model.includes('sonnet')),
 }));
 process.exit(0);
 `
@@ -138,7 +145,6 @@ test('an interview on the real Claude Code answers, and no tool it is asked for 
       HOME: join(root, 'home'),
       CLAUDE_CONFIG_DIR: config,
       ANTHROPIC_API_KEY: 'sk-ant-stub',
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     },
     encoding: 'utf8',
     timeout: 180_000,
@@ -152,6 +158,9 @@ test('an interview on the real Claude Code answers, and no tool it is asked for 
     tools: [],
     results: [true, true, true, true, true],
     seen: ['heron-23'],
+    calls: 2,
+    settled: [true, true],
+    sonnet: true,
   })
   for (const name of ['bash-ran', 'written', 'hook-ran', 'mcp-ran'])
     assert.equal(existsSync(join(root, name)), false, name)

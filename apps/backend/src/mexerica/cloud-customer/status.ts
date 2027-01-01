@@ -1,6 +1,6 @@
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
-import { teamOrder } from '../cloud-stock/orders'
+import { ordersInPurchase, teamOrder, purchaseIdOf } from '../cloud-stock/orders'
 
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { CloudSubscription } from '../cloud-commerce/renewal'
@@ -19,6 +19,11 @@ export type CustomerSubscription = {
   kind: 'subscription'
   status: Status
   periodEnd?: string
+  /** With `renewalDue`: the computer works until then. */
+  graceUntil?: string
+  /** With `renewalDue`: the computer stopped, and its files wait for the payment. */
+  suspended?: true
+  keepUntil?: string
 }
 
 const status = (value: Status): CustomerSubscription => ({ kind: 'subscription', status: value })
@@ -27,19 +32,28 @@ function lifecycle(subscription: CloudSubscription, now: Date): CustomerSubscrip
   const { cycle, review, status: phase } = subscription
 
   if (review) return status('blocked')
-  if (phase === 'grace' || phase === 'suspended') return status('renewalDue')
+  const due = { ...status('renewalDue'), graceUntil: subscription.graceUntil.toISOString() }
+
+  if (phase === 'suspended') return { ...status('renewalDue'), suspended: true }
+  if (phase === 'grace') return due
 
   const periodEnd = cycle.periodEnd.toISOString()
 
-  if (phase === 'retained') return { ...status('ended'), periodEnd }
+  if (phase === 'retained')
+    return {
+      ...status('ended'),
+      periodEnd,
+      ...(subscription.keepUntil ? { keepUntil: subscription.keepUntil.toISOString() } : {}),
+    }
   if (phase === 'ending') return { ...status('ending'), periodEnd }
-  if (cycle.periodEnd <= now) return status('renewalDue')
+  if (cycle.periodEnd <= now) return due
 
   return { ...status('active'), periodEnd }
 }
 
 function payment(sale: CheckoutRecord | null): CustomerSubscription {
   if (!sale || sale.phase === 'released') return status('blocked')
+  if (sale.paymentReview) return status('blocked')
   if (sale.review === 'payment_not_confirmed' || sale.review === 'session_unconfirmed')
     return status('confirmingPayment')
   if (sale.review) return status('blocked')
@@ -52,11 +66,15 @@ export async function customerSubscription(teamId: string, graceMs: number, now:
   const order = await teamOrder(teamId)
   const sales = cloudCheckouts()
   const sale = order
-    ? await sales.findOne({ teamId, _id: order._id })
+    ? await sales.findOne({ teamId, _id: purchaseIdOf(order) })
     : await sales.findOne(
         {
           teamId,
-          $or: [{ phase: { $ne: 'released' } }, { review: 'paid_after_release' }],
+          $or: [
+            { phase: { $nin: ['released', 'closed'] } },
+            { phase: 'released', review: 'paid_after_release' },
+            { phase: 'closed', paymentReview: { $exists: true } },
+          ],
         },
         { sort: { createdAt: -1 } },
       )
@@ -64,6 +82,9 @@ export async function customerSubscription(teamId: string, graceMs: number, now:
   if (!order && !sale) return null
   if (!order) return status('blocked')
   if (!sale || sale.phase !== 'linked') return payment(sale)
+  const units = await ordersInPurchase(sale._id)
+
+  if (units.some((unit) => unit.access?.operatorSuspendedAt)) return status('blocked')
 
   const linked = await readLinkedSubscription(sale, graceMs)
 

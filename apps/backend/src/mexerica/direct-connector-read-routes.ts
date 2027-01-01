@@ -3,6 +3,7 @@
 // Keeps raw provider bearer tokens strictly on the server while supporting read operations.
 import { z } from 'zod'
 
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import {
@@ -267,6 +268,8 @@ export function registerDirectConnectorReadRoutes(
         ),
     )
 
-    return c.json({ ok: true, data, ...(await serviceWarning(data, claims)) })
+    await markGoogleRead(claims.sid, input.provider)
+
+    return c.json({ ok: true, data, ...(await serviceWarning(data, claims, input.provider)) })
   })
 }

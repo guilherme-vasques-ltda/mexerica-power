@@ -9,7 +9,13 @@ import { NoTeam, SettingsPageFrame } from './TeamPageSections'
 import type { AtlasTeam } from '../../types'
 
 /** Reuses the complete computer/runtime page, including its details and Add action. */
-export function ComputersSection({ team }: { team: AtlasTeam | undefined }) {
+export function ComputersSection({
+  team,
+  openDeviceId,
+}: {
+  team: AtlasTeam | undefined
+  openDeviceId?: string | null
+}) {
   const [filter, setFilter] = useState('')
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
 
@@ -28,7 +34,12 @@ export function ComputersSection({ team }: { team: AtlasTeam | undefined }) {
     >
       <PageAsideContext.Provider value={aside}>
         <div className="flex min-h-0 flex-1 @container">
-          <AgentSection teamId={team.id} isAdmin={team.role === 'ADMINISTRATOR'} filter={filter} />
+          <AgentSection
+            teamId={team.id}
+            isAdmin={team.role === 'ADMINISTRATOR'}
+            filter={filter}
+            openDeviceId={openDeviceId}
+          />
           <div ref={setAside} className="flex min-h-0 shrink-0" />
         </div>
       </PageAsideContext.Provider>

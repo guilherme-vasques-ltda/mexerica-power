@@ -89,6 +89,7 @@ function harness(
   workflows = false,
   drive = false,
   area = false,
+  wiki = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -119,10 +120,13 @@ function harness(
       deliverableComments: () => comments,
       workflows: () => workflows,
       drive: () => drive,
+      issues: () => false,
+      wiki: () => wiki,
       removeNotes: async () => {},
       renameBot: async () => {},
       keepAreaOfViewers: async () => {},
       releaseBot: async () => {},
+      wikiDue: async () => {},
       deletions: memoryDeletions(),
       move: async (move) => {
         moves.push(move)
@@ -408,6 +412,7 @@ describe('project Drive folder', () => {
     expect(await (await on.call('GET', '/capabilities')).json()).toMatchObject({
       wikiSelection: 1,
       projectDriveFolder: 1,
+      projectOwnFolder: 1,
     })
   })
 
@@ -547,6 +552,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
   })
 
@@ -580,6 +587,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
       deliverableComments: 1,
     })
     expect(
@@ -590,6 +599,8 @@ describe('contract', () => {
       deliverableMentions: 1,
       deliverableHistory: 1,
       deliverableApprovals: 1,
+      deliverableShortcuts: 1,
+      deliverableCorrections: 1,
     })
     expect(
       await (await harness(false, false, false, true).call('GET', '/capabilities')).json(),

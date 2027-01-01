@@ -1,14 +1,25 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 340] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import {
+  followed,
+  goesOnIn,
+  openedOrigin,
+  reader,
+  readingAfter,
+  refreshedForm,
+  safariForm,
+  settledPage,
+} from './step-retry.ts'
+import { wholeToType } from './step-whole.ts'
+import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut } from './work-step.ts'
+import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -17,30 +28,24 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
 
 type Deps = {
   steps: readonly WorkStep[]
   turnId: string
   /** The window the Bot was last shown, when these steps come from it. */
-  shown: Place | null
+  shown: Parameters<typeof placeFrom>[0] | null
   /** Text left by earlier calls, and not sent since. */
   drafts: Drafts
   pending: Map<string, PendingDraft>
   here: () => StepWindow | null
   returnTo?: (window: StepWindow) => Promise<boolean>
   look: () => Promise<Sight | null>
+  readWhole?: (window: StepWindow | null) => void
   appears: (step: WorkStep) => Promise<boolean>
   /** False once there is no point in waiting. */
   wait: () => Promise<boolean>
 }
-
-/** A conversation just asked for, or a window still being drawn, may take this long to be read. */
-const OPENS_MS = 3000
-
-export const opens = ({ direct }: WorkStep) =>
-  direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
-/** Anything but typing may bring up another window of the same app, or change what this one shows. */
-const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 
 export function createStepPlace({
   steps,
@@ -51,52 +56,33 @@ export function createStepPlace({
   here,
   returnTo,
   look,
+  readWhole,
   appears,
   wait,
 }: Deps) {
-  let place = shown && { ...shown }
+  let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
-  let unsettled = place === null
+  let unsettled = place === null || !!steps[0]?.lands
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let firstForm: string | null = null
   let sending: Sending | null = null
+  /** What a send was checked against, to tell what its page showed only afterwards. */
+  let checked: Sight | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
+  const afterTyping = (index: number) => steps.slice(index).find(moves)
 
   /** Whether this step sends, or types what is about to be sent. */
-  const feeds = (index: number) => {
-    const after = steps.slice(index).find(moves)
+  const feeds = (index: number) => needsPlace(afterTyping(index))
 
-    return after !== undefined && (goesOut(after) || editsDraft(after))
-  }
-
-  /**
-   * Whether this window is what the step before brought up: a page that went on to the next one, or
-   * another window of the same app. What goes out only follows inside the same page's site.
-   */
-  function followed(index: number, front: StepWindow, from: StepWindow, form: boolean) {
-    const before = steps[index - 1]
-
-    if (!before || !moves(before) || front.appPid !== from.appPid) return false
-    if (!feeds(index)) return true
-
-    return form && sameWindow(front, from) && !!from.site && front.site === from.site
-  }
-
-  /** Reads again while the window cannot be read, or does not show yet what it should. */
-  async function read(ready: (sight: Sight) => boolean = () => true) {
-    const until = performance.now() + OPENS_MS
-    let sight = await look()
-
-    while (!(sight && ready(sight)) && performance.now() < until && (await wait()))
-      sight = await look()
-
-    return sight
-  }
+  /** The reading after the last step, when it is still to be made. */
+  let unread: (() => Promise<boolean>) | null = null
+  const read = reader(look, wait)
+  /** Typing left this step with no known place: what is open now may be somewhere else. */
+  const lost = (index: number) =>
+    !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content
 
   return {
-    /** Typing left this step with no known place: what is open now may be somewhere else. */
-    lost: (index: number) => !opens(steps[index]!) && !unsettled && feeds(index) && !place?.content,
     /**
      * Whether this step still belongs to what is in front. After a pause only an unchanged window
      * says so. `unreadable`: there is no window to tell. `recipient`: the window does not say it is
@@ -110,18 +96,25 @@ export function createStepPlace({
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
+      if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
 
         return 'here'
       }
+      // A reading that a pause cut is made now, before anything is judged by it.
+      if (paused && unread) {
+        if (!(await unread())) return 'unreadable'
+        unread = null
+      }
+      if (lost(index)) return 'changed'
       if (paused && !place?.content) {
         if (!dropped || feeds(index)) return 'changed'
         const sight = await read((seen) => goesOnIn(seen, step, steps[index - 1], place))
 
         if (!sight) return 'unreadable'
         if (!goesOnIn(sight, step, steps[index - 1], place)) return 'changed'
-        place = { window: sight.window, content: null }
+        place = { window: sight.window, content: null, tab: place?.tab, exact: place?.exact }
 
         return 'here'
       }
@@ -156,7 +149,8 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
-        const own = !paused && unsettled && followed(index, front, place.window, !!recipient?.form)
+        const how = { form: !!recipient?.form, feeds: feeds(index) }
+        const own = !paused && unsettled && followed(steps[index - 1], front, place.window, how)
 
         if (
           !own &&
@@ -169,13 +163,13 @@ export function createStepPlace({
         if (own || (opening && !place.content)) place.window = front
       }
       place ??= atWindow(front)
-      if (!paused && !feeds(index)) return 'here'
+      if (!paused && !feeds(index)) return retrying ? stillInTab(place, look) : 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
-      const isOpen = (sight: Sight) =>
-        !recipient ||
-        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
-        (recipient.name !== null && sight.names.includes(recipient.name))
+      const isOpen = (sight: Sight, asked = recipientOf(steps, index, drafts, sight)) =>
+        !asked ||
+        (asked.form && sight.page && (!asked.pair || asked.pair === sight.pair)) ||
+        (asked.name !== null && sight.names.includes(asked.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
       if (
@@ -194,6 +188,7 @@ export function createStepPlace({
       }
 
       if (!sight) return 'unreadable'
+      if (afterTyping(index)?.chooseDesktop && !sight.saveSheet) return 'changed'
       if (recipient?.form && sight.page) {
         const wanted = openedOrigin(steps, index)
 
@@ -210,12 +205,14 @@ export function createStepPlace({
       )
         place.window = sight.window
       if (!sameSurface(sight.window, place.window)) return 'changed'
+      if (!place.window.site) place.window = { ...place.window, site: sight.window.site }
+      // While it was paused the person may have opened another record in the same tab.
+      if (otherTab(place.tab, sight.tab, paused || place.exact)) return 'changed'
       if (place.content && sight.content !== place.content) {
-        if (paused || !retrying) return 'changed'
-        sight = await refreshedForm(firstForm, sight, look)
+        sight = paused ? null : await refreshedForm(retrying && firstForm, sight, look, step, place)
         if (!sight) return 'changed'
       }
-      if (!isOpen(sight)) return 'recipient'
+      if (!isOpen(sight) && !(await filled(shown, sight, steps, index, drafts))) return 'recipient'
       const earlier = pending.get(app(sight.window))
 
       if (
@@ -231,17 +228,25 @@ export function createStepPlace({
         place.draft = earlier.draft
       }
       if (isDraft(step) && !sight.page) place.draft = sight.draft?.(step) ?? null
+      const whole = await wholeToType(sight, step, read, readWhole, !shown?.wrote)
+
+      if (typeof whole === 'string') return whole
+      if (whole !== sight) firstForm &&= safariForm(whole)
+      sight = whole
       sending =
         step.ends === 'send' && recipient?.name && !recipient.form
           ? { name: recipient.name, before: sight.sentItems }
           : null
+      checked = sight
       place.content = sight.content
+      place.tab = sight.tab ?? place.tab
       around ??= sight.around
 
       return sight.scrollTo?.(step) ?? 'here'
     },
+    checked: () => checked,
     /** The only place where this step may land. */
-    of(index: number, bind = false): Place | null {
+    of(index: number, bind = false): Shown | null {
       if (bind) {
         place ??= atWindow(here())
         if (place?.content && !place.draft) {
@@ -252,9 +257,11 @@ export function createStepPlace({
         }
       }
 
-      return place && (feeds(index) ? place : { ...place, content: null })
+      return place && (feeds(index) ? place : { ...place, content: null, exact: false })
     },
-    written(step: WorkStep, confirmed: boolean) {
+    written(step: WorkStep, confirmed: boolean, tab?: string) {
+      // Something was done on the page: from here on it may change its own address.
+      if (place) Object.assign(place, { exact: false, tab: place.tab ?? tab })
       if (place && (isDraft(step) || (!confirmed && editsDraft(step))))
         pending.set(app(place.window), {
           ...place,
@@ -294,35 +301,35 @@ export function createStepPlace({
     },
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
-      firstForm = null
       const step = steps[index]!
+
+      if (offScreen(step)) return
+      firstForm = null
+      unread = null
 
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())
       else if (place) {
         place.content = null
+        place.form = null
+        place.exact = false
         const linked = feeds(index)
+        const at = place
+        const keep = readingAfter(at, step, {
+          read: linked ? () => read() : look,
+          around: linked ? around : undefined,
+          drafted: () => {
+            pending.set(app(at.window), { ...at, turnId })
+          },
+        })
 
-        if (!unsettled && confirmed && (linked || isDraft(step))) {
-          const sight = linked ? await read() : await look()
-
-          // Moved while it was being written: nothing after it belongs to what is open now.
-          if (
-            sight &&
-            sameSurface(sight.window, place.window) &&
-            (!linked || sight.around === around)
-          ) {
-            place.content = sight.content
-            if (isDraft(step) && !sight.page) {
-              place.window = sight.window
-              place.draft = sight.draft?.(step) ?? null
-              pending.set(app(place.window), { ...place, turnId })
-            }
-          }
-        }
+        // Only what is held to the fields' surroundings can safely be read later.
+        if (!unsettled && confirmed && (linked || isDraft(step)) && !(await keep()) && linked)
+          unread = keep
       }
       if (unsettled) {
         around = null
+        if (step.direct?.action !== 'window_scroll') delete place?.tab
         if (place) delete place.draft
       }
     },

@@ -21,6 +21,7 @@ import { liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
+import { markGoogleRead } from './chrome-extension/web-lock'
 import { executeProjectAction } from './composio-project-tools'
 import {
   reachableCatalogConnection,
@@ -30,6 +31,7 @@ import {
 import { leavingAmong, listedTeamConnections } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
+import { assertDestinations } from './destinations/guard'
 import { composioThreadReader } from './gmail-reply-source'
 
 import type { ActionLog } from './composio-action-log'
@@ -273,11 +275,22 @@ export function createCatalogActions(
     await rateLimit(bot)
     const connection = await reachable(bot, args.connection)
 
-    return await runAuthorizedCatalogAction({ request, store, now, bot, args, connection }).catch(
-      (error: unknown) => {
-        throw diagnosedCatalogError(error, connection, args.locale)
-      },
-    )
+    if (bot.claims) await assertDestinations(bot.claims, args.action, args.arguments)
+
+    const done = await runAuthorizedCatalogAction({
+      request,
+      store,
+      now,
+      bot,
+      args,
+      connection,
+    }).catch((error: unknown) => {
+      throw diagnosedCatalogError(error, connection, args.locale)
+    })
+
+    if (bot.claims) await markGoogleRead(bot.claims.sid, connection.toolkit)
+
+    return done
   }
 
   return { rateLimit, reachableWithPolicy, reachable, offered, granted, tool, execute }

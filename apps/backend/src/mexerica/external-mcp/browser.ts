@@ -2,7 +2,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
-import { authenticateSession, getNuphosUserById } from '@/lib/identity/auth'
+import { authenticateSession, getNuphosUserById, signInTime } from '@/lib/identity/auth'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge, verifyMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { revokeUserSession } from '@/lib/identity/sessions'
@@ -31,7 +31,7 @@ import { closeRequest, endConnection, issueCode, takeBackCode } from './store'
 
 import type { Duration, ExternalMcpDeps } from './contract'
 import type { Asker, SignInStep } from './pages'
-import type { NuphosUser } from '@/lib/identity'
+import type { SignIn } from '@/lib/identity/start-session'
 import type { Context, Hono, MiddlewareHandler } from 'hono'
 
 const SESSION_COOKIE = '__Host-nuphos-social'
@@ -79,8 +79,8 @@ const fields = async (c: Context) => {
   return { all, one: (name: string) => all(name)[0] ?? '' }
 }
 
-async function openSession(c: Context, user: NuphosUser, handle: string) {
-  const { token } = await issueSession(c, user)
+async function openSession(c: Context, signIn: SignIn, handle: string) {
+  const { token } = await issueSession(c, signIn)
 
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
@@ -128,10 +128,10 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
 
     if (mfaToken) {
       try {
-        const { userId } = await verifyMfaChallenge(mfaToken, one('mfa_code'))
+        const { userId, signedInAt } = await verifyMfaChallenge(mfaToken, one('mfa_code'))
         const user = await getNuphosUserById(userId)
 
-        return user ? await openSession(c, user, handle) : invalid(c)
+        return user ? await openSession(c, { user, signedInAt }, handle) : invalid(c)
       } catch (error) {
         if (!(error instanceof AppError)) throw error
 
@@ -151,16 +151,17 @@ export function registerBrowser(app: Hono, deps: ExternalMcpDeps) {
       return showSignIn(c, asker, { step: 'code', email })
     }
     try {
+      const signedInAt = signInTime()
       const user = await verifyEmailOtp(email, code)
 
       await recordSignupSource(user, 'oauth', getCookie(c, FIRST_TOUCH_COOKIE))
       if (await isMfaEnabled(user.id))
         return await showSignIn(c, asker, {
           step: 'mfa',
-          mfaToken: await createMfaChallenge(user.id),
+          mfaToken: await createMfaChallenge(user.id, false, signedInAt),
         })
 
-      return await openSession(c, user, handle)
+      return await openSession(c, { user, signedInAt }, handle)
     } catch (error) {
       if (!(error instanceof AppError)) throw error
 

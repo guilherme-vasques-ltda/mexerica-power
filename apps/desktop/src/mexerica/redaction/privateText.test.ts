@@ -160,3 +160,17 @@ test('secrets and ids after an encoded line break, tab or color code are redacte
     }
   }
 })
+
+test('a PGP private key block is redacted whole', () => {
+  const label = 'PGP PRIVATE KEY BLOCK'
+
+  assert.equal(
+    privateText(`failed: -----BEGIN ${label}-----\nc3VwZXI=\n-----END ${label}-----`),
+    'failed: [redacted_private_key]',
+  )
+})
+
+test('model provider keys are redacted', () => {
+  for (const start of ['xai-', 'AIza', 'AQ.Ab'])
+    assert.equal(privateText(`token ${start}CDef0123456789`), 'token [redacted_key]')
+})

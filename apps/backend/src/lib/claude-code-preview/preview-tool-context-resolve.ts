@@ -46,8 +46,12 @@ export async function resolvePreviewToolContext(args: {
     ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(context?.activePackageConnections ? { packageRoutine: true as const } : {}),
+    ...(context?.activePackageTurn ? { packageTurn: true as const } : {}),
     ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
+    ...(own && context?.activeTurnHuman && context.activeTurnKey && context.activeLookupLimit
+      ? { lookupLimit: context.activeLookupLimit }
+      : {}),
     ...(context?.activeTurnKey && context.botTopicAnswerOnly ? { botTopicAnswerOnly: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),

@@ -45,6 +45,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.replyOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
+        'claudeCodePreviewContext.activeLookupLimit': '',
         'claudeCodePreviewContext.activeTurnCompaction': '',
         'claudeCodePreviewContext.botTopicAnswerOnly': '',
         'claudeCodePreviewContext.ownerRequestId': '',
@@ -54,6 +55,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.threadReportRead': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
         'claudeCodePreviewContext.activePackageConnections': '',
+        'claudeCodePreviewContext.activePackageTurn': '',
         'claudeCodePreviewContext.itemRuns': '',
         'claudeCodePreviewContext.newsTurn': '',
         'claudeCodePreviewContext.runStopPoints': '',
@@ -277,4 +279,15 @@ export async function setConversationInstructionsDigest(
     { sessionId, teamId },
     { $set: { instructionsDigest: digest } },
   )
+}
+
+/** Whether the sender of this turn lost the computer while it was being set up or running. */
+export async function isTurnRevoked(sessionId: string, turnKey?: string): Promise<boolean> {
+  if (!turnKey) return false
+  const revoked = await agentConversations().findOne(
+    { sessionId, 'claudeCodePreviewContext.revokedTurnKey': turnKey },
+    { projection: { _id: 1 } },
+  )
+
+  return revoked !== null
 }

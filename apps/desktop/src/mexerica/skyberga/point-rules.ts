@@ -10,6 +10,7 @@ export function canPoint(
     Boolean(onPoint) &&
     !update.needs &&
     !update.ending &&
+    !update.saved &&
     (state === 'idle' || state === 'error' || state === 'paused_human')
   )
 }

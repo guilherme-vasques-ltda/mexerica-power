@@ -14,7 +14,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Caixa de mensagem, menções no Android e no iPhone, fila, fotos salvas, tabelas e anexos numerados no Android, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
-- Agentes: criar, editar a foto no iPhone e Android, copiar instruções, configurar skills e tentar carregar novamente: [design/bots.md](design/bots.md)
+- Agentes: escolher o modelo Gestão Tributária BR no Desktop, criar, editar a foto no iPhone e Android, copiar instruções, configurar skills e tentar carregar novamente: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
 - Conectores, verificação de servidores MCP, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
@@ -27,6 +27,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, Agente compartilhado sem ferramenta disponível no Desktop, confirmação do login do terminal, interrupção da tela do Mac e avisos no Desktop, no iPhone e no Android, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Prévia de planos, pessoas e créditos no Desktop: [design/billing.md](design/billing.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado na Caixa de Entrada do iPhone e Android e ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
@@ -35,6 +36,8 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
 ## Desktop
+
+Em [Preferências de memória](design/configuracoes.md), a pessoa escolhe separadamente se os Agentes podem salvar informações de conversas privadas e se quer receber sugestões de revisão a cada noite.
 
 Em [Privacidade](design/configuracoes.md#511-modo-privacidade-para-compartilhamento-de-tela-broadcast-mode), salve nomes e termos que quer ocultar ao compartilhar a tela. A lista fica neste computador e some dos ajustes enquanto o modo apresentação está ligado.
 
@@ -51,6 +54,8 @@ No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdi
 No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia. A aba Plano mostra os três quadros da cena escolhida. As marcações de foco e as sobreposições de inspeção ficam fora do vídeo exportado.
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
+
+Na [Torre](design/berga.md), a linha do pedido indica em texto quantas etapas estão trabalhando e quantas aguardam resposta.
 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
@@ -155,6 +160,7 @@ O app fala com quem não programa: frase curta, voz ativa, uma frase de explica�
 
 - O produto é **Mexerica** e o catálogo é **Mexerica Plugins**. O nome da origem e o do fornecedor por trás nunca aparecem.
 - Peça interna é invisível: nada de "Mexerica Engine", "runtime", "harness", id, `mcp__` ou nome de modelo interno. Diga "a IA", o provedor ou o modelo.
+- **Canal** (Channel) é a conversa em grupo no Desktop; iPhone e Android ainda dizem "grupo", pastas e grupos de trabalhos continuam "grupo", e o canal de outro serviço leva o nome dele ("canal do Slack").
 - **Conversas** é o destino que reúne as conversas individuais e em grupo. **Agente** é o assistente que a pessoa configura e **Agentes** é o filtro da lista. Traduza nos 21 idiomas. Berga mantém o nome próprio. Trabalho é o que o Agente faz. Tarefa é o que a pessoa faz. A lista inteira está em [textos.md](design/textos.md), 7.2.
 
 - Toda tela tem um detalhe da Mexerica em um controle útil. Use gomo, folha ou a cor da fruta. Ícones planos, fundo liso e animação opcional com alternativa estática.

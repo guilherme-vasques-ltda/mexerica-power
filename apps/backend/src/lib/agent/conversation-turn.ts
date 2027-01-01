@@ -1,9 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { undeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
 import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
-import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
+import {
+  mustNotRunAgain,
+  outOfUsageUntilReset,
+  refusedForNow,
+} from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
@@ -16,6 +21,7 @@ import {
 } from '@/mexerica/bot-dispatch/deferred-requeue'
 import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorization'
+import { isCitedDelivery } from '@/mexerica/projects/agents/delivery'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
@@ -25,7 +31,11 @@ import { settleNewsRuns } from '@/mexerica/news-only/runs'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
+import { LIMIT_SENDER } from '@/mexerica/limit-continuation/sender'
+import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { CannotContinueError, isLimitNote } from '@/mexerica/limit-continuation/note'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
+import { keepUnrunAsk } from '@/mexerica/queue-delivery/unrun-ask'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
@@ -41,7 +51,7 @@ import { channelIdOf, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
-import { isTeammateNotice } from './pending-message-types'
+import { isTeammateNotice, usageTriesSpent, waitsForUsage } from './pending-message-types'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
@@ -51,12 +61,13 @@ import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { recordFiresStarted, reportIfRestarted } from './turn-lost-fires'
+import { recordFiresStarted, reportIfRestarted, sendAgainIfUndelivered } from './turn-lost-fires'
 import { keepUndelivered } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
+import type { LostPrompt } from './lost-prompt'
 import type { MessageMetadata } from './message-metadata'
 import type { PendingUserMessage } from './pending-messages'
 import type { UIMessage } from 'ai'
@@ -259,7 +270,12 @@ async function permitsTopicDelivery(
       item.source === 'agent.thread' &&
       (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
     )
+  // Mexerica (MEP-2961): the person's message that cited this Agent in a project.
+  if (target.projectVisit && (await isCitedDelivery(target, item))) return true
   if (!target.botTopicOf || continuesTopicPause(target, item)) return true
+  // What goes on with its owner's own turn in the topic.
+  if (isLimitNote(item.id) && item.metadata?.sender.id === LIMIT_SENDER && !item.speaksIn)
+    return item.actorUserId === target.userId
 
   return (
     item.source === 'agent.resource' &&
@@ -292,7 +308,9 @@ export async function runTurn(
   const given = pending
   let taken = pending
   let started = false
-  let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
+  let lostPrompt: LostPrompt | undefined
+  let cutAfterActing = false
+  let unmarkRead: Parameters<typeof reportIfRestarted>[2]
 
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
@@ -419,23 +437,44 @@ export async function runTurn(
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
         clientResendsRefusal: !publicSearch,
-        // An answer keeps its own wait, with its question (#3055).
-        ...(publicSearch || fresh.some((message) => message.answers)
-          ? {}
-          : { waitsOutUsage: true }),
+        onPromptLost: (prompt) => {
+          lostPrompt = prompt
+        },
+        onCutAfterActing: () => {
+          cutAfterActing = true
+        },
+        ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
+        ...(publicSearch ? {} : { startedBy: head }),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
         // A fire a reads check let through is never parked in the shared queue to be tried again.
         if (head.gateConsent) throw error
+        // What goes on with it already waits in the queue, and the posts it read stay read.
+        if (continuesAfterLimit(error)) {
+          taken = []
+          for (const channelId of new Set(
+            fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
+          ))
+            await noteReplyFailed(channelId, data.targetSessionId, error)
+
+          return null
+        }
+        if (error instanceof CannotContinueError && head.speaksIn)
+          await noteReplyFailed(head.speaksIn, data.targetSessionId, error)
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
-        const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
+        const limited = waitsForUsage(fresh) && outOfUsageUntilReset(error)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
-        const usage = limited && {
-          until: await usageResetsAtOf(target).catch((): undefined => undefined),
-        }
+        // A fallback list may have moved the conversation meanwhile: that wait was the old agent's.
+        const moved =
+          limited &&
+          (await getConversationBySessionId(data.targetSessionId))?.runtimeId !== target.runtimeId
+        const usage = limited &&
+          !moved && {
+            until: await usageResetsAtOf(target).catch((): undefined => undefined),
+          }
 
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []
@@ -478,7 +517,11 @@ export async function runTurn(
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
+        lost: lostPrompt,
+        acted: cutAfterActing,
       })
+    else if (outcome.finishReason === 'local-connection-lost')
+      void sendAgainIfUndelivered(data, fresh, unmarkRead, lostPrompt)
     else if (outcome.status === 'completed' && !botTopicQuestionIds.length)
       scheduleIdleWarmCompactionAfterTurn({
         sessionId: data.targetSessionId,
@@ -494,7 +537,8 @@ export async function runTurn(
   } catch (error) {
     if (error instanceof TurnRequeueDeferredError) throw error
     await settleNewsRuns(data.targetSessionId, taken, { failed: true })
-    await unmarkRead?.()
+    // Posts an agent acted on stay read: unread, they would wake it again.
+    if (!mustNotRunAgain(error)) await unmarkRead?.()
     await reportUndelivered(
       data,
       await keepAnswersThatWait(target, taken, error),
@@ -529,7 +573,8 @@ export async function reportUndelivered(
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
 
-    await keepUndelivered(data, message, reason, error)
+    await keepUndelivered(data, message, reason, error, messages.some(usageTriesSpent))
+    if (message.source === 'mcp') await keepUnrunAsk(data, message, reason)
     // Only an agent's message is answered. The answer is Nuphos's own notice,
     // never an agent's, so it is never reported back: threads cannot ping-pong.
     if (message.source !== 'agent.thread' || !senderId || message.metadata?.botTopicRelay) continue
@@ -565,7 +610,14 @@ export async function reportUndelivered(
         sender,
         notice,
         'agent.resource',
-        systemSender('nuphos', 'Nuphos', `/teams/${sender.teamId}/agent/${data.targetSessionId}`),
+        {
+          ...systemSender(
+            'nuphos',
+            'Nuphos',
+            `/teams/${sender.teamId}/agent/${data.targetSessionId}`,
+          ),
+          ...undeliveredMark(reason, message.id),
+        },
       )
 
       run.catch(failed)

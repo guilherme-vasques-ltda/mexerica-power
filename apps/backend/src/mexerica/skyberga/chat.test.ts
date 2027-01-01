@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { mexericaRole } from '@/mexerica/agent-prompt/mexerica-role'
 import { askAccessCard, askChatCard } from '@/mexerica/computer-access/access-card'
 import { commandApproval } from '@/mexerica/computer-access/command-approval'
@@ -14,6 +15,8 @@ import { NOT_IN_SKYBERGA, skybergaAnswer, skybergaChatSession } from './session-
 
 import type { ChatSession } from './session-permission'
 import type { SkybergaRouteEnv } from './wiring'
+
+usePlanFirst(noPlanFirst)
 
 useReservedBoundary(noReservedBots)
 
@@ -213,6 +216,9 @@ test('only the person signed in to the app opens it, and only on a computer of t
   expect((await post({ sessionId: 'login', agentRun: 'run' })).status).toBe(403)
   expect((await post({ sessionId: 'login' }, false)).ok).toBe(false)
   expect(opened).toEqual([])
-  expect(await (await post({ sessionId: 'login' })).json()).toEqual({ conversationId: 'skyberga' })
+  expect(await (await post({ sessionId: 'login' })).json()).toEqual({
+    conversationId: 'skyberga',
+    savedHelp: 1,
+  })
   expect(opened).toEqual([scope])
 })

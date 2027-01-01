@@ -5,7 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
-import { authenticateSession } from '@/lib/identity/auth'
+import { authenticateSession, signInTime } from '@/lib/identity/auth'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { config } from '@/config'
 import {
@@ -17,7 +17,6 @@ import {
 import { socialAuthAttempts as attempts } from '@/lib/identity/social-store'
 import { abandonNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
-import { appLink } from '@/mexerica/app-link'
 import { withAppleName } from '@/mexerica/apple-name'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
@@ -28,7 +27,6 @@ import {
   findAccountSocialLink,
 } from '@/mexerica/google-link'
 import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
-import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
 import {
   beginConfirmation,
   confirmSocialLink,
@@ -37,28 +35,22 @@ import {
   socialBrowserHeaders,
 } from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
-import { logSocialFailure, SIGN_IN_CANCELLED, socialFailurePage } from '@/mexerica/social-failure'
+import {
+  callbackFailurePage,
+  logSocialFailure,
+  SIGN_IN_CANCELLED,
+  socialFailurePage,
+  toldCode,
+} from '@/mexerica/social-failure'
 import {
   finishVaultRestartSocial,
   vaultRestartBrowserRoutes,
 } from '@/mexerica/vault-restart/routes'
+import { rememberWebSignIn, webHome } from '@/mexerica/web-return'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 import { confirmSecondFactor } from '@/routes/social-second-factor'
 
 import type { SocialProvider } from '@/lib/identity/social'
-
-// Failures the person is told about in words; every other one reads as a plain failed sign-in.
-const TOLD_CODES = new Set([
-  DISPOSABLE_EMAIL_CODE,
-  GOOGLE_SIGNUP_NEEDS_CODE,
-  'account_exists',
-  'google_already_linked',
-  'google_email_mismatch',
-  'google_in_use',
-  'social_already_linked',
-  'social_email_mismatch',
-  'social_in_use',
-])
 
 export const socialAuth = new Hono()
 socialAuth.use('*', socialBrowserHeaders)
@@ -123,8 +115,11 @@ socialAuth.get('/:provider/start', async (c) => {
   const settings = await providerSettings(provider)
   const handle = c.req.query('handle')
 
-  if (handle && !(await findPendingNativeSession(handle)))
+  const pending = handle ? await findPendingNativeSession(handle) : null
+
+  if (handle && !pending)
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  rememberWebSignIn(c, pending?.redirectUri)
   const accountLink = Boolean(handle && (await findAccountSocialLink(handle)))
   const state = generateOpaqueToken()
   const nonce = generateOpaqueToken()
@@ -172,18 +167,7 @@ socialAuth.get('/:provider/start', async (c) => {
 // `c.error` still goes through the app's error handler first, which logs it.
 socialAuth.use('/:provider/callback', async (c, next) => {
   await next()
-  if (!(c.error instanceof AppError)) return
-  const { status } = c.error
-
-  c.res = c.html(
-    browserPage({
-      lang: browserLanguage,
-      title: browserCopy.social.failure,
-      heading: browserCopy.social.failure,
-      body: `<p>${browserCopy.social.failureReason(c.error.code)}</p><a class="btn" href="/auth/social/login">${browserCopy.social.tryAgain}</a><a class="btn btn-secondary" href="${appLink('google-callback')}">${browserCopy.social.backToApp}</a><p class="muted">${browserCopy.social.failureInstructions}</p>`,
-    }),
-    status,
-  )
+  if (c.error instanceof AppError) c.res = callbackFailurePage(c, c.error)
 })
 
 socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
@@ -206,6 +190,8 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
 
   if (attempt.handle && !delivery)
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  const signedInAt = signInTime()
+
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new AppError(401, SIGN_IN_CANCELLED, 'Provider sign-in was cancelled')
@@ -248,9 +234,9 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     }
     await recordSignupSource(identity.user, provider, attempt.firstTouch)
 
-    return await finishSignIn(c, identity.user, attempt, delivery)
+    return await finishSignIn(c, { user: identity.user, signedInAt }, attempt, delivery)
   } catch (error) {
-    const told = error instanceof AppError && TOLD_CODES.has(error.code) ? error.code : null
+    const told = toldCode(error)
 
     logSocialFailure(provider, error)
     if (attempt.handle) {
@@ -258,7 +244,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
       await abandonNativeSession(attempt.handle)
     }
     if (error instanceof AppError && error.code === 'otp_cooldown')
-      return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown'), 429)
+      return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown', webHome(c)), 429)
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 

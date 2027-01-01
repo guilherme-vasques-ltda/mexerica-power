@@ -1,15 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { PanelRightOpen } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
+import { SkillProposals } from '../../../mexerica/skill-approval/SkillProposals'
 import { CouncilConversation } from '../../../mexerica/berga/council/CouncilConversation'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
+import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
@@ -23,6 +24,7 @@ import { useComposerOverlay } from './composerOverlay'
 import { FeedbackCommentDialog } from './conversationBanners'
 import { isOwnMessage } from './conversationFollow'
 import { ConversationMessageList } from './conversationMessageList'
+import { DockToSidebar } from './DockToSidebar'
 import {
   hasRunningToolFor,
   lastStreamTokenFor,
@@ -143,6 +145,8 @@ export function Conversation({
   }, [hasRunningTool])
 
   const hasHeaderOverlay = Boolean(onDockToSidebar)
+  // Berga's new screen: a chat shorter than the pane sits by the box, not at the top.
+  const byTheBox = useContext(BergaScreenContext) && tab.messages.length > 0
   const responseRevision = `${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`
   const showAddons = visible && !tab.foreign && !tab.readOnly && !tab.unsaved
   const berga =
@@ -150,24 +154,11 @@ export function Conversation({
 
   return (
     <div className="relative flex-1 min-h-0">
-      {hasHeaderOverlay && (
-        <div className="surface-raised absolute right-4 top-3 z-20 flex items-center gap-0.5 rounded-lg bg-agentCanvas p-0.5">
-          {onDockToSidebar && (
-            <button
-              type="button"
-              onClick={onDockToSidebar}
-              className="h-7 w-7 rounded-md text-tertiary hover:text-main hover:bg-state-hover flex items-center justify-center transition-colors"
-              title={t('Move to sidebar')}
-              aria-label={t('Move to sidebar')}
-            >
-              <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          )}
-        </div>
-      )}
+      {hasHeaderOverlay && <DockToSidebar onDock={onDockToSidebar} />}
       <div
         ref={ref}
         data-quote-scroll-root=""
+        data-private-area=""
         tabIndex={-1}
         onScroll={handleScroll}
         onWheel={handleWheel}
@@ -194,7 +185,7 @@ export function Conversation({
             composer,
           }}
         >
-          <ChatColumn>
+          <ChatColumn className={byTheBox ? 'flex min-h-full flex-col justify-end' : undefined}>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             {history && (
               <HistoryExcerpt
@@ -241,6 +232,7 @@ export function Conversation({
                 <BergaVisualGuide {...berga} visible={visible} onAskBerga={onSendPrompt} />
               </>
             )}
+            <SkillProposals {...{ visible, tab, teamId, responseRevision }} />
             {showAddons && teamId && currentUserId && !tab.slackThread && (
               <SpecialistChoice
                 teamId={teamId}

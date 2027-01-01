@@ -465,9 +465,11 @@ class BotsPageFixtureDeviceTest {
         render()
         waitText(prompt)
         compose.onNodeWithText(adminWords).assertExists()
-        // Like iOS: no "+" and no list, even with a chat.
+        // Like iOS: the chat stays listed under the card, and there is no "+".
+        waitRow("chat-bot")
+        compose.onNodeWithTag("connect-computer-card").assertIsDisplayed()
+        row("chat-bot").assertIsDisplayed()
         noPlus()
-        row("chat-bot").assertDoesNotExist()
         gone("Set up runtime")
         gone("Create runtime")
         assertTrue("Opening the setup writes nothing: $writes", writes.isEmpty())

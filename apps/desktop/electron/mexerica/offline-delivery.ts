@@ -5,9 +5,11 @@ import { announcesOfflineSend } from '../../src/mexerica/queue/contract'
 import { chatHeaders, CLIENT_CAPABILITIES } from '../agent/chat-request'
 import { call } from '../atlas/client'
 import { atlasErrorInfo } from '../atlas/error'
+import { readDeviceIdentity } from '../main/device-identity'
 import { beginWorkspaceTurn } from '../project-workspaces/turns'
 
-import { DeliveryFailure } from './delivery-failure'
+import { DeliveryFailure, refusedDelivery } from './delivery-failure'
+import { agentHere, engineHold } from './engine-hold'
 import { rememberOfflineSend } from './offline-announced'
 import { uploadPost } from './resumable'
 import { uploadInParts } from './upload-parts'
@@ -78,6 +80,12 @@ export async function alreadyThere(
   )
 }
 
+const agentOf = ({ request }: Pick<KeptSend, 'request'>) =>
+  agentHere(request.runtimeId, readDeviceIdentity().deviceId)
+
+/** The agent's program is being updated. */
+export const held = (send: KeptSend) => engineHold.updating(agentOf(send))
+
 export async function post(
   account: Sending,
   { teamId, sessionId }: OutboxScope,
@@ -95,6 +103,8 @@ export async function post(
   }).catch(() => {
     throw new DeliveryFailure(409, 'workspace_unavailable')
   })
+  const agent = agentOf({ request })
+  const sent = await engineHold.send(agent)
 
   try {
     const response = await fetch(`${account.api}/agent/chat`, {
@@ -126,12 +136,14 @@ export async function post(
     } | null
 
     // A full machine answers with the busy AI's code; trying again in a moment does not help it.
-    throw new DeliveryFailure(
+    throw refusedDelivery(
       response.status,
       machineMemoryRefusal(body?.error?.details) ? MACHINE_MEMORY_FULL : body?.error?.code,
+      agent !== undefined,
     )
   } finally {
     release()
+    sent()
   }
 }
 

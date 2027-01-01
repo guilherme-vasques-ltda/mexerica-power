@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 345] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 365] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -50,11 +50,13 @@ import { sessionPictures } from './session-pictures.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
 import { createPurchase } from './purchase.ts'
+import { asksFirst } from './click-question.ts'
 import { createWork } from './work.ts'
 import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
+import { toElectron } from './windows-places.ts'
 import type { SkybergaGrant, DecisionConfig } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createSkybergaHudWindow } from './hud-window.ts'
 import type { Binding } from './session-link.ts'
@@ -126,7 +128,12 @@ export function createDesktopSession(state: PanelState) {
     )
   }
 
-  const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
+  const { pane, openChat, takesHelp } = ownChats({
+    state,
+    connected,
+    live: () => live !== null,
+    appUrl,
+  })
 
   const active = () => {
     const { binding } = state
@@ -208,10 +215,17 @@ export function createDesktopSession(state: PanelState) {
     review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
     front: surfaces.sightSurface,
+    look: surfaces.sight,
     resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
-    prepare: driver.prepare,
+    prepare: (...args) => {
+      const drop = args[6]
+
+      if (drop) state.hud?.dropsAt(toElectron(drop))
+
+      return driver.prepare(...args)
+    },
     highlight: overlay.preclick,
     describeSensitiveAction,
   })
@@ -235,7 +249,11 @@ export function createDesktopSession(state: PanelState) {
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
-    prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
+    prepareQuickInput: (input, target, signal) => {
+      runner.acted()
+
+      return driver.prepareQuickInput(input, target, signal)
+    },
     ...runner,
     show: overlay.show,
     ...surfaces,
@@ -280,6 +298,7 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
     startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
     atLock: purchase.atLock,
+    question: asksFirst(() => hold),
     modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
@@ -310,14 +329,16 @@ export function createDesktopSession(state: PanelState) {
     chat,
     resultTarget: target(() => state.hud?.win.webContents),
     openChat,
+    takesHelp,
     controller,
     work,
     hold,
     purchase,
     chrome,
     driver,
+    seen: runner.seen,
     overlay,
-    current,
+    ...{ current, usable },
     sessionDecision,
     connected,
     stop: () => void controller.shutdown(),

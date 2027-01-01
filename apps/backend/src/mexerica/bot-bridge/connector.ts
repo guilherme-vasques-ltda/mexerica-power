@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
+import { consultationOpen, saveConsultationAnswer } from '../berga/consultation'
 import { claimInbox } from './consultation'
 import { pendingRooms } from './pending-rooms'
 import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
@@ -66,12 +67,13 @@ export async function connector(
         : item.kind === 'direct'),
   )
 
-  const availableRooms = () => (room ? [] : pendingRooms(scope, binding))
+  const availableRooms = () => (room ? Promise.resolve<string[]>([]) : pendingRooms(scope, binding))
 
   if (!grant)
     return room
       ? undefined
       : {
+          rooms: availableRooms,
           pull: () => null,
           reply: () => 'rejected',
           checkIn: async () =>
@@ -88,6 +90,7 @@ export async function connector(
     $expr: { $and: [activeClock, turnActive(id, grant.epoch)] },
   })
   const inbox = {
+    rooms: availableRooms,
     async pull() {
       return (await claimInbox(scope, binding, grant, 1))[0] ?? null
     },
@@ -99,6 +102,10 @@ export async function connector(
 
       if (turn?.state === 'answered') return turn.answerHash === digest ? 'duplicate' : 'conflict'
       if (!turn || turn.state !== 'claimed') return 'rejected'
+      const { consultation } = turn
+
+      if (consultation && !(await consultationOpen(scope, { ...turn, consultation })))
+        return 'rejected'
       try {
         const result = await append(
           scope,
@@ -148,7 +155,12 @@ export async function connector(
               },
             )
 
-            if (!changed) throw conflict()
+            if (
+              !changed ||
+              (consultation &&
+                !(await saveConsultationAnswer(scope, { ...turn, consultation }, text, session)))
+            )
+              throw conflict()
             const answered = changed.turns.find((item) => item.id === id)
 
             if (track && answered) await saveReceipts(scope, binding._id, [answered], session)
@@ -209,7 +221,9 @@ export function checkInView(
       'A request may return after an interruption. Reuse its answer. Never repeat an outside action.',
       'Answer each request with return_directed_reply using its request_id and the same room_id if present. Keep conversations separate.',
       ...(rooms.length
-        ? ['For each pending_rooms entry, call check_in with that room_id separately.']
+        ? [
+            'For each pending_rooms entry, call check_in with that room_id separately, even if waiting is empty.',
+          ]
         : []),
     ],
     waiting: waiting.map(({ id, question }) => ({

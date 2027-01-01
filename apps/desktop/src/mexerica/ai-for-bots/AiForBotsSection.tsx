@@ -15,9 +15,11 @@ import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../connect-ai/mexerica-ai-offer'
 import { PlanRuntimeCards } from '../connect-ai/PlanRuntimeCards'
 import { useConnectAiLinks } from '../connect-ai/state'
+import { usePiConnections } from '../connect-ai/usePiConnections'
 import { DelegationGuidePage } from '../delegation-guide/DelegationGuidePage'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
+import { OpenCode2Row } from '../opencode-2/MoveToOpenCode2'
 
 import { AutoUpdatesRow } from './AutoUpdatesRow'
 import { AiSettingsPart as Part } from './AiSettingsPart'
@@ -29,7 +31,9 @@ function Now({ teamId }: { teamId: string | undefined }) {
   const links = useConnectAiLinks()
   const models = useMexericaAiModels(engineEnabled).data ?? []
   const [saving, setSaving] = useState(false)
-  const status = nowStatus({ engineEnabled, offer, links, cardName })
+  const { runtimeId, connections, engineRemoval } = usePiConnections(teamId)
+  const pi = engineRemoval ? { runtimeId, connections, ai: models.length > 0 } : undefined
+  const status = nowStatus({ engineEnabled, offer, links, cardName, pi })
 
   const turnOn = async () => {
     const [model] = models
@@ -178,6 +182,7 @@ export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
             )}
           </p>
           <PlanRuntimeCards teamId={teamId} />
+          <OpenCode2Row />
           <AutoUpdatesRow />
         </Part>
         {teamId && userId && <EquivalentModelsSection teamId={teamId} userId={userId} />}

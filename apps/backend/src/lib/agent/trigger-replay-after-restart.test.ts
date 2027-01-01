@@ -131,7 +131,10 @@ function reattachRestarted() {
   sessionsByConversation.set(`${TEAM}:task`, {
     openabSessionId: 'sess-1',
     reattached: Promise.resolve(true),
-    client: { getSessionExecutionState: async () => ({ state: 'idle' }) },
+    client: {
+      getSessionExecutionState: async () => ({ state: 'idle' }),
+      reclaimPrompt: async () => false,
+    },
   } as unknown as TeamSession)
 }
 

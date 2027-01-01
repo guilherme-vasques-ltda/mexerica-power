@@ -129,6 +129,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('local hybrid retrieval on MongoD
     await teamMemories().deleteMany({ teamId })
   })
   afterAll(closeDb)
+  test('expands a phrase before discarding common words, with and without the encoder', async () => {
+    const duty = record({ text: 'O plantão começa amanhã.' })
+
+    await agentMemories().insertMany([duty, record({ text: 'O almoço da sexta mudou.' })])
+    result = (text) => vector(text === 'on call rotation' || text === 'mapa da floresta' ? 1 : 0.1)
+    for (const dir of ['/local/mock', undefined]) {
+      config.memoryEncoderDir = dir
+      expect((await search('on call rotation')).map((row) => row.text)).toEqual([duty.text])
+      expect(await search('mapa da floresta')).toEqual([])
+    }
+  })
+
   test('applies all source, task, owner, tag, status and scope filters before encoding', async () => {
     const visible = record()
     const blocked: Partial<AgentMemoryRecord>[] = [
@@ -253,6 +265,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('local hybrid retrieval on MongoD
     expect(response).toMatchObject({ results: [{ text: answer }] })
     expect(JSON.stringify(response)).not.toContain('hybridVector')
     expect(changes.flat()).toEqual([phrase, answer])
+    for (const [row, scope] of [
+      [item, 'team'],
+      [play, 'personal'],
+    ] as const) {
+      const denied = await tool.execute!(
+        { label: 'test', memoryId: row._id.toHexString(), scope },
+        { toolCallId: 'test', messages: [], context: {} },
+      )
+
+      expect(denied).toEqual({ ok: false, error: 'memory not found' })
+    }
     expect(observed).toEqual([item._id.toHexString()])
   })
   test('says whether words, meaning or both found each memory, keeping the order', async () => {
@@ -296,6 +319,71 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('local hybrid retrieval on MongoD
     config.memoryEncoderDir = undefined
     expect((await search('pedidos')).map((x) => x.matchedBy)).toEqual(['text', 'text'])
   })
+  test('a single ticket must match before applying the two automatic slots', async () => {
+    const exact = record({ text: 'TR-25. Liberado.', recallTerms: ['liberado'] })
+    const near = ['TR-251', 'XTR-25', 'TR-25.1', 'TR-25-A'].map((code) =>
+      record({ text: code, recallTerms: ['xtr'] }),
+    )
+
+    await agentMemories().insertMany([
+      exact,
+      ...near,
+      record({ text: 'TR-25 sem consentimento' }),
+      record({ text: 'TR-25 oculto', conversationId: 'hidden', recallTerms: ['oculto'] }),
+    ])
+    const recall = (query: string) => personalRecall({ ...owner, query })
+
+    expect((await recall('tr-25')).map((item) => item.text)).toEqual([exact.text])
+    expect((await recall('Status TR-25, prazo tr-25?')).map((item) => item.text)).toEqual([
+      exact.text,
+    ])
+    expect(await recall('Qual o status do TR-26?')).toEqual([])
+    expect(await recall('/abrir TR-25')).toEqual([])
+    expect(changes).toEqual([])
+  })
+
+  test('the numeric term narrows candidates without granting access to a similar ticket', async () => {
+    const visible = record({ title: 'Lote [XY-0012]', text: 'Aprovado.', recallTerms: ['lote'] })
+    const hidden = record({
+      text: 'XY-0012 restrito',
+      restrictedToSessionId: 'elsewhere',
+      recallTerms: ['lote'],
+    })
+    const near = ['ZZ-0012', 'XY-0012.3', 'XY-0012-A', 'XY-12', 'XY-00120'].map((text) =>
+      record({ text, recallTerms: ['lote'] }),
+    )
+
+    await agentMemories().insertMany([
+      visible,
+      hidden,
+      record({ text: 'XY-0012 sem adesão' }),
+      ...near,
+    ])
+    const results = await personalRecall({ ...owner, query: 'Status do xy-0012?' })
+
+    expect(results.map((item) => item.text)).toEqual([visible.text])
+  })
+
+  test('explicit negation keeps literal matches without consulting the encoder', async () => {
+    const policy = record({ text: 'O depósito não aceita vidros.' })
+
+    const opposite = record({ text: 'A oficina aceita vidros.' })
+
+    await agentMemories().insertMany([policy, opposite])
+    for (const query of [
+      'Quem não aceita vidros?',
+      'quem nao aceita vidros',
+      'not accepting vidros',
+      'sem vidros',
+      'without vidros',
+      "I don't accept vidros",
+      'I can’t accept vidros',
+    ]) {
+      expect((await search(query)).map((row) => row.text)).toContain(policy.text)
+    }
+    expect(changes).toEqual([])
+  })
+
   test('automatic recall is opt-in, stricter, limited to two and separate from profile', async () => {
     const shown = record({ recallTerms: ['pedidos'] })
 

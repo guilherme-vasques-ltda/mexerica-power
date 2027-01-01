@@ -131,6 +131,16 @@ export async function setupAgentIndexes(): Promise<void> {
         key: { 'composerCardReceipts.done': 1, 'composerCardReceipts.acceptedAt': 1 },
         partialFilterExpression: { 'composerCardReceipts.0': { $exists: true } },
       },
+      // Where a copied conversation came from (`copiesChrome`).
+      {
+        key: { teamId: 1, mexericaChromeReadAt: 1 },
+        partialFilterExpression: { mexericaChromeReadAt: { $exists: true } },
+      },
+      // The meeting bots still in a call (`enforceMeetingDurationCaps`), and the Task of one.
+      {
+        key: { 'meeting.botId': 1, 'meeting.endedAt': 1, createdAt: 1 },
+        partialFilterExpression: { 'meeting.botId': { $exists: true } },
+      },
     ]).catch((err: unknown) => {
       logError('agent.db.decision_sweep_indexes_failed', err)
     })

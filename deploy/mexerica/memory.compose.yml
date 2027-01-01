@@ -1,0 +1,9 @@
+# Optional overlay. Keep it in the Compose file list for rebuilds and restarts.
+services:
+  backend:
+    image: mexerica-backend:memory
+    build:
+      args:
+        MEMORY_RUNTIME: semantic
+    environment:
+      MEXERICA_MEMORY_ENCODER_DIR: /opt/memory

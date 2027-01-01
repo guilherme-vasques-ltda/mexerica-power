@@ -60,10 +60,13 @@ export function receiptText(receipt: BridgeReceipt, bot: string | undefined, now
   }
 }
 
+/** The text as it was written, without the escapes stored with bridge messages. */
+export const plainText = (text: string) => text.replace(/\\([\\`*_[\]<>!~|])/gu, '$1')
+
 /** Unwraps the display name and escapes stored with a bridge request. */
 export function requestDraft(text: string, bot: string, room: boolean) {
   const start = text.startsWith('@') ? text.indexOf('\n') : -1
-  const content = (start < 0 ? text : text.slice(start + 1)).replace(/\\([\\`*_[\]<>!~|])/gu, '$1')
+  const content = plainText(start < 0 ? text : text.slice(start + 1))
   const mention = `@${bot}`
 
   return room && !content.startsWith(`${mention} `) ? `${mention} ${content}` : content

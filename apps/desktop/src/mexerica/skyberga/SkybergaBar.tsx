@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Mic, MonitorUp, Pause, Play, Square, X } from '
 import { useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { ProgressWheel } from '../delegation-card/ProgressWheel'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { sky } from './copy.ts'
@@ -106,6 +107,8 @@ function Action({ view, small, resuming, onPause, onResume, clickCounts, beganRe
       }}
       onClick={(event) => {
         if (resume) {
+          // What is being typed may be a password, so no key continues.
+          if (view.byHand && event.detail === 0) return
           // Clicks in a row that paused never continue. A key press has no detail.
           if (clickCounts() && (event.detail === 0 || beganRef.current === 'resume')) onResume()
 
@@ -135,14 +138,18 @@ function Words({ view, small }: Pick<SkybergaBarProps, 'view' | 'small'>) {
   return (
     <div role="status" aria-live="polite" className="min-w-0 flex-1">
       <p className="flex items-center gap-1.5 text-[13px] font-bold leading-[17px] text-main">
-        <span
-          aria-hidden
-          className={clsx(
-            'size-2 shrink-0 rounded-full',
-            DOT[view.tone],
-            view.running && 'animate-pulse motion-reduce:animate-none',
-          )}
-        />
+        {view.wheel ? (
+          <ProgressWheel statuses={view.wheel} className="size-4" />
+        ) : (
+          <span
+            aria-hidden
+            className={clsx(
+              'size-2 shrink-0 rounded-full',
+              DOT[view.tone],
+              view.running && 'animate-pulse motion-reduce:animate-none',
+            )}
+          />
+        )}
         <span data-bar-title className={small ? 'whitespace-nowrap' : 'break-words'}>
           {small ? view.short : view.title}
         </span>

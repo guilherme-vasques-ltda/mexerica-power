@@ -162,6 +162,22 @@ test('while a crop waits the same process answers, and it goes away with the cro
   r.close()
 })
 
+test('the process stays while either the crop or the steps hold it', async () => {
+  const r = setup()
+
+  r.hold(true, 'steps')
+  const first = r.read()
+
+  r.processes[0]!.answer(r.requests[0]!, 'first')
+  assert.equal(await first, 'first')
+  r.hold(true)
+  r.hold(false)
+  assert.ok(!r.processes[0]!.stdout.writableEnded)
+  r.hold(false, 'steps')
+  assert.ok(r.processes[0]!.stdout.writableEnded)
+  r.close()
+})
+
 test('the look in front follows the same permissions as the one that holds the app', async () => {
   const sample = { windowId: 3, appPid: 4, identity: 'doc' } as Sample
 
@@ -204,6 +220,14 @@ test('on Windows a background step asks the same process about its own window', 
     assert.deepEqual(await asked, target)
     Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
     assert.equal(await look(), plain)
+    // A browser is asked for the number of its tab too.
+    plain.pages = ['https://lab.test/']
+    const numbered = look()
+
+    await new Promise(setImmediate)
+    assert.equal(String(child.stdin.read()), '2 7 9\n')
+    child.stdout.write(JSON.stringify({ at: 2, surface: { ...target, stepTab: 'h:1:1' } }) + '\n')
+    assert.deepEqual(await numbered, { ...target, stepTab: 'h:1:1' })
   } finally {
     Object.defineProperty(process, 'platform', platform)
     probe.close()

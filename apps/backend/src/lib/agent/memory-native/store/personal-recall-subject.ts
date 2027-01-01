@@ -1,5 +1,7 @@
 import { escapeRegExp } from '@/lib/agent/db/shared'
+import { implicitTerms } from '@/mexerica/memory-evidence'
 import { recallAlternatives } from '@/mexerica/memory-guidance'
+import { contentTerms, directQuestion, personalQuestion } from '@/mexerica/memory-question'
 import {
   isRecallInquiry,
   namedRecallSubject,
@@ -28,17 +30,28 @@ export function rankRecallQuery(
   terms: (text: string, limit: number) => string[],
   subject?: string,
 ) {
-  const original = query.slice(0, 2048)
+  const { groups, extra } =
+    !subject && directQuestion(query) ? personalQuestion(query) : { groups: [], extra: [] }
+  const original = groups.length ? contentTerms(query) : query.slice(0, 2048)
+  const expanded = groups.length ? implicitTerms(query, groups) : ''
   const alternatives = recallAlternatives(query)
   const broad = query.trimStart().startsWith('/')
     ? []
-    : terms([original, ...alternatives].join(' '), 18)
+    : terms([original, ...alternatives, expanded, ...extra].join(' '), 18)
   const count = (words: string[]) => ({ $size: { $setIntersection: ['$recallTerms', words] } })
 
-  if (!subjectWords.length || !broad.length) return { words: broad, rank: count(broad) }
+  // Synonyms aid recall, but must not crowd out a match on the subject itself
+  // before the bounded candidate window is ranked.
+  if (!subject && groups.length && expanded) {
+    const primary = terms(original, 18)
+    const rank = { $add: [count(broad), count(primary)] }
+
+    return { words: broad, rank, groups }
+  }
+  if (!subjectWords.length || !broad.length) return { words: broad, rank: count(broad), groups }
   const detail = recallQuestionWords(query, subject)
 
-  if (!detail && !isRecallInquiry(query)) return { words: broad, rank: count(broad) }
+  if (!detail && !isRecallInquiry(query)) return { words: broad, rank: count(broad), groups }
   const generic = new Set([
     ...subjectWords,
     'cliente',
@@ -60,7 +73,7 @@ export function rankRecallQuery(
   const words = focus.length ? focus : broad
   const rank = { $add: [{ $multiply: [count(exact), words.length + 1] }, count(words)] }
 
-  return { words, rank }
+  return { words, rank, groups }
 }
 
 function canonicalLiteral(word: string) {

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 380] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 417] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -14,8 +14,11 @@ import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
+import { createMovesAlone } from './moves-alone.ts'
+import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
+import { otherTab, sameTab, tabOf } from './step-tab.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -56,9 +59,19 @@ export function atomicDriverCall(
 type Prepared = {
   child: Pick<ChildProcess, 'pid' | 'exitCode' | 'signalCode' | 'kill' | 'once'>
   eventTag?: number
+  /** The tab in front when this was prepared, later than the reading of the control. */
+  tab?: string
   write: (stillAllowed: () => boolean) => Promise<unknown>
   verify: (receipt: unknown, signal: AbortSignal) => Promise<DriverResult>
   discard: () => void
+}
+/** The window in front, with the helper's numbers for its tab when it has them. */
+type Front = {
+  windowId: number
+  windowTitle?: string
+  pages?: unknown
+  startTime?: string
+  stepTab?: string
 }
 type Options = {
   current: (grant: SkybergaGrant) => boolean
@@ -67,7 +80,9 @@ type Options = {
   /** get_window_state from the direct cua-driver, with no pixels or AXValue requested. */
   snapshot: (intent: ActionIntent, signal: AbortSignal) => Promise<AxSnapshot | null>
   /** The window in front, never one of ours. Tells a step that opened another window. */
-  front?: () => { windowId: number; windowTitle?: string; pages?: unknown } | null
+  front?: () => Front | null
+  /** The same window from the helper already running, for the look right before the write. */
+  look?: (signal: AbortSignal, target?: ActionIntent['target']) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -79,6 +94,7 @@ type Options = {
     controlIdentity: ControlIdentity | undefined,
     draft?: Observation['draft'],
     drop?: AxTarget['target']['bounds'],
+    held?: boolean,
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -102,7 +118,9 @@ type Options = {
 export function createActionRunner(options: Options) {
   const handles = new WeakMap<ActionIntent, AxTarget>()
   /** The window as it was read to choose the control, to compare with after the step. */
-  const traces = new WeakMap<ActionIntent, string>()
+  const traces = new WeakMap<ActionIntent, AxSnapshot>()
+  const alone = createMovesAlone()
+  const preparedIn = new WeakMap<ActionIntent, string>()
   const now = options.monotonicNow ?? (() => performance.now())
   // The controller clones the accepted intent before issuing the ticket.
   const pending = new WeakMap<AbortSignal, { id: string; target: AxTarget }>()
@@ -142,7 +160,8 @@ export function createActionRunner(options: Options) {
 
     if (!isActionIntent(updated) || !isFreshGeometry(ax.geometryExpiresAt, now())) return null
     handles.set(updated, ax)
-    traces.set(updated, windowTrace(state))
+    traces.set(updated, state)
+    alone.idle(state)
     const description = describeAction(updated, options.describeSensitiveAction)
     const redactedSummary = description ? redactAxLabel(description) || undefined : undefined
 
@@ -152,7 +171,23 @@ export function createActionRunner(options: Options) {
       elementToken: ax.token,
       redactedSummary,
       place: () => placeOf(state),
-      still: () => stillThere(state, options.front?.()),
+      tab: () => preparedIn.get(updated) ?? state.tab,
+      still: (signal, moved) => {
+        const same = (front: Front | null | undefined) => {
+          // This look answers beside the preparation's, never in its place. A new address alone
+          // is the page's own doing, and the preparation already compared it.
+          const tab = tabOf(front)
+          const before = preparedIn.get(updated) ?? state.tab
+          const another = !before || otherTab(before, tab)
+
+          return stillThere(state, front) && !(another && moved?.(tab))
+        }
+
+        // In the background the window of the step may be covered by another one.
+        const own = intent.grant.mode === 'background' ? intent.target : undefined
+
+        return options.look ? options.look(signal, own).then(same) : same(options.front?.())
+      },
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
         ax.lock ??
@@ -164,6 +199,10 @@ export function createActionRunner(options: Options) {
   }
 
   return {
+    /** The window read with no action of ours since the reading before it. */
+    seen: (state: AxSnapshot) => alone.idle(state),
+    /** Something went out by another way, such as a key. */
+    acted: () => alone.acted(),
     async resolve(
       intent: ActionIntent,
       signal: AbortSignal,
@@ -241,14 +280,36 @@ export function createActionRunner(options: Options) {
       if (!before || intent.browser || (intent.action !== 'click' && intent.action !== 'scroll'))
         return null
 
-      return watchFor(async () => {
+      const trace = windowTrace(before)
+      const { role, redactedLabel } = intent.target.semantic
+      const named = ({ nodes }: AxSnapshot) =>
+        nodes.filter(
+          (node) =>
+            node.role === role &&
+            [node.label, node.title, node.description].includes(redactedLabel),
+        ).length
+      let last: AxSnapshot | null = null
+
+      const seen = await watchFor(async () => {
         const front = intent.grant.mode === 'act' ? options.front?.() : null
 
         if (front && front.windowId !== intent.target.windowId) return 'window_changed' as const
         const state = await snapshot(intent, signal).catch(() => null)
 
-        return state && windowTrace(state) !== before ? ('content_changed' as const) : null
+        last = state ?? last
+
+        if (!state || windowTrace(state) === trace || alone.only(before, state)) return null
+        // On a page an advert taking its turn looks the same as one new text, unless what changed is
+        // the very control that was pressed.
+        const advert =
+          showsPage(state) && alone.oneText(before, state) && named(before) === named(state)
+
+        return advert ? null : ('content_changed' as const)
       }, signal)
+
+      if (last) alone.idle(last)
+
+      return seen
     },
     async prepareDispatch(observed: Observation, signal: AbortSignal) {
       const { intent, elementToken, geometryExpiresAt } = observed
@@ -297,6 +358,7 @@ export function createActionRunner(options: Options) {
           ax?.controlIdentity,
           observed.draft,
           ax?.drop?.target.bounds,
+          observed.held,
         )
       }
       const verifiedIntent =
@@ -305,6 +367,19 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
+      const readIn = traces.get(intent)?.tab
+
+      // Nobody sees what is in front of a window behind: its tab has to be known to be the same.
+      if (
+        (intent.grant.mode === 'background' || observed.held) &&
+        readIn &&
+        !sameTab(readIn, prepared.tab)
+      ) {
+        prepared.discard()
+
+        return null
+      }
+      if (prepared.tab) preparedIn.set(intent, prepared.tab)
       const canWrite = () => fresh() && marked && (!visual || visual())
 
       if (!canWrite()) {
@@ -323,6 +398,7 @@ export function createActionRunner(options: Options) {
           // A final local binding check is also done by the controller before consuming the ticket.
           if (sent || !ready(intent, signal) || !canWrite()) return 'not_dispatched'
           sent = true
+          alone.acted()
           try {
             const receipt = await prepared.write(() => ready(intent, signal) && canWrite())
 

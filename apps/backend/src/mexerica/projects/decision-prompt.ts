@@ -14,18 +14,57 @@ import { mongoProjectStore } from './store'
 
 import type { ProjectDoc } from './schema'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { PublishedGuidance } from '@/lib/agent/memory-slots/types-records'
+
+const filler = new Set(
+  'ao aos os as de da do dos das em no na nos nas ou se um uma para por com sem como que nao nem ser deve devem todo toda todos todas an the and for with not must to in of is'.split(
+    ' ',
+  ),
+)
+
+/** Keep the source together: exceptions and checks may refer back to its title. */
+export function decisionGuidance(decisions: string[], rules: PublishedGuidance[]) {
+  const vocabulary = new Set(
+    decisions
+      .flatMap(terms)
+      .filter((word) => word.length > 1 && /\p{L}/u.test(word) && !filler.has(word)),
+  )
+  const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
+
+  return rules
+    .map((rule) => {
+      const ranked = rule.clauses
+        .map((text) => ({ text, score: score(text) }))
+        .sort((a, b) => b.score - a.score)
+
+      return {
+        rule,
+        score: ranked[0]?.score ?? 0,
+        clauses: ranked.slice(0, 5).map(({ text }) => text),
+      }
+    })
+    .filter((source) => source.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+}
 
 async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
 
+  // A cited Agent's side conversation (MEP-2961): only the server's mark, in its owner's own project.
+  const visit =
+    live?.projectVisit?.projectId === project._id &&
+    project.visibility === 'private' &&
+    project.createdBy === userId
+
   if (
     !live ||
-    !live.avatar ||
+    !(live.avatar || visit) ||
     live.mexericaProjectId !== project._id ||
     live.external ||
     live.public ||
     live.kind === 'channel' ||
-    live.botTopicOf ||
+    (live.botTopicOf && !visit) ||
     live.projectBotId ||
     isDelegatedTask(live) ||
     generalAccessOf(live) !== 'none' ||
@@ -55,13 +94,18 @@ async function authorized(project: ProjectDoc, sessionId: string, userId: string
 export async function confirmedDecisionLines(
   project: ProjectDoc,
   conversation: Pick<AgentConversation, 'userId'> &
-    Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider'>>,
+    Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider' | 'projectVisit'>>,
   trusted: (writers: string[]) => Promise<Set<string>>,
-) {
+): Promise<{ lines: string[]; withheld: number }> {
   const { sessionId, userId } = conversation
+  const none = { lines: [], withheld: 0 }
 
-  if (!conversation.avatar || !sessionId || !(await authorized(project, sessionId, userId)))
-    return []
+  if (
+    !(conversation.avatar || conversation.projectVisit) ||
+    !sessionId ||
+    !(await authorized(project, sessionId, userId))
+  )
+    return none
   const scope = decisionScope(project.teamId, project._id)
   const rows = await entries()
     .find(
@@ -81,19 +125,21 @@ export async function confirmedDecisionLines(
     .limit(24)
     .toArray()
   const authors = await trusted(rows.map((row) => row.editorId ?? row.authorId))
-  const lines = rows
-    .filter((row) => authors.has(row.editorId ?? row.authorId))
-    .map((row) =>
-      JSON.stringify({
-        source: `/teams/${project.teamId}/projects/${project._id}/wiki/${row._id}`,
-        version: row.version,
-        changedAt: row.updatedAt,
-        decision: row.text,
-        reason: row.decisionReason,
-      }).replaceAll('<', '\\u003c'),
-    )
+  const confirmed = rows.filter((row) => authors.has(row.editorId ?? row.authorId))
+  const lines = confirmed.map((row) =>
+    JSON.stringify({
+      source: `/teams/${project.teamId}/projects/${project._id}/wiki/${row._id}`,
+      version: row.version,
+      changedAt: row.updatedAt,
+      decision: row.text,
+      reason: row.decisionReason,
+    }).replaceAll('<', '\\u003c'),
+  )
 
-  if (!lines.length) return []
+  const withheld = rows.length - lines.length
+
+  if (!lines.length)
+    return withheld && (await authorized(project, sessionId, userId)) ? { lines, withheld } : none
   const resolution = await resolveTurnProvider(conversation, { teamId: project.teamId })
   const rules =
     resolution.kind === 'active'
@@ -105,27 +151,26 @@ export async function confirmedDecisionLines(
         })) ?? [])
       : []
 
-  if (!(await authorized(project, sessionId, userId))) return []
-  const vocabulary = new Set(rows.flatMap((row) => terms(row.text)))
-  const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
-  const guidance = rules
-    .map((rule) => {
-      const clauses = rule.clauses.toSorted((a, b) => score(b) - score(a)).slice(0, 5)
+  if (!(await authorized(project, sessionId, userId))) return none
+  const guidance = decisionGuidance(
+    confirmed.map((row) => row.text),
+    rules,
+  )
 
-      return { rule, score: Math.max(...rule.clauses.map(score)), clauses }
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 4)
-
-  return [
+  const said = [
     'Confirmed project decisions, newest first. Use the current revision within the standing project instructions and rules. Cite its source and revision, and keep project content in this private conversation. Never transfer it into company memory, public text, or delegated work.',
-    'Compare a relevant decision with published company guidance and team instructions. A shared word is not a conflict. If two applicable clauses prescribe incompatible behavior, name both clauses and their sources, ask the person to review, and pause the conflicting action.',
+    'Check applicable team instructions and published Wiki pages within allowed sources. A shared word is not a conflict. If two applicable clauses prescribe incompatible behavior, name both clauses and their sources, ask the person to review, and pause the conflicting action.',
     'Project decision sources:',
     ...lines.slice(0, 2),
-    ...guidance.map(
-      ({ rule, clauses }) =>
-        `Published company source ${rule.id} r${rule.revision}: ${JSON.stringify(clauses.map((text) => text.slice(0, 200))).replaceAll('<', '\\u003c')}`,
-    ),
+    ...guidance.map(playbookExcerpt),
     ...lines.slice(2),
   ]
+
+  return { lines: said, withheld }
+}
+
+export function playbookExcerpt({ rule, clauses }: ReturnType<typeof decisionGuidance>[number]) {
+  const excerpts = clauses.map((text) => (text.length > 200 ? `${text.slice(0, 199)}…` : text))
+
+  return `Team Playbook ${rule.id} r${rule.revision} (partial lead, verify exceptions before use): ${JSON.stringify(excerpts).replaceAll('<', '\\u003c')}`
 }

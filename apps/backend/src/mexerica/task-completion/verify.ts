@@ -19,29 +19,34 @@ import type { TaskCompletionMark } from './policy'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { SessionResource } from '@/lib/agent/session-resources'
 
+/** The GitHub installation of a linked pull request whose identity is well formed, else null. */
+export function installationOf(pull: SessionResource) {
+  const installationId = Number(pull.integrationId)
+
+  return Number.isSafeInteger(installationId) &&
+    installationId > 0 &&
+    pull.repository &&
+    /^[\w.-]+\/[\w.-]+$/.test(pull.repository) &&
+    pull.number &&
+    Number.isSafeInteger(pull.number) &&
+    pull.number > 0
+    ? installationId
+    : null
+}
+
 export async function confirmMerge(
   row: AgentConversation,
   pull: SessionResource,
   mergedAt: Date,
   recent = false,
 ) {
-  const installationId = Number(pull.integrationId)
+  const installationId = installationOf(pull)
 
-  if (
-    !Number.isSafeInteger(installationId) ||
-    installationId <= 0 ||
-    !pull.repository ||
-    !/^[\w.-]+\/[\w.-]+$/.test(pull.repository) ||
-    !pull.number ||
-    !Number.isSafeInteger(pull.number) ||
-    pull.number <= 0 ||
-    !(await resourceCredentialAllowed(row, pull))
-  )
-    return false
+  if (installationId === null || !(await resourceCredentialAllowed(row, pull))) return false
 
   return mergeProof(
     installationId,
-    { ...pull, repository: pull.repository, number: pull.number },
+    { ...pull, repository: pull.repository!, number: pull.number! },
     mergedAt,
     recent,
   )

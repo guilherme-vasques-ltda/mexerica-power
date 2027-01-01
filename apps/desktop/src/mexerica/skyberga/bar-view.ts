@@ -10,6 +10,7 @@ import { sky, skyLanguage } from './copy.ts'
 
 import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
+import type { PartStatus } from '../delegation-card/delegation.ts'
 import type { BarResult } from './bar-job.ts'
 import type { BarGoal } from '../../../../../packages/skyberga/src/bar.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
@@ -41,10 +42,13 @@ export type BarView = {
   onAir: { mic: boolean; screen: boolean }
   action: 'pause' | 'resume' | null
   canResume: boolean
+  byHand?: true
   end: 'stop' | 'close'
   /** The person has something to answer, or something failed: the bar opens by itself. */
   attention: boolean
   ending: BarEnding | null
+  /** A saved request being done again, one part for each step. In place of the dot. */
+  wheel?: PartStatus[]
 }
 
 export const NO_ACTIVITY: BarUpdate = {
@@ -233,9 +237,7 @@ export function barView(input: BarInput): BarView {
   const spoken = goesOn && update.hearsStop
   const title = spoken ? say('{action}… say “stop”', { action: part.title }) : part.title
   const short = ending
-    ? ending.count > 1
-      ? say('Items: {count}', { count: String(ending.count) })
-      : say(THING[ending.what])
+    ? say(THING[ending.what])
     : needs
       ? say('I need you')
       : (part.short ?? part.title)

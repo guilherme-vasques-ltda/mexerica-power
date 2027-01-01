@@ -18,6 +18,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
 import { answerQuestion, attribute, mcpEventData } from '@/mexerica/mcp-answer'
 import { isAgentMcpCaller } from '@/mexerica/mcp-person-decisions'
+import { passChrome } from '@/mexerica/chrome-extension/model-lock'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { projectBotOfSession } from '@/mexerica/reserved-bots/boundary'
 import { claimAgentRunOrEnqueue, runAgentForTrigger } from '@/routes/agent'
@@ -42,7 +43,8 @@ async function maySendTo(
   teamId: string,
   userId: string,
 ): Promise<boolean> {
-  if (conversation.botTopicOf || (conversation.teamId ?? undefined) !== teamId) return false
+  if (conversation.botTopicOf || conversation.external) return false
+  if ((conversation.teamId ?? undefined) !== teamId) return false
   if (conversation.userId === userId) return true
 
   return (
@@ -94,7 +96,7 @@ export async function nuphosAsk(
     return toolError(`Session not found: ${sessionId}`)
   if (existing && !(await maySendTo(existing, teamId, ctx.userId))) {
     return toolError(
-      existing.userId === ctx.userId
+      existing.userId === ctx.userId && !existing.external
         ? `Session ${sessionId} was started with a different team_id; pass the same team_id to continue it.`
         : `Session not found: ${sessionId}`,
     )
@@ -145,15 +147,20 @@ export async function nuphosAsk(
   // The caller's own request, made through their MCP client: attributed to them.
   // Resolved before the claim below, which nothing would release if this threw.
   const attribution = await attribute(ctx)
+
+  if (existing) await passChrome(sessionId, [mcpObserver(ctx)])
   // A prompt sent while this session is already running is handed to the turn
   // in flight instead of being refused: the agent sees it at its next step and
   // decides whether to ignore it, finish first, or change course.
-  const own = buildPendingUserMessage({
-    renderedText,
-    source: 'mcp',
-    actorUserId: ctx.userId,
-    metadata: attribution,
-  })
+  const own = {
+    ...buildPendingUserMessage({
+      renderedText,
+      source: 'mcp',
+      actorUserId: ctx.userId,
+      metadata: attribution,
+    }),
+    ...(isAgentMcpCaller(ctx) ? { byAgent: true as const } : {}),
+  }
   const claim = await claimAgentRunOrEnqueue({ userId: ownerUserId, sessionId, message: own })
 
   if (claim.mode === 'dropped') {

@@ -10,6 +10,8 @@ export type AuthVariables = {
   userName: string
   user: NuphosUser
   authToken: string
+  /** `signInTime()` from before the bearer was checked: what this request issues is dated so. */
+  signedInAt?: Date
   /** Scoped Claude-runtime token metadata; absent for normal user sessions. */
   previewConversationOwnerUserId?: string
   /** Immutable turn key and origin bound to the caller's preview MCP token. */
@@ -34,4 +36,8 @@ export type TeamAuthVariables = AuthVariables & {
   teamId: string
   teamRole: NuphosTeamRole
   team: NuphosTeam
+  /** Set for a conversation that acts for someone besides the caller: whether each of them is an Admin or Editor now. */
+  conversationMayUseShared?: boolean
+  /** Set when a shared connection was refused for that reason, which the answer then says. */
+  sharedConnectionRefused?: true
 }

@@ -30,7 +30,9 @@ import { isTeamIdShape } from '@/lib/team-id'
 import { withArchivedStorage } from '@/mexerica/bot-storage/archived-usage'
 import { viewerActionFields } from '@/mexerica/conversation-detail'
 import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { pushSignals } from '@/mexerica/push-read/signals'
+import { onceEach } from '@/mexerica/request-reads/reads'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -59,7 +61,7 @@ import { getLocalActiveAgentRun } from './run-registry'
 import { conversationSettingsLines, settingsUserIds } from './settings-history-view'
 import { normalizeOptionalTeamId, readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
-agent.get('/conversations', async (c) => {
+agent.get('/conversations', onceEach, async (c) => {
   const userId = c.get('userId')
   const limitParam = c.req.query('limit')
   const cursor = c.req.query('cursor') ?? undefined
@@ -86,6 +88,9 @@ agent.get('/conversations', async (c) => {
 
   if (c.req.query('desktopFocused') === 'true')
     void pushSignals.focus(userId, teamId, c.get('sessionId'))
+  // The app only says that the person is there; a server from before this answers with a row.
+  if (c.req.query('focusOnly') === 'true')
+    return c.json({ conversations: [], parents: [], nextCursor: null, hasMore: false })
   const ownerId = c.req.query('ownerId')?.trim() || undefined
 
   if (ownerId && !isTeamIdShape(ownerId)) {
@@ -139,6 +144,7 @@ agent.get('/conversations', async (c) => {
     teamId,
     taskCompletion,
     c.req.query('listedLifecycle') === 'true',
+    fromSignedInApp(c),
   )
 
   // `parents`: the page's threads' parents that sit on another page, so a
@@ -260,7 +266,7 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
-    ...(await viewerActionFields(result.conversation, viewer.id)),
+    ...(await viewerActionFields(result.conversation, viewer.id, fromSignedInApp(c))),
     lifecycle: await viewerLifecycle(
       result.conversation,
       viewer.id,

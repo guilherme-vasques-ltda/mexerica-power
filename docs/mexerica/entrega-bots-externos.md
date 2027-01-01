@@ -25,11 +25,23 @@ A primeira retirada inicia um novo prazo conforme o provedor e reserva o pedido 
 
 - **Configuração e consulta.** A instrução de configuração pede uma consulta manual. O horário que você solicita ao Muse ou ao Dots fica como agenda esperada. A data da consulta mostra atividade na conversa selecionada. No Dots, o atraso usa a janela e o fuso escolhidos, com 20 minutos de tolerância. Uma agenda alterada vale a partir da gravação (`scheduleChangedAt`), mesmo que a última consulta tenha ocorrido antes. Salvar a mesma agenda preserva a data de vigência e a última consulta.
 - **Teste do Grok.** O teste aparece como agendado até o servidor obter o resultado. O aviso só aparece como aceito após HTTP 200. Uma recusa e um resultado sem confirmação têm estados próprios. O aviso leva apenas o evento e o número real de pendências. Um ensaio com fila vazia informa zero e não cria pedido ou resposta. Para conferir a ida e a volta, envie um pedido de teste separado.
+- **Teste de ida e volta.** Depois da primeira consulta, a página da conexão particular mostra em **Testar pergunta e resposta** uma pergunta de exemplo e só a envia quando a pessoa pede. O envio usa a operação `ask` normal, com a mesma chave se a pessoa tentar de novo. A tela acompanha apenas o recibo daquele pedido: a consulta só conta se for posterior ao envio, e só a resposta do próprio pedido conclui o teste. A resposta gravada aparece ao lado da esperada. Uma resposta diferente não é tratada como falha da conexão. Enquanto espera, a tela usa o prazo do pedido (`expiresAt`). Um pedido vencido não pode mais ser buscado, então a orientação é testar de novo antes de chamar o Agente. O teste não prova que a agenda se repete. O Desktop guarda, por conta, só o identificador do pedido e a resposta fictícia esperada. No Grok, **Testar agora** (só o aviso) fica na configuração da rotina e em servidor sem `requestReceipts: 1`, onde o teste novo não aparece.
 - **Fila e recibos.** O cabeçalho conta pedidos aguardando retirada ou resposta, incluindo os disponíveis para recuperação. Veja a retirada e a resposta salva junto à mensagem correspondente. O recibo preserva a primeira retirada, mesmo se houver recuperação. O prazo encerrado e o cancelamento por perda de autorização têm estados próprios. Para repetir um pedido vencido, abra um novo rascunho, confira o texto e envie quando quiser.
 
 ### Compatibilidade
 
 O servidor mantém `delivery: 1`, o resumo `delivery`, `waiting` e `seenAt`. A consulta da conversa, as contagens e os recibos por pedido são campos adicionais. O servidor anuncia `requestReceipts: 1` para que o Desktop possa ler os recibos das mensagens carregadas, inclusive no histórico após a limpeza da fila. O comprovante fica junto à mensagem original e segue a retenção da conversa. Em servidor anterior, o Desktop pode mostrar contato e a informação de entrega que o servidor já confirmou. Um pedido existente mantém o prazo armazenado até a retirada. Uma retirada antiga sem reserva não volta à fila automaticamente.
+
+### Consulta às Salas
+
+A instrução copiada para o Grok, Muse ou Dots começa com `check_in`. Mesmo que a conversa privada esteja vazia, o Agente percorre os identificadores em `pending_rooms`. Quando `more` vem ativo, repete a consulta no mesmo local depois de responder. A resposta preserva `request_id` e o mesmo `room_id`, quando houver. No Grok, edite a instrução da rotina existente usando o texto atualizado do Mexerica.
+
+O texto salvo numa rotina fica no serviço de origem e o Mexerica não consegue trocá-lo. Por isso o servidor também orienta quem ainda usa o texto antigo, em toda visita e com qualquer versão do Desktop:
+
+- a conexão MCP traz o roteiro da visita em `instructions`;
+- `pull_directed_message` sem `room_id`, com a conversa particular vazia, devolve `request: null` junto de `pending_rooms` e do próximo passo. Sem Sala pendente, a resposta continua só com `request: null`.
+
+Seguir a orientação depende do Agente externo. O ensaio `visit.mongo.test.ts` comprova o que o servidor entrega, com clientes simulados. Ele não comprova o comportamento da conta real.
 
 ## Teste local reproduzível
 
@@ -42,6 +54,7 @@ export TEST_MONGODB_URI="$MONGODB_URI"
 export MONGODB_DB=test_mexpower
 bun test src/mexerica/bot-bridge/turn-deadline.test.ts
 bun test src/mexerica/bot-bridge/roundtrip.mongo.test.ts
+bun test src/mexerica/bot-bridge/visit.mongo.test.ts
 bun test src/mexerica/bot-bridge/channel.mongo.test.ts src/mexerica/bot-bridge/bell.mongo.test.ts
 ```
 

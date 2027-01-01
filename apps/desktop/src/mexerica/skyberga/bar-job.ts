@@ -38,6 +38,10 @@ export function jobLeft(job: BarJob | null, language: SkyLanguage): string | nul
     : null
 }
 
+/** A field cut while being typed is one more thing to check, until the person closes it. */
+export const goalsOf = ({ goals, half }: BarJob): BarGoal[] =>
+  half ? [{ action: 'type', outcome: 'uncertain' }, ...goals] : goals
+
 /** Something may have gone out, or was not done, without the person knowing. */
 export const unsure = ({ outcome }: Pick<BarGoal, 'outcome'>) =>
   outcome === 'uncertain' || outcome === 'noNotice'
@@ -56,7 +60,7 @@ export function jobEnd(
   const active = state !== undefined && state !== 'stopped' && !ending
   const current = active && job?.over ? job : null
   const full = state === 'idle' && !step && !ending
-  const goals = current?.goals ?? []
+  const goals = current ? goalsOf(current) : []
   const ended = (active ? [...kept, ...(full ? goals : goals.filter(unsure))] : [])
     .flatMap(({ action, outcome }) => (outcome === 'waiting' ? [] : [{ action, outcome }]))
     .sort((a, b) => Number(unsure(b)) - Number(unsure(a)))
@@ -66,15 +70,14 @@ export function jobEnd(
       `${sky(actionText[action], undefined, language)} · ${sky(outcomeText[outcome], undefined, language)}`,
   ).map(({ text, item }) => ({ text, outcome: item.outcome }))
 
+  // A field left half written is for the person to check, like what only they may do.
+  const half = [...kept, ...goals].some(({ action }) => action === 'type')
+  const theirs = half
+    ? 'I couldn’t confirm what happened. I won’t repeat the steps.'
+    : 'This screen is protected. Do this part yourself, then ask me for the rest.'
+
   return {
-    yours:
-      full && current?.yours
-        ? sky(
-            'This screen is protected. Do this part yourself, then ask me for the rest.',
-            undefined,
-            language,
-          )
-        : null,
+    yours: full && (half || current?.yours) ? sky(theirs, undefined, language) : null,
     results,
     toClose: (full && current?.yours === true) || ended.some(unsure),
     replacesDetail: full && goals.length > 0,

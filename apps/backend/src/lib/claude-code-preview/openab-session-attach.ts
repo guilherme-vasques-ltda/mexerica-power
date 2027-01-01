@@ -7,9 +7,12 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { savedOutputMeta } from '@/mexerica/calm-shutdown/saved-output'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
+import { keepPickMadeWhileOpening } from '@/mexerica/model-config/opening-pick'
+import { assertPlanLockArmed } from '@/mexerica/plan-first/runtime'
 import { assertFolderSeparate } from '@/mexerica/reserved-bots/folders'
 
 import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
@@ -86,6 +89,8 @@ export async function attachOpenAbSession(
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
   confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>,
+  /** Its last server died: it may have heard output it never saved. */
+  serverDied?: boolean,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
@@ -107,6 +112,7 @@ export async function attachOpenAbSession(
         initialSessionConfig: 1,
         botTopicModel: 1,
         workspace: 1,
+        mexericaPlanFirst: 1,
         claudeCodePreviewGeneration: 1,
         'claudeCodePreviewContext.handoffEpoch': 1,
       },
@@ -125,6 +131,13 @@ export async function attachOpenAbSession(
     await assertFolderSeparate(conversationId, teamId, workingDirectory, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
 
+  await assertPlanLockArmed(
+    conversation?.mexericaPlanFirst,
+    endpoint.provider ?? runtime?.provider,
+    runtime?.env,
+    () => client.initialize(),
+  )
+
   // Final serialized fence after acquireClient and DB reads: acquires the session
   // admission claim before confirming MongoDB ownership and holds it through loadSession.
   const rawFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
@@ -133,6 +146,7 @@ export async function attachOpenAbSession(
     throw new StaleHandoffAbortError()
   }
   const loadFence = rawFence ?? undefined
+  const received = serverDied && stored ? await savedOutputMeta(stored.openabSessionId) : undefined
 
   try {
     if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
@@ -163,6 +177,7 @@ export async function attachOpenAbSession(
           systemPrompt,
           sessionRuntime,
           resumeFence,
+          received,
         )
         .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
 
@@ -202,6 +217,11 @@ export async function attachOpenAbSession(
     // Revalidate ownership before persisting a new placement so a lost fence cannot overwrite MongoDB.
     await assertLoadFenceActive(loadFence)
 
+    // A new session holds none of the earlier turns. On record until a prompt takes it, so a turn
+    // lost before then is resent with the history. Written first: a session is never attached
+    // without it.
+    await markConversationWorkLost(conversationId, teamId, 'session_lost')
+
     // Placement is part of the conversation's durable identity. Never start a
     // prompt on process-local state if another replica could not recover this
     // exact runtime/session binding.
@@ -211,6 +231,8 @@ export async function attachOpenAbSession(
       runtimeUrl: runtimeAddress(endpoint.url),
       runtimeDefaults: defaults,
     })
+    if (!stored)
+      await keepPickMadeWhileOpening(conversationId, teamId, conversation?.initialSessionConfig)
 
     return {
       openabSessionId,

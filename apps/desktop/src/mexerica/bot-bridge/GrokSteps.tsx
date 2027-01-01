@@ -6,7 +6,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { connectorUrl } from './connectionState'
-import { CONNECTOR_NAME } from './grokSetup'
+import { CONNECTOR_NAME, grokRoutineInstruction } from './grokSetup'
 import { CopyButton, Step } from './steps'
 
 const GROK_URL = 'https://grok.com/connectors'
@@ -14,8 +14,6 @@ const GROK_URL = 'https://grok.com/connectors'
 /** The steps in Grok, each with what to copy. The value is offered only right after connecting. */
 export function ConnectSteps({ credential }: { credential?: string }) {
   const url = connectorUrl(window.api.apiUrlSync())
-
-  const phrase = t('check my messages on Mexerica')
 
   return (
     <div className="space-y-3">
@@ -73,10 +71,7 @@ export function ConnectSteps({ credential }: { credential?: string }) {
         </Step>
         <Step n={4}>
           <p>{t('Save. Send your message here, then tell Grok:')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">{phrase}</code>
-            <CopyButton value={phrase} label={t('Copy manual check-in')} />
-          </div>
+          <CopyButton value={grokRoutineInstruction()} label={t('Copy manual check-in')} />
           <p className="text-[12px] text-tertiary">
             {t('Messages are available for Grok to fetch for up to 30 minutes.')}
           </p>

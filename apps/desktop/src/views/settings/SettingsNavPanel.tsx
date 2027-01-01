@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ArrowLeft, RefreshCw, Search } from 'lucide-react'
 import { useState } from 'react'
@@ -14,7 +15,9 @@ import {
 } from '../../components/SidebarNavItem'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { hasComputer } from '../../mexerica/computer/here'
 import { openUpdates, UPDATES_SETTINGS_KEY } from '../../mexerica/desktop-updates/open'
+import { SettingsModeSwitch } from '../../mexerica/settings/SettingsModeSwitch'
 
 import { filterSettingsNavGroups } from './settingsNav'
 
@@ -38,20 +41,28 @@ const updateSearch: SettingsNavGroup = {
 }
 
 export function SettingsNav({
+  pages,
   groups,
   section,
   onSelect,
   onBack,
 }: {
+  /** What the list shows; the search looks through `groups`. */
+  pages: SettingsNavGroup[]
   groups: SettingsNavGroup[]
+  /** The page in view. */
   section: string
-  onSelect: (key: string) => void
+  onSelect: (key: string, found: boolean) => void
   onBack: () => void
 }) {
   const [query, setQuery] = useState('')
-  const visible = filterSettingsNavGroups(query.trim() ? [updateSearch, ...groups] : groups, query)
+  const searching = Boolean(query.trim())
+  const visible = searching
+    ? filterSettingsNavGroups(hasComputer() ? [updateSearch, ...groups] : groups, query)
+    : pages
   const firstMatch = visible.at(0)?.items.at(0)
-  const select = (key: string) => (key === UPDATES_SETTINGS_KEY ? openUpdates() : onSelect(key))
+  const select = (key: string) =>
+    key === UPDATES_SETTINGS_KEY ? openUpdates() : onSelect(key, searching)
 
   return (
     <aside
@@ -91,7 +102,7 @@ export function SettingsNav({
       <nav className="flex-1 overflow-y-auto scrollbar-thin">
         {visible.map((group) => (
           <div key={group.title} className={SIDEBAR_GROUP_GAP_CLASS}>
-            <div className={SIDEBAR_GROUP_TITLE_CLASS}>{group.title}</div>
+            {group.title && <div className={SIDEBAR_GROUP_TITLE_CLASS}>{group.title}</div>}
             <div className={SIDEBAR_GROUP_ITEMS_CLASS}>
               {group.items.map((item) => (
                 <SidebarNavItem
@@ -109,6 +120,7 @@ export function SettingsNav({
           <div className={SIDEBAR_GROUP_TITLE_CLASS}>{t('No matching settings')}</div>
         )}
       </nav>
+      <SettingsModeSwitch />
     </aside>
   )
 }

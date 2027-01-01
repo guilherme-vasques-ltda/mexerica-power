@@ -16,12 +16,31 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  /** The newest Claude Code and Codex conversations on this computer. */
+  localSessions: (limit: number) => ['local-sessions', limit] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  savedAnswers: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'saved-answers', userId] as const,
+  savedAnswersOffered: (teamId: string, userId: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'offered'] as const,
+  savedAnswerList: (teamId: string, userId: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'list'] as const,
+  savedAnswerQuestion: (teamId: string, userId: string, requestId: string, answer: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'question', requestId, answer] as const,
+  /** What this window just kept for a question, so a redrawn card still says so. */
+  savedAnswerKept: (teamId: string, userId: string, requestId: string) =>
+    ['saved-answer-kept', teamId, userId, requestId] as const,
+  agentExchanges: (teamId: string) =>
+    [...queryKeys.team(teamId), accountScoped('agent-exchanges')] as const,
+  agentExchange: (teamId: string, sessionId: string, peerId: string) =>
+    [...queryKeys.agentExchanges(teamId), sessionId, peerId] as const,
   approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
+  bergaCorrection: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'berga-correction', userId, sessionId] as const,
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
@@ -45,11 +64,18 @@ export const queryKeys = {
   modelCatalog: (teamId: string) => [...queryKeys.team(teamId), 'model-catalog'] as const,
   autoCompaction: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'auto-compaction', userId] as const,
+  /** Channels open to the team that the viewer is not in. */
+  openChannels: (teamId: string, search: string) =>
+    [...queryKeys.team(teamId), 'open-channels', search] as const,
   /** Whether the server can summarize a conversation. */
   chatSummaryAvailable: (userId: string | undefined) =>
     ['user', userId, 'chat-summary-available'] as const,
   excerptQuestionAvailable: (userId: string | undefined) =>
     ['user', userId, 'excerpt-question-available'] as const,
+  quickQuestionOffer: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'quick-question', userId] as const,
+  quickQuestionBots: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'quick-question-bots', userId] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (
@@ -109,12 +135,14 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
   workAlbum: (teamId: string, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'work-album', userId, sessionId] as const,
+  svgFile: (teamId: string, groupId: string, fileId: string) =>
+    [...queryKeys.team(teamId), 'svg-file', groupId, fileId] as const,
   workImage: (
     teamId: string,
     sessionId: string,
     groupId: string,
     fileId: string,
-    preview?: 'thumbnail',
+    preview?: 'thumbnail' | 'option',
   ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
   pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
     [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,

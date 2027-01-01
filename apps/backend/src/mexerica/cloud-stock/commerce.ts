@@ -3,6 +3,11 @@
 // handed over. No service is behind either yet.
 
 import type { StockOrder } from './store'
+import type { PlanAudience } from '../plans'
+
+/** What the provider knows a purchase by, whichever of its computers is asked about. */
+export const purchaseIdOf = (order: Pick<StockOrder, '_id' | 'purchaseId'>) =>
+  order.purchaseId ?? order._id
 
 export type StockQuote = {
   offerId: string
@@ -10,6 +15,10 @@ export type StockQuote = {
   billingCountry: string
   currency: string
   amountMinor: number
+  /** Server-selected computers in this checkout. Missing only on older saved quotes. */
+  units?: number
+  audience?: PlanAudience
+  people?: number
   interval: 'month' | 'year'
   planId: string
   priceId: string
@@ -33,10 +42,18 @@ const QUOTE_FIELDS = [
   'billingCountry',
   'currency',
   'amountMinor',
+  'units',
+  'audience',
+  'people',
   'interval',
   'planId',
   'priceId',
 ] as const satisfies readonly (keyof StockQuote)[]
+
+export const sameQuote = (left: StockQuote, right: StockQuote) =>
+  QUOTE_FIELDS.every((field) =>
+    field === 'units' ? (left.units ?? 1) === (right.units ?? 1) : left[field] === right[field],
+  )
 
 /** Only a paid, granted, current reading of exactly what was reserved. */
 export const covers = (reading: CommercialReading | null, quote: StockQuote, now: Date) =>
@@ -45,4 +62,4 @@ export const covers = (reading: CommercialReading | null, quote: StockQuote, now
   reading.granted &&
   reading.periodStart <= now &&
   now < reading.periodEnd &&
-  QUOTE_FIELDS.every((field) => reading.quote[field] === quote[field])
+  sameQuote(reading.quote, quote)

@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { AgentMemoriesView } from '../../views/AgentMemoriesView'
+import { useSavedAnswersOffered } from '../saved-answers/queries'
 import { InstructionsSection } from '../../views/settings/InstructionsSection'
 import { NoTeam, SettingsPageFrame } from '../../views/settings/TeamPageSections'
 import { useResetOnKey } from '../../views/useResetOnKey'
@@ -24,9 +25,12 @@ const within = (tabs: readonly MemorySettingsTab[], tab: MemorySettingsTab) => t
 
 function MemoryNavigation({
   tab,
+  saved,
   onSelect,
 }: {
   tab: MemorySettingsTab
+  /** The server keeps answers: an older one has no such tab. */
+  saved: boolean
   onSelect: (tab: MemorySettingsTab) => void
 }) {
   let scope: 'personal' | 'team' | undefined
@@ -70,6 +74,7 @@ function MemoryNavigation({
         {(['notebooks', 'reviews', 'methods', 'projects'] as const).map((id) =>
           renderRoute(id, id === tab),
         )}
+        {saved && renderRoute('saved-answers', tab === 'saved-answers')}
       </nav>
       {scope && (
         <nav
@@ -107,7 +112,7 @@ function MemoryNavigation({
 
 export function MemorySettings({
   team,
-  tab,
+  tab: asked,
   onSelect,
   initialFilter = '',
   onOpenAgentChat,
@@ -121,6 +126,8 @@ export function MemorySettings({
   const userId = useCurrentUser()?.id
   const [filter, setFilter] = useState(initialFilter)
   const [count, setCount] = useState<number>()
+  const saved = useSavedAnswersOffered(team?.id).data
+  const tab = asked === 'saved-answers' && saved === false ? 'personal' : asked
 
   useResetOnKey(tab, () => setCount(undefined))
 
@@ -162,7 +169,7 @@ export function MemorySettings({
       filter={filter}
       onFilterChange={setFilter}
       count={searchable ? count : undefined}
-      navigation={team && <MemoryNavigation tab={tab} onSelect={onSelect} />}
+      navigation={team && <MemoryNavigation tab={tab} saved={saved === true} onSelect={onSelect} />}
     >
       {content}
     </SettingsPageFrame>

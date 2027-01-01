@@ -37,6 +37,13 @@ const NEXT_STEPS: [RegExp, () => string][] = [
       `${t('The AI returned an incomplete or invalid action.')} ${t('An earlier action may already have run. Check the conversation before sending again.')}`,
   ],
   [
+    /^This computer cannot hold changes until you approve the plan\./u,
+    () =>
+      t(
+        'This computer cannot hold changes until you approve the plan. Update Mexerica on it, or send the request without seeing the plan first.',
+      ),
+  ],
+  [
     /Nuphos on this computer is out of date\. Update it there, then try again\.$/u,
     () =>
       t('Nuphos on this computer is out of date. Update it there, then send your message again.'),
@@ -48,11 +55,19 @@ const NEXT_STEPS: [RegExp, () => string][] = [
         'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
       ),
   ],
+  [/^OpenCode 1 does not open this project in Mexerica\b/u, () => failureText('project_plugins')],
   [
     /^This computer couldn't reach the model provider's API\./u,
     () =>
       t(
         'This computer couldn’t reach the model provider. Check its internet, proxy or VPN, then send your message again.',
+      ),
+  ],
+  [
+    /^This conversation is too long for the model\. Your next message continues/u,
+    () =>
+      t(
+        'This conversation is too long for the model. Your next message continues from its recent part. If it happens again, send a shorter message or choose a model that takes longer conversations.',
       ),
   ],
   [

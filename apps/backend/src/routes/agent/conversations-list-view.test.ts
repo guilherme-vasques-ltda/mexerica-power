@@ -237,6 +237,21 @@ test("a group chat says so, so a client never takes it for a Bot's 1:1 chat", as
   expect(chat?.group).toBeUndefined()
 })
 
+test('a row says whether its new activity is pushed, which a large conversation leaves to polls', async () => {
+  const of = (count: number) => Array.from({ length: count }, (_, i) => `person-${i}`)
+  const rows = await serializeConversationList(
+    [
+      conversation('alone'),
+      { ...conversation('small'), participantIds: of(9) },
+      { ...conversation('large'), participantIds: of(10) },
+    ],
+    { id: 'user-a' } as never,
+    'team-a',
+  )
+
+  expect(rows.map((row) => row.activityPushed)).toEqual([true, true, false])
+})
+
 test('a list that asks also says where the lifecycle filter puts each row, its own state unchanged', async () => {
   const rows = [
     { ...conversation('never'), taskCompletionNever: ['user-a'] },
@@ -259,4 +274,16 @@ test('a list that asks also says where the lifecycle filter puts each row, its o
     { lifecycle: done, listedLifecycle: done },
   ])
   expect((await read(false, true))[0]?.lifecycle).toEqual(own)
+})
+
+test('a conversation with a message waiting for its turn says so', async () => {
+  await enqueuePendingUserMessage(
+    'user-a',
+    'in-line',
+    buildPendingUserMessage({ renderedText: 'hello', source: 'user' }),
+  )
+  const [waiting, free] = (await list('in-line', 'free')) as { queued?: boolean }[]
+
+  expect(waiting?.queued).toBe(true)
+  expect(free).not.toHaveProperty('queued')
 })

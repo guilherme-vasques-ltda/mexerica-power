@@ -14,7 +14,9 @@ import {
   useTaskWorkspacePreparing,
 } from '../../../lib/taskProjects'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { ContinueSessions } from '../../../mexerica/continue-sessions/ContinueSessions'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
+import { PlanFirstOption } from '../../../mexerica/plan-first/PlanFirstOption.tsx'
 import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
 import { ProjectRulePreview } from '../../../mexerica/projects-area/home/RequestRules'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
@@ -185,6 +187,13 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
         workspaceControl={workspaceControl}
+        planControl={
+          <PlanFirstOption
+            provider={newConversationRuntime?.provider}
+            local={local}
+            folder={project}
+          />
+        }
         projectRules={
           teamId && intent?.projectId && c.homeShown ? (
             <ProjectRulePreview
@@ -193,6 +202,15 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
               projectId={intent.projectId}
             />
           ) : undefined
+        }
+        continueSessions={
+          teamId && (
+            <ContinueSessions
+              teamId={teamId}
+              shown={c.homeShown}
+              onOpen={(id, title) => void c.openConversation(id, title)}
+            />
+          )
         }
         onSend={homeSend}
         outbox={homeDelivery}

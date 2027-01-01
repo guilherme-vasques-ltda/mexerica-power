@@ -1,0 +1,187 @@
+{
+  "flags": {
+    "MEXERICA_CLOUD_SALE": {
+      "reason": "Enables customer cloud-machine sales with simulated payment outside production.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_AGENT_CONTENT_RULE": {
+      "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_AI_GATEWAY_ALLOWED_USERS": {
+      "reason": "Uses the server's own AI account, so the operator chooses who may use it.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_BERGA_CONSULTATION": {
+      "reason": "A pilot that sends an excerpt the person approved to an external Agent, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_BERGA_PROJECTS": {
+      "reason": "Lets Berga give work to a project's own Agent. Waits for the screens that show it in both places.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_BOX_PLAN_SLEEP": {
+      "reason": "Pauses a computer that is not in use. Waits for a longer trial with real use.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_CONNECTOR_USAGE": {
+      "reason": "Counts connector calls per account. Nothing is counted until the operator chooses to.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_ENGINE_PI_MOVE": {
+      "reason": "Moves an Agent from Mexerica Engine to Pi. Waits for the engine parity table to have no open gap.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_ENGINE_REMOVAL": {
+      "reason": "Retires Mexerica Engine. Waits for an Agent on it to move to Pi and back with nothing lost.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_GESTAO_PAGES_ENABLED": {
+      "reason": "Part of the management area, which needs its own address, key and a designated owner.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_GESTAO_PEOPLE_ENABLED": {
+      "reason": "Part of the management area, which needs its own address and key.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_IOS_MODEL_LIMITS": {
+      "reason": "Shortens the list of models on the iPhone and iPad, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_KEPT_CHATS": {
+      "reason": "Keeps an encrypted copy of recent chats on the computer. Waits for a Desktop version that supports it.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_MAIL_FOLLOW_UPS": {
+      "reason": "A preview of email reminders. Waits for a test with real mailboxes.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_MODERATION_REPORTS": {
+      "reason": "Needs someone chosen to read the reports people send.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_MOVE_SERVICES_TEAMS": {
+      "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_PUBLICATION_REVIEW": {
+      "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_ROUTINE_PERSONAL_READS": {
+      "reason": "Lets a private routine read its owner's conversations, tasks and notes. Waits for a decision to ship it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_SCHEDULED_PEOPLE_DATES": {
+      "reason": "Lets a private scheduled task check a date saved in People. Waits for a decision to ship it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_SKILL_CHANGE_CARD_TEAMS": {
+      "reason": "A pilot of the card that shows a proposed skill change in the conversation. Nobody sees it while the list is empty.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_SUPPORT_CHAT_ENABLED": {
+      "reason": "Needs the management area and people to answer the support chat.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_USAGE_IMAGE_TEAMS": {
+      "reason": "A pilot of the image of a team's last 30 days of use. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_WEB": {
+      "reason": "The web client needs its own address, server and keys, so each server chooses to turn it on.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_WHATSAPP_TURN_TEAMS": {
+      "reason": "A pilot of Agents that answer on WhatsApp. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "RECALL_ALLOWED_TEAMS": {
+      "reason": "Uses the server's own meeting recording account, so the operator chooses which teams may use it.",
+      "decideBy": "2027-01-31"
+    }
+  },
+  "openWhenEmpty": [
+    "MEXERICA_AGENT_EXCHANGES_PILOT",
+    "MEXERICA_CODING_PLUGIN_TEAMS",
+    "MEXERICA_DELIVERABLE_CORRECTIONS_PILOT",
+    "MEXERICA_DELIVERABLE_SHORTCUTS_PILOT",
+    "MEXERICA_GROK_BRIDGE_DISABLED_TEAMS",
+    "MEXERICA_PERSONAL_NOTES_PILOT",
+    "MEXERICA_PERSONAL_PEOPLE_PILOT",
+    "MEXERICA_PERSONAL_TASKS_PILOT"
+  ],
+  "before": [
+    "ATLAS_REDIS_ENABLED",
+    "CONNECTOR_OAUTH_DEFERRED_BIND",
+    "GITLAB_ALLOW_PRIVATE_HOSTS",
+    "MEXERICA_AI_GATEWAY",
+    "MEXERICA_AI_GATEWAY_HOSTED_TOOLS",
+    "MEXERICA_AI_GATEWAY_L2_PRUNE",
+    "MEXERICA_AI_GATEWAY_STABLE_PREFIX",
+    "MEXERICA_BOT_STORAGE",
+    "MEXERICA_BOT_STORAGE_DEVICE",
+    "MEXERICA_BOT_STORAGE_MANAGED",
+    "MEXERICA_BOT_STORAGE_S3",
+    "MEXERICA_BOT_STORAGE_SHARED",
+    "MEXERICA_BOX_TEAM_ACCOUNT_ONLY",
+    "MEXERICA_CHANNEL_ROUTER_JEV",
+    "MEXERICA_COMPOSIO_BRAVE_QUERY",
+    "MEXERICA_COMPOSIO_CATALOG",
+    "MEXERICA_COMPOSIO_CATALOG_FIGMA",
+    "MEXERICA_COMPOSIO_CATALOG_GMAIL",
+    "MEXERICA_COMPOSIO_CATALOG_GOOGLECALENDAR",
+    "MEXERICA_COMPOSIO_CATALOG_GOOGLEDRIVE",
+    "MEXERICA_COMPOSIO_CATALOG_TRELLO",
+    "MEXERICA_COMPOSIO_GENERIC_KEYS",
+    "MEXERICA_COMPOSIO_PROJECT_CONNECTORS",
+    "MEXERICA_COMPOSIO_TEAM",
+    "MEXERICA_DECISION_FILES",
+    "MEXERICA_DEV_EMAIL_OTP_LOG",
+    "MEXERICA_DRIVE_MANAGED",
+    "MEXERICA_DRIVE_SERVER_DISK",
+    "MEXERICA_ENGINE_ENABLED",
+    "MEXERICA_EXTERNAL_MCP",
+    "MEXERICA_GESTAO_ENABLED",
+    "MEXERICA_GMAIL_ACCOUNTS",
+    "MEXERICA_GMAIL_GENERIC",
+    "MEXERICA_GMAIL_REVIEW",
+    "MEXERICA_GOOGLE_CALENDAR_AGENT",
+    "MEXERICA_GOOGLE_DIRECT_OAUTH",
+    "MEXERICA_LEGACY_GOOGLE_SIGN_IN",
+    "MEXERICA_LOCAL_STACK",
+    "MEXERICA_MCP_CONTEXT7_QUERY",
+    "MEXERICA_MCP_FIRECRAWL_QUERY",
+    "MEXERICA_PLUGIN_PLATFORM",
+    "MEXERICA_SCHEDULED_EXEC_GATES",
+    "MEXERICA_SCHEDULED_HTTP_GATES",
+    "MEXERICA_SHARED_TASKS_READ",
+    "MEXERICA_SHARED_TASKS_TEAM_MEMBERS",
+    "MEXERICA_SHARED_TASKS_WRITE",
+    "MEXERICA_SKYBERGA_VOICE_VAULT_WEBRTC",
+    "MEXERICA_TITANOS_PRIVATE_MEDIA",
+    "MEXERICA_TITANOS_STUDIO_READ",
+    "MEXERICA_TRANSCRIPTION",
+    "MEXERICA_TRANSLATION",
+    "MEXERICA_VAULT_APPROVAL_V2",
+    "MEXERICA_VAULT_ENTRIES",
+    "MEXERICA_VAULT_RESTART",
+    "MEXERICA_VOICE",
+    "MEXERICA_VOICE_GEMINI_BOT",
+    "MEXERICA_VOICE_META_DICTATION_AUTHORIZED",
+    "MEXERICA_VOICE_REALTIME",
+    "MEXERICA_VOICE_STT",
+    "MEXERICA_VOICE_TTS",
+    "MEXERICA_WEBSEARCH",
+    "MEXERICA_WEBSEARCH_PAID_FALLBACK",
+    "MEXERICA_WHATSAPP",
+    "MEXERICA_WHATSAPP_HOST",
+    "MEXERICA_WHATSAPP_RUN_TURNS",
+    "MEXERICA_X_BOT_LIKE",
+    "NUPHOS_MIGRATE_RESOURCE_LINKS",
+    "OTEL_DB_CAPTURE_STATEMENT",
+    "OTEL_ENABLED",
+    "OUTBOUND_ALLOW_PRIVATE_HOSTS",
+    "SONARQUBE_FIXTURE_SCANNER_ENABLED"
+  ]
+}

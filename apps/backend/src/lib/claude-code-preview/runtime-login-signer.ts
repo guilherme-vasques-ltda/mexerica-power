@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { registryKey } from '@/lib/agent/devices/agent-registry'
 import { endAgentSignIn, recordAgentSignIn } from '@/lib/agent/devices/agent-sign-ins'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -6,8 +7,6 @@ import { requireAgentSignInAccess } from '@/lib/agent/devices/manage-access'
 import { hostResets, requestAgentReset } from '@/lib/agent/devices/pending-resets'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
-
-import { reportedLocalAgent } from './local-runtime-catalog'
 
 import type { RuntimeLoginDoc } from './runtime-login-store'
 import type { DeviceAgentRecords } from '@/lib/agent/devices/agent-registry'
@@ -37,17 +36,19 @@ const unstartedDeps: Required<UnstartedDeps> = {
 }
 
 /**
- * An added agent its online computer is still installing, or does not list yet, has never run
- * if the computer never reported its CLI installed and no one signed it in: its own home holds
- * no account. Its reset would wait out the install, past the call's deadline. One whose CLI went
- * missing later is registered, so it still resets.
+ * An added agent has not started while its online computer does not list it yet, or lists it as
+ * pending with no CLI found, and nothing records it signed in. `installing` alone would miss the
+ * moment between the add and the first CLI check. Its reset would wait out the install, past
+ * the call's deadline. An agent that has run before must still be reset.
  */
 export async function unstarted(ref: LocalAgentRef, deps: UnstartedDeps = {}): Promise<boolean> {
   const { status: readStatus, device: readDevice } = { ...unstartedDeps, ...deps }
   const status = await readStatus(ref)
-  const agent = status && reportedLocalAgent(status, ref)
+  const agent = status?.instances?.find((entry) => entry.instanceId === ref.instanceId)
 
-  if (!status || (agent && !agent.cli.installing)) return false
+  if (!status) return false
+  if (agent && (agent.state !== 'pending' || agent.cli.installed || agent.cli.probeError))
+    return false
   const device = await readDevice(ref)
   const key = registryKey(ref)
 
@@ -56,6 +57,27 @@ export async function unstarted(ref: LocalAgentRef, deps: UnstartedDeps = {}): P
     !device.agents?.some((known) => registryKey(known) === key) &&
     !device.signIns?.some((entry) => entry.agent === key),
   )
+}
+
+/**
+ * Mexerica: a Pi holds any number of connections, so the person who signed it in adds another to
+ * their own. Someone else's, an ended one, or one still waiting to be signed out is reset.
+ */
+export async function addsToOwnPi(
+  ref: LocalAgentRef,
+  by: { userId: string; teamId: string },
+  device = ({ userId, deviceId }: LocalAgentRef): Promise<DeviceAgentRecords | null> =>
+    agentDevices().findOne({ userId, deviceId }, { projection: { signIns: 1, pendingResets: 1 } }),
+): Promise<boolean> {
+  if (ref.provider !== 'pi') return false
+  const key = registryKey(ref)
+  const records = await device(ref)
+  const last = records?.signIns?.find((entry) => entry.agent === key)
+  const leaving = records?.pendingResets?.some(
+    ({ agent }) => ('instanceId' in agent ? agent.instanceId : agent.provider) === key,
+  )
+
+  return !leaving && !last?.endedAt && last?.userId === by.userId && last.teamId === by.teamId
 }
 
 /**
@@ -70,6 +92,10 @@ export async function resetBeforeSignIn(
   reset = requestAgentReset,
   box = isBox,
   fresh = unstarted,
+  adds: (
+    ref: LocalAgentRef,
+    by: { userId: string; teamId: string },
+  ) => Promise<boolean> = addsToOwnPi,
 ): Promise<void> {
   const ref = parseLocalRuntimeId(runtimeId)
 
@@ -78,6 +104,7 @@ export async function resetBeforeSignIn(
 
   if (!ref.instanceId && !hostResets(agent, await box(ref))) return
   if (ref.instanceId && (await fresh(ref))) return
+  if (await adds(ref, { userId, teamId })) return
   const result = await reset(ref, agent, { actorId: userId, teamId })
 
   if (result.state === 'queued' && result.why === 'offline')

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -10,6 +11,8 @@ import { RenamePageDialog } from '../design/canvas/dialogs'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { ViewerEmptyNote } from '../mexerica/viewer-canvas/ViewerEmptyNote'
+import { useCanEditTeam } from '../mexerica/viewer-canvas/useCanEditTeam'
 import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { buildDesignColumns } from './designs/designColumns'
@@ -66,6 +69,7 @@ export function DesignsView({
   const { isActive } = useWorkspaceTab()
   const project = useVisualProjects({ teamId, path: 'designs' })
   const links = useRowLinkActions<DesignSummary>((row) => `/teams/${teamId}/designs/${row.id}`)
+  const canEdit = useCanEditTeam(teamId)
 
   // Removed members included, so a design by a former teammate still shows who made it.
   useEffect(() => {
@@ -102,7 +106,7 @@ export function DesignsView({
   }
 
   useToolbarPrimaryAction(
-    isActive && !openDesignId ? t('New design') : null,
+    canEdit && isActive && !openDesignId ? t('New design') : null,
     () => void createDesign(),
     creating,
   )
@@ -234,20 +238,24 @@ export function DesignsView({
           onClose={() => setMenu(null)}
           items={[
             ...links(menu.row),
-            {
-              key: 'rename',
-              label: t('Rename'),
-              icon: Pencil,
-              onSelect: () => setRenaming(menu.row),
-            },
-            {
-              key: 'delete',
-              label: t('Delete design'),
-              icon: Trash2,
-              destructive: true,
-              confirm: t('Delete "{name}"? This is irreversible.', { name: menu.row.name }),
-              onSelect: () => void remove(menu.row.id),
-            },
+            ...(canEdit
+              ? [
+                  {
+                    key: 'rename',
+                    label: t('Rename'),
+                    icon: Pencil,
+                    onSelect: () => setRenaming(menu.row),
+                  },
+                  {
+                    key: 'delete',
+                    label: t('Delete design'),
+                    icon: Trash2,
+                    destructive: true,
+                    confirm: t('Delete "{name}"? This is irreversible.', { name: menu.row.name }),
+                    onSelect: () => void remove(menu.row.id),
+                  },
+                ]
+              : []),
           ]}
         />
       )}
@@ -262,7 +270,7 @@ export function DesignsView({
           }}
         />
       )}
-      {!listLoading && (
+      {canEdit && !listLoading && (
         <VisualStart
           empty={designs.length === 0}
           busy={creating}
@@ -270,6 +278,7 @@ export function DesignsView({
           ask={onOpenAgentChat}
         />
       )}
+      {!listLoading && designs.length === 0 && <ViewerEmptyNote teamId={teamId} />}
       {designs.length > 0 && project.filter}
       {(designs.length > 0 || listLoading) && (
         <Table<DesignSummary>

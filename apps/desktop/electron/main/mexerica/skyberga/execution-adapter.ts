@@ -19,7 +19,15 @@ type Request = {
   windowId: number
   mode: SessionMode
   action:
-    'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll' | 'menu'
+    | 'click'
+    | 'type_text'
+    | 'scroll'
+    | 'paste'
+    | 'keys'
+    | 'live_keys'
+    | 'window_scroll'
+    | 'menu'
+    | 'name_text'
   role: string
   controlIdentity?: ControlIdentity
   draft?: DraftCheck
@@ -90,6 +98,9 @@ function takeExecutor(executable: string) {
 
   return job
 }
+
+/** The X11 helper has no way to read a field back: it takes no `--check-draft`. */
+export const readsFields = (executable: string) => !executable.endsWith('.py')
 
 export async function checkNativeDraft(
   executable: string,
@@ -183,7 +194,8 @@ export async function prepareNativeExecution(
     eventTag,
     discard,
     canWrite,
-    send(): Promise<DriverResult> {
+    /** `still` is asked with the control already in the executor's hand, right before it is used. */
+    send(still?: () => Promise<boolean>): Promise<DriverResult> {
       if (sent || !canWrite()) return Promise.resolve('not_dispatched')
       sent = true
 
@@ -198,7 +210,7 @@ export async function prepareNativeExecution(
           resolve(result)
         }
         signal.addEventListener('abort', aborted, { once: true })
-        lines.once('line', (line) => {
+        const answered = (line: string) => {
           try {
             const evidence: unknown = JSON.parse(line)
 
@@ -222,6 +234,14 @@ export async function prepareNativeExecution(
           } catch {
             finish('unknown')
           }
+        }
+
+        lines.once('line', (line) => {
+          if (!still || line !== 'held') return answered(line)
+          lines.once('line', answered)
+          void still()
+            .catch(() => false)
+            .then((same) => child.stdin.write(same && canWrite() ? 'go\n' : 'no\n'))
         })
         // The sample predates receipt, so pipe latency can only shorten the deadline.
         const remaining = Math.max(0, Math.floor((expiresAt - clock.receivedAt) * 1_000_000))
@@ -230,6 +250,7 @@ export async function prepareNativeExecution(
         child.stdin.write(
           JSON.stringify({
             ...request,
+            ...(still && { hold: true }),
             eventTag,
             deadlineNs: String(clock.uptime + BigInt(remaining)),
           }) + '\n',

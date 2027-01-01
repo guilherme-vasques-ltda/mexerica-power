@@ -29,7 +29,11 @@ export function draftForShortcut(place: Place, earlier: PendingDraft | undefined
 
 export type StepBinding = {
   place?: string
+  /** Whether a reading's tab is another than the one this step was placed in. */
+  moved?: (tab: string | undefined) => boolean
   draft?: DraftCheck
+  /** The button after a password: the tab is looked at once more with the button in hand. */
+  held?: boolean
   /** The three seconds to cancel this step were already counted. */
   counted?: boolean
   /** The work goes on after this step even when its effect was not seen. */

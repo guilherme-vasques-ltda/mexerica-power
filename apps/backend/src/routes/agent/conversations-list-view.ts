@@ -11,12 +11,12 @@ import type { SessionThreadResource } from '@/lib/agent/session-thread-resources
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 
-import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
+import { botPresence, botRuntimes, usageHolds } from '@/lib/agent/bot-presence'
 import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
+import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
-import { usageHeld } from '@/lib/agent/pending-message-types'
-import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { sessionsWithQueue } from '@/lib/agent/pending-messages'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
@@ -26,6 +26,7 @@ import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session
 import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execution-state'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
+import { listedBotRoleField } from '@/mexerica/channels/role'
 import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { markableUnread } from '@/mexerica/mark-unread/service'
 
@@ -112,6 +113,8 @@ export async function serializeConversationList<T extends ListedConversation>(
   /** Also say where the lifecycle filter puts each row, `lifecycle` itself unchanged: a client that
    *  lists every row takes a filter's rows from it, without a second listing. */
   listedLifecycle = false,
+  /** An Agent's role is for people: only a signed-in app is told it. */
+  signedInApp = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -181,7 +184,7 @@ export async function serializeConversationList<T extends ListedConversation>(
           ),
         )
       : undefined
-  const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
+  const [desktops, faces, answering, lastMessages, runtimes, holds, queued] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     channelFacesFields(conversations as unknown as AgentConversation[], viewer.id, ownerById),
     // A question a queued message answers no longer waits on anyone.
@@ -200,14 +203,9 @@ export async function serializeConversationList<T extends ListedConversation>(
           },
         )
       : undefined,
-    // A usage limit holding a Bot's queue, so its row says Out of usage as its chat does.
-    teamId && bots.length
-      ? Promise.all(
-          bots.map(async (bot) =>
-            usageHeld((await listPendingUserMessages(bot.userId, bot.sessionId))[0]),
-          ),
-        )
-      : [],
+    // A spent usage limit, so a Bot's row says Out of usage as its chat does.
+    teamId ? usageHolds(bots) : [],
+    sessionsWithQueue(conversations),
   ])
 
   const lifecycles = await lifecycleByIndex
@@ -235,9 +233,13 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
+      ...(signedInApp ? listedBotRoleField(conversation, viewer.id) : {}),
       ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
       ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
+      ...(queued.has(conversation.sessionId) && { queued: true }),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
+      // A client may rest its poll only while each row's new activity is pushed to it.
+      activityPushed: isSmall(conversation as Partial<AgentConversation>),
       linkedResources: [
         ...(threadResources.get(conversation.sessionId) ?? []),
         ...((conversation.linkedResources as unknown[] | undefined) ?? []),

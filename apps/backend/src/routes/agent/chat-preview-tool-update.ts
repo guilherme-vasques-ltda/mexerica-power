@@ -14,9 +14,11 @@ import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transc
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
 import { shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-only'
+import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
+import { dropNotAsked } from '@/mexerica/not-asked'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
+import { stepMarks } from '@/mexerica/step-marks'
 import { withoutImageData } from '@/mexerica/tool-images'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
@@ -53,11 +55,11 @@ export function consumePreviewToolPresentation(
       type: 'tool-input-available',
       toolCallId: id,
       toolName: state.toolName,
-      input: shownCuaInput(state.toolName, state.input) ?? {},
+      input: withoutOptionImages(shownCuaInput(state.toolName, state.input)) ?? {},
     })
     const step = log.list().find((entry) => entry.toolCallId === id)
 
-    const signals = outsideSignalsField(step?.outsideSignals)
+    const signals = stepMarks(step ?? {})
 
     if (step?.errorText !== undefined)
       emitToolError(emit, id, state.toolName, step.errorText, signals)
@@ -79,9 +81,9 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
-  signals: ReturnType<typeof outsideSignalsField> = {},
+  marks: ReturnType<typeof stepMarks> = {},
 ): void {
-  const frame = { type: 'tool-output-error', toolCallId, errorText, ...signals }
+  const frame = { type: 'tool-output-error', toolCallId, errorText, ...marks }
 
   logNonStringToolError(frame, 'runtime', toolName)
   emit(frame)
@@ -127,13 +129,18 @@ export function handlePreviewToolUpdate(
     return
   }
 
+  // Mexerica: a question a kept answer met was never asked.
+  if (dropNotAsked(log, classic, update)) return
+
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
-  const signals = outsideSignalsField(
-    update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
-  )
+  const signals = stepMarks({
+    outsideSignals:
+      update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
+    needsFullAccess: update.needsFullAccess,
+  })
   // A lookup is told by the name the runtime gives the tool, not by its title alone.
   const lookup =
     classic === undefined &&
@@ -145,7 +152,7 @@ export function handlePreviewToolUpdate(
     checkingClarification ||
     (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))
   // Undefined until the call's input arrives; a steer can cut a call off before.
-  const shownInput = shownCuaInput(classic, input)
+  const shownInput = withoutOptionImages(shownCuaInput(classic, input))
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {
@@ -231,6 +238,7 @@ export function handlePreviewToolUpdate(
 
     const cause = log.fail(update.toolCallId, errorText)
 
+    if (signals.needsFullAccess) log.attribute(update.toolCallId, signals)
     if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
   }
 }

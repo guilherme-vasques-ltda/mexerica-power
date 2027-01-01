@@ -20,7 +20,8 @@ import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
+import { keyConnectionOptions, signInKeyConnection } from './mexerica/pi-key-login.mjs'
+import { literal, MODEL_SETTINGS, readJson, redactKeys, writeJson } from './pi-session.mjs'
 import { networkEnv } from './network-env.mjs'
 import { loginPrompts } from './opencode-login.mjs'
 
@@ -108,6 +109,8 @@ const EXCLUDED_STARTING_MODELS = new Map([
     ]),
   ],
 ])
+// A pasted endpoint URL: Pi appends its own. Matched in the path only, not a host or query.
+const ENDPOINT = /^([^/]+\/\/[^/?#]+(?:\/[^/?#]*)*?)\/(?:chat\/completions|responses)\/*$/u
 
 class LoginError extends Error {}
 
@@ -246,10 +249,14 @@ export async function runPiLogin({
 }) {
   const { answer, choose, input } = loginPrompts({ lines, emit })
 
+  const agentDir = join(home, '.pi', 'agent')
   const choice = await choose('Choose a model provider', [
     ...ACCOUNTS.map(({ value, label }) => ({ value, label, hint: 'Account' })),
     ...PROVIDERS.map(({ value, label }) => ({ value, label, hint: 'API key' })),
+    ...keyConnectionOptions(agentDir, PROVIDERS),
   ])
+  if (await signInKeyConnection(choice, { agentDir, providers: PROVIDERS, choose, input, run }))
+    return emit({ type: 'authenticated' })
   const account = ACCOUNTS.find((entry) => entry.value === choice)
   const {
     label,
@@ -257,7 +264,9 @@ export async function runPiLogin({
     provider = choice,
   } = account ?? PROVIDERS.find((entry) => entry.value === choice)
   const endpoint = provider === 'nuphos-custom' && {
-    baseUrl: await input({ message: 'Base URL', placeholder: 'http://localhost:11434/v1' }),
+    baseUrl: (
+      await input({ message: 'Base URL', placeholder: 'http://localhost:11434/v1' })
+    ).replace(ENDPOINT, '$1'),
   }
   if (endpoint && !/^https?:\/\/./u.test(endpoint.baseUrl)) throw new LoginError('Not a URL')
   const preferred = endpoint ? await input({ message: 'Model ID' }) : model
@@ -272,7 +281,6 @@ export async function runPiLogin({
       ...(endpoint ? { placeholder: 'Any text if the endpoint takes none' } : {}),
       secret: true,
     }))
-  const agentDir = join(home, '.pi', 'agent')
   const authFile = join(agentDir, 'auth.json')
   const modelsFile = join(agentDir, 'models.json')
   const settingsFile = join(agentDir, 'settings.json')
@@ -280,7 +288,8 @@ export async function runPiLogin({
   const beforeModels = readJson(modelsFile)
   mkdirSync(agentDir, { recursive: true, mode: 0o700 })
   // In the file, never on a command line, where every process on the computer could read it.
-  const saveKey = () => writeJson(authFile, { ...before, [provider]: { type: 'api_key', key } })
+  const saveKey = () =>
+    writeJson(authFile, { ...before, [provider]: { type: 'api_key', key: literal(key) } })
   if (key) saveKey()
   if (endpoint)
     writeJson(modelsFile, {

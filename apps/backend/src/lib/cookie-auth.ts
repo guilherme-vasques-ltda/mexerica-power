@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Best-effort extraction of a Nuphos session token from a browser Cookie
 // header. The web app and admin surfaces have set the token under a few
 // different names (and occasionally wrapped in JSON), so we probe a bounded
@@ -5,7 +6,7 @@
 
 import { authenticateSession } from '@/lib/identity'
 
-import type { NuphosUser } from '@/lib/identity'
+import type { AuthenticatedIdentity } from '@/lib/identity/types'
 
 const MAX_TOKEN_ATTEMPTS = 8
 
@@ -60,13 +61,13 @@ export function collectCookieTokenCandidates(
 
 // First cookie token that authenticates wins. Returns null when no cookie
 // yields a valid session — callers fall back to their interactive login.
-export async function authenticateUserFromCookies(
+export async function authenticateFromCookies(
   cookieHeader: string | undefined,
-): Promise<NuphosUser | null> {
+): Promise<AuthenticatedIdentity | null> {
   for (const token of collectCookieTokenCandidates(cookieHeader)) {
     const result = await authenticateSession(token)
 
-    if (result) return result.user
+    if (result) return result
   }
 
   return null

@@ -138,9 +138,12 @@ export function turnPermissions(
   toolLog: ToolLog,
   {
     asked,
+    lost,
     ...callbacks
   }: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'> & {
     asked: ReturnType<typeof callsById>['asked']
+    /** Fires when the prompt's connection is lost: the runtime asks again on the next one. */
+    lost: AbortSignal
   },
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
@@ -159,12 +162,13 @@ export function turnPermissions(
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
+      provider: args.endpoint.provider,
       ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
       ...(args.endpoint.provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),
       emit: state.emit,
-      signal: state.signal,
+      signal: AbortSignal.any([state.signal, lost]),
       run: args.run,
       reads,
       ...(teamId && args.humanTurn && (args.actorUserId ?? userId) === userId

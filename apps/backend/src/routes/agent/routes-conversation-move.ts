@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
@@ -21,7 +22,11 @@ import {
   stageConversationMoveFiles,
 } from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
+import { moveServices } from '@/mexerica/conversation-move/services-read'
+import { unsentChanges } from '@/mexerica/conversation-move/unsent'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 
+import { moveSelection } from './conversation-move-selection'
 import { buildConversationOwnerMap } from './conversation-view'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
@@ -64,6 +69,20 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
   // Mexerica (MEP-1018): only the owner, with use of the destination, sees the preview; then that
   // machine's RAM and whether the project folder exists there.
   const destination = await moveDestination(conversation, runtimeId, userId)
+  // Read only after the destination was authorized above, alongside what follows.
+  const leftUnsent = unsentChanges(conversation, runtimeId, userId)
+  // Mexerica (MEP-2644): read only after the destination was authorized above.
+  const services = fromSignedInApp(c)
+    ? await moveServices(
+        conversation,
+        runtimeId,
+        moveSelection({
+          teamId: conversation.teamId ?? '',
+          userId,
+          sessionId: conversation.sessionId,
+        }),
+      )
+    : undefined
   const gap = await participantsLosingReply(conversation, userId, runtimeId)
   const names = await buildConversationOwnerMap(conversation.teamId, gap?.needing ?? [])
   // Mexerica (MEP-1353): only a projectless conversation with a source that can build the
@@ -89,12 +108,18 @@ agent.get('/conversations/:sessionId/runtime-move', async (c) => {
     carried = { files, filesDestination }
   }
 
+  const unsent = await leftUnsent
+
   return c.json({
+    // This server can move a conversation without stopping its response (`whenIdle`).
+    waitsForTurn: true,
+    ...(unsent ? { unsent } : {}),
     computer: gap?.computer ? { deviceId: gap.computer.deviceId, label: gap.computer.label } : null,
     losing: (gap?.needing ?? []).map((id) => ({ id, name: names.get(id)?.name ?? 'Unknown user' })),
     canGrant: gap?.canGrant ?? false,
     ...destination,
     ...(carried ?? {}),
+    ...(services ? { services } : {}),
   })
 })
 
@@ -110,6 +135,10 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       teamId: z.string().optional(),
       grantComputerUse: z.boolean().optional(),
       carryFiles: z.boolean().optional(),
+      // Waits for the response in progress instead of stopping it: busy refuses the move.
+      whenIdle: z.boolean().optional(),
+      // Undoes the last move: `runtimeId` is where it came from.
+      undo: z.boolean().optional(),
     })
     .strict()
     .parse(await c.req.json())
@@ -134,16 +163,21 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       { userIds: gap.needing },
     )
   // Mexerica (MEP-1018): the project folder goes along where the destination has it.
-  const workspace = await movedWorkspace(conversation, body.runtimeId, userId)
+  // An undo gives back the folder it had, so the destination is not asked.
+  const workspace = body.undo
+    ? undefined
+    : await movedWorkspace(conversation, body.runtimeId, userId)
   // Mexerica (MEP-1353): a projectless conversation may carry its own files; project folders
   // keep following MEP-1018 alone. Old apps never send carryFiles.
-  const carriesFiles = body.carryFiles === true && !conversation.mexericaProjectId
+  const carriesFiles = body.carryFiles === true && !body.undo && !conversation.mexericaProjectId
   let staged: Awaited<ReturnType<typeof stageConversationMoveFiles>> | undefined
 
   if (carriesFiles)
     await assertRuntimeFileImportSupported(conversation.teamId ?? '', userId, body.runtimeId)
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
     workspace,
+    whenIdle: body.whenIdle,
+    undo: body.undo,
     ...(carriesFiles
       ? {
           beforeCommit: async () => {

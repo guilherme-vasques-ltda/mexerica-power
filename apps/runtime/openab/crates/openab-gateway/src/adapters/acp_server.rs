@@ -17,6 +17,9 @@
 mod automation;
 pub use automation::{observe_runtime_reply, SessionAutomation};
 
+#[path = "session_detach.rs"]
+mod session_detach;
+
 #[path = "computer_wait.rs"]
 pub(crate) mod computer_wait;
 pub use computer_wait::PendingDeliveries;
@@ -518,13 +521,17 @@ fn trace_frame(s: &str) -> std::borrow::Cow<'_, str> {
         .and_then(|v| {
             v["method"]
                 .as_str()
-                .map(|m| m.starts_with("_openab/runtime/terminal/") || m == "_openab/runtime/job")
+                .map(|m| {
+                    m.starts_with("_openab/runtime/terminal/")
+                        || m.starts_with("_openab/runtime/login")
+                        || m == "_openab/runtime/job"
+                })
         })
         .unwrap_or(false)
     {
-        // Terminal input and job stdin can carry secrets (a secure input card's value
-        // rides an attachment job's stdin), so neither is ever traced.
-        return std::borrow::Cow::Borrowed("[runtime terminal or job frame redacted]");
+        // Terminal input, sign-in answers and job stdin can carry secrets (a secure input
+        // card's value rides an attachment job's stdin), so none of them is ever traced.
+        return std::borrow::Cow::Borrowed("[runtime terminal, login or job frame redacted]");
     }
     const CAP: usize = 512;
     let total = s.chars().count();
@@ -759,6 +766,8 @@ pub enum ReplyChunk {
     Error(String, Option<Value>),
     /// Agent finished responding, with the inner runtime's terminal reason.
     Done(Option<crate::adapters::acp_schema::StopReason>),
+    /// The client let go of the session; answered once everything before it was sent.
+    Detached(oneshot::Sender<()>),
 }
 
 /// One active turn's reply sink plus the originating `GatewayEvent` id used to fence
@@ -1766,22 +1775,13 @@ async fn send_request_with_cancel(
     }
 }
 
-/// Relay an inner agent's ACP permission request to the outer ACP WebSocket
-/// client when that session opted in with
-/// `_meta["dev.openab/permissionPolicy"] = "relay"`.
-///
-/// `Ok(None)` preserves the historical auto-approve policy. `Err` means relay
-/// was requested but no usable client path or decision remained, so callers
-/// must fail closed rather than falling back to approval.
-pub fn permission_relay_required(
-    registry: &AcpReplyRegistry,
-    channel_id: &str,
-) -> Result<bool, String> {
+/// Whether a turn about to start must relay its permission requests to the outer client. With no
+/// sink the connection that sent the prompt has dropped: the admitted turn still runs, and its
+/// requests wait for the client to reattach ([`request_permission`]) instead of being approved.
+pub fn permission_relay_required(registry: &AcpReplyRegistry, channel_id: &str) -> bool {
     let reg = registry.lock().unwrap_or_else(|e| e.into_inner());
-    let sink = reg
-        .get(channel_id)
-        .ok_or_else(|| "ACP session output sink is unavailable".to_string())?;
-    Ok(sink.permission_relay.is_some())
+    reg.get(channel_id)
+        .is_none_or(|sink| sink.permission_relay.is_some())
 }
 
 /// A client connection that drops (a backend rollout moving the tunnel) leaves the agent's turn
@@ -2551,7 +2551,12 @@ pub async fn publish_runtime_snapshot(state: &crate::AppState, channel: &str) {
         {
             return;
         }
-        let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"runtime_state","snapshot":snapshot}}}).to_string());
+        state.acp_missed_output.send(
+            channel,
+            &session,
+            &json!({"sessionUpdate":"runtime_state","snapshot":snapshot}),
+            &output,
+        );
     } else {
         keep_missed_update(
             state,
@@ -2690,8 +2695,11 @@ async fn handle_acp_connection(
                             continue;
                         }
                         sent.insert(id.clone(), snapshot.clone());
-                        let notification = json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":id,"update":{"sessionUpdate":"runtime_state","snapshot":snapshot}}});
-                        if out_tx.send(notification.to_string()).is_err() {
+                        let update = json!({"sessionUpdate":"runtime_state","snapshot":snapshot});
+                        if !state
+                            .acp_missed_output
+                            .send(&channel, &id, &update, &out_tx)
+                        {
                             return;
                         }
                     }
@@ -2879,6 +2887,8 @@ async fn handle_acp_connection(
                     | "_openab/agent/config_options"
                     | "_openab/session/steer"
                     | "_openab/session/state"
+                    | "_openab/session/detach"
+                    | "_openab/session/reclaim_prompt"
                     | "_openab/runtime/state"
                     | "_openab/runtime/reclaim_idle"
                     | "_openab/runtime/login"
@@ -2929,6 +2939,12 @@ async fn handle_acp_connection(
                         result["agentCapabilities"]["_meta"]["dev.openab/sessionAuthority"] =
                             json!(2);
                     }
+                }
+                if let (Some(result), Some(prompts)) =
+                    (resp.result.as_mut(), &state.acp_undelivered_prompts)
+                {
+                    result["agentCapabilities"]["_meta"]["ai.mexerica/promptInstance"] =
+                        json!(prompts.instance());
                 }
                 if let (Some(result), Some(acp)) = (resp.result.as_mut(), state.acp.as_ref()) {
                     result["agentCapabilities"]["_meta"]["dev.openab/runtimeJobs"] =
@@ -3133,6 +3149,12 @@ async fn handle_acp_connection(
                 // continuation from a session the pool has already evicted,
                 // and skips its own recovery (e.g. a history preamble).
                 let alive = query_pool_liveness(&state, &channel_id).await;
+                let received =
+                    super::missed_output::Received::from_resume(req.params.as_ref());
+                if received.is_some() {
+                    session_detach::detach_dead_connection(&state, &channel_id, &connection_id)
+                        .await;
+                }
                 let commit_result = {
                     let mut sessions_guard = sessions.lock().await;
                     if sessions_guard.get(&session_id).is_some_and(|s| s.busy) {
@@ -3149,6 +3171,7 @@ async fn handle_acp_connection(
                                     mcp_enabled,
                                     permission_relay_handle.clone(),
                                 );
+                                state.acp_missed_output.reopen(&channel_id);
                                 if let Some(registry) = state.acp_reply_registry.as_ref() {
                                     install_reply_sink_after(
                                         registry,
@@ -3162,7 +3185,13 @@ async fn handle_acp_connection(
                                             generation: connection_generation,
                                             permission_relay: permission_relay_handle.clone(),
                                         },
-                                        || state.acp_missed_output.take(&channel_id, &session_id),
+                                        || {
+                                            state.acp_missed_output.take(
+                                                &channel_id,
+                                                &session_id,
+                                                received.as_ref(),
+                                            )
+                                        },
                                     );
                                 }
                             })
@@ -3735,7 +3764,12 @@ async fn handle_acp_connection(
                                                                 let text = steering_receipt_text(prompt);
                                                                 json!({"sessionUpdate":"steering_message","id":message_id,"text":text})
                                                             };
-                                                            let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":update}}).to_string());
+                                                            state.acp_missed_output.send(
+                                                                &channel,
+                                                                &session_id,
+                                                                &update,
+                                                                &output,
+                                                            );
                                                         }
                                                     }
                                                     JsonRpcResponse::success(id, result)
@@ -3760,6 +3794,57 @@ async fn handle_acp_connection(
                     };
                     let _ = out_tx.send(serde_json::to_string(&response).unwrap());
                 });
+            }
+            "_openab/session/detach" => {
+                let session_id = req.params.as_ref().and_then(|p| p["sessionId"].as_str());
+                let resp = if !initialized {
+                    JsonRpcResponse::error(id, -32002, "Not initialized")
+                } else if !scope.owns_session(session_id) {
+                    JsonRpcResponse::error(id, -32003, FOREIGN_SESSION)
+                } else if let Some(channel) = session_id.and_then(derive_channel_id) {
+                    session_detach::detach_session(&state, &channel, &connection_id).await;
+                    JsonRpcResponse::success(id, json!({}))
+                } else {
+                    JsonRpcResponse::error(id, -32602, "Invalid sessionId")
+                };
+                let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
+            }
+            // A prompt admitted before a restart, which the agent never got: the client
+            // takes it back to send it again. See `undelivered_prompts`.
+            "_openab/session/reclaim_prompt" => {
+                let params = req.params.as_ref();
+                let session_id = params.and_then(|p| p["sessionId"].as_str());
+                let refusal = if !initialized {
+                    Some((-32002, "Not initialized"))
+                } else if !scope.owns_session(session_id) {
+                    Some((-32003, FOREIGN_SESSION))
+                } else if !runtime_control
+                    && !sessions
+                        .lock()
+                        .await
+                        .contains_key(session_id.unwrap_or_default())
+                {
+                    Some((-32003, "Session is not attached to this connection"))
+                } else {
+                    None
+                };
+                let resp = if let Some((code, message)) = refusal {
+                    JsonRpcResponse::error(id, code, message)
+                } else {
+                    let undelivered = match (
+                        &state.acp_undelivered_prompts,
+                        session_id.and_then(derive_channel_id),
+                        params.and_then(|p| p["promptId"].as_str()),
+                    ) {
+                        (Some(prompts), Some(channel), Some(prompt_id)) => {
+                            let sent_to = params.and_then(|p| p["instance"].as_str());
+                            prompts.reclaim(&channel, prompt_id, sent_to)
+                        }
+                        _ => false,
+                    };
+                    JsonRpcResponse::success(id, json!({ "undelivered": undelivered }))
+                };
+                let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
             }
             "_openab/session/state" => {
                 if !initialized {
@@ -4127,11 +4212,6 @@ async fn handle_acp_connection(
     // Abort any in-flight tasks to prevent registry leaks. Establishes are aborted too: a task
     // still waiting on `mcp/connect` would otherwise insert a handle into the registry AFTER the
     // teardown below has run, leaving a dead tunnel registered for a closed connection.
-    for handle in prompt_tasks.into_iter().chain(establish_tasks) {
-        handle.abort();
-    }
-
-    // Remove all of this connection's sessions from the reply + tunnel registries.
     let channel_ids: Vec<String> = {
         let sessions_guard = sessions.lock().await;
         sessions_guard
@@ -4139,6 +4219,18 @@ async fn handle_acp_connection(
             .map(|s| s.channel_id.clone())
             .collect()
     };
+    // What a running turn has not sent yet waits for the client that resumes it.
+    futures_util::future::join_all(
+        channel_ids
+            .iter()
+            .map(|channel| session_detach::detach_session(&state, channel, &connection_id)),
+    )
+    .await;
+    for handle in prompt_tasks.into_iter().chain(establish_tasks) {
+        handle.abort();
+    }
+
+    // Remove all of this connection's sessions from the reply + tunnel registries.
     // Teardown removes only what THIS connection owns. Matching on the key alone is wrong for
     // both registries: a client that reconnects and resumes takes over the same `channel_id`, so a
     // late cleanup from the closing connection would delete the successor's live entry — the
@@ -4531,7 +4623,7 @@ async fn handle_session_close_fenced(
     if let Some(registry) = &state.acp_reply_registry {
         remove_idle_reply_sink(registry, &channel);
     }
-    state.acp_missed_output.forget(&channel);
+    state.acp_missed_output.close(&channel);
     JsonRpcResponse::success(id, json!({}))
 }
 
@@ -4564,6 +4656,23 @@ async fn handle_session_cancel(
             .get(k)
             .map(|session| session.channel_id.clone())
             .or_else(|| derive_channel_id(k));
+        // Asked for when the sender lost access: what earlier turns left running ends too.
+        let stop_background =
+            params.is_some_and(|p| p["_meta"]["dev.openab/stopBackground"].as_bool() == Some(true));
+        if let (true, Some(channel), Some(stop)) = (
+            stop_background,
+            channel_id.clone(),
+            state.acp_session_stop_background.clone(),
+        ) {
+            tokio::spawn(async move {
+                if let Err(error) = stop(channel).await {
+                    warn!(?error, "ACP: could not stop background tasks");
+                }
+            });
+        }
+        if let (Some(prompts), Some(channel)) = (&state.acp_undelivered_prompts, &channel_id) {
+            prompts.forget(channel);
+        }
         if let Some(channel_id) = channel_id.clone() {
             if let Some(cancel_native) = state.acp_session_cancel.clone() {
                 let cancellation = state.acp_session_automation.cancel_with(&channel_id, || {
@@ -5050,6 +5159,13 @@ async fn handle_session_prompt(
         automation_context,
         &turn_id,
         || {
+            let prompt_id = params
+                .and_then(|p| p.pointer("/_meta/ai.nuphos~1promptId"))
+                .and_then(Value::as_str);
+            let undelivered = state.acp_undelivered_prompts.as_ref().zip(prompt_id);
+            if undelivered.is_some_and(|(prompts, id)| !prompts.arrived(&channel_id, id)) {
+                return Err("The client took this prompt back".into());
+            }
             let op_snap = state.acp_session_operations.snapshot(&channel_id);
             if op_snap["cancelling"] == true || op_snap["steering"].as_u64().unwrap_or(0) > 0 {
                 return Err("Runtime session is busy".into());
@@ -5083,6 +5199,11 @@ async fn handle_session_prompt(
             admitted = true;
             state.acp_session_requests.open(&channel_id);
             _execution_guard = Some(exec_guard);
+            state.acp_session_operations.began(&channel_id, &turn_id);
+            // Recorded before the client hears it was accepted.
+            if let Some((prompts, id)) = undelivered {
+                prompts.hold(&channel_id, id);
+            }
             let ack = (params
                 .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
                 .and_then(Value::as_bool)
@@ -5145,6 +5266,7 @@ async fn handle_session_prompt(
     let mut stop_reason = crate::adapters::acp_schema::StopReason::EndTurn;
     let mut timed_out = false;
     let mut agent_error: Option<(String, Option<Value>)> = None;
+    let mut detached: Option<oneshot::Sender<()>> = None;
 
     loop {
         tokio::select! {
@@ -5165,18 +5287,13 @@ async fn handle_session_prompt(
                         };
                         sent_len = full_text.len();
 
-                        let notification = JsonRpcNotification {
-                            jsonrpc: "2.0",
-                            method: "session/update".into(),
-                            params: json!({
-                                "sessionId": session_id,
-                                "update": {
-                                    "sessionUpdate": "agent_message_chunk",
-                                    "content": {"type": "text", "text": delta}
-                                }
-                            }),
-                        };
-                        let _ = out_tx.send(serde_json::to_string(&notification).unwrap());
+                        let update = json!({
+                            "sessionUpdate": "agent_message_chunk",
+                            "content": {"type": "text", "text": delta}
+                        });
+                        state
+                            .acp_missed_output
+                            .send(&channel_id, &session_id, &update, out_tx);
                     }
                     Ok(Some(ReplyChunk::Update(update))) => {
                         // Relay agent-side updates verbatim under the outer session id.
@@ -5189,15 +5306,9 @@ async fn handle_session_prompt(
                                 sent_len += text.len();
                             }
                         }
-                        let notification = JsonRpcNotification {
-                            jsonrpc: "2.0",
-                            method: "session/update".into(),
-                            params: json!({
-                                "sessionId": session_id,
-                                "update": update
-                            }),
-                        };
-                        let _ = out_tx.send(serde_json::to_string(&notification).unwrap());
+                        state
+                            .acp_missed_output
+                            .send(&channel_id, &session_id, &update, out_tx);
                     }
                     Ok(Some(ReplyChunk::Error(error, data))) => {
                         agent_error = Some((error, data));
@@ -5208,6 +5319,11 @@ async fn handle_session_prompt(
                             stop_reason = reason;
                         }
                         break;
+                    }
+                    Ok(Some(ReplyChunk::Detached(drained))) => detached = Some(drained),
+                    Ok(None) if detached.is_some() => {
+                        release_prompt(sessions, &session_id).await;
+                        return;
                     }
                     Ok(None) => {
                         agent_error = Some((
@@ -5364,11 +5480,30 @@ pub struct AcceptedReply {
     origin: String,
 }
 
+/// Records how a turn ended from the agent's own reply, whether or not a client is attached.
+pub fn record_turn_end(
+    operations: &crate::adapters::session_operations::SessionOperations,
+    reply: &GatewayReply,
+    error_data: Option<&Value>,
+) {
+    let outcome = match reply.command.as_deref() {
+        Some("agent_error") => json!({"error":{
+            "code":-32603,"message":reply.content.text,"data":error_data
+        }}),
+        None | Some("send_message") => json!({"result":{"stopReason":"end_turn"}}),
+        Some(command) => match command.strip_prefix("finish_turn:") {
+            Some(reason) => json!({"result":{"stopReason":reason}}),
+            None => return,
+        },
+    };
+    operations.turn_ended(&reply.channel.id, &reply.reply_to, outcome);
+}
+
 pub async fn handle_reply(
     reply: &GatewayReply,
     registry: &AcpReplyRegistry,
 ) -> Option<AcceptedReply> {
-    handle_reply_with_error(reply, registry, None).await
+    handle_reply_with_error(reply, registry, None, None).await
 }
 
 /// Like [`handle_reply`], but an `agent_error` reply also carries the adapter's
@@ -5377,6 +5512,7 @@ pub async fn handle_reply_with_error(
     reply: &GatewayReply,
     registry: &AcpReplyRegistry,
     error_data: Option<Value>,
+    output: Option<&super::missed_output::MissedOutput>,
 ) -> Option<AcceptedReply> {
     let key = reply.channel.id.as_str();
     if !key.starts_with("acp_") {
@@ -5484,6 +5620,11 @@ pub async fn handle_reply_with_error(
         }
         Destination::Session { session_id, out_tx } => {
             if let Ok(update) = serde_json::from_str::<serde_json::Value>(&full_text) {
+                if let Some(output) = output {
+                    return output
+                        .send(key, &session_id, &update, &out_tx)
+                        .then(accepted);
+                }
                 let notification = JsonRpcNotification {
                     jsonrpc: "2.0",
                     method: "session/update".into(),
@@ -6386,6 +6527,16 @@ mod acp_requests {
         );
     }
 
+    #[test]
+    fn a_turn_whose_server_left_before_it_started_still_starts() {
+        let registry = new_reply_registry();
+
+        assert!(
+            super::permission_relay_required(&registry, "acp_channel"),
+            "an accepted message runs, and never falls back to deciding without a person"
+        );
+    }
+
     #[tokio::test]
     async fn permission_request_never_downgrades_after_a_relay_turn_is_replaced() {
         let registry = new_reply_registry();
@@ -6408,8 +6559,7 @@ mod acp_requests {
                 }),
             },
         ));
-        let relay_was_required =
-            super::permission_relay_required(&registry, "acp_channel").unwrap();
+        let relay_was_required = super::permission_relay_required(&registry, "acp_channel");
         super::remove_reply_sink_if_owner(&registry, "acp_channel", "evt_old");
 
         let (replacement_tx, mut replacement_rx) = mpsc::unbounded_channel::<String>();
@@ -7823,6 +7973,7 @@ mod acp_review_fixes {
                 &reply(&channel, origin, formatted, Some("agent_error")),
                 &registry,
                 Some(json!({"code": 401, "message": "invalid token"})),
+                None,
             )
             .await;
         };
@@ -9025,6 +9176,41 @@ mod acp_review_fixes {
         );
     }
 
+    // Only a cancel that says so ends background work; a person's Stop does not.
+    #[tokio::test]
+    async fn background_work_is_stopped_only_when_the_cancel_asks() {
+        let sessions = sessions_map();
+        let (event_tx, _event_rx) = tokio::sync::broadcast::channel::<String>(4);
+        let (stopped_tx, mut stopped) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let mut state = crate::AppState::test_default(event_tx.clone());
+        state.acp_session_stop_background = Some(Arc::new(move |channel: String| {
+            let stopped_tx = stopped_tx.clone();
+            Box::pin(async move { stopped_tx.send(channel).map_err(|e| e.to_string()) })
+        }));
+        let state = Arc::new(state);
+        let sid = format!("sess_{}", Uuid::new_v4());
+        for params in [
+            json!({"sessionId": sid}),
+            json!({"sessionId": sid, "_meta": {"dev.openab/stopBackground": true}}),
+        ] {
+            handle_session_cancel(
+                &state,
+                &sessions,
+                &event_tx,
+                Value::Null,
+                Some(&params),
+                true,
+            )
+            .await;
+        }
+        assert_eq!(stopped.recv().await, derive_channel_id(&sid));
+        tokio::task::yield_now().await;
+        assert!(
+            stopped.try_recv().is_err(),
+            "a plain Stop must keep the work"
+        );
+    }
+
     #[tokio::test]
     async fn cancel_is_forwarded_for_runtime_work_between_prompts() {
         let sessions = sessions_map();
@@ -9217,6 +9403,91 @@ mod acp_ws_integration {
             let _ = axum::serve(listener, app).await;
         });
         (format!("ws://{addr}/acp"), registry, reply_registry, rx)
+    }
+
+    #[tokio::test]
+    async fn a_prompt_lost_to_a_restart_is_given_back_once_unless_stopped() {
+        use super::super::undelivered_prompts::UndeliveredPrompts;
+
+        let dir = std::env::temp_dir().join(format!("undelivered-{}", Uuid::new_v4()));
+        // Each call is one runtime process over the same state directory.
+        let start = || async {
+            let (tx, rx) = tokio::sync::broadcast::channel(16);
+            let mut state = crate::AppState::test_default(tx);
+            state.acp = Some(AcpConfig {
+                auth_key: None,
+                control_key: None,
+                allowed_origins: vec![],
+                login_command: None,
+                auth_file: None,
+                auth_command: None,
+                runtime_jobs: RuntimeJobs::default(),
+                disk_paths: vec![],
+                credentials: None,
+                console: None,
+            });
+            state.acp_reply_registry = Some(new_reply_registry());
+            state.acp_tunnel_registry = Some(new_tunnel_registry());
+            state.acp_undelivered_prompts = Some(Arc::new(UndeliveredPrompts::open(dir.clone())));
+            let app = axum::Router::new()
+                .route("/acp", axum::routing::get(ws_upgrade))
+                .with_state(Arc::new(state));
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+            tokio::spawn(async move {
+                let _ = axum::serve(listener, app).await;
+            });
+            let (mut ws, _) = tokio_tungstenite::connect_async(url).await.unwrap();
+            send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1}})).await;
+            let _ = recv(&mut ws).await;
+            (ws, rx)
+        };
+        macro_rules! answer {
+            ($ws:ident, $id:expr, $method:expr, $params:expr) => {{
+                send(&mut $ws, json!({"jsonrpc":"2.0","id":$id,"method":$method,"params":$params})).await;
+                loop {
+                    let message = recv(&mut $ws).await;
+                    if message["id"] == json!($id) {
+                        break message["result"].clone();
+                    }
+                }
+            }};
+        }
+
+        let (mut ws, _events) = start().await;
+        let mut sent = Vec::new();
+        for (n, stopped) in [(10, false), (20, true)] {
+            let session = answer!(ws, n, "session/new", json!({"cwd":"/tmp","mcpServers":[]}))["sessionId"].clone();
+            let prompt_id = Uuid::new_v4().to_string();
+            // No agent answers, so the prompt stays undelivered.
+            send(&mut ws, json!({"jsonrpc":"2.0","id":n + 1,"method":"session/prompt","params":{
+                "sessionId":session,"prompt":[{"type":"text","text":"hi"}],
+                "_meta":{"ai.nuphos/promptId":prompt_id,"ai.nuphos/acknowledgePrompt":true}
+            }})).await;
+            while recv(&mut ws).await["method"] != "_openab/session/prompt_accepted" {}
+            let params = json!({"sessionId":session,"promptId":prompt_id});
+            // Still this process's to deliver.
+            let live = answer!(ws, n + 2, "_openab/session/reclaim_prompt", params);
+            assert_eq!(live["undelivered"], false);
+            if stopped {
+                send(&mut ws, json!({"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":session}})).await;
+                // Answered after the cancel, so the cancel has been handled.
+                let _ = answer!(ws, n + 3, "_openab/session/state", params);
+            }
+            sent.push((session, params, stopped));
+        }
+        drop(ws);
+
+        let (mut ws, _events) = start().await;
+        for (n, (session, params, stopped)) in sent.into_iter().enumerate() {
+            let n = 10 * (n + 1);
+            let _ = answer!(ws, n, "session/resume", json!({"sessionId":session,"cwd":"/tmp","mcpServers":[]}));
+            let first = answer!(ws, n + 1, "_openab/session/reclaim_prompt", params);
+            assert_eq!(first["undelivered"], !stopped);
+            let again = answer!(ws, n + 2, "_openab/session/reclaim_prompt", params);
+            assert_eq!(again["undelivered"], false);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -9714,6 +9985,198 @@ mod acp_ws_integration {
         }
     }
 
+    /// A server that is about to stop lets go of the session first. Its connection is still open,
+    /// yet what the agent says from then on is the next server's.
+    #[tokio::test]
+    async fn an_answer_that_ends_while_its_server_leaves_reaches_the_next_one() {
+        let (events, mut dispatched) = tokio::sync::broadcast::channel(16);
+        let mut state = crate::AppState::test_default(events);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: None,
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: None,
+            console: None,
+        });
+        let registry = new_reply_registry();
+        state.acp_reply_registry = Some(registry.clone());
+        let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let provider_busy = busy.clone();
+        state.acp_session_snapshot = Some(Arc::new(move |_| {
+            let busy = provider_busy.load(Ordering::SeqCst);
+            Box::pin(async move {
+                json!({"epoch": "provider", "revision": u64::from(busy), "state": if busy { "active" } else { "idle" }})
+            })
+        }));
+        let state = Arc::new(state);
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let initialize = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"protocolVersion":1}});
+        let (mut a, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut a, initialize.clone()).await;
+        let _ = recv(&mut a).await;
+        send(&mut a, json!({"jsonrpc":"2.0", "id":2, "method":"session/new", "params":{"cwd":"/w","mcpServers":[]}})).await;
+        let session_id = loop {
+            let f = recv(&mut a).await;
+            if f.get("id") == Some(&json!(2)) {
+                break f["result"]["sessionId"].as_str().unwrap().to_string();
+            }
+        };
+        let channel = derive_channel_id(&session_id).unwrap();
+        send(&mut a, json!({"jsonrpc":"2.0", "id":3, "method":"session/prompt", "params":{"sessionId":session_id,"prompt":[{"type":"text","text":"Work"}]}})).await;
+        let event = tokio::time::timeout(std::time::Duration::from_secs(10), dispatched.recv());
+        let event: Value = serde_json::from_str(&event.await.unwrap().unwrap()).unwrap();
+        state
+            .acp_session_automation
+            .configure(&channel, vec![], None);
+        busy.store(true, Ordering::SeqCst);
+        let say = |text: &str| -> GatewayReply {
+            let update = json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
+            serde_json::from_value(json!({
+                "schema": "openab.gateway.reply.v1",
+                "reply_to": event["event_id"],
+                "platform": "acp",
+                "channel": {"id": channel, "thread_id": null},
+                "content": {"type": "text", "text": update.to_string()},
+                "command": "agent_update",
+            }))
+            .unwrap()
+        };
+        let text = |frame: &Value| {
+            frame["params"]["update"]["content"]["text"]
+                .as_str()
+                .map(str::to_owned)
+        };
+
+        assert!(!keep_missed_reply(&state, &say("Before.")));
+        handle_reply(&say("Before."), &registry).await;
+        send(&mut a, json!({"jsonrpc":"2.0", "id":4, "method":"_openab/session/detach", "params":{"sessionId":session_id}})).await;
+        let mut heard = vec![];
+        loop {
+            let frame = recv(&mut a).await;
+            assert_ne!(frame.get("id"), Some(&json!(3)), "the turn goes on: {frame}");
+            if frame.get("id") == Some(&json!(4)) {
+                assert!(frame["error"].is_null(), "{frame}");
+                break;
+            }
+            heard.extend(text(&frame));
+        }
+        assert_eq!(heard, ["Before."]);
+        assert!(keep_missed_reply(&state, &say("The answer.")));
+
+        let (mut b, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut b, initialize).await;
+        let _ = recv(&mut b).await;
+        send(&mut b, json!({"jsonrpc":"2.0", "id":2, "method":"session/resume", "params":{"sessionId":session_id,"cwd":"/w","mcpServers":[]}})).await;
+        let state_first = recv(&mut b).await;
+        assert_eq!(state_first["params"]["update"]["snapshot"]["state"], "active");
+        assert_eq!(text(&recv(&mut b).await).as_deref(), Some("The answer."));
+        drop(a);
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(registry.lock().unwrap().contains_key(&channel), "the old one took it away");
+    }
+
+    /// What was sent as the line dropped may never arrive, and the server is often back before its
+    /// old connection is found dead: it says the last update it got and hears the rest once.
+    #[tokio::test]
+    async fn an_answer_lost_on_its_way_reaches_the_client_that_comes_back() {
+        for old_line_still_open in [true, false] {
+            let (events, mut dispatched) = tokio::sync::broadcast::channel(16);
+            let mut state = crate::AppState::test_default(events);
+            state.acp = Some(AcpConfig {
+                auth_key: None,
+                control_key: None,
+                allowed_origins: vec![],
+                login_command: None,
+                auth_file: None,
+                auth_command: None,
+                runtime_jobs: RuntimeJobs::default(),
+                disk_paths: vec![],
+                credentials: None,
+                console: None,
+            });
+            let registry = new_reply_registry();
+            state.acp_reply_registry = Some(registry.clone());
+            let state = Arc::new(state);
+            let app = axum::Router::new()
+                .route("/acp", axum::routing::get(ws_upgrade))
+                .with_state(state.clone());
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+            tokio::spawn(async move {
+                let _ = axum::serve(listener, app).await;
+            });
+            let initialize = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"protocolVersion":1}});
+            let (mut a, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+            send(&mut a, initialize.clone()).await;
+            let _ = recv(&mut a).await;
+            send(&mut a, json!({"jsonrpc":"2.0", "id":2, "method":"session/new", "params":{"cwd":"/w","mcpServers":[]}})).await;
+            let session_id = recv(&mut a).await["result"]["sessionId"].as_str().unwrap().to_string();
+            let channel = derive_channel_id(&session_id).unwrap();
+            send(&mut a, json!({"jsonrpc":"2.0", "id":3, "method":"session/prompt", "params":{"sessionId":session_id,"prompt":[{"type":"text","text":"Work"}]}})).await;
+            let event = tokio::time::timeout(std::time::Duration::from_secs(10), dispatched.recv());
+            let event: Value = serde_json::from_str(&event.await.unwrap().unwrap()).unwrap();
+            let say = |text: &str| -> GatewayReply {
+                let update = json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
+                serde_json::from_value(json!({
+                    "schema": "openab.gateway.reply.v1",
+                    "reply_to": event["event_id"],
+                    "platform": "acp",
+                    "channel": {"id": channel, "thread_id": null},
+                    "content": {"type": "text", "text": update.to_string()},
+                    "command": "agent_update",
+                }))
+                .unwrap()
+            };
+            for text in ["One ", "two "] {
+                handle_reply(&say(text), &registry).await;
+            }
+            // Only the first one is taken as received; the second was on its way.
+            let received = recv(&mut a).await["params"]["_meta"]["ai.mexerica/output"].clone();
+            let _ = recv(&mut a).await;
+            let mut old_line = Some(a);
+            if !old_line_still_open {
+                drop(old_line.take());
+                for _ in 0..100 {
+                    if !registry.lock().unwrap().contains_key(&channel) {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                }
+                assert!(keep_missed_reply(&state, &say("three ")));
+            }
+
+            let (mut b, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+            send(&mut b, initialize).await;
+            let _ = recv(&mut b).await;
+            send(&mut b, json!({"jsonrpc":"2.0", "id":2, "method":"session/resume", "params":{"sessionId":session_id,"cwd":"/w","mcpServers":[],"_meta":{"ai.mexerica/outputReceived":received}}})).await;
+            let mut heard = String::new();
+            loop {
+                let frame = recv(&mut b).await;
+                if frame.get("id") == Some(&json!(2)) {
+                    assert!(frame["error"].is_null(), "{frame}");
+                    break;
+                }
+                heard += frame["params"]["update"]["content"]["text"].as_str().unwrap_or("");
+            }
+            assert_eq!(heard, if old_line_still_open { "two " } else { "two three " });
+            assert!(!keep_missed_reply(&state, &say("end.")), "the new line holds it");
+            handle_reply(&say("end."), &registry).await;
+            assert_eq!(recv(&mut b).await["params"]["update"]["content"]["text"], "end.");
+        }
+    }
+
     /// A session's runtime_state goes to the connection that holds it now, not to every
     /// connection that ever resumed it: each extra copy crossed the same tunnel again.
     #[tokio::test]
@@ -10158,6 +10621,14 @@ mod acp_ws_integration {
     }
 
     #[test]
+    fn runtime_login_frames_are_never_traced() {
+        for method in ["_openab/runtime/login/input", runtime_login::LOGIN_FRAME_METHOD] {
+            let frame = json!({"jsonrpc":"2.0","id":3,"method":method,"params":{"attemptId":"one","text":"typed-value"}});
+            assert!(!trace_frame(&frame.to_string()).contains("typed-value"));
+        }
+    }
+
+    #[test]
     fn runtime_job_frames_are_never_traced() {
         let stdin = r#"{"files":[{"url":"data:application/octet-stream;base64,c2stc2VjcmV0"}]}"#;
         let request = json!({"jsonrpc":"2.0","id":3,"method":"_openab/runtime/job","params":{"job":"attachments","stdin":stdin}});
@@ -10414,7 +10885,7 @@ mod acp_ws_integration {
             .recv()
             .await
             .expect("prompt must dispatch a GatewayEvent");
-        assert!(permission_relay_required(&reply_registry, &channel_id).unwrap());
+        assert!(permission_relay_required(&reply_registry, &channel_id));
 
         let registry = reply_registry.clone();
         let relay_channel = channel_id.clone();
@@ -12899,6 +13370,116 @@ mod acp_ws_integration {
         }
     }
 
+    #[tokio::test]
+    async fn a_session_resumed_during_its_closed_turn_still_replays_a_lost_answer() {
+        let store = Arc::new(CredentialStore::in_memory(None, Some("c".repeat(40))));
+        let key = store
+            .create_pending("a".into(), Default::default())
+            .unwrap()
+            .transport_key;
+        let (events, mut dispatched) = tokio::sync::broadcast::channel(64);
+        let mut state = crate::AppState::test_default(events);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: None,
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: Some(store),
+            console: None,
+        });
+        let registry = new_reply_registry();
+        state.acp_reply_registry = Some(registry.clone());
+        state.acp_resume_fences = ResumeFences::in_memory();
+        let (close_tx, _close_rx) = tokio::sync::mpsc::channel(8);
+        state.acp_pool_close = Some(close_tx);
+        let state = Arc::new(state);
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let sess = format!("sess_{}", Uuid::new_v4());
+        let channel = derive_channel_id(&sess).unwrap();
+        let resume = |epoch: u64, received: Value| {
+            let mut meta = json!({"dev.openab/resumeFence": {
+                "generation": 1, "handoffEpoch": epoch, "reservationToken": format!("t{epoch}")
+            }});
+            if !received.is_null() {
+                meta["ai.mexerica/outputReceived"] = received;
+            }
+            json!({"sessionId": sess, "cwd": "/w", "mcpServers": [], "_meta": meta})
+        };
+        let prompt = |id: u64| {
+            json!({"jsonrpc": "2.0", "id": id, "method": "session/prompt", "params": {
+                "sessionId": sess, "prompt": [{"type": "text", "text": "hi"}]
+            }})
+        };
+        let says = |event: &Value, text: &str| -> GatewayReply {
+            let update = json!({
+                "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": text}
+            });
+            serde_json::from_value(json!({
+                "schema": "openab.gateway.reply.v1", "reply_to": event["event_id"],
+                "platform": "acp", "channel": {"id": channel, "thread_id": null},
+                "content": {"type": "text", "text": update.to_string()}, "command": "agent_update"
+            }))
+            .unwrap()
+        };
+        let kept = Some(&state.acp_missed_output);
+
+        let mut ws = connect_bearer(&url, &key).await.expect("connects");
+        initialize(&mut ws).await;
+        call(&mut ws, 2, "session/resume", resume(5, Value::Null)).await;
+        send(&mut ws, prompt(3)).await;
+        let old: Value = serde_json::from_str(&dispatched.recv().await.unwrap()).unwrap();
+        call(&mut ws, 4, "session/close", json!({"sessionId": sess})).await;
+        let resumed = call(&mut ws, 5, "session/resume", resume(6, Value::Null)).await;
+        assert!(resumed["result"].is_object(), "{resumed}");
+        let mut end = says(&old, "");
+        end.command = Some("finish_turn:end_turn".into());
+        end.content.text = String::new();
+        handle_reply_with_error(&end, &registry, None, kept).await;
+        while recv(&mut ws).await["id"] != 3 {}
+
+        send(&mut ws, prompt(6)).await;
+        let new: Value = serde_json::from_str(&dispatched.recv().await.unwrap()).unwrap();
+        handle_reply_with_error(&says(&new, "one"), &registry, None, kept).await;
+        let one = recv(&mut ws).await;
+        assert_eq!(one["params"]["update"]["content"]["text"], "one");
+        drop(ws);
+        while registry.lock().unwrap().contains_key(&channel) {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(keep_missed_reply(&state, &says(&new, "two")));
+
+        let mut ws = connect_bearer(&url, &key).await.expect("connects again");
+        initialize(&mut ws).await;
+        let received = one["params"]["_meta"]["ai.mexerica/output"].clone();
+        let back = json!({
+            "jsonrpc": "2.0", "id": 9, "method": "session/resume", "params": resume(6, received)
+        });
+        send(&mut ws, back).await;
+        let mut heard = String::new();
+        loop {
+            let frame = recv(&mut ws).await;
+            if frame["id"] == 9 {
+                break;
+            }
+            heard += frame["params"]["update"]["content"]["text"]
+                .as_str()
+                .unwrap_or_default();
+        }
+        assert_eq!(heard, "two");
+    }
+
     fn listed_sessions(state: &Value) -> Vec<String> {
         let mut ids: Vec<String> = state["result"]["sessions"]
             .as_array()
@@ -15046,7 +15627,7 @@ mod runtime_authority_tests {
         assert_eq!(stopped["phase"], "cancelled");
         assert_eq!(stopped["actions"]["send"], true);
         assert_eq!(deliveries.load(Ordering::SeqCst), 1);
-        state.acp_session_operations.accepted(channel);
+        state.acp_session_operations.accepted(channel, "evt_test");
         *provider.lock().unwrap() = json!({"state":"active","operation":"prompt"});
         tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         assert_eq!(

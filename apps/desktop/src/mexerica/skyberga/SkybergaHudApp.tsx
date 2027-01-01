@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { flushSync } from 'react-dom'
 
-import { barView } from './bar-view.ts'
+import { savedBarView } from './bar-saved.ts'
 import { CropUnsent } from './CropUnsent'
 import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
@@ -133,7 +133,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
 
   const result = useHudResult(props.result, snapshot, crop.sending)
   const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null, result.hides)
-  const barState = barView({
+  const barState = savedBarView({
     snapshot,
     refused: hud.refused,
     live,
@@ -200,7 +200,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
       now={now}
       handle={handle}
       fill
-      inBar={bar && { open, small }}
+      inBar={bar && { open, small, above: bar.above }}
       live={live}
       onStop={stop}
       onClose={props.onClose}
@@ -239,7 +239,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, bar, ...prop
           frame={bar.update}
           resuming={hud.resuming}
           onPause={hud.pause}
-          onResume={hud.resume}
+          onResume={(bar.update.saved?.yours && bar.onCarryOn) || hud.resume}
           onEnd={barState.end === 'stop' ? stop : props.onClose}
           onOpen={setOpen}
           onMove={bar.onMove}

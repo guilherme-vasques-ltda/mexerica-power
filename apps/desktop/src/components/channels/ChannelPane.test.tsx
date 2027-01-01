@@ -541,18 +541,22 @@ test("a group chat's owner renames it from its header", async () => {
   group(false)
   await render()
   assert.ok(container.textContent.includes('Launch room'))
-  assert.equal(buttonNamed(container, 'Rename chat: Launch room'), undefined, 'a member reads it')
+  assert.equal(
+    buttonNamed(container, 'Rename channel: Launch room'),
+    undefined,
+    'a member reads it',
+  )
 
   group(true)
   await render()
-  const rename = buttonNamed(container, 'Rename chat: Launch room')
+  const rename = buttonNamed(container, 'Rename channel: Launch room')
 
   assert.ok(rename, 'its owner renames it from the header')
   await act(() => rename.click())
   const input = dom.document.body.querySelector<HTMLInputElement>('input[aria-label="Name"]')
 
   assert.ok(input, 'a rename dialog opens')
-  assert.ok(dom.document.body.textContent.includes('Rename chat'))
+  assert.ok(dom.document.body.textContent.includes('Rename channel'))
   await act(() => {
     Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
       input,
@@ -1182,5 +1186,34 @@ test('adds only reviewed topic results to the main draft and cancels a pending r
     notifyManager.setScheduler((callback) => setTimeout(callback, 0))
     readTopicResults = undefined
     showComposerStatus = false
+  }
+})
+
+test('the whole chat column is a private area while broadcast mode is on', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(ChannelPane, {
+          teamId: 'column-team',
+          channelId: 'column-chat',
+          user: { id: 'me', name: 'Me' } as UserInfo,
+          dockOpen: false,
+          onOpenSession: () => {},
+        }),
+      ),
+    ),
+  )
+  try {
+    assert.ok(container.querySelector('[data-chat-pane][data-private-area]'))
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
   }
 })

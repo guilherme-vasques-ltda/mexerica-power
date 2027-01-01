@@ -10,6 +10,7 @@ export const BERGA_ALWAYS_LOADED: ReadonlySet<string> = new Set([
   TOWER_TOOL.name,
   MEXERICA_DOCS_TOOL.name,
   'berga_delegate',
+  'berga_method',
   'berga_propose_bot',
   'berga_stop',
 ])

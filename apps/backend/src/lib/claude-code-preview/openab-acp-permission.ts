@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { RunHandoff } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { askedChanges } from '@/mexerica/file-approval/changes'
 import { personWaits } from '@/mexerica/turn-guards/acp-hooks'
@@ -31,6 +32,8 @@ export type OpenAbPermissionRequest = {
     /** Mexerica: codex-acp also asks for every later write under this folder. */
     grantRoot?: true
   }
+  /** Mexerica: the card's title, where the runtime's own joins a connector to its tool. No rule reads it. */
+  cardTitle?: string
   rootTool?: boolean
   /** Mexerica: codex-acp asks about an MCP call it named earlier, by the call's id alone. */
   mcpApproval?: true
@@ -76,6 +79,12 @@ function asksMcpCallById(value: Record<string, unknown>, call: Record<string, un
   )
 }
 
+/** CodeBuddy says which tool asks only by its own mark; its page reader is then a `fetch`, as elsewhere. */
+const pageReader = (meta: unknown) =>
+  (meta as Record<string, unknown> | null | undefined)?.['codebuddy.ai/toolName'] === 'WebFetch'
+    ? { kind: 'fetch' }
+    : {}
+
 function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null {
   if (!params || typeof params !== 'object') return null
   const value = params as Record<string, unknown>
@@ -119,7 +128,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       toolCallId: call.toolCallId as string,
       title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',
       ...(typeof call.name === 'string' ? { name: call.name } : {}),
-      ...(typeof call.kind === 'string' ? { kind: call.kind } : {}),
+      ...(typeof call.kind === 'string' ? { kind: call.kind } : pageReader(call._meta)),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
       ...realPathOf(call._meta),
       ...fileRequest(value, call),
@@ -183,6 +192,13 @@ export async function answerPermissionRequest(args: {
       const fields = {
         openab_session_id: request.sessionId,
         tool_call_id: request.toolCall.toolCallId,
+      }
+
+      // Closing this transport makes the runtime ask the server that adopts the turn.
+      if (err instanceof RunHandoff) {
+        logEvent('info', 'agent.openab_permission.handed_off', fields)
+
+        return
       }
 
       // A host that is away or hung up, as while it restarts, is expected: a warning (#3425).

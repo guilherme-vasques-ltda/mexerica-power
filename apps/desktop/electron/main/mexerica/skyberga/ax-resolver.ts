@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
+/* eslint max-lines: ["error", 322] -- The fixed lock (MEP-1220) is read here, on the raw node, before redaction. */
 import { createHash } from 'node:crypto'
 import { isOverlayTarget } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
@@ -22,6 +22,7 @@ import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
 import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
+import type { WindowsPagePresentation } from './windows-ax.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -39,7 +40,7 @@ type Node = {
   element_token?: string
 }
 /** Structured output from get_window_state, with display metadata supplied by the main process. */
-export type AxSnapshot = {
+export type AxSnapshot = WindowsPagePresentation & {
   snapshot_id: string
   pid: number
   window_id: number
@@ -53,6 +54,11 @@ export type AxSnapshot = {
   windowTitle: string
   site?: string | null
   bundleId?: string
+  /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
+  tab?: string
+  numbers?: string
+  /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
+  cut?: true | 'start'
   nodes: readonly Node[]
 }
 export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {

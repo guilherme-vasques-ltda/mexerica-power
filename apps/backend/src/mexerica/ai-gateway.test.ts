@@ -1,16 +1,16 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
-import * as observability from '@/lib/observability'
-import { useIdentity } from '@/lib/test/doubles/identity'
-
 import { forwardChatCompletion } from './ai-gateway'
 import { classifyTransientNetworkError } from './ai-gateway-retry-errors'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { L2_PRESSURE_BYTES } from './context-budget'
 
 import type { AiGatewaySettings, AiGatewayStore, AiUsage, ForwardInput } from './ai-gateway'
+
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import * as observability from '@/lib/observability'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 const alice = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const SECRET_PROMPT = 'segredo-do-prompt-7f3a'
@@ -43,6 +43,7 @@ const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings
   hostedTools: false,
   hostedToolWorstCaseTokens: 0,
   hostedToolWorstCaseUsd: 0,
+  imageTokens: 10_000,
   ...overrides,
 })
 
@@ -445,6 +446,76 @@ describe('IA do Mexerica gateway', () => {
     expect((await routes.request(request(part({ type: 'text', text: 'tudo' })))).status).toBe(200)
   })
 
+  test('an image goes only on a route that takes them, sent whole by the person, held at its most', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = memoryStore()
+    const url = `data:image/png;base64,${'A'.repeat(900_000)}`
+    const image = (address: string) => ({ type: 'image_url', image_url: { url: address } })
+    const asking = (parts: unknown[], role = 'user') =>
+      ask({ messages: [{ role, content: [{ type: 'text', text: 'oi' }, ...parts] }] })
+    const routes = [{ id: 'mexerica', route: 'dynamic/mexerica', images: true as const }]
+    const takes = app({ upstream, store: memory.store, settings: settings({ routes }) })
+
+    expect((await app({ upstream }).request(request(asking([image(url)])))).status).toBe(400)
+    for (const refused of [
+      asking([image('https://example.test/big.png')]),
+      asking([image('data:image/svg+xml;base64,AAAA')]),
+      asking([image(url)], 'assistant'),
+      asking([{ type: 'input_audio', input_audio: { data: 'AAAA', format: 'wav' } }]),
+    ])
+      expect((await takes.request(request(refused))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+
+    const reserved = spyOn(memory.store, 'reserve')
+
+    expect((await takes.request(request(asking([image(url), image(url)])))).status).toBe(200)
+    expect(JSON.stringify(sent)).toContain('data:image/png;base64,')
+    const held = reserved.mock.calls[0]?.[0].inputTokens ?? 0
+
+    expect(held).toBeGreaterThan(20_000)
+    expect(held).toBeLessThan(21_000)
+
+    const tight = settings({ routes, dailyTokensPerPerson: 9_000 })
+
+    expect(
+      (await app({ upstream, settings: tight }).request(request(asking([image(url)])))).status,
+    ).not.toBe(200)
+    expect(sent).toHaveLength(1)
+  })
+
+  test('a tool call goes back to Google with a signature, and to anyone else as it came', async () => {
+    const { sent, upstream } = gateway(completion)
+    const call = (id: string, more = {}) => ({
+      id,
+      type: 'function',
+      function: { name: 'read', arguments: '{}' },
+      ...more,
+    })
+    const kept = { extra_content: { google: { thought_signature: 'from-google' } } }
+    const body = ask({
+      messages: [
+        { role: 'user', content: 'oi' },
+        { role: 'assistant', content: null, tool_calls: [call('a'), call('b', kept)] },
+        { role: 'tool', tool_call_id: 'a', content: 'x' },
+        { role: 'tool', tool_call_id: 'b', content: 'y' },
+      ],
+    })
+    const calls = async (route: string) => {
+      const routes = [{ id: 'mexerica', route }]
+
+      expect(
+        (await app({ upstream, settings: settings({ routes }) }).request(request(body))).status,
+      ).toBe(200)
+
+      return sent.at(-1)?.rawBody ?? ''
+    }
+    const google = await calls('google-ai-studio/gemini')
+
+    expect(google.split('skip_thought_signature_validator')).toHaveLength(2)
+    expect(google).toContain('from-google')
+    expect(await calls('dynamic/mexerica')).not.toContain('skip_thought_signature_validator')
+  })
+
   test('an answer that says only part of what it used keeps the whole reservation', async () => {
     const partial = () =>
       Response.json({
@@ -505,7 +576,7 @@ describe('IA do Mexerica gateway', () => {
         }),
       ),
     )
-    const body = sent[0]!.body as Record<string, unknown>
+    const body = sent[0]!.body
 
     expect(body).toMatchObject({ temperature: 0.2 })
     for (const key of [
@@ -594,6 +665,53 @@ describe('IA do Mexerica gateway', () => {
     expect(sent).toHaveLength(0)
   })
 
+  test('keeps a memory route out of every chat', async () => {
+    const { sent, upstream } = gateway(completion)
+    const memory = { id: 'memoria', route: 'openrouter/meta/muse-ember-1.1' }
+    const routes = app({
+      upstream,
+      settings: settings({ routes: [memory, { id: 'mexerica', route: 'dynamic/mexerica' }] }),
+    })
+    const auth = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })
+    const caps = await routes.request('/mexerica-ai/capabilities', auth('alice-session'))
+    const models = await routes.request('/mexerica-ai/v1/models', auth('alice-turn'))
+
+    expect(await caps.json()).toEqual({ mexericaAi: { version: 1, models: ['mexerica'] } })
+    expect(await models.json()).toMatchObject({ data: [{ id: 'mexerica' }] })
+    expect((await routes.request(request(ask({ model: 'memoria' })))).status).toBe(400)
+    expect(sent).toHaveLength(0)
+
+    const alone = app({ upstream, settings: settings({ routes: [memory] }) })
+    const none = await alone.request('/mexerica-ai/capabilities', auth('alice-session'))
+
+    expect(await none.json()).toEqual({})
+  })
+
+  test('sends a memory search once, only to providers that do not keep it', async () => {
+    const bodies: unknown[] = []
+    const send = (route: string) =>
+      forwardChatCompletion({
+        settings: settings({ routes: [{ id: 'memoria', route }] }),
+        store: memoryStore().store,
+        caller: { userId: alice.id, teamId: null, plan: 'power' },
+        body: ask({ model: 'memoria' }),
+        zeroRetention: true,
+        retry: { delaysMs: [] },
+        fetch: ((_url: string, init: RequestInit) => {
+          bodies.push(JSON.parse(init.body as string))
+
+          return Promise.reject(Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }))
+        }) as unknown as typeof fetch,
+      })
+
+    expect((await send('openrouter/meta/muse-ember-1.1')).status).toBe(502)
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]).toMatchObject({ provider: { zdr: true } })
+    await send('anthropic/claude-test')
+    expect(bodies).toHaveLength(2)
+    expect(bodies[1]).not.toHaveProperty('provider')
+  })
+
   test('with the flag off, announces nothing and serves nothing', async () => {
     const { sent, upstream } = gateway(completion)
     const routes = app({ upstream, settings: settings({ enabled: false }) })
@@ -633,7 +751,7 @@ describe('IA do Mexerica gateway', () => {
     ).text()
 
     expect(metered).toHaveLength(1)
-    expect(metered[0]?.[0]).toEqual(usage[0]!)
+    expect(metered[0]?.[0]).toEqual(usage[0])
     expect(metered[0]?.[1]).toMatchObject({ userId: alice.id, teamId: 'team-alice' })
   })
 
@@ -1841,7 +1959,12 @@ describe('IA do Mexerica pre-stream retry', () => {
       expect(record).toHaveBeenCalledTimes(1)
       expect(meter).toHaveBeenCalledTimes(1)
       expect(usage).toHaveLength(1)
-      expect(usage[0]).toMatchObject({ status: 200, totalTokens: 15, usageKnown: true, retries: 2 })
+      expect(usage[0]).toMatchObject({
+        status: 200,
+        totalTokens: 15,
+        usageKnown: true,
+        retries: 2,
+      })
       const retryLogs = log.mock.calls.filter(([, event]) => event === 'mexerica_ai.gateway_retry')
 
       expect(retryLogs).toEqual([

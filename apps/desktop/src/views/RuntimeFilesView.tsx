@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; citations add filePath and conversationId */
 import {
   Copy,
@@ -203,7 +204,10 @@ export function RuntimeFilesView({
           }
         />
       ) : fileName ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
+        <div
+          data-private-area=""
+          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
+        >
           {loading ? (
             <div
               className="flex flex-1 items-center justify-center gap-2 text-[12px] text-tertiary"
@@ -220,6 +224,7 @@ export function RuntimeFilesView({
               conversationId={conversationId}
               teamId={teamId}
               view={docView}
+              onStuck={() => setDocView('source')}
             />
           ) : media ? (
             <RuntimeMediaPreview media={media} fileName={fileName} />

@@ -114,7 +114,7 @@ async function change(
       current.deadlineVersion === action.reviewedCheck
     )
       for (const evidence of current.deadlineEvidence ?? []) acceptedDeadlines.add(evidence)
-    const explicit = action.mode === 'reply' ? action.decisionLink : null
+    const explicit = action.mode === 'approval' ? null : action.decisionLink
     const decisionLink =
       explicit === undefined
         ? current?.decisionLink

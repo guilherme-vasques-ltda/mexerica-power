@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.ComponentName
@@ -64,7 +65,7 @@ class ProfileLayoutDeviceTest {
         capture("profile-top")
         for (gone in listOf("Edit profile", "Sign out", "Synthetic Profile", "NAME", "EMAIL")) compose.onNodeWithText(gone).assertDoesNotExist()
         compose.onNodeWithTag("settings-search").assertIsDisplayed()
-        val pages = listOf("settings-appearance", "settings-voice", "settings-security", "settings-privacy", "settings-deletion")
+        val pages = listOf("settings-appearance", "settings-voice", "settings-security", "settings-deletion")
         for (tag in pages) compose.onNodeWithTag(tag).performScrollTo().performClick()
         assertEquals(pages.dropLast(1) + "delete", calls)
         capture("profile-bottom")
@@ -76,7 +77,7 @@ class ProfileLayoutDeviceTest {
         assertEquals(listOf("devices", "twoFactor"), calls)
     }
     @Test fun usageDataSwitchSitsFirstInPrivacyAndToggles() {
-        render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
+        render(page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         val top = { text: String -> compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y }
         assertTrue(top("Send usage data") < top("Privacy policy"))
         compose.onNodeWithTag("account-usage-data").performScrollTo().assertIsOn().performClick().assertIsOff()
@@ -120,23 +121,23 @@ class ProfileLayoutDeviceTest {
         compose.setContent { NuphosTheme { Surface(Modifier.fillMaxSize()) { ai.nuphos.android.ui.profile.AppIconPicker() } } }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         fun state(id: String) = context.packageManager.getComponentEnabledSetting(ComponentName(context, "ai.nuphos.android.Icon$id"))
-        compose.onNodeWithContentDescription("Son of Man, Peek").performScrollTo()
-        compose.onNodeWithContentDescription("Napoleon, Bleed").assertIsSelected()
+        compose.onNodeWithContentDescription("Mexerica 5, variant 3").performScrollTo()
+        compose.onNodeWithContentDescription("Mexerica 1, variant 2").assertIsSelected()
         capture("app-icon")
-        compose.onNodeWithContentDescription("Nuphos").performClick()
+        compose.onNodeWithContentDescription("Mexerica").performClick()
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state("A"))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("B2"))
-        compose.onNodeWithContentDescription("Napoleon, Bleed").performClick()
+        compose.onNodeWithContentDescription("Mexerica 1, variant 2").performClick()
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state("B2"))
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state("A"))
     }
     @Test fun busyConsentCannotInvokeWithdrawal() {
-        render(busy = true, page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
+        render(busy = true, page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         compose.onNodeWithText("Withdraw AI sharing consent").performScrollTo().assertIsNotEnabled()
         assertTrue(calls.isEmpty())
     }
     @Test fun absentConsentHidesWithdrawalWithoutHidingOtherActions() {
-        render(allowed = false, page = ai.nuphos.android.mexerica.settings.SettingsPage.Privacy)
+        render(allowed = false, page = ai.nuphos.android.mexerica.settings.SettingsPage.Security)
         compose.onNodeWithText("Withdraw AI sharing consent").assertDoesNotExist()
         compose.onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed()
     }

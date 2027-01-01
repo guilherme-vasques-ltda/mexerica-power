@@ -32,9 +32,10 @@ struct RuntimePicker: View {
     @State private var pendingLocal: RuntimeInstance?
 
     private var selectedId: String? { session == nil ? store.newConversationRuntime?.id : session?.runtimeId }
-    /// Whether a runtime can take a turn now: not an offline computer or one waiting for a sign-in.
+    /// Whether a runtime can take a message: not an offline computer or one waiting for a sign-in.
+    /// A paused Box can, as the message wakes it.
     private func ready(_ runtime: RuntimeInstance) -> Bool {
-        runtime.isSelectable && runtime.local?.online != false && store.quotas[runtime.id]?.needsSignIn != true
+        runtime.isSelectable && ComputerPresence.of(runtime.local, devices: store.agentDevices) != .offline && store.quotas[runtime.id]?.needsSignIn != true
     }
     /// The ready runtimes, and the user's own computers that are not: those stay
     /// listed, greyed with the reason, so a closed laptop does not look missing.
@@ -112,7 +113,7 @@ struct RuntimePicker: View {
                         if expanded == box.id && !box.offline {
                             ForEach(box.agents) { runtime in
                                 Button { select(runtime) } label: {
-                                    SelectorAgentRow(runtime: runtime, quota: store.quotas[runtime.id], selected: runtime.id == selectedId)
+                                    SelectorAgentRow(runtime: runtime, quota: store.quotas[runtime.id], selected: runtime.id == selectedId, paused: box.paused)
                                         .padding(.leading, 12)
                                         .opacity(ready(runtime) ? 1 : 0.45)
                                 }
@@ -187,6 +188,7 @@ struct SelectorBoxHeader: View {
                         }
                         Group {
                             if let cloudState { Text(verbatim: "Mexerica Cloud · \(cloudState)") }
+                            else if showsChevron && box.paused { Text("Paused") }
                             else if offline { Text("Offline · open Mexerica on that computer") }
                             else { Text("\(box.agents.count) runtimes") }
                         }
@@ -258,6 +260,8 @@ struct SelectorAgentRow: View {
     let selected: Bool
     /// Its CLI, or Nuphos on its Box, is restarting for an update: it is back soon, not offline.
     var updating = false
+    /// On a paused Box, which its next message wakes.
+    var paused = false
     @ScaledMetric(relativeTo: .subheadline) private var titleSize = 16.0
     @ScaledMetric(relativeTo: .footnote) private var detailSize = 13.0
     private var title: String { runtime.local?.agentLabel.map(RuntimeInstance.Provider.shown) ?? runtime.engineDescription ?? SelectorBox.agentName(runtime) }
@@ -283,12 +287,14 @@ struct SelectorAgentRow: View {
             Text("Updating…").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.status != .active {
             Text("Disabled").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
+        } else if paused && runtime.local?.online == false {
+            Text("Paused").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.local?.online == false {
             Text("Offline · open Mexerica on that computer").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.local?.signedIn == false || quota?.needsSignIn == true {
             Text("Signed out").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         }
-        if let quota { QuotaLine(quota: quota) }
+        if let quota { QuotaLine(quota: quota.withMostLeft) }
     }
 }
 

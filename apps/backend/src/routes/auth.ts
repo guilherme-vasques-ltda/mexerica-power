@@ -8,9 +8,13 @@ import { config } from '@/config'
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
-import { signInWithGoogleCode } from '@/lib/identity'
+import { signInTime, signInWithGoogleCode } from '@/lib/identity'
 import { appleEndsByHand } from '@/mexerica/apple-grants'
-import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
+import {
+  accountErased,
+  getDeletionRequest,
+  requestAccountDeletion,
+} from '@/lib/identity/account-deletion'
 import { MAX_AVATAR_UPLOAD_BYTES, removeAvatar, uploadAvatar } from '@/lib/identity/avatar-upload'
 import { setPasswordWithEmailCode, signInFromRequest } from '@/lib/identity/password'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
@@ -27,7 +31,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { emailChange } from '@/mexerica/gestao/email-change'
-import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { assertLegacyGoogleSignIn, signInFailure } from '@/mexerica/legacy-google-sign-in'
 import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
@@ -71,6 +75,11 @@ auth.get('/account-deletion', requireAuth, async (c) =>
   }),
 )
 
+// With no sign-in: the account that would have one is gone.
+auth.get('/account-erased/:userId', async (c) =>
+  c.json({ erased: await accountErased(c.req.param('userId')) }),
+)
+
 auth.post('/account-deletion', requireAuth, async (c) =>
   c.json(await requestAccountDeletion(c.get('user'), await c.req.json().catch(() => null)), 202),
 )
@@ -110,11 +119,11 @@ auth.post('/password/sign-in', async (c) =>
 
 auth.post('/password/set', async (c) => {
   // Creates the account when the email is new.
-  const user = await setPasswordWithEmailCode(await c.req.json().catch(() => null))
+  const signIn = await setPasswordWithEmailCode(await c.req.json().catch(() => null))
 
-  await recordSignupSource(user, 'password', getCookie(c, FIRST_TOUCH_COOKIE))
+  await recordSignupSource(signIn.user, 'password', getCookie(c, FIRST_TOUCH_COOKIE))
 
-  return c.json(await startSession(c, user))
+  return c.json(await startSession(c, signIn))
 })
 
 // Email sign-in uses the AppError envelope. The external Google login expects its own shape.
@@ -136,11 +145,12 @@ auth.post('/email/verify-code', async (c) => {
   const email = typeof body?.email === 'string' ? body.email : ''
   const code = typeof body?.code === 'string' ? body.code.trim() : ''
 
+  const signedInAt = signInTime()
   const user = await verifyEmailOtp(email, code)
 
   await recordSignupSource(user, 'email', getCookie(c, FIRST_TOUCH_COOKIE))
 
-  return c.json(await startSession(c, user))
+  return c.json(await startSession(c, { user, signedInAt }))
 })
 
 // ── Native-app sign-in (RFC 8252). These endpoints are unauthenticated by
@@ -174,9 +184,9 @@ auth.post('/native/session/delivery', async (c) => {
 
 auth.post('/native/session/redeem', async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-  const user = await redeemNativeSession(body?.handle, body?.codeVerifier, body?.code)
+  const signIn = await redeemNativeSession(body?.handle, body?.codeVerifier, body?.code)
 
-  return c.json(await startSession(c, user))
+  return c.json(await startSession(c, signIn))
 })
 
 // `nuphos agent --join`: a one-time token from the device's owner becomes a
@@ -197,18 +207,6 @@ auth.post('/devices/join', zv('json', deviceJoinSchema), async (c) => {
 
   return c.json(joined, 201)
 })
-
-function signInFailure(
-  extensions: Record<string, unknown>,
-  delivery?: NativeDeliveryTarget | null,
-) {
-  return {
-    errors: [{ message: 'Failed to sign in', extensions }],
-    // Lets the landing page bounce the browser back to the app with the
-    // failure, rather than leave it waiting on a listener nothing will hit.
-    ...(delivery ? { nativeDelivery: delivery } : {}),
-  }
-}
 
 auth.post('/google/sign-in', async (c) => {
   assertLegacyGoogleSignIn()
@@ -247,6 +245,7 @@ auth.post('/google/sign-in', async (c) => {
   }
 
   try {
+    const signedInAt = signInTime()
     const user = await signInWithGoogleCode(code, redirectUri)
 
     // nuphos.ai's server makes this call, so it forwards the browser's cookie.
@@ -255,7 +254,7 @@ auth.post('/google/sign-in', async (c) => {
     if (handle && delivery) {
       // No session here: the app starts its own by redeeming, so neither the
       // landing page nor the browser sees a credential.
-      const completed = await completeNativeSession(handle, user.id)
+      const completed = await completeNativeSession(handle, user.id, signedInAt)
 
       if (!completed) {
         return c.json(
@@ -281,7 +280,7 @@ auth.post('/google/sign-in', async (c) => {
     }
 
     // Without a handle, only the nuphos.ai website's server calls this.
-    return c.json({ data: { googleSignIn: await startSession(c, user, true) } })
+    return c.json({ data: { googleSignIn: await startSession(c, { user, signedInAt }, true) } })
   } catch (e) {
     if (handle) await abandonNativeSession(handle)
 

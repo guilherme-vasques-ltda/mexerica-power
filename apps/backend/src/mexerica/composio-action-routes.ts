@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { notesAnswer } from './berga/answered'
 import { pluginsBrandText } from './brand'
 import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
@@ -256,7 +257,7 @@ export function createComposioActionRoutes(
     })
   })
 
-  app.post('/execute', zv('json', executeBody), async (c) => {
+  app.post('/execute', notesAnswer, zv('json', executeBody), async (c) => {
     const bot = c.get('catalogBot')
     const body = c.req.valid('json')
 
@@ -281,7 +282,7 @@ export function createComposioActionRoutes(
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
       : boundedCatalogMailResult(done)
-    const warning = bot.claims ? await serviceWarning(result, bot.claims) : {}
+    const warning = bot.claims ? await serviceWarning(result, bot.claims, done.action.slug) : {}
 
     return c.json({
       connection: await named(bot, done.connection),

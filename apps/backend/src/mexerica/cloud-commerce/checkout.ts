@@ -1,5 +1,4 @@
-import { isDeepStrictEqual } from 'node:util'
-
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 import { resolveCloudOffer } from './offer'
 
 import type { StockQuote } from '../cloud-stock/commerce'
@@ -15,9 +14,9 @@ export type CheckoutPreview = {
   quote: StockQuote
 }
 
-export function canStartCheckout(order: StockOrder, at: Date) {
+export function canStartCheckout(order: StockOrder, at: Date, allowLinked = false) {
   return (
-    order.status === 'reserved' &&
+    (order.status === 'reserved' || (allowLinked && order.status === 'linked')) &&
     order._id.trim() !== '' &&
     order.teamId.trim() !== '' &&
     order.expiresAt !== undefined &&
@@ -26,14 +25,15 @@ export function canStartCheckout(order: StockOrder, at: Date) {
   )
 }
 
-export function prepareCloudCheckout(
+function attachIntent(
   order: StockOrder,
   offer: RegionalOffer,
   preview: CheckoutPreview,
-  now: Date,
+  idempotencyKey: string,
+  returnUrl?: string,
+  resume?: { attemptKey: string; payBefore: Date },
 ) {
   if (
-    !canStartCheckout(order, now) ||
     order._id !== preview.orderId ||
     order.teamId !== preview.teamId ||
     order.generation !== preview.generation ||
@@ -41,21 +41,64 @@ export function prepareCloudCheckout(
   )
     return null
 
-  const result = resolveCloudOffer(offer, preview.market, true, order.quote)
+  const result = resolveCloudOffer(offer, preview.market, true, order.quote.interval, order.quote)
 
-  if (result.status !== 'confirmed' || !isDeepStrictEqual(result.quote, preview.quote)) return null
+  if (result.status !== 'confirmed' || !sameQuote(result.quote, preview.quote)) return null
 
   return {
-    idempotencyKey: `cloud:attach:${order._id}`,
+    idempotencyKey,
+    ...(returnUrl ? { returnUrl } : {}),
+    /** Its page stops taking payment at `payBefore`: after it the computer may be gone. */
+    ...(resume ? { resume } : {}),
     attach: {
       customerId: order.teamId,
       planId: result.quote.planId,
       currency: result.quote.currency,
       redirectMode: 'always' as const,
       checkoutSessionParams: {
-        clientReferenceId: order._id,
-        subscriptionData: { metadata: { orderId: order._id } },
+        clientReferenceId: purchaseIdOf(order),
+        subscriptionData: { metadata: { orderId: purchaseIdOf(order) } },
       },
     },
   }
+}
+
+export function prepareCloudCheckout(
+  order: StockOrder,
+  offer: RegionalOffer,
+  preview: CheckoutPreview,
+  now: Date,
+  returnUrl?: string,
+) {
+  if (!canStartCheckout(order, now)) return null
+
+  return attachIntent(order, offer, preview, `cloud:attach:${purchaseIdOf(order)}`, returnUrl)
+}
+
+export function prepareCloudResumeCheckout(
+  order: StockOrder,
+  offer: RegionalOffer,
+  preview: CheckoutPreview,
+  now: Date,
+  keepUntil: Date,
+  attemptKey: string,
+  returnUrl: string,
+) {
+  if (
+    order.status !== 'linked' ||
+    !Number.isFinite(keepUntil.getTime()) ||
+    now >= keepUntil ||
+    order._id.trim() === '' ||
+    order.teamId.trim() === ''
+  )
+    return null
+
+  return attachIntent(
+    order,
+    offer,
+    preview,
+    `cloud:resume:${purchaseIdOf(order)}:${keepUntil.getTime()}:${attemptKey}`,
+    returnUrl,
+    { attemptKey, payBefore: keepUntil },
+  )
 }

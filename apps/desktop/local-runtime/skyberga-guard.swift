@@ -4,6 +4,7 @@ import ApplicationServices
 import Carbon
 import Darwin
 import Foundation
+import Security
 
 private let milliseconds: UInt64 = 1_000_000
 private func monotonicNow() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
@@ -30,7 +31,7 @@ private struct Scope: Equatable {
     }
 }
 
-private struct ProcessIdentity: Equatable {
+private struct ProcessIdentity: Hashable {
     let pid: pid_t
     let startSeconds: UInt64
     let startMicroseconds: UInt64
@@ -47,6 +48,31 @@ private struct ProcessIdentity: Equatable {
     }
 
     var alive: Bool { Self.find(pid)?.identity == self }
+}
+
+// Apple's note and document apps, where a window's title is the person's own words.
+private let noteApps: Set<String> = ["com.apple.Notes", "com.apple.TextEdit"]
+private var appleProofs: [ProcessIdentity: (identifier: String, signed: Bool)] = [:]
+
+/// Whether this run of an app is signed by Apple itself under exactly this identifier. Asked once per
+/// process and start time, and only while a window is read, never from the event tap.
+private func signedByApple(_ identifier: String, _ process: ProcessIdentity) -> Bool {
+    if let proof = appleProofs[process], proof.identifier == identifier { return proof.signed && process.alive }
+    var code: SecCode?
+    var requirement: SecRequirement?
+    let signed = SecRequirementCreateWithString("identifier \"\(identifier)\" and anchor apple" as CFString,
+                                                [], &requirement) == errSecSuccess
+        && SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: process.pid] as CFDictionary,
+                                          [], &code) == errSecSuccess
+        && code.map { SecCodeCheckValidity($0, [], requirement) == errSecSuccess } == true
+    // The PID may have passed to another process: the answer only counts for the one that started then.
+    guard process.alive else { return false }
+    appleProofs[process] = (identifier, signed)
+    return signed
+}
+
+private func provenNoteApp(_ bundle: String, _ process: ProcessIdentity) -> Bool {
+    noteApps.contains(bundle) && signedByApple(bundle, process)
 }
 
 private struct Hud {
@@ -790,6 +816,8 @@ private func bringForward(_ target: PointWindow, _ raise: PointRaise) {
 // Tells one tab from another while a crop waits. It compares what the browser itself gives for each
 // page of the window, the element and the whole address, and only a number leaves this process. The
 // number is new when anything differs, when the window could not be read and in every new process.
+// Steps get the element and the address apart, remembered for each window: a window that could not
+// be read, or another one read meanwhile, says nothing about this one.
 private final class TabTrack {
     // Only browsers where another tab was seen to be another element.
     static let browsers: Set<String> = ["com.apple.Safari", "com.google.Chrome"]
@@ -806,6 +834,24 @@ private final class TabTrack {
         if !same { serial += 1 }
         last = (window, areas)
         return "\(mark):\(serial)"
+    }
+
+    private var pages: [String: (areas: [(AXUIElement, String)], element: Int, address: Int)] = [:]
+    private var turn = 0
+
+    /// "helper:element:address", each part new only when that part of this window changed.
+    func page(_ areas: [(AXUIElement, String)], in window: String) -> String? {
+        guard !areas.isEmpty else { return nil }
+        let old = pages[window]
+        let before = old?.areas ?? []
+        let counted = before.count == areas.count
+        let sameElement = counted && zip(before, areas).allSatisfy { CFEqual($0.0, $1.0) }
+        let sameAddress = counted && zip(before, areas).allSatisfy { $0.1 == $1.1 }
+        turn += 1
+        let element = sameElement ? old?.element ?? turn : turn
+        let address = sameAddress ? old?.address ?? turn : turn
+        pages[window] = (areas, element, address)
+        return "\(mark):\(element):\(address)"
     }
 }
 private var tabTrack: TabTrack?
@@ -970,6 +1016,29 @@ func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: An
     }
 }
 
+/// The window that an open app would use, without the app being in front. Nil unless one copy of the
+/// app runs and macOS shows the window it says has the focus.
+func windowOf(app bundle: String) -> (Int32, Int)? {
+    let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
+    guard copies.count == 1, !copies[0].isHidden, AXIsProcessTrusted(),
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+              kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let pid = copies[0].processIdentifier
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
+          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+    let row = windows.first { row in
+        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        return sameFrame(frame, focused)
+    }
+    return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -997,6 +1066,7 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         "focused": app.isActive,
         "windowFrame": ["x": x, "y": y, "width": w, "height": h]
     ]
+    if provenNoteApp(bundle, process) { result["noteApp"] = true }
     if let pageApps, [bundle, name].contains(where: {
         $0.range(of: pageApps, options: [.regularExpression, .caseInsensitive]) != nil
     }) {
@@ -1004,10 +1074,10 @@ func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
         var areas: [(AXUIElement, String)] = []
         var takesExecution = false
         let pages = browserPages(pid, CGRect(x: x, y: y, width: w, height: h), &areas, &takesExecution)
-        if let tab = tabTrack?.number(TabTrack.browsers.contains(bundle) ? areas : [],
-                                      in: "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)") {
-            result["tab"] = tab
-        }
+        let read = TabTrack.browsers.contains(bundle) ? areas : []
+        let spot = "\(pid):\(process.startSeconds):\(process.startMicroseconds):\(id)"
+        if let tab = tabTrack?.number(read, in: spot) { result["tab"] = tab }
+        if let page = tabTrack?.page(read, in: spot) { result["stepTab"] = page }
         if let pages {
             result["pages"] = pages
             if takesExecution { result["pageTakesExecution"] = true }
@@ -1049,10 +1119,14 @@ private final class SurfaceWatch {
     func probe() {
         tabTrack = TabTrack()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
-            while let line = readLine(), let id = Int(line), id > 0 {
+            while let line = readLine() {
+                let asked = line.split(separator: " ").compactMap { Int($0) }
+                guard asked.count == 1 || asked.count == 3, asked.allSatisfy({ $0 > 0 }) else { break }
+                let target = asked.count == 3 ? Int32(exactly: asked[1]).map { ($0, asked[2]) } : nil
+                guard asked.count == 1 || target != nil else { break }
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
-                    self.send(id, surface(nil, self.pageApps))
+                    self.send(asked[0], surface(target, self.pageApps))
                 }
             }
             exit(0)
@@ -1095,11 +1169,23 @@ if arguments.first == "--surface" {
     let target: (Int32, Int)?
     if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
         target = (pid, id)
+    } else if arguments.count == 3, arguments[1] == "--app" {
+        guard let window = windowOf(app: arguments[2]) else { exit(1) }
+        target = window
     } else if arguments.count == 1 { target = nil }
     else { exit(1) }
     guard let result = surface(target, pageApps) else { exit(1) }
     FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
     exit(0)
+}
+
+/// Finder edits a name in a window of its own and then answers that no window has the focus. Only
+/// that answer, from Finder by its process, with a plain text field of that process inside the front
+/// window, is read as that field. Mirrors `isNameField` in skyberga-executor.swift.
+private func isNameField(bundle: String?, windowStatus: AXError, samePid: Bool, role: String?,
+                         plain: Bool, secureInput: Bool, field: CGRect?, window: CGRect) -> Bool {
+    bundle == "com.apple.finder" && windowStatus == .noValue && samePid && role == "AXTextField" &&
+        plain && !secureInput && field.map { window.insetBy(dx: -1, dy: -1).contains($0) } == true
 }
 
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and
@@ -1154,8 +1240,10 @@ if arguments.first == "--focus" {
     func failed(_ status: AXError) throws -> Never {
         try answer(["focus": "error", "code": Int(status.rawValue)])
     }
-    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+    let behind = arguments.count == 4 && arguments[3] == "--behind"
+    guard arguments.count == 3 || behind,
+          let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
           let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
           row[kCGWindowOwnerPID as String] as? Int32 == pid,
@@ -1165,24 +1253,44 @@ if arguments.first == "--focus" {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
-    guard windowStatus == .success else { try failed(windowStatus) }
-    guard let focusedWindow = element(windowValue), near(frame(focusedWindow), window) else { exit(1) }
-    let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
-    let control: AXUIElement?
-    switch controlStatus {
-    case .success:
-        guard let value = element(controlValue) else { try failed(.failure) }
-        control = CFEqual(value, focusedWindow) ? nil : value
-    case .noValue:
-        control = nil
-    default:
-        try failed(controlStatus)
+    /// The field where Finder edits a name, or nil.
+    func nameField() -> AXUIElement? {
+        guard windowStatus == .noValue, let item = element(read(app, kAXFocusedUIElementAttribute)) else { return nil }
+        var owner: pid_t = 0
+        // A subrole that cannot be read is not the absence of one.
+        let (subrole, _) = copy(item, kAXSubroleAttribute)
+        return isNameField(bundle: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+                           windowStatus: windowStatus,
+                           samePid: AXUIElementGetPid(item, &owner) == .success && owner == pid,
+                           role: read(item, kAXRoleAttribute) as? String,
+                           plain: subrole == .noValue || subrole == .attributeUnsupported,
+                           secureInput: IsSecureEventInputEnabled(), field: frame(item),
+                           window: window) ? item : nil
     }
-    let item = control ?? focusedWindow
+    let named = nameField()
+    let focusedWindow = element(windowValue)
+    let control: AXUIElement?
+    if let named {
+        control = named
+    } else {
+        guard windowStatus == .success else { try failed(windowStatus) }
+        guard let focusedWindow, near(frame(focusedWindow), window) else { exit(1) }
+        let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
+        switch controlStatus {
+        case .success:
+            guard let value = element(controlValue) else { try failed(.failure) }
+            control = CFEqual(value, focusedWindow) ? nil : value
+        case .noValue:
+            control = nil
+        default:
+            try failed(controlStatus)
+        }
+    }
+    guard let item = control ?? focusedWindow else { exit(1) }
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(container(item)), window) else { exit(1) }
+          named != nil || control == nil || near(frame(container(item)), window) else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -1194,6 +1302,17 @@ if arguments.first == "--focus" {
                      caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
+        if named != nil { result["nameField"] = true }
+        // Where the cursor is, how much is selected and how long the text is. Never the text.
+        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+           let selected = read(item, kAXSelectedTextRangeAttribute), CFGetTypeID(selected) == AXValueGetTypeID() {
+            var range = CFRange()
+            if AXValueGetValue(unsafeBitCast(selected, to: AXValue.self), .cfRange, &range),
+               range.location >= 0, range.length >= 0 {
+                let length = read(item, kAXNumberOfCharactersAttribute) as? Int ?? 0
+                result["cursor"] = "\(range.location):\(range.length):\(max(0, length))"
+            }
+        }
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
@@ -1201,7 +1320,54 @@ if arguments.first == "--focus" {
     try answer(result)
 }
 
+final class NoKeys: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func keyDown(with event: NSEvent) {}
+    override func performKeyEquivalent(with event: NSEvent) -> Bool { true }
+}
+
+/// The app in front for a moment, with nowhere to write: a password field lets go, and the keys of a
+/// person still typing go nowhere. No window of Mexerica moves. It ends with its standard input.
+func takeKeys() -> Never {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    app.finishLaunching()
+    let panel = NoKeys(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+                       styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    panel.level = .floating
+    panel.hidesOnDeactivate = false
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        panel.makeKeyAndOrderFront(nil)
+        FileHandle.standardOutput.write(Data("front\n".utf8))
+    }
+    FileHandle.standardInput.readabilityHandler = { if $0.availableData.isEmpty { exit(0) } }
+    // macOS lets the app with the keyboard come to the front, so the panel takes it first.
+    panel.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    app.run()
+    exit(0)
+}
+
 if CommandLine.arguments.dropFirst().first == "--self-test" {
+    let editor = CGRect(x: 100, y: 100, width: 113, height: 36)
+    let inside = CGRect(x: 103, y: 103, width: 107, height: 30)
+    func names(_ bundle: String? = "com.apple.finder", _ status: AXError = .noValue, samePid: Bool = true,
+               role: String? = "AXTextField", plain: Bool = true, secureInput: Bool = false,
+               field: CGRect? = inside) -> Bool {
+        isNameField(bundle: bundle, windowStatus: status, samePid: samePid, role: role, plain: plain,
+                    secureInput: secureInput, field: field, window: editor)
+    }
+    precondition(names())
+    precondition(!names("com.apple.TextEdit") && !names(nil) && !names(samePid: false))
+    for status in [AXError.success, .cannotComplete, .failure, .apiDisabled, .invalidUIElement, .attributeUnsupported] {
+        precondition(!names("com.apple.finder", status))
+    }
+    precondition(!names(role: "AXSecureTextField") && !names(role: "AXTextArea") && !names(role: nil))
+    precondition(!names(plain: false) && !names(secureInput: true) && !names(field: nil))
+    precondition(!names(field: inside.offsetBy(dx: 200, dy: 0)) && !names(field: editor.insetBy(dx: -4, dy: 0)))
     let tabs = TabTrack()
     let (one, two) = (AXUIElementCreateApplication(101), AXUIElementCreateApplication(102))
     let first = tabs.number([(one, "https://a.example/#1")], in: "w")
@@ -1218,6 +1384,16 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(tabs.number([], in: "v") == nil)
     precondition(!past.contains(tabs.number([(two, "https://a.example/"), (one, "https://a.example/#2")], in: "v")))
     precondition(TabTrack().number([(one, "https://a.example/#1")], in: "w") != first)
+    let page = tabs.page([(one, "https://a.example/1")], in: "w")?.split(separator: ":")
+    precondition(page?.count == 3)
+    // A window that could not be read, and another one read meanwhile, change nothing.
+    precondition(tabs.page([], in: "w") == nil && tabs.page([(two, "https://b.example/")], in: "v") != nil)
+    precondition(tabs.page([(AXUIElementCreateApplication(101), "https://a.example/1")], in: "w")?
+        .split(separator: ":") == page)
+    let moved = tabs.page([(one, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(moved?[1] == page?[1] && moved?[2] != page?[2])
+    let other = tabs.page([(two, "https://a.example/2")], in: "w")?.split(separator: ":")
+    precondition(other?[1] != moved?[1] && other?[2] == moved?[2])
     var reads = 0
     func row(_ id: CGWindowID, _ pid: pid_t, _ x: CGFloat, _ width: CGFloat) -> WindowRow {
         WindowRow(id: id, pid: pid, bounds: CGRect(x: x, y: 0, width: width, height: 100))
@@ -1293,11 +1469,58 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(executorInput(pid: 40, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 0, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 40, tag: 124, expectedPid: 40, expectedTag: 123))
+    // Very long addresses are answered at once.
+    let fill = { (piece: String) in String(repeating: piece, count: 256 * 1024 / piece.utf8.count + 1) }
+    let steps = "http://localhost/lab/workspaces/" + fill("a/tree/")
+    let escapes = "http://localhost/lab/tree/" + fill("%2F%2F//%41/%2e/a/%2E%2E/")
+    for (address, takes) in [(steps, false), (steps + "demo.ipynb", true),
+                             (escapes + "x", false), (escapes + "demo.ipynb", true)] {
+        let began = monotonicNow()
+        precondition(URL(string: address).map(pageTakesExecution) == takes)
+        precondition(monotonicNow() - began < 2000 * milliseconds)
+    }
+    // A note app is proven by Apple's signature, for one run of it.
+    func start(_ path: String, _ arguments: [String]) -> (Process, ProcessIdentity?) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.standardInput = Pipe()
+        process.standardOutput = Pipe()
+        try! process.run()
+        return (process, ProcessIdentity.find(process.processIdentifier)?.identity)
+    }
+    let (apple, sleeping) = start("/bin/sleep", ["60"])
+    let live = sleeping!
+    let earlier = ProcessIdentity(pid: live.pid, startSeconds: live.startSeconds - 1,
+                                  startMicroseconds: live.startMicroseconds)
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(signedByApple("com.apple.sleep", live) && signedByApple("com.apple.sleep", live))
+    precondition(!signedByApple("com.apple.sleep", earlier))
+    precondition(!provenNoteApp("com.apple.sleep", live) && !provenNoteApp("com.apple.TextEdit", live))
+    // Another program that declares a note app's identifier, under another signature.
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let copy = folder.appendingPathComponent("TextEdit")
+    try! FileManager.default.copyItem(at: Bundle.main.executableURL!, to: copy)
+    // It may be over before anything could ask who it is.
+    let signing = start("/usr/bin/codesign",
+                        ["--force", "--sign", "-", "--identifier", "com.apple.TextEdit", copy.path]).0
+    signing.waitUntilExit()
+    var refused = false
+    if signing.terminationStatus == 0 {
+        let (other, claimed) = start(copy.path, ["--probe-surface", "--pages", "x"])
+        refused = claimed.map { !provenNoteApp("com.apple.TextEdit", $0) && $0.alive } ?? false
+        other.terminate()
+    }
+    apple.terminate()
+    try? FileManager.default.removeItem(at: folder)
+    precondition(signing.terminationStatus == 0 && refused)
     print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, clicks, drag and Escape while pointing, double Escape and event tag.")
 
     exit(0)
 }
 
+if CommandLine.arguments.dropFirst() == ["--take-keys"] { takeKeys() }
 guard CommandLine.arguments.count == 2, CommandLine.arguments[1].hasPrefix("/") else { exit(64) }
 _ = signal(SIGPIPE, SIG_IGN)
 _ = fcntl(STDOUT_FILENO, F_SETFL, O_NONBLOCK)

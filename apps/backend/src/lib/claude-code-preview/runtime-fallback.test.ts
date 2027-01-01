@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { drainPendingUserMessages } from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { requeueTurnQueue, waitingOutRefusal } from '@/lib/agent/session-released'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -8,7 +11,9 @@ import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-r
 import { useConversationRuntimeMove } from '@/lib/test/doubles/conversation-runtime-move'
 import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
+import { useRedis } from '@/lib/test/doubles/redis'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
+import { continuationOf } from '@/mexerica/limit-continuation/note'
 
 import type { moveConversationRuntime } from './conversation-runtime-move'
 import type { RuntimeInstance } from './runtime-instances'
@@ -68,6 +73,7 @@ useModels({
     }),
   }),
 })
+useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useAgentDb({
   getConversationBySessionId: async () => conversation,
   agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
@@ -121,6 +127,7 @@ useConversationRuntimeMove({
 const { fallBackAfterFailure, fallBackBeforeTurn, lowOnUsage, runtimeFailed } =
   await import('./runtime-fallback')
 const { OpenAbRpcError } = await import('./openab-acp-errors')
+const { markTurnActed } = await import('./runtime-refusal')
 
 beforeEach(() => {
   list = ['b', 'c']
@@ -154,6 +161,12 @@ beforeEach(() => {
 })
 
 afterEach(resetTurnRunner)
+
+const sessionLimit = () =>
+  new OpenAbRpcError(
+    '**Internal Error** (code: -32603)\nInternal error: You’ve hit your session limit · resets 8am (UTC)',
+    -32603,
+  )
 
 const stops = () =>
   updates.flatMap((update) => {
@@ -240,6 +253,54 @@ test('the owner’s failed turn goes on by itself on the agent it moved to', asy
   await Bun.sleep(10)
   expect(moves.map((move) => move.to)).toEqual(['b'])
   expect(continued).toEqual([{ actor: 'owner', sender: 'nuphos', source: 'agent.resource' }])
+})
+
+test('a failed turn that had acted moves, and waits to be asked to go on', async () => {
+  const error = new AppError(503, 'runtime_offline', '')
+
+  markTurnActed(error)
+  await fallBackAfterFailure('session', error, 'owner')
+
+  await Bun.sleep(10)
+  expect(moves.map((move) => move.to)).toEqual(['b'])
+  expect(continued).toEqual([])
+})
+
+test('a cut turn that waits for the limit goes on with the new agent, and only once', async () => {
+  const cut = { id: 'm1', renderedText: 'send both', source: 'app', receivedAt: '2026-12-31' }
+  const note = continuationOf(cut, 'The usage limit renewed.', 'send_email x1')
+
+  await requeueTurnQueue('owner', 'session', [], note, {
+    usage: { until: new Date(Date.now() + HOUR).toISOString() },
+  })
+  await fallBackAfterFailure('session', sessionLimit(), 'owner')
+
+  await Bun.sleep(10)
+  const waiting = await listPendingUserMessages('owner', 'session')
+
+  await drainPendingUserMessages('owner', 'session')
+  expect(continued).toEqual([])
+  expect(waiting).toHaveLength(1)
+  expect(waiting[0]!.usageHold).toBeUndefined()
+  expect(waitingOutRefusal(waiting[0], false)).toBe(false)
+  expect(waiting[0]!.renderedText).toStartWith('The Agent moved to another AI')
+  expect(waiting[0]!.renderedText).toContain('so it moved to you')
+  expect(waiting[0]!.renderedText).toContain('Steps already run: send_email x1')
+})
+
+test('a cut turn keeps waiting for the limit when no agent could take it', async () => {
+  const cut = { id: 'm2', renderedText: 'send both', source: 'app', receivedAt: '2026-12-31' }
+  const until = new Date(Date.now() + HOUR).toISOString()
+
+  list = []
+  await requeueTurnQueue('owner', 'session', [], continuationOf(cut, 'Renewed.', ''), {
+    usage: { until },
+  })
+  await fallBackAfterFailure('session', sessionLimit(), 'owner')
+
+  const waiting = await drainPendingUserMessages('owner', 'session')
+
+  expect(waiting[0]!.usageHold).toEqual({ until })
 })
 
 test('a teammate’s failed turn moves but waits for them to send again', async () => {
@@ -458,4 +519,18 @@ test('Claude Code on a model its endpoint does not serve counts as the agent fai
       ),
     ),
   ).toBe(true)
+})
+
+test('an Agent that came from the embedded engine never changes connection by itself on Pi', async () => {
+  conversation.agentRuntime = 'pi'
+  conversation.mexericaPiMove = { runtimeId: 'engine' }
+  offline = true
+  usedPercent = { a: 99 }
+  expect(await fallBackBeforeTurn(conversation, 'owner')).toBe(conversation)
+  await fallBackAfterFailure('session', new AppError(503, 'runtime_offline', ''), 'owner')
+  expect(moves).toEqual([])
+  expect(continued).toEqual([])
+
+  delete conversation.mexericaPiMove
+  expect((await fallBackBeforeTurn(conversation, 'owner'))?.runtimeId).toBe('b')
 })

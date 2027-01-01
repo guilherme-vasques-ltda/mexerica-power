@@ -735,6 +735,43 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
 })
 
+test('a proven note app types under a title that sounds like a terminal', () => {
+  const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
+  const note = { bundleId: 'com.apple.Notes', appName: 'Notas', noteApp: true }
+
+  for (const windowTitle of ['SSH keys', 'Google Cloud Console']) {
+    const f = fixture()
+
+    f.setSurface({ ...note, windowTitle })
+    for (const text of ['echo $HOME', 'total $(a+b)'])
+      assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, windowTitle)
+    assert.equal(press(f, ['cmd+v', 'return']), null, windowTitle)
+    for (const text of [
+      'rm -rf x',
+      'claude --dangerously-skip-permissions',
+      'cl${X}aude --dangerously-skip-permissions',
+    ])
+      assert.deepEqual(f.gate.action(type(text)), denied, text)
+
+    // Without the proof the title still counts.
+    f.setSurface({ ...note, noteApp: undefined, windowTitle })
+    assert.deepEqual(f.gate.action(type('echo $HOME')), denied, windowTitle)
+  }
+})
+
+test('the note proof never opens a terminal or an app that holds a shell', () => {
+  const f = fixture()
+  const typed: ActionIntent = { ...intent, action: 'type_text', args: { text: 'echo $HOME' } }
+
+  for (const app of [
+    { bundleId: 'com.apple.Terminal', appName: 'Terminal' },
+    { bundleId: 'com.microsoft.VSCode', appName: 'Code' },
+  ]) {
+    f.setSurface({ ...app, windowTitle: 'SSH keys', noteApp: true })
+    assert.deepEqual(f.gate.action(typed), denied, app.bundleId)
+  }
+})
+
 test('two ordinary text fields can be filled without sending either field', () => {
   const f = fixture()
   const first = typeText('a'.repeat(1400))
@@ -857,4 +894,35 @@ test('a Live key is refused for another window, another grant or without the wat
   assert.deepEqual(f.gate.key({ ...grant, generation: 2 }, 'a', window), denied)
   f.setHealth({ tapActive: false })
   assert.deepEqual(f.gate.key(grant, 'a', window), { kind: 'comm_error' })
+})
+
+test('a covered window passes only in the background, by every rule of the one in front', () => {
+  const own: SkybergaGrant = { ...grant, mode: 'background' }
+  const covered = { ...ordinary, focused: false }
+  const check = (given: Partial<Surface>, health: Partial<GuardHealth> = {}, asked = own) => {
+    const f = fixture()
+
+    f.setGrant(asked)
+    f.setHealth({ tapActive: true, secureInput: false, human: false, ...health })
+    const seen = { ...covered, ...given }
+    const kinds = [
+      f.gate.capture(asked, seen, true).kind,
+      f.gate.key(asked, 'cmd+v', window, seen, true).kind,
+    ]
+
+    return [...new Set(kinds)].join()
+  }
+
+  assert.equal(check({}), 'allowed')
+  assert.equal(check({}, {}, grant), 'policy_denied')
+  assert.equal(check({ bundleId: 'com.apple.Passwords', appName: 'Passwords' }), 'policy_denied')
+  assert.equal(check({ category: 'credentials' }), 'policy_denied')
+  assert.equal(check({}, { secureInput: true }), 'comm_error')
+  assert.equal(check({}, { human: true }), 'busy_human')
+  const f = fixture()
+
+  f.setGrant(own)
+  assert.equal(f.gate.capture(own, covered).kind, 'policy_denied')
+  assert.equal(f.gate.key(own, 'cmd+v', window, covered).kind, 'policy_denied')
+  assert.equal(f.gate.capture(own, null, true).kind, 'comm_error')
 })

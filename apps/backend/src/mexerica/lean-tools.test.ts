@@ -108,6 +108,9 @@ describe('lean tools on OpenCode', () => {
     expect(await dispatch({ tool: 'probe', arguments: { word: 'pong' } })).toMatchObject({
       structuredContent: { echoed: 'pong' },
     })
+    expect(await dispatch({ tool: 'probe', arguments: { text: 'pong' } })).toMatchObject({
+      isError: true,
+    })
     expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
     expect(typeof handlers.request_user_decision).toBe('function')
     expect(typeof handlers.todos).toBe('function')
@@ -118,6 +121,7 @@ const leader = [
   'berga_bots',
   'berga_overview',
   'berga_delegate',
+  'berga_method',
   'berga_director_lessons',
   'berga_director_settings',
   'berga_disk_space',
@@ -207,6 +211,11 @@ const leanHash = (runtime: string | undefined, epoch?: number) =>
     nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch), runtime).toolDefinitions,
   )
 
+test('Pi declares what OpenCode declares', () => {
+  expect(declared('pi')).toEqual(declared('opencode'))
+  expect(leanHash('pi')).not.toBe(toolsHash(declared()))
+})
+
 describe('lean tools on Codex', () => {
   const codex = config.mexericaLeanToolsCodex
 
@@ -288,6 +297,20 @@ test('a Wiki tool whose access ended says so, called directly or through the dis
 
   for (const answer of [await dispatch({ tool: 'wiki_read', arguments: { id: 'a' } }), direct])
     expect(JSON.stringify(answer)).toContain('Do not guess or use earlier results')
+})
+
+test('a search for Wiki tools says when the conversation has none, and lists them when it does', async () => {
+  const search = (extra: PreviewToolModule[]) =>
+    mergeToolHandlers(toolModulesForRuntime([...modules(), ...extra], 'opencode'), ctx)[
+      DISPATCH_TOOL
+    ]!({ query: 'wiki' })
+  const wiki: PreviewToolModule = {
+    definitions: [{ name: 'wiki_search', description: 'Search the Wiki.', inputSchema: {} }],
+    handlers: () => ({}),
+  }
+
+  expect(JSON.stringify(await search([]))).toContain('say which one is missing and finish')
+  expect(JSON.stringify(await search([wiki]))).toContain('Search the Wiki.')
 })
 
 describe('the lean tools epoch', () => {

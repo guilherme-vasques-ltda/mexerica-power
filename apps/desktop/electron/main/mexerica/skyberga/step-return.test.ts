@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { HOLD_MS } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 
@@ -29,7 +28,6 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
   const field = chat.controls[0]!
   const verified: DraftCheck[] = []
   const notices = new Set<string>()
-  const seconds = new Set<number>()
   let returns = 0
   let lastCheck = 0
 
@@ -52,13 +50,13 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
 
     return draft.text === hash(field.value ?? '') && draft.title === hash(chat.title)
   }
+  mac.readsNoFields = change === 'no reading'
   const { controller, steps, work, hold } = await fakeSession(mac, { holdMs })
   const countdown = new Promise<Hold>((resolve) => {
     hold.subscribe((value) => {
       if (!value) return
       notices.add(value.id)
       if (notices.size === 2) {
-        seconds.add(value.seconds)
         if (change === 'during') field.value = 'Changed while counting'
       }
       resolve(value)
@@ -95,21 +93,15 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
     return steps.wait(id, 12_000)
   }
 
-  return { report, mac, notices, seconds, verified, returns, replay, elapsed: lastCheck - resumed }
+  return { report, mac, notices, verified, returns, replay, elapsed: lastCheck - resumed }
 }
 
-test('Continue returns through the running app, proves the draft, counts again and finishes once', async () => {
-  const { report, mac, notices, verified, returns, seconds, elapsed } = await paused(
-    'none',
-    false,
-    HOLD_MS,
-  )
+test('Continue returns through the running app, proves the draft, asks again and finishes once', async () => {
+  const { report, mac, notices, verified, returns } = await paused()
 
   assert.equal(report?.status, 'done', JSON.stringify(report))
   assert.equal(returns, 1)
   assert.equal(notices.size, 2)
-  assert.deepEqual([...seconds], [3, 2, 1])
-  assert.ok(elapsed >= HOLD_MS)
   assert.equal(verified.length, 2)
   assert.deepEqual(verified[0], verified[1])
   assert.equal(verified[0]?.text, hash(text))
@@ -121,7 +113,7 @@ test('Continue returns through the running app, proves the draft, counts again a
   assert.equal(mac.windows.Notes!.controls[0]!.value, text)
 })
 
-for (const change of ['recipient', 'content', 'closed', 'stop', 'draft']) {
+for (const change of ['recipient', 'content', 'closed', 'stop', 'draft', 'no reading']) {
   test(`no pending send after ${change} while the person looks at another app`, async () => {
     const { report, mac, notices, verified, returns } = await paused(change)
 

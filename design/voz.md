@@ -34,7 +34,7 @@ Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"
 
 ### Retomada da ligação
 
-Quando a conexão com o provedor OpenAI cai, a ligação continua ligada à conversa e ao projeto de origem. A faixa mostra esse destino. No Desktop ela continua disponível fora da conversa, com microfone e **Encerrar**. Tocar para ligar de outra conversa abre **Trocar o destino da ligação?** com a origem e o destino. Cancelar preserva a ligação. Confirmar inicia outra ligação no destino escolhido. Perder acesso ou mover a conversa para outro projeto encerra a ligação, inclusive durante a retomada. Uma repetição após a queda pede confirmação se o pedido já chegou ao Agente.
+Quando a conexão com o provedor OpenAI cai, a ligação continua ligada à conversa e ao projeto de origem. A faixa mostra esse destino. No Desktop ela continua disponível fora da conversa, com microfone e **Encerrar**; ali o nome do destino é um botão, com seta, que volta à conversa da ligação depois de conferir o acesso no servidor, sem tocar no áudio. Dentro da própria conversa o nome é só texto. Tocar para ligar de outra conversa abre **Trocar o destino da ligação?** com a origem e o destino. Cancelar preserva a ligação. Confirmar inicia outra ligação no destino escolhido. Perder acesso ou mover a conversa para outro projeto encerra a ligação, inclusive durante a retomada. Uma repetição após a queda pede confirmação se o pedido já chegou ao Agente.
 
 ### Pedidos da ligação
 

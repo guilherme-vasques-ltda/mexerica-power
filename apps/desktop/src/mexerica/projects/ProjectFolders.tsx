@@ -21,6 +21,7 @@ import {
   useDefaultFolder as defaultProjectFolder,
 } from './folders-client'
 import { projectKeys } from './queries'
+import { useRepoLink } from './clone/useRepoLink'
 import { PublishFolderDialog } from './start/PublishFolderDialog'
 
 import type { RepoCloneState } from '../../../shared/mexerica/project-clone'
@@ -152,7 +153,11 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
       })
   }, [clones.data, teamId, userId, project.id])
 
-  const busy = choose.isPending || defaultFolder.isPending || forget.isPending
+  const link = useRepoLink(teamId, project.id, async (next) => {
+    queryClient.setQueryData(thisKey, next)
+    await queryClient.invalidateQueries({ queryKey: computersKey })
+  })
+  const busy = choose.isPending || defaultFolder.isPending || forget.isPending || link.busy
   const others = thisComputer
     ? (computers.data ?? []).filter((computer) => computer.device !== thisComputer.device)
     : []
@@ -174,6 +179,13 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
             'Where this project lives on each of your computers. Each computer can use its own folder.',
           )}
         </p>
+        {project.visibility === 'private' && project.repos.length > 0 && cloneEnabled && (
+          <p className="text-[12px] text-secondary">
+            {t(
+              'When Mexerica finds the folder of a repository of this project, it links it and says so in the conversation, with Undo.',
+            )}
+          </p>
+        )}
       </div>
       {mine.isPending && (
         <p role="status" className="text-[12px] text-secondary">
@@ -197,6 +209,7 @@ export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps
           onChoose={() => choose.mutate()}
           onDefault={() => defaultFolder.mutate()}
           clone={clone}
+          link={cloneEnabled ? link : undefined}
           onSaved={onSaved}
           onCloneStarted={() => void queryClient.invalidateQueries({ queryKey: clonesKey })}
           localRepos={cloneEnabled ? (localRepos.data ?? []) : []}

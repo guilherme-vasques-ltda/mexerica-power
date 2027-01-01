@@ -401,6 +401,10 @@ describe('direct server-side connector write routes (MEP-900)', () => {
 
     expect(refused.status).toBe(409)
     expect(upstreamCalls.some((call) => call.url.endsWith('/messages/send'))).toBe(false)
+    // The refusal tells the addresses read.
+    expect(unsetCalls.at(-1)?.update).toEqual({
+      $min: { mexericaGoogleReadAt: expect.any(Date) },
+    })
     upstreamCalls.splice(0)
 
     expect((await post('/gmail/send', await directToken(), reply)).status).toBe(200)
@@ -1145,6 +1149,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         sessionId: 'conv-teams-e2e',
         'claudeCodePreviewContext.activeTurnKey': 'turn-key-2',
         'claudeCodePreviewContext.activeTurnCompaction': { $ne: true },
+        'projectFolder.turnKey': { $ne: 'turn-key-2' },
       },
       update: {
         $unset: {
@@ -1623,6 +1628,10 @@ describe('direct server-side connector write routes (MEP-900)', () => {
       url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5',
       auth: 'Bearer gm-tok',
       redirect: 'manual',
+    })
+
+    expect(unsetCalls.at(-1)?.update).toEqual({
+      $min: { mexericaGoogleReadAt: expect.any(Date) },
     })
 
     const driveRead = await post('/google/read', token, {

@@ -1,12 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
+import { keptUndeliveredMark } from '@/mexerica/agent-exchanges/undelivered-mark'
 import { botMentions } from '@/mexerica/channel-mentions'
 import type { BotMention } from '@/mexerica/channel-mentions'
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
 import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
+import { keptUsedAnswers } from '@/mexerica/saved-answers/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
+import { keptProjectCited } from '@/mexerica/projects/agents/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
+import { keptSavedHelp, savedHelpBody } from '@/mexerica/skyberga/saved-help'
 import {
   keptAskedBy,
   keptAskedByOthers,
@@ -26,6 +30,7 @@ import { fenceUntrusted } from './untrusted-content'
 
 import type { CreatedTrigger } from './message-created-triggers'
 import type { InitiativeMark } from '@/mexerica/bot-initiative/mark'
+import type { UsedAnswer } from '@/mexerica/saved-answers/mark'
 import type { MessageHintMetadata } from '@/mexerica/model-hint'
 import type { BotTopicRelay } from '@/mexerica/bot-topics/relay-types'
 
@@ -72,8 +77,11 @@ export type MessageMetadata = MessageHintMetadata & {
   }
   /** A Discord or Slack author with no verified Nuphos identity: the body is fenced for the model. */
   unattested?: true
+  savedHelp?: true // Mexerica: written by the app for a saved request (skyberga/saved-help.ts)
   /** The stored CLI or agent token that sent it, for audit. */
   cliTokenId?: string
+  /** Mexerica: the agent message a notice says never ran. */
+  mexericaUndeliveredId?: string
   /** Team members it @mentions, resolved by the server from the composer's chips. */
   mentions?: MessageMention[]
   botMentions?: BotMention[]
@@ -82,7 +90,9 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
+  projectCited?: true // Mexerica: a cited Agent's reply, copied into a project's conversation
   decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
+  usedAnswers?: UsedAnswer[] // Mexerica: the kept answers its turn used (saved-answers/posted.ts)
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   askedByOthers?: true // Mexerica: work a Bot hands over that not only its owner asked for (own-request/mark.ts)
@@ -234,11 +244,15 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...keptSavedHelp(m),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...keptProjectCited(m),
     ...keptInitiativeMark(m),
+    ...keptUsedAnswers(m),
     ...keptAskedBy(m),
     ...keptDecisionId(m),
+    ...keptUndeliveredMark(m),
     ...keptAskedByOthers(m),
     ...(m.source === 'nuphos' ? {} : keptAskedFrom(m)),
     ...keptPostsFrom(m),
@@ -249,17 +263,19 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
 /** Called only at the model boundary; never store this prefix in message parts. */
 export function renderAttributedMessage(id: string, text: string, metadata: unknown): string {
   const attribution = parseMessageMetadata(metadata)
-  const body = attribution?.unattested
-    ? fenceUntrusted(
-        'unattested-message',
-        `${attribution.sender.displayName}: ${text}`,
-        UNATTESTED_NOTE,
-      )
-    : attribution?.botTopicRelay
-      ? relayBody(text)
-      : attribution?.sender.id.startsWith('reminder:')
-        ? fenceUntrusted('reminder', text, REMINDER_NOTE)
-        : outsideSpansBody(attribution, text)
+  const body = attribution?.savedHelp
+    ? savedHelpBody(text)
+    : attribution?.unattested
+      ? fenceUntrusted(
+          'unattested-message',
+          `${attribution.sender.displayName}: ${text}`,
+          UNATTESTED_NOTE,
+        )
+      : attribution?.botTopicRelay
+        ? relayBody(text)
+        : attribution?.sender.id.startsWith('reminder:')
+          ? fenceUntrusted('reminder', text, REMINDER_NOTE)
+          : outsideSpansBody(attribution, text)
 
   return [attributionHeader(id, metadata), body].filter(Boolean).join('\n\n')
 }
@@ -287,6 +303,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,
+    usedAnswers: _usedAnswers,
     ...trusted
   } = attribution
   const { avatarURL: _avatarURL, ...sender } = attribution.sender

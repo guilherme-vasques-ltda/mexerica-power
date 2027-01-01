@@ -21,6 +21,7 @@ import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
+import { holdAgain } from '@/mexerica/berga/sent-tools'
 import {
   leaderTools,
   offeredEmailFollowUp,
@@ -31,12 +32,14 @@ import {
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { savedAnswerToolModule } from '@/mexerica/saved-answers/tool'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { countNativeTools } from '@/mexerica/connector-usage/count'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { gatedBoxToolModule } from '@/mexerica/command-guard/box-gate'
+import { destinationToolModule, guardDestinations } from '@/mexerica/destinations/tool'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { ottoToolModuleFor } from '@/mexerica/otto/tools'
@@ -44,8 +47,11 @@ import { calendlyToolModule } from '@/mexerica/calendly/tools'
 import { tregToolModule } from '@/mexerica/official-mcp/treg/tools'
 import { todoistToolModule } from '@/mexerica/todoist/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
+import { lockWebTools } from '@/mexerica/chrome-extension/web-lock'
 import { checkOwnReads } from '@/mexerica/outside-check/own-tools'
+import { PLAN_FIRST_TOOLS, inPlanFirst } from '@/mexerica/plan-first/lock'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { offeredOnly } from '@/mexerica/tool-allow-list'
 import { itemJobToolModule } from '@/mexerica/item-jobs/tool'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { linearToolModuleFor } from '@/mexerica/linear/tools'
@@ -60,6 +66,7 @@ import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { keepPrototype } from '@/mexerica/prototypes/save'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { whilePreparing } from '@/mexerica/request-reads/reads'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { excerptTurnAudience } from '@/mexerica/search/conversation-excerpt-audience'
 import { botPackageToolModule } from '@/mexerica/bot-packages/tools'
@@ -239,6 +246,8 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => Promise.resolve(gatedBoxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
   () => Promise.resolve(chatMcpStatusModule()),
+  // Mexerica: with Full Access, an address found only in outside text waits for the person.
+  () => Promise.resolve(destinationToolModule()),
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
@@ -275,12 +284,10 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => newsOnlyToolModule(ctx),
   () => Promise.resolve(supportReportToolModule()),
   // Mexerica: with research on the person's own key, the automatic search chain is not offered.
-  (ctx) =>
-    config.mexericaResearch.enabled
-      ? import('@/mexerica/research/wiring').then((m) => m.researchToolModule(ctx))
-      : import('@/mexerica/websearch/tools').then((m) => m.webSearchToolModule(ctx)),
+  (ctx) => import('@/mexerica/bot-packages/routine-web').then((m) => m.webModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.imageToolModule(ctx)),
   (ctx) => import('@/mexerica/images/wiring').then((m) => m.falToolModule(ctx)),
+  () => Promise.resolve(savedAnswerToolModule()),
 ]
 
 /**
@@ -298,12 +305,17 @@ export function toolModulesForRuntime(
     : leanToolModules(modules, agentRuntime, berga, undefined, skyberga)
 }
 
-export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+export const previewToolModules = (ctx: PreviewToolContext): Promise<PreviewToolModule[]> =>
+  whilePreparing(() => chooseToolModules(ctx))
+
+async function chooseToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (ctx.packageRoutine) {
     const { packageRoutineTools } = await import('@/mexerica/bot-packages/routine-tools')
 
     return toolModulesForRuntime(
-      brandModules(markOutsideTools(await packageRoutineTools(ctx), ctx)),
+      brandModules(
+        markOutsideTools(lockWebTools(await packageRoutineTools(ctx), ctx.sessionId), ctx),
+      ),
       ctx.agentRuntime,
     )
   }
@@ -317,6 +329,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
+            savedAnswerToolModule(),
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),
@@ -335,10 +348,13 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
   // Mexerica (MEP-1574): a reserved Bot, and what runs below it, is offered an allow-list only.
   const reserved = await inReservedBoundary(ctx.sessionId)
-  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) =>
-    reserved
-      ? reservedToolModules(guardProjectReads(modules, turn))
-      : guardProjectReads(modules, turn)
+  const planFirst = await inPlanFirst(ctx.sessionId)
+  const guarded = (modules: PreviewToolModule[], turn: PreviewToolContext) => {
+    const own = guardProjectReads(modules, turn)
+    const bounded = reserved ? reservedToolModules(own) : own
+
+    return planFirst ? offeredOnly(bounded, PLAN_FIRST_TOOLS) : bounded
+  }
 
   return toolModulesForRuntime(
     brandModules(
@@ -355,7 +371,13 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
               .filter((tools) => Object.keys(tools).length > 0)
               .map((tools) => toolModuleFromAiSdkTools(tools)),
             // Mexerica: pages and searches are checked for orders, for a person who turned it on (MEP-1744).
-            ...checkOwnReads(await withReactionTools(extras, ctx), ctx),
+            ...checkOwnReads(
+              lockWebTools(
+                guardDestinations(holdAgain(await withReactionTools(extras, ctx), ctx), ctx),
+                ctx.sessionId,
+              ),
+              ctx,
+            ),
             ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
             // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
             ...(ctx.bergaRole === 'leader' ? leaderTools() : []),

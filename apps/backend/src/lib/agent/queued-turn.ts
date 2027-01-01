@@ -3,7 +3,7 @@
 // Starts a session's next turn from its queue, in arrival order.
 
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
-import { isRuntimeRefusal } from '@/lib/claude-code-preview/runtime-refusal'
+import { movedToFallback } from '@/lib/claude-code-preview/runtime-fallback'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -11,7 +11,8 @@ import { logEvent } from '@/lib/observability'
 import { missingToolMessage } from '@/mexerica/computer-wait/agent-reachability'
 import { recoverAbandonedComputerWait } from '@/mexerica/computer-wait/queries'
 import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
-import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
+import { isLateApprovalNotice, lateAnswerGaveUp } from '@/mexerica/decision-cards/store'
+import { mayWaitForSlot, noteRefusedFires } from '@/mexerica/box-slot-wait/wait'
 import { mayRecoverAbandoned, recoverAbandoned } from '@/mexerica/queue-delivery/deliver'
 import { pauseGate } from '@/mexerica/turn-pause/admission'
 
@@ -34,7 +35,7 @@ import {
   waitingOutRefusal,
 } from './session-released'
 import { openSignInRequest, releaseWhenAskLapses } from './sign-in-request'
-import { withinOfflineGrace } from './turn-offline'
+import { mayStartLater, passesSoon, withinOfflineGrace } from './turn-offline'
 import { turnRunner } from './turn-runner'
 
 import type { AgentConversation } from './db'
@@ -63,6 +64,29 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
   return { detached: state.state === 'disconnected', missingTool }
 }
 
+/** Someone removed from the conversation or the team since sending no longer speaks in it. */
+async function stillSpeaksIn(
+  target: AgentConversation,
+  item: PendingUserMessage,
+): Promise<boolean> {
+  const actorUserId = item.actorUserId ?? target.userId
+  const member =
+    (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
+    (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)
+
+  return member && (await canReplyIn(target, actorUserId))
+}
+
+/**
+ * Past the grace, a person's send moves to the fallback agent, as a new one would. Not one its
+ * sender chose to hold for this computer, nor the answer to a card of this agent's.
+ */
+const movesToFallback = async (target: AgentConversation, item: PendingUserMessage) =>
+  !item.computerWait &&
+  !isLateApprovalNotice(item) &&
+  (await stillSpeaksIn(target, item)) &&
+  (await movedToFallback(target, item.actorUserId ?? target.userId))
+
 /**
  * The runtime did not answer, so a turn started now would fail. Its head waits for the
  * runtime to reattach, as it does for an offline computer; after the same grace its
@@ -78,10 +102,13 @@ async function holdForReattach(
   const [first, ...rest] = head
 
   if (!first) return
+  const near = withinOfflineGrace(first)
+
   if (waiting && (await recoverAbandonedComputerWait(target, first)) !== 'none') {
     retryQueuedTurn(target.userId, target.sessionId)
-  } else if (withinOfflineGrace(first)) {
-    const offlineSince = first.offlineSince ?? new Date().toISOString()
+  } else if (near || (waiting && (await movesToFallback(target, first)))) {
+    // Moved, it gets that agent's grace.
+    const offlineSince = near ? (first.offlineSince ?? new Date().toISOString()) : undefined
 
     await requeueTurnQueue(target.userId, target.sessionId, rest, first, {
       waiting,
@@ -118,7 +145,8 @@ async function holdForReattach(
  * A send never waits for a Box: the queue does, while it resumes in the background. True
  * when the queue is to wait. A Box its team's plan will not start never comes back, so
  * what waits on it fails now, with the plan's reason, a head at a time: the retry that
- * follows meets the same refusal for whatever queued behind.
+ * follows meets the same refusal for whatever queued behind. What has nobody there to send it
+ * again waits a while first, for another computer to free the plan (box-slot-wait).
  */
 async function waitForBox(
   userId: string,
@@ -135,14 +163,19 @@ async function waitForBox(
       (error.code !== 'box_vcpu_limit' && error.code !== 'box_unavailable')
     )
       throw error
-    const refused = await takePendingUserMessages(userId, sessionId, queueHead(queue, userId))
+    const failing = queueHead(queue, userId).filter((item) => !mayWaitForSlot(error, item))
 
-    await reportUndelivered(
-      { userId, teamId: target?.teamId, targetSessionId: sessionId },
-      refused,
-      `did not run: ${error.message}`,
-      error,
-    )
+    if (failing.length > 0) {
+      const refused = await takePendingUserMessages(userId, sessionId, failing)
+
+      await reportUndelivered(
+        { userId, teamId: target?.teamId, targetSessionId: sessionId },
+        refused,
+        `did not run: ${error.message}`,
+        error,
+      )
+      if (target) await noteRefusedFires(error, target, refused)
+    }
   }
   retryQueuedTurn(userId, sessionId)
 
@@ -233,6 +266,10 @@ export async function startQueuedTurn(
 
     if (paused && !next.length) return
 
+    // A refused turn lets go of its run before it puts its messages back, so the head seen above
+    // may have been the message behind them.
+    if (waitingOutRefusal(next[0], released)) return
+
     // The queue may have changed since heldBeforeClaim read it.
     if (heldForSignIn({ userId, sessionId }, target, next[0])) return
     if (!(await waitForBox(userId, sessionId, target, queue))) {
@@ -282,25 +319,6 @@ export async function startQueuedTurn(
   }
 }
 
-// Timed out, too early, rate limited: each passes with time, however long it takes.
-const RETRYABLE_STATUS = new Set([408, 425, 429])
-
-/**
- * A send that failed to start waits for another try when the failure can pass:
- * a busy or rate-limited runtime. Anything else, other 409s included
- * (an agent that is disabled or signed out, a declined computer), never will, so
- * its sender is told instead of the queue being held behind it.
- */
-const mayStartLater = (error: unknown) =>
-  isRuntimeRefusal(error) || (error instanceof AppError && RETRYABLE_STATUS.has(error.status))
-
-/**
- * A server error or an offline computer usually passes within moments. It is retried
- * only for the grace a reconnecting computer gets, as `runTurn` does; then the sender is told.
- */
-const passesSoon = (error: unknown) =>
-  !(error instanceof AppError) || error.status >= 500 || error.code === 'runtime_offline'
-
 /** True once the turn holds the claim; a failure before that puts the message back. */
 async function launchChat(
   target: AgentConversation,
@@ -308,15 +326,21 @@ async function launchChat(
   release: () => void,
   expectedEpoch?: number,
 ): Promise<boolean> {
-  const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
   const scope = { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId }
+  const { userId, sessionId, teamId } = target
 
-  const member =
-    (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
-    (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)
+  if (
+    isLateApprovalNotice(item) &&
+    (await lateAnswerGaveUp({ userId, sessionId, teamId }, item.id))
+  ) {
+    logEvent('info', 'agent.pending_messages.queued_dropped', { ...fields, reason: 'gave_up' })
+    await takePendingUserMessages(userId, sessionId, [item])
 
-  if (!member || !(await canReplyIn(target, actorUserId))) {
+    return false
+  }
+
+  if (!(await stillSpeaksIn(target, item))) {
     logEvent('warn', 'agent.pending_messages.queued_dropped', { ...fields, reason: 'no_access' })
     if (!(await takePendingUserMessages(target.userId, target.sessionId, [item])).length)
       return false
@@ -341,9 +365,11 @@ async function launchChat(
     const failing = passesSoon(error)
     const code = error instanceof AppError ? error.code : undefined
 
-    if (failing ? withinOfflineGrace(item) : mayStartLater(error)) {
-      // Only an unbroken run of such tries counts toward the grace.
-      const offlineSince = failing ? (item.offlineSince ?? new Date().toISOString()) : undefined
+    const near = failing && withinOfflineGrace(item)
+
+    if (failing ? near || (await movesToFallback(target, item)) : mayStartLater(error)) {
+      // Only an unbroken run of such tries counts toward the grace; moved, it gets a new one.
+      const offlineSince = near ? (item.offlineSince ?? new Date().toISOString()) : undefined
 
       await requeueTurnQueue(target.userId, target.sessionId, [], item, {
         waiting: true,

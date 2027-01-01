@@ -3,12 +3,13 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logError } from '@/lib/observability'
+import { turnWithPlan } from '@/mexerica/turn-plan'
 import { noteUsageRecorded } from '@/mexerica/usage-spike/service'
 
 import { getConversationPreviewAttachment } from './db'
 import { isNativeModelCall, modelCallProvider, readModelCalls } from './model-call-usage'
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
-import { refreshConversationTokenUsageSummary } from './token-usage-summary'
+import { addToConversationTokenUsageSummary } from './token-usage-summary'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type {
@@ -33,6 +34,8 @@ export type RuntimeTurnUsage = {
   turnSource?: string
   runtimeId?: string
   deviceId?: string
+  /** Whether the account's plan paid the turn; read when it is recorded. */
+  accountPlan?: boolean
   /** The fire that produced this turn, when it was a Trigger that did. */
   trigger?: ConversationTriggerRun
 }
@@ -45,7 +48,8 @@ export type RuntimeTurnUsage = {
  * swallowed; every promise here has its rejection handled.
  */
 export function recordRuntimeTurnUsage(turn: RuntimeTurnUsage): void {
-  void writeRuntimeTurnUsage(turn)
+  void turnWithPlan(turn)
+    .then(writeRuntimeTurnUsage)
     .then(() => noteUsageRecorded(turn))
     .catch((error: unknown) => {
       logError('agent.turn_usage.record_failed', error, {
@@ -77,7 +81,10 @@ export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<voi
       })),
       { ordered: false },
     )
-    await refreshConversationTokenUsageSummary(turn.sessionId, turn.userId, turn.teamId)
+    await addToConversationTokenUsageSummary(
+      turn,
+      rows.map((row) => row.recordId),
+    )
 
     return
   }
@@ -98,7 +105,10 @@ export async function writeRuntimeTurnUsage(turn: RuntimeTurnUsage): Promise<voi
   // Runtimes that report nothing record nothing; nothing is estimated.
   if (rows.length === 0) return
   await agentTokenUsage().insertMany(rows)
-  await refreshConversationTokenUsageSummary(turn.sessionId, turn.userId, turn.teamId)
+  await addToConversationTokenUsageSummary(
+    turn,
+    rows.map((row) => row.recordId),
+  )
 }
 
 async function turnModelId(sessionId: string, teamId: string): Promise<string> {
@@ -237,6 +247,7 @@ function turnUsageRows(
       turnSource: turn.turnSource,
       runtimeId: turn.runtimeId,
       deviceId: turn.deviceId,
+      accountPlan: modelCall ? undefined : turn.accountPlan,
     }),
   })
   const prompt = pickTokens(tokens, [
