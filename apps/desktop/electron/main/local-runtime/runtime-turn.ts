@@ -9,12 +9,15 @@ import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
 
 const IDLE_STATES = new Set<unknown>(['idle', 'dormant', 'interrupted'])
 
-/** Every agent running here, the added ones too, asked at once. */
+/** Every agent running here, or those of one provider, the added ones too, asked at once. */
 export async function agentsInTurn(
   deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>,
+  only?: LocalAgentProvider,
 ): Promise<boolean> {
   const answers = await Promise.all(
-    runtimeAgents(deps).map((socket) => (socket ? askInTurn(socket) : Promise.resolve(false))),
+    runtimeAgents(deps, only).map((socket) =>
+      socket ? askInTurn(socket) : Promise.resolve(false),
+    ),
   )
 
   return answers.some(Boolean)
@@ -35,7 +38,10 @@ export async function agentsKnownIdle(deps: Pick<TunnelClientDeps, 'status' | 'c
   return answers.every(Boolean)
 }
 
-function runtimeAgents(deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>) {
+function runtimeAgents(
+  deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>,
+  only?: LocalAgentProvider,
+) {
   const { agents, instances = [], mexericaEngine } = deps.status()
   const runtimes: { provider: LocalAgentProvider; instanceId?: string }[] = [
     ...Object.keys(agents).map((provider) => ({ provider: provider as LocalAgentProvider })),
@@ -48,9 +54,9 @@ function runtimeAgents(deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>
       : []),
   ]
 
-  return runtimes.map(({ provider, instanceId }) =>
-    deps.connectRuntime('control', provider, instanceId),
-  )
+  return runtimes
+    .filter(({ provider }) => !only || provider === only)
+    .map(({ provider, instanceId }) => deps.connectRuntime('control', provider, instanceId))
 }
 
 /**

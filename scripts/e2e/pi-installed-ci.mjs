@@ -1,6 +1,6 @@
 // Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
-// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--finish] [--opencode [--rounds 1-5]] [--update]
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--finish] [--switch] [--opencode [--rounds 1-5]] [--update]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -15,13 +15,14 @@ const { values } = parseArgs({
     move: { type: 'boolean' },
     cost: { type: 'boolean' },
     finish: { type: 'boolean' },
+    switch: { type: 'boolean' },
     opencode: { type: 'boolean' },
     rounds: { type: 'string', default: '1-10' },
     update: { type: 'boolean' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
-const named = ['move', 'cost', 'finish', 'opencode'].filter((name) => values[name])
+const named = ['move', 'cost', 'finish', 'switch', 'opencode'].filter((name) => values[name])
 const out = resolve(values.out)
 const windows = process.platform === 'win32'
 const desktop = resolve('apps/desktop')
@@ -201,6 +202,19 @@ if (values.build) {
   run('pnpm exec vite build', desktop, build)
   run(`pnpm exec electron-builder ${installer} --publish never`, desktop, build)
 }
+/** The server from before the switch for Pi. */
+function olderServer() {
+  const commit = '5ca6ca51623015dbbde0e2fd0244327200ea954e'
+  const folder = join(work, 'older')
+
+  run(`git fetch --depth 1 origin ${commit}`)
+  run(`git worktree add --force --detach "${folder}" ${commit}`)
+  run('bun install --frozen-lockfile', folder)
+  run('bun install --frozen-lockfile', join(folder, 'apps/backend'))
+
+  return join(folder, 'apps/backend')
+}
+const oldBackend = values.switch && olderServer()
 // For the update, the published app goes in first and the script installs this one over it.
 const executable = install(values.update ? published('0.186.1') : built())
 const prove = (name, more, extra, script = 'pi-installed.ts') => {
@@ -239,6 +253,7 @@ const scripts = {
   move: 'pi-installed-move.ts',
   cost: 'pi-installed-cost.ts',
   finish: 'pi-installed-finish.ts',
+  switch: 'pi-installed-switch.ts',
   opencode: 'opencode-move-installed.ts',
 }
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
@@ -246,9 +261,11 @@ const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 function proofs() {
   if (values.update) return [prove('update', env, ['--upgrade', over()], 'pi-installed-update.ts')]
   if (named.length)
-    return named.map((name) =>
-      prove(name, env, name === 'opencode' ? ['--rounds', values.rounds] : [], scripts[name]),
-    )
+    return named.map((name) => {
+      const extra = { opencode: ['--rounds', values.rounds], switch: ['--old', oldBackend] }
+
+      return prove(name, env, extra[name] ?? [], scripts[name])
+    })
 
   return [prove('complete', env, [])]
 }

@@ -32,6 +32,7 @@ export type RepickTab = Pick<
   | 'streaming'
   | 'readOnly'
   | 'foreign'
+  | 'runtimeState'
 >
 
 /** The server's refusals in the person's language. */
@@ -85,7 +86,10 @@ export function useTopicRepick(
   )
   const untouched = useUntouched(teamId ?? '', tab, offered)
 
-  if (!untouched || !teamId || !bot || !sessionId) return
+  // A topic whose model is gone may change it too, whatever was said in it.
+  const open = untouched || (offered && tab?.runtimeState?.modelOff)
+
+  if (!open || !teamId || !bot || !sessionId) return
   const runtimeNow = tab?.runtimeId
 
   const pick = async (runtimeId: string, modelId: string) => {

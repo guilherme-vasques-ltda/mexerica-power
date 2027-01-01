@@ -1,6 +1,11 @@
 # Cloud computer customer API
 
-The cloud sale is available only when `MEXERICA_CLOUD_SALE=simulated`; that mode is accepted only when `NODE_ENV` is exactly `development` or `test`. With the switch off, the routes and worker are not mounted. The simulator's offer and payment page are test-only.
+The cloud sale has three modes, set by `MEXERICA_CLOUD_SALE`. With `off`, the default, the routes and worker are not mounted.
+
+- `simulated` is accepted only when `NODE_ENV` is exactly `development` or `test`. Offer, payment page and provider are simulated in this process.
+- `test` talks to the private billing service, which alone holds the payment provider's keys and accepts only test ones. This server refuses an answer that is not from the test environment, an offer not marked as a test, and the whole mode on the official server. The service's signed notices arrive at `POST /cloud-sale/events` and only name a purchase to read again.
+
+In `test`, the buyer's country is that of the team's last payment, or the one the request came from when this server trusts Cloudflare's location headers. Without a country nothing is offered. The times a late payment is tolerated and files are kept have no default.
 
 Every endpoint below requires the server's ordinary sign-in session. Any member of the team can read its plan and the step of its purchase; offers, payment links and every other request need an administrator. Agent and CLI tokens are not accepted. Responses are private and not cached. The flow can be completed from the web client without a desktop app or an existing device.
 

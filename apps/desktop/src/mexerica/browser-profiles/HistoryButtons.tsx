@@ -1,18 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { api } from '../../api'
-import { toast } from '../../components/ui/toast'
 import { Tooltip } from '../../components/ui/tooltip'
 import { ExternalLink, ArrowLeft, ArrowRight, RotateCw, X } from 'lucide-react'
 import { t } from '../../i18n'
+import { openInExternalBrowser } from '../browser-toolbar/openInExternalBrowser'
 import type { WebviewTag } from 'electron'
 import type { RefObject } from 'react'
 export function HistoryButtons({
+  compact = false,
+  tiny = false,
   nav,
   ready,
   loading,
   buttonClass,
   viewRef,
 }: {
+  /** A narrow toolbar keeps Forward in its menu. */
+  compact?: boolean
+  /** A tiny one keeps Reload there too. */
+  tiny?: boolean
   nav: { back: boolean; forward: boolean }
   ready: boolean
   loading: boolean
@@ -30,24 +35,28 @@ export function HistoryButtons({
       >
         <ArrowLeft className="h-3.5 w-3.5" />
       </button>
-      <button
-        type="button"
-        className={buttonClass}
-        disabled={!nav.forward}
-        onClick={() => viewRef.current?.goForward()}
-        aria-label={t('Forward')}
-      >
-        <ArrowRight className="h-3.5 w-3.5" />
-      </button>
-      <button
-        type="button"
-        className={buttonClass}
-        disabled={!ready}
-        onClick={() => (loading ? viewRef.current?.stop() : viewRef.current?.reload())}
-        aria-label={loading ? t('Stop loading') : t('Reload page')}
-      >
-        {loading ? <X className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
-      </button>
+      {!compact && (
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={!nav.forward}
+          onClick={() => viewRef.current?.goForward()}
+          aria-label={t('Forward')}
+        >
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+      )}
+      {!tiny && (
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={!ready}
+          onClick={() => (loading ? viewRef.current?.stop() : viewRef.current?.reload())}
+          aria-label={loading ? t('Stop loading') : t('Reload page')}
+        >
+          {loading ? <X className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
+        </button>
+      )}
     </>
   )
 }
@@ -67,15 +76,7 @@ export function ExternalPageButton({
         type="button"
         className={buttonClass}
         disabled={!ready}
-        onClick={() => {
-          const currentUrl = viewRef.current?.getURL()
-
-          if (currentUrl && /^https?:\/\//i.test(currentUrl)) {
-            void api.appOpenExternal(currentUrl).catch(() => {
-              toast.error(t('Could not open the external browser'))
-            })
-          }
-        }}
+        onClick={() => openInExternalBrowser(viewRef)}
         aria-label={t('Open in external browser')}
       >
         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

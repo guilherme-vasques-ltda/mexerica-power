@@ -7,11 +7,10 @@ import type { SessionDeps } from '../cloud-binding/sessions'
 import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
 import type { SalePorts } from '../cloud-checkout/ports'
-import type { SimulatorSettings } from './types'
 
-export function createSimulatorRenewal(
+export function createSaleRenewal(
   ports: SalePorts,
-  settings: SimulatorSettings,
+  settings: Pick<RenewalPorts, 'graceMs' | 'keepMs'>,
 ): RenewalPorts {
   return {
     graceMs: settings.graceMs,
@@ -26,7 +25,7 @@ export function createSimulatorRenewal(
   }
 }
 
-export async function deliverSimulatorRenewal(
+export async function deliverSaleRenewal(
   command: RenewalCommand,
   now: () => Date,
   sessions?: SessionDeps,
@@ -34,7 +33,7 @@ export async function deliverSimulatorRenewal(
   if (isAccessAction(command)) await applyRenewalAccess(command, now(), sessions)
 }
 
-export function createSimulatorRenewalPasses(
+export function createSaleRenewalPasses(
   renewal: RenewalPorts,
   deliver: (command: RenewalCommand) => Promise<void>,
   now: () => Date,
