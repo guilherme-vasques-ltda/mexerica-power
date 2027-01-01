@@ -450,9 +450,7 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
 withPiImages(imageConnections, (userId, api) => {
   const session = imageSession()
 
-  return session?.userId === userId && session.api === api
-    ? piHome(dataDir(), userId)
-    : undefined
+  return session?.userId === userId && session.api === api ? piHome(dataDir(), userId) : undefined
 })
 export const googleAccess = createGoogleAccess({
   store: providerKeys,
