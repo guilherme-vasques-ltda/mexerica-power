@@ -1,7 +1,5 @@
-// Mexerica: the gateway behind IA do Mexerica, answered inside the backend, so nothing is spent and
-// every request the real routes forward can be read back (MEXERICA_E2E_AI_LOG, one body per line).
-// A message carrying E2E_STEPS[...] says what the model does: one entry per request, by how many
-// tool results came after that message.
+// Mexerica: answers for the gateway behind IA do Mexerica inside the backend, and logs each request.
+// E2E_STEPS[...] in a message is what the model does, one entry per tool result after it.
 import { appendFileSync } from 'node:fs'
 
 import { GATEWAY_URL } from './mexerica-ai-steps.ts'
