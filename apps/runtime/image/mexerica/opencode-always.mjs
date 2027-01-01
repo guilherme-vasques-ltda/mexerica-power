@@ -14,7 +14,9 @@ function covers(directory, { name, kind, rawInput, locations = [] } = {}) {
   if (!directory || !name) return
   if (!locations.every(({ path }) => typeof path === 'string' && inside(directory, path))) return
   if (kind === 'execute')
-    return rawInput?.command ? JSON.stringify([directory, name, rawInput.command]) : undefined
+    return rawInput?.command
+      ? JSON.stringify([directory, name, rawInput.command, ...locations.map(({ path }) => path)])
+      : undefined
 
   return JSON.stringify([directory, kind === 'edit' ? 'edit' : name])
 }

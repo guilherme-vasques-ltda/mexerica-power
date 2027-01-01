@@ -55,6 +55,16 @@ test('a command covers only itself, and another tool only its own name', () => {
   assert.equal(ask(always, { kind: 'other' }), undefined)
 })
 
+test('a command is asked about again when it runs in another place', () => {
+  const always = openCodeAlways()
+  const at = (path) => ({ ...shell('rm -rf dist'), locations: [{ path }] })
+
+  ask(always, at('/w'))
+  reply(always, 'always')
+  assert.equal(ask(always, at('/w')), 'once')
+  assert.equal(ask(always, at('/w/sub')), undefined)
+})
+
 test('once and reject pass through and are not remembered', () => {
   const always = openCodeAlways()
 
