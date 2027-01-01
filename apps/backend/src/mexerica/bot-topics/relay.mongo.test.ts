@@ -161,6 +161,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot-topic relay', () => 
     ).rejects.toThrow()
   })
 
+  test('a topic that answers for a project has no relay to its Agent', async () => {
+    const visit = session({
+      botTopicOf: bot.sessionId,
+      projectVisit: { projectId: crypto.randomUUID(), visitId: crypto.randomUUID() },
+    })
+
+    await agentConversations().insertOne(visit)
+
+    expect((await botTopicRelayTools(ctx(a))).definitions).not.toEqual([])
+    expect((await botTopicRelayTools(ctx(visit))).definitions).toEqual([])
+    await agentConversations().deleteOne({ sessionId: visit.sessionId })
+  })
+
   test('posts a bounded result once in the visible 1:1 room, without waking the Bot', async () => {
     const body = 'The example is complete.'
 
