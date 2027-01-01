@@ -235,25 +235,26 @@ async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFall
 /**
  * After a turn failed because of its agent: records the failure and moves the
  * conversation down the list, so the next attempt runs elsewhere. Called while
- * the failed run still holds the session's claim. Never throws.
+ * the failed run still holds the session's claim. Never throws. True when the
+ * request to go on with a cut turn was handed to the new agent.
  */
 export async function fallBackAfterFailure(
   sessionId: string,
   error: unknown,
   actorId: string,
-): Promise<void> {
-  if (!runtimeFailed(error)) return
+): Promise<boolean> {
+  if (!runtimeFailed(error)) return false
   try {
     const conversation = await getConversationBySessionId(sessionId)
 
-    if (!placed(conversation)) return
+    if (!placed(conversation)) return false
     const list = await fallbackList(conversation)
 
     const cause = turnFailureCause(error)
     // The runtime itself refused the turn (offline, signed out), not the provider.
     const unreachable = error instanceof AppError && (cause === 'offline' || cause === 'auth')
 
-    if (!list.length || (unreachable && (await onBox(conversation)))) return
+    if (!list.length || (unreachable && (await onBox(conversation)))) return false
     const runtimeFallback = {
       failed: [...new Set([...recentlyFailed(conversation), conversation.runtimeId])],
       at: new Date(),
@@ -275,7 +276,11 @@ export async function fallBackAfterFailure(
 
     if (moved && actorId === conversation.userId && !asks && !handed)
       continueOn(conversation, moved)
+
+    return handed
   } catch (fallbackError) {
     logError('agent.runtime_fallback.error', fallbackError, { session_id: sessionId })
+
+    return false
   }
 }

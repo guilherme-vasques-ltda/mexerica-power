@@ -30,6 +30,8 @@ PADRAO = {
     "observaSegundos": 10,
     "memoriaLivreMb": 3584,
     "estado": "/var/lib/mexerica-troca",
+    # Opcoes que vem logo depois de `podman`, como a pasta de quem guarda os conteineres em outro lugar.
+    "opcoesPodman": [],
 }
 
 
@@ -46,8 +48,11 @@ def diz(texto):
     print(time.strftime("%H:%M:%S"), texto, flush=True)
 
 
+opcoes_podman = []
+
+
 def podman(*args, ok=True, segundos=60):
-    r = subprocess.run(["podman", *map(str, args)], capture_output=True, text=True, timeout=segundos)
+    r = subprocess.run(["podman", *opcoes_podman, *map(str, args)], capture_output=True, text=True, timeout=segundos)
     # O comando de criacao pode levar segredo: o erro diz so qual acao falhou.
     exige(r.returncode == 0 or not ok, f"podman {args[0]} falhou")
     return r
@@ -61,6 +66,7 @@ def le_config():
     exige(len(cfg["portas"]) >= 2, "sao precisas ao menos duas portas")
     exige(not cfg["portasGestao"] or len(cfg["portasGestao"]) == len(cfg["portas"]),
           "portasGestao precisa de uma porta por API")
+    opcoes_podman[:] = cfg["opcoesPodman"]
     return cfg
 
 
@@ -131,7 +137,9 @@ def espera(condicao, segundos):
 def comando_da_nova(cfg, modelo, imagem, p, quando):
     """O mesmo comando que criou a API atual, com outra imagem, porta e nome."""
     antigo = list(modelo["Config"]["CreateCommand"])
-    exige(antigo[1:2] in (["run"], ["create"]), "nao sei repetir a criacao desta API")
+    acao = next((i for i, x in enumerate(antigo) if i and x in ("run", "create")), None)
+    exige(acao, "nao sei repetir a criacao desta API")
+    antigo = antigo[acao - 1:]
     da_imagem = {modelo["Config"].get("Image"), modelo.get("ImageName"), modelo["Image"],
                  "sha256:" + modelo["Image"].removeprefix("sha256:")}
     completo = modelo.get("ImageName") or ""

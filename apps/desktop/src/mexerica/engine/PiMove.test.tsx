@@ -27,6 +27,15 @@ test('a way back that cannot be taken now stays in sight and says what to check'
   expect(render({ to: 'pi', ready: true }, true)).toMatch(/disabled=""/u)
 })
 
+test('a return that stopped halfway is offered as what is left of it', () => {
+  const html = render({ to: 'engine', ready: true, unfinished: true })
+
+  expect(html).toContain('Finish going back')
+  expect(words({ to: 'engine', ready: true, unfinished: true }, true).description).toContain(
+    'some of its topics stayed on Pi',
+  )
+})
+
 test('before moving, the person reads where the key is kept and where to turn search on', () => {
   const told = (move: Partial<EngineMove>, research = true) =>
     words({ to: 'pi', ready: true, ...move }, research).description

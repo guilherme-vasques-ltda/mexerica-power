@@ -51,7 +51,7 @@ Paths: `engine/` is `apps/desktop/electron/main/mexerica/engine/`, `image/` is `
 | ---------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | Ordinary attached file             | No, text only                                    | Opens it on the computer, without a card                                                                                                                                                          | `engine/chat-turn.ts:111`; `e2e/run-pi-context.ts`                                                                                                                                   | Nothing found                                                      |
 | Image in the message               | On the official OpenAI route                     | On a connection by key whose model takes images, and with Mexerica AI on the models the server names in `MEXERICA_AI_GATEWAY_IMAGE_ROUTES`: Pi opens the file. A server that names none gets none | `engine/responses-image-rejection.test.ts`; `e2e/run-pi-keys.ts`; `e2e/run-pi-context.ts`; `server/ai-gateway.test.ts`                                                               | Nothing found. The official server names none until its owner does |
-| Image connection choices           | Yes, direct connections                          | Yes, the keys connected on Pi, except Gemini                                                                                                                                                      | `apps/desktop/electron/main/mexerica/pi-image-connections.test.ts`                                                                                                                   | Gemini. No image was generated                                     |
+| Image connection choices           | Yes, direct connections                          | Yes, the keys connected on Pi. Gemini asks for the declaration to Google, as before                                                                                                               | `apps/desktop/electron/main/mexerica/pi-image-connections.test.ts`, `chat-images/gemini-image-pi.test.ts`                                                                            | No real image was generated                                        |
 | Selected PDF, sent after consent   | Yes, on eligible connections                     | Yes, whole where the provider takes it, else its text. Google asks for the same declaration                                                                                                       | `engine/responses-attachments.test.ts:20`; `e2e/run-pi-files.ts`; `runtime-test/mexerica-pi-files.test.mjs`; `e2e/run-pi-chat-files.ts`: posted in the Agent’s chat, as the app does | Run with Google only; the others by test                           |
 | Selected audio, sent after consent | Yes, on an eligible OpenAI connection            | Yes, where the provider takes it, else a notice                                                                                                                                                   | `engine/responses-attachments.test.ts:20`; `runtime-test/mexerica-pi-files.test.mjs`                                                                                                 | Not run through the real server                                    |
 | Selected video, sent after consent | Yes, original or frames, direct connections only | Yes, whole or up to twelve images. The Desktop reads it itself                                                                                                                                    | `engine/selected-video.test.ts:15`; `e2e/run-pi-files.ts`; `runtime-test/mexerica-pi-files.test.mjs`                                                                                 | On a server with the CLI it needs `ffmpeg`                         |
@@ -104,18 +104,18 @@ Every row above that names something missing in Pi falls in one of these, each w
 move leaves behind by design is in the next section. What has to be built comes before anything of
 the embedded engine is deleted (the order is in MEP-2826).
 
-| Kind               | What                                                                                                                                                | What closes it                                                   | Ticket   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- |
-| To build           | Images made with a Gemini key                                                                                                                       | Pi lends that key to the image connection, as it does the others | MEP-2896 |
-| To build           | The quick reply decision                                                                                                                            | A replacement on Pi, or the decision to go without it            | MEP-2897 |
-| To build           | The move to Pi on iPhone, Android and the CLI                                                                                                       | The same offer the Desktop makes                                 | MEP-2898 |
-| To build           | A hosted cloud computer, and a key of one's own on a private Linux server                                                                           | Pi run on each                                                   | MEP-2899 |
-| Maintainer decides | Two people on one shared computer                                                                                                                   | One working folder for both, as now, or one each                 | MEP-2900 |
-| To check           | The real OpenAI and Anthropic services, and a whole PDF to the real Google                                                                          | A run with a key of each                                         | MEP-2901 |
-| To check           | Cost shown in the app, effort and fast mode, the text of a chat summary                                                                             | A run that looks at each                                         | MEP-2901 |
-| To check           | Choosing a folder and a provider's error in the app                                                                                                 | A run that looks at each                                         | MEP-2901 |
-| To check           | Audio, a real connector, a Plugins plan up to the sending, a search with a result, the server tools not called yet, other models behind Mexerica AI | A run of each through the real server                            | MEP-2901 |
-| To check           | An update of the installed app, on a Mac and on Windows                                                                                             | A run from one version to the next                               | MEP-2901 |
+| Kind               | What                                                                                                                                                | What closes it                                        | Ticket   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------- |
+| To check           | A real image made with a Gemini key on Pi                                                                                                           | A run with a key on a paid Google plan                | MEP-2896 |
+| To build           | The quick reply decision                                                                                                                            | A replacement on Pi, or the decision to go without it | MEP-2897 |
+| To build           | The move to Pi on iPhone, Android and the CLI                                                                                                       | The same offer the Desktop makes                      | MEP-2898 |
+| To build           | A hosted cloud computer, and a key of one's own on a private Linux server                                                                           | Pi run on each                                        | MEP-2899 |
+| Maintainer decides | Two people on one shared computer                                                                                                                   | One working folder for both, as now, or one each      | MEP-2900 |
+| To check           | The real OpenAI and Anthropic services, and a whole PDF to the real Google                                                                          | A run with a key of each                              | MEP-2901 |
+| To check           | Cost shown in the app, effort and fast mode, the text of a chat summary                                                                             | A run that looks at each                              | MEP-2901 |
+| To check           | Choosing a folder and a provider's error in the app                                                                                                 | A run that looks at each                              | MEP-2901 |
+| To check           | Audio, a real connector, a Plugins plan up to the sending, a search with a result, the server tools not called yet, other models behind Mexerica AI | A run of each through the real server                 | MEP-2901 |
+| To check           | An update of the installed app, on a Mac and on Windows                                                                                             | A run from one version to the next                    | MEP-2901 |
 
 ## Moving an Agent
 
@@ -136,11 +136,14 @@ not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's 
   could charge another account.
 - The model has to exist on the destination, otherwise nothing changes.
 - The Agent's private topics on the same connection move with it, to Pi before the Agent and back after
-  it, so that one interrupted halfway still answers.
+  it, so that one interrupted halfway still answers. The same request again moves the ones left. After an
+  interrupted return the Agent's screen offers to finish it, whatever the switches say.
+- A topic opened, or given another model, during a move waits for it and uses the engine the Agent is on
+  by then. A move refuses to start while that is going on.
 - A conversation or topic that is busy refuses the move. A computer that is off does too.
 
 Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
-`server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
+`server/engine/pi-move-topics.mongo.test.ts`, `server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
 `scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
 takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
 counts what the person sees, what the model is sent, the file, the connector's calls and an open
@@ -170,7 +173,6 @@ The embedded engine offers these only on a key of the person's own:
   key from **Settings > Web research**, or with the server's search when its administrator turns it on.
   The dialog of the move says so to an Agent's owner who had the card.
 - The quick reply decision.
-- Generating images with a Gemini key.
 
 ### What is lost coming back
 
@@ -187,3 +189,4 @@ The embedded engine offers these only on a key of the person's own:
   longer offers any model the Agent used, the return is refused and the Agent stays on Pi.
 - An Agent moved on to another computer or engine has to return to Pi on the original computer first.
 - A topic whose connection was changed while on Pi stays on the one chosen.
+- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there.

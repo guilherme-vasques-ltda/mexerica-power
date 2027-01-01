@@ -6,6 +6,9 @@ AQUI=$(cd "$(dirname "$0")" && pwd)
 D=$(mktemp -d)
 N=ensaio-troca
 CADDY=docker.io/library/caddy:2.11.9-alpine
+# ENSAIO_PODMAN="--root /pasta --runroot /outra" ensaia com os conteineres guardados em outro lugar.
+podman() { command podman ${ENSAIO_PODMAN:-} "$@"; }
+OPCOES=$(v=; for x in ${ENSAIO_PODMAN:-}; do printf '%s"%s"' "$v" "$x"; v=,; done)
 limpa() {
   podman rm --force --depend --time 0 "$N-net" >/dev/null 2>&1 || true
   rm -rf "$D"
@@ -40,7 +43,7 @@ podman build -q --no-cache --build-arg V=v2 --build-arg M= -t "$N:v2" "$D" >/dev
 podman build -q --no-cache --build-arg V=v3 --build-arg M=nunca -t "$N:v3" "$D" >/dev/null
 podman build -q --no-cache --build-arg V=v4 --build-arg M=cai -t "$N:v4" "$D" >/dev/null
 cat > "$D/troca.json" <<J
-{"api":"$N","proxy":"$N-proxy","portas":[3001,3002,3003,3004,3005],"prontaSegundos":10,"saidaSegundos":10,"observaSegundos":8,"memoriaLivreMb":200,"estado":"$D/estado"}
+{"api":"$N","proxy":"$N-proxy","portas":[3001,3002,3003,3004,3005],"prontaSegundos":10,"saidaSegundos":10,"observaSegundos":8,"memoriaLivreMb":200,"estado":"$D/estado","opcoesPodman":[$OPCOES]}
 J
 export TROCA_CONFIG="$D/troca.json"
 T="python3 $AQUI/trocar.py"
