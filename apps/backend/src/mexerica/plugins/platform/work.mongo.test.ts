@@ -389,6 +389,44 @@ describe('jobs', () => {
     expect(s.probe.runs).toBe(2)
   })
 
+  test('a write that fails in transit stays pending after a restart and is not sent again', async () => {
+    const s = setup()
+
+    await activeInstance(s)
+    s.probe.fail = () => new Error('connection lost after the write left')
+    s.clock.at += 61_000
+    await s.jobs().tick()
+    s.probe.fail = undefined
+    s.clock.at += backoff(1) + 1
+    await s.jobs('new-process').tick()
+    expect(s.probe.runs).toBe(1)
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+  })
+
+  test('switching off and on during a write keeps it pending, even after its late reply', async () => {
+    const s = setup()
+    const entered = Promise.withResolvers<void>()
+    const reply = Promise.withResolvers<void>()
+
+    await activeInstance(s)
+    s.probe.during = async () => {
+      entered.resolve()
+      await reply.promise
+    }
+    s.clock.at += 61_000
+    const first = s.jobs().tick()
+
+    await entered.promise
+    await s.lifecycle.deactivate(op(s.key, 'off'))
+    await s.lifecycle.activate(op(s.key, 'on'), consent)
+    reply.resolve()
+    await first
+    s.clock.at += 10 * 60_000
+    await s.jobs().tick()
+    expect(s.probe.runs).toBe(1)
+    expect(await row(s)).toMatchObject({ state: 'uncertain' })
+  })
+
   test('after a crash an expired lease is retried only for a read job', async () => {
     for (const [kind, runs, state] of [
       ['effect', 0, 'uncertain'],

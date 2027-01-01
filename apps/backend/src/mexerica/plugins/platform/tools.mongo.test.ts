@@ -272,6 +272,21 @@ describe('calls', () => {
     response.resolve({ secret: 'late' })
   })
 
+  test('revoking the Bot while a write runs reports it as uncertain', async () => {
+    const s = await setup()
+    const invoke = async () => {
+      await s.lc.revoke(op(s.at('bot', 'bot-1')))
+
+      return { secret: 'late' }
+    }
+
+    expect(
+      await createPlatformTools({ ...s.deps, invoke }).call(s.auth, exposedName(T('write')), {
+        q: 'a',
+      }),
+    ).toEqual({ ok: false, reason: 'uncertain_effect' })
+  })
+
   test('the activity log keeps no arguments or content', async () => {
     const s = await setup()
     const marker = `SYNTHETIC-ARGUMENT-${run}`
