@@ -17,6 +17,7 @@ mock.module('../../api', () => ({
   api: {
     agentCheckConversationMove: async () => {
       if (checkError) throw checkError
+
       return checks
     },
     agentMoveConversationRuntime: async (...args: unknown[]) => {
@@ -295,6 +296,7 @@ test('a refreshed preview forgets a service list the destination no longer provi
 
 test('a failed destination check never silently moves a task', async () => {
   const view = await show()
+
   checkError = new Error('offline')
   await view.start(request())
   assert.equal(sent.length, 0)
@@ -303,6 +305,7 @@ test('a failed destination check never silently moves a task', async () => {
 
 test('a legacy route absence still allows explicit confirmation', async () => {
   const view = await show()
+
   checkError = atlasError({ code: 'route_not_found', message: 'Route not found' })
   await view.start(request('one', { busy: true }))
   await view.press('Move anyway')
@@ -311,6 +314,7 @@ test('a legacy route absence still allows explicit confirmation', async () => {
 
 test('a different recipient with the same name needs a new confirmation', async () => {
   const view = await show()
+
   checks = {
     ...current,
     canGrant: true,

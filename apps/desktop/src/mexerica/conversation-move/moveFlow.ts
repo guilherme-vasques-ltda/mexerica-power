@@ -236,6 +236,7 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
     return
   }
   const refreshed = movePlan(request, latest)
+
   if (movePreviewChanged(held, refreshed, accessSnapshot(latest))) {
     writeMove(key, {
       ...held,

@@ -24,6 +24,8 @@ test('shows dependencies and an unconfirmed recovery on the corresponding parts'
   const html = renderToStaticMarkup(<DelegationCard request={request!} botName={() => undefined} />)
 
   expect(html).toContain('Waiting for step Prices')
+  expect(html).not.toContain('Running')
+  expect(html).toContain('Unconfirmed')
   expect(html).toContain('data-request-step="0"')
   expect(html).toContain('Automatic recovery started. Work resumption is unconfirmed.')
   expect(
