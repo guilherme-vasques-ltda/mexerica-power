@@ -4,9 +4,13 @@
 // words of Safari itself; what it does not know for sure is `other`, and is the person's to answer.
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
+import { isDeepStrictEqual } from 'node:util'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaHold } from './hold.ts'
+import type { WorkReport } from './step-left.ts'
+import type { Sight } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
 
 type Pressed = 'pressed' | 'changed' | 'unconfirmed'
 export type DownloadAsk =
@@ -22,6 +26,8 @@ export type DownloadAsk =
 export type DownloadAnswer = { site: string; allowed: boolean | null }
 type Line = { other?: unknown; site?: unknown; allow?: unknown; result?: unknown }
 
+/** Safari asks a moment after the click, which by then may look done. */
+export const ASKS_MS = 2000
 const LOOK_MS = 3000
 const PRESS_MS = 8000
 
@@ -71,6 +77,31 @@ export const downloadAsk = (executor: string) => async (): Promise<DownloadAsk |
       return result === 'pressed' || result === 'changed' ? result : 'unconfirmed'
     },
   }
+}
+
+/** A press in a page of Safari that left the page as it was: a question may be on its way. */
+export function mayDownload(
+  {
+    steps,
+    report,
+    before,
+  }: {
+    steps: readonly WorkStep[]
+    report: Pick<WorkReport, 'steps'>
+    before?: Pick<Sight, 'pageTexts'>
+  },
+  seen: Sight,
+) {
+  const last = steps[report.steps.length - 1]
+
+  return (
+    /^(?:done|unconfirmed)$/u.test(report.steps.at(-1)?.status ?? '') &&
+    last?.step?.action === 'click' &&
+    /^AX(?:Link|Button)$/u.test(last.selector?.role ?? '') &&
+    seen.page &&
+    seen.window.bundleId === 'com.apple.Safari' &&
+    (!before?.pageTexts || isDeepStrictEqual(before.pageTexts, seen.pageTexts))
+  )
 }
 
 /** Asks it on the bar. A no holds for that site until the next request, and a yes for this once. */

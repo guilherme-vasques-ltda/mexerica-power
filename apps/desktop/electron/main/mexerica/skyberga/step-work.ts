@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 711] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 727] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -26,7 +26,7 @@ import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
 import { norm } from './named-alike.ts'
-import { createDownloadQuestion } from './download-ask.ts'
+import { ASKS_MS, createDownloadQuestion, mayDownload } from './download-ask.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -522,35 +522,51 @@ export function createStepWork(deps: Deps) {
     const ending = await perform(current, signal).catch((): Ending => 'uncertain')
     // Esc during the question also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
+    let asked = false
     const ask = async () => {
-      if (!go || ending === 'cancelled' || signal.aborted) return false
-      const asked = await askDownload(go.grant, current.turnId, signal)
+      if (!go || asked || ending === 'cancelled' || signal.aborted) return false
+      const answer = await askDownload(go.grant, current.turnId, signal)
 
-      if (asked?.grant) {
-        go.grant = asked.grant
-        current.grant = asked.grant
+      if (answer?.grant) {
+        go.grant = answer.grant
+        current.grant = answer.grant
       }
-      if (asked?.download) current.report.download = asked.download
-      if (asked?.asksPerson) current.report.asksPerson = true
+      if (answer?.download) current.report.download = answer.download
+      if (answer?.asksPerson) current.report.asksPerson = true
+      asked = answer !== null
 
-      return asked !== null
+      return asked
     }
-    const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
-    const read = async (watchMs: number) => {
-      const seen =
-        go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
+    const look = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+    // Safari shows no page while it asks.
+    const view = async () => {
+      const seen = await look()
 
-      return seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
+      return seen || !current.steps.length || !(await ask()) ? seen : watchFor(look, signal)
     }
-    const unseen = current.report.steps.some(({ status }) => status !== 'done')
+    const began = performance.now()
+
+    if (current.report.steps.some(({ status }) => status !== 'done')) await ask()
     const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
-    const early = unseen && (await ask())
-    let sight = await read(watchMs)
-    // Safari shows no page while it asks, also after a click that was seen to work.
-    const late = !sight && !early && current.steps.length > 0 && (await ask())
+    let seen =
+      go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
 
-    if (late) sight = await read(STEP_WATCH_MS)
-    const asked = early || late
+    if (seen && !asked && mayDownload(current, seen)) {
+      const left = ASKS_MS - (performance.now() - began)
+
+      seen = await watchFor(
+        async () => {
+          const next = await view()
+
+          seen = next ?? seen
+
+          return asked ? { seen } : null
+        },
+        signal,
+        { watchMs: left },
+      ).then((end) => (end ?? { seen }).seen)
+    }
+    const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
     if (sight) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person

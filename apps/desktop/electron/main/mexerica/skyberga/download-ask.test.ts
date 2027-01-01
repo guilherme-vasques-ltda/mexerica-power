@@ -17,18 +17,17 @@ async function run(
 ) {
   const mac = fakeMac()
   let open = false
+  let late = !seen
   let pressed = 0
   let closed = 0
   const ask = (now: FakeMac) => {
     open = true
     if (!seen) return
     now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Coming' })
-    let looks = 0
-
-    // The page is seen to change once, and then the question covers it.
-    now.reading = () => {
-      if (open && ++looks > 1) now.blind = 1
-    }
+    // It looks done at once, and only then does the question cover the page.
+    setTimeout(() => {
+      late = true
+    }, 700)
   }
   const close = () => {
     closed++
@@ -37,7 +36,7 @@ async function run(
   mac.front = 'Safari'
   mac.windows.Safari!.controls = [{ role: 'AXLink', label: 'Get the bill', press: ask }]
   mac.downloadAsk = () => {
-    if (!open) return null
+    if (!open || !late) return null
     if (other) return { other: true }
 
     return {
@@ -51,6 +50,9 @@ async function run(
         return 'pressed'
       },
     }
+  }
+  mac.reading = () => {
+    if (seen && open && late) mac.blind = 1
   }
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   const asks: unknown[] = []
