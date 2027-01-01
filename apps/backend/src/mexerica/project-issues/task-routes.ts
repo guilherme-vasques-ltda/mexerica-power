@@ -15,7 +15,7 @@ import { wakeIssueSync } from './sync-sweeper'
 import { makeDue } from './sync-wake'
 import { chooseIssue, retryTask } from './task-change'
 import { listTasks } from './task-list'
-import { startFromIssue } from './task-start'
+import { startBots, startFromIssue } from './task-start'
 
 import type { LinkPlace } from './link'
 import type { LinearDeps, Owner } from '../linear/connections'
@@ -73,6 +73,11 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
     const { owner, place } = await open(c, c.req.valid('param').projectId)
 
     return c.json(await listTasks(owner, place, c.req.valid('query'), deps.fetch))
+  })
+  app.get(`${base}/bots`, project, async (c) => {
+    const { owner, place } = await writer(c, c.req.valid('param').projectId)
+
+    return c.json(await startBots(owner, place))
   })
   app.put(`${base}/tasks/:sessionId`, task, chooseBody, async (c) => {
     const { projectId: id, sessionId } = c.req.valid('param')
