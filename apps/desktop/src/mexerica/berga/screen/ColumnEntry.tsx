@@ -7,10 +7,9 @@ import { t } from '../../../i18n'
 import { isToolApprovalRow } from '../../../views/inbox/inboxItems'
 import { mexeriquinhaArt } from '../../mexeriquinhas'
 import { LazyWorkQuestion } from '../../work-tree/LazyWorkQuestion'
-import { PauseStatus, RequestActions } from '../RequestActions'
 
-import { ColumnSteps } from './ColumnSteps'
-import { entryView } from './entry-view'
+import { EntryDetails } from './EntryDetails'
+import { entryView, stepConversation } from './entry-view'
 
 import type { InboxQuestion } from '../../../views/inbox/inboxItems'
 import type { useTower } from '../useTower'
@@ -41,7 +40,7 @@ export function ColumnEntry({
   const detailsId = useId()
   const { request, row } = entry
   const { title, who, botId, progress, why } = entryView(entry, names)
-  const conversation = request ? request.originSessionId : row.sessionId
+  const conversation = request ? stepConversation(request) : row.sessionId
   const asked = row
     ? [row]
     : request.steps.flatMap(({ sessionId }) => (sessionId ? [{ sessionId }] : []))
@@ -112,21 +111,14 @@ export function ColumnEntry({
       )}
       {open && (
         <div id={detailsId} className="flex flex-col gap-2 pb-3 pe-2.5 ps-4">
-          {request && <ColumnSteps steps={request.steps} names={names} />}
-          {request && <PauseStatus request={request} />}
-          <div className="flex flex-wrap items-center gap-1.5 ps-4">
-            <Button size="sm" variant="ghost" onClick={() => onOpenConversation(conversation)}>
-              {t('Open conversation')}
-            </Button>
-            {request && (
-              <RequestActions
-                key={`${request.id}:${String(request.pause?.revision)}`}
-                request={request}
-                teamId={teamId}
-                refresh={refresh}
-              />
-            )}
-          </div>
+          <EntryDetails
+            request={request}
+            teamId={teamId}
+            names={names}
+            refresh={refresh}
+            conversation={conversation}
+            onOpenConversation={onOpenConversation}
+          />
         </div>
       )}
     </li>

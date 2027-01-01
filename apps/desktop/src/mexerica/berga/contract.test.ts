@@ -1262,6 +1262,29 @@ test('only a running step may report a current usage hold', () => {
   )
 })
 
+test("a step's project is read only with its id and name", () => {
+  const [request] = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'one',
+        status: 'running',
+        steps: [
+          { project: { id: 'p1', name: 'Loja Aurora' } },
+          { project: { id: 'p1', name: '  ' } },
+          { project: 'Loja Aurora' },
+          {},
+        ],
+      },
+    ],
+  }).requests
+
+  assert.deepEqual(
+    request!.steps.map((step) => step.project),
+    [{ id: 'p1', name: 'Loja Aurora' }, undefined, undefined, undefined],
+  )
+})
+
 test('reviewer evidence comes from the structured step, with only the exact reported model confirmed', () => {
   const requestedModel = 'reviewer-b'
   const request = parseTower({
