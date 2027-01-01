@@ -9,6 +9,7 @@ import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
+import { piOn } from '../engine/pi-switch'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
 import { tellEnding } from './ending-notice'
@@ -25,8 +26,8 @@ export type CloudWorkDeps = {
   limits: (teamId: string, now: Date) => Promise<SpanLimits | null>
   /** Whether the person is still in the team, and the team still there. */
   isMember: (userId: string, teamId: string) => Promise<boolean>
-  /** Whether the person has an AI the cloud computer can answer with, without a sign-in there. */
-  hasAi: (userId: string) => Promise<boolean>
+  /** Whether Pi runs for the team and answers the person by Mexerica AI, with no sign-in there. */
+  hasAi: (userId: string, teamId: string) => Promise<boolean>
   setup: () => HostStart
   /** A token that joins one computer, and the id it can be revoked by. */
   issueToken: (userId: string, cloudMachineId: string) => Promise<{ token: string; ref: string }>
@@ -63,12 +64,17 @@ async function limits(teamId: string): Promise<SpanLimits | null> {
   }
 }
 
-export const cloudWorkDeps = (): CloudWorkDeps => ({
-  lifecycle: cloudMachineLifecycleDeps(),
-  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
+export const cloudWorkAvailabilityDeps = {
   limits,
   isMember: isActiveTeamMember,
-  hasAi: offersMexericaAi,
+  hasAi: async (userId: string, teamId: string) => piOn(teamId) && (await offersMexericaAi(userId)),
+  now: () => new Date(),
+}
+
+export const cloudWorkDeps = (): CloudWorkDeps => ({
+  ...cloudWorkAvailabilityDeps,
+  lifecycle: cloudMachineLifecycleDeps(),
+  size: () => config.mexericaCloudWork.provider?.size ?? 'default',
   setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
@@ -96,5 +102,4 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   },
   tellEnding,
   wait: (ms) => sleep(ms),
-  now: () => new Date(),
 })

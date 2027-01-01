@@ -29,7 +29,7 @@ function serviceConfig(): CloudSaleServiceConfig {
     throw new Error('MEXERICA_CLOUD_SALE keys must have at least 32 characters each')
   if (token === eventSecret)
     throw new Error('MEXERICA_CLOUD_SALE_EVENT_SECRET must differ from the service token')
-  if (URL.parse(optional('MEXERICA_PUBLIC_BACKEND_URL') ?? '')?.origin === OFFICIAL_API_URL)
+  if (URL.parse(required('MEXERICA_PUBLIC_BACKEND_URL'))?.origin === OFFICIAL_API_URL)
     throw new Error('MEXERICA_CLOUD_SALE=test is refused on the official server')
 
   return {

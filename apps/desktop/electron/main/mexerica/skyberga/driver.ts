@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 319] -- One driver, with every way it reads and acts. */
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -40,7 +40,8 @@ import {
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
 import { ordinaryOrigin } from './browser-page.ts'
-import type { WindowInput } from './live-keys.ts'
+import { overSelected } from './live-keys.ts'
+import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
@@ -116,6 +117,11 @@ export function desktopDriver(
       signal.aborted ||
       !current(intent.grant) ||
       !controlIdentity ||
+      (intent.action === 'type_text' &&
+        intent.args.replace &&
+        (process.platform !== 'win32' ||
+          intent.grant.mode !== 'act' ||
+          !Object.values(controlIdentity).some(Boolean))) ||
       // A search box may have no name at all. The executor checks that it still has none.
       (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
     )
@@ -178,13 +184,17 @@ export function desktopDriver(
     return prepareWindowRequest({ action: 'paste', text }, target, signal)
   }
 
+  const preparePutBack = (input: PutBackInput, target: PointWindow, signal: AbortSignal) =>
+    prepareWindowRequest(overSelected(input), target, signal)
+
   function prepareQuickInput(input: WindowInput, target: InputTarget, signal: AbortSignal) {
     return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
   async function prepareWindowRequest(
-    input: WindowInput | { action: 'paste'; text: string },
+    input: (WindowInput | { action: 'paste'; text: string }) &
+      Partial<Pick<PutBackInput, 'chosen'>>,
     target: InputTarget,
     signal: AbortSignal,
   ) {
@@ -195,7 +205,7 @@ export function desktopDriver(
       signal.aborted ||
       !active ||
       active.mode === 'show' ||
-      (input.action === 'paste' && active.mode !== 'act') ||
+      ((input.action === 'paste' || input.chosen) && active.mode !== 'act') ||
       !current(active) ||
       !sample ||
       sample.appPid !== target.appPid ||
@@ -281,6 +291,7 @@ export function desktopDriver(
     metadata,
     prepare,
     preparePaste,
+    preparePutBack,
     prepareQuickInput,
     browser,
     prepareBrowserAction: isolated.prepare,

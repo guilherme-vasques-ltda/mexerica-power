@@ -2,7 +2,8 @@
 // access and session queue, with a real MongoDB and the stand-in provider.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -18,17 +19,26 @@ import {
 } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { openRuntimeDesktop } from '@/lib/claude-code-preview/runtime-desktop'
 import { closeDb, connectDb } from '@/lib/db'
+import { AppError, errorHandler } from '@/lib/errors'
+import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
+import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { useTeamScope } from '@/lib/test/doubles/team-scope'
 import { queueForOfflineComputer } from '@/routes/agent/session-queue-offline'
 
 import { cloudMachines, mongoCloudMachineStore } from '../box-drivers/machines'
+import { projects } from '../projects/store'
 
 import { LIMITS, cloudBench } from './bench.fixture'
 import { endCloudWork } from './computer'
+import * as depsModule from './deps'
 import { joinCloudMachine, readyCloudDevice } from './device'
+import { wakeForFiles } from './open-files'
 import { placeInCloud, wakeCloudComputer } from './place'
 import { cloudWorkSpans } from './spans'
 import { sweepCloudWork } from './sweep'
+
+import type { AgentConversation } from '@/lib/agent/db'
 
 let bench = cloudBench()
 
@@ -40,6 +50,9 @@ const wake = async (runtimeId: string | undefined, _admit?: unknown, askedAt = b
 }
 
 useBoxWake({ wakeOfflineBox: wake })
+const installAuth = useAuthMiddleware({})
+const installTeam = useTeamScope({})
+const installRuntime = useClaudeCodePreviewRuntime({})
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
   const teamId = new ObjectId().toHexString()
@@ -136,6 +149,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     await clearPendingUserMessages(userId, workId)
   })
 
+  test('the Desktop cloud route admits once, with no fallback to a local runtime', async () => {
+    installAuth({
+      requireAuth: async (c, next) => {
+        c.set('userId', userId)
+        c.set('sessionId', 'signed-in-app')
+        await next()
+      },
+    })
+    installTeam({ resolveVerifiedTeamId: () => Promise.resolve(teamId) })
+    installRuntime({
+      resolveConversationChatRuntime: (_, __, selection) => {
+        expect(selection?.runtime).toBe('pi')
+        expect(selection?.runtimeId).toBeDefined()
+
+        return Promise.reject(
+          new AppError(409, 'runtime_offline', 'Starting', {
+            runtimeId: selection?.runtimeId,
+            runtimeLabel: 'Mexerica Cloud',
+          }),
+        )
+      },
+    })
+    const deps = spyOn(depsModule, 'cloudWorkDeps').mockImplementation(() => bench.deps)
+    const { workId: id } = work()
+    const projectId = randomUUID()
+    const message = { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'New work' }] }
+
+    try {
+      await projects().insertOne({
+        _id: projectId,
+        teamId,
+        name: 'Cloud project',
+        folder: 'Mexerica/cloud-project',
+        repos: [],
+        instructions: '',
+        visibility: 'private',
+        memberIds: [],
+        createdBy: userId,
+        revision: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      await import('@/routes/agent/routes-chat-post')
+      const { agent } = await import('@/routes/agent/router')
+      const app = new Hono().route('/agent', agent).onError(errorHandler)
+      const send = (place?: string, expectedUserId = userId) =>
+        app.request('/agent/cloud-work/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id,
+            expectedUserId,
+            teamId,
+            place,
+            messages: [message],
+            mexericaProjectId: projectId,
+            sendOnce: true,
+            clientCapabilities: { serverQueue: true },
+          }),
+        })
+
+      expect((await send()).status).toBe(400)
+      expect((await send('cloud', 'another-user')).status).toBe(403)
+      expect(bench.api.calls).toEqual([])
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await send('cloud')
+
+        expect(response.status).toBe(202)
+        expect(await response.json()).toEqual({ status: 'accepted', messageId: message.id })
+      }
+      const conversation = await agentConversations().findOne({ sessionId: id, userId, teamId })
+
+      expect(conversation?.runtimeId).toBeDefined()
+      expect(conversation?.mexericaProjectId).toBe(projectId)
+      await settled(conversation!.runtimeId!)
+      expect(bench.api.starts()).toBe(1)
+      expect((await listPendingUserMessages(userId, id)).map((entry) => entry.id)).toEqual([
+        message.id,
+      ])
+      await clearPendingUserMessages(userId, id)
+    } finally {
+      await projects().deleteOne({ _id: projectId })
+      deps.mockRestore()
+      installRuntime()
+      installTeam()
+      installAuth()
+    }
+  })
+
   test('asleep, the same computer comes back for the next message', async () => {
     const { runtimeId } = await placeInCloud(work(), bench.deps)
 
@@ -147,6 +249,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
     expect(await wake(runtimeId)).toBe(true)
     await settled(runtimeId)
     expect(bench.api.sandboxes.size).toBe(1)
+  })
+
+  test('opening a file wakes it, for its own person in its conversation, within its hours', async () => {
+    const { workId } = work()
+    const { runtimeId } = await placeInCloud({ workId, teamId, userId }, bench.deps)
+    let asked = 0
+    const ready = async () => {
+      asked += 1
+
+      return asked > 2
+    }
+    const open = (who = {}) =>
+      wakeForFiles({ teamId, userId, runtimeId, sessionId: workId, ...who }, bench.deps, ready)
+
+    await wake(runtimeId)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    // None of its conversations yet, and then others'.
+    await open()
+    const elsewhere = randomUUID()
+    const row = { teamId, userId, title: '', firstMessage: '', messageCount: 1 }
+
+    await agentConversations().insertMany([
+      { ...row, sessionId: workId, runtimeId },
+      { ...row, sessionId: elsewhere, runtimeId: 'another' },
+    ] as AgentConversation[])
+    await open({ sessionId: elsewhere })
+    await open({ userId: new ObjectId().toHexString() })
+    await open({ teamId: new ObjectId().toHexString() })
+    expect(bench.on()).toBe(0)
+    bench.limits.set(teamId, { ...LIMITS, teamSeconds: 0 })
+    expect(await code(open())).toBe('box_unavailable:no_hours')
+    bench.limits.set(teamId, LIMITS)
+    await open()
+    expect(bench.on()).toBe(1)
+    expect(bench.online.size).toBe(1)
+    // Connected, its agent may still take a moment.
+    expect(asked).toBe(3)
+    await settled(runtimeId)
+    bench.pass(11)
+    await sweepCloudWork(bench.deps)
+    expect(bench.on()).toBe(0)
   })
 
   for (const stopping of [0, 50, 90])

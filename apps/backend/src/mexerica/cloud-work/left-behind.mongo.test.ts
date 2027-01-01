@@ -332,6 +332,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
       expect(bench.api.sandboxes.size).toBe(0)
     })
 
+    test('of two moved Tasks, the one not told about keeps it too', async () => {
+      for (const task of tasks) {
+        await archive(task, false)
+        await moveAway(task)
+      }
+      await sweep()
+      for (const task of tasks) await archive(task)
+      await sweep()
+      await agentConversations().updateMany({ teamId }, { $set: { archiveHomePendingEpochs: [] } })
+      const [card] = await inbox()
+
+      await archive(
+        tasks.find((task) => task !== card!.sessionId)!,
+        false,
+      )
+      await sweep()
+      expect(await inbox()).toEqual([])
+      bench.pass(48 * HOUR)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(1)
+    })
+
+    test('words written beside the answer that lets go keep it', async () => {
+      await sweep()
+      const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]
+
+      await answerDecision({
+        conversation: await conversation(sessionId),
+        requestId: request.id,
+        answer: { choices: [request.options![1]!], text: 'Espera' },
+        actor,
+        teamId,
+      })
+      expect((await conversation(sessionId)).archivedAt).toBeUndefined()
+    })
+
     test('only its person answers it: no colleague, no message, no reply', async () => {
       await sweep()
       const [{ sessionId, request }] = (await inbox()) as [Awaited<ReturnType<typeof inbox>>[0]]

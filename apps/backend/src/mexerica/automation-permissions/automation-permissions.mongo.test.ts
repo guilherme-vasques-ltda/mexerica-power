@@ -392,6 +392,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation permissions', () => {
     ])
   })
 
+  test('on Pi it lists a command and a file, which Full Access lets', async () => {
+    const run = automationRun(turn({ endpoint: { runtimeId, provider: 'pi' } }), false)
+
+    await run?.leftOut(
+      { toolCallId: 'c', title: 'ls', kind: 'execute' },
+      { ...refused, ownWork: 'command' },
+    )
+    await run?.leftOut(inside, { ...refused, ownWork: 'file' })
+    expect((await list()).leftOut[0]?.steps).toEqual([
+      { ownWork: 'command', allowed: false },
+      { ownWork: 'file', allowed: false },
+    ])
+  })
+
   test('a step skipped after words of others is listed with nothing to allow for good', async () => {
     const refused = { alwaysAsks: false, unanswered: false }
 

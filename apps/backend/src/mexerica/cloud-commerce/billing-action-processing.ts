@@ -11,12 +11,15 @@ import {
   cloudCheckouts,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
+import { answeredBy } from '../cloud-checkout/refund-failed'
 import { notifyOnce, queueOrderNotice } from '../cloud-checkout/operator-notices'
 import { ACTION_UNANSWERED_MS } from '../cloud-checkout/timing'
 import { stockOrders } from '../cloud-stock/store'
 
-import { historyKind, leavesPurchase, providerAction } from './billing-action-provider'
+import { endsWhenRefused, historyKind, providerAction } from './billing-action-provider'
+import { retainedRenewal } from './renewal-record'
 import { isErased } from './billing-action-erasure'
+import { releaseAddedUnits } from './billing-action-refused'
 import { suspendComputers } from './billing-action-suspend'
 
 import type {
@@ -28,32 +31,6 @@ import type { ProviderActionResult, SalePorts } from '../cloud-checkout/ports'
 
 function actionQuote(command: BillingActionCommand) {
   return command.action === 'change_plan' ? command.quote : undefined
-}
-
-function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
-  const previous = sale.renewal
-
-  if (!previous) throw new Error('Subscription renewal state is missing')
-  const revision = previous.revision + 1
-  const pending = previous.pending.filter(({ kind }) => kind !== 'retain')
-
-  for (const allocation of previous.allocations) {
-    pending.push({
-      id: `${allocation._id}:${String(revision)}:retain`,
-      kind: 'retain',
-      revision,
-      orderId: allocation._id,
-    })
-  }
-
-  return {
-    ...previous,
-    status: 'retained' as const,
-    keepUntil: new Date(now.getTime() + keepMs),
-    revision,
-    checkedAt: now,
-    pending,
-  }
 }
 
 const undoneAfterEnd = ({ attemptKey }: CloudBillingAction) =>
@@ -88,7 +65,10 @@ async function finishBillingAction(
     const set: Record<string, unknown> = { lastBillingActionId: action._id }
     const unset: Record<string, ''> = { billingActionId: '' }
 
-    if (command.action === 'change_plan' && quote) {
+    if (command.action === 'change_plan' && providerResult.status === 'refused') {
+      set.units = await releaseAddedUnits(sale, session)
+      unset.expansionDeliveryPending = ''
+    } else if (command.action === 'change_plan' && quote) {
       if (command.direction === 'down') set.scheduledChange = { actionId: action._id, quote }
       else {
         set.quote = quote
@@ -157,10 +137,19 @@ async function finishBillingAction(
       )
     }
 
+    const refunded =
+      command.action === 'refund' && providerResult.status === 'applied' && sale.failedRefunds
+        ? answeredBy(command, sale.failedRefunds)
+        : null
+
+    if (refunded?.left.length) set.failedRefunds = refunded.left
+    else if (refunded) unset.failedRefunds = ''
     const kept =
       command.action === 'refund' && command.full && providerResult.status === 'refused'
         ? { $pull: { operatorRefunds: command.paymentId } }
-        : {}
+        : refunded?.settled.length
+          ? { $addToSet: { settledRefunds: { $each: refunded.settled } } }
+          : {}
     const updated = await cloudCheckouts().updateOne(
       { _id: sale._id, billingActionId: action._id },
       { $set: set, $unset: unset, ...kept },
@@ -232,7 +221,7 @@ export async function processBillingAction(
   if (
     !result ||
     result.status === 'pending' ||
-    (result.status === 'refused' && !leavesPurchase(action.command))
+    (result.status === 'refused' && !endsWhenRefused(action.command))
   ) {
     await cloudBillingActions().updateOne(
       { _id: action._id, status: 'pending' },

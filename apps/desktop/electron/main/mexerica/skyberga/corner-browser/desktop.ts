@@ -126,10 +126,11 @@ export function startCornerBrowser(options: Options) {
           return refused
         }
         if (command.kind === 'read') {
-          const lines = await active.read()
+          const browser = active
+          const excerpt = await browser.read()
 
-          if (!lines?.length) return refused
-          active.done(lines.join('\n').slice(0, 1200))
+          if (!excerpt || active !== browser || browser.closed.aborted) return refused
+          browser.done(t('The page shows: “{excerpt}”', { excerpt }))
 
           return ok
         }

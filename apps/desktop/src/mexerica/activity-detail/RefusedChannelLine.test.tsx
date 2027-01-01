@@ -63,3 +63,22 @@ test('any other failed step stays folded', async () => {
   await step(true)
   expect(text()).not.toContain(SAID)
 })
+
+test('a command stays in view with the reason', async () => {
+  await render(
+    <ToolPartView
+      now={0}
+      part={{
+        type: 'tool',
+        toolCallId: 'refused',
+        toolName: 'bash',
+        input: { command: 'make report' },
+        state: 'output-error',
+        errorText: 'The Agent could not run a command.',
+        needsFullAccess: true,
+      }}
+    />,
+  )
+  expect(text()).toContain('The Agent could not run a command.')
+  expect(text()).toContain('make report')
+})

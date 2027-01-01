@@ -5,6 +5,10 @@ import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import type * as dbActual from '@/lib/db'
+import type { ConversationFileManifest } from '@/mexerica/conversation-move/files-manifest'
+import type { AuthVariables } from '@/middleware/auth'
+
 import { config } from '@/config'
 import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
 import * as runtimeFile from '@/lib/claude-code-preview/runtime-file'
@@ -23,10 +27,6 @@ import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import * as carryFiles from '@/mexerica/conversation-move/carry-files'
-
-import type * as dbActual from '@/lib/db'
-import type { AuthVariables } from '@/middleware/auth'
-import type { ConversationFileManifest } from '@/mexerica/conversation-move/files-manifest'
 
 const TEAM = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()
@@ -63,25 +63,28 @@ let manifestImpl: ManifestFn = async (_teamId, _userId, _runtimeId, _sessionId) 
 let restore: (() => void)[] = []
 
 useDb({
-  db: (() => memory) as unknown as typeof dbActual.db,
+  db: () => memory,
   withTransaction: async (body) => body({} as never),
 })
 useTokenRevocation({ revokeSessionTokens: async () => {} })
 useIdentity({
   authenticateToken: async (token: string) =>
     token.startsWith('token-')
-      ? ({
+      ? {
           user: { id: token.slice('token-'.length) },
           sessionId: 'login',
           ...(agentRun ? { agentRun: true } : {}),
-        } as never)
+        }
       : null,
   getTeamMembership: async (userId: string, teamId: string) =>
-    teamId === TEAM && [OWNER, PARTICIPANT].includes(userId) ? ({ role: 'MEMBER' } as never) : null,
+    teamId === TEAM && [OWNER, PARTICIPANT].includes(userId) ? { role: 'MEMBER' } : null,
 })
 useRedis({ redisEnabled: () => true })
+let historyBusy = false
+let unavailableRuntime: string | undefined
+
 useAgentRunStore({
-  getActiveAgentRunForSession: async () => null,
+  getActiveAgentRunForSession: async () => (historyBusy ? { runId: 'busy' } : null),
   reserveActiveAgentRunForSession: async () => async () => {},
 })
 usePendingQueue({ hasQueuedTranscriptMessage: async () => false })
@@ -94,20 +97,23 @@ useRuntimeModels({
   }),
 })
 useLocalRuntimePresence({
-  runtimePresenceStore: () =>
-    ({
-      get: async (_userId: string, deviceId: string) => localPresence.get(deviceId),
-    }) as never,
+  runtimePresenceStore: () => ({
+    get: async (_userId: string, deviceId: string) => localPresence.get(deviceId),
+  }),
 })
 useRuntimeCatalog({
-  requireRuntimeInstance: async (_teamId: string, runtimeId: string) => ({
-    id: runtimeId,
-    provider: 'claude-code',
-    label: runtimeId,
-    status: 'active',
-    kind: runtimeId.startsWith('local_') ? 'local' : 'development',
-    createdAt: '',
-  }),
+  requireRuntimeInstance: async (_teamId: string, runtimeId: string) => {
+    if (runtimeId === unavailableRuntime) throw new AppError(403, 'denied', 'Unavailable')
+
+    return {
+      id: runtimeId,
+      provider: 'claude-code',
+      label: runtimeId,
+      status: 'active',
+      kind: runtimeId.startsWith('local_') ? 'local' : 'development',
+      createdAt: '',
+    }
+  },
   developmentRuntimeEndpoint: () => ({
     runtimeId: 'new',
     url: 'wss://agent.test/acp',
@@ -125,13 +131,14 @@ useAgentDb({
     if (row.userId !== viewerUserId && !(row.participantIds ?? []).includes(viewerUserId))
       return null
 
-    return row as never
+    return row
   },
 })
 
 const { agent } = await import('./router')
 
 await import('./routes-conversation-move')
+await import('./routes-history')
 
 const app = new Hono<{ Variables: AuthVariables }>()
 
@@ -228,6 +235,8 @@ beforeEach(() => {
   memory = portabilityDb()
   viewer = OWNER
   agentRun = false
+  unavailableRuntime = undefined
+  historyBusy = false
   runtimeJobs = ['panel']
   localPresence = new Map()
   manifestImpl = async (_teamId, _userId, _runtimeId, _sessionId) => ({
@@ -582,4 +591,86 @@ test('the services of the destination are read only for a pilot team and for its
   } finally {
     config.mexericaMoveServices.teams = pilot
   }
+})
+
+test('only the signed-in owner can review the current computer and confirm while idle', async () => {
+  const runtimeId = `local_${OWNER}_computer`
+  const row = seedConversation({ runtimeId })
+  const read = spyOn(runtimeFile, 'readLocalFile').mockImplementation(
+    async (_team, _actor, _runtime, raw) => {
+      const payload = JSON.parse(raw)
+
+      expect(payload.userId).toBe(OWNER)
+      expect(payload.teamId).toBe(TEAM)
+      expect(payload.sessionId).toBe('s1')
+
+      return JSON.stringify(
+        payload.action === 'historyPreview'
+          ? { restorable: [], turns: [], skipped: [] }
+          : { ok: true, restored: [], skipped: [], stopped: false },
+      )
+    },
+  )
+
+  restore.push(() => read.mockRestore())
+  const call = (extra: Record<string, unknown> = {}) =>
+    request('/conversations/s1/file-history', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'historyPreview', runtimeId, teamId: TEAM, ...extra }),
+    })
+
+  expect((await call()).status).toBe(200)
+  agentRun = true
+  expect((await call()).status).toBe(403)
+  agentRun = false
+  expect((await call({ runtimeId: `${runtimeId}2` })).status).toBe(403)
+  row.runtimeId = 'local_another_computer'
+  expect((await call({ runtimeId: row.runtimeId })).status).toBe(403)
+  row.runtimeId = runtimeId
+  const confirm = { action: 'historyRestore', ticket: crypto.randomUUID(), rels: ['notes.txt'] }
+
+  unavailableRuntime = runtimeId
+  expect((await call()).status).toBe(403)
+  expect((await call(confirm)).status).toBe(403)
+  unavailableRuntime = undefined
+  row.mexericaProjectId = 'project'
+  expect((await call()).status).toBe(403)
+  const project = {
+    _id: 'project',
+    teamId: TEAM,
+    createdBy: PARTICIPANT,
+    visibility: 'members',
+    memberIds: [OWNER],
+  }
+
+  memory.rows('mexerica_projects').push(project)
+  expect((await call()).status).toBe(200)
+  project.memberIds = []
+  expect((await call()).status).toBe(403)
+  expect((await call(confirm)).status).toBe(403)
+  project.memberIds = [OWNER]
+  historyBusy = true
+  expect((await call(confirm)).status).toBe(409)
+  historyBusy = false
+  expect(read).toHaveBeenCalledTimes(2)
+  expect((await call(confirm)).status).toBe(200)
+  expect(read).toHaveBeenCalledTimes(3)
+})
+
+test('only a signed-in owner can carry selected project changes and a missing project stops the move', async () => {
+  const body = {
+    runtimeId: 'dest',
+    teamId: TEAM,
+    projectChanges: [{ path: 'a', status: 'deleted', size: 0 }],
+  }
+  const row = seedConversation({ mexericaProjectId: 'store' })
+  const submit = () =>
+    request('/conversations/s1/runtime', { method: 'POST', body: JSON.stringify(body) })
+
+  agentRun = true
+  expect((await submit()).status).toBe(403)
+  agentRun = false
+  delete row.mexericaProjectId
+  expect((await submit()).status).toBe(409)
+  expect(row.runtimeId).toBe('old')
 })

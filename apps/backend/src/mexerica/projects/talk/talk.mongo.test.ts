@@ -10,6 +10,7 @@ import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { ownerWroteAgain, suspectTurns, inSuspectTurn } from '@/mexerica/outside-check/suspect-turn'
+import { keyCheckCounters } from '@/mexerica/voice/key-store'
 
 import { projectDataDeps } from '../cleanup'
 import { updateProject } from '../service'
@@ -61,6 +62,7 @@ describe.skipIf(!enabled)('the conversation of a shared project (MEP-2716)', () 
   })
 
   beforeEach(async () => {
+    await keyCheckCounters().deleteMany({ _id: /^project-talk:/u })
     projectId = await makeProject(teamId, ana)
     sessions.length = 0
     state.during = undefined
