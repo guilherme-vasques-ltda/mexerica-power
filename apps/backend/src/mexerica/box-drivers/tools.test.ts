@@ -76,8 +76,46 @@ describe('Box tools for providers with a driver', () => {
       noOrigin,
       deps,
     )
-    expect(calls).toEqual(['access:d1:owner', 'protect:u1:d1'])
+    expect(calls).toEqual(['access:d1:owner', 'access:d1:owner', 'protect:u1:d1'])
   })
+
+  for (const change of ['machine', 'access', 'snapshot']) {
+    test(`restore stops if ${change} changes during approval`, async () => {
+      let approved = false
+      let restored = false
+      const { deps, machines, calls } = setup({
+        driver: {
+          ...rich.driver,
+          listSnapshots: async () =>
+            approved && change === 'snapshot' ? [] : [{ snapshotId: 'snap1' }],
+          restore: async () => {
+            restored = true
+          },
+        },
+      })
+      await machines.insert(machine())
+      const original = deps.access
+      deps.access = async (...args) => {
+        if (approved && change === 'access') throw new Error('Owner changed')
+        return original(...args)
+      }
+      deps.card = async () => {
+        approved = true
+        if (change === 'machine') await machines.markEnding(machine()._id, NOW)
+        return 'approved'
+      }
+      await expect(
+        updateBox(
+          person,
+          call({ provider: 'fake', action: 'restore', snapshotId: 'snap1' }),
+          noOrigin,
+          deps,
+        ),
+      ).rejects.toThrow(/computer changed|Owner changed|no such snapshot/)
+      expect(restored).toBe(false)
+      expect(calls).not.toContain('protect:u1:d1')
+    })
+  }
 
   test('delete ends the machine through its end of life', async () => {
     const { deps, machines, calls } = setup()
