@@ -14,6 +14,7 @@ const paginas = {
   '/antes': pagina('antes', itens.map(([n, d, p]) => `<div class=c><button data-p=${p}>Cancelar</button><h3>${n}</h3><p>Comprado em ${d}</p></div>`).join('')),
   '/tabela': pagina('tabela', `<table>${itens.map(([n, d, p]) => `<tr><td>${n}</td><td>${d}</td><td><button data-p=${p}>Cancelar</button></td></tr>`).join('')}</table>`),
   '/opcoes': pagina('opcoes', `<h1>Reserva</h1><label>Nome <input name=nome></label><p>Dia</p>${['sexta', 'sábado', 'domingo'].map((d) => `<label><input type=radio name=dia value="${d}"> ${d}</label>`).join(' ')}<p><label><input type=checkbox name=janela value=janela> perto da janela</label></p><p><button>Reservar</button></p>`),
+  '/caixas': pagina('caixas', `<form><fieldset><legend>Dia</legend>${['sexta', 'sábado'].map((d) => `<div><input type=radio id=${d} name=dia value="${d}"><label for=${d}>${d}</label></div>`).join('')}</fieldset><label><input type=checkbox value=aceito> Aceito os termos</label></form>`),
   '/longa': pagina('longa', Array.from({ length: 70 }, (_, i) => `<h2>Seção ${i + 1}</h2><p>Texto da seção ${i + 1}, código B-${500 + i}.</p>`).join('')),
   '/baixa': pagina('baixa', '<a href="/boleto.pdf" download>Baixar boleto</a>'),
 }
@@ -54,30 +55,19 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     return r
   }
   const abre = async (p) => { sh('/usr/bin/open', '-b', SAFARI, base + p); await wait(4000); eventos.length = 0 }
-  await abre('/div'); await wait(8000)
-  for (const p of ['div', 'li', 'antes', 'tabela']) { await abre('/' + p); await crua(p); foto(p) }
-  await abre('/opcoes'); await crua('opcoes')
-  const radio = (l) => C('AXRadioButton', l)
-  await faz('bolinha', [radio('sábado')]); await crua('opcoes-depois'); foto('opcoes')
-  await faz('bolinha texto', [C('AXStaticText', 'domingo')])
-  await faz('caixa', [C('AXCheckBox', 'perto da janela')])
-  await faz('nome e bolinha', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana' }, radio('sexta')])
-  await crua('opcoes-fim')
-  await abre('/longa'); await crua('longa'); await crua('longa-inteira', true); driver.snapshot.readWhole(null)
-  const longa = await faz('rola', [{ action: 'window_scroll', direction: 'down', amount: 10 }])
-  console.log('LONGA', longa?.screen?.controls?.length, longa?.screen?.more, longa?.screen?.controls?.at(-1)?.label)
-  await crua('longa-rolada')
-  await faz('busca', [K('cmd+f'), ...['B', '-', '5', '5'].map((k) => K(k.toLowerCase())), K('return')]); await crua('busca'); foto('busca')
-  await faz('fecha busca', [K('esc')])
-  await abre('/baixa'); await faz('baixa', [C('AXLink', 'Baixar boleto')])
-  for (let i = 0; i < 6; i++) { await crua('aviso-' + i); await wait(2000) }
-  foto('aviso')
-  const aviso = await faz('olha aviso', [])
-  console.log('AVISO', JSON.stringify(aviso?.screen)?.slice(0, 400))
-  sh('/usr/bin/open', '-b', 'com.apple.iCal'); await wait(9000); foto('agenda')
-  const agenda = await crua('agenda')
-  console.log('AGENDA', JSON.stringify((agenda?.nodes ?? []).filter((x) => /Button|TextField/.test(x.role)).map((x) => [x.role, x.label, x.title, x.description]).slice(0, 40)))
-  await faz('agenda', [C('AXButton', 'Novo Evento Rápido')])
-  await faz('agenda', [{ action: 'type', role: 'AXTextField', label: 'Novo Evento Rápido', text: 'Dentista amanhã às 15:00' }, K('return')])
+  const ponto = (...x) => console.log(sh('/tmp/lab/ponto', ...x))
+  await abre('/div'); await wait(6000); ponto('janelas')
+  for (const v of ['/opcoes', '/caixas']) {
+    await abre(v); const r = await crua(v.slice(1)); foto(v.slice(1))
+    for (const x of (r?.nodes ?? []).filter((x) => /RadioButton|CheckBox|StaticText/.test(x.role) && x.depth > 2).slice(0, 12)) { console.log('ALVO', x.role, x.label, JSON.stringify(x.frame)); ponto(SAFARI, String(x.frame.x + x.frame.width / 2), String(x.frame.y + x.frame.height / 2)) }
+  }
+  await abre('/baixa'); await faz('baixa', [C('AXLink', 'Baixar boleto')]); await wait(2500)
+  ponto('janelas'); ponto(SAFARI, 'folhas'); await crua('aviso'); foto('aviso')
+  sh('/usr/bin/open', '-b', 'com.apple.iCal'); await wait(9000)
+  await faz('agenda', [C('AXButton', 'Adicionar Evento')]); await wait(1500); foto('agenda'); ponto('janelas')
+  const g = await crua('agenda')
+  console.log('AGENDA', JSON.stringify((g?.nodes ?? []).filter((x) => /Button|Text/.test(x.role)).map((x) => [x.role, x.label, x.title, x.description]).slice(0, 40)))
+  const s0 = driver.surface(); console.log('FOCO', JSON.stringify(s0 && driver.focus(s0)))
+  await faz('agenda', [{ action: 'type', role: 'AXTextField', label: 'Novo Evento Rápido', text: 'Dentista amanhã às 15:00' }, K('return')]); await wait(1500)
   await crua('agenda-depois'); foto('agenda-depois')
 }
