@@ -144,13 +144,19 @@ export const piConnectionChannels = {
 
     stillCurrent(account)
     if (!offer) return null
-    const { to, ownKey, publicSearch } = offer
+    const { to, ownKey, publicSearch, unfinished } = offer
     const ready = offer.ready || Boolean(copiedHere(offer, runtimeId))
 
     // Without what Pi needs there is nothing to offer; the way back stays in sight.
     if (to === 'pi' && !ready) return null
 
-    return { to, ready, ...(ownKey && { ownKey }), ...(publicSearch && { publicSearch }) }
+    return {
+      to,
+      ready,
+      ...(ownKey && { ownKey }),
+      ...(publicSearch && { publicSearch }),
+      ...(unfinished && { unfinished }),
+    }
   },
   'agent:engineMoveStart': (event: IpcMainInvokeEvent, request: EngineMoveRequest) =>
     inOrder(async () => {

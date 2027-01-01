@@ -74,6 +74,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_mcp_external_reads: 'sessionId',
   mexerica_official_mcp_kept_accounts: '_id',
   mexerica_project_limits: '_id',
+  mexerica_project_cited: 'botId',
   mexerica_meeting_transcripts: 'sessionId',
   mexerica_moderation_reports: 'evidence.target.conversationId',
   mexerica_outside_suspect_turns: '_id',
@@ -127,6 +128,8 @@ export const BY_BOT: Record<string, string> = {
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
   mexerica_berga_councils: 'participantBotIds',
+  mexerica_project_agents: 'agentId',
+  mexerica_project_cited: 'agentId',
 }
 
 const rows = (name: string) => db().collection<Row>(name)

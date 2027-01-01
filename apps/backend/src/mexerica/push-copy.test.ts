@@ -47,6 +47,7 @@ describe('push templates (MEP-402)', () => {
       'limitContinueNotice',
       'limitContinueAsk',
       'limitMovedAsk',
+      'limitMovedNotice',
       'limitAskNotice',
       'actedAskNotice',
     ]) {

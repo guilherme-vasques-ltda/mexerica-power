@@ -34,6 +34,8 @@ export type PanelHostHooks = {
   pointing?: Pointer
   /** The saved request being done again, for the bar. */
   saved?: () => BarSaved | null
+  /** Continue, while a saved request waits for a password. */
+  onCarryOn?: () => void
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
   onVoice?: (type: 'startVoice' | 'stopVoice' | 'cancelVoice') => boolean
 }
@@ -185,6 +187,11 @@ export function registerPanelHost(
       return null
     if (request.type === 'context') return context.conversationId
     if (request.type === 'barState') return bar()
+    if (request.type === 'carryOn') {
+      hooks?.onCarryOn?.()
+
+      return null
+    }
     if (request.type === 'holdYes') return hold.accept(request.id)
     if (request.type === 'holdCancel') return hold.cancel(request.id)
     if (request.type === 'holdHidden') return hold.unavailable(request.id)

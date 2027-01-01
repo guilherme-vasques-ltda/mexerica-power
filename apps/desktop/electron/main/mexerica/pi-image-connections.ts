@@ -8,10 +8,12 @@ import {
   piAgentRoot,
 } from '../../../../runtime/image/mexerica/pi-connections.mjs'
 
+import { piGoogleAccess } from './pi-google-access.ts'
 import { cardAddress } from './pi-pair.ts'
 
 import type { ImageConnection, ImageConnections } from './image-connections.ts'
 
+/** As googleRevision (google-files.mjs) says which key a declaration was made for. */
 const digest = (id: string, key: string) =>
   createHash('sha256')
     .update(JSON.stringify([id, key]))
@@ -46,6 +48,8 @@ export function piImageConnections(home: string): ImageConnection[] {
 
             return Promise.resolve(now && digest(row.id, now) === revision ? now : null)
           },
+          googleAuthority: (context) =>
+            piGoogleAccess(dir, row.id, context.teamId).authority(context, row.id),
         },
       ]
     })

@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -48,7 +49,7 @@ function project(over: Partial<ProjectDoc> = {}): ProjectDoc {
   }
 }
 
-type Who = { userId: string; cli?: 'agent' | 'personal' }
+type Who = { userId: string; cli?: 'agent' | 'personal'; session?: string }
 
 function harness(on = true) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -59,6 +60,7 @@ function harness(on = true) {
     c.set('teamId', team)
     c.set('userId', who.userId)
     c.set('teamRole', 'EDITOR')
+    if (who.session) c.set('sessionId', who.session)
     if (who.cli) c.set('cliToken', { id: 't1', kind: who.cli, name: 'cli' })
     await next()
   })
@@ -114,6 +116,46 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
     await projects().deleteMany({ teamId: team })
     await projectFolders().deleteMany({ teamId: team })
     await closeDb()
+  })
+
+  test('where the reserved Bots work is told to the project’s only person, in the app, about a computer of theirs', async () => {
+    const { call, as } = harness()
+    const own = project({ visibility: 'private' })
+    const bot = randomUUID()
+    const placed = (sessionId: string, userId: string, path: string, more = {}) => ({
+      sessionId,
+      teamId: team,
+      userId,
+      title: 'x',
+      workspace: {
+        path,
+        runtimeId: localRuntimeId({ userId, deviceId: 'mesa', provider: 'claude-code' }),
+      },
+      ...more,
+    })
+    const ask = (id: string) => call('GET', `/${id}/reserved-folders/mesa`)
+
+    await mongoProjectStore.insert(own)
+    await agentConversations().insertMany([
+      placed(bot, ana, '/casa/reservado', { reservedFromBots: true }),
+      placed(randomUUID(), ana, '/casa/comum'),
+      placed(randomUUID(), bia, '/casa/da-bia', { reservedFromBots: true }),
+    ] as never)
+    try {
+      as({ userId: ana, session: 's' })
+      expect(await (await ask(own._id)).json()).toEqual({ apart: ['/casa/reservado'] })
+      expect((await ask(open._id)).status).toBe(404)
+      as({ userId: bia, session: 's' })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana, session: 's', cli: 'personal' })
+      expect((await ask(own._id)).status).toBe(404)
+      as({ userId: ana, session: 's', cli: 'agent' })
+      expect((await ask(own._id)).status).toBe(403)
+    } finally {
+      await agentConversations().deleteMany({ teamId: team })
+    }
   })
 
   test('each computer reports its own state; a person reads only their own computers', async () => {

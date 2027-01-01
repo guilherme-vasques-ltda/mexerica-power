@@ -87,7 +87,7 @@ export async function botRuntimes(
 ): Promise<(BotRuntime | null)[]> {
   const byOwner = new Map<string, Promise<RuntimeInstance[]>>()
   const instancesOf = (userId: string) => {
-    const read = byOwner.get(userId) ?? list(teamId, userId)
+    const read = byOwner.get(userId) ?? list(teamId, userId, true)
 
     byOwner.set(userId, read)
 

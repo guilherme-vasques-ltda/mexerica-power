@@ -92,6 +92,7 @@ import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-previ
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { sayMovedOn } from '@/mexerica/limit-continuation/moved'
 import { isLimitNote } from '@/mexerica/limit-continuation/note'
 import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
@@ -659,10 +660,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         ) ||
           sentAgain))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
+    let cutReply: Awaited<ReturnType<typeof persistInterrupted>> = false
 
     // A send that will be sent again, or that no computer took, never ran.
     if (!resent && (!wait || receipt.accepted)) {
-      await persistInterrupted(
+      cutReply = await persistInterrupted(
         err,
         compact || timedOut || isolated || state.signal.aborted
           ? undefined
@@ -685,8 +687,21 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!compact && !timedOut && !isolated && !wait && !redialing && !state.handedOff())
-      await fallBackAfterFailure(sessionId, err, actorUserId)
+    const handedOn =
+      !compact &&
+      !timedOut &&
+      !isolated &&
+      !wait &&
+      !redialing &&
+      !state.handedOff() &&
+      (await fallBackAfterFailure(sessionId, err, actorUserId))
+
+    if (handedOn && cutReply)
+      await sayMovedOn(
+        cutReply,
+        { userId, actorUserId, teamId, sessionId, locale: args.locale },
+        state.emit,
+      )
     // Handoff errors belong to the continuation; the original run is closed.
     if (timedOut || !state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))

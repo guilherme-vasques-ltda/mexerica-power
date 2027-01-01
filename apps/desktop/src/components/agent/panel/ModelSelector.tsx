@@ -198,7 +198,7 @@ export function ModelSelector({
           model={searchable}
           trigger={
             asRow ? (
-              <span ref={chipRef} className="block">
+              <span ref={chipRef} className="flex flex-col">
                 <SummaryRow
                   icon={
                     saving ? (

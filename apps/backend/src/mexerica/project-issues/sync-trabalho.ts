@@ -15,6 +15,8 @@ export const trabalhoFilter = {
   avatar: { $exists: false },
   external: { $exists: false },
   projectBotOf: { $exists: false },
+  // A cited Agent's side conversation is not a Trabalho (MEP-2961).
+  'projectVisit.visitId': { $exists: false },
 }
 
 export async function findTrabalho(teamId: string, sessionId: string) {

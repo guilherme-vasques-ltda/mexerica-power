@@ -5,6 +5,8 @@ import type { CheckoutPreview, prepareCloudCheckout } from '../cloud-commerce/ch
 import type { RegionalOffer } from '../cloud-commerce/offer'
 import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { StockOrder } from '../cloud-stock/store'
+import type { StockQuote } from '../cloud-stock/commerce'
+import type { PlanSelection } from '../plans'
 import type { BillingCycle, CheckoutSession, SaleSource } from './store'
 
 export type AttachIntent = NonNullable<ReturnType<typeof prepareCloudCheckout>>
@@ -52,6 +54,19 @@ export type SalePayment = {
 
 export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
 
+export type PlanChangePreview = {
+  quote: StockQuote
+  amountMinor: number
+  effectiveAt: Date
+  direction: 'up' | 'down' | 'same'
+}
+
+export type ProviderActionResult = {
+  status: 'applied' | 'pending'
+  effectiveAt?: Date
+  amountMinor?: number
+}
+
 export type SalePorts = {
   environment: SaleEvent['environment']
   verify: Record<SaleSource, VerifySaleEvent>
@@ -70,10 +85,36 @@ export type SalePorts = {
   payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
   unappliedReviewWaitMs?: number
   /**
-   * Finds an existing refund for this order before creating one (keys may expire), and returns
-   * `refunded` only when money is back and the subscription and plan are ended.
+   * Returns the money of `invoiceId` and of no other invoice. Finds an existing refund for it
+   * before creating one (keys may expire), and returns `refunded` only when money is back and the
+   * subscription and plan are ended.
    */
-  refund: (orderId: string, idempotencyKey: string) => Promise<'pending' | 'refunded'>
+  refund: (
+    orderId: string,
+    idempotencyKey: string,
+    invoiceId?: string,
+  ) => Promise<'pending' | 'refunded'>
+  /** Preview from the approved offer and the provider's proration calculation. */
+  previewPlanChange?: (
+    order: StockOrder,
+    selection: PlanSelection & { interval: StockQuote['interval'] },
+    now: Date,
+  ) => Promise<PlanChangePreview>
+  changePlan?: (
+    orderId: string,
+    quote: StockQuote,
+    effectiveAt: Date,
+    amountMinor: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  cancel?: (
+    orderId: string,
+    when: 'period_end' | 'now',
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  undoCancel?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  suspend?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  resume?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
   /** Only the event kind and, when relevant, purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }

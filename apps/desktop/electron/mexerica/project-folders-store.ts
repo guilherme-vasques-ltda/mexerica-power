@@ -9,6 +9,7 @@ import { readDeviceIdentity } from '../main/device-identity.ts'
 
 import { deviceRef, ownerRef, PROJECT_FOLDERS_FILE } from './project-folders-core.ts'
 import { OwnFolders } from './project-folders-own.ts'
+import { PROJECT_FINDS_FILE, RepoFinds } from './project-repos/finds-store.ts'
 
 let store: OwnFolders | undefined
 
@@ -27,6 +28,15 @@ export function picked() {
   store ??= new OwnFolders(path.join(appData(), PROJECT_FOLDERS_FILE), vault)
 
   return store
+}
+
+let found: RepoFinds | undefined
+
+/** What the app may find a repository's folder by, in its own file. */
+export function finds() {
+  found ??= new RepoFinds(path.join(appData(), PROJECT_FINDS_FILE), vault)
+
+  return found
 }
 
 /** Where the app keeps its own data on this computer. */

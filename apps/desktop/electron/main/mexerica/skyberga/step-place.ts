@@ -62,7 +62,7 @@ export function createStepPlace({
 }: Deps) {
   let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
-  let unsettled = place === null
+  let unsettled = place === null || !!steps[0]?.lands
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let firstForm: string | null = null

@@ -3,6 +3,7 @@ import clsx from 'clsx'
 
 import { t } from '../../../i18n'
 import { useBergaBoxMenus } from '../../../mexerica/berga/screen/useBergaBoxMenus'
+import { ChatSlot } from '../../../mexerica/chat/ChatSlots'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { NativeToolsProof } from '../../../mexerica/chat/NativeToolsProof'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
@@ -118,6 +119,7 @@ export function Composer(props: ComposerProps) {
       <RenewalQuestion sessionId={compact.sessionId} />
       <div className="relative w-full">
         {queued}
+        <ChatSlot at="question" />
         {attachments.ui}
         {memoryHold.notice}
         {retirement.notice}

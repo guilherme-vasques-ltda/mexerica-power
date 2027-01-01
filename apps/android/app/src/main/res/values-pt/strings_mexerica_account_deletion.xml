@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">As notas e decisões que escreveu em projetos são eliminadas com a sua conta, incluindo as que a sua equipa usa. Para manter uma para a equipa, peça a um colega que a escreva de novo antes de eliminar a conta.</string>
+    <string name="mexerica_deletion_full_when">Até 30 dias após o pedido, a sua conta é desativada e começamos a apagar os seus dados de vez. Se outro serviço não confirmar que a sua ligação terminou, continuamos a tentar antes de concluir.</string>
+    <string name="mexerica_deletion_full_now">Assim que faz o pedido, removemos as suas ligações a outros serviços, as chaves de serviços que guardou e a sua foto.</string>
+    <string name="mexerica_deletion_full_shared_team">Se é proprietário de uma equipa com outras pessoas, primeiro remova essas pessoas em Membros ou elimine a equipa em Definições → Geral, no computador.</string>
+    <string name="mexerica_deletion_goes">O que é apagado</string>
+    <string name="mexerica_deletion_goes_profile">O seu e-mail, nome, fotografia, telefone, formas de entrar, cofre de palavras-passe, memórias, instruções e Skills pessoais.</string>
+    <string name="mexerica_deletion_goes_chats">As conversas que só você podia abrir, com os respetivos ficheiros, lembretes e automatizações.</string>
+    <string name="mexerica_deletion_goes_text">O texto que escreveu em conversas que outras pessoas continuam a usar. No lugar dele aparece um aviso de que a mensagem foi removida.</string>
+    <string name="mexerica_deletion_goes_computers">O registo dos seus próprios computadores no Mexerica, que são desligados da conta.</string>
+    <string name="mexerica_deletion_goes_teams">As equipas suas em que não há mais ninguém. Uma parte dos dados delas é apagada 30 dias depois.</string>
+    <string name="mexerica_deletion_stays">O que pode ficar</string>
+    <string name="mexerica_deletion_stays_history">O que fez no computador de outra pessoa fica no histórico dele até 90 dias, como “Pessoa removida”. O comando que executou lá fica como foi escrito.</string>
+    <string name="mexerica_deletion_stays_files">Os ficheiros nos seus próprios computadores. Um computador Mexerica que criou para uma equipa passa para o proprietário da equipa, com os ficheiros que lá estão.</string>
+    <string name="mexerica_deletion_stays_team">Os ficheiros, documentos e Skills que guardou para uma equipa ficam com a equipa.</string>
+    <string name="mexerica_deletion_stays_records">Registos de que as suas equipas precisam, como uso de IA, pedidos de base de dados e planos, ficam sem o seu nome. O texto de um plano, ou a mensagem de outra pessoa, ainda pode mencioná-lo.</string>
+    <string name="mexerica_deletion_stays_backups">As cópias de segurança do Mexerica podem manter os seus dados até 30 dias depois de apagados. Se usou o Mexerica Plugins, a empresa que fornece essas ligações pode manter registos desse uso até um ano.</string>
+    <string name="mexerica_deletion_apple">Termine o acesso do Mexerica na sua Conta Apple</string>
+    <string name="mexerica_deletion_apple_how">A eliminação da conta não faz isto por si. No iPhone ou iPad, abra Definições, toque no seu nome, depois em Iniciar sessão com a Apple, escolha Mexerica e apague. Faça-o quando já não precisar de entrar aqui.</string>
+    <string name="mexerica_deletion_apple_steps">Ver os passos da Apple</string>
 </resources>
