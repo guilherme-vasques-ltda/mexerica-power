@@ -165,5 +165,6 @@ test('the Claude adapter carries the restricted turn profiles and reports all ma
     'mexerica-guest-turn.2',
     'mexerica-toolless-turn.1',
     'mexerica-voice-turn.1',
+    'mexerica-plan-first.1',
   ])
 })

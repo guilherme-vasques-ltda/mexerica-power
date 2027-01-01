@@ -1,6 +1,6 @@
-// The server dies at two exact points, TIMES each: after a post is stored and before its Agent is
-// told, and twice in a row while the same queued event is running (MEP-2656). Each is then counted:
-// stored, run and answered once. OWED=false runs the server without the fix.
+// The server dies at three exact points, TIMES each: after a post is stored and before its Agent is
+// told, as an accepted webhook starts, and twice while the same queued event runs (MEP-2656). Each
+// is then counted: stored, run and answered once. OWED=false runs the server without the fix.
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -19,8 +19,10 @@ const { Queue } = (await import(
   resolve(import.meta.dirname, '../../apps/backend/node_modules/bullmq')
 )) as typeof import('../../apps/backend/node_modules/bullmq')
 const TIMES = Number(process.env.TIMES ?? 10)
-/** POSTS=0 leaves the posts out. */
+/** 0 leaves that part out. */
 const POSTS = Number(process.env.POSTS ?? TIMES)
+const HOOKS = Number(process.env.HOOKS ?? TIMES)
+const EVENTS = Number(process.env.EVENTS ?? TIMES)
 const WAIT_MS = Number(process.env.WAIT_MS ?? 150_000)
 const FILE = join(artifacts, 'crash.json')
 const LOG = join(artifacts, 'crash.jsonl')
@@ -147,6 +149,54 @@ try {
       note,
     )
 
+  // A webhook its sender does not send again: many never do.
+  const hooked = await newBot('Crash Webhooks')
+  const hook = (await must('POST', '/agent/triggers', {
+    targetSessionId: hooked,
+    name: 'Crash webhook',
+    triggerType: 'webhook',
+    messageTemplate: 'Order {{payload}}',
+  })) as unknown as { id: string; webhookSecret: string }
+  const hooks: { marker: string; note: object }[] = []
+
+  for (let index = 0; index < HOOKS; index++) {
+    const marker = `E2E_DELIVERY:hook-${String(index)}x`
+    const before = deaths().length
+
+    arm('webhook', marker, 1)
+    const answer = await fetch(`${stack.apiUrl}/webhooks/${hook.id}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-webhook-secret': hook.webhookSecret },
+      body: JSON.stringify({ order: marker }),
+    }).then(
+      ({ status }) => status,
+      () => 0,
+    )
+
+    await until('the server to die', async () => deaths().length > before)
+    const at = Date.now()
+
+    await until('the webhook to run', async () => events(marker, 'finish') > 0, WAIT_MS).catch(
+      () => {},
+    )
+    hooks.push({ marker, note: { answer, waitedMs: Date.now() - at } })
+  }
+  if (HOOKS) await sleep(60_000)
+  for (const { marker, note } of hooks)
+    told(
+      marker,
+      {
+        stored: await messages.countDocuments({
+          sessionId: hooked,
+          role: 'user',
+          'parts.text': { $regex: `${marker}(?![0-9])` },
+        }),
+        started: events(marker, 'start'),
+        finished: events(marker, 'finish'),
+      },
+      note,
+    )
+
   const agent = await newBot('Crash Events')
   const [host, port] = stack.backendEnv.ATLAS_REDIS_SENTINELS!.split(':')
   const queue = new Queue('atlas-agent-triggers', {
@@ -154,7 +204,7 @@ try {
   })
   const queued: { marker: string; messageId: string; waitedMs: number }[] = []
 
-  for (let index = 0; index < TIMES; index++) {
+  for (let index = 0; index < EVENTS; index++) {
     const marker = `E2E_DELIVERY:event-${String(index)}x`
     const messageId = randomUUID()
     const before = deaths().length

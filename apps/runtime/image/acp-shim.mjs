@@ -186,12 +186,18 @@ export const PROVIDERS = {
           env,
           servers,
           searchAsks(session),
+          session?.MEXERICA_PLAN_FIRST === '1',
         ),
       }
     },
     // OpenCode reads hidden skills and permissions only at startup.
     boundTo: (session, servers) =>
-      JSON.stringify([session?.NUPHOS_HIDDEN_SKILLS, servers, searchAsks(session)]),
+      JSON.stringify([
+        session?.NUPHOS_HIDDEN_SKILLS,
+        servers,
+        searchAsks(session),
+        session?.MEXERICA_PLAN_FIRST,
+      ]),
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -212,12 +218,14 @@ export const PROVIDERS = {
     name: 'Hermes Agent',
     command: ['hermes', 'acp'],
     // A profile, and so a background daemon, of the session home's own: see hermes-session.mjs.
-    home: (runtimeHome, sessionHome, _env, session) => ({
+    home: (runtimeHome, sessionHome, runtimeEnv, session) => ({
       HERMES_HOME: hermesProfile(
         runtimeHome,
         sessionHome ?? runtimeHome,
         undefined,
         searchAsks(session),
+        // Only a computer's runtime names its agent home.
+        Boolean(runtimeEnv.NUPHOS_AGENT_HOME),
       ),
     }),
     // Hermes reads its hooks as it starts.
@@ -593,6 +601,8 @@ export function runShim({
   // Prompts OpenCode failed, taken out of its history only once another prompt carries all of
   // one: nothing else brings it back, and the history or updates ahead of it are sent once.
   const failedPrompts = new Map()
+  // The last text each Hermes session sent in its turn.
+  const said = new Map()
   // When the agent last sent anything for each session.
   const heard = new Map()
   const activityVersion = new Map()
@@ -937,6 +947,8 @@ export function runShim({
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
     trace('agent', message)
     stalled.delete(sessionId)
+    if (provider === 'hermes' && kind === 'agent_message_chunk')
+      said.set(sessionId, message.params.update.content?.text)
     if (message.method === undefined && superseded.delete(message.id)) return
     if (message.method === undefined && turns.size > 0) {
       for (const [turnSession, turn] of turns) {
@@ -1011,6 +1023,15 @@ export function runShim({
         }
       if (spec.refusal && message.error?.data?.errorName === 'APIError')
         failedPrompts.set(promptSession, promptStart.get(promptSession))
+      // Hermes fails a turn with a bare `admitted_turn_failed`; why is the last text it sent. Only
+      // the provider's status goes in the error: the rest is reply text, which may hold the answer.
+      if (message.error?.data?.details === 'admitted_turn_failed' && said.get(promptSession)) {
+        const status = /^Provider said: (HTTP \d{3})\b/mu.exec(said.get(promptSession))?.[1]
+        const at = status ? ` (${status})` : ''
+        const details = `Hermes could not finish this turn${at}. Its reply says why.`
+        message.error = { ...message.error, data: { details } }
+      }
+      said.delete(promptSession)
       const next = queued.get(promptSession)?.shift()
       if (!next) {
         queued.delete(promptSession)

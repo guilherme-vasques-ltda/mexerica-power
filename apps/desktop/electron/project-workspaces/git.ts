@@ -184,9 +184,14 @@ async function committerIdentity(local: Map<string, string>) {
   return identity
 }
 
-export async function mutateGit(root: string, args: string[], guard: () => void) {
+export async function mutateGit(
+  root: string,
+  args: string[],
+  guard: () => void,
+  env: NodeJS.ProcessEnv = {},
+) {
   const config = await verifyGitConfig(root)
-  const identity = args[0] === 'rebase' ? await committerIdentity(config) : {}
+  const identity = args[0] === 'rebase' ? await committerIdentity(config) : env
 
   guard()
 
