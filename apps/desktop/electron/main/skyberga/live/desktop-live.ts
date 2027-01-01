@@ -145,7 +145,7 @@ export function registerDesktopLive(
         { byCursor: byKey },
         signal,
       ),
-    core.addressed.at,
+    core.addressed,
   )
   const direct = question.guard(liveDirectFor(core))
   const liveDeps = liveDirectDeps(core)

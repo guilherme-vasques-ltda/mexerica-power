@@ -91,6 +91,19 @@ test('a copy written in an earlier call is named too', async () => {
   assert.deepEqual(asked, [`${PEDRO}, ${JOANA}`])
 })
 
+test('a reply after a message does not name who got that one', async () => {
+  const { asked } = await run(
+    [
+      [to, type('Cópia', JOANA), body, send()],
+      [type('Mensagem', 'Oi, de novo', 'AXTextArea')],
+      [send()],
+    ],
+    `${PEDRO} - Mail`,
+  )
+
+  assert.deepEqual(asked, [`${PEDRO}, ${JOANA}`, PEDRO])
+})
+
 test('a click that came alone names them as well', () => {
   const addressed = createAddressed()
   const at = { appPid: 1, windowId: 2 }
@@ -117,8 +130,15 @@ test('who got the last message is not named in the next one', () => {
   write(to, type('Cc', JOANA))
   addressed.sent(at, false)
   assert.deepEqual(addressed.at(at), [PEDRO, JOANA])
+  // The page refused it, and only who it is for was put right: the copy is still there.
   write(type('Para', 'ana@exemplo.test'))
+  assert.deepEqual(addressed.at(at), [PEDRO, JOANA, 'ana@exemplo.test'])
+  write(body)
   assert.deepEqual(addressed.at(at), ['ana@exemplo.test'])
+  addressed.sent(at, false)
+  write(body)
+  assert.deepEqual(addressed.at(at), [], 'a reply does not name who got the last message')
+  write(to)
   addressed.sent(at, true)
   assert.deepEqual(addressed.at(at), [])
   write(to)

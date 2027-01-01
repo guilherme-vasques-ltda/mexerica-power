@@ -57,14 +57,13 @@ export function createAddressed() {
     /** Text that Skyberga wrote in a field. What only looks like an address is kept as unsure. */
     typed(step: WorkStep, at: At) {
       if (step.step?.action !== 'type_text') return
+      // The text of a new message leaves behind who got the last one.
+      if (isBody(step)) people = people.filter((one) => !one.gone || !sameAt(one.at, at))
       const label = plain(step.selector?.redactedLabel ?? '')
-      const copy = copies(label)
-      const sure = copy || isAddress(step)
+      const sure = copies(label) || isAddress(step)
       const names = namesIn(step.step.args.text)
 
       if (!sure && (isBody(step) || !names.length || !names.some(hasMail))) return
-      // A new message starts with who it is for, once the last one was sent.
-      if (sure && !copy) people = people.filter((one) => !one.gone || !sameAt(one.at, at))
       people.push(...names.map((name) => ({ at, name, sure, gone: false })))
     },
     /** `seen`: it surely went out. Otherwise the same message may still be there. */
