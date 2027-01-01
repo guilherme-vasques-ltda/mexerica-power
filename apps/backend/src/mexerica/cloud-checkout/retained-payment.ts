@@ -65,6 +65,21 @@ export function retainedPaymentResult(
   return found.payment === 'paid' && invoiceId && invoiceId === applied ? 'clear' : 'unapplied'
 }
 
+/** Money kept for something this purchase cannot apply by itself. The invoice in force is not it. */
+function unmatchedPayment(
+  sale: Pick<CheckoutRecord, 'renewal'>,
+  found: ProviderCheckout | 'absent',
+  result: RetainedPaymentResult,
+) {
+  if (result !== 'unknown' || found === 'absent' || found.payment !== 'paid') return false
+  const invoiceId = found.stripe?.invoiceId ?? found.cycle?.invoiceId
+
+  return (
+    found.stripe?.settlement !== 'refunded' &&
+    (!invoiceId || invoiceId !== sale.renewal?.cycle.invoiceId)
+  )
+}
+
 export async function markRetainedPaymentReview(
   sale: Pick<CheckoutRecord, '_id'>,
   reason: string,
@@ -110,7 +125,8 @@ export async function watchRetainedPayment(
     if (
       sale.paymentReview === 'payment_after_keep_until' ||
       sale.paymentReview === 'payment_after_reclaim' ||
-      sale.paymentReview === 'suspended_payment_unapplied'
+      sale.paymentReview === 'suspended_payment_unapplied' ||
+      sale.paymentReview === 'resume_payment_unapplied'
     )
       await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${sale.paymentReview}`, now)
 
@@ -125,7 +141,7 @@ export async function watchRetainedPayment(
 
     return
   }
-  if (result !== 'unapplied') {
+  if (result !== 'unapplied' && !unmatchedPayment(sale, found, result)) {
     if (result === 'clear' && sale.paymentUnappliedAt)
       await cloudCheckouts().updateOne(
         { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
@@ -135,7 +151,9 @@ export async function watchRetainedPayment(
     return
   }
 
-  if (suspended && (found === 'absent' || found.payment !== 'paid')) return
+  const early = !!keepUntil && now < keepUntil
+
+  if ((suspended || early) && (found === 'absent' || found.payment !== 'paid')) return
 
   const saved = await cloudCheckouts().findOneAndUpdate(
     { _id: sale._id, paymentUnappliedAt: { $exists: false } },
@@ -161,7 +179,9 @@ export async function watchRetainedPayment(
         ? 'payment_after_reclaim'
         : suspended
           ? 'suspended_payment_unapplied'
-          : reason,
+          : early
+            ? 'resume_payment_unapplied'
+            : reason,
       ports,
       now,
     )

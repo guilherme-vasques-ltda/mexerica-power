@@ -6,6 +6,9 @@ import { ordersInPurchase, purchaseIdOf, teamOrder } from '../cloud-stock/orders
 
 import { waitingForCloudMachine } from './notify-me'
 
+import type { Filter } from 'mongodb'
+
+import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { StockQuote } from '../cloud-stock/commerce'
 
 type Viewer = { teamId: string; userId: string; isAdministrator: boolean }
@@ -40,10 +43,15 @@ async function ownComputers(purchaseId: string, { teamId, userId }: Viewer) {
 }
 
 async function latestRefund(teamId: string) {
-  const sale = await cloudCheckouts().findOne(
-    { teamId },
-    { sort: { createdAt: -1 }, projection: { refundRequestedAt: 1, refundedAt: 1 } },
-  )
+  const newest = (filter: Filter<CheckoutRecord>) =>
+    cloudCheckouts().findOne(
+      { teamId, ...filter },
+      { sort: { createdAt: -1 }, projection: { refundRequestedAt: 1, refundedAt: 1 } },
+    )
+  // Money on its way back stays in sight even when a newer purchase exists.
+  const sale =
+    (await newest({ refundRequestedAt: { $exists: true }, refundedAt: { $exists: false } })) ??
+    (await newest({}))
 
   if (sale?.refundedAt) return { status: 'refunded' as const, at: sale.refundedAt.toISOString() }
   if (sale?.refundRequestedAt)
