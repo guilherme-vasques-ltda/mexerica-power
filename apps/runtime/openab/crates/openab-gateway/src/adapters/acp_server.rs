@@ -521,13 +521,17 @@ fn trace_frame(s: &str) -> std::borrow::Cow<'_, str> {
         .and_then(|v| {
             v["method"]
                 .as_str()
-                .map(|m| m.starts_with("_openab/runtime/terminal/") || m == "_openab/runtime/job")
+                .map(|m| {
+                    m.starts_with("_openab/runtime/terminal/")
+                        || m.starts_with("_openab/runtime/login")
+                        || m == "_openab/runtime/job"
+                })
         })
         .unwrap_or(false)
     {
-        // Terminal input and job stdin can carry secrets (a secure input card's value
-        // rides an attachment job's stdin), so neither is ever traced.
-        return std::borrow::Cow::Borrowed("[runtime terminal or job frame redacted]");
+        // Terminal input, sign-in answers and job stdin can carry secrets (a secure input
+        // card's value rides an attachment job's stdin), so none of them is ever traced.
+        return std::borrow::Cow::Borrowed("[runtime terminal, login or job frame redacted]");
     }
     const CAP: usize = 512;
     let total = s.chars().count();
@@ -4652,6 +4656,20 @@ async fn handle_session_cancel(
             .get(k)
             .map(|session| session.channel_id.clone())
             .or_else(|| derive_channel_id(k));
+        // Asked for when the sender lost access: what earlier turns left running ends too.
+        let stop_background =
+            params.is_some_and(|p| p["_meta"]["dev.openab/stopBackground"].as_bool() == Some(true));
+        if let (true, Some(channel), Some(stop)) = (
+            stop_background,
+            channel_id.clone(),
+            state.acp_session_stop_background.clone(),
+        ) {
+            tokio::spawn(async move {
+                if let Err(error) = stop(channel).await {
+                    warn!(?error, "ACP: could not stop background tasks");
+                }
+            });
+        }
         if let (Some(prompts), Some(channel)) = (&state.acp_undelivered_prompts, &channel_id) {
             prompts.forget(channel);
         }
@@ -9158,6 +9176,41 @@ mod acp_review_fixes {
         );
     }
 
+    // Only a cancel that says so ends background work; a person's Stop does not.
+    #[tokio::test]
+    async fn background_work_is_stopped_only_when_the_cancel_asks() {
+        let sessions = sessions_map();
+        let (event_tx, _event_rx) = tokio::sync::broadcast::channel::<String>(4);
+        let (stopped_tx, mut stopped) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let mut state = crate::AppState::test_default(event_tx.clone());
+        state.acp_session_stop_background = Some(Arc::new(move |channel: String| {
+            let stopped_tx = stopped_tx.clone();
+            Box::pin(async move { stopped_tx.send(channel).map_err(|e| e.to_string()) })
+        }));
+        let state = Arc::new(state);
+        let sid = format!("sess_{}", Uuid::new_v4());
+        for params in [
+            json!({"sessionId": sid}),
+            json!({"sessionId": sid, "_meta": {"dev.openab/stopBackground": true}}),
+        ] {
+            handle_session_cancel(
+                &state,
+                &sessions,
+                &event_tx,
+                Value::Null,
+                Some(&params),
+                true,
+            )
+            .await;
+        }
+        assert_eq!(stopped.recv().await, derive_channel_id(&sid));
+        tokio::task::yield_now().await;
+        assert!(
+            stopped.try_recv().is_err(),
+            "a plain Stop must keep the work"
+        );
+    }
+
     #[tokio::test]
     async fn cancel_is_forwarded_for_runtime_work_between_prompts() {
         let sessions = sessions_map();
@@ -10565,6 +10618,14 @@ mod acp_ws_integration {
         send(&mut ordinary, request.clone()).await;
         assert_eq!(recv(&mut ordinary).await["error"]["code"], -32003);
         assert!(!trace_frame(&request.to_string()).contains("secret-password"));
+    }
+
+    #[test]
+    fn runtime_login_frames_are_never_traced() {
+        for method in ["_openab/runtime/login/input", runtime_login::LOGIN_FRAME_METHOD] {
+            let frame = json!({"jsonrpc":"2.0","id":3,"method":method,"params":{"attemptId":"one","text":"typed-value"}});
+            assert!(!trace_frame(&frame.to_string()).contains("typed-value"));
+        }
     }
 
     #[test]
