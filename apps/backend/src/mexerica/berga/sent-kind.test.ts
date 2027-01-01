@@ -34,6 +34,13 @@ describe('what a call puts outside', () => {
     ['complete_draft_order', 'pay'],
     ['place_order', 'pay'],
     ['create_subscription', 'pay'],
+    ['draft_email', 'draft'],
+    ['draft_reply', 'draft'],
+    ['order_pizza', 'pay'],
+    ['execute_trade', 'pay'],
+    ['topup_balance', 'pay'],
+    ['edit_and_send_email', 'send'],
+    ['create_webhook_subscription', 'made'],
     ['calendar_create_event', 'event'],
     ['create_issue', 'made'],
     ['update_post', 'made'],
@@ -41,12 +48,17 @@ describe('what a call puts outside', () => {
     expect(leavingOf(tool, {})?.kind).toBe(kind as never)
   })
 
-  test.each(['get_customer', 'list_posts', 'search_messages', 'whoami', 'otto_delete_draft'])(
-    '%s puts nothing outside',
-    (tool) => {
-      expect(leavingOf(tool, {})).toBeUndefined()
-    },
-  )
+  test.each([
+    'get_customer',
+    'list_posts',
+    'search_messages',
+    'whoami',
+    'otto_delete_draft',
+    'order_status',
+    'track_order',
+  ])('%s puts nothing outside', (tool) => {
+    expect(leavingOf(tool, {})).toBeUndefined()
+  })
 })
 
 describe('whether two calls do the same outside', () => {

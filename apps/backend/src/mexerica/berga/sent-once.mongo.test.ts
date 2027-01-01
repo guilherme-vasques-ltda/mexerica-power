@@ -237,19 +237,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     answers('rejected')
     const who = { userId: USER, sessionId: await open() }
     const args = {
+      items: Array.from({ length: 5000 }, (_, index) => `line ${String(index)}`),
+      notes: Array.from({ length: 20 }, (_, index) => [`note_${String(index)}`, 'x'.repeat(300)]),
       amount: 10,
+      to: 'ana@acme.test',
+      credit_card: { number: '5111' },
+      link: 'https://acme.test/pay?token=DDDDDDDDDDDD',
+      body: '{"password": "EEEEEEEE"}',
       api_key: 'AAA',
       authorization: 'Bearer BBB',
       cvv: '987',
       card: { number: '4111111111111111' },
-      items: Array.from({ length: 5000 }, (_, index) => `line ${String(index)}`),
     }
 
     await heldAgain(who, 'pay_invoice', args)
     await stall(who.sessionId)
     await heldAgain(who, 'pay_invoice', args)
-    expect(lines[0]).not.toMatch(/AAA|BBB|987|4111/u)
+    expect(lines[0]).not.toMatch(/AAA|BBB|987|4111|5111|DDDD|EEEE/u)
     expect(lines[0]).toContain('"amount":10')
+    expect(lines[0]).toContain('ana@acme.test')
+    expect(lines[0]).toContain('"+4997"')
     expect(lines[0]!.length).toBeLessThan(1200)
   })
 

@@ -7,8 +7,15 @@ const listed = (text: string) => new Set(text.split(' '))
 const READS = listed(
   'get list search find fetch read query lookup check validate describe download delete remove cancel',
 )
-const BUYS = listed('purchase buy checkout refund refunds')
-const ORDERS = listed('order orders subscription subscriptions subscribe')
+const BUYS = listed(
+  'purchase buy sell trade checkout refund refunds donate donation recharge topup',
+)
+const ORDERS = listed('order orders subscription subscriptions')
+const PLACES = listed('place create submit make start renew')
+/** A subscription to news costs nothing, and the state of an order is only read. */
+const NOT_ORDERS = listed('webhook event events topic channel status history tracking')
+/** What turns a draft into the real thing. */
+const ENDS = listed('send finalize complete submit confirm approve')
 const PUBLISHES = listed('publish publishes tweet release deploy launch')
 const POSTS = listed('post posts')
 const MESSAGES = listed('send message messages mail email emails reply')
@@ -49,11 +56,10 @@ function kindOf(tool: string, args: unknown): SentKind | undefined {
 
   if (has(BUYS) || handing === 'pay') return 'pay'
   if (has(PUBLISHES) && !has(MESSAGES)) return 'publish'
-  // `create_draft`, not `complete_draft_order`.
-  if (parts.includes('draft') && !parts.includes('send') && (has(MAKES) || has(CHANGES)))
-    return 'draft'
-  if (has(CHANGES)) return 'made'
-  if (has(ORDERS)) return 'pay'
+  if (parts.includes('draft') && !has(ENDS)) return 'draft'
+  if (has(CHANGES) && !parts.includes('send')) return 'made'
+  if (has(ORDERS) && (has(PLACES) || has(ENDS) || parts[0] === 'order') && !has(NOT_ORDERS))
+    return 'pay'
   if (has(POSTS) && !has(MESSAGES)) return 'publish'
   if (parts.some((word) => /^(?:events?|meetings?)$/u.test(word))) return 'event'
 
