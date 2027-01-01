@@ -1,5 +1,5 @@
 // Opens the installed Desktop on a throwaway profile, for wikis-app.ts.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, openSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -76,6 +76,7 @@ export async function openApp(
     () => chromium.connectOverCDP(`http://127.0.0.1:${String(account.port)}`),
     120_000,
   ).catch((error: unknown) => {
+    if (process.platform === 'win32') diagnose(out, account)
     const how = child.exitCode === null ? 'still runs' : `ended with ${String(child.exitCode)}`
 
     throw new Error(`${String(error)}; the app ${how}`)
@@ -109,4 +110,27 @@ export async function close(app: Open): Promise<boolean> {
   await sleep(3000)
 
   return closed
+}
+
+// Proof branch only: what the installed app is doing when it does not answer.
+function diagnose(out: string, account: Account) {
+  const script = `
+    Get-Process Mexerica -ErrorAction SilentlyContinue | Format-Table Id, Responding, MainWindowTitle, CPU, StartTime -AutoSize | Out-String -Width 200
+    Get-CimInstance Win32_Process -Filter "name='Mexerica.exe'" | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)" }
+    $ids = (Get-Process Mexerica -ErrorAction SilentlyContinue).Id
+    Get-NetTCPConnection -State Listen | Where-Object { $ids -contains $_.OwningProcess -or $_.LocalPort -eq ${String(account.port)} } | Format-Table LocalAddress, LocalPort, OwningProcess | Out-String
+    netsh int ipv4 show excludedportrange protocol=tcp
+    Get-ChildItem env: | Where-Object { $_.Name -match 'ELECTRON|NODE|CHROME|APPDATA|USERPROFILE|HOME|MEXERICA|NUPHOS' } | ForEach-Object { "$($_.Name)=$($_.Value)" }
+    Get-ChildItem -Recurse -Depth 3 '${account.root}' | Select-Object -ExpandProperty FullName
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+    $i.Save('${out}/desktop.png')`
+
+  try {
+    console.log(execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }))
+  } catch (error) {
+    console.log(String(error))
+  }
 }
