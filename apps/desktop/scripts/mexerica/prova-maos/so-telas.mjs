@@ -48,13 +48,13 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     if (r?.nodes) writeFileSync(`${process.env.LAB_OUT}/crua-${nome}.json`, JSON.stringify(r, null, 1))
     return r
   }
-  const faz = async (nome, lista) => {
+  const faz = async (nome, lista, turno) => {
     const grant = await session('act')
     core.purchase.asked('clique ali')
     limpa(); perguntas.length = 0
     const id = 'tela-' + ++n
     const lido = readWorkSteps(lista)
-    const comeu = lido && steps.start(grant, id, id, lido)
+    const comeu = lido && steps.start(grant, turno ?? id, id, lido)
     const r = comeu && (await steps.wait(id, 60000))
     console.log('FAZ', nome, JSON.stringify(lista).slice(0, 200), '=>', r?.status ?? (lido ? 'não começou' : 'inválido'), (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), '| perguntas', JSON.stringify(perguntas.map((h) => [h.kind, h.to])), '| página', JSON.stringify(eventos.splice(0)), '|', trilha().slice(-6).join(' ; ').slice(0, 600))
     return r
@@ -69,6 +69,9 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   const L = [C('AXLink', 'Baixar boleto')]
   const uma = async (nome, host, resposta, quer) => {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em(host, '/baixa?' + n); await wait(2000); const antes = baixados()
+    const turno = / 3$/.test(nome) ? 'turno ' + nome : undefined
+    if (turno) await faz(nome + ' olha', [{ action: 'keys', keys: 'up' }], turno)
+    else await wait(3000)
     const t0 = Date.now(), visto = []
     let olhando = true
     const olho = (async () => {
@@ -78,7 +81,7 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
         d?.close?.(); await wait(150)
       }
     })()
-    const r = await faz(nome, L); const fim = Date.now() - t0
+    const r = await faz(nome, L, turno); const fim = Date.now() - t0
     await wait(2500); olhando = false; await olho
     console.log('TEMPO', nome, 'terminou', fim, 'tela', r?.screen ? (r.screen.controls?.length ?? 0) + ' ' + JSON.stringify(r.screen).slice(0, 160) : 'nenhuma', '|', visto.join(' ')); ponto(SAFARI, 'cadeia')
     const d = { perguntas: perguntas.map((h) => h.kind + ':' + h.to), download: r?.download, outro: r?.asksPerson, baixou: baixados() - antes }
