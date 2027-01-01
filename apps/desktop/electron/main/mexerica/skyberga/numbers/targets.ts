@@ -31,6 +31,17 @@ function item({ node, ancestors }: Member) {
   return (node.role === 'AXImage' || node.role === 'AXGroup') && ancestors.at(-1)?.role === 'AXList'
 }
 
+/** A click in the middle of a row would land on a button of it that has no number of its own. */
+const covered = (snapshot: AxSnapshot, { node, ax }: Member) =>
+  snapshot.nodes.some(
+    (other) =>
+      other !== node &&
+      CONTROLS.has(other.role) &&
+      other.frame &&
+      centerIn(ax.target.bounds, other.frame) &&
+      area(other.frame) < area(ax.target.bounds),
+  )
+
 const centerIn = (box: Box, outer: Box) => {
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
@@ -52,7 +63,7 @@ export function numbered(snapshot: AxSnapshot): Numbered[] {
   const found = windowMembers(snapshot).filter((member) => {
     const { node, ancestors, ax } = member
 
-    if (!CONTROLS.has(node.role) && !item(member)) return false
+    if (!CONTROLS.has(node.role) && (!item(member) || covered(snapshot, member))) return false
     if (!named(member) && !FIELDS.has(node.role)) return false
     if (sheet && !ancestors.some(({ index }) => index === sheet.index)) return false
 
@@ -96,31 +107,45 @@ export function numbered(snapshot: AxSnapshot): Numbered[] {
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
-/** The words on the same line as a control. */
-const beside = (snapshot: AxSnapshot, { box }: Numbered) =>
-  snapshot.nodes.flatMap(({ role, label, title, text, frame }) => {
-    const words = label ?? title ?? text
+const CARD_MAX = 160
+const same = (a: Numbered, b: Numbered) =>
+  a.role === b.role &&
+  a.target.target.semantic.redactedLabel === b.target.target.semantic.redactedLabel
 
-    return role === 'AXStaticText' &&
-      words &&
-      frame &&
-      frame.y < box.y + box.height &&
-      frame.y + frame.height > box.y
+/**
+ * The words that tell a control from the others like it: on its line, and with others like it on the
+ * page also above and below, where a card has its name, as far as the next of them.
+ */
+function beside({ nodes }: AxSnapshot, one: Numbered, list: readonly Numbered[]) {
+  const { y, height } = one.box
+  const like = list.filter((other) => other !== one && same(other, one)).map(({ box }) => box)
+  const above = like.map((box) => box.y + box.height).filter((end) => end <= y)
+  const below = like.map((box) => box.y).filter((start) => start >= y + height)
+  const from = like.length ? Math.max(y - CARD_MAX, ...above) : y
+  const to = like.length ? Math.min(y + height + CARD_MAX, ...below) : y + height
+
+  return nodes.flatMap(({ role, label, title, description, text, frame }) => {
+    const words = label || title || description || text
+
+    return !FIELDS.has(role) && words && frame && frame.y < to && frame.y + frame.height > from
       ? [[words, frame.x, frame.y]]
       : []
   })
+}
 
 /**
  * Whether the window has the same controls in the same places, with the same words beside them: in a
  * list that scrolled by a row, "Open" is again where "Open" was.
  */
 export const layout = (snapshot: AxSnapshot, list: readonly Numbered[]) =>
-  digest(list.map((one) => [one.identity, beside(snapshot, one)]))
+  digest(list.map((one) => [one.identity, beside(snapshot, one, list)]))
 
 /** For the one about to be pressed: it and everything around it as when it got its number. */
 export function stamp(snapshot: AxSnapshot, chosen: string) {
   const list = numbered(snapshot)
   const one = list.find(({ identity }) => identity === chosen)
 
-  return one ? digest([list.map(({ identity }) => identity), chosen, beside(snapshot, one)]) : null
+  return one
+    ? digest([list.map(({ identity }) => identity), chosen, beside(snapshot, one, list)])
+    : null
 }

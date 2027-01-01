@@ -202,3 +202,17 @@ test('"go on" keeps a purchase asked for until it is paid, refused or asked in a
   purchase.asked('continue')
   assert.equal(purchase.mayPay(), false)
 })
+
+test('choosing the button itself, as by its number, is asking to press it', () => {
+  const purchase = createPurchase(
+    () => 'one',
+    () => ({ wait: async () => null, takeChange: () => null }),
+  )
+
+  for (const said of ['7', 'sete', 'clique no 7']) {
+    purchase.asked(said)
+    assert.equal(purchase.mayPay(), false, said)
+    purchase.asked(said, true)
+    assert.equal(purchase.mayPay(), true, said)
+  }
+})

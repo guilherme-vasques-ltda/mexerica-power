@@ -106,7 +106,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
 
     if (!core.current(grant) || !isActionIntent(intent)) return 'quick_point_first'
     // A button that pays asks first, as "click there" on it does.
-    core.purchase.asked(said)
+    core.purchase.asked(said, true)
     core.driver.snapshot.readWhole(window)
     try {
       const result = await core.pointed.numbered(
@@ -148,6 +148,11 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
         if (taken) keys.unregister('Escape')
       }
     },
+  })
+
+  // Whatever starts acting takes the numbers: Esc is then free to pause it.
+  core.controller.subscribe(({ state }) => {
+    if ((state === 'acting' || state === 'awaiting_approval') && numbers.showing()) numbers.hide()
   })
 
   async function does(command: NumberCommand, text: string): Promise<QuickRunResult> {

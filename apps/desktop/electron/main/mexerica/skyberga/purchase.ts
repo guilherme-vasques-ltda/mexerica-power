@@ -38,7 +38,7 @@ export function createPurchase(
   session: () => string | undefined,
   hold: () => Pick<SkybergaHold, 'wait' | 'takeChange'>,
 ) {
-  type Request = { sessionId: string; text: string }
+  type Request = { sessionId: string; text: string; pointed: boolean }
   let request: Request | null = null
   /** The one the step going out now is paying for. */
   let paying: Request | null = null
@@ -51,7 +51,7 @@ export function createPurchase(
   }
   const wanted = (text: string) => said(text).pays && !said(text).denies
   /** They asked to pay, or to press whatever they point at. */
-  const offered = (text: string) => wanted(text) || pointsAt(text)
+  const offered = ({ text, pointed }: Request) => pointed || wanted(text) || pointsAt(text)
   const atLock: NonNullable<SessionDependencies['atLock']> = async (
     lock,
     { action, grant, target },
@@ -65,7 +65,7 @@ export function createPurchase(
 
     // Filling in the form of a purchase pays nothing yet, and is done only for who asked for one.
     if (action !== 'click') return wanted(asked.text) ? 'go' : 'left'
-    if (!offered(asked.text)) return 'left'
+    if (!offered(asked)) return 'left'
     const name = aim?.name ?? target.semantic.redactedLabel
     // On a page of payments, a yes to send is enough for a button that says nothing of paying.
     const answered =
@@ -99,7 +99,7 @@ export function createPurchase(
     declined: () => {
       declined = true
     },
-    mayPay: () => request !== null && request.sessionId === session() && offered(request.text),
+    mayPay: () => request !== null && request.sessionId === session() && offered(request),
     /** A step is over. One that surely never went out paid nothing, and may be tried again. */
     settled: (sent: boolean) => {
       if (!sent && paying?.sessionId === session()) request ??= paying
@@ -110,8 +110,11 @@ export function createPurchase(
       request = null
       paying = null
     },
-    /** What the person themselves wrote or said, never what a screen or a Bot says. */
-    asked(text: string) {
+    /**
+     * What the person themselves wrote or said, never what a screen or a Bot says. `pointed` when
+     * they chose the button itself, as by its number.
+     */
+    asked(text: string, pointed = false) {
       const sessionId = session()
 
       // "Only 30" said to the question is still about that payment.
@@ -122,7 +125,7 @@ export function createPurchase(
       if (open && goesOn(text)) return
       declined = false
       paying = null
-      request = sessionId ? { sessionId, text } : null
+      request = sessionId ? { sessionId, text, pointed } : null
     },
   }
 }
