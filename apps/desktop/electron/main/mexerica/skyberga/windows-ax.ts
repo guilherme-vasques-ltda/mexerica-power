@@ -59,8 +59,12 @@ const rows = (value: unknown, change: (row: Row) => Row) =>
 /** The same window, in the names of the Mac. */
 export function windowsAx(window: Row | null): Row | null {
   if (!window) return null
+  // Only in a file dialog: a page names its own controls as it likes.
+  const page =
+    Array.isArray(window.elements) &&
+    window.elements.some((row: Row | null) => row && roleOf(row) === 'AXWebArea')
   const combos = new Set(
-    Array.isArray(window.elements)
+    Array.isArray(window.elements) && !page
       ? window.elements.flatMap((row: Row | null) =>
           row?.role === 'ComboBox' && typeof row.element_index === 'number'
             ? [row.element_index]

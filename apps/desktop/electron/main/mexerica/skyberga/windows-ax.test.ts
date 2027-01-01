@@ -14,6 +14,18 @@ test('the memory a browser tab uses is not part of its name', () => {
   assert.equal(named('Button', 'Form - Memory usage - 19.8 MB'), 'Form - Memory usage - 19.8 MB')
 })
 
+test('a page cannot name one of its buttons as the arrow of a Windows combo', () => {
+  const window = windowsAx({
+    elements: [
+      { element_index: 0, role: 'Document', automation_id: 'RootWebArea', label: 'Order' },
+      { element_index: 1, parent_index: 0, role: 'ComboBox', label: 'Plan' },
+      { parent_index: 1, role: 'Button', automation_id: 'DropDown', label: 'Proceed' },
+    ],
+  })
+
+  assert.equal((window?.elements as { role: string }[])[2]?.role, 'AXButton')
+})
+
 test('the Open command is distinct from the Open arrow inside a Windows combo', () => {
   const window = windowsAx({
     elements: [
