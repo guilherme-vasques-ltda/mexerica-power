@@ -1,6 +1,5 @@
 // An Agent on the embedded engine continues on Pi on the same computer, and comes back. The way
 // there is behind a switch; the way back is not, so turning the switch off strands nobody.
-import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
@@ -10,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { MEXERICA_AI_PROVIDER as PROVIDER } from '@/mexerica/pi-mexerica-ai'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget, unavailable } from './choice'
+import { piMoveOn } from './removal'
 import { ENGINE } from './report'
 
 import type { EngineSummary } from './report'
@@ -109,7 +109,7 @@ async function toPi(
   target: RuntimeInstance,
   models: PiModels,
 ) {
-  if (!config.mexericaEnginePiMove) throw unavailable()
+  if (!piMoveOn()) throw unavailable()
   const engine = requireEmbedded(source, row.userId)
   const prefix = piPrefix(engine)
 

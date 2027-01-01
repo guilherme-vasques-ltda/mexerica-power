@@ -1,5 +1,4 @@
 // What the Agent's screen may offer its owner: the way to Pi, the way back, or neither.
-import { config } from '@/config'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId, parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -8,6 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget } from './choice'
 import { engineTopics, picked } from './pi-move'
+import { piMoveOn } from './removal'
 import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -52,7 +52,7 @@ async function toPi(
 ): Promise<PiMoveOffer | null> {
   const here = parseLocalRuntimeId(source.id)
 
-  if (!config.mexericaEnginePiMove || bot.workspace || !here) return null
+  if (!piMoveOn() || bot.workspace || !here) return null
   if (!passes(() => requireEmbedded(source, bot.userId))) return null
   const engine = requireEmbedded(source, bot.userId)
   const { userId, deviceId } = here

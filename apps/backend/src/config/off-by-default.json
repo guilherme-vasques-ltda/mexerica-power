@@ -28,6 +28,10 @@
       "reason": "Moves an Agent from Mexerica Engine to Pi. Waits for the engine parity table to have no open gap.",
       "decideBy": "2027-01-31"
     },
+    "MEXERICA_ENGINE_REMOVAL": {
+      "reason": "Retires Mexerica Engine. Waits for an Agent on it to move to Pi and back with nothing lost.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_GESTAO_PAGES_ENABLED": {
       "reason": "Part of the management area, which needs its own address, key and a designated owner.",
       "decideBy": "2027-01-31"
