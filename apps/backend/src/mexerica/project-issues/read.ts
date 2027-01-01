@@ -1,10 +1,11 @@
 // The issues of a linked project, as the person asking sees them in Linear.
+import { agentWrites } from './agent-writes'
 import { historyView } from './history'
 import { openLinked } from './open'
 import { ISSUES_QUERY, ISSUE_ACTIVITY_QUERY, ISSUE_DETAIL_QUERY, ISSUE_QUERY } from './queries'
 import { childrenFilter, inScope, issueFilter } from './scope'
 import { issueNotFound } from './session'
-import { issueView, nextCursor, paged, teamView } from './shape'
+import { issueView, nextCursor, teamView } from './shape'
 
 import type { RawHistory } from './history'
 import type { LinkPlace } from './link'
@@ -64,11 +65,11 @@ type Detail = RawIssue & {
   children: Nodes<Ref>
   relations: Nodes<{ id: string; type: string; relatedIssue: Ref }>
   inverseRelations: Nodes<{ id: string; type: string; issue: Ref }>
-  attachments: Nodes<unknown>
+  attachments: Nodes<{ id: string }>
 }
 type Activity = ScopedIssue & {
   team: { visibility?: string }
-  comments: Page<unknown>
+  comments: Page<{ id: string }>
   history: Page<RawHistory>
 }
 
@@ -79,6 +80,8 @@ export async function readIssue(
   cursors: { commentsAfter?: string; historyAfter?: string },
   fetch?: LinearFetch,
 ) {
+  const agent = await agentWrites(place, id)
+
   return openLinked(owner, place, fetch, async (session, scope) => {
     const { above, children, relations, inverseRelations, attachments, ...issue } =
       await scopedIssue<Detail>(session, scope, id, ISSUE_DETAIL_QUERY)
@@ -106,6 +109,7 @@ export async function readIssue(
 
     return {
       issue: issueView(session, scope, issue),
+      agentCreated: agent.created,
       parent: ancestors.at(-1) ?? null,
       ancestors,
       children: children.nodes.filter(visible).map(refView),
@@ -125,8 +129,11 @@ export async function readIssue(
       ]
         .filter((relation) => visible(relation.issue))
         .map((relation) => ({ ...relation, issue: refView(relation.issue) })),
-      attachments: attachments.nodes,
-      comments: paged(comments),
+      attachments: attachments.nodes.map((each) => ({ ...each, agent: agent.wrote(each.id) })),
+      comments: {
+        nodes: comments.nodes.map((each) => ({ ...each, agent: agent.wrote(each.id) })),
+        nextCursor: nextCursor(comments),
+      },
       history: {
         nodes: history.nodes.map((entry) => historyView(session, entry)),
         nextCursor: nextCursor(history),

@@ -53,12 +53,13 @@ import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { recordFiresStarted, reportIfRestarted } from './turn-lost-fires'
+import { recordFiresStarted, reportIfRestarted, sendAgainIfUndelivered } from './turn-lost-fires'
 import { keepUndelivered } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
+import type { LostPrompt } from './lost-prompt'
 import type { MessageMetadata } from './message-metadata'
 import type { PendingUserMessage } from './pending-messages'
 import type { UIMessage } from 'ai'
@@ -294,6 +295,7 @@ export async function runTurn(
   const given = pending
   let taken = pending
   let started = false
+  let lostPrompt: LostPrompt | undefined
   let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
 
   try {
@@ -421,6 +423,9 @@ export async function runTurn(
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
         clientResendsRefusal: !publicSearch,
+        onPromptLost: (prompt) => {
+          lostPrompt = prompt
+        },
         ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
@@ -477,7 +482,10 @@ export async function runTurn(
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
+        lost: lostPrompt,
       })
+    else if (outcome.finishReason === 'local-connection-lost')
+      void sendAgainIfUndelivered(data, fresh, unmarkRead, lostPrompt)
     else if (outcome.status === 'completed' && !botTopicQuestionIds.length)
       scheduleIdleWarmCompactionAfterTurn({
         sessionId: data.targetSessionId,
