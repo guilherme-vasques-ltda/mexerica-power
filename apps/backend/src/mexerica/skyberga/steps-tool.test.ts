@@ -21,6 +21,7 @@ const held = () => setSystemTime(new Date(Date.now() + 15_000))
 async function setup(
   options: {
     recipients?: boolean
+    replaceText?: boolean
     steps?: boolean
     answers?: unknown[]
     lost?: boolean
@@ -42,7 +43,12 @@ async function setup(
     if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
     if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
-      return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
+      return {
+        grant,
+        steps: options.steps ?? true,
+        recipients: options.recipients ?? true,
+        replaceText: options.replaceText,
+      }
     if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
 
@@ -80,6 +86,28 @@ test('steps that are over in the first answer are not asked for again', async ()
 
   expect((await paused.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
   expect(paused.calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
+test('only a computer that advertises replacement gets a replacement list', async () => {
+  const steps = [
+    { action: 'type', role: 'AXTextField', label: 'Address', text: 'New', replace: true },
+  ]
+  const old = await setup()
+
+  expect((await old.run({ steps })).isError).toBe(true)
+  expect(old.calls).toEqual([])
+
+  const ready = await setup({ replaceText: true })
+
+  await ready.run({ steps })
+  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+
+  const wrongAction = await setup({ replaceText: true })
+
+  expect((await wrongAction.run({ steps: [{ action: 'click', replace: true }] })).isError).toBe(
+    true,
+  )
+  expect(wrongAction.calls).toEqual([])
 })
 
 test('starts the steps once with the session grant and waits until they end', async () => {

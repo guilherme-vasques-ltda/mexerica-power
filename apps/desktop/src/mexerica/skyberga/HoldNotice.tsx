@@ -154,6 +154,11 @@ export function HoldNotice({ ending, answer }: Props) {
         className="break-words text-[13px] font-semibold leading-[18px] text-main"
       >
         {to ? sky(named, { to }) : sky(plain)}
+        {kind === 'delete' && !to && (
+          <span className="block text-[12px] font-normal leading-4 text-secondary">
+            {sky('I could not tell what will be deleted.')}
+          </span>
+        )}
       </p>
       {message && <MessageText key={id} text={message} />}
       {message === null && (
