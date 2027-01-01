@@ -29,6 +29,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { ReactNode } from 'react'
 import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
@@ -85,8 +86,10 @@ type SettingsProps = {
   bridge: SkybergaSettingsBridge
   saved?: SkybergaSavedBridge
   initial?: SkybergaSettingsState
+  /** Only the drawing in test-fixtures/skyberga/notes.tsx fills it. */
+  notes?: ReactNode
 }
-export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsProps) {
+export function SkybergaSettings({ bridge, saved: requests, initial, notes }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
@@ -163,6 +166,7 @@ export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsP
         </p>
       )}
       {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
+      {notes}
       {settings.windowWatch !== undefined && (
         <SettingsCard title={watchLabel}>
           <SettingsRow
