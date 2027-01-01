@@ -78,6 +78,31 @@ function inRow({ status, failures, repeated }: Record<string, unknown>) {
   )
 }
 
+type Control = { n?: number; role: string; label: string; on?: boolean; text?: string }
+
+/** One line for each control, a third of what it takes as JSON. */
+const asLines = (controls: Control[]) =>
+  controls
+    .map(({ n, role, label, on, text }) =>
+      [
+        n,
+        role,
+        JSON.stringify(label),
+        on === undefined ? '' : on ? 'on' : 'off',
+        text && `= ${JSON.stringify(text)}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
+    .join('\n')
+
+/** The screen as the Agent reads it. */
+function readable(screen: unknown) {
+  if (!screen || typeof screen !== 'object' || !('controls' in screen)) return screen
+
+  return Array.isArray(screen.controls) ? { ...screen, controls: asLines(screen.controls) } : screen
+}
+
 export function stepResult(report: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
   const note =
@@ -89,5 +114,12 @@ export function stepResult(report: Record<string, unknown>) {
     return result
   })
 
-  return toolResult({ ...report, steps, ...(note && { note }) })
+  const result = {
+    ...report,
+    steps,
+    ...('screen' in report && { screen: readable(report.screen) }),
+    ...(note && { note }),
+  }
+
+  return toolResult(result, 'compact')
 }

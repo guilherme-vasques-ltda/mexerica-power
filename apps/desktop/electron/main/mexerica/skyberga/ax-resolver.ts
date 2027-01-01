@@ -21,6 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
+import { nthOf, numberedRequests } from './numbered.ts'
 import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 import type { WindowsPagePresentation } from './windows-ax.ts'
 
@@ -35,6 +36,8 @@ type Node = {
   description?: string
   text?: string
   automation_id?: string
+  /** Whether an option is chosen, when it says so. */
+  on?: boolean
   enabled?: boolean
   frame?: Bounds
   element_token?: string
@@ -209,6 +212,16 @@ export function createAxResolver(decide: Decide) {
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
       const all = members(snapshot)
+      const nth = numberedRequests.get(query.requestId)
+
+      if (nth) {
+        const node = nthOf(snapshot.nodes, query.role, query.label, nth)
+        const found = node && all.find((member) => member.node.index === node.index)
+
+        return found
+          ? { target: found.ax, risk: query.floor }
+          : { error: node ? 'target_not_found' : 'target_changed' }
+      }
       const ranked = all
         .filter(({ node }) => node.role === query.role)
         .map((member) => {

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
+import { numbersOf } from './numbered.ts'
 import { openNames } from './window-names.ts'
 import { withoutBrowserChanges } from './browser-content.ts'
 import { showsPage } from './recipient.ts'
@@ -16,12 +17,14 @@ import type { SurfaceIdentity } from './safety-gate.ts'
 import type { MessageProbe } from './step-draft.ts'
 import type { WorkStep } from './work-step.ts'
 
-const MAX_CONTROLS = 150
+const MAX_CONTROLS = 400
 
 export type WindowView = {
   app: string
   title: string
-  controls: { role: string; label: string; text?: string }[]
+  controls: { n?: number; role: string; label: string; on?: boolean; text?: string }[]
+  /** An editor that opened over the window and is open still: what it holds may not be kept. */
+  editorOpen?: true
   pageText?: string[]
   pageTextMore?: true
   /** More controls than fit here. */
@@ -47,6 +50,8 @@ export type Sight = {
   tabNames?: string[]
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
+  /** The controls of `screen` that have a number, by it. Never sent. */
+  places?: ReturnType<typeof numbersOf>['places']
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
   /** A field of the browser itself, outside the page. */
@@ -231,8 +236,11 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
     return !FIELDS.has(role) && !FOLLOWS_TYPING.test(role) && !typed(parent_index)
   })
 
+  const { screen, places } = numberedView(snapshot)
+
   return {
-    screen: windowView(snapshot),
+    screen,
+    places,
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
@@ -265,9 +273,24 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   }
 }
 
-export function windowView(snapshot: AxSnapshot): WindowView {
+export const windowView = (snapshot: AxSnapshot): WindowView => numberedView(snapshot).screen
+
+/** Something is being written in a panel that opened over the window. */
+function editorOpen({ nodes }: AxSnapshot) {
+  const inside = new Set<number>()
+
+  return nodes.some(({ index, role, parent_index }) => {
+    if (role !== 'AXPopover' && (parent_index === null || !inside.has(parent_index))) return false
+    inside.add(index)
+
+    return FIELDS.has(role)
+  })
+}
+
+function numberedView(snapshot: AxSnapshot) {
   const typed = insideField(snapshot, snapshot.windowsEditing)
   let above = ''
+  const listed: AxSnapshot['nodes'][number][] = []
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index, index } = node
 
@@ -279,22 +302,38 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     above = text
 
-    return name || FIELDS.has(role)
-      ? [{ role, label: name, ...(node.text && { text: node.text }) }]
-      : []
+    if (!name && !FIELDS.has(role)) return []
+    listed.push(node)
+
+    return [
+      {
+        role,
+        label: name,
+        ...(node.on !== undefined && { on: node.on }),
+        ...(node.text && { text: node.text }),
+      },
+    ]
   })
   const pageText = snapshot.pageText
     ?.slice(0, MAX_CONTROLS)
     .map((text, at, words) => redactKeepingReceipt(text, words[at - 1] ?? ''))
     .filter(Boolean)
 
-  return {
+  const { numbers, places } = numbersOf(snapshot.nodes, listed.slice(0, MAX_CONTROLS))
+  const screen: WindowView = {
     app: redactAxLabel(snapshot.appName),
     title: redactAxLabel(snapshot.windowTitle),
-    controls: controls.slice(0, MAX_CONTROLS),
+    ...(editorOpen(snapshot) && { editorOpen: true as const }),
+    controls: controls.slice(0, MAX_CONTROLS).map((control, at) => {
+      const n = numbers.get(listed[at]!.index)
+
+      return n === undefined ? control : { n, ...control }
+    }),
     ...(pageText?.length && { pageText }),
     ...((snapshot.pageText?.length ?? 0) > MAX_CONTROLS && { pageTextMore: true as const }),
-    more: snapshot.cut === true || controls.length > MAX_CONTROLS,
+    more: snapshot.cut !== undefined || controls.length > MAX_CONTROLS,
     ...(snapshot.cut === true && { cut: snapshot.cut }),
   }
+
+  return { screen, places }
 }

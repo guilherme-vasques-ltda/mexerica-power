@@ -17,10 +17,11 @@ import { openedLate, settledScreen } from './step-open.ts'
 import { createStepPlace } from './step-place.ts'
 import { bindDesktopShortcut } from './save-desktop.ts'
 import { gaveUpWith, refusalCheck, safariForm } from './step-retry.ts'
-import { leftWhole } from './step-whole.ts'
+import { leftWhole, toldWhole } from './step-whole.ts'
 import { heldTabs, refusedSend, shownAfter } from './step-tab.ts'
 import { afterSend, afterStep, newRequest, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from './step-left.ts'
+import { numberedAs } from './numbered.ts'
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import {
@@ -130,6 +131,11 @@ export function createStepWork(deps: Deps) {
     shown = null
     for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
+      if (planned.n !== undefined && !planned.nth) {
+        const nth = numberedAs(current.before, planned)
+
+        if (nth) current.steps[index] = { ...planned, nth }
+      }
       const bind = () => place.of(index, true)
       const kept = await names.take(current.steps, index, current, signal)
       const desktop = await bindDesktopShortcut(current.steps, index, bind, look)
@@ -155,6 +161,7 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
 
+      if (step.n !== undefined && !step.nth) return fail('target_changed')
       if (await brake.holds(current, index, previous?.content, look)) return fail('target_changed')
       // What follows was meant for the document, and the panel that asks for a name is in front.
       if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
@@ -402,15 +409,17 @@ export function createStepWork(deps: Deps) {
     const seen =
       go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
+    const told = sight && (await toldWhole(sight, view, deps.readWhole))
 
-    if (sight) {
+    if (sight && told) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person
       // cancelled, being told the page is too long would have them send it again.
-      const { cut, ...screen } = sight.screen
+      const { cut, ...screen } = told.screen
 
-      current.report.screen = ending === 'failed' && cut ? sight.screen : screen
+      current.report.screen = ending === 'failed' && cut ? told.screen : screen
     }
-    if (sight) shown = shownAfter(sight, current, safariForm(sight))
+    if (sight && told)
+      shown = shownAfter({ ...sight, places: told.places }, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 

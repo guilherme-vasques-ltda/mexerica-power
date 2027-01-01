@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { x11Action, x11Ax } from './x11-driver.ts'
+import { engineAction, x11Ax } from './x11-driver.ts'
 
 import type { CuaHost } from '../../local-runtime/cua-host.ts'
 
@@ -75,7 +75,7 @@ test('the guarded X11 driver writes once, in its own window, and needs a readbac
     },
   } satisfies Pick<CuaHost, 'child' | 'run'>
   const prepare = () =>
-    x11Action(driver, { tool: 'type_text', args }, signal, performance.now() + 900)
+    engineAction(driver, { tool: 'type_text', args }, signal, performance.now() + 900)
   const refused = prepare()
 
   assert.equal(await refused?.write(() => false), 'not_dispatched')

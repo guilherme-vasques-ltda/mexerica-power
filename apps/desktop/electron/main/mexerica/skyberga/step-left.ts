@@ -50,9 +50,9 @@ type Block =
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
   | { status: 'failed'; reason: 'target_changed' }
 
-const action = ({ step, direct, selector }: WorkStep) =>
+const action = ({ step, direct, selector, nth }: WorkStep) =>
   selector
-    ? [selector.role, norm(selector.redactedLabel), step]
+    ? [selector.role, norm(selector.redactedLabel), step, ...(nth ? [nth] : [])]
     : direct.action === 'keys'
       ? ['keys', direct.keys]
       : direct

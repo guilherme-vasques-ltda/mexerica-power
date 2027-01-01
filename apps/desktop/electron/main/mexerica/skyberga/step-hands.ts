@@ -7,6 +7,7 @@ import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { windowSelector } from './driver-window.ts'
+import { numberedRequests } from './numbered.ts'
 import { pauseFor, savesWith, watchFor } from './step-evidence.ts'
 import { sameSurface } from './safety-gate.ts'
 import { inTab } from './step-tab.ts'
@@ -122,7 +123,7 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step, ends }: Extract<WorkStep, { direct: null }>,
+    { selector, step, ends, nth }: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
@@ -154,6 +155,7 @@ export function createStepHands(deps: Deps) {
     if (!isActionIntent(intent)) return nothing('invalid_request')
     let locked = false
 
+    if (nth) numberedRequests.set(intent.requestId, nth)
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
@@ -171,6 +173,7 @@ export function createStepHands(deps: Deps) {
 
       return { outcome: actionOutcome(result), sent: result.verification !== 'not_dispatched' }
     } finally {
+      numberedRequests.over(intent.requestId)
       deps.finishTurn(grant, turnId)
     }
   }

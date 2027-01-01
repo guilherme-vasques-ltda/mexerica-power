@@ -62,6 +62,12 @@ export const stepsToolDefinition = {
                 'The name of the control. Leave it out to type in the only field with no name, ' +
                 'such as the body of a note (AXTextArea).',
             },
+            n: {
+              type: 'integer',
+              description:
+                'The number before the control in the last screen, when it has one: several have that ' +
+                'same name. Give it with the same role and label.',
+            },
             text: {
               type: 'string',
               description:

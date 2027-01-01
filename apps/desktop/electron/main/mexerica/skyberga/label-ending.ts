@@ -10,11 +10,17 @@ const spoken = (label: string) => label.normalize('NFKC').toLowerCase()
 const trashes = (label: string) =>
   careOf(spoken(label)).trashes && (/\s/u.test(label.trim()) || !/\p{Script=Latin}/u.test(label))
 
+/** What a name says besides the file it ends with: "Send list.pdf" sends, "invites.pdf" is a file. */
+const besidesFile = (label: string) =>
+  label.replace(/(?:^|\s)\S+\.(?=\p{N}*\p{L})[\p{L}\p{N}]{1,5}\s*$/u, '')
+
 export const endingOfDrop = (on: string): EndingKind | null =>
   careOf(spoken(on)).trashes ? 'delete' : null
 
 /** What pressing a control with this name does, by its name alone. */
-export function endingOfLabel(label: string, role = ''): EndingKind | null {
+export function endingOfLabel(named: string, role = ''): EndingKind | null {
+  const label = besidesFile(named)
+
   if (paysNow(label, false)) return 'send'
   const care = careOf(spoken(label))
 

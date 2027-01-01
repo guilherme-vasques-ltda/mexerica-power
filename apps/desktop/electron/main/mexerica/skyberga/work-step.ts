@@ -12,6 +12,7 @@ import { savesWith } from './step-evidence.ts'
 import { afterStep, hasDraft, isDraft, NO_DRAFTS } from './recipient.ts'
 
 import type { EndingKind } from './hold.ts'
+import type { Nth } from './numbered.ts'
 import type { Drafts } from './recipient.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { Place } from './step-place.ts'
@@ -42,6 +43,9 @@ export type WorkStep = (
   approves?: string
   /** In a saved request, a key that presses whatever has the cursor. */
   presses?: true
+  /** The number the screen gave the control, and which of those with its name that is. */
+  n?: number
+  nth?: Nth
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
@@ -190,7 +194,7 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
       mark: null,
       keepsGoing: false,
     }
-  const { ends: said, until_stopped: until, what, to, ...input } = value
+  const { ends: said, until_stopped: until, what, to, n, ...input } = value
   const call = readCall('act', input)
 
   if (
@@ -198,7 +202,8 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
     (said !== undefined && said !== 'send' && said !== 'delete') ||
     (until !== undefined && typeof until !== 'boolean') ||
     (what !== undefined && !WORK_KINDS.some((kind) => kind === what)) ||
-    (to !== undefined && !isBarDestination(to))
+    (to !== undefined && !isBarDestination(to)) ||
+    (n !== undefined && (!Number.isSafeInteger(n) || !call.selector))
   )
     return null
   const { direct, step, selector } = call
@@ -220,7 +225,9 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
 
   if (direct) return { direct, selector: null, step: null, ...rest }
 
-  return step ? { direct: null, selector, step, ...rest } : null
+  return step
+    ? { direct: null, selector, step, ...rest, ...(n !== undefined && { n: n as number }) }
+    : null
 }
 
 /** Null when any step is malformed: nothing runs from a list only half understood. */
@@ -240,12 +247,15 @@ export function readWorkSteps(value: unknown): WorkStep[] | null {
   return sendsOnReturn(steps, NO_DRAFTS)
 }
 
-/** Where text is written and never sent, by bundle id and by the name the person's Mac shows. */
+/** Where a Return only ends what was written, by bundle id and by the name the person's Mac shows. */
 const WRITING_APPS = new Set(
   (
     'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
     'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
-    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword'
+    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword|' +
+    'com.apple.iwork.numbers|com.microsoft.excel|org.libreoffice.script|numbers|excel|' +
+    'microsoft excel|libreoffice|libreoffice calc|com.apple.ical|com.apple.reminders|calendar|' +
+    'calendário|calendario|calendrier|kalender|reminders|lembretes|recordatorios|rappels|erinnerungen'
   ).split('|'),
 )
 

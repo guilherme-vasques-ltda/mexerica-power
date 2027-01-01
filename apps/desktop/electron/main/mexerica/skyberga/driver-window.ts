@@ -7,6 +7,7 @@ import type { AxSnapshot } from './ax-resolver.ts'
 
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
+import { isOn } from './numbered.ts'
 import { documentText } from './document-text.ts'
 import { longReads, readArgs } from './driver-read.ts'
 import { showsPage } from './recipient.ts'
@@ -107,6 +108,7 @@ export function decodeDriverAx(
     }
 
     const text = readFields && !secure && documentText(node, entry, metadata)
+    const on = isOn(node.role, node)
 
     nodes.push(
       secure
@@ -114,6 +116,7 @@ export function decodeDriverAx(
         : {
             ...entry,
             ...(text && { text }),
+            ...(on !== undefined && { on }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),
             title: str(node.title),

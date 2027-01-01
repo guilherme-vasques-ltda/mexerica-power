@@ -78,3 +78,21 @@ export async function leftWhole(
 
   return typeof whole === 'object' ? whole : sight
 }
+
+/**
+ * What the Bot is told of a long page: all of it, so that it does not scroll for what is past the
+ * start. Where the next step belongs still goes by the short reading, as it did.
+ */
+export async function toldWhole(
+  sight: Sight,
+  look: () => Promise<Sight | null>,
+  readWhole: (window: StepWindow | null) => void,
+) {
+  if (!sight.longer || !sight.page) return sight
+  readWhole(sight.window)
+  const whole = await look()
+
+  readWhole(null)
+
+  return whole && sameSurface(whole.window, sight.window) && whole.tab === sight.tab ? whole : sight
+}
