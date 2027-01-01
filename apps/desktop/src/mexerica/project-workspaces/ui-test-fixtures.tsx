@@ -50,9 +50,10 @@ export async function renderUi<T>(
     render: (node: ReactNode) => Promise<void>
   }) => Promise<T>,
   request?: (channel: string, team: string, input: unknown) => Promise<unknown>,
+  apiExtra: Record<string, unknown> = {},
 ) {
   const dom = new Window()
-  const api = request ? { projectWorkspace: request } : {}
+  const api = { ...(request ? { projectWorkspace: request } : {}), ...apiExtra }
   const values = {
     window: Object.assign(dom, { api }),
     document: dom.document,

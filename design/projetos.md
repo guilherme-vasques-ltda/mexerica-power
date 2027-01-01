@@ -211,7 +211,7 @@ Abre por cima da lista, que fica montada: voltar cai na mesma linha e rolagem.
 
 ### Preparação e duas propostas
 
-Em uma cópia isolada de uma pasta, escolha um comando salvo, opcional e finito. Mostre o campo do segundo pedido só ao ativar a dupla. Com duas propostas, os dois pedidos abrem conversas distintas, da mesma versão. Na falha da preparação preservar os textos. Na falha de abertura do segundo pedido, não reenviar o primeiro. A comparação não escolhe um vencedor.
+Em uma cópia isolada de uma pasta, escolha um comando salvo, opcional e finito. Mostre o campo do segundo pedido só ao ativar a dupla. Com duas propostas, os dois pedidos abrem conversas distintas, da mesma versão. A pessoa pode escolher um Agente instalado como origem dos requisitos; mostre as conexões requeridas e recomendadas e confira novamente a equipe, a revisão do pacote e os acessos atuais antes de iniciar. Uma conexão requerida ausente ou sem verificação bloqueia as duas propostas. O pacote não instala contas nem executa comandos; só roda um comando de projeto escolhido explicitamente. Na falha da preparação preservar os textos. Na falha de abertura do segundo pedido, não reenviar o primeiro. A comparação não escolhe um vencedor.
 
 ### Histórico entre computadores
 
