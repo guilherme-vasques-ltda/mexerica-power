@@ -82,6 +82,8 @@ export function CloudCustomerStatus({
   const paymentUrl = status === 'waiting_payment' ? purchase?.paymentUrl : undefined
   const isSubscription = answer.kind === 'subscription'
 
+  if (!status && !plan && !paymentUrl) return null
+
   return (
     <section
       aria-labelledby="cloud-customer-status-title"

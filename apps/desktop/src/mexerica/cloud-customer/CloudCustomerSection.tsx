@@ -77,7 +77,11 @@ export function CloudCustomerSection({
     ...cloudCustomerOfferQueryOptions(transport, teamId, selection),
     enabled: asksForOffer,
   })
-  const answer = offerQuery.data?.kind === 'hidden' ? baseAnswer : (offerQuery.data ?? baseAnswer)
+  const answer = asksForOffer
+    ? offerQuery.data?.kind === 'hidden'
+      ? baseAnswer
+      : (offerQuery.data ?? baseAnswer)
+    : baseAnswer
   const visibleAnswer = answer && answer.kind !== 'hidden' ? answer : undefined
   const offer = answerWithOffer(answer) ? answer.offer : undefined
   const selectionMatches =
