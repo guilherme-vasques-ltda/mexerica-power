@@ -167,3 +167,16 @@ test('what may be a message is never sent as a form', async () => {
     assert.deepEqual(mac.sent, [])
   }
 })
+
+test('the button of a form is asked about though the Bot did not say that it sends', async () => {
+  const [step] = readWorkSteps([
+    { action: 'click', role: 'AXButton', label: 'Book', what: 'form' },
+  ])!
+
+  assert.equal(step?.ends, 'send')
+  assert.equal(
+    readWorkSteps([{ action: 'click', role: 'AXRadioButton', label: 'Friday', what: 'form' }])![0]
+      ?.ends,
+    null,
+  )
+})

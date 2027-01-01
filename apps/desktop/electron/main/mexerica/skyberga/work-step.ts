@@ -210,7 +210,9 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(call, said)
+  // Said to be of a form, a button sends it, whatever it is called.
+  const submits = what === 'form' && step?.action === 'click' && selector?.role === 'AXButton'
+  const ends = endingOf(call, said) ?? (submits ? 'send' : null)
   const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
