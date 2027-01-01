@@ -252,7 +252,11 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
     : { channel: 'chrome' }),
-  args: [`--host-resolver-rules=${outside.hosts}`],
+  args: [
+    `--host-resolver-rules=${outside.hosts}`,
+    // The made-up sites are on this computer, where Chrome would stop them before the policy does.
+    '--disable-features=LocalNetworkAccessChecks',
+  ],
 })
 let failed = false
 

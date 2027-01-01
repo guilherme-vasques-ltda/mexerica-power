@@ -30,6 +30,7 @@ const RAW = [
   '<video src="https://raw-video.outside.test/x.mp4" poster="https://raw-poster.outside.test/x.png" autoplay muted></video>',
   '<audio src="https://raw-audio.outside.test/x.mp3" preload="auto"></audio>',
   '<img src="https://api.mexerica.app/redirect.png">',
+  '<img src="/api/web-auth/start?provider=google">',
   `<iframe sandbox="allow-popups" srcdoc='<img src="https://raw-frame.outside.test/x.png">'></iframe>`,
 ].join('')
 const REACHED_BEFORE = [
@@ -179,7 +180,6 @@ export async function outsideImages(visit: Visit) {
   assert.equal(files.length, 2)
   const before = await open(visit, title, true)
 
-  outside.hits.length = 0
   await look(before.page)
   const control = reached(outside)
 
@@ -195,6 +195,9 @@ export async function outsideImages(visit: Visit) {
 
   await look(page)
   assert.deepEqual(reached(outside), [], 'no other site hears of the visit')
+  const names = async () => (await context.cookies()).map((cookie) => cookie.name)
+
+  assert.deepEqual(await names(), ['__Host-mexerica'], 'a picture leaves the session as it was')
   await page.getByText('markdown.outside.test').first().scrollIntoViewIfNeeded()
   await page.screenshot({ path: photo('outside-card') })
 
@@ -239,6 +242,14 @@ export async function outsideImages(visit: Visit) {
   assert.equal(await tab.evaluate(() => window.opener), null, 'the new tab cannot reach this page')
   assert.equal(await tab.evaluate(() => document.referrer), '')
   assert.deepEqual(outside.hits, [{ host: 'markdown', cookie: undefined, referer: undefined }])
+  // The button of a provider still takes the browser there.
+  await page.evaluate(() => {
+    void (
+      window as unknown as { api: { authLogin: (provider: string) => Promise<unknown> } }
+    ).api.authLogin('google')
+  })
+  await page.waitForURL('https://api.mexerica.app/auth/social/google/start?**')
+  assert.ok((await names()).includes('__Host-mexerica-oauth'))
   await context.close()
   console.log(`web outside images: ok (any-https policy reached ${String(control.length)} sites)`)
 }
