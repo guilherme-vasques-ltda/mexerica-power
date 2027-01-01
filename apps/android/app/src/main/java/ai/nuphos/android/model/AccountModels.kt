@@ -11,7 +11,12 @@ data class AIConsent(val version: String, val accepted: Boolean)
 data class AccountDeletionRequest(val status: String, val requestedAt: String, val dueAt: String)
 
 @Serializable
-data class AccountDeletionResponse(val request: AccountDeletionRequest?)
+data class AccountDeletionResponse(
+    val request: AccountDeletionRequest?,
+    /** Only a server that erases all of the account says so; the promise on the screen follows it. */
+    val fullErasure: Boolean = false,
+    val appleEndsByHand: Boolean = false,
+)
 
 fun validUsername(username: String): Boolean = Regex("^[a-zA-Z0-9_-]{1,40}$").matches(username.trim())
 

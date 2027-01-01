@@ -1509,6 +1509,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "On Desktop, signing out now also erases the text you had not saved in a document still open.",
+        "pt-BR": "No Desktop, sair da conta agora também apaga o texto que você não salvou em um documento ainda aberto.",
+        "pt-PT": "No Desktop, terminar sessão agora também apaga o texto que não guardou num documento ainda aberto.",
+        "es": "En Desktop, cerrar sesión ahora también borra el texto que no guardaste en un documento todavía abierto.",
+        "es-AR": "En Desktop, cerrar sesión ahora también borra el texto que no guardaste en un documento todavía abierto.",
+        "fr": "Sur Desktop, la déconnexion efface désormais aussi le texte non enregistré d’un document encore ouvert.",
+        "it": "Su Desktop, uscire dall’account ora cancella anche il testo non salvato di un documento ancora aperto.",
+        "de": "Auf Desktop löscht das Abmelden jetzt auch nicht gespeicherten Text in einem noch geöffneten Dokument.",
+        "pl": "Na Desktopie wylogowanie usuwa teraz także niezapisany tekst w dokumencie, który był jeszcze otwarty.",
+        "ru": "В Desktop при выходе из аккаунта теперь удаляется и несохранённый текст в ещё открытом документе.",
+        "uk": "У Desktop вихід з облікового запису тепер видаляє й незбережений текст у ще відкритому документі.",
+        "id": "Di Desktop, keluar dari akun kini juga menghapus teks yang belum disimpan di dokumen yang masih terbuka.",
+        "ja": "Desktop では、サインアウトすると、開いたままのドキュメントの保存していない内容も消去されるようになりました。",
+        "ko": "Desktop에서 로그아웃하면 이제 열려 있던 문서의 저장하지 않은 내용도 지워집니다.",
+        "zh-CN": "在 Desktop 上，退出登录现在也会清除仍打开的文档中未保存的内容。",
+        "zh-TW": "在 Desktop 上，登出現在也會清除仍開啟的文件中未儲存的內容。",
+        "th": "บน Desktop การออกจากระบบตอนนี้จะลบข้อความที่ยังไม่ได้บันทึกในเอกสารที่ยังเปิดอยู่ด้วย",
+        "hi": "Desktop पर, साइन आउट करने से अब खुले दस्तावेज़ का बिना सहेजा टेक्स्ट भी मिट जाता है।",
+        "bn": "Desktop-এ সাইন আউট করলে এখন খোলা থাকা নথির সংরক্ষণ না করা লেখাও মুছে যায়।",
+        "ur": "Desktop پر سائن آؤٹ کرنے سے اب کھلی ہوئی دستاویز کا غیر محفوظ متن بھی مٹ جاتا ہے۔",
+        "gn": "Desktop-pe, resẽvo ne cuenta-gui oñembogue avei ko’ág̃a pe moñe’ẽrã neñongatúiva peteĩ documento ijurujáva gueteri-pe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",

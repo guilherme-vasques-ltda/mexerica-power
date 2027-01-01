@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_deletion_project_notes">Заметки и решения в проектах удаляются вместе с аккаунтом, включая используемые командой. Попросите коллегу переписать их перед удалением аккаунта.</string>
+    <string name="mexerica_deletion_full_when">В течение 30 дней после запроса ваш аккаунт будет отключён, и мы начнём безвозвратно удалять ваши данные. Если другой сервис не подтвердит, что подключение завершено, мы продолжим попытки, прежде чем закончить.</string>
+    <string name="mexerica_deletion_full_now">Сразу после запроса мы удаляем ваши подключения к другим сервисам, сохранённые вами ключи сервисов и ваше фото.</string>
+    <string name="mexerica_deletion_full_shared_team">Если вы владеете командой, в которой есть другие люди, сначала удалите их в разделе «Члены» или удалите команду на компьютере в разделе «Настройки → Общие».</string>
+    <string name="mexerica_deletion_goes">Что удаляется</string>
+    <string name="mexerica_deletion_goes_profile">Ваш адрес эл. почты, имя, фото, номер телефона, способы входа, хранилище паролей, личные воспоминания, инструкции и Skills.</string>
+    <string name="mexerica_deletion_goes_chats">Беседы, которые могли открыть только вы, вместе с их файлами, напоминаниями и автоматизациями.</string>
+    <string name="mexerica_deletion_goes_text">Текст, который вы написали в беседах, которыми продолжают пользоваться другие. На его месте появится пометка о том, что сообщение удалено.</string>
+    <string name="mexerica_deletion_goes_computers">Регистрация ваших собственных компьютеров в Mexerica, которые будут отключены.</string>
+    <string name="mexerica_deletion_goes_teams">Ваши команды, в которых больше никого нет. Часть их данных удаляется через 30 дней.</string>
+    <string name="mexerica_deletion_stays">Что может остаться</string>
+    <string name="mexerica_deletion_stays_history">То, что вы делали на чужом компьютере, остаётся в его истории до 90 дней с пометкой «Удаленный человек». Выполненная там команда хранится в том виде, в каком была написана.</string>
+    <string name="mexerica_deletion_stays_files">Файлы на ваших собственных компьютерах. Созданный вами компьютер Mexerica команды переходит к владельцу команды вместе с файлами на нём.</string>
+    <string name="mexerica_deletion_stays_team">Файлы, документы и Skills, которые вы сохранили для команды, остаются у команды.</string>
+    <string name="mexerica_deletion_stays_records">Записи, нужные вашим командам, такие как использование ИИ, запросы к базам данных и планы, остаются без вашего имени. Текст плана или сообщение другого человека всё ещё может упоминать вас.</string>
+    <string name="mexerica_deletion_stays_backups">Резервные копии Mexerica могут хранить ваши данные до 30 дней после удаления. Если вы пользовались Mexerica Plugins, компания, которая предоставляет эти подключения, может хранить записи об этом до одного года.</string>
+    <string name="mexerica_deletion_apple">Завершите доступ Mexerica в своём Аккаунте Apple</string>
+    <string name="mexerica_deletion_apple_how">Удаление аккаунта не сделает это за вас. На iPhone или iPad откройте «Настройки», коснитесь своего имени, затем «Вход с Apple», выберите Mexerica и удалите. Сделайте это, когда вам больше не нужно будет входить сюда.</string>
+    <string name="mexerica_deletion_apple_steps">Посмотреть инструкцию Apple</string>
 </resources>
