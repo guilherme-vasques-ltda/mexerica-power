@@ -125,3 +125,14 @@ test('an unavailable key never creates a new file and never overwrites existing 
   assert.deepEqual(await readFile(file), before)
   assert.deepEqual((await createCookieVault(root, seal).open(a, live))?.cookies, [cookie])
 })
+
+test('opening as one account removes what another one left behind', async (t) => {
+  const { root, seal, vault } = await setup(t)
+  const kept = await vault.save(a, null, snapshot, live)
+
+  await vault.save(b, null, snapshot, live)
+  await vault.keepOnly(a)
+  assert.equal((await readdir(root)).length, 2)
+  assert.deepEqual(await vault.open(a, live), { generation: kept, cookies: [cookie] })
+  assert.deepEqual((await createCookieVault(root, seal).open(b, live))?.cookies, [])
+})

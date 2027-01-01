@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises'
+import { mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CookiesSetDetails } from 'electron'
 
@@ -186,5 +186,11 @@ export function createCookieVault(root: string, cipher: CookieSeal) {
       })
     },
     erase: (scope: Scope) => queued(() => erase(paths(scope))),
+    keepOnly: (scope: Scope) =>
+      queued(async () => {
+        await init()
+        for (const name of await readdir(root))
+          if (!name.startsWith(`${diskKey(scope)}.`)) await rm(join(root, name), { force: true })
+      }),
   }
 }

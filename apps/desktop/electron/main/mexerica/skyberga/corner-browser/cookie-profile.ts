@@ -20,6 +20,7 @@ function store() {
 
 export async function restoreCornerProfile(own: Session, scope: Scope, signal: AbortSignal) {
   if (own.storagePath !== null || signal.aborted) return null
+  await store().keepOnly(scope)
   const saved = await store().open(scope, signal)
 
   if (!saved || signal.aborted) return null
@@ -47,13 +48,13 @@ export async function restoreCornerProfile(own: Session, scope: Scope, signal: A
 
   return {
     restored,
-    save() {
+    save(until = signal) {
       const next = writes.then(async () => {
         const result = await store().save(
           scope,
           generation,
-          () => readCornerCookies(own, signal),
-          signal,
+          () => readCornerCookies(own, until),
+          until,
         )
 
         if (result) generation = result

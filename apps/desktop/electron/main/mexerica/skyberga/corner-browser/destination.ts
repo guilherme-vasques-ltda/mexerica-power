@@ -20,9 +20,3 @@ export function webDestination(value: string): URL | null {
     return null
   }
 }
-
-export function modelOrigin(value: string): string | null {
-  const url = webDestination(value)
-
-  return url && url.href === `${url.origin}/` ? url.origin : null
-}

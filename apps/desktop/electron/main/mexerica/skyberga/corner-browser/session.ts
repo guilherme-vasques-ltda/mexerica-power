@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { clipboard, powerMonitor } from 'electron'
 import { eraseCornerProfile, restoreCornerProfile } from './cookie-profile.ts'
 import { webDestination } from './destination.ts'
@@ -42,13 +41,13 @@ export async function openCornerSession(options: Options) {
   let state: CornerBrowserState = { mode: 'working' }
   let expanded = false
   let host = start.hostname
-  let answer: ((yes: boolean) => void) | undefined
   let lastEscape = 0
   let documentGeneration = 0
   let manualDocument: number | undefined
   let manualLoginHost: string | undefined
   let previousResult: CornerBrowserState | undefined
   let saving: ReturnType<typeof setTimeout> | undefined
+  let touched = false
 
   function save() {
     clearTimeout(saving)
@@ -56,11 +55,15 @@ export async function openCornerSession(options: Options) {
   }
 
   function close() {
+    if (lifetime.signal.aborted) return
     clearTimeout(saving)
     guest.session.cookies.off('changed', changed)
-    answer?.(false)
     lifetime.abort()
     if (!shell.win.isDestroyed()) shell.win.destroy()
+    void (touched && profile ? profile.save(options.owner) : Promise.resolve())
+      .catch(() => undefined)
+      .then(() => guest.session.clearData())
+      .catch(() => undefined)
   }
 
   function show(next: CornerBrowserState = state) {
@@ -73,15 +76,13 @@ export async function openCornerSession(options: Options) {
   function stop() {
     if (state.mode === 'stopped' || state.mode === 'done') return close()
     lease.stop()
-    answer?.(false)
     page.stop()
     show({ mode: 'stopped', result: options.stoppedText, canOpenPage: !page.isDestroyed() })
   }
 
   function pause() {
-    if (state.mode !== 'asking' && state.mode !== 'working') return
+    if (state.mode !== 'working') return
     lease.pause()
-    answer?.(false)
     show({ mode: 'paused' })
   }
 
@@ -109,7 +110,6 @@ export async function openCornerSession(options: Options) {
           return
         if (action.type === 'open-page' && state.mode !== 'done' && state.mode !== 'stopped') return
         lease.take()
-        answer?.(false)
         expanded = true
         manualDocument = documentGeneration
         manualLoginHost = state.mode === 'login' ? host : undefined
@@ -144,8 +144,6 @@ export async function openCornerSession(options: Options) {
         return
       }
       case 'answer':
-        if (state.mode === 'asking' && state.question.id === action.id) answer?.(action.yes)
-
         return
       case 'copy':
         if (state.mode === 'done') await clipboard.writeText(state.result)
@@ -162,6 +160,7 @@ export async function openCornerSession(options: Options) {
   )
 
   function changed() {
+    touched = true
     clearTimeout(saving)
     saving = setTimeout(save, 100)
   }
@@ -199,10 +198,7 @@ export async function openCornerSession(options: Options) {
     powerMonitor.off('lock-screen', close)
     powerMonitor.off('suspend', close)
   })
-  page.on('did-start-navigation', () => {
-    lease.changePage()
-    answer?.(false)
-  })
+  page.on('did-start-navigation', () => lease.changePage())
   page.on('did-navigate', (_event, url) => {
     documentGeneration++
     host = webDestination(url)?.hostname ?? ''
@@ -265,27 +261,6 @@ export async function openCornerSession(options: Options) {
       }
 
       return result.kind === 'ready' ? result.lines : null
-    },
-    ask(title: string, timeout: string, signal: AbortSignal) {
-      if (state.mode !== 'working' || owner.aborted || signal.aborted) return Promise.resolve(false)
-      const id = randomUUID()
-
-      return new Promise<boolean>((resolve) => {
-        const cancel = () => finish(false)
-        const timer = setTimeout(cancel, 60_000)
-        const finish = (yes: boolean) => {
-          if (answer !== finish) return
-          answer = undefined
-          clearTimeout(timer)
-          signal.removeEventListener('abort', cancel)
-          if (state.mode === 'asking') show({ mode: 'working' })
-          resolve(yes && !owner.aborted && !signal.aborted)
-        }
-
-        answer = finish
-        signal.addEventListener('abort', cancel, { once: true })
-        show({ mode: 'asking', question: { id, title, timeout } })
-      })
     },
     done(result: string) {
       if (state.mode !== 'working') return

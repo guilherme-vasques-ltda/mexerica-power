@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { connect } from 'node:net'
 import test from 'node:test'
-import { modelOrigin, webDestination } from './destination.ts'
+import { webDestination } from './destination.ts'
 import { openEgress, publicTarget } from './egress.ts'
 
 test('the site, frames and requests can only navigate to public HTTPS', () => {
@@ -24,13 +24,6 @@ test('the site, frames and requests can only navigate to public HTTPS', () => {
     assert.equal(webDestination(rejected), null, rejected)
 
   assert.equal(webDestination('https://example.org/welcome')?.hostname, 'example.org')
-})
-
-test('model-origin navigation cannot include a path, query, fragment or credentials', () => {
-  assert.equal(modelOrigin('https://example.org/'), 'https://example.org')
-  for (const suffix of ['/welcome', '/?q=text', '/#text', '/?'])
-    assert.equal(modelOrigin(`https://example.org${suffix}`), null)
-  assert.equal(modelOrigin('https://user@example.org'), null)
 })
 
 test('the upstream socket gets a checked numeric address, with no second name lookup', async () => {
