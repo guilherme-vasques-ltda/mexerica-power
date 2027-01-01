@@ -115,6 +115,11 @@ function build(kind: StepKind, name: string, text: string, was?: SavedStep): Sav
       return { action: 'type', role: was?.action === 'type' ? was.role : 'AXTextArea', text }
     case 'menu':
       return { action: 'menu', menu: name }
+    // Only a send that was done can be read back: words alone do not say which button it is.
+    case 'send':
+      return was?.action === 'send' && was.to ? { ...was, to: name } : null
+    case 'submit':
+      return was?.action === 'send' && 'label' in was ? { ...was, label: name } : null
     case 'keys':
       return readKeys(name)
     case 'up':

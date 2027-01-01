@@ -84,12 +84,22 @@ export const withLostTurns =
     await noted
   }
 
+/** Since when this chat is in the turn it is in: the end of the one before, or its beginning. */
+export async function turnSince(userId: string, sessionId: string): Promise<Date | undefined> {
+  const chat = await agentConversations().findOne({ sessionId, userId }, { projection: PROJECTION })
+
+  return chat ? new Date(chat.mexericaLastTurn?.at ?? 0) : undefined
+}
+
 /**
  * Whether a chat this call went through left its turn open, so that nobody was told what came of
- * it. In the caller's own `line` a running turn is the usual: there it only counts for money, when
- * its server died (an orderly restart hands the turn on, off `activeTurnKey`).
+ * it. So is a call that left through another server and was not answered, however well the turn
+ * ended. In the caller's own `line` a running turn is the usual: there it only counts for money,
+ * when its server died (an orderly restart hands the turn on, off `activeTurnKey`) and it was not
+ * the one that paid and was told.
  */
 export async function leftOpen(userId: string, one: SentAction, line: string[]): Promise<boolean> {
+  if (one.told === false && one.server !== SERVER) return true
   const chats = await agentConversations()
     .find({ sessionId: { $in: one.line ?? [] }, userId }, { projection: PROJECTION })
     .toArray()
@@ -102,7 +112,7 @@ export async function leftOpen(userId: string, one: SentAction, line: string[]):
     const paid = chat.sessionId === one.line?.[0]
 
     if (line.includes(chat.sessionId)) {
-      if (elsewhere && activeTurnKey) return true
+      if (elsewhere && activeTurnKey && !(paid && one.told)) return true
       continue
     }
     // A turn the runtime started by itself is on no record.

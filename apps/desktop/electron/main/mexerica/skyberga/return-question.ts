@@ -12,6 +12,9 @@ const WRITES = /^AX(?:TextArea|TextField|ComboBox)$/u
 /** What an app answers when it does not say which of its controls has the cursor. */
 const UNSAID = /^AX(?:Window|WebArea|Group|ScrollArea|Unknown)$/u
 
+const nameOf = ({ label, title, description }: AxFacts) =>
+  [label, title, description].filter(Boolean).join(' ')
+
 /** The field that takes the next key, as a step that wrote in it. Null when it is none. */
 export function fieldInFocus(focus: AxFacts | null): WorkStep | null {
   if (!focus || focus.nameField) return null
@@ -19,9 +22,7 @@ export function fieldInFocus(focus: AxFacts | null): WorkStep | null {
 
   if (!unsaid && !WRITES.test(focus.role)) return null
   // The title of a window is not the name of a field.
-  const label = unsaid
-    ? ''
-    : [focus.label, focus.title, focus.description].filter(Boolean).join(' ')
+  const label = unsaid ? '' : nameOf(focus)
   const role = unsaid || focus.role === 'AXTextArea' ? 'AXTextArea' : 'AXTextField'
 
   const typed = (name: string) =>
@@ -37,10 +38,15 @@ export function returnThatSends(
   window: StepWindow | null | undefined,
   focus: (window: StepWindow) => AxFacts | null,
 ): WorkStep | null {
-  if (step.ends || step.stays || step.name || step.saveAs || !returns(step.direct)) return null
+  if (step.ends || step.name || step.saveAs || !returns(step.direct)) return null
   // There it starts or ends a name, and nothing is ever sent.
   if (!window || window.bundleId === 'com.apple.finder') return null
-  const field = fieldInFocus(focus(window))
+  const at = focus(window)
+
+  // A search may have been written without moving the cursor, and the Return goes where that is. A
+  // field with no name may be the search box itself.
+  if (step.stays && at && /^AX(?:TextField|ComboBox)$/u.test(at.role) && !nameOf(at)) return null
+  const field = fieldInFocus(at)
   const sends = field && sendsOnReturn([field, step], NO_DRAFTS, window.bundleId)[1]
 
   return sends?.ends ? sends : null

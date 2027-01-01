@@ -134,3 +134,22 @@ test('when the agents cannot say whether a turn runs, the round counts it as run
   assert.equal(await engineBusy({ inTurn: idle, busy: () => true }), true)
   assert.equal(await engineBusy({ inTurn: () => Promise.resolve(true), busy: () => false }), true)
 })
+
+test('Codex is not reinstalled when it is already the newest', skip, async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-engine-run-'))
+  const log = path.join(dir, 'calls')
+  const env = { PATH: dir, HOME: dir }
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(log, '')
+  writeFileSync(
+    path.join(dir, 'codex'),
+    `#!/bin/sh\ncase "$1" in --version) echo codex-cli 0.180.0;; *) echo "$@" >> ${JSON.stringify(log)};; esac\n`,
+    { mode: 0o700 },
+  )
+  await updateEngine('codex', 'self', env, () => Promise.resolve('0.180.0'))
+  assert.equal(readFileSync(log, 'utf8'), '')
+  await updateEngine('codex', 'self', env, () => Promise.resolve('0.181.0'))
+  await updateEngine('codex', 'self', env, none)
+  assert.equal(readFileSync(log, 'utf8'), 'update\nupdate\n')
+})

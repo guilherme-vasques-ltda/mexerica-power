@@ -17,6 +17,7 @@ import { AppError } from '@/lib/errors'
 import { parseModelHint } from '@/mexerica/model-hint'
 import { logError } from '@/lib/observability'
 import { resolveSessionReplyQuote } from '@/mexerica/quote/resolve-reply-quote'
+import { SAVED_HELP, claimsSavedHelp } from '@/mexerica/skyberga/saved-help'
 
 /**
  * `deviceId` is client-claimed, so it only counts when registered to this user.
@@ -115,8 +116,11 @@ export async function attributeAppMessages(
       throw new AppError(400, 'invalid_request', 'Choose a reviewer before sending.')
     if (modelHint) fresh.modelHint = modelHint
   }
-  if (fresh && last && teamId) await attachMentions(fresh, last, sessionId, teamId, actorId)
-  if (fresh && last) await attachReplyQuote(fresh, last, sessionId, ownerId)
+  if (fresh && claimsSavedHelp(last?.metadata)) Object.assign(fresh, SAVED_HELP)
+  else if (fresh && last) {
+    if (teamId) await attachMentions(fresh, last, sessionId, teamId, actorId)
+    await attachReplyQuote(fresh, last, sessionId, ownerId)
+  }
 
   restoreAppMessageMetadata(messages, stored, fresh)
 }
