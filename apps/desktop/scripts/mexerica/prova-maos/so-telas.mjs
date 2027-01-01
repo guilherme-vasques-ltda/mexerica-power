@@ -93,6 +93,9 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     ['form outro botao', sim, [{ ...C('AXButton', 'Calcular frete'), what: 'other' }], false],
   ]) {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em('127.0.0.1', '/reserva?' + n); await wait(2000)
+    for (let i = 0; i < 20 && driver.surface()?.windowTitle !== 'reserva'; i++) await wait(500)
+    await wait(3000)
+    const a0 = await faz(nome + ' pronto', [{ action: 'keys', keys: 'up' }]); console.log('PRONTO', a0?.status, JSON.stringify(driver.surface()?.windowTitle))
     await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }], 'turno-' + nome.replaceAll(' ', '-'))
     await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }], 'turno-' + nome.replaceAll(' ', '-'))
     await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }], 'turno-' + nome.replaceAll(' ', '-'))
@@ -117,10 +120,14 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   await faz('abre convidados', [{ action: 'click', role: 'AXButton', label: 'Editar Participantes', what: 'other' }]); await wait(1500); arvore('campo de convidados aberto'); foto('ed-campo'); await crua('ed-campo')
   sh('/tmp/lab/ponto', 'tecla', 'bia@aurora.test'); await wait(1500); arvore('convidado digitado'); foto('ed-digitado'); await wait(500)
   sh('/tmp/lab/ponto', 'tecla', '36'); await wait(1500); arvore('convidado e return'); foto('ed-return'); await wait(500)
-  sh('/tmp/lab/ponto', 'tecla', '48'); await wait(1500); arvore('convidado posto'); foto('ed-posto'); await crua('ed-posto')
+  const C1 = banco('Almoco')
+  sh('/tmp/lab/ponto', 'tecla', '53'); await wait(1500); arvore('aviso fechado')
+  responder(nao); const rc = await faz('return com convidado', [{ action: 'keys', keys: 'return' }]); await wait(1500)
+  console.log('CONVIDADO', JSON.stringify({ status: rc?.status, passos: rc?.steps, unsaved: rc?.unsaved, perguntas: perguntas.map((h) => h.kind + ':' + h.to), antes: C1, depois: banco('Almoco') })); foto('ed-convidado'); await wait(500)
+  arvore('convidado posto'); foto('ed-posto'); await crua('ed-posto')
   sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
   await novo('Jantar com bia@aurora.test 21 de janeiro as 20h'); arvore('texto com endereco'); foto('ed-endereco'); await crua('ed-endereco')
-  await faz('abre local', [{ action: 'click', role: 'AXTextField', label: 'Adicione a Localização/Ligação de Vídeo' }]); await wait(1000); arvore('cursor no local'); foto('ed-local'); await wait(500)
+  const rl = await faz('abre local', [{ action: 'click', role: 'AXTextField', label: 'Adicione a Localização/Ligação de Vídeo' }]); await wait(1000); arvore('cursor no local'); foto('ed-local'); await wait(500)
   sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
   for (let k = 1; k < 4; k++) {
     const titulo = 'Dentista' + k
