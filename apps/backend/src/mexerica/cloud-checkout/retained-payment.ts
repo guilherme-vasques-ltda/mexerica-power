@@ -153,7 +153,9 @@ export async function watchRetainedPayment(
 
   const early = !!keepUntil && now < keepUntil
 
-  if ((suspended || early) && (found === 'absent' || found.payment !== 'paid')) return
+  // Until the deadline an accepted payment applies as soon as its plan is granted; a review stops that.
+  if (early && result === 'unapplied') return
+  if (suspended && (found === 'absent' || found.payment !== 'paid')) return
 
   const saved = await cloudCheckouts().findOneAndUpdate(
     { _id: sale._id, paymentUnappliedAt: { $exists: false } },
