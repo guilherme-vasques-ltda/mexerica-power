@@ -43,6 +43,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('when Linear answers something el
         expect([route, status >= 400]).toEqual([route, true])
         expect(body.error.message).toBeString()
       }
+      // Only an answer that names the organization can say that the account does not see the team.
+      expect((await call('GET', `${base}/link`)).body.access).toBe(
+        name === 'nothing where a list goes' ? 'none' : 'unavailable',
+      )
       await s.sweep()
       // Nothing but the new issue, in the team of the link and nowhere else, was even asked for.
       for (const { operation, variables } of h.linear().calls)

@@ -48,7 +48,7 @@ export function IssueBoard({
   }
 
   return (
-    <div className="flex min-h-full w-max gap-2.5 px-3.5 pb-5 pt-1">
+    <div className="flex min-h-full w-max gap-2.5 px-[var(--issues-edge,0.875rem)] pb-5 pt-1">
       {columns.map((column) => (
         <section
           key={column.key}
