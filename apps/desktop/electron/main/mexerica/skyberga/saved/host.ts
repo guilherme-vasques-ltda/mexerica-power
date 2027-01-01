@@ -13,6 +13,7 @@ import { controlOf, createSavedHelp } from './help.ts'
 import { createSavedRecorder } from './recorder.ts'
 import { createSavedRunner } from './runner.ts'
 import { unsavable } from './savable.ts'
+import { createYours } from './yours.ts'
 
 import type { Locale } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import type {
@@ -30,7 +31,9 @@ import type { SkybergaWork } from '../work.ts'
 import type { VolumeAction } from '../volume.ts'
 import type { Failure } from './book.ts'
 import type { Target } from './read-step.ts'
+import type { RunnerSteps } from './runner-parts.ts'
 import type { SkybergaSavedStore } from './store.ts'
+import type { YoursDeps } from './yours.ts'
 import type { IpcMain, WebContents, WebFrameMain } from 'electron'
 
 export type SavedHostDeps = {
@@ -42,7 +45,7 @@ export type SavedHostDeps = {
   account: () => string | null
   locale: () => Locale
   grant: () => SkybergaGrant | null
-  steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'current'>
+  steps: RunnerSteps & Pick<SkybergaStepWork, 'current'>
   work: Pick<SkybergaWork, 'checkpoint' | 'paused'>
   /** The conversation is still answering what was asked before. */
   answering: () => boolean
@@ -52,6 +55,8 @@ export type SavedHostDeps = {
   ask?: Parameters<typeof createSavedHelp>[0]['ask']
   mayAsk?: () => boolean
   forgetPurchase?: () => void
+  /** What lets go of a password field on this computer. Without it a request stops there. */
+  yours?: YoursDeps
   /** The bar has something else to say. */
   barChanged: () => void
 }
@@ -75,8 +80,10 @@ export function createSavedHost(deps: SavedHostDeps) {
     ask: deps.ask ?? (() => null),
     forgetPurchase: deps.forgetPurchase ?? (() => {}),
   })
+  const yours = deps.yours && createYours(deps.yours)
   const runner = createSavedRunner({
     ...deps,
+    yours,
     help: () => (deps.mayAsk?.() ? help.find : null),
     checkpoint: deps.work.checkpoint,
     changed: () => deps.barChanged(),
@@ -251,6 +258,8 @@ export function createSavedHost(deps: SavedHostDeps) {
       return DONE
     },
     cut: () => runner.cut(),
+    /** Continue, in the bar, while a request waits for a password. */
+    carryOn: () => yours?.carryOn() ?? false,
     changed: tell,
     /** For the bar: which request is being done again, and where it is. */
     bar(): BarSaved | null {
@@ -267,6 +276,7 @@ export function createSavedHost(deps: SavedHostDeps) {
           ).slice(0, 200),
           state: now.state,
           ...(now.help && { help: true as const }),
+          ...(now.yours && { yours: now.yours }),
         }
       )
     },

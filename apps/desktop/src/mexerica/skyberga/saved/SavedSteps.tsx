@@ -7,6 +7,7 @@ import {
   CircleCheck,
   Globe,
   Keyboard,
+  KeyRound,
   MousePointerClick,
   MoveVertical,
   Send,
@@ -32,6 +33,7 @@ const ICONS: Record<SavedStep['action'], typeof AppWindow> = {
   type: TextCursorInput,
   volume: Volume1,
   send: Send,
+  yours: KeyRound,
 }
 
 export function StepIcon({ step }: { step: SavedStep }) {

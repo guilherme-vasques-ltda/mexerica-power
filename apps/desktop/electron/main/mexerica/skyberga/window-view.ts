@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
-import { withoutBrowserChanges } from './browser-content.ts'
+import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -49,6 +49,8 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** The page, or a window with no page, has a password field. Nothing else is said of it. */
+  secure?: boolean
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -75,8 +77,6 @@ export type StepWindow = SurfaceIdentity &
 /** The same window, whatever its title says now. */
 export const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
-
-export const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export const stillThere = (
   snapshot: AxSnapshot,
@@ -216,8 +216,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
-  const { nodes: shown } = withoutBrowserChanges(snapshot)
-  const nodes = shown.filter(({ role, index, parent_index }) => {
+  const nodes = withoutBrowserChanges(snapshot).nodes.filter(({ role, index, parent_index }) => {
     if (
       safari &&
       ((role === 'AXMenuBar' && parent_index === null) ||
@@ -233,6 +232,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
   return {
     screen: windowView(snapshot),
+    secure: asksPassword(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],

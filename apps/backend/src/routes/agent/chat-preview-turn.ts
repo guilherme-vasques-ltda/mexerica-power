@@ -386,6 +386,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           : projectGrantForTurn(args, executionId, prepared.carried.length),
       projectFolder: projectFolderForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
+      freshDriveEdit: prepared.freshDriveEdit,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,
       publicSearchRevision: prepared.publicSearchRevision,

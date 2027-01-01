@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
-import type { CloudBillingAction } from './billing-action-record'
+import type { BillingActionName, CloudBillingAction, ResolutionName } from './billing-action-record'
 import type { OperatorNoticeKind } from './ports'
 
 export type * from './billing-action-record'
@@ -43,6 +43,7 @@ export type SimulatedInvoice = {
   autumn: CloudBillingSnapshot['autumn']
   /** Set when a resumed purchase accepted a newer offer. */
   quote?: StockQuote
+  refundedMinor?: number
   createdAt: Date
 }
 
@@ -57,8 +58,12 @@ export type SimulatedCheckout = {
   scheduledQuote?: StockQuote
   managementActions?: {
     key: string
-    kind: 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
-    result: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
+    kind: Exclude<BillingActionName, ResolutionName>
+    result: {
+      status: 'applied' | 'pending' | 'refused'
+      effectiveAt?: Date
+      amountMinor?: number
+    }
   }[]
 }
 
@@ -116,6 +121,10 @@ export type CheckoutRecord = {
   resumeAttempt?: CloudResumeAttempt
   /** One provider command at a time; the command itself lives in the idempotent action log. */
   billingActionId?: string
+  /** The last one that ended, so an older preview is never confirmed after it. */
+  lastBillingActionId?: string
+  /** Payments management returns in full, by `paymentIdOf`, from the moment it asks. */
+  operatorRefunds?: string[]
   /** A paid expansion still has reserved machines to deliver through the checkout worker. */
   expansionDeliveryPending?: boolean
   /** A scheduled downgrade is not the purchase quote until the provider renews it. */

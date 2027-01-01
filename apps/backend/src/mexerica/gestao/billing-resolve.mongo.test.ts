@@ -304,7 +304,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
 
     expect(waiting).toMatchObject({
       reason: 'payment_after_keep_until',
-      actions: [{ action: 'resolve_payment', how: 'settled' }],
+      actions: [
+        { action: 'resolve_payment', how: 'settled' },
+        { action: 'cancel', how: 'now' },
+        { action: 'refund' },
+      ],
     })
     const body = bodyFor(sale, 'resolve_payment', 'settled')
 
@@ -330,6 +334,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     expect((await saleOf(sale)).paymentReview).toBeUndefined()
     expect((await saleOf(sale)).renewal).toMatchObject({ review: false, status: 'retained' })
     expect(await cloudHistory().countDocuments({ purchase: sale._id })).toBe(1)
+  })
+
+  test('a settled payment counts again if its subscription runs again', async () => {
+    const sale = await stopped({ settledInvoices: [] })
+    const gestao = panel(() => latest(sale, { subscriptionActive: true }))
+
+    await cloudCheckouts().updateOne(
+      { _id: sale._id },
+      { $set: { settledInvoices: [latest(sale).stripe!.invoiceId] } },
+    )
+    await watchRetainedPayment(await saleOf(sale), gestao.ports, NOW, 'payment_after_keep_until')
+    expect((await saleOf(sale)).paymentReview).toBe('payment_after_keep_until')
+    expect(gestao.called).toEqual(['needs_person'])
   })
 
   test('a payment cannot be settled while its subscription still runs or is disputed', async () => {
@@ -477,7 +494,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
 
       expect(await listed()).toMatchObject({
         reason: 'paying_for_undelivered',
-        actions: [{ action: 'change_plan' }, { action: 'cancel' }],
+        actions: [{ action: 'change_plan' }, { action: 'cancel' }, { action: 'refund' }],
       })
       await cloudCheckouts().updateOne({ _id: sale._id }, { $set: { 'quote.units': 1 } })
       expect(await listed()).toBeUndefined()

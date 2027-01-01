@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 403] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 417] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -18,7 +18,7 @@ import { createMovesAlone } from './moves-alone.ts'
 import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
-import { otherTab, tabOf } from './step-tab.ts'
+import { otherTab, sameTab, tabOf } from './step-tab.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -94,6 +94,7 @@ type Options = {
     controlIdentity: ControlIdentity | undefined,
     draft?: Observation['draft'],
     drop?: AxTarget['target']['bounds'],
+    held?: boolean,
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -357,6 +358,7 @@ export function createActionRunner(options: Options) {
           ax?.controlIdentity,
           observed.draft,
           ax?.drop?.target.bounds,
+          observed.held,
         )
       }
       const verifiedIntent =
@@ -365,6 +367,18 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
+      const readIn = traces.get(intent)?.tab
+
+      // Nobody sees what is in front of a window behind: its tab has to be known to be the same.
+      if (
+        (intent.grant.mode === 'background' || observed.held) &&
+        readIn &&
+        !sameTab(readIn, prepared.tab)
+      ) {
+        prepared.discard()
+
+        return null
+      }
       if (prepared.tab) preparedIn.set(intent, prepared.tab)
       const canWrite = () => fresh() && marked && (!visual || visual())
 

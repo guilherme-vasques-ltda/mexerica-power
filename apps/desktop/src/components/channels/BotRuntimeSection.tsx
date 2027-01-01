@@ -77,6 +77,8 @@ export function BotRuntimeSection({
     owned && runtime && provider !== 'mexerica-engine' ? { ...runtime, options } : undefined
   const picker = withEngine(model, ownRuntime, () => {})
 
+  const place = card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)
+
   if (!enabled && provider === 'mexerica-engine') return null
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
@@ -94,7 +96,8 @@ export function BotRuntimeSection({
             />
           }
           label={t('Where it runs')}
-          note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
+          title={place ?? undefined}
+          note={<span className="block max-w-36 truncate">{place}</span>}
         />
       )}
       {enabled &&
