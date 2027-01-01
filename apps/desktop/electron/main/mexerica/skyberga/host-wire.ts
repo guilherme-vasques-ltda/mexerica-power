@@ -99,8 +99,8 @@ const notice = (v: unknown) =>
   v === null ||
   ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
     (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
-      v.kind === 'send' &&
-      (v.message === null || isShownMessage(v.message)))) &&
+      ((v.kind === 'send' && v.message === null) ||
+        ((v.kind === 'send' || v.kind === 'approve') && isShownMessage(v.message))))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&

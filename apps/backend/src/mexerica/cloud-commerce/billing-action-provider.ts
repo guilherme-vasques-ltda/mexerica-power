@@ -5,6 +5,10 @@ import type { SalePorts } from '../cloud-checkout/ports'
 export const leavesPurchase = ({ action }: BillingActionCommand) =>
   action === 'refund' || action === 'grant_credits'
 
+/** A refusal ends these. Any other keeps being asked until the provider agrees or a person steps in. */
+export const endsWhenRefused = (command: BillingActionCommand) =>
+  leavesPurchase(command) || command.action === 'change_plan'
+
 export async function providerAction(action: CloudBillingAction, ports: SalePorts) {
   const command = action.command
 

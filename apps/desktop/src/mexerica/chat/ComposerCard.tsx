@@ -24,7 +24,7 @@ export function ComposerCard({
       </div>
       <div className="flex min-w-0 items-center gap-1">
         {attach}
-        <div className="@container flex min-w-0 flex-1 items-center gap-1 text-xs text-secondary">
+        <div className="@container flex min-w-0 flex-1 flex-wrap items-center gap-1 text-xs text-secondary">
           {tools}
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">{send}</div>

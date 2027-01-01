@@ -1,6 +1,4 @@
-import { config } from '@/config'
-
-import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
+import { cloudSaleEnabled, cloudSaleRuntime } from '../cloud-sale/runtime'
 import { billingActionOperations } from './billing-act'
 import { isRecordId } from './profiles'
 import { billingCustomer } from './billing-detail'
@@ -24,11 +22,11 @@ const invalidCursor = (error: unknown) =>
   error instanceof Error && error.message === 'Invalid billing cursor'
 
 function enabled(deps?: BillingDeps) {
-  return deps?.enabled?.() ?? config.mexericaCloudSale.mode === 'simulated'
+  return deps?.enabled?.() ?? cloudSaleEnabled()
 }
 
 function ports(deps?: BillingDeps) {
-  return deps?.ports?.() ?? cloudSaleWiring().simulator.ports
+  return deps?.ports?.() ?? cloudSaleRuntime().ports
 }
 
 export function billingOperations(deps?: BillingDeps): Record<string, Operation> {
@@ -36,7 +34,7 @@ export function billingOperations(deps?: BillingDeps): Record<string, Operation>
     ...billingActionOperations({
       enabled: () => enabled(deps),
       ports: () => ports(deps),
-      keepMs: () => deps?.keepMs?.() ?? cloudSaleWiring().simulator.keepMs,
+      keepMs: () => deps?.keepMs?.() ?? cloudSaleRuntime().keepMs,
       ask: deps?.ask,
       take: deps?.take,
     }),

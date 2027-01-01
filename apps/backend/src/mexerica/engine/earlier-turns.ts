@@ -87,15 +87,27 @@ function fairShare(lengths: number[], budget: number) {
   return Infinity
 }
 
-// Only authenticated, direct requests can take space from the older tail. Never lift quoted
-// replies, tool inputs, or a chat notice into the owner's own words.
+const unfenced = (text: string) => text.replaceAll(/<\/?channel-message>/gu, ' ')
+
+/** What the owner posted in the chat whose notice this is: the server marks those posts. */
+const postedByOwner = (message: UIMessage) =>
+  (postsIn(message) ?? [])
+    .filter(({ sender }) => sender?.fromOwner)
+    .map(({ text }) => unfenced(text))
+    .join(' ')
+
+// Only authenticated requests can take space from the older tail: typed to the Agent, or, in its
+// chat, the posts marked as the owner's. Never lift quoted replies, tool inputs or others' words.
 function ownerRequests(older: UIMessage[], owner: string) {
   const direct = (m: UIMessage) =>
-    m.metadata != null && isOwnerMessage(m, owner) && Boolean(messageText(m).trim())
-  const first = older.find(direct)
-  const latest = older.findLast(direct)
+    m.metadata != null && isOwnerMessage(m, owner) ? messageText(m) : ''
+  const words = (m: UIMessage) => direct(m) || postedByOwner(m)
+  const said = (m: UIMessage) => Boolean(words(m).trim())
+  // What started the work, and the last thing typed to the Agent or else posted in its chat.
+  const latest = older.findLast((m) => direct(m).trim()) ?? older.findLast(said)
+  const kept = [older.find(said), latest].filter((m): m is UIMessage => Boolean(m))
 
-  return new Set([first, latest].filter((m): m is UIMessage => Boolean(m)))
+  return new Map(kept.map((m) => [m, words(m).replace(/\s+/gu, ' ').trim()]))
 }
 
 export function earlierTurns(
@@ -125,9 +137,8 @@ export function earlierTurns(
   if (share < 1_500 && !isBerga(agent)) {
     const older = left.filter((m) => m !== newest)
 
-    for (const message of ownerRequests(older, agent.userId)) {
-      const text = ownerExcerpt(messageText(message).replace(/\s+/gu, ' ').trim(), 1_500)
-      const line = `Earlier owner message: ${JSON.stringify(text)}`
+    for (const [message, words] of ownerRequests(older, agent.userId)) {
+      const line = `Earlier owner message: ${JSON.stringify(ownerExcerpt(words, 1_500))}`
 
       room -= line.length + 1
       selected.set(message, line)

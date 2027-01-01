@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { isDeepStrictEqual } from 'node:util'
+import { isBarDestination, isShownMessage } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaHold } from './hold.ts'
@@ -17,14 +18,15 @@ export type DownloadAsk =
   | { other: true }
   | {
       site: string
-      /** The name of the button, as Safari shows it. */
+      /** The name of the button, and the question, as Safari shows them. */
       allow: string
+      text: string
       press: () => Promise<Pressed>
       close: () => void
     }
 /** `allowed`: whether the button was seen to work. Null when it was pressed and nothing was seen. */
 export type DownloadAnswer = { site: string; allowed: boolean | null }
-type Line = { other?: unknown; site?: unknown; allow?: unknown; result?: unknown }
+type Line = { other?: unknown; site?: unknown; allow?: unknown; text?: unknown; result?: unknown }
 
 /** Safari asks a moment after the click, which by then may look done. */
 export const ASKS_MS = 2000
@@ -64,9 +66,21 @@ export const downloadAsk = (executor: string) => async (): Promise<DownloadAsk |
     return said?.other === true ? { other: true } : null
   }
 
+  // Safari sets the name of the site apart with marks that the bar takes for hidden ones.
+  const text =
+    typeof said.text === 'string' && said.text.replace(/[\u200e\u200f\u2066-\u2069]/gu, '')
+
+  // What the bar cannot show whole is not asked there.
+  if (!isShownMessage(text) || !text.includes(said.site) || !isBarDestination(said.allow)) {
+    close()
+
+    return { other: true }
+  }
+
   return {
     site: said.site,
     allow: said.allow,
+    text,
     close,
     async press() {
       child.stdin.write('yes\n')
@@ -104,31 +118,36 @@ export function mayDownload(
   )
 }
 
-/** Asks it on the bar. A no holds for that site until the next request, and a yes for this once. */
+/**
+ * Asks it on the bar. A no holds for that site until the next request, and a yes for this once. In a
+ * place that is protected nothing is read, asked or pressed: `may` is looked at before each of them.
+ */
 export function createDownloadQuestion(
   read: (() => Promise<DownloadAsk | null>) | undefined,
   hold: Pick<SkybergaHold, 'wait'>,
+  may: (grant: SkybergaGrant, site?: string) => boolean,
 ) {
   let turn = ''
   const refused = new Set<string>()
 
   return async (grant: SkybergaGrant, turnId: string, signal: AbortSignal) => {
-    const ask = grant.mode === 'act' ? await read?.() : null
+    const ask = grant.mode === 'act' && may(grant) ? await read?.() : null
 
     if (!ask) return null
     if ('other' in ask) return { asksPerson: true as const }
-    const { site, allow, press, close } = ask
+    const { site, allow, text, press, close } = ask
 
     try {
+      if (!may(grant, site)) return null
       if (turn !== turnId) refused.clear()
       turn = turnId
       if (signal.aborted || refused.has(site)) return { download: { site, allowed: false } }
-      const question = { kind: 'approve', what: 'other', to: `${allow} · ${site}` } as const
+      const question = { kind: 'approve', what: 'other', to: allow, message: text } as const
       const held = await hold.wait(grant, question, signal)
 
       if (held === 'cancelled') refused.add(site)
       if (held === null || typeof held === 'string') return { download: { site, allowed: false } }
-      const result = signal.aborted ? 'changed' : await press()
+      const result = signal.aborted || !may(held.grant, site) ? 'changed' : await press()
       const allowed = result === 'unconfirmed' ? null : result === 'pressed'
 
       return { grant: held.grant, download: { site, allowed } }

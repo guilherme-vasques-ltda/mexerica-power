@@ -73,6 +73,13 @@ describe('a Bot that cannot reply is offline, with why', () => {
     expect(presence({})).toEqual({ state: 'offline', reason: 'runtime_deleted' })
   })
 
+  test('the server no longer runs its model, once the answer under way ends', () => {
+    const instance = computer({ modelOff: true })
+
+    expect(presence({ instance }, true)).toEqual({ state: 'busy' })
+    expect(presence({ instance })).toEqual({ state: 'offline', reason: 'runtime_disabled' })
+  })
+
   test('its computer is offline, even mid-turn', () => {
     expect(presence({ instance: computer({ online: false }) }, true)).toEqual({
       state: 'offline',
