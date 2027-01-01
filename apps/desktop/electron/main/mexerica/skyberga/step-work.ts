@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 645] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 650] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -23,6 +23,7 @@ import {
 } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
+import { previewLocked } from './preview-lock.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -68,6 +69,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   hold: Pick<SkybergaHold, 'wait'>
   /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
   /** The person said no to a payment. */
   declined?: () => void
   /** A job is over, however it ended. */
@@ -287,6 +290,8 @@ export function createStepWork(deps: Deps) {
           step = named
           current.steps[index] = named
         }
+        // No question either: a yes would change nothing.
+        if (step.ends && (deps.locked ?? previewLocked)()) return fail('locked')
         const has: { cursor: ReturnType<Deps['cursor']> } = { cursor: null }
         const named = () =>
           target

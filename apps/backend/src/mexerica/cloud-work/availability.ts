@@ -27,7 +27,7 @@ export async function cloudAvailability(
   const limits = await deps.limits(teamId, now)
 
   // Someone outside the team learns nothing about its plan.
-  if (!limits || !(await deps.isMember(userId, teamId)))
+  if (!limits || !(await deps.isMember(userId, teamId)) || !(await deps.hasAi(userId)))
     return { available: false, reason: 'off', hoursLeft: 0 }
   if (limits.teamSeconds <= 0) return { available: false, reason: 'no_plan', hoursLeft: 0 }
   const { secondsLeft, refused } = await startRoom(teamId, limits, now)
