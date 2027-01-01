@@ -1145,6 +1145,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, say or write “undo” and Skyberga puts back the text it just replaced in a field, for up to 10 minutes. It does not undo clicks, sends or saved files.",
+        "pt-BR": "No Mac, diga ou escreva “desfaz” e a Skyberga devolve o texto que acabou de trocar num campo, por até 10 minutos. Clique, envio e arquivo salvo ela não desfaz.",
+        "pt-PT": "No Mac, diga ou escreva “desfaz” e a Skyberga repõe o texto que acabou de trocar num campo, durante 10 minutos. Não anula cliques, envios nem ficheiros guardados.",
+        "es": "En el Mac, di o escribe “undo” y Skyberga devuelve el texto que acaba de cambiar en un campo, durante 10 minutos como máximo. No deshace clics, envíos ni archivos guardados.",
+        "es-AR": "En la Mac, decí o escribí “undo” y Skyberga devuelve el texto que acaba de cambiar en un campo, durante 10 minutos como máximo. No deshace clics, envíos ni archivos guardados.",
+        "fr": "Sur Mac, dites ou écrivez « undo » et Skyberga remet le texte qu’il vient de remplacer dans un champ, pendant 10 minutes au plus. Il n’annule pas les clics, les envois ni les fichiers enregistrés.",
+        "it": "Sul Mac, di’ o scrivi “undo” e Skyberga rimette il testo che ha appena sostituito in un campo, per 10 minuti al massimo. Non annulla clic, invii o file salvati.",
+        "de": "Sag oder schreib auf dem Mac „undo“, und Skyberga holt den Text zurück, den es gerade in einem Feld ersetzt hat, bis zu 10 Minuten lang. Klicks, Gesendetes und gespeicherte Dateien macht es nicht rückgängig.",
+        "pl": "Na Macu powiedz lub napisz „undo”, a Skyberga przywróci tekst, który właśnie zmieniła w polu, przez maksymalnie 10 minut. Nie cofa kliknięć, wysyłania ani zapisanych plików.",
+        "ru": "На Mac скажите или напишите «undo», и Skyberga вернёт текст, который только что заменила в поле, в течение 10 минут. Нажатия, отправку и сохранённые файлы она не отменяет.",
+        "uk": "На Mac скажіть або напишіть «undo», і Skyberga поверне текст, який щойно замінила в полі, протягом 10 хвилин. Натискання, надсилання та збережені файли вона не скасовує.",
+        "id": "Di Mac, ucapkan atau tulis “undo” dan Skyberga mengembalikan teks yang baru saja digantinya di sebuah kolom, paling lama 10 menit. Klik, kiriman, dan file yang tersimpan tidak dibatalkan.",
+        "ja": "Mac で「undo」と言うか入力すると、Skyberga が入力欄で置き換えたばかりのテキストを元に戻します（10 分以内）。クリック、送信、保存したファイルは取り消しません。",
+        "ko": "Mac에서 “undo”라고 말하거나 쓰면 Skyberga가 입력란에서 방금 바꾼 텍스트를 최대 10분 안에 되돌립니다. 클릭, 전송, 저장된 파일은 취소하지 않습니다.",
+        "zh-CN": "在 Mac 上，说出或输入“undo”，Skyberga 就会恢复它刚刚在输入框中替换的文字，10 分钟内有效。它不会撤销点击、发送或已保存的文件。",
+        "zh-TW": "在 Mac 上，說出或輸入「undo」，Skyberga 就會恢復它剛剛在欄位中取代的文字，10 分鐘內有效。它不會復原點按、傳送或已儲存的檔案。",
+        "th": "บน Mac พูดหรือพิมพ์ “undo” แล้ว Skyberga จะคืนข้อความที่เพิ่งแทนที่ในช่องกรอกข้อมูลให้ ภายใน 10 นาที แต่จะไม่เลิกทำการคลิก การส่ง หรือไฟล์ที่บันทึกแล้ว",
+        "hi": "Mac पर “undo” बोलें या लिखें, और Skyberga किसी फ़ील्ड में अभी-अभी बदला गया टेक्स्ट वापस रख देता है, ज़्यादा से ज़्यादा 10 मिनट तक। यह क्लिक, भेजी गई चीज़ें या सेव की गई फ़ाइलें वापस नहीं करता।",
+        "bn": "Mac-এ “undo” বলুন বা লিখুন, Skyberga কোনো ঘরে এইমাত্র বদলানো লেখাটি ফিরিয়ে দেবে, সর্বোচ্চ ১০ মিনিট পর্যন্ত। ক্লিক, পাঠানো জিনিস বা সেভ করা ফাইল এটি ফেরায় না।",
+        "ur": "Mac پر “undo” کہیں یا لکھیں، اور Skyberga کسی خانے میں ابھی بدلا ہوا متن واپس رکھ دیتا ہے، زیادہ سے زیادہ 10 منٹ تک۔ یہ کلک، بھیجی گئی چیزیں یا محفوظ فائلیں واپس نہیں کرتا۔",
+        "gn": "Mac-pe, ere térã ehai “undo” ha Skyberga omoĩ jey pe jehaipyre omyengovia ramóva peteĩ tendápe, 10 aravoʼi peve. Ndojevýi clic, mba’e oñemondóva ni marandurenda oñeñongatúva."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "On Mac, **Skyberga** no longer takes an advert that changes on a page for the effect of its click: if it didn’t see what the click did, it says it isn’t confirmed. Presses on the Calculator are now confirmed, and faster.",
