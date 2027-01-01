@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 
-import { DeliveryFailure } from './delivery-failure.ts'
+import { DeliveryFailure, refusedDelivery } from './delivery-failure.ts'
 import { offlineOutbox } from './offline-outbox.ts'
 import { BUSY_RETRIES, offlineSender, TOO_OLD_MS } from './offline-send.ts'
 
@@ -319,4 +319,24 @@ test('a message for an agent being updated stays on disk and goes once at the en
   await sender.settled()
   assert.deepEqual(world.posts, ['a'])
   assert.deepEqual(await box().list(scope), [])
+})
+
+test('an agent of this computer the server does not see yet is waited for', async () => {
+  const { box, sender, world } = setup()
+  let away = true
+
+  world.answer = (id) => {
+    if (id === 'b' || away) throw refusedDelivery(409, 'runtime_offline', id === 'a')
+  }
+  await box().enqueue(scope, message('a'))
+  await box().enqueue({ ...scope, sessionId: 's2' }, message('b'))
+  sender.kick()
+  await sender.settled()
+  assert.equal((await box().list(scope))[0]?.state, 'offline')
+  assert.equal((await box().list({ ...scope, sessionId: 's2' }))[0]?.state, 'failed')
+
+  away = false
+  world.wake()
+  await sender.settled()
+  assert.deepEqual(world.delivered, ['a'])
 })
