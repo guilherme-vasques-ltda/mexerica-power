@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In **Skill packs**, install **Video editing**: your Agent cuts the pauses, makes your recording vertical, adds captions and joins clips, always in a new file.",
+        "pt-BR": "Em **Pacotes de skills**, instale **Video editing**: seu Agente tira as pausas, põe a gravação em pé, legenda e junta vídeos, sempre em um arquivo novo.",
+        "pt-PT": "Em **Pacotes de skills**, instale **Video editing**: o seu Agente retira as pausas, põe a gravação na vertical, legenda e junta vídeos, sempre num ficheiro novo.",
+        "es": "En **Paquetes de skills**, instala **Video editing**: tu Agente quita las pausas, pone la grabación en vertical, añade subtítulos y une vídeos, siempre en un archivo nuevo.",
+        "es-AR": "En **Paquetes de skills**, instalá **Video editing**: tu Agente saca las pausas, pone la grabación en vertical, agrega subtítulos y une videos, siempre en un archivo nuevo.",
+        "fr": "Dans **Packs de skills**, installez **Video editing** : votre Agent coupe les pauses, passe l’enregistrement à la verticale, ajoute des sous-titres et assemble des vidéos, toujours dans un nouveau fichier.",
+        "it": "In **Confezioni Skill**, installa **Video editing**: il tuo Agente toglie le pause, mette la registrazione in verticale, aggiunge i sottotitoli e unisce i video, sempre in un nuovo file.",
+        "de": "Installiere unter **Skill-Pakete** das Paket **Video editing**: Dein Agent schneidet Pausen heraus, bringt die Aufnahme ins Hochformat, fügt Untertitel hinzu und verbindet Clips, immer in einer neuen Datei.",
+        "pl": "W **Pakiety Skills** zainstaluj **Video editing**: Twój Agent wytnie pauzy, ustawi nagranie w pionie, doda napisy i połączy filmy, zawsze w nowym pliku.",
+        "ru": "В разделе **Наборы Skills** установите **Video editing**: ваш Агент вырежет паузы, сделает запись вертикальной, добавит субтитры и соединит видео, всегда в новом файле.",
+        "uk": "У розділі **Набори Skills** установіть **Video editing**: ваш Агент виріже паузи, зробить запис вертикальним, додасть субтитри та з’єднає відео, завжди в новому файлі.",
+        "id": "Di **Paket skill**, pasang **Video editing**: Agen Anda memotong jeda, membuat rekaman menjadi vertikal, menambahkan teks, dan menggabungkan video, selalu dalam file baru.",
+        "ja": "**スキルパック**で**Video editing**をインストールすると、エージェントが間を詰め、録画を縦長にし、字幕を付け、動画をつなぎます。結果は必ず新しいファイルになります。",
+        "ko": "**스킬 팩**에서 **Video editing**을 설치하세요. 에이전트가 멈춘 구간을 잘라내고, 녹화를 세로로 바꾸고, 자막을 넣고, 영상을 이어 붙입니다. 결과는 항상 새 파일로 저장됩니다.",
+        "zh-CN": "在**技能包**中安装 **Video editing**：您的智能体可以剪掉停顿、把录像改成竖屏、添加字幕并拼接视频，结果始终保存为新文件。",
+        "zh-TW": "在**技能包**中安裝 **Video editing**：您的智慧體可以剪掉停頓、把錄影改成直式、加上字幕並串接影片，結果一律存成新檔案。",
+        "th": "ใน **แพ็กสกิล** ติดตั้ง **Video editing** แล้วเอเจนต์ของคุณจะตัดช่วงเงียบ ปรับวิดีโอเป็นแนวตั้ง ใส่คำบรรยาย และต่อคลิป โดยบันทึกเป็นไฟล์ใหม่เสมอ",
+        "hi": "**Skill पैक** में **Video editing** इंस्टॉल करें: आपका एजेंट ठहराव काटता है, रिकॉर्डिंग को खड़ा करता है, कैप्शन जोड़ता है और वीडियो मिलाता है, हमेशा एक नई फ़ाइल में।",
+        "bn": "**Skill প্যাক**-এ **Video editing** ইনস্টল করুন: আপনার এজেন্ট বিরতি কেটে দেয়, রেকর্ডিং খাড়া করে, ক্যাপশন যোগ করে এবং ভিডিও জোড়া দেয়, সবসময় নতুন ফাইলে।",
+        "ur": "**Skill پیک** میں **Video editing** انسٹال کریں: آپ کا ایجنٹ وقفے کاٹتا ہے، ریکارڈنگ کو عمودی کرتا ہے، کیپشن لگاتا ہے اور ویڈیوز جوڑتا ہے، ہمیشہ نئی فائل میں۔",
+        "gn": "**Skills paquete-kuéra**-pe emohenda **Video editing**: ne Agente oikytĩ kirirĩ, omoñembo’y nde grabación, omoĩ subtítulo ha ombojoaju video, akóinte peteĩ archivo pyahúpe."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",
@@ -388,6 +414,32 @@
         "bn": "নতুন Git-সহ Windows-এ অ্যাপ আবার প্রকল্পের ফোল্ডার পড়তে পারে: কাজের কপি, GitHub-এ পাঠানো এবং কথোপকথন সরানোর আগে না পাঠানো ফাইলের নোটিশ।",
         "ur": "نئے Git والے Windows پر ایپ دوبارہ پروجیکٹ فولڈر پڑھتی ہے: کام کی نقلیں، GitHub پر بھیجنا اور گفتگو منتقل کرنے سے پہلے نہ بھیجی گئی فائلوں کی اطلاع۔",
         "gn": "Windows-pe Git ipyahúva ndive, aplicación omoñe’ẽ jey proyecto carpeta: kopia de trabajo, ñemondo GitHub-pe ha marandu archivo noñemondóiva rehegua oñembohasa mboyve peteĩ ñemongeta."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "The routines of **Complete Agents** can now search the internet with your own Exa or Firecrawl key. Turn it on in **Web research**. A search with a CPF, a CNPJ, an amount or a password is refused before it leaves.",
+        "pt-BR": "As rotinas dos **Agentes completos** agora podem pesquisar na internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na web**. Uma pesquisa com CPF, CNPJ, valor ou senha é recusada antes de sair.",
+        "pt-PT": "As rotinas dos **Agentes completos** já podem pesquisar na Internet com a sua chave da Exa ou da Firecrawl. Ative em **Pesquisa na Web**. Uma pesquisa com CPF, CNPJ, valor ou palavra-passe é recusada antes de sair.",
+        "es": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Actívalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "es-AR": "Las rutinas de los **Agentes completos** ya pueden buscar en internet con tu clave de Exa o Firecrawl. Activalo en **Búsqueda web**. Una búsqueda con CPF, CNPJ, importe o contraseña se rechaza antes de salir.",
+        "fr": "Les routines des **Agents complets** peuvent désormais chercher sur Internet avec votre clé Exa ou Firecrawl. Activez-le dans **Recherche web**. Une recherche contenant un CPF, un CNPJ, un montant ou un mot de passe est refusée avant tout envoi.",
+        "it": "Le routine degli **Agenti completi** ora possono cercare su internet con la tua chiave Exa o Firecrawl. Attivalo in **Ricerca web**. Una ricerca con CPF, CNPJ, importo o password viene rifiutata prima dell’invio.",
+        "de": "Die Routinen der **Vollständigen Agenten** können jetzt mit deinem eigenen Exa- oder Firecrawl-Schlüssel im Internet suchen. Aktiviere das unter **Websuche**. Eine Suche mit CPF, CNPJ, Betrag oder Passwort wird vor dem Senden abgelehnt.",
+        "pl": "Rutyny z sekcji **Kompletni Agenci** mogą teraz szukać w internecie za pomocą Twojego klucza Exa lub Firecrawl. Włącz to w **Wyszukiwanie w sieci**. Wyszukiwanie z CPF, CNPJ, kwotą lub hasłem jest odrzucane przed wysłaniem.",
+        "ru": "Регулярные задачи из раздела **Готовые Агенты** теперь могут искать в интернете с вашим ключом Exa или Firecrawl. Включите это в разделе **Поиск в интернете**. Запрос с CPF, CNPJ, суммой или паролем отклоняется до отправки.",
+        "uk": "Регулярні завдання з розділу **Готові Агенти** тепер можуть шукати в інтернеті з вашим ключем Exa або Firecrawl. Увімкніть це в розділі **Пошук в інтернеті**. Запит із CPF, CNPJ, сумою чи паролем відхиляється до надсилання.",
+        "id": "Rutinitas **Agen lengkap** kini dapat mencari di internet dengan kunci Exa atau Firecrawl Anda sendiri. Aktifkan di **Pencarian web**. Pencarian yang memuat CPF, CNPJ, nominal, atau kata sandi ditolak sebelum dikirim.",
+        "ja": "**すぐ使えるエージェント**の定期実行で、ご自身の Exa または Firecrawl のキーを使ってインターネットを検索できるようになりました。**ウェブ検索**で有効にしてください。CPF、CNPJ、金額、パスワードを含む検索は、送信前に拒否されます。",
+        "ko": "**완성된 에이전트**의 루틴이 이제 내 Exa 또는 Firecrawl 키로 인터넷을 검색할 수 있습니다. **웹 검색**에서 켜세요. CPF, CNPJ, 금액, 비밀번호가 들어간 검색은 보내기 전에 거부됩니다.",
+        "zh-CN": "**完整智能体**的例行任务现在可以用您自己的 Exa 或 Firecrawl 密钥搜索互联网。请在**网页搜索**中开启。包含 CPF、CNPJ、金额或密码的搜索会在发送前被拒绝。",
+        "zh-TW": "**完整智慧體**的例行工作現在可以用您自己的 Exa 或 Firecrawl 金鑰搜尋網際網路。請在**網頁搜尋**中開啟。包含 CPF、CNPJ、金額或密碼的搜尋會在送出前遭到拒絕。",
+        "th": "กิจวัตรของ**เอเจนต์แบบครบชุด**ค้นหาในอินเทอร์เน็ตด้วยคีย์ Exa หรือ Firecrawl ของคุณเองได้แล้ว เปิดใช้ได้ที่**ค้นหาเว็บ** การค้นหาที่มี CPF, CNPJ, จำนวนเงิน หรือรหัสผ่านจะถูกปฏิเสธก่อนส่งออกไป",
+        "hi": "**पूरे एजेंट** के रूटीन अब आपकी अपनी Exa या Firecrawl कुंजी से इंटरनेट पर खोज सकते हैं। इसे **वेब खोज** में चालू करें। CPF, CNPJ, राशि या पासवर्ड वाली खोज भेजे जाने से पहले ही रोक दी जाती है।",
+        "bn": "**সম্পূর্ণ এজেন্ট**-এর রুটিন এখন আপনার নিজের Exa বা Firecrawl কী দিয়ে ইন্টারনেটে খুঁজতে পারে। **ওয়েব অনুসন্ধান**-এ চালু করুন। CPF, CNPJ, টাকার অঙ্ক বা পাসওয়ার্ড থাকা অনুসন্ধান পাঠানোর আগেই প্রত্যাখ্যান করা হয়।",
+        "ur": "**مکمل ایجنٹ** کے معمولات اب آپ کی اپنی Exa یا Firecrawl کلید سے انٹرنیٹ پر تلاش کر سکتے ہیں۔ اسے **ویب تلاش** میں آن کریں۔ CPF، CNPJ، رقم یا پاس ورڈ والی تلاش بھیجنے سے پہلے ہی رد کر دی جاتی ہے۔",
+        "gn": "**Agente oĩmbáva** rembiapo jepigua ikatúma oheka internet-pe nde llave Exa térã Firecrawl rupive. Emyandy **Jeheka webpe**-pe. Peteĩ jeheka orekóva CPF, CNPJ, viru térã ñe’ẽñemi noñemondói."
       }
     }
   ]
