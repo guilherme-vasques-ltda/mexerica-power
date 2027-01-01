@@ -493366,6 +493366,12 @@
             "value" : "Für deine Agenten"
           }
         },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For your Agents"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

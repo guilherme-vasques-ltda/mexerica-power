@@ -206,7 +206,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a yes', () => {
       await h.addKey(bia, [h.linear().red])
       const { generation } = (await call('GET', `${base}/link`)).body.link
 
-      await call('PUT', `${base}/consent`, { allowed: true, generation })
+      await call('PUT', `${base}/consent`, { allowed: true, creating: true, generation })
       expect((await call('GET', `${base}/link`)).body.consent).toBe('yes')
       const doc = (await teams().findOne(at))!
       const back = doc.members.find((member) => member.userId.toHexString() === bia)!

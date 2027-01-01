@@ -470,6 +470,11 @@ pub trait ChatAdapter: Send + Sync + 'static {
         Ok(false)
     }
 
+    /// Called just before a turn's prompt goes to the agent. An error keeps it back.
+    fn before_agent_prompt(&self, _channel: &ChannelRef) -> Result<()> {
+        Ok(())
+    }
+
     /// Decide an agent-initiated ACP tool permission request. Existing chat
     /// surfaces retain the historical auto-approve behavior; ACP-backed hosts
     /// may override this to relay the request to their own authorization UI.
@@ -1076,6 +1081,7 @@ impl AdapterRouter {
                         .acp_session_id
                         .clone()
                         .ok_or_else(|| anyhow::anyhow!("no session"))?;
+                    adapter.before_agent_prompt(&thread_channel)?;
                     // Consume `instructionsUpdate` only after locking the protected
                     // connection and confirming the session is ready; restore it on
                     // failure so a pre-delivery error never loses standing instructions.

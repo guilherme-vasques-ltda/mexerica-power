@@ -70,8 +70,9 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
     // Mexerica: an OpenCode whose version cannot be read is taken as 2.x; these fakes are 1.x.
     acceptsPure: async () => true,
-    spawnAgent: (command, env, handoff, filterStderr) => {
+    spawnAgent: (command, env, handoff, filterStderr, cwd) => {
       const child = spawn(process.execPath, ['-e', agentScript], {
+        cwd,
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
         stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       })
@@ -93,7 +94,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
       input.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
     })
   try {
-    await run({ call, children, home, notifications, outputs, exits, logs })
+    await run({ call, input, children, home, notifications, outputs, exits, logs })
   } finally {
     for (const { child } of children) child.kill()
     await rm(home, { recursive: true, force: true })
@@ -169,6 +170,84 @@ test('a session whose bridged tools cannot start fails to open, saying why', asy
     FAKE_AGENT,
     undefined,
     { runtimeEnv: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
+  )
+})
+
+test('an OpenCode that exits while starting fails the waiting request with why', async () => {
+  // As `opencode acp` 1.19.6 does when another process holds its database.
+  const agent = `
+    process.stderr.write('Error: Unexpected error\\n\\ndatabase is locked\\n', () => process.exit(1))
+  `
+
+  await withShim(
+    'opencode',
+    async ({ call, exits }) => {
+      const reply = await call('initialize', { protocolVersion: 1 })
+
+      assert.equal(
+        reply.error?.message,
+        'Internal error: OpenCode exited while starting: database is locked',
+      )
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      assert.deepEqual(exits, [1])
+    },
+    agent,
+  )
+})
+
+test('an OpenCode that exits while starting gives no cause an earlier start had', async () => {
+  // Only the first start names a cause.
+  const agent = `
+    const fs = require('node:fs')
+    const marker = process.env.HOME + '/started'
+    if (fs.existsSync(marker)) process.exit(1)
+    fs.writeFileSync(marker, '')
+    process.stderr.write('database is locked\\n', () => process.exit(1))
+  `
+
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      const reply = await call('initialize', { protocolVersion: 1 })
+
+      assert.equal(reply.error?.message, 'Internal error: OpenCode exited while starting')
+    },
+    agent,
+  )
+})
+
+test('an OpenCode that exits while starting shows no line it does not know', async () => {
+  const agent = `
+    process.stderr.write('Error: Unexpected error\\n\\nsomething made up\\n', () => process.exit(1))
+  `
+
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      const reply = await call('initialize', { protocolVersion: 1 })
+
+      assert.equal(reply.error?.message, 'Internal error: OpenCode exited while starting')
+    },
+    agent,
+  )
+})
+
+test('closing the input while the agent is starting writes no error', async () => {
+  const agent = `process.stdin.on('end', () => process.exit(0)).resume()`
+
+  await withShim(
+    'opencode',
+    async ({ call, input, outputs, exits }) => {
+      void call('initialize', { protocolVersion: 1 })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      input.end()
+      for (let i = 0; i < 100 && !exits.length; i++)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+      assert.deepEqual(exits, [0])
+      assert.deepEqual(outputs, [])
+    },
+    agent,
   )
 })
 
@@ -567,12 +646,17 @@ test('opencode shares only its own data directory with the runtime home', async 
   })
 })
 
-test('cursor runs `cursor-agent acp` with its file login shared from the runtime home', async () => {
+test('cursor runs a trusted `cursor-agent acp` with its file login shared from the runtime home', async () => {
   await withShim('cursor', async ({ call, children, home }) => {
     await call('initialize', { protocolVersion: 1 })
     const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
-    assert.deepEqual(children[1].command, ['cursor-agent', 'acp'])
+    assert.deepEqual(children[1].command, [
+      'cursor-agent',
+      '--trust',
+      '--disable-project-configs',
+      'acp',
+    ])
     assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     assert.equal(seen.env.AGENT_CLI_CREDENTIAL_STORE, 'file')
     // Its login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
@@ -669,7 +753,7 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
       const params = session('Be Nuphos.')
       const reply = await call('session/new', {
         ...params,
-        cwd: home,
+        cwd: process.cwd(),
         _meta: { ...params._meta, [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
       })
       const { seen } = reply.result
@@ -680,7 +764,7 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
       assert.equal(seen.env.NUPHOS_TOKEN, 'token')
       assert.equal(seen.env.OPENAB_CREDENTIALS_DIR, '/credentials')
-      assert.equal(seen.cwd, await realpath(home))
+      assert.equal(seen.cwd, process.cwd())
       // The preload leaves nothing behind for the commands the agent runs.
       assert.equal(seen.env.NODE_OPTIONS, undefined)
       assert.equal(seen.env.NUPHOS_ADOPT_FD, undefined)
@@ -695,11 +779,11 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
 test('a warmed cursor agent takes the spawn env of a session without its own home', async () => {
   await withShim(
     'cursor',
-    async ({ call, children, home }) => {
+    async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
       const { seen } = (
         await call('session/new', {
-          cwd: home,
+          cwd: process.cwd(),
           mcpServers: [],
           _meta: { [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
         })
@@ -719,9 +803,11 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     'cursor',
     async ({ call, children }) => {
       await call('initialize', { protocolVersion: 1 })
-      // A working directory it cannot enter: the handoff fails.
-      const cwd = '/no-such-workspace'
-      const { seen } = (await call('session/new', { ...session('Be Nuphos.'), cwd })).result
+      // The handoff channel breaks as the shim writes to it.
+      const channel = children[0].child.stdio[3]
+      channel.write = () => channel.destroy()
+      const params = { ...session('Be Nuphos.'), cwd: process.cwd() }
+      const { seen } = (await call('session/new', params)).result
 
       assert.equal(children.length, 2)
       assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
@@ -732,6 +818,53 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
     { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform: 'linux' },
   )
 })
+
+for (const platform of ['linux', 'win32'])
+  test(`a cursor agent started ahead does not serve another folder, which it was not told to trust (${platform})`, async () => {
+    await withShim(
+      'cursor',
+      async ({ call, children, home }) => {
+        await call('initialize', { protocolVersion: 1 })
+        const params = { ...session('Be Nuphos.'), cwd: home }
+        const { seen } = (await call('session/new', params)).result
+
+        assert.equal(children.length, 2)
+        assert.equal(seen.cwd, await realpath(home))
+      },
+      FAKE_AGENT,
+      undefined,
+      { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform },
+    )
+  })
+
+test(
+  'a cursor release without --disable-project-configs gets neither trust flag',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nuphos-cursor-version-'))
+    try {
+      for (const [version, flags] of [
+        ['2026.05.05-abc', []],
+        ['2026.05.16-abc', ['--trust', '--disable-project-configs']],
+      ]) {
+        const cli = join(dir, version)
+        fs.writeFileSync(cli, `#!/bin/sh\necho ${version}\n`, { mode: 0o755 })
+        await withShim(
+          'cursor',
+          async ({ call, children }) => {
+            await call('initialize', { protocolVersion: 1 })
+            assert.deepEqual(children[0].command, [cli, ...flags, 'acp'])
+          },
+          FAKE_AGENT,
+          undefined,
+          { runtimeEnv: { NUPHOS_AGENT_EXECUTABLE: cli } },
+        )
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  },
+)
 
 test('a link the OS refuses never fails the turn, and Windows gets a junction', async () => {
   // Windows refuses a symlink to a user without Developer Mode or an administrator.
@@ -1000,7 +1133,7 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
   if (m.method === 'session/prompt') {
     update('user_message_chunk', text)
     update('agent_message_chunk', text)
-    update('turn_completed', { prompt_id: 'p1' })
+    update('turn_completed', { prompt_id: m.params._meta?.promptId })
     // As Grok does: the wakeup starts before the prompt's answer is written.
     update('user_message_chunk', text)
     update('agent_message_chunk', { content: { type: 'text', text: 'hi' } })
@@ -1031,6 +1164,106 @@ test('a turn grok starts on its own ends with the marker the backend reads', asy
       assert.deepEqual(order, ['active', 'idle', 'answer', 'active', 'hi', 'idle'])
     },
     GROK_TURNS,
+  )
+})
+
+// Grok queues a prompt behind a turn it started itself (a background task
+// finishing), so that turn's `turn_completed` arrives while the prompt waits.
+const GROK_QUEUED_PROMPT = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (sessionUpdate, extra = {}) =>
+  send({ jsonrpc: '2.0', method: sessionUpdate === 'turn_completed' ? '_x.ai/session/update' : 'session/update',
+    params: { sessionId: 's1', update: { sessionUpdate, ...extra } } })
+let prompt
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    prompt = m
+    update('turn_completed', { prompt_id: 'task-completed-1' })
+    send({ jsonrpc: '2.0', id: 'ask', method: 'session/request_permission', params: {
+      sessionId: 's1', toolCall: { toolCallId: 't1' }, options: [] } })
+  } else if (m.id === 'ask') {
+    update('turn_completed', { prompt_id: prompt.params._meta?.promptId })
+    send({ jsonrpc: '2.0', id: prompt.id, result: { stopReason: 'end_turn' } })
+  } else if (m.id !== undefined) {
+    send({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 's1', configOptions: [] } : {} })
+  }
+})
+`
+
+test('another grok turn ending does not hold back the prompt that is waiting', async () => {
+  await withShim(
+    'grok',
+    async ({ call, input, outputs }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const answer = call('session/prompt', {
+        sessionId: 's1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+
+      const ask = outputs.find((m) => m.method === 'session/request_permission')
+      assert.ok(ask, 'the permission request never reached the client')
+      input.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: ask.id, result: { outcome: { outcome: 'cancelled' } } })}\n`,
+      )
+      assert.equal((await answer).result.stopReason, 'end_turn')
+    },
+    GROK_QUEUED_PROMPT,
+  )
+})
+
+// Prompt A, then B at once, then C: B is answered while A's hold is still open.
+const GROK_THREE_PROMPTS = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (sessionUpdate, extra = {}) =>
+  send({ jsonrpc: '2.0', method: sessionUpdate === 'turn_completed' ? '_x.ai/session/update' : 'session/update',
+    params: { sessionId: 's1', update: { sessionUpdate, ...extra } } })
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    const text = m.params.prompt.at(-1).text
+    if (text === 'C')
+      return setTimeout(() => send({ jsonrpc: '2.0', id: 'ask', method: 'session/request_permission', params: {
+        sessionId: 's1', toolCall: { toolCallId: 't1' }, options: [] } }), 300)
+    update('agent_message_chunk', { content: { type: 'text', text } })
+    // B takes long enough for its answer to settle well after A's.
+    setTimeout(() => {
+      update('turn_completed', { prompt_id: m.params._meta?.promptId })
+      send({ jsonrpc: '2.0', id: m.id, result: { stopReason: 'end_turn' } })
+    }, text === 'B' ? 200 : 0)
+  } else if (m.id !== undefined) {
+    send({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 's1', configOptions: [] } : {} })
+  }
+})
+`
+
+test('a hold left by one grok prompt does not catch the ones after it', async () => {
+  await withShim(
+    'grok',
+    async ({ call, outputs }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const prompt = (text) =>
+        call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+      await prompt('A')
+      const second = await prompt('B')
+      const at = outputs.indexOf(second)
+      assert.ok(
+        outputs.slice(0, at).some((m) => m.params?.update?.content?.text === 'B'),
+        "B's text arrived after its answer",
+      )
+      prompt('C')
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      assert.ok(
+        outputs.some((m) => m.method === 'session/request_permission'),
+        'the permission request never reached the client',
+      )
+    },
+    GROK_THREE_PROMPTS,
+    undefined,
+    { settleMs: 400 },
   )
 })
 
@@ -1729,7 +1962,7 @@ rl.on('line', (line) => {
 })
 `
 
-test('a reopened session takes the stored settings; a value not offered, not taken or rejected is left as restored', async () => {
+test('a reopened session takes the stored settings; a value not offered, not taken or rejected leaves the agent as restored', async () => {
   await withShim(
     'grok',
     async ({ call }) => {
@@ -1743,7 +1976,8 @@ test('a reopened session takes the stored settings; a value not offered, not tak
         })
 
       assert.equal((await load('b')).result.configOptions[0].currentValue, 'b')
-      assert.equal((await load('retired')).result.configOptions[0].currentValue, 'a')
+      // The choice stays reported, so the default is not recorded over it.
+      assert.equal((await load('retired')).result.configOptions[0].currentValue, 'retired')
       assert.equal((await load('c')).result.configOptions[0].currentValue, 'a')
       assert.equal((await load('d')).result.configOptions[0].currentValue, 'a')
     },
@@ -2663,4 +2897,157 @@ test('a failed Hermes turn names the provider status, without quoting the reply'
     },
     FAILING_HERMES,
   )
+})
+
+// Like OpenCode, a resumed session that lost its model's provider comes back on the default.
+// A prompt answers with the model it ran on; `list a,b` changes what the agent offers.
+const goneModelAgent = ({ id = 'model', offered = ['ds/flash', 'go/glm'] } = {}) => `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+let offered = ${JSON.stringify(offered)}
+let model = 'ds/flash'
+const configOptions = () => [{ id: '${id}', name: 'Model', category: 'model', type: 'select',
+  currentValue: model, options: offered.map((value) => ({ value, name: value })) },
+  { id: 'effort', name: 'Effort', category: 'thought_level', type: 'select',
+    currentValue: 'effort of ' + model, options: [] }]
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const reply = (result) => send({ jsonrpc: '2.0', id: m.id, result })
+  if (m.method === 'session/set_config_option') {
+    if (m.params.configId !== '${id}')
+      return send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown option' } })
+    if (!offered.includes(m.params.value))
+      return send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown model' } })
+    model = m.params.value
+  }
+  if (m.method === 'session/prompt') {
+    const { text } = m.params.prompt.at(-1)
+    if (text.startsWith('list ')) {
+      offered = text.slice(5).split(',')
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1',
+        update: { sessionUpdate: 'config_option_update', configOptions: configOptions() } } })
+    }
+    return reply({ stopReason: 'end_turn', ranOn: model })
+  }
+  reply({ sessionId: 's1', configOptions: configOptions() })
+})
+`
+
+async function resumedWith(model, agent, run, provider = 'dsh') {
+  await withShim(
+    provider,
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const resumed = await call('session/resume', {
+        ...session('Be Nuphos.'),
+        sessionId: 's1',
+        _meta: { 'ai.nuphos/runtimeDefaults': { model } },
+      })
+      const say = (text) =>
+        call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+      const pick = (configId, value) =>
+        call('session/set_config_option', { sessionId: 's1', configId, value })
+      await run({ say, pick, notifications, reported: resumed.result.configOptions[0] })
+    },
+    agent,
+  )
+}
+
+test('a resumed session whose chosen model is gone does not run the prompt on another', async () => {
+  await resumedWith('gone/model', goneModelAgent(), async (at) => {
+    const refused = await at.say('hi')
+    assert.equal(refused.result, undefined)
+    assert.match(refused.error.message, /gone\/model is no longer available/)
+    // The choice is what the session still reports, so the default is not recorded over it.
+    assert.equal(at.reported.currentValue, 'gone/model')
+    assert.equal(
+      at.notifications.at(-1).params.update._meta['ai.nuphos/sessionState'].state,
+      'idle',
+    )
+
+    await at.pick('model', 'go/glm')
+    assert.equal((await at.say('hi')).result.ranOn, 'go/glm')
+  })
+})
+
+test('an empty model list does not count as the chosen model being gone', async () => {
+  await resumedWith('go/glm', goneModelAgent({ offered: [] }), async ({ say }) => {
+    assert.equal((await say('hi')).result.stopReason, 'end_turn')
+  })
+})
+
+for (const id of ['model', 'llm'])
+  test(`a chosen model listed again is set back before the next prompt, as ${id}`, async () => {
+    // Resumed while the list is still loading, so prompts reach the agent and can change it.
+    await resumedWith('late/model', goneModelAgent({ id, offered: [] }), async ({ say }) => {
+      await say('list ds/flash')
+      assert.match((await say('hi')).error.message, /late\/model is no longer available/)
+    })
+    const agent = goneModelAgent({ id, offered: [] })
+    await resumedWith('late/model', agent, async ({ say, notifications }) => {
+      await say('list ds/flash,late/model')
+      const before = notifications.length
+      assert.equal((await say('hi')).result.ranOn, 'late/model')
+      const updates = notifications.slice(before).map((message) => message.params.update)
+      const settings = updates.find((update) => update.sessionUpdate === 'config_option_update')
+      assert.deepEqual(
+        settings.configOptions.map((option) => option.currentValue),
+        ['late/model', 'effort of late/model'],
+      )
+    })
+  })
+
+test('a returned model the agent will not switch to keeps the prompt refused', async () => {
+  const stubborn = goneModelAgent({ offered: [] }).replace(
+    '!offered.includes(m.params.value)',
+    'true',
+  )
+  await resumedWith('late/model', stubborn, async ({ say }) => {
+    await say('list ds/flash,late/model')
+    assert.match((await say('hi')).error.message, /late\/model is no longer available/)
+  })
+})
+
+test('every prompt queued behind a refused one is answered', async () => {
+  await resumedWith('late/model', goneModelAgent({ offered: [] }), async ({ say }) => {
+    const [first, ...queued] = await Promise.all(['list ds/flash', 'two', 'three'].map(say))
+    assert.equal(first.result.stopReason, 'end_turn')
+    for (const reply of queued)
+      assert.match(reply.error.message, /late\/model is no longer available/)
+  })
+})
+
+test('a refused pick of the gone model keeps it held', async () => {
+  await resumedWith('gone/model', goneModelAgent(), async ({ say, pick }) => {
+    assert.ok((await pick('model', 'gone/model')).error)
+    assert.match((await say('hi')).error.message, /gone\/model is no longer available/)
+  })
+})
+
+test('another pick releases the gone model whatever the model option is called', async () => {
+  await resumedWith('gone/model', goneModelAgent({ id: 'llm' }), async ({ say, pick }) => {
+    await pick('llm', 'go/glm')
+    assert.equal((await say('hi')).result.ranOn, 'go/glm')
+  })
+})
+
+test('a resumed Pi session saved without its provider’s name is not held', async () => {
+  await resumedWith(
+    'glm',
+    goneModelAgent(),
+    async ({ say }) => {
+      assert.equal((await say('hi')).result.stopReason, 'end_turn')
+    },
+    'pi',
+  )
+})
+
+test('a refused gone model reads as no model chosen, which every app explains', async () => {
+  await resumedWith('gone/model', goneModelAgent(), async ({ say }) => {
+    assert.match(
+      (await say('hi')).error.message,
+      /^Internal error: No model chosen: connect an AI or choose a model/u,
+    )
+  })
 })

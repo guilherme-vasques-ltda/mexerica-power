@@ -9,7 +9,7 @@ import { resolveAccountRef } from '../linear/grants'
 import { ORGANIZATION_QUERY, PROJECT_NAME_QUERY, TEAM_NAME_QUERY } from './queries'
 import { issueNotFound, withSession } from './session'
 import { findIssueLink, prepareIssueLinks, projectIssueLinks } from './store'
-import { consentFor, saveConsent } from './sync-store'
+import { consentFor, fillCreateConsent, saveConsent } from './sync-store'
 import { makeDue } from './sync-wake'
 import { viewerAccount } from './viewer'
 
@@ -75,6 +75,11 @@ async function seen(owner: Owner, link: ProjectIssueLink, fetch?: LinearFetch) {
   }
 }
 
+const answerOf = (said: { allowed: boolean } | null | undefined) =>
+  said ? (said.allowed ? 'yes' : 'no') : 'unset'
+
+const creates = (sync: IssueSync) => sync.enabled && sync.createIssue
+
 /** Without access the answer says only that there is a link, and why it cannot be seen. */
 export async function readLink(
   owner: Owner,
@@ -95,7 +100,9 @@ export async function readLink(
     access,
     canEdit,
     canWrite: own === true && owner.teamRole !== 'VIEWER',
-    consent: consent ? (consent.allowed ? 'yes' : 'no') : 'unset',
+    consent: answerOf(consent),
+    create: answerOf(consent?.create),
+    askCreate: creates(link.sync) && Boolean(consent?.allowed && !consent.create),
     link: {
       kind: link.scope.kind,
       id: link.scope.kind === 'all' ? null : link.scope.id,
@@ -124,8 +131,8 @@ export async function saveLink(
   const change = { orgId, scope: input.scope, linkedBy: owner.userId, updatedAt: now }
 
   // Whoever makes or retargets a link agrees to it by doing so.
-  const agree = (generation: string) =>
-    saveConsent({ ...place, userId: owner.userId }, generation, true)
+  const agree = (generation: string, sync: IssueSync) =>
+    saveConsent({ ...place, userId: owner.userId }, generation, true, creates(sync))
 
   if (input.expectedRevision !== undefined) {
     const at = { ...place, revision: input.expectedRevision }
@@ -140,18 +147,19 @@ export async function saveLink(
     })
 
     if (saved.matchedCount === 0) throw changed()
-    if (generation) await agree(generation)
+    if (generation) await agree(generation, before.sync)
 
     return
   }
   const generation = randomUUID()
+  const sync = { enabled: true, createIssue: true }
 
   try {
     await projectIssueLinks().insertOne({
       ...place,
       ...change,
       provider: 'linear',
-      sync: { enabled: true, createIssue: true },
+      sync,
       revision: 1,
       generation,
       createdAt: now,
@@ -160,12 +168,19 @@ export async function saveLink(
     if ((error as { code?: unknown }).code === 11000) throw changed()
     throw error
   }
-  await agree(generation)
+  await agree(generation, sync)
 }
 
-const creates = (sync: IssueSync) => sync.enabled && sync.createIssue
-
-export async function saveSync(place: LinkPlace, sync: IssueSync, expectedRevision: number) {
+/**
+ * Whoever switches creation on answers it for themselves, if their own yes already counts and
+ * they never answered. Turning the updates back on answers nothing.
+ */
+export async function saveSync(
+  userId: string,
+  place: LinkPlace,
+  sync: IssueSync,
+  expectedRevision: number,
+) {
   const at = { ...place, revision: expectedRevision }
   const before = await projectIssueLinks().findOne(at)
 
@@ -178,5 +193,7 @@ export async function saveSync(place: LinkPlace, sync: IssueSync, expectedRevisi
   })
 
   if (saved.matchedCount === 0) throw changed()
+  if (switchedOn && !before.sync.createIssue)
+    await fillCreateConsent({ ...place, userId }, before.generation)
   await makeDue({ teamId: place.teamId, projectId: place.projectId })
 }

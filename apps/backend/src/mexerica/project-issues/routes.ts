@@ -127,7 +127,7 @@ export function createIssueRoutes(live: ProjectDeps, deps: LinearDeps = {}) {
     const { owner, place } = await editor(c, c.req.valid('param').projectId)
     const { sync, expectedRevision } = c.req.valid('json')
 
-    await saveSync(place, sync, expectedRevision)
+    await saveSync(owner.userId, place, sync, expectedRevision)
 
     return c.json(await readLink(owner, place, true, deps.fetch))
   })
