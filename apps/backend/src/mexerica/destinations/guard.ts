@@ -213,9 +213,9 @@ export const heldAgain = async (
     import('@/mexerica/berga/sent-once'),
   ])
 
-  return (
-    (await notAsApproved(who, tool, args, service)) ?? (await twice(who, tool, args, { service }))
-  )
+  const { told, again } = await notAsApproved(who, tool, args, service)
+
+  return told ?? twice(who, tool, args, { service, again })
 }
 
 export const waitingText = (waiting: { address: string }[]) =>

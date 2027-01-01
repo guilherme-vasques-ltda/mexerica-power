@@ -11,6 +11,11 @@ export type PaymentMark = {
   calls: string[]
   /** When the payment it allowed left. */
   usedAt?: Date
+  /**
+   * Another payment came in its place, or the `same` one came again, and no yes let it out. Its card
+   * may be open until then; once that has passed, it was refused or nobody answered.
+   */
+  held?: { until: Date; same?: true }
 }
 
 const MAX_TOOL = 200

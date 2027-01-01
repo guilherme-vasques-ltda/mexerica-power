@@ -13,6 +13,7 @@ import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
 import cases from '../approval-cases/payments.json'
+import { bergaRequests } from '../berga/dispatch-store'
 import { assertDestinations } from '../destinations/guard'
 import { mcpHeldAgain } from '../destinations/mcp'
 
@@ -135,6 +136,17 @@ async function calls(who: Who, one: Case, args: unknown, bank: unknown[]) {
   return held
 }
 
+const endTurn = async ({ sessionId }: Who) => {
+  await Bun.sleep(2)
+  await agentConversations().updateOne({ sessionId }, {
+    $set: { mexericaLastTurn: { startedAt: new Date(0), at: new Date(), ended: 'normal' } },
+  } as never)
+  await Bun.sleep(2)
+}
+
+const isOpen = ({ sessionId }: Who) =>
+  [...rt.records.values()].some(({ wait, decision }) => wait.sessionId === sessionId && !decision)
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with MongoDB', () => {
   beforeAll(connectDb)
   afterEach(() => agentConversations().deleteMany({ userId }))
@@ -198,6 +210,163 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a payment and its card, with Mon
     expect(await calls(who, one!, next, bank)).toBeUndefined()
     expect((await card).payment?.amount).toBe('151')
     expect(bank).toEqual([next])
+  })
+
+  test('a refused payment does not leave on the next try, and the next turn asks again', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+    const next = { ...one!.args, amount: 9999 }
+
+    await approved(who, one!)
+    const card = answered(who, 'rejected')
+
+    expect(await calls(who, one!, next, bank)).toBeDefined()
+    await card
+    expect(await calls(who, one!, next, bank)).toContain('they did not approve it as it is now')
+    expect(await calls(who, one!, { ...next, amount: 9998 }, bank)).toBeDefined()
+    await endTurn(who)
+    const again = answered(who, 'approved')
+
+    expect(await calls(who, one!, next, bank)).toBeUndefined()
+    expect((await again).payment).toMatchObject({ amount: '9999', notice: 'changed' })
+    expect(bank).toEqual([next])
+  })
+
+  test('a yes the AI asks for after a no lets out that payment, and only it', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+    const next = { ...one!.args, amount: 9999 }
+
+    await approved(who, one!)
+    const card = answered(who, 'rejected')
+
+    await calls(who, one!, next, bank)
+    await card
+    await approved(who, { ...one!, args: next })
+    expect(await calls(who, one!, next, bank)).toBeUndefined()
+    expect(await calls(who, one!, { ...next, amount: 1 }, bank)).toBeDefined()
+    expect(bank).toEqual([next])
+  })
+
+  test.each(['approved', 'rejected'] as const)(
+    'tried again while its card is open, it waits, and the %s answer counts once',
+    async (answer) => {
+      const [one] = cases as Case[]
+      const who = await conversation()
+      const bank: unknown[] = []
+      const next = { ...one!.args, amount: 9999 }
+
+      await approved(who, one!)
+      const first = calls(who, one!, next, bank)
+
+      while (!isOpen(who)) await Bun.sleep(1)
+      const tries = await Promise.all([1, 2, 3].map(() => calls(who, one!, next, bank)))
+
+      for (const told of tries) expect(told).toContain('the person has not answered it')
+      expect(bank).toEqual([])
+      await answered(who, answer)
+      await first
+      expect(bank).toEqual(answer === 'approved' ? [next] : [])
+      expect(isOpen(who)).toBe(false)
+    },
+  )
+
+  test.each([
+    ['as it was approved', 150],
+    ['after a yes to the changed one', 9999],
+  ])('the same call again in the turn, %s, waits for another yes', async (_, amount) => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+    const args = { ...one!.args, amount }
+
+    await approved(who, one!)
+    const first = amount === 150 ? undefined : answered(who, 'approved')
+
+    expect(await calls(who, one!, args, bank)).toBeUndefined()
+    await first
+    const no = answered(who, 'rejected')
+
+    expect(await calls(who, one!, args, bank)).toContain('did not approve paying again')
+    expect((await no).payment).toMatchObject({ amount: String(amount), notice: 'repeated' })
+    expect(await calls(who, one!, args, bank)).toContain('did not approve paying again')
+    expect(bank).toEqual([args])
+    // Nobody refused another payment.
+    expect(await calls(who, one!, { ...args, amount: 7 }, bank)).toBeUndefined()
+  })
+
+  test('of ten sent at once on one yes, one leaves', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+
+    await approved(who, one!)
+    const no = answered(who, 'rejected')
+
+    await Promise.all(Array.from({ length: 10 }, () => calls(who, one!, one!.args, bank)))
+    await no
+    expect(bank).toEqual([one!.args])
+  })
+
+  test('a server that died with the card open holds the payment, and the next turn asks', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+    const next = { ...one!.args, amount: 9999 }
+
+    await approved(who, one!)
+    const died = answered(who, 'rejected')
+
+    await calls(who, one!, next, bank)
+    await died
+    const until = (at: number) =>
+      agentConversations().updateOne(
+        { sessionId: who.sessionId, 'approvalCards.payment.held': { $exists: true } },
+        { $set: { 'approvalCards.$.payment.held.until': new Date(at) } },
+      )
+
+    await until(Date.now() + 60_000)
+    expect(await calls(who, one!, next, bank)).toContain('the person has not answered it')
+    await until(Date.now() - 1)
+    expect(await calls(who, one!, next, bank)).toBeDefined()
+    await endTurn(who)
+    const card = answered(who, 'approved')
+
+    expect(await calls(who, one!, next, bank)).toBeUndefined()
+    await card
+    expect(bank).toEqual([next])
+  })
+
+  test('in a step of Berga, the same payment again asks once, not twice', async () => {
+    const [one] = cases as Case[]
+    const who = await conversation()
+    const bank: unknown[] = []
+
+    await bergaRequests().insertOne({
+      _id: randomUUID(),
+      userId,
+      status: 'running',
+      steps: [{ index: 0, key: who.sessionId, sessionId: who.sessionId, status: 'running' }],
+    } as never)
+    await approved(who, one!)
+    expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
+    const yes = answered(who, 'approved')
+
+    expect(await calls(who, one!, one!.args, bank)).toBeUndefined()
+    await yes
+    expect(bank).toEqual([one!.args, one!.args])
+    // Changed since its own yes, it is also the one that left: each question is its own.
+    await approved(who, { ...one!, args: { ...one!.args, amount: 7 } })
+    const changed = answered(who, 'approved')
+    const third = calls(who, one!, { ...one!.args, idempotency_key: 'other' }, bank)
+
+    expect((await changed).payment?.notice).toBe('changed')
+    expect((await answered(who, 'rejected')).payment?.notice).toBe('repeated')
+    expect(await third).toContain('already requested in this conversation')
+    expect(bank).toHaveLength(2)
+    await bergaRequests().deleteMany({ userId })
   })
 
   test('a plugin or a connector of its own is held to the same yes', async () => {

@@ -45,6 +45,7 @@ export type Field = {
   role: Role
   /** The words of its own name, and the whole way to it as the request writes it. */
   words: string[]
+  path: string[]
   name: string
   value: string | number
   text: string
@@ -96,6 +97,7 @@ export function fieldsOf(args: unknown): Field[] {
     found.push({
       role: said ? roleOf(path, own) : 'other',
       words: own,
+      path,
       name: String(clean(path.join(' ').replace(/[_-]+/gu, ' '), NAME_CHARS)),
       value: typeof given === 'number' ? given : String(given),
       text: String(clean(typeof given === 'number' ? given : String(given), MAX_CHARS)),
@@ -113,9 +115,7 @@ export function fieldsOf(args: unknown): Field[] {
       return
     }
     if (Array.isArray(value)) {
-      const several = value.length > 1 && value.some((one) => typeof opened(one) === 'object')
-
-      for (const one of value as unknown[]) visit(one, path, many || several, depth + 1)
+      for (const one of value as unknown[]) visit(one, path, many || value.length > 1, depth + 1)
     } else if (typeof value === 'object') {
       for (const [field, one] of Object.entries(value))
         // That something secret goes along is said; what it is, never.

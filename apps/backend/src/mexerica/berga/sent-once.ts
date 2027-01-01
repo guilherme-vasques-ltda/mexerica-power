@@ -168,10 +168,13 @@ export async function heldAgain(
   args: unknown,
   {
     agreed = [],
+    again,
     service,
   }: {
     /** What had gone out, or been refused, when the person said yes to this same call. */
     agreed?: readonly SentAction[]
+    /** The person has just said yes to paying this same payment again. */
+    again?: true
     /** The connector it goes through, for the card to name. */
     service?: string
   } = {},
@@ -259,11 +262,13 @@ export async function heldAgain(
     return true
   }
 
-  if (same.some((one) => one.refused && !one.twice && one.at.getTime() >= since)) return NOT_AGAIN
-  if (same.some((one) => one.twice && twin(one))) return NOT_TWICE
-  const fresh = same.filter((one) => !agreed.some(({ id }) => id && id === one.id))
+  if (!again) {
+    if (same.some((one) => one.refused && !one.twice && one.at.getTime() >= since)) return NOT_AGAIN
+    if (same.some((one) => one.twice && twin(one))) return NOT_TWICE
+  }
+  let known = again ? same : agreed
+  const fresh = same.filter((one) => !known.some(({ id }) => id && id === one.id))
   const sent = fresh.filter((one) => !one.refused)
-  let known = agreed
   const doubtful = (await Promise.all(sent.map(uncertain))).some(Boolean)
   // A no outlives its turn: the next one asks again instead of paying.
   const twice = sent.some(twin) || fresh.some((one) => one.twice && equal(one))

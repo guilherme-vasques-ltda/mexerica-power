@@ -57,17 +57,56 @@ const SAYS_CENTS = /^(?:cents?|centavos?|minor(?:[ _-]?units?)?)$/iu
 const MAX_MORE = 8
 
 /** The same number, however each field writes it. */
-const inNumber = ({ value }: Field) => {
-  const { amount, asWritten } = amountOf(value)
+const inNumber = (field: Field) => {
+  const { amount, asWritten } = amountOf(field.value)
 
-  return asWritten ? amount : String(Number(amount))
+  return `${asWritten ? amount : String(Number(amount))}${isCents(field) ? ' cents' : ''}`
+}
+
+/** The currencies a field of an amount says by itself. */
+const ownCurrencies = (field: Field) =>
+  [amountOf(field.value).currency, namedCurrency(field.words)].filter((code) => code !== undefined)
+
+/** Whether two fields are in things that stand side by side, as in two payments of one request. */
+function apart(one: Field, other: Field): boolean {
+  const [near, far] = [one.path.slice(0, -1), other.path.slice(0, -1)]
+
+  return near.some((name, at) => at < far.length && name !== far[at])
+}
+
+const anyPair = (fields: readonly Field[], test: (one: Field, other: Field) => boolean) =>
+  fields.some((one, at) => fields.slice(at + 1).some((other) => test(one, other)))
+
+/** Whether it pays more than once, or more than one: no card of a single payment can say it. */
+function isSeveral(fields: readonly Field[]): boolean {
+  const places = fields.filter(({ role }) => role === 'to' || role === 'place')
+
+  return (
+    fields.some(({ role, many }) => many && ['amount', 'to', 'place'].includes(role)) ||
+    anyPair(
+      fields.filter(({ role }) => role === 'amount'),
+      apart,
+    ) ||
+    anyPair(places, (one, other) => one.path.at(-1) === other.path.at(-1) && apart(one, other))
+  )
 }
 
 /** The one amount of the request; null when it names several, which no single payment does. */
 function amountField(fields: readonly Field[]): Field | undefined | null {
   const amounts = fields.filter(({ role }) => role === 'amount')
 
-  if (amounts.length > 0) return new Set(amounts.map(inNumber)).size === 1 ? amounts[0] : null
+  if (amounts.length > 1) {
+    const currencies = fields.flatMap((field) =>
+      field.role === 'amount'
+        ? ownCurrencies(field)
+        : field.role === 'currency'
+          ? (currencyOf(field.text) ?? [])
+          : [],
+    )
+
+    if (new Set(amounts.map(inNumber)).size > 1 || new Set(currencies).size > 1) return null
+  }
+  if (amounts.length > 0) return amounts[0]
   const prices = fields.filter(({ role }) => role === 'price')
   const units = fields.filter(({ role }) => role === 'quantity')
 
@@ -85,8 +124,7 @@ function money(tool: string, service: string | undefined, fields: readonly Field
   const codes = new Set(
     [
       ...said.map(({ text }) => currencyOf(text)),
-      written?.currency,
-      field && namedCurrency(field.words),
+      ...fields.filter((one) => one === field || one.role === 'amount').flatMap(ownCurrencies),
     ].filter((code) => code !== undefined),
   )
   // Two currencies in one request, and nothing says which the amount is in.
@@ -134,15 +172,14 @@ export function paymentDetails(
   const fields = fieldsOf(args)
   const amount = amountField(fields)
 
-  if (amount === null || (!amount && !has(PAYS))) return undefined
+  if (amount === null || (!amount && !has(PAYS)) || isSeveral(fields)) return undefined
   const { to, toName } = receiver(fields)
   const charges = fields.some(({ role }) => role === 'payer')
 
   // Who pays is someone else, and nobody here is paid: it asks for money.
   if (charges && !to) return undefined
-  // Several payments, or one that does not fit whole.
-  if ([amount, to].some((field) => field && (field.many || field.text.endsWith(TOO_DEEP))))
-    return undefined
+  // One that does not fit whole.
+  if ([amount, to].some((field) => field?.text.endsWith(TOO_DEEP))) return undefined
   if (fields.some(({ text }) => text === TOO_DEEP)) return undefined
   const { used, ...paid } = money(tool, service, fields, amount)
   const account = fields.find(({ role }) => role === 'from')

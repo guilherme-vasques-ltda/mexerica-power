@@ -31,6 +31,27 @@ test.each([
       ],
     },
   ],
+  ['pays a list of people', 'send_payment', { amount: 1, recipients: ['ana@x.test', 'Bob'] }],
+  [
+    'pays two people by name',
+    'send_payment',
+    { payments: { a: { amount: 150, to: 'a@x.test' }, b: { amount: 150, to: 'b@x.test' } } },
+  ],
+  [
+    'splits one amount in two',
+    'send_payment',
+    { amount: 150, split: { a: { to: 'a@x.test' }, b: { to: 'b@x.test' } } },
+  ],
+  [
+    'says its amount in two currencies',
+    'pay_invoice',
+    { amount: 150, currency: 'BRL', value: '150 USD', to: 'a@x.test' },
+  ],
+  [
+    'says its amount in units and in cents',
+    'pay_invoice',
+    { amount: 150, amount_cents: 150, currency: 'BRL', to: 'a@x.test' },
+  ],
   [
     'has more than a card holds',
     'pay_invoice',
@@ -44,6 +65,23 @@ test.each([
   ],
 ])('what %s keeps the common card', (_, tool, args) => {
   expect(paymentDetails(tool, args)).toBeUndefined()
+})
+
+test('an amount said twice the same way, and who receives it in parts, are one payment', () => {
+  expect(
+    paymentDetails('send_payment', {
+      amount: 150,
+      value: 'R$ 150,00',
+      destination: { account: '12345-6' },
+      recipient: { name: 'Bob' },
+    }),
+  ).toEqual({
+    amount: '150',
+    currency: 'BRL',
+    to: '12345-6',
+    toName: 'Bob',
+    tool: 'send_payment',
+  })
 })
 
 test('a secret that goes along is said, and never shown', () => {
