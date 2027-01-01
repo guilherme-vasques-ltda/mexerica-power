@@ -85,6 +85,12 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 - **Programs in Homebrew's folder (Desktop on a Mac):** Desktop keeps the AI programs on the computer up to date by itself, including the ones in `/opt/homebrew`. It leaves alone Claude Code installed by Homebrew itself, which only Homebrew updates, and the ones in an older Homebrew folder (`/usr/local`) that more people can change, and names them under **Keep these programs up to date by themselves**. The person updates those with Homebrew, or with npm when npm installed them.
 
+### Saved model settings on Desktop
+
+Open the model picker in a conversation and apply the model, effort and speed you want. Open **Saved model settings**, check **Current**, choose **Save current settings**, enter a name and save. The list belongs to your account and team on this device, separately for each AI connection. It stays separate from the stars on individual models. Hide it in **Settings → Appearance** without deleting your choices.
+
+In another conversation using the same connection, choose the saved name, check the choices and press **Apply**. Wait for the current reply to end first. If any choice is unavailable, choose another combination. A connection can stop responding between changes. If that happens, check the settings that took effect before trying again. Rename or delete a saved combination from this same list.
+
 ### When a model changes or is retired
 
 - If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. If it refuses the one already saved for a conversation, the conversation still opens, on the AI's own choice; check the model shown in the conversation and pick again if you want another. OpenCode asks you to choose a model instead of using its own. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.

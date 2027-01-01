@@ -86,3 +86,9 @@ Na conversa privada da Berga no Desktop, `/compromissos` abre a lista de comprom
 A prévia da resposta automática em canal prioriza as palavras de quem respondeu. Se a mensagem só cita alguém, o título é **Trecho citado por {nome}** e o texto fica entre aspas, também no balão enviado. Uma seleção acima de 500 caracteres avisa que foi encurtada. Expandir mostra o trecho literal, com rolagem limitada. Recolher preserva a seleção e o rascunho.
 
 - Na seleção, **Citar** mantém o limite curto. **Wiki** confere a seleção completa e mostra o limite do destino. Ao acrescentar a uma nota, mostre antes e depois. Tab percorre as duas ações.
+
+## Ajustes de modelo salvos
+
+No Desktop, abra o seletor de modelo e escolha **Ajustes de modelo salvos**. O marcador laranja distingue essa ação da estrela de um único modelo. A linha **Atual** mostra a combinação em uso, fora da comparação de modelos. **Salvar ajustes atuais** pede um nome. A lista é pessoal, separada por equipe e conexão neste computador. Em **Aparência**, a pessoa pode ocultar a lista sem apagar as escolhas.
+
+Escolher um nome mostra o modelo, o esforço e a velocidade salvos quando disponíveis. **Aplicar** exige confirmação das opções disponíveis e aguarda o fim da resposta. Em caso de indisponibilidade, mostrar o estado e manter a troca desativada. O nome aceita edição e a exclusão pede confirmação. Os controles se reorganizam em linhas no espaço estreito, com texto alinhado pelo início da leitura.
