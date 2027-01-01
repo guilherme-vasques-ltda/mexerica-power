@@ -28,6 +28,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const outside = new Set<string>()
   let now = start
   let joins = true
   const key = (userId: string, deviceId: string) => `${userId}/${deviceId}`
@@ -80,6 +81,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     },
     size: () => 'default',
     limits: async (teamId) => limits.get(teamId) ?? null,
+    isMember: async (userId) => !outside.has(userId),
     setup: () => ({ command: 'install', envs: {} }),
     issueToken: async (userId, cloudMachineId) => {
       const token = randomUUID()
@@ -105,6 +107,8 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    /** People who are not, or no longer, in any team. */
+    outside,
     tokens,
     online,
     now: () => now,

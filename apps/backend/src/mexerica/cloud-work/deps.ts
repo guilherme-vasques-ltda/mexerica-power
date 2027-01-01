@@ -5,7 +5,7 @@ import { config } from '@/config'
 import { BOX_INSTALL_COMMAND, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
 import { hashDeviceSecret, issueDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
-import { getAgentDevice } from '@/lib/agent/devices/store'
+import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 
 import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
@@ -19,6 +19,8 @@ export type CloudWorkDeps = {
   size: () => string
   /** What the team may use now; null while cloud computers are off, which also stops those on. */
   limits: (teamId: string, now: Date) => Promise<SpanLimits | null>
+  /** Whether the person is still in the team, and the team still there. */
+  isMember: (userId: string, teamId: string) => Promise<boolean>
   setup: () => HostStart
   /** A token that joins one computer, and the id it can be revoked by. */
   issueToken: (userId: string, cloudMachineId: string) => Promise<{ token: string; ref: string }>
@@ -57,6 +59,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   lifecycle: cloudMachineLifecycleDeps(),
   size: () => config.mexericaCloudWork.provider?.size ?? 'default',
   limits,
+  isMember: isActiveTeamMember,
   setup: () => ({ command: BOX_INSTALL_COMMAND, envs: downloadEnv() }),
   issueToken: async (userId, cloudMachineId) => {
     const { token } = await issueDeviceJoinToken(userId, {
