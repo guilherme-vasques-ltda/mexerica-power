@@ -3,6 +3,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Mac, Skyberga’s **Corner browser** opens sites separately from Chrome. You can follow along, pause or take control to sign in.",
+        "pt-BR": "No Mac, o **Navegador no canto** da Skyberga abre sites separados do Chrome. Você pode acompanhar, pausar ou assumir o controle para entrar na conta.",
+        "pt-PT": "No Mac, o **Navegador no canto** da Skyberga abre sites sem usar o Chrome. Pode acompanhar, fazer uma pausa ou assumir o controlo para iniciar sessão.",
+        "es": "En Mac, el **Navegador en la esquina** de Skyberga abre sitios sin usar Chrome. Puedes seguir lo que hace, pausarlo o tomar el control para iniciar sesión.",
+        "es-AR": "En Mac, el **Navegador en la esquina** de Skyberga abre sitios sin usar Chrome. Podés seguir lo que hace, pausarlo o tomar el control para iniciar sesión.",
+        "fr": "Sur Mac, le **Navigateur dans le coin** de Skyberga ouvre les sites sans passer par Chrome. Vous pouvez suivre, mettre en pause ou prendre la main pour vous connecter.",
+        "it": "Sul Mac, il **Browser nell’angolo** di Skyberga apre i siti senza usare Chrome. Puoi seguire, mettere in pausa o prendere il controllo per accedere.",
+        "de": "Auf dem Mac öffnet Skybergas **Browser in der Ecke** Websites unabhängig von Chrome. Du kannst zusehen, pausieren oder dich selbst anmelden.",
+        "pl": "Na Macu **Przeglądarka w rogu** Skyberga otwiera witryny poza Chrome. Możesz obserwować, wstrzymać pracę lub przejąć kontrolę i się zalogować.",
+        "ru": "На Mac **Браузер в углу** Skyberga открывает сайты отдельно от Chrome. Можно следить за работой, поставить её на паузу или войти на сайт самостоятельно.",
+        "uk": "На Mac **Браузер у кутку** Skyberga відкриває сайти окремо від Chrome. Можна стежити за роботою, призупинити її або перебрати керування й увійти.",
+        "id": "Di Mac, **Peramban di sudut** Skyberga membuka situs tanpa Chrome. Anda bisa memantau, menjeda, atau mengambil kendali untuk masuk.",
+        "ja": "Macでは、Skybergaの**画面の隅のブラウザ**でChromeとは別にサイトを開けます。作業を見守ったり、一時停止したり、自分でログインしたりできます。",
+        "ko": "Mac에서 Skyberga의 **화면 모서리 브라우저**가 Chrome과 별도로 사이트를 엽니다. 작업을 지켜보거나 일시 정지하고, 직접 로그인할 수 있어요.",
+        "zh-CN": "在 Mac 上，Skyberga 的**角落浏览器**可独立于 Chrome 打开网站。你可以查看进度、暂停，或接管浏览器登录。",
+        "zh-TW": "在 Mac 上，Skyberga 的**角落瀏覽器**可獨立於 Chrome 開啟網站。你可以查看進度、暫停，或接手操作並登入。",
+        "th": "บน Mac **เบราว์เซอร์ที่มุมจอ** ของ Skyberga เปิดเว็บไซต์แยกจาก Chrome คุณดูการทำงาน หยุดชั่วคราว หรือเข้าควบคุมเพื่อลงชื่อเข้าใช้ได้",
+        "hi": "Mac पर Skyberga का **कोने का ब्राउज़र** साइटों को Chrome से अलग खोलता है। आप काम देख सकते हैं, रोक सकते हैं या साइन इन करने के लिए नियंत्रण ले सकते हैं।",
+        "bn": "Mac-এ Skyberga-এর **কোণের ব্রাউজার** Chrome থেকে আলাদা করে সাইট খোলে। আপনি কাজ দেখতে, বিরতি দিতে বা সাইন ইন করতে নিয়ন্ত্রণ নিতে পারেন।",
+        "ur": "Mac پر Skyberga کا **کونے کا براؤزر** سائٹس کو Chrome سے الگ کھولتا ہے۔ آپ کام دیکھ سکتے ہیں، روک سکتے ہیں یا سائن ان کرنے کے لیے کنٹرول سنبھال سکتے ہیں۔",
+        "gn": "Mac-pe, Skyberga **Kundahára yképe** oipe’a tendápe Chrome-gui aparte. Ikatu rehecha, remombyta sapy’a térã remboguata reike hag̃ua ne kuéntape."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Each project can have a **Wiki**: your AI writes a small book about what the project is, what it does, its parts and its decisions. It updates by itself, only where something changed, and never overwrites what a person wrote. Open it in the project's settings.",
         "pt-BR": "Cada projeto pode ter uma **Wiki**: a sua IA escreve um livrinho sobre o que é o projeto, o que ele faz, as partes e as decisões. Ela se atualiza sozinha, só onde algo mudou, e nunca apaga o que uma pessoa escreveu. Abra nas configurações do projeto.",
         "pt-PT": "Cada projeto pode ter uma **Wiki**: a sua IA escreve um pequeno livro sobre o que é o projeto, o que faz, as partes e as decisões. Atualiza-se sozinha, só onde algo mudou, e nunca apaga o que uma pessoa escreveu. Abra nas definições do projeto.",
