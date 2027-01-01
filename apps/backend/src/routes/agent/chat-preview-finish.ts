@@ -15,10 +15,6 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { isChromeModelRefused, REFUSED_PART } from '@/mexerica/chrome-extension/model-refusal'
-import {
-  LOCAL_TURN_DISCONNECT_NOTICE,
-  localTurnDisconnectNotice,
-} from '@/mexerica/local-turn-disconnect'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
@@ -243,9 +239,7 @@ export async function persistHandedOffPreviewTurn(args: {
   provider: string
   orderedParts: UIMessage['parts']
   steered: UIMessage[]
-  onLocalDisconnect?: (frame: Record<string, unknown>) => void
 }): Promise<void> {
-  const disconnectNotice = args.onLocalDisconnect ? localTurnDisconnectNotice(args.run) : undefined
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
@@ -258,31 +252,11 @@ export async function persistHandedOffPreviewTurn(args: {
           },
         ]
       : []),
-    ...(disconnectNotice ? [disconnectNotice] : []),
   ])
 
   try {
-    const stored = await storeTurn(args, transcriptMessages)
-
-    if (args.onLocalDisconnect) {
-      args.onLocalDisconnect(
-        await storedTranscriptTail(
-          args.sessionId,
-          args.userId,
-          args.teamId,
-          stored,
-          args.steered.length + (args.orderedParts.length ? 2 : 1),
-        ),
-      )
-    }
+    await storeTurn(args, transcriptMessages)
   } catch (err) {
-    if (disconnectNotice)
-      args.onLocalDisconnect?.(
-        turnInterruptedPart(disconnectNotice.id, {
-          reason: 'cancelled',
-          message: LOCAL_TURN_DISCONNECT_NOTICE,
-        }),
-      )
     traceAgentChatError('agent.chat.preview_handoff_persist.error', err, args.run.trace, {
       message_count: transcriptMessages.length,
     })
