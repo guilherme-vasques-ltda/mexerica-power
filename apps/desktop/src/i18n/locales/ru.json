@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "В недавних частных работах не обнаружено новых рабочих правил.",
   "No new stalled private tasks found.": "Новых заблокированных частных работ не обнаружено.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "Новый шаг не начинается, а бегущие просят остановиться. То, что уже произошло, остается, как есть.",
+  "No news for {time}": "Без новостей уже {time}",
   "No note has this text.": "Ни в одной заметке нет такого текста.",
   "No note in this category.": "Нет заметок в этой категории.",
   "No notes yet": "Пока нет заметок",

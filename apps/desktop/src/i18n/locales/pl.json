@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "W ostatnich zleceniach prywatnych nie znaleziono nowych reguł operacyjnych.",
   "No new stalled private tasks found.": "Nie znaleziono nowych zablokowanych zleceń prywatnych.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "Żaden nowy krok nie rozpoczyna się, a biegnący proszeni są o zatrzymanie się. To, co już się wydarzyło, pozostaje takie, jakie jest.",
+  "No news for {time}": "Brak nowości od {time}",
   "No note has this text.": "Żadna notatka nie zawiera tego tekstu.",
   "No note in this category.": "Brak notatki w tej kategorii.",
   "No notes yet": "Nie ma jeszcze żadnych notatek",

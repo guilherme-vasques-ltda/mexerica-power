@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "최근 비공개 작업에서 새 운영 규칙을 찾지 못했습니다.",
   "No new stalled private tasks found.": "새로 멈춘 비공개 작업이 없습니다.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "새 단계는 시작되지 않고 실행 중인 단계에는 중지를 요청합니다. 이미 일어난 일은 그대로 유지됩니다.",
+  "No news for {time}": "{time} 동안 새 소식 없음",
   "No note has this text.": "이 텍스트가 있는 메모가 없습니다.",
   "No note in this category.": "이 카테고리에 메모가 없습니다.",
   "No notes yet": "아직 메모가 없습니다",

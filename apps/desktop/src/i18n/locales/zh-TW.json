@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "在最近的私人工作中未找到新的運作規則。",
   "No new stalled private tasks found.": "未發現新的停滯私人工作。",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "不會開始新步驟，正在執行的步驟會被要求停止。已經發生的保持不變。",
+  "No news for {time}": "已有 {time} 沒有新進展",
   "No note has this text.": "沒有筆記包含此文字。",
   "No note in this category.": "此分類中沒有筆記。",
   "No notes yet": "還沒有筆記",

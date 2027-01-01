@@ -29,6 +29,7 @@ export function DelegationPart({
       status={status}
       title={step.title || t('Untitled')}
       reason={step.usageHeld ? t('Usage limit reached') : stepReason(step, botName)}
+      sessionId={sessionId}
       standing={PART_STATUSES[status].label()}
       who={{ id: step.botId, name: botName, avatar: mexeriquinhaArt(step.botId) }}
       onOpen={sessionId && onOpen ? () => onOpen(sessionId) : undefined}

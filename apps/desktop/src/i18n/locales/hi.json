@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "हाल के निजी कामों में कोई नया परिचालन नियम नहीं मिला।",
   "No new stalled private tasks found.": "कोई नया रुका हुआ निजी काम नहीं मिला.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "कोई भी नया कदम शुरू नहीं होता और चलने वालों को रुकने के लिए कहा जाता है। जो पहले हो चुका है वह वैसा ही रहेगा।",
+  "No news for {time}": "{time} से कोई नई बात नहीं",
   "No note has this text.": "किसी भी नोट में यह पाठ नहीं है.",
   "No note in this category.": "इस श्रेणी में कोई नोट नहीं.",
   "No notes yet": "अभी तक कोई नोट नहीं",

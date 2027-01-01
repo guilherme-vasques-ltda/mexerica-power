@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "ไม่พบกฎการปฏิบัติงานใหม่ในภารกิจส่วนตัวล่าสุด",
   "No new stalled private tasks found.": "ไม่พบภารกิจส่วนตัวที่หยุดค้างใหม่",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "จะไม่เริ่มขั้นตอนใหม่ และขอให้ขั้นตอนที่กำลังทำงานหยุด สิ่งที่เกิดขึ้นแล้วจะคงอยู่ตามเดิม",
+  "No news for {time}": "ไม่มีความคืบหน้าใหม่มา {time}",
   "No note has this text.": "ไม่มีบันทึกที่มีข้อความนี้",
   "No note in this category.": "ไม่มีโน้ตในหมวดหมู่นี้",
   "No notes yet": "ยังไม่มีโน้ต",

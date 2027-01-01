@@ -1871,6 +1871,32 @@
         "ur": "اب آپ چیٹ کے کارڈ سے درخواست کا ایک قدم یا پوری درخواست روک سکتے ہیں۔ باقی قدم جاری رہیں گے۔",
         "gn": "Ko’ág̃a ikatu rejoko peteĩ paso térã opaite mba’ejerure pe tarjeta chat-pegua guive. Umi ambue paso oku’e gueteri."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Running work that shows nothing new for 10 minutes now says so, so you know where to look.",
+        "pt-BR": "Um trabalho em execução que passa 10 minutos sem novidade agora avisa, para você saber onde olhar.",
+        "pt-PT": "Um trabalho em execução que passa 10 minutos sem novidades agora avisa, para saber onde olhar.",
+        "es": "Un trabajo en curso que pasa 10 minutos sin novedades ahora lo indica, para que sepas dónde mirar.",
+        "es-AR": "Un trabajo en curso que pasa 10 minutos sin novedades ahora lo indica, para que sepas dónde mirar.",
+        "fr": "Un travail en cours sans rien de nouveau depuis 10 minutes l’indique maintenant, pour que vous sachiez où regarder.",
+        "it": "Un lavoro in corso senza novità da 10 minuti ora lo segnala, così sai dove guardare.",
+        "de": "Laufende Arbeit, bei der sich 10 Minuten nichts Neues zeigt, sagt das jetzt, damit du weißt, wo du nachsehen kannst.",
+        "pl": "Trwająca praca, w której od 10 minut nie ma nic nowego, teraz to pokazuje, więc wiesz, gdzie zajrzeć.",
+        "ru": "Работа, в которой 10 минут нет ничего нового, теперь сообщает об этом, чтобы вы знали, куда смотреть.",
+        "uk": "Робота, у якій 10 хвилин немає нічого нового, тепер про це повідомляє, щоб ви знали, куди глянути.",
+        "id": "Pekerjaan yang berjalan tanpa kabar baru selama 10 menit kini memberi tahu, agar Anda tahu harus melihat ke mana.",
+        "ja": "実行中の作業に10分間新しい動きがないと、そのことが表示されるようになりました。",
+        "ko": "실행 중인 작업에 10분 동안 새 소식이 없으면 이제 표시되어 어디를 확인할지 알 수 있습니다.",
+        "zh-CN": "运行中的工作如果 10 分钟没有新进展，现在会显示提示，方便你知道该看哪里。",
+        "zh-TW": "執行中的工作如果 10 分鐘沒有新進展，現在會顯示提示，讓你知道該看哪裡。",
+        "th": "งานที่กำลังทำและไม่มีอะไรใหม่ 10 นาทีจะบอกให้รู้แล้ว คุณจึงรู้ว่าควรดูที่ไหน",
+        "hi": "चल रहे काम में 10 मिनट तक कुछ नया न हो तो अब यह दिखता है, ताकि आपको पता रहे कि कहाँ देखना है।",
+        "bn": "চলমান কাজে ১০ মিনিট নতুন কিছু না ঘটলে এখন তা দেখানো হয়, যাতে আপনি জানেন কোথায় দেখতে হবে।",
+        "ur": "جاری کام میں 10 منٹ تک کچھ نیا نہ ہو تو اب یہ دکھایا جاتا ہے، تاکہ آپ کو معلوم ہو کہ کہاں دیکھنا ہے۔",
+        "gn": "Tembiapo oñemboguatáva ndoguerekóiramo mba’e pyahu 10 aravo’i pukukue, ko’ág̃a ohechauka, reikuaa hag̃ua moõpa remañava’erã."
+      }
     }
   ]
 }

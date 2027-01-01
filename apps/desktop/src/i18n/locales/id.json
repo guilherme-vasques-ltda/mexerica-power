@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "Tidak ada aturan operasional baru yang ditemukan di pekerjaan pribadi terbaru.",
   "No new stalled private tasks found.": "Tidak ada pekerjaan pribadi terhenti baru yang ditemukan.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "Tidak ada langkah baru yang dimulai, dan langkah yang berjalan diminta berhenti. Yang sudah terjadi tetap seperti adanya.",
+  "No news for {time}": "Belum ada kabar baru selama {time}",
   "No note has this text.": "Tidak ada catatan dengan teks ini.",
   "No note in this category.": "Tidak ada catatan di kategori ini.",
   "No notes yet": "Belum ada catatan",

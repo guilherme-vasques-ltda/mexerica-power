@@ -7873,6 +7873,7 @@
   "No new operational rules found in recent private tasks.": "最近のプライベートジョブから新しい運用ルールは見つかりませんでした。",
   "No new stalled private tasks found.": "新たに停止中の非公開ジョブは見つかりませんでした。",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "新しいステップは始まらず、実行中のものには停止を依頼します。すでに起きたことはそのまま残ります。",
+  "No news for {time}": "{time}新しい動きなし",
   "No note has this text.": "この文字を含むメモはありません。",
   "No note in this category.": "このカテゴリーにメモはありません。",
   "No notes yet": "まだメモはありません",
