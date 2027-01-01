@@ -68,6 +68,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       snapshot: () => null,
     },
     purchase: { asked: () => {} },
+    hold: { answer: () => null, current: () => null },
     stop: () => {},
     work: { onActivity: () => () => {}, halt: () => 'stopped', onHaltChange: () => () => {} },
     chat: { ask: (place: unknown, text: string) => void asked.push([place, text]) },

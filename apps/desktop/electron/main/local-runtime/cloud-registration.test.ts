@@ -59,6 +59,9 @@ mock.module('../../agent/local-exec.ts', {
 mock.module('../../agent/dock-terminal.ts', {
   namedExports: { createDockTerminalStream: () => {} },
 })
+mock.module('../../mexerica/project-bot-folder/keeper.ts', {
+  namedExports: { projectBotFolders: () => undefined },
+})
 mock.module('./cua-stream.ts', {
   namedExports: { localToolStreams: () => ({}), fitFrame: (value: unknown) => value },
 })

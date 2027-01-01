@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pi keeps everything it has in its agent directory: its login (auth.json), its settings,
 // its sessions and the MCP servers it connects to (mcp.json). pi-acp passes the session's
 // MCP servers nowhere, so they are written to that file, and they hold this conversation's
@@ -15,13 +16,16 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
-import { PI_FILES } from './mexerica/pi-files.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
+import { PI_TURN_PROFILE, piToolless } from './mexerica/pi-turn-profile.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
+
+// By its path: Desktop builds this module into the app, without the packages that one reads with.
+const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']
@@ -110,8 +114,9 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
     // Mexerica: Pi asks before what OpenCode asks about (mexerica/pi-approvals.mjs), knows the
     // models of connections made with a key (mexerica/pi-known-models.mjs), sends the PDF, audio
     // and video the person attached (mexerica/pi-files.mjs), and reports a summary of the
-    // conversation (mexerica/pi-notices.mjs).
-    extensions: [PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
+    // conversation (mexerica/pi-notices.mjs). Before them all, what the session may not use at all
+    // (mexerica/pi-turn-profile.mjs).
+    extensions: [PI_TURN_PROFILE, PI_APPROVALS, PI_KNOWN_MODELS, PI_FILES, PI_NOTICES],
   })
   return dir
 }
@@ -122,7 +127,7 @@ export function piAgentDir(runtimeHome, sessionHome, workspace = process.cwd()) 
  * session has no agent directory of its own: the runtime's belongs to the person.
  */
 export function writePiInstructions(env, text) {
-  if (!env.NUPHOS_SESSION_HOME) return false
+  if (!env.NUPHOS_SESSION_HOME && !piToolless(env)) return false
   const file = join(env.PI_CODING_AGENT_DIR, 'APPEND_SYSTEM.md')
   if (text) writeFileSync(file, text, { mode: 0o600 })
   else rmSync(file, { force: true })
@@ -159,10 +164,14 @@ export function writePiMcpServers(agentDir, servers = []) {
 }
 
 // Providers echo part of a rejected key (OpenAI: `sk-proj-****abcd`), and the error is
-// shown to everyone in the conversation.
-const KEY = /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza)[\w*-]{4,}|\bBearer\s+\S+/gu
+// shown to everyone in the conversation. An error can also quote a URL that carries a secret.
+const KEY =
+  /\b(?:(?:sk|pk|rk)[-_]|xai-|gsk_|hf_|nvapi-|AIza|AQ\.)[\w*-]{4,}|\bBearer\s+\S+|(?<=:\/\/)[^\s/?#"']+(?=@)/gu
+// Query names come in any case (`apiKey`, `X-Amz-Signature`), unlike the key shapes above.
+const QUERY_SECRET = /(?<=[?&][\w-]*(?:key|token|secret|sig|signature|password)=)[^\s&#"')\]]+/giu
 
-export const redactKeys = (text) => text.replace(KEY, '[redacted]')
+export const redactKeys = (text) =>
+  text.replace(QUERY_SECRET, '[redacted]').replace(KEY, '[redacted]')
 
 /** The file Pi keeps a session in, or undefined before it wrote one. */
 export function piSessionFile(agentDir, sessionId) {
@@ -178,6 +187,16 @@ export function piSessionFile(agentDir, sessionId) {
     // No session yet.
   }
   return undefined
+}
+
+/** Whether Pi still holds what was said in a session: opened without its file, one is empty. */
+export function piSessionHasMessages(agentDir, sessionId) {
+  const file = piSessionFile(agentDir, sessionId)
+  try {
+    return Boolean(file) && readFileSync(file, 'utf8').includes('"role":"user"')
+  } catch {
+    return false
+  }
 }
 
 /**

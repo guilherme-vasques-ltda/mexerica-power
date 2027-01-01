@@ -26,7 +26,7 @@ function Banner({
   return (
     <div
       role="status"
-      className={`mx-3.5 mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] py-2 pe-2 ps-3 text-[13px] ${asks ? 'bg-state-selected' : 'bg-surface-sunken'}`}
+      className={`mx-[var(--issues-edge,0.875rem)] mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] py-2 pe-2 ps-3 text-[13px] ${asks ? 'bg-state-selected' : 'bg-surface-sunken'}`}
     >
       {icon}
       <p className="min-w-0 flex-1 text-main">
@@ -44,9 +44,11 @@ export function Banners({
   offline,
   stale,
   readOnly,
+  byRole = false,
   tasks,
   issues,
-  askConsent,
+  ask,
+  creates,
   viewer,
   saving,
   onConnect,
@@ -58,9 +60,14 @@ export function Banners({
   /** The last refresh failed; what is shown is from before. */
   stale: boolean
   readOnly: boolean
+  /** It is their role that only reads, not the account. */
+  byRole?: boolean
   tasks: IssueTask[]
   issues: Issue[]
-  askConsent: boolean
+  /** The question still open for this person, if any. */
+  ask?: 'updates' | 'create'
+  /** The project creates issues, so a yes covers that too. */
+  creates?: boolean
   viewer: Person | null
   saving: boolean
   onConnect?: () => void
@@ -68,8 +75,9 @@ export function Banners({
   onRetry: (sessionIds: string[]) => void
   onChoose: (task: IssueTask, anchor: Element) => void
 }) {
+  // Someone else's Task is theirs to fix; its issue already carries the mark.
   const behind = tasks.filter(
-    (task) => task.sync === 'failed' || (task.sync === 'pending' && task.errorCode),
+    (task) => task.own && (task.sync === 'failed' || (task.sync === 'pending' && task.errorCode)),
   )
   const choosing = tasks.find((task) => task.sync === 'choose' && task.own)
 
@@ -83,7 +91,6 @@ export function Banners({
     )
   if (behind.length) {
     const identifier = issues.find((issue) => issue.id === behind[0]!.issueId)?.identifier
-    const mine = behind.filter((task) => task.own).map((task) => task.sessionId)
 
     return (
       <Banner
@@ -99,11 +106,13 @@ export function Banners({
             : t('The Task goes on.')
         }
       >
-        {mine.length > 0 && (
-          <Button variant="secondary" size="sm" onClick={() => onRetry(mine)}>
-            {t('Try now')}
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => onRetry(behind.map((task) => task.sessionId))}
+        >
+          {t('Try now')}
+        </Button>
       </Banner>
     )
   }
@@ -113,25 +122,42 @@ export function Banners({
       <Banner
         icon={<Eye className="h-4 w-4 shrink-0 text-tertiary" aria-hidden />}
         title={t('Read only.')}
-        text={t('To change issues, connect your own Linear account.')}
+        text={
+          byRole
+            ? t('Your role in this team lets you see the issues, not change them.')
+            : t('To change issues, connect your own Linear account.')
+        }
       >
-        {onConnect && (
+        {onConnect && !byRole && (
           <Button variant="secondary" size="sm" onClick={onConnect}>
             {t('Connect my account')}
           </Button>
         )}
       </Banner>
     )
-  if (askConsent)
+  if (ask)
     return (
       <Banner
         asks
         icon={<PersonMark person={viewer} size={28} />}
-        title={t('Can your Tasks update Linear in your name?')}
-        text={t('The issue gets its status, short comments, the Task title and the PR address.')}
+        title={
+          ask === 'create'
+            ? t('Can your Tasks create issues in your name?')
+            : t('Can your Tasks update Linear in your name?')
+        }
+        text={[
+          ask === 'updates' &&
+            t('The issue gets its status, short comments, the Task title and the PR address.'),
+          creates &&
+            t(
+              'New Tasks without an issue will get one in Linear, in your name, with the Task title.',
+            ),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         <Button size="sm" disabled={saving} onClick={() => onConsent(true)}>
-          {t('Allow updates')}
+          {ask === 'create' ? t('Allow') : t('Allow updates')}
         </Button>
         <Button variant="ghost" size="sm" disabled={saving} onClick={() => onConsent(false)}>
           {t('Not now')}

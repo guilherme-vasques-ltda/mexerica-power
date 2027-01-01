@@ -32,9 +32,25 @@ data class ChannelAgent(val sessionId: String, val title: String = "", val owner
     val supportsMentions get() = mentionModes && externalLinkId == null
     val mentionOwner get() = ownerName?.takeIf { it.isNotBlank() } ?: (ownerId ?: sessionId).takeLast(6)
 
-    // Keep picks distinct in the editable draft, including two Bots with the same name and owner.
-    fun mentionLabel(reference: Boolean): String {
-        val identity = title.ifEmpty { sessionId } + " (" + mentionOwner + " · " + sessionId.takeLast(6) + ")"
+    /** The name an `@` calls it by. */
+    val mentionName get() = title.ifEmpty { sessionId }
+
+    private val fullIdentity get() = "$mentionName ($mentionOwner · ${sessionId.takeLast(6)})"
+
+    /** Its name with owner and code, which no other agent shares. */
+    fun fullLabel(reference: Boolean) = if (reference) "“$fullIdentity”" else "@$fullIdentity"
+
+    /**
+     * The bare name while no other agent of the chat has it; else its owner tells them apart, and the
+     * code too when the owner is the same. The two labels survive a text-only draft.
+     */
+    fun mentionLabel(reference: Boolean, among: List<ChannelAgent>): String {
+        val namesakes = among.filter { it.sessionId != sessionId && it.mentionName == mentionName }
+        val identity = when {
+            namesakes.isEmpty() -> mentionName
+            namesakes.any { it.mentionOwner == mentionOwner } -> fullIdentity
+            else -> "$mentionName ($mentionOwner)"
+        }
         return if (reference) "“$identity”" else "@$identity"
     }
 
@@ -206,7 +222,8 @@ data class ChannelPost(
         fun items(posts: List<ChannelPost>, events: List<AgentConversationDetail.TimelineEvent>,
                   typing: List<ChannelAgent>, questions: List<BotQuestion> = emptyList(),
                   cards: List<Pair<Instant, ToolCard>> = emptyList(),
-                  fallback: ChannelAgent? = null): List<ChannelItem> {
+                  fallback: ChannelAgent? = null,
+                  approvals: List<ai.nuphos.android.mexerica.chatapproval.ChatApproval> = emptyList()): List<ChannelItem> {
             data class Timed(val at: Instant, val order: Int, val item: ChannelItem)
             val rows = mutableListOf<Timed>()
             var previous: Instant? = null
@@ -241,6 +258,7 @@ data class ChannelPost(
                 val at = question.request.askedAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.MIN
                 rows += Timed(at, rows.size, ChannelItem.Question(question))
             }
+            approvals.forEach { rows += Timed(it.askedAt, rows.size, ChannelItem.Approval(it)) }
             cards.forEach { (at, card) -> rows += Timed(at, rows.size, ChannelItem.Card(card)) }
             val sorted = rows.sortedWith(compareBy<Timed>({ it.at }, { it.order })).map { it.item }
             return when {
@@ -280,6 +298,8 @@ sealed class ChannelItem {
     data class Typing(val agents: List<ChannelAgent>, val fallback: Boolean = false) : ChannelItem() { override val key get() = "typing" }
     /** In a Bot's chat: a question the Bot or an agent under it waits on. */
     data class Question(val question: BotQuestion) : ChannelItem() { override val key get() = "question.${question.id}" }
+    /** In a Bot's chat: a tool call the Bot's turn waits on. */
+    data class Approval(val approval: ai.nuphos.android.mexerica.chatapproval.ChatApproval) : ChannelItem() { override val key get() = "approval.${approval.waitId}" }
     /** In a Bot's chat: an artifact or chart the Bot made in its own conversation, for a viewer who may open it. */
     data class Card(val card: ToolCard) : ChannelItem() { override val key get() = "card.${card.id}" }
 }

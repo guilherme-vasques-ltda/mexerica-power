@@ -37,6 +37,13 @@ writeFileSync(
     'await resolveSettings({ cwd: this.cwd, settingSources: ["user"] });',
   ),
 )
+// Mexerica names a conversation itself, so a session's title is asked for and never shown.
+const titlesTarget = new URL('session-titles.js', pathToFileURL(target))
+const titlesCall = '    return typeof query.generateSessionTitle === "function";'
+const titlesSource = readFileSync(titlesTarget, 'utf8')
+if (titlesSource.split(titlesCall).length !== 2)
+  throw new Error('Expected one Claude adapter title request.')
+writeFileSync(titlesTarget, titlesSource.replace(titlesCall, '    return false;'))
 const mcpAnchor = '            for (const server of params.mcpServers) {'
 if (source.split(mcpAnchor).length !== 2) throw new Error('Expected one Claude MCP server handoff.')
 let patched = patchClaudeRealPath(
@@ -61,8 +68,10 @@ patched = patched
   .replace(
     envEnd,
     envEnd.replace(
-      '};',
-      `}, userProvidedOptions?.env, process.env, Date.now(), await nuphosVaultToken());
+      '        };',
+      // Else Claude Code asks for a title too, and sends the whole first message again to do it.
+      `            CLAUDE_CODE_DISABLE_TERMINAL_TITLE: "1",
+        }, userProvidedOptions?.env, process.env, Date.now(), await nuphosVaultToken());
         // Settings env overrides the child environment in Claude Code. Pin the
         // session paths at the programmatic tier too, just like provider routing.
         if (env.NUPHOS_SESSION_HOME) {

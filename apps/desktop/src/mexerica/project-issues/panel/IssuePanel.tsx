@@ -86,6 +86,20 @@ export function IssuePanel({
         </Button>
       </Message>
     )
+  if (state.access === 'none' && state.connected)
+    return (
+      <Message text={t('Your Linear account has no access to this Linear team')}>
+        <p className="text-[13px] text-tertiary">
+          {t('Ask whoever manages this Linear workspace for access, then try again.')}
+        </p>
+        <Button size="sm" onClick={() => void link.refetch()}>
+          {t('Try again')}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => openConnectors(teamId)}>
+          {t('Connect another account')}
+        </Button>
+      </Message>
+    )
   if (state.access !== 'ok')
     return (
       <Message

@@ -1,0 +1,54 @@
+/* The list of Berga's new screen: Berga, Search, then Agents, Channels and Projects. */
+[data-berga-top] [data-berga-row] > button:first-child {
+  height: 40px;
+  font-size: 15px;
+  font-weight: 700;
+}
+[data-berga-top] [data-berga-row] > button[aria-current='page'] {
+  background: var(--color-state-selected, var(--sidebar-overlay-active));
+}
+/* The three sections share one title; their owners keep their own markup. */
+[data-berga-list] [data-channels-section],
+[data-berga-list] [data-berga-projects] > div {
+  margin-bottom: 0;
+}
+[data-berga-list] [data-berga-projects] > div > div:first-child > button:first-child {
+  padding-block: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgb(var(--color-text-primary));
+}
+[data-berga-list]
+  [data-berga-projects]
+  > div
+  > div:first-child
+  > button[aria-expanded='true']:not(:hover, :focus-visible)
+  .t-icon-swap {
+  opacity: 0;
+}
+/* The pins' frame fills the list when it is the whole list; here two sections follow it. */
+[data-berga-list] [data-berga-agents] > div {
+  min-height: 0;
+}
+/* A folder's options show with the pointer on its title, with the keyboard in it or while open. */
+[data-berga-list]
+  [data-section-block]
+  div:not(:hover)
+  > button[aria-expanded]
+  ~ button[aria-haspopup='menu']:not(:focus-visible, [data-popup-open]) {
+  opacity: 0;
+}
+/* One line of the last message, so more Agents fit above the channels. */
+[data-berga-list] [data-berga-agents] [data-sidebar-row-preview] {
+  -webkit-line-clamp: 1;
+  word-break: break-all;
+}
+[data-berga-list] [data-berga-agents] button:has([data-sidebar-row-preview]) {
+  height: 56px !important;
+}
+[data-berga-list] [data-berga-agents] .mb-5 {
+  margin-bottom: 8px;
+}
+[data-berga-list] [data-berga-projects] > div > div:first-child > button:last-child {
+  margin-inline-end: 0;
+}

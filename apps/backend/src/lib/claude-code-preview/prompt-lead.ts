@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
+import { CannotContinueError, handedOver, stepsOfNote } from '@/mexerica/limit-continuation/note'
 import { projectDecisionContext } from '@/mexerica/projects/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
@@ -35,6 +36,11 @@ export async function promptLead(
     args.openingProjectRequest,
   )
   const work = await backgroundWorkPrompt(session, args, putBack)
+
+  const said = `${args.message}\n${args.text}`
+
+  if (args.continuesCutTurn && work.lost === 'session_lost' && !handedOver(said))
+    throw new CannotContinueError(stepsOfNote(said))
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments

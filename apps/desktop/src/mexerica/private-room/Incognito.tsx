@@ -12,6 +12,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { IconButton } from '../../components/ui/icon-button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 import { PanelResizeHandle } from '../PanelResizeHandle'
 
 import { incognitoOpening, setIncognitoPanel, useIncognitoPanel } from './incognito-panel'
@@ -20,12 +21,22 @@ import { useIncognitoRoom } from './use-incognito-room'
 import { usePrivateCapabilities } from './use-private-room'
 
 /** The Incognito button in a Bot chat's header, on the right. Hidden where the server has none. */
-export function IncognitoToggle({ bot }: { bot: string }) {
+export function IncognitoToggle({ bot, inMenu }: { bot: string; inMenu?: boolean }) {
   const { privateRooms } = usePrivateCapabilities()
   const panel = useIncognitoPanel()
   const open = panel.bot === bot
 
   if (!privateRooms) return null
+  if (inMenu)
+    return (
+      <BergaMenuEntry
+        id="incognito"
+        label={open ? t('Close incognito') : t('Incognito')}
+        selected={open}
+        icon={<HatGlasses className="size-3.5" strokeWidth={1.8} aria-hidden />}
+        onSelect={() => setIncognitoPanel({ bot: open ? null : bot })}
+      />
+    )
 
   return (
     <span className="titlebar-no-drag ms-0.5 flex-shrink-0">

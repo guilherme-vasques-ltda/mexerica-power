@@ -4,6 +4,7 @@ import { ArrowLeft, ListTree } from 'lucide-react'
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
+import { ChatSpeakerContext } from '../../chat/useSpeakerBox'
 import { ProjectGomo } from '../../projects/sidebar-section/ProjectGomo'
 import { visibilityLabel } from '../../projects/sidebar-section/works'
 import { rowsOf } from '../../work-tree/tree'
@@ -12,9 +13,12 @@ import { useWorkTreeActions } from '../../work-tree/useWorkTreeActions'
 import { BotPending } from './BotPending'
 import { Chat } from './Chat'
 import { ProjectRuleReceipt } from './RequestRules'
+import { StartedWorkContext } from './startedWorkContext'
 import { WorkButtons, WorkState, WorkTitle } from './WorkHeader'
 
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
+import type { ChatSpeaker } from '../../chat/speaker'
 import type { ServerProject } from '../../projects/contract'
 import type { WorkRow } from '../../work-tree/tree'
 import type { AreaTask } from '../model'
@@ -48,9 +52,12 @@ export function ProjectChat({
   onProject,
   onLeave,
   onOpenWork,
+  onShowWork,
   onPanel,
   onSettings,
   onOpenConversation,
+  pendingPrompt,
+  onPromptConsumed,
 }: {
   teamId: string
   project: ServerProject
@@ -68,25 +75,39 @@ export function ProjectChat({
   /** One step back in a narrow window, where the chat is a screen. */
   onLeave: () => void
   onOpenWork: (id: string) => void
+  /** Finds a Trabalho in the tree, while the tree is in sight. */
+  onShowWork?: (id: string) => void
   onPanel: () => void
   onSettings: () => void
   onOpenConversation: (sessionId: string) => void
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }) {
   const task = workId ? tasks.find((item) => item.sessionId === workId) : undefined
   const rows = rowsOf(nodes, () => true, NOTHING_FOLDED)
   const row = workId ? rows.find((item) => item.conversation.sessionId === workId) : undefined
+  const doer = row?.face?.name
+    ? { ...row.face, name: row.face.name, provider: row.conversation.agentRuntime }
+    : null
   const actions = useWorkTreeActions({ teamId, nodes, onOpen: onOpenWork, onActed: () => {} })
   const waiting = nodes.filter(({ state }) => state === 'waiting').length
   const allOff = project.repos.length > 0 && project.repos.every((r) => r.useWithBots === false)
-  const chat = (sessionId: string, onLeft: () => void) => (
-    <Chat
-      key={sessionId}
-      teamId={teamId}
-      sessionId={sessionId}
-      host={host}
-      onOpenConversation={onOpenConversation}
-      onLeft={onLeft}
-    />
+  const chat = (sessionId: string, speaker: ChatSpeaker | null, onLeft: () => void) => (
+    <ChatSpeakerContext key={sessionId} value={speaker}>
+      <StartedWorkContext
+        value={{ nodes, onOpen: onOpenWork, onShow: workId ? undefined : onShowWork }}
+      >
+        <Chat
+          teamId={teamId}
+          sessionId={sessionId}
+          host={host}
+          onOpenConversation={onOpenConversation}
+          onLeft={onLeft}
+          pendingPrompt={workId ? undefined : pendingPrompt}
+          onPromptConsumed={onPromptConsumed}
+        />
+      </StartedWorkContext>
+    </ChatSpeakerContext>
   )
 
   return (
@@ -154,7 +175,7 @@ export function ProjectChat({
       <div className="project-home-chats">
         <div className="project-home-one" data-covered={Boolean(workId)} inert={Boolean(workId)}>
           {bot ? (
-            chat(bot.sessionId, () => {})
+            chat(bot.sessionId, { ...bot, id: bot.sessionId, to: project.name }, () => {})
           ) : (
             <BotPending error={error} retry={retry} host={host} />
           )}
@@ -169,7 +190,7 @@ export function ProjectChat({
                 sessionId={workId}
               />
             )}
-            {chat(workId, onProject)}
+            {chat(workId, doer, onProject)}
           </div>
         )}
       </div>

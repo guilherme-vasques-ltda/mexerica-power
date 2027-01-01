@@ -4,6 +4,7 @@
 
 import { db } from '@/lib/db'
 
+import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { OperatorNoticeKind } from './ports'
@@ -26,11 +27,32 @@ export type CheckoutSession = {
   stripeCustomerId: string
   openedAt: Date
   expiresAt: Date
+  /** The resume attempt this page was opened for; absent on a purchase or renewal page. */
+  resumeKey?: string
+}
+
+export type SimulatedInvoice = {
+  cycle: BillingCycle
+  payment: 'none' | 'pending' | 'paid' | 'unknown'
+  stripe: CloudBillingSnapshot['stripe']
+  autumn: CloudBillingSnapshot['autumn']
+  /** Set when a resumed purchase accepted a newer offer. */
+  quote?: StockQuote
+  createdAt: Date
+}
+
+export type SimulatedCheckout = {
+  session: CheckoutSession
+  state: 'open' | 'complete' | 'expired'
+  invoices: SimulatedInvoice[]
+  attachKeys: string[]
+  refundKeys: string[]
+  refundStatus?: 'pending' | 'refunded'
 }
 
 export type RenewalRecord = Pick<
   CloudSubscription,
-  'cycle' | 'status' | 'graceUntil' | 'review'
+  'cycle' | 'status' | 'graceUntil' | 'review' | 'keepUntil'
 > & {
   allocation: CloudAllocation
   allocations: CloudAllocation[]
@@ -48,6 +70,26 @@ export type CheckoutUnit = {
   generation: number
 }
 
+export type CloudResumeAttempt = {
+  attemptKey: string
+  keepUntil: Date
+  requestedAt: Date
+  status: 'pending' | 'open' | 'complete'
+  /** The administrator who opened this payment; only they get its link. */
+  userId?: string
+  /** What that person accepted. It becomes the purchase's quote when its payment is applied. */
+  quote?: StockQuote
+}
+
+export type CloudRetentionEmailAttempt = {
+  status: 'sending' | 'sent' | 'failed' | 'skipped'
+  sendingToken?: string
+  sendingUntil?: Date
+  retryAfter?: Date
+  sentAt?: Date
+  skippedAt?: Date
+}
+
 export type CheckoutRecord = {
   /** The first unit's order id and the purchase id. */
   _id: string
@@ -56,15 +98,24 @@ export type CheckoutRecord = {
   machineId: string
   generation: number
   quote: StockQuote
+  /** Fixed customer return destination; the server resolves it to a configured URL. */
+  returnTo?: 'web' | 'desktop'
+  returnUrl?: string
+  resumeAttempt?: CloudResumeAttempt
+  retentionEmails?: Record<string, CloudRetentionEmailAttempt>
+  /** Exists only while MEXERICA_CLOUD_SALE=simulated. */
+  simulated?: SimulatedCheckout
   /** Per-unit reservation identities, retained after release for the management stock view. */
   units?: CheckoutUnit[]
   /** `pending`: never sent. `sent`: asked, result not confirmed yet. */
-  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released'
+  phase: 'pending' | 'sent' | 'open' | 'linked' | 'released' | 'closed'
   /** While set and ahead, another run is sending this command. */
   sendingUntil?: Date
   session?: CheckoutSession
   cycle?: BillingCycle
   renewal?: RenewalRecord
+  reclaiming?: { orderId: string; at: Date }
+  reclaimedAt?: Date
   /** Why it needs reconciliation. The computer stays as it is meanwhile. */
   review?: string
   /** A person took responsibility; automatic delivery stays paused until explicitly resolved. */
@@ -79,6 +130,10 @@ export type CheckoutRecord = {
   refundedAt?: Date
   /** First provider-confirmed payment time, whether or not the plan was granted. */
   paymentConfirmedAt?: Date
+  /** A payment after the retention deadline needs an operator before this machine can move. */
+  paymentReview?: string
+  /** First pass that confirmed a retained payment is still unapplied. */
+  paymentUnappliedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */

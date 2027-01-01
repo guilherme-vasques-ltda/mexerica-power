@@ -17,7 +17,6 @@ import {
 import { socialAuthAttempts as attempts } from '@/lib/identity/social-store'
 import { abandonNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
-import { appLink } from '@/mexerica/app-link'
 import { withAppleName } from '@/mexerica/apple-name'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
@@ -37,6 +36,7 @@ import {
 } from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
 import {
+  callbackFailurePage,
   logSocialFailure,
   SIGN_IN_CANCELLED,
   socialFailurePage,
@@ -46,6 +46,7 @@ import {
   finishVaultRestartSocial,
   vaultRestartBrowserRoutes,
 } from '@/mexerica/vault-restart/routes'
+import { rememberWebSignIn, webHome } from '@/mexerica/web-return'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 import { confirmSecondFactor } from '@/routes/social-second-factor'
 
@@ -114,8 +115,11 @@ socialAuth.get('/:provider/start', async (c) => {
   const settings = await providerSettings(provider)
   const handle = c.req.query('handle')
 
-  if (handle && !(await findPendingNativeSession(handle)))
+  const pending = handle ? await findPendingNativeSession(handle) : null
+
+  if (handle && !pending)
     throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  rememberWebSignIn(c, pending?.redirectUri)
   const accountLink = Boolean(handle && (await findAccountSocialLink(handle)))
   const state = generateOpaqueToken()
   const nonce = generateOpaqueToken()
@@ -163,18 +167,7 @@ socialAuth.get('/:provider/start', async (c) => {
 // `c.error` still goes through the app's error handler first, which logs it.
 socialAuth.use('/:provider/callback', async (c, next) => {
   await next()
-  if (!(c.error instanceof AppError)) return
-  const { status } = c.error
-
-  c.res = c.html(
-    browserPage({
-      lang: browserLanguage,
-      title: browserCopy.social.failure,
-      heading: browserCopy.social.failure,
-      body: `<p>${browserCopy.social.failureReason(c.error.code)}</p><a class="btn" href="/auth/social/login">${browserCopy.social.tryAgain}</a><a class="btn btn-secondary" href="${appLink('google-callback')}">${browserCopy.social.backToApp}</a><p class="muted">${browserCopy.social.failureInstructions}</p>`,
-    }),
-    status,
-  )
+  if (c.error instanceof AppError) c.res = callbackFailurePage(c, c.error)
 })
 
 socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
@@ -251,7 +244,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
       await abandonNativeSession(attempt.handle)
     }
     if (error instanceof AppError && error.code === 'otp_cooldown')
-      return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown'), 429)
+      return c.html(socialLinkPage(c.req.header('Accept-Language'), 'cooldown', webHome(c)), 429)
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 

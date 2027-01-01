@@ -13,19 +13,21 @@
 // installer puts the CLI, is left alone.
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { tmpdir, userInfo } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 
 // The settings a provider and model choice need; nothing here starts a program.
 const KEPT_KEYS = [
@@ -57,7 +59,7 @@ export function parseJsonc(text) {
       out += text.slice(i, end + 1)
       i = end
     } else if (char === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++
+      while (i < text.length && text[i] !== '\n' && text[i] !== '\r') i++
       out += '\n'
     } else if (char === '/' && text[i + 1] === '*') {
       const end = text.indexOf('*/', i + 2)
@@ -217,6 +219,104 @@ export function assertNoHomeOpenCodeConfig(home) {
     throw new Error(
       "OpenCode cannot start for a Bot while ~/.opencode holds configuration, tools or plugins. Move them to OpenCode's configuration folder.",
     )
+}
+
+const entriesOf = (dir) => {
+  try {
+    return readdirSync(dir)
+  } catch {
+    return []
+  }
+}
+// A folder that ignores case (macOS, Windows) also reads .opencode/Plugin or OpenCode.json.
+const names = (dir) => entriesOf(dir).map((name) => name.toLowerCase())
+const isProjectFile = (name) => CONFIG_FILES.includes(name) && name !== 'config.json'
+const isPluginFolder = (name) => name === 'plugin' || name === 'plugins'
+
+const above = (dir) => (dirname(dir) === dir ? [dir] : [dir, ...above(dirname(dir))])
+const realPath = (dir) => {
+  try {
+    return realpathSync(dir)
+  } catch (error) {
+    // A folder that is not there yet still has the ones above it.
+    if (error.code !== 'ENOENT' || dirname(dir) === dir) throw error
+    return join(realPath(dirname(dir)), basename(dir))
+  }
+}
+/** `cwd` and every folder above it. OpenCode reads those of the real one, which a link hides. */
+const projectFolders = (cwd) => new Set([...above(resolve(cwd)), ...above(realPath(resolve(cwd)))])
+
+// OpenCode fills {env:…} and {file:…} in before it reads the JSON, so a key can be written with them.
+const FILLED_IN = /\{(?:env|file):/u
+function namesPlugins(file) {
+  let text
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch (error) {
+    return !['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)
+  }
+  const config = parseJsonc(text)
+  if (!isObject(config)) return text.trim() !== ''
+  const { plugin } = config
+
+  return (
+    Object.keys(config).some((key) => FILLED_IN.test(key)) ||
+    (plugin !== undefined && !(Array.isArray(plugin) && plugin.length === 0))
+  )
+}
+
+// Not HOME, which is the Agent's own here. An account the system does not list has none.
+function personHome() {
+  try {
+    const { homedir } = userInfo()
+
+    return existsSync(homedir) ? homedir : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Whether the project has OpenCode plugins of its own, in `cwd` or any folder above it up to the
+ * person's home, whose plugins are their own. Settings that name none do not count.
+ */
+export function hasProjectOpenCodePlugins(cwd, home = personHome()) {
+  for (const dir of projectFolders(cwd)) {
+    if (home && [resolve(home), realpathSync(home)].includes(dir)) continue
+    for (const folder of [dir, join(dir, '.opencode')])
+      if (
+        entriesOf(folder).some(
+          (name) => isProjectFile(name.toLowerCase()) && namesPlugins(join(folder, name)),
+        )
+      )
+        return true
+    for (const name of entriesOf(join(dir, '.opencode')))
+      if (
+        isPluginFolder(name.toLowerCase()) &&
+        names(join(dir, '.opencode', name)).some((file) => /\.[cm]?[jt]sx?$/u.test(file))
+      )
+        return true
+  }
+  return false
+}
+
+/** What the person reads when OpenCode 1.x is asked to open such a project. */
+export const PROJECT_PLUGINS_NEED_V2 =
+  'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.'
+
+/**
+ * Throws when the project holds OpenCode settings of its own, in `cwd` or any folder above it. They
+ * can name programs, and nothing of the project runs while its plan waits for the person.
+ */
+export function assertNoProjectOpenCodeConfig(cwd) {
+  for (const dir of projectFolders(cwd))
+    if (
+      names(dir).some(isProjectFile) ||
+      names(join(dir, '.opencode')).some((name) => isProjectFile(name) || isPluginFolder(name))
+    )
+      throw new Error(
+        'The plan did not start: this project has its own OpenCode settings or plugins, which can run before you approve.',
+      )
 }
 
 function link(target, path) {

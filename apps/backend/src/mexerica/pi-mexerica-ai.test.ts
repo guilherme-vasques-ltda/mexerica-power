@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-routing'
 
-import { withMexericaAiModels } from './pi-mexerica-ai'
+import { hiddenRoutes, withMexericaAiModels } from './pi-mexerica-ai'
 
+import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
 describe('Pi through IA do Mexerica', () => {
@@ -16,7 +17,19 @@ describe('Pi through IA do Mexerica', () => {
     ).toHaveLength(2)
   })
 
-  const at = (provider: string, box: boolean, mexericaAi = false) =>
+  test('leaves out what the person hid from Mexerica AI, and nothing of a key', () => {
+    const profiles = [
+      { kind: 'managed', hiddenModels: ['slow'] },
+      { kind: 'card', hiddenModels: ['mexerica'] },
+      { kind: 'managed' },
+    ]
+    const status = { mexericaEngine: { profiles } } as unknown as LocalRuntimeStatus
+
+    expect(hiddenRoutes(status)).toEqual(['slow'])
+    expect(hiddenRoutes(undefined)).toEqual([])
+  })
+
+  const at = (provider: string, box: boolean, mexericaAi = false, where: object = {}) =>
     ({
       id: provider,
       provider,
@@ -28,6 +41,7 @@ describe('Pi through IA do Mexerica', () => {
         ownerUserId: 'owner',
         ...(box ? { box: { provider: 'instabox' } } : {}),
         ...(mexericaAi ? { mexericaAi } : {}),
+        ...where,
       },
     }) as unknown as RuntimeInstance
 
@@ -44,4 +58,13 @@ describe('Pi through IA do Mexerica', () => {
         defaultConversationRuntimeId([at('claude-code', box), at('pi', box, true)], 'owner'),
       ).toBe('claude-code')
     })
+
+  test.each([
+    ['a laptop of the same person', false, { deviceId: 'laptop' }],
+    ["a teammate's cloud computer", true, { ownerUserId: 'teammate' }],
+  ])('a new Agent stays on its computer when Pi is on %s', (_where, box, where) => {
+    const apart = [at('opencode', box), at('pi', box, true, where)]
+
+    expect(defaultConversationRuntimeId(apart, 'owner')).toBe('opencode')
+  })
 })

@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { UsedSavedAnswer } from '../../shared/mexerica/saved-answers'
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
@@ -156,6 +157,8 @@ export type AgentConversation = AgentDecisionCardState & {
   }
   /** Mexerica (MEP-2700): who ran the work; absent from an older server. */
   workExecution?: import('../mexerica/work-executor/types').WorkExecution
+  /** A message waits here for its turn to start; older servers do not say. */
+  queued?: boolean
   /** A step nobody approved in time, still to be answered; older servers do not say. */
   expiredApproval?: boolean
   /** The last structured report the agent filed on this conversation; `ready` awaits review. */
@@ -305,6 +308,8 @@ export type AgentMessageMetadata = {
   createdTriggers?: { id: string; name: string }[]
   /** Mexerica: posted by a public Bot brought in without its owner (MEP-1555). */
   guest?: true
+  /** Mexerica: the kept answers the turn behind this post used. */
+  usedAnswers?: UsedSavedAnswer[]
   /** Mexerica: the Bot started this on its own, and why (MEP-1769). */
   initiative?: { reason: string }
 }

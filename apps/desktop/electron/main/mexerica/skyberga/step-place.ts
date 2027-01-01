@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 340] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -19,7 +19,7 @@ import {
 import { wholeToType } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
 import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
+import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -96,6 +96,7 @@ export function createStepPlace({
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
+      if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
 
@@ -300,9 +301,11 @@ export function createStepPlace({
     },
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
+      const step = steps[index]!
+
+      if (offScreen(step)) return
       firstForm = null
       unread = null
-      const step = steps[index]!
 
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())

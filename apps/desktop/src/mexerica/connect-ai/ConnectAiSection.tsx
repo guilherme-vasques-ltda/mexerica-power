@@ -46,7 +46,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
   const offer = useEngineOffer()
   const { profiles, confirmed, pending, eligibility } = useCardProfiles(teamId, offer.data, here)
   const { available: enabled, checking } = useEngineCapability()
-  const pi = usePiConnections()
+  const pi = usePiConnections(teamId)
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
@@ -64,7 +64,8 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
   const managedModel = managedChoice || models[0] || ''
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
   const managed = profiles.find((row) => row.card === 'mexerica')
-  const legacy = offer.data?.legacy?.filter((row) => row.card === selected) ?? []
+  const saved = pi.engineRemoval ? [] : (offer.data?.legacy ?? [])
+  const legacy = saved.filter((row) => row.card === selected)
   const savedKey = page === 'connect' && selected !== 'mexerica' ? legacy[0] : undefined
   const embedded = page === 'detail' && replacing && detail?.kind === 'card' ? detail : undefined
   const removing = profiles.find((row) => row.instanceId === removeId)
@@ -73,8 +74,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
     Boolean(embedded) ||
     (page === 'connect' && selected !== null && selected !== 'mexerica' && !(savedKey && useSaved))
 
-  // A new key goes to this computer's own agent; without one, to the engine inside the app.
-  const toPi = Boolean(pi.runtimeId) && page === 'connect' && selected !== 'mexerica'
+  const toPi = pi.takesKeys && page === 'connect' && selected !== 'mexerica'
   const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey, toPi)
   const value = checks.value
   const change = (next: CardsDraft) => {
@@ -179,7 +179,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
       {...{ cards, saving, setKey, entry, checks, name, model, embedded, teamId }}
       apiKey={key}
       change={embedded ? setCards : change}
-      canSave={Boolean(value && here && teamId && (toPi || offer.data))}
+      canSave={Boolean(value && here && teamId && (toPi ? pi.runtimeId : offer.data))}
       onCancel={() => (embedded ? closeEditor() : go('add'))}
       onSave={() => void (toPi ? savePi() : save())}
     />
@@ -197,8 +197,8 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
             bare={bare}
             notice={keysOff}
             saved={[...profiles, ...pi.connections].map((item) => item.card)}
-            legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
-            offered={models.length > 0 || Boolean(managed)}
+            legacy={saved.map((item) => item.card)}
+            offered={(!pi.engineRemoval && models.length > 0) || Boolean(managed)}
             off={offer.data?.cardsOff}
             keys={enabled}
             teamId={teamId}

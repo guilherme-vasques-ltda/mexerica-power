@@ -2,10 +2,12 @@
 // load too and refuse when called; the ones left out have nothing a browser could do.
 import { ipcMain } from 'electron'
 
+import { downloadChannels } from './downloads.ts'
 import { loadChannelsWhenNeeded, NotInBrowser } from './electron.ts'
 
 import { accountsChannels } from '../electron/main/channels-accounts'
 import { agentChannels } from '../electron/main/channels-agent'
+import { agentReadChannels } from '../electron/main/channels-agent-read'
 import { agentChannelChannels } from '../electron/main/channels-agent-channels'
 import { appChannels } from '../electron/main/channels-app'
 import { boxChannels } from '../electron/main/channels-box'
@@ -28,8 +30,26 @@ const webChannels = {
   'app:openExternal': (_e: unknown, url: string) => {
     if (/^https?:/u.test(url)) window.open(url, '_blank', 'noopener,noreferrer')
   },
+  // A provider signs in through the page's own server, which brings the browser back here.
+  'auth:login': async (_e: unknown, provider: string) => {
+    const answer = await fetch(`/api/web-auth/start?provider=${encodeURIComponent(provider)}`, {
+      method: 'POST',
+      headers: { 'x-mexerica-web': '1' },
+    }).catch(() => null)
+    const body = answer?.ok ? ((await answer.json()) as { location: string }) : null
+
+    location.assign(body?.location ?? '/?web-signin=unavailable')
+
+    return new Promise(() => {})
+  },
+  'auth:cancelLogin': () => undefined,
+  ...downloadChannels,
   ...windowSurfaceChannels,
   'window:take-page': () => null,
+  // No changes of this computer to undo.
+  'mexerica:checkpoints': () => null,
+  // No videos kept on this computer.
+  'mexerica:listLocalVideos': () => [],
   // No page of the computer's own browser to show.
   'browser:live': () => ({ tabs: [] }),
   ...Object.fromEntries(
@@ -59,6 +79,7 @@ const channels = {
   ...monitoringChannels,
   ...gitChannels,
   ...agentChannels,
+  ...agentReadChannels,
   ...agentChannelChannels,
   ...boxChannels,
   ...webChannels,

@@ -10,6 +10,7 @@ export function IssueScreen({
   trail,
   offline,
   readOnly,
+  byRole,
   ...page
 }: Pick<
   IssuePageProps,
@@ -18,6 +19,7 @@ export function IssueScreen({
   trail: ReturnType<typeof useTrail>
   offline: boolean
   readOnly: boolean
+  byRole: boolean
 }) {
   return (
     <div className="absolute inset-0 flex flex-col">
@@ -29,9 +31,9 @@ export function IssueScreen({
             offline={offline}
             stale={false}
             readOnly={readOnly}
+            byRole={byRole}
             tasks={[]}
             issues={[]}
-            askConsent={false}
             viewer={null}
             saving={false}
             onConsent={() => {}}

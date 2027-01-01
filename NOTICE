@@ -163,6 +163,7 @@ apps/desktop/electron/main/channels-agent.ts
 apps/desktop/electron/main/channels-box.ts
 apps/desktop/electron/main/channels-device.ts
 apps/desktop/electron/main/deep-links.ts
+apps/desktop/electron/main/device-controller.ts
 apps/desktop/electron/main/env.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.test.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.ts
@@ -1386,6 +1387,11 @@ beside the server it talks over a local Unix socket, and on a bot's own computer
 pipes to the device tunnel, keeping its session and inbox sealed on that computer.
 The server and the rest of this repository stay under the Apache License,
 Version 2.0 and never import the bridge; the bridge's source is this folder.
+
+FFmpeg is not part of Mexerica and is not shipped with it. When a person approves it, on a
+computer that has none, apps/runtime/image/mexerica/ffmpeg.mjs downloads a build of it, under the
+GNU General Public License, version 3, from who publishes that build: Gyan Doshi (gyan.dev) for
+Windows, Martin Riedl (ffmpeg.martin-riedl.de) for macOS and Linux. It runs as a separate program.
 
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:

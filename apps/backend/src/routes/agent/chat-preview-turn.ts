@@ -31,6 +31,7 @@ import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
+import { watchActing } from '@/mexerica/acted-turn/watch'
 import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { chromeConnected } from '@/mexerica/chrome-extension/links'
@@ -61,6 +62,7 @@ import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { askPlanAgain, isPlan, planReady } from '@/mexerica/plan-first/stages'
+import { projectFolderForTurn } from '@/mexerica/projects/agent-folder'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
@@ -89,6 +91,8 @@ import { turnPermissions } from './chat-preview-permission'
 import { createPreviewPlanDisplay, isPlanStep, ranToolCount } from './chat-preview-plan'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
+import { continueAfterLimit } from '@/mexerica/limit-continuation/continue'
+import { isLimitNote } from '@/mexerica/limit-continuation/note'
 import { watchNativeReads } from '@/mexerica/outside-check/native-reads'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
@@ -301,6 +305,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const plan = createPreviewPlanDisplay(state.emit, toolLog)
+  const acting = watchActing()
   const nativeReads = watchNativeReads(
     { sessionId, userId: actorUserId, conversationOwnerUserId: userId },
     (update) => handlePreviewToolUpdate(state.emit, toolLog, update),
@@ -320,6 +325,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     calls.tool(update)
+    acting.tool(update)
     repeats.tool(update)
     proof.tool(update)
     pausing.tool(update)
@@ -365,6 +371,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
+      ...(isLimitNote(args.messages.at(-1)?.id) ? { continuesCutTurn: true as const } : {}),
       executionId,
       captureCompletionSnapshot,
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
@@ -376,6 +383,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         engineTopicRelay?.scope === 'topic'
           ? undefined
           : projectGrantForTurn(args, executionId, prepared.carried.length),
+      projectFolder: projectFolderForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,
@@ -511,7 +519,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     })
 
   // Mexerica (MEP-1981): a compaction's command and output are no messages, however it ends.
-  const persistInterrupted = async (error: unknown) =>
+  const persistInterrupted = async (error: unknown, next?: string) =>
     !compact &&
     persistInterruptedPreviewTurn({
       ...args,
@@ -526,6 +534,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       finalStepStart: 0,
       steered,
       error,
+      ...(next ? { next } : {}),
       diagnostics: await diagnostic.finish(error),
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
@@ -626,12 +635,16 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.finish()
 
       if (args.endpoint.local) return 'local-connection-lost'
+      if (acting.acted()) args.onCutAfterActing?.()
 
       return ranToolCount(toolLog.list()) ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
     const timedOut = err instanceof TriggerTimedOut
     const redialing = !compact && !isolated && !wait && handOff.waitsOutRedial(err)
+    // Read first: a turn that acted is marked even where nothing below sends it again.
+    const made = { ...acc, tools: ranToolCount(toolLog.list()), acted: acting.acted() }
+    const sentAgain = !compact && resentAfter(err, args, made)
     const resent =
       redialing ||
       (!compact &&
@@ -643,12 +656,29 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           Date.now() < Date.parse(wait.expiresAt) &&
           (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
         ) ||
-          resentAfter(err, args, { ...acc, tools: ranToolCount(toolLog.list()) })))
+          sentAgain))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
     // A send that will be sent again, or that no computer took, never ran.
     if (!resent && (!wait || receipt.accepted)) {
-      await persistInterrupted(err)
+      await persistInterrupted(
+        err,
+        compact || timedOut || isolated || state.signal.aborted
+          ? undefined
+          : await continueAfterLimit(
+              {
+                userId,
+                actorUserId,
+                teamId,
+                sessionId,
+                runtimeId: args.endpoint.runtimeId,
+                locale: args.locale,
+              },
+              args.queued ?? args.startedBy,
+              toolLog.list().filter((step) => !isPlanStep(step)),
+              err,
+            ),
+      )
       execution.end(state.signal.aborted ? 'interrupted' : 'failed')
     }
 

@@ -19,6 +19,7 @@ import {
   WIKI_SECTION,
   resolveSection,
 } from '../mexerica/settings/catalog'
+import { HELP_SECTION } from '../mexerica/settings/section-keys'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { pageOf, settingsPageList } from '../mexerica/settings/pages'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
@@ -65,11 +66,7 @@ type Props = {
   onOpenShortcutsHelp?: () => void
 }
 
-/**
- * Full-screen settings overlay. Rendered only while open (mounted fresh each
- * time) so the active tab/section always reset to their defaults — no effect
- * needed to reconcile state on open.
- */
+/** Settings remounts on open so its active section resets to the default. */
 export function SettingsPage({
   onClose,
   team,
@@ -90,6 +87,7 @@ export function SettingsPage({
     resolveSection(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION),
   )
   const [visit, setVisit] = useState(0)
+  const [openDeviceId, setOpenDeviceId] = useState<string | null>(null)
   const section = landing.section
   const scroller = useRef<HTMLDivElement>(null)
   const scope = JSON.stringify([user.id, currentVoiceToTextAccount(user.id), team?.id])
@@ -99,7 +97,8 @@ export function SettingsPage({
   if (voiceOrigin && !origin) setVoiceOrigin(undefined)
   // Something the person looked for opens with every option in view.
   const [found, setFound] = useState(false)
-  const setSection = (key: string, wasFound = false) => {
+  const setSection = (key: string, wasFound = false, deviceId?: string) => {
+    setOpenDeviceId(key === 'workspace.computers' ? (deviceId ?? null) : null)
     setVoiceOrigin(undefined)
     setVisit((last) => last + 1)
     setLanding(resolveSection(key))
@@ -139,13 +138,15 @@ export function SettingsPage({
     : undefined
   const pageProps = { teamId: team?.id, currentUserId: user.id, onOpenAgentChat }
   const fullHeightSections: Partial<Record<string, ReactNode>> = {
-    'workspace.computers': <ComputersSection team={team} />,
+    'workspace.computers': <ComputersSection team={team} openDeviceId={openDeviceId} />,
     'workspace.members': <MembersSection teamId={team?.id} currentUserId={user.id} />,
     'workspace.billing': team ? (
       <BillingSection
         teamId={team.id}
         isAdmin={team.role === 'ADMINISTRATOR'}
         onOpenByok={() => setSection(KEYS_SECTION, true)}
+        onOpenComputer={(deviceId) => setSection('workspace.computers', false, deviceId)}
+        onOpenSupport={() => setSection(HELP_SECTION, true)}
       />
     ) : (
       <NoTeam />

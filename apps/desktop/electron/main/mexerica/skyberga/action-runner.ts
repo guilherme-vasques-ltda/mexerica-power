@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 390] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 403] -- Reading, choosing and writing share the same freshness rules. */
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -15,6 +15,7 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { createMovesAlone } from './moves-alone.ts'
+import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
 import { otherTab, tabOf } from './step-tab.ts'
@@ -81,7 +82,7 @@ type Options = {
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
-  look?: (signal: AbortSignal) => Promise<Front | null>
+  look?: (signal: AbortSignal, target?: ActionIntent['target']) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -181,7 +182,10 @@ export function createActionRunner(options: Options) {
           return stillThere(state, front) && !(another && moved?.(tab))
         }
 
-        return options.look ? options.look(signal).then(same) : same(options.front?.())
+        // In the background the window of the step may be covered by another one.
+        const own = intent.grant.mode === 'background' ? intent.target : undefined
+
+        return options.look ? options.look(signal, own).then(same) : same(options.front?.())
       },
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:
@@ -194,6 +198,10 @@ export function createActionRunner(options: Options) {
   }
 
   return {
+    /** The window read with no action of ours since the reading before it. */
+    seen: (state: AxSnapshot) => alone.idle(state),
+    /** Something went out by another way, such as a key. */
+    acted: () => alone.acted(),
     async resolve(
       intent: ActionIntent,
       signal: AbortSignal,
@@ -272,6 +280,13 @@ export function createActionRunner(options: Options) {
         return null
 
       const trace = windowTrace(before)
+      const { role, redactedLabel } = intent.target.semantic
+      const named = ({ nodes }: AxSnapshot) =>
+        nodes.filter(
+          (node) =>
+            node.role === role &&
+            [node.label, node.title, node.description].includes(redactedLabel),
+        ).length
       let last: AxSnapshot | null = null
 
       const seen = await watchFor(async () => {
@@ -282,9 +297,13 @@ export function createActionRunner(options: Options) {
 
         last = state ?? last
 
-        return state && windowTrace(state) !== trace && !alone.only(before, state)
-          ? ('content_changed' as const)
-          : null
+        if (!state || windowTrace(state) === trace || alone.only(before, state)) return null
+        // On a page an advert taking its turn looks the same as one new text, unless what changed is
+        // the very control that was pressed.
+        const advert =
+          showsPage(state) && alone.oneText(before, state) && named(before) === named(state)
+
+        return advert ? null : ('content_changed' as const)
       }, signal)
 
       if (last) alone.idle(last)

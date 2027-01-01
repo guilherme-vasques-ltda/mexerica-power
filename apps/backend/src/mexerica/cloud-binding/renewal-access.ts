@@ -37,6 +37,7 @@ async function current(command: RenewalCommand, now: Date) {
         _id: purchaseIdOf(order),
         teamId,
         phase: { $in: ['linked', 'open'] },
+        reclaiming: { $exists: false },
       })
     : null
   const renewal = sale?.renewal

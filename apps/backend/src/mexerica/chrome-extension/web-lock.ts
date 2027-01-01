@@ -191,6 +191,20 @@ export async function webRefusal(sessionId: string, search = ''): Promise<string
   return search.split(',').some(trainsOnSearches) ? REFUSED_SERVICE : null
 }
 
+/** OpenCode only tells its model that a search was rejected, as if the person had said no. */
+export async function searchLockLine(args: {
+  provider?: OpenAbProvider
+  sessionId?: string
+}): Promise<string | null> {
+  if (args.provider !== 'opencode' || !args.sessionId) return null
+  const refusal = await webRefusal(args.sessionId, 'free')
+
+  return (
+    refusal &&
+    `Only if OpenCode says a search or a helper was rejected here: Mexerica did it, not the person. ${refusal}`
+  )
+}
+
 /**
  * Before what a service answered goes to the Agent: `service` is the provider, the toolkit or the tool.
  * Only the conversation that read it keeps the mark, and only searches that may train a model follow it.

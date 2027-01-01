@@ -1,10 +1,14 @@
 import { withTransaction } from '@/lib/db'
+import { ObjectId } from 'mongodb'
+import { teams } from '@/lib/identity/shared'
 
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { eligibleMachines } from '../cloud-stock/machines'
-import { ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
+import { ordersInPurchase } from '../cloud-stock/orders'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { cloudCheckouts, cloudRefundRequests } from './store'
+import { recordRefundRequested } from './refund-history'
 
 import type { CheckoutRecord, CloudRefundRequest } from './store'
 import type { ProviderCheckout } from './ports'
@@ -59,6 +63,7 @@ export async function recordRefundRequest(
 ): Promise<RefundRequestResult> {
   let result: RefundRequestResult = 'unavailable'
 
+  await ensureCloudHistoryIndexes()
   try {
     await withTransaction(async (session) => {
       result = 'unavailable'
@@ -85,7 +90,7 @@ export async function recordRefundRequest(
       const units = await ordersInPurchase(orderId, session)
 
       if (!units.length) return
-      if (units.some((unit) => unit.status === 'linked')) {
+      if (units.some((unit) => unit.status === 'linked' || unit.status === 'closed')) {
         const reserved = units.filter((unit) => unit.status === 'reserved')
 
         if (reserved.length) {
@@ -153,6 +158,7 @@ export async function recordRefundRequest(
 
       if (!requested.matchedCount) throw new AbortRefund()
       await saveMinimalRequest({ ...sale, refundRequestedAt: now }, now, session)
+      await recordRefundRequested(sale, now, session)
       result = 'requested'
     })
   } catch (error) {
@@ -167,6 +173,35 @@ export async function recordRefundRequest(
   }
 
   return result
+}
+
+/** Requests refunds for paid, wholly undelivered purchases before team erasure removes their rows. */
+export async function requestUndeliveredTeamRefunds(teamId: string, now: Date): Promise<void> {
+  if (!ObjectId.isValid(teamId)) return
+  const team = await teams().findOne(
+    { _id: new ObjectId(teamId), deletedAt: { $exists: true } },
+    { projection: { _id: 1 } },
+  )
+
+  if (!team) return
+  const sales = await cloudCheckouts()
+    .find({
+      teamId,
+      phase: 'open',
+      manualReview: { $exists: false },
+      $or: [
+        { paymentConfirmedAt: { $lte: now } },
+        { paymentConfirmedAt: { $exists: false }, confirmedAt: { $lte: now } },
+      ],
+    })
+    .toArray()
+
+  for (const sale of sales) {
+    const units = await ordersInPurchase(sale._id)
+
+    if (!units.length || units.some((unit) => unit.status !== 'reserved')) continue
+    await recordRefundRequest(sale._id, now, true)
+  }
 }
 
 export async function holdRefundRequest(
@@ -185,72 +220,4 @@ export async function holdRefundRequest(
   )
 
   return saved.modifiedCount === 1
-}
-
-export async function finishRefund(
-  orderId: string,
-  now: Date,
-): Promise<'refunded' | 'partial_delivery' | 'unchanged'> {
-  let outcome: 'refunded' | 'partial_delivery' | 'unchanged' = 'unchanged'
-
-  await withTransaction(async (session) => {
-    outcome = 'unchanged'
-    const request = await cloudRefundRequests().findOne({ _id: orderId }, { session })
-
-    if (!request) return
-    const sale = await cloudCheckouts().findOne({ _id: orderId }, { session })
-
-    if (sale?.manualReview) return
-    if (sale?.phase === 'open' || sale?.phase === 'linked') {
-      const units = await ordersInPurchase(orderId, session)
-      const linked = units.filter((unit) => unit.status === 'linked')
-      const reserved = units.filter((unit) => unit.status === 'reserved')
-
-      if (linked.length) {
-        for (const unit of reserved) {
-          await stockOrders().updateOne(
-            { _id: unit._id, status: 'reserved' },
-            { $set: { deliveryPaused: true } },
-            { session },
-          )
-        }
-        await cloudCheckouts().updateOne(
-          { _id: orderId, refundedAt: { $exists: false } },
-          { $set: { review: 'partial_delivery', manualReview: 'partial_delivery' } },
-          { session },
-        )
-        outcome = 'partial_delivery'
-
-        return
-      }
-      if (sale.phase !== 'open') return
-      const closed = await cloudCheckouts().updateOne(
-        {
-          _id: orderId,
-          phase: 'open',
-          refundRequestedAt: { $exists: true },
-          refundedAt: { $exists: false },
-          manualReview: { $exists: false },
-        },
-        { $set: { phase: 'released', closedAt: now, refundedAt: now, review: 'refunded' } },
-        { session },
-      )
-
-      if (!closed.matchedCount) return
-      if (units.length && !(await releaseReservation(orderId, session))) throw new AbortRefund()
-    } else if (sale?.phase === 'released') {
-      const closed = await cloudCheckouts().updateOne(
-        { _id: orderId, phase: 'released', refundedAt: { $exists: false } },
-        { $set: { refundedAt: now, review: 'refunded' } },
-        { session },
-      )
-
-      if (!closed.matchedCount) return
-    } else if (sale) return
-
-    await cloudRefundRequests().deleteOne({ _id: orderId }, { session })
-    outcome = 'refunded'
-  })
-
-  return outcome
 }

@@ -129,6 +129,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/TeamNo
 # Checking one plan's progress once or for seven days (MEP-775).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift tests/PlanStatusTests.swift -o "$test_dir/plan-status-tests"
 "$test_dir/plan-status-tests"
+# What an Agent waits on, answered in the chat with it, through a gap in the computer's status (MEP-2780).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift \
+  nuphos-ios/Mexerica/ChatApproval/ChatApproval.swift tests/ChatApprovalTests.swift -o "$test_dir/chat-approval-tests"
+"$test_dir/chat-approval-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
 # The bot's sticker: which reply parts the app draws, and which row they replace (MEP-171).
@@ -313,6 +317,9 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 "$test_dir/turn-pause-tests" tests/fixtures/turn-pause-responses.json Shared/Localizable.xcstrings
 swiftc -parse-as-library ShareSupport/ShareSendGate.swift tests/ShareSendGateTests.swift -o "$test_dir/share-send-gate-tests"
 "$test_dir/share-send-gate-tests"
+# Conversations with no computer: the chats under a card, the full prompt only over an empty list.
+swiftc -parse-as-library nuphos-ios/Mexerica/Home/ConversationsScreen.swift tests/ConversationsScreenTests.swift -o "$test_dir/conversations-screen-tests"
+"$test_dir/conversations-screen-tests"
 # The role words, row for row and word for word Desktop's (#6839).
 swiftc nuphos-ios/Models/TeamRoleCapabilities.swift tests/TeamRoleCapabilitiesTests.swift -o "$test_dir/team-role-capabilities-tests"
 "$test_dir/team-role-capabilities-tests" ../desktop/src Shared/Localizable.xcstrings
@@ -342,6 +349,7 @@ chat_sources=(
   nuphos-ios/Mexerica/ChatUI/UICatalog.swift nuphos-ios/Mexerica/ChatUI/UIBlock.swift nuphos-ios/Mexerica/ChatUI/ReplyCards.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
+  nuphos-ios/Views/Home/SessionMention.swift \
   nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift nuphos-ios/Mexerica/ReplyFailure/ReplyFailureOffers.swift \
   nuphos-ios/Mexerica/Voice/VoiceMark.swift nuphos-ios/Mexerica/Voice/VoiceMarkViews.swift \
   nuphos-ios/Models/EntityRef.swift \
@@ -402,6 +410,8 @@ chat_sources=(
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Mexerica/MessageSearch/MessageSearch.swift nuphos-ios/Mexerica/MessageSearch/EarlierTranscript.swift \
   nuphos-ios/Mexerica/ListChanges/ListChanges.swift \
+  nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \
+  nuphos-ios/Mexerica/ChatApproval/ChatApproval.swift nuphos-ios/Mexerica/ChatApproval/ChatApprovalAPI.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
 for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests RewindChatTests RemovedSenderTests SentCopiesTests StaleLinksTests TaskCompletionTests TeamInvitationTests UploadProgressTests; do
@@ -443,7 +453,6 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/UIEventLog.swift nuphos-ios/Mexerica/TurnLatency.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
-  nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \
   nuphos-ios/Mexerica/MexericaChatQueue.swift \
   nuphos-ios/Services/Chat/UIStreamReducer.swift \
   nuphos-ios/Services/Chat/RuntimeTranscript.swift \

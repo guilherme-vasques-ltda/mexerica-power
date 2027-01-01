@@ -10,6 +10,10 @@ import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
+import { createCloudAgentRoutes } from '@/mexerica/cloud-agent/routes'
+import { createCloudSaleSimulatorRoutes } from '@/mexerica/cloud-sale-simulator/routes'
+import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
+import { startCloudSaleWorker } from '@/mexerica/cloud-sale-simulator/worker'
 import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
@@ -44,6 +48,7 @@ import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-rec
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
+import { clientIp } from '@/lib/request-origin'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { loadIdleCompactionPriorMessages } from '@/mexerica/idle-compaction/service'
@@ -116,6 +121,7 @@ import type { AuthVariables } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
+import { webClientAddress } from '@/mexerica/web-client-channel'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
 import { requireAdmin } from '@/routes/admin/auth'
@@ -191,6 +197,11 @@ app.use(trimTrailingSlash())
 // the metric keeps its meaning and only the wire shrinks.
 app.use('*', responseCompression())
 app.use('*', requestId())
+// Before anything reads where a request came from: the address the web page's server signed.
+app.use(
+  '*',
+  webClientAddress(() => config.web.ipKey),
+)
 // otelHono must come right after requestId() so it can stamp the request_id
 // on the server span; and before any route handlers / cors so the span
 // covers the whole pipeline.
@@ -221,6 +232,10 @@ app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)
+if (config.mexericaCloudSale.mode === 'simulated') {
+  app.route('/cloud-machines', createCloudAgentRoutes({ observedAddress: clientIp }))
+  app.route('/cloud-sale-simulator', createCloudSaleSimulatorRoutes(cloudSaleWiring().simulator))
+}
 // Public OIDC issuer metadata for AWS BYOS web-identity federation. AWS STS
 // fetches these unauthenticated, so they live outside the auth'd route tree.
 app.route('/.well-known', wellKnownRoutes)
@@ -380,6 +395,7 @@ let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
+let stopCloudSaleWorker: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -422,6 +438,12 @@ export async function startMexericaJobs(): Promise<void> {
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
   stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
+  if (config.mexericaCloudSale.mode === 'simulated') {
+    const { simulator } = cloudSaleWiring()
+
+    await simulator.ensureIndexes()
+    stopCloudSaleWorker ??= startCloudSaleWorker(simulator.ports, simulator)
+  }
 }
 
 export async function stopMexericaJobs(): Promise<void> {
@@ -446,6 +468,8 @@ export async function stopMexericaJobs(): Promise<void> {
   stopUnfinishedUploadSweep?.()
   stopUnfinishedUploadSweep = undefined
   stopModelCatalogRefresh?.()
+  await stopCloudSaleWorker?.()
+  stopCloudSaleWorker = undefined
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopPdfReading(),

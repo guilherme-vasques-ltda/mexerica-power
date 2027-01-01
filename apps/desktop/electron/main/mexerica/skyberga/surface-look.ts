@@ -4,6 +4,8 @@ import { promisify } from 'node:util'
 import { BROWSER_APPS } from '../../../mexerica/own-desktop.ts'
 import { isBounds } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { readFocus } from './confirm-policy.ts'
+import type { AxFacts } from './confirm-policy.ts'
 import { isSurfaceIdentity } from './safety-gate.ts'
 import type { Surface, WindowAddress } from './safety-gate.ts'
 import { createSurfaceWatch } from './surface-watch.ts'
@@ -45,10 +47,15 @@ function sampleOf(value: Sample): Sample | null {
 
 export function readSurface(
   executable: string,
-  target?: WindowAddress,
+  target?: WindowAddress | string,
   withPages = false,
 ): Sample | null {
-  const window = target ? [String(target.appPid), String(target.windowId)] : []
+  const window =
+    typeof target === 'string'
+      ? ['--app', target]
+      : target
+        ? [String(target.appPid), String(target.windowId)]
+        : []
   const pages = withPages ? PAGES : []
 
   try {
@@ -66,6 +73,32 @@ export function readSurface(
     return null
   }
 }
+
+/** On a slow Mac an answer may take more than 250 ms, and without one the key is refused. */
+const FOCUS_MS = 600
+
+/**
+ * The control that takes the next key in the window in front, decoded for the fixed lock. With
+ * `behind`, the window may be covered by another one.
+ */
+export const focusReader =
+  (executable: string) =>
+  ({ appPid, windowId }: WindowAddress, behind = false): AxFacts | null => {
+    const window = [String(appPid), String(windowId), ...(behind ? ['--behind'] : [])]
+
+    try {
+      return readFocus(
+        execFileSync(executable, ['--focus', ...window], {
+          encoding: 'utf8',
+          timeout: FOCUS_MS,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      )
+    } catch {
+      return null
+    }
+  }
 
 /**
  * Every rule checked right before a write asks for the window again. On Windows and X11 each look starts a
@@ -149,8 +182,8 @@ export function desktopSurfaces(
   const sightSurface = (target?: WindowAddress) =>
     access('screen') ? visible(driver.surface(target)) : null
   const openAllowed = () => access('screen') && access('apps')
-  const sight = async (signal: AbortSignal) => {
-    const sample = access('screen') ? await driver.probe(signal) : null
+  const sight = async (signal: AbortSignal, target?: WindowAddress) => {
+    const sample = access('screen') ? await driver.probe(signal, target) : null
 
     return signal.aborted ? null : visible(sample)
   }

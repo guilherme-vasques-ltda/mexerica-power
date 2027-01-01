@@ -296,12 +296,14 @@ export function ComposerSecondaryControls({
   runtimeControl,
   agentMenuOpen,
   setAgentMenuOpen,
+  menuAnchor,
 }: Pick<
   ComponentProps<typeof Composer>,
   'credentialSelector' | 'bypassControl' | 'runtimeControl'
 > & {
   agentMenuOpen: boolean
   setAgentMenuOpen: (open: boolean) => void
+  menuAnchor?: RefObject<HTMLElement | null>
 }) {
   const runtime = runtimeControl?.statusOnly && !runtimeControl.value ? undefined : runtimeControl
 
@@ -316,6 +318,7 @@ export function ComposerSecondaryControls({
           control={runtime}
           agentMenuOpen={agentMenuOpen}
           setAgentMenuOpen={setAgentMenuOpen}
+          menuAnchor={menuAnchor}
         />
       ) : (
         runtime && (

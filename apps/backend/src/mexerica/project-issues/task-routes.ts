@@ -10,7 +10,7 @@ import { LINEAR_TASK_REQUEST_MAX } from '../linear/task-contract'
 import { PROJECT_ID } from '../projects/schema'
 
 import { findIssueLink } from './store'
-import { saveConsent } from './sync-store'
+import { saveConsent, saveCreateConsent } from './sync-store'
 import { wakeIssueSync } from './sync-sweeper'
 import { makeDue } from './sync-wake'
 import { chooseIssue, retryTask } from './task-change'
@@ -33,7 +33,21 @@ const tasksQuery = zv(
   'query',
   z.object({ issueId: z.guid().optional(), sessionId: z.string().min(1).max(128).optional() }),
 )
-const consentBody = zv('json', z.object({ allowed: z.boolean(), generation: z.guid() }).strict())
+const consentBody = zv(
+  'json',
+  z
+    .object({
+      allowed: z.boolean(),
+      generation: z.guid(),
+      /** Answers only about creating issues, beside a yes that already counts. */
+      create: z.boolean().optional(),
+      /** The question the person answered said that a yes covers creating issues too. */
+      creating: z.literal(true).optional(),
+    })
+    .strict()
+    .refine((body) => body.allowed || (body.create === undefined && !body.creating))
+    .refine((body) => body.create === undefined || !body.creating),
+)
 const chooseBody = zv('json', z.object({ issueId: z.guid().nullable() }).strict())
 const startBody = zv(
   'json',
@@ -57,13 +71,24 @@ export function createTaskRoutes(open: Open, writer: Open, deps: LinearDeps) {
 
   app.put(`${base}/consent`, project, consentBody, async (c) => {
     const { owner, place } = await open(c, c.req.valid('param').projectId)
-    const { allowed, generation } = c.req.valid('json')
+    const { allowed, generation, create, creating } = c.req.valid('json')
+
+    // A yes said now would count later, once the role lets them write. A no is always taken.
+    if (owner.teamRole === 'VIEWER' && allowed && create !== false)
+      throw new AppError(403, 'forbidden', 'Viewers cannot change issues')
     const link = await findIssueLink(place.teamId, place.projectId)
 
     if (!link) throw new AppError(404, 'not_found', 'This project is not linked to Linear')
-    if (link.generation !== generation)
-      throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
-    await saveConsent({ ...place, userId: owner.userId }, generation, allowed)
+    const changed = () =>
+      new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
+    const person = { ...place, userId: owner.userId }
+
+    if (link.generation !== generation) throw changed()
+    if (create === undefined) {
+      const told = Boolean(creating) && link.sync.enabled && link.sync.createIssue
+
+      await saveConsent(person, generation, allowed, told)
+    } else if (!(await saveCreateConsent(person, generation, create))) throw changed()
     await makeDue({ teamId: place.teamId, projectId: place.projectId, ownerUserId: owner.userId })
     wakeIssueSync()
 

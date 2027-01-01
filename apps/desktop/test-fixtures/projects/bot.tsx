@@ -8,9 +8,10 @@ import { PanelRight } from 'lucide-react'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { driveFolderAnswer, libraryAnswers } from './bot-library'
 import { BOTS, TASKS } from './issues-data'
 import { answer } from './issues-server'
-import { driveFolderAnswer, libraryAnswers } from './bot-library'
+import { chats } from './shop-chats'
 import { shopBots, shopTasks } from './shop-tasks'
 
 const params = new URLSearchParams(location.search)
@@ -88,31 +89,6 @@ const issueTasks = TASKS.map(({ sessionId, title }) => ({
   isOwner: true,
 }))
 const tasks = params.has('vazio') ? [] : [...shopTasks(AURORA), ...(issueScreen ? issueTasks : [])]
-const said = (id: string, role: 'user' | 'assistant', text: string, ago: number) => ({
-  id,
-  role,
-  createdAt: minutesAgo(ago),
-  parts: [{ type: 'text', text }],
-})
-const chats: Record<string, unknown[]> = {
-  'bot-aurora': [
-    said('b1', 'user', 'Prepare o lançamento da coleção de verão.', 14),
-    said(
-      'b2',
-      'assistant',
-      'Dividi o lançamento em partes e já comecei. A foto da capa e o banner dependem de você.\n\nTudo está em Trabalhos, ao lado.',
-      13,
-    ),
-  ],
-  'demo-trocas': [
-    said('l1', 'user', 'Reescreva a página de trocas.', 70),
-    said('l2', 'assistant', 'Reescrevi em quatro passos. Falta você conferir o prazo.', 62),
-  ],
-  'demo-f1': [
-    said('f1', 'user', 'Escolha a foto da capa.', 9),
-    said('f2', 'assistant', 'As 12 fotos estão separadas. Duas servem para a capa.', 3),
-  ],
-}
 const conversation = (sessionId: string) => {
   const bot = Object.values(bots).find((item) => item.sessionId === sessionId)
   const task = tasks.find((item) => item.sessionId === sessionId)
@@ -214,7 +190,7 @@ const api = new Proxy(known, {
     key.endsWith('Sync')
       ? () => 'https://exemplo.test'
       : key.startsWith('on')
-        ? () => () => undefined
+        ? () => () => {}
         : (...args: never[]) =>
             Promise.resolve().then(
               () => target[key]?.(...args) ?? (key.includes('List') ? [] : null),
@@ -252,8 +228,8 @@ export function Demo() {
             teamId="demo"
             filter={filter}
             onFilterChange={setFilter}
-            onOpenConversation={() => undefined}
-            onOpenAgentChat={() => undefined}
+            onOpenConversation={() => {}}
+            onOpenAgentChat={() => {}}
           />
         </div>
       </main>

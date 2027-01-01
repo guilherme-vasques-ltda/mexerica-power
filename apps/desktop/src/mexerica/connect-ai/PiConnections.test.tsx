@@ -25,6 +25,7 @@ const { notifyManager } = await import('@tanstack/react-query')
 notifyManager.setScheduler(queueMicrotask)
 
 let runtimeId: string | null = 'pi-here'
+let engineRemoval = false
 let connections: PiConnectionRow[] = []
 const calls: unknown[][] = []
 const row = (id: string, name: string): PiConnectionRow => ({
@@ -39,6 +40,12 @@ const row = (id: string, name: string): PiConnectionRow => ({
 Object.assign(dom, {
   api: {
     engineEnabled: async () => true,
+    mexericaQueueCapabilities: async () => ({
+      queueFirst: false,
+      reorder: false,
+      computerWait: false,
+      ...(engineRemoval && { engineRemoval: true }),
+    }),
     mexericaAiModels: async () => [],
     engineOffer: async () => ({ build: 'test', profiles: [] }),
     engineConnect: async (...args: unknown[]) => {
@@ -132,6 +139,28 @@ test('two connections to one service are listed apart, and each is changed by it
   assert.deepEqual(calls.at(-1), ['remove', 'key-two'])
 })
 
+test('a Google connection asks for its own declaration, and any other for none', async () => {
+  const asked: unknown[][] = []
+
+  Object.assign((dom as unknown as { api: object }).api, {
+    googleAccessRead: async (...args: unknown[]) => {
+      asked.push(args)
+
+      return { status: 'missing', termsVersion: 'v1', billing: 'unknown', privateAllowed: false }
+    },
+  })
+  connections = [{ ...row('key-g', 'Gemini'), card: 'google' }, row('key-one', 'Work')]
+  await show()
+  await click(starting('Gemini'))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.deepEqual(asked, [['team', 'key-g']])
+  assert.ok(button('Declare professional use'))
+  await click(button('Connect your AI'))
+  await click(starting('Work'))
+  assert.ok(!button('Declare professional use'))
+  assert.equal(asked.length, 1)
+})
+
 async function connectDeepSeek() {
   await show()
   await click(button('Add connection'))
@@ -152,6 +181,14 @@ test('a new key goes to this computer’s own agent, which then lists it', async
   assert.equal(setup.value?.apiKey, 'typed-key-000')
   assert.ok(starting('DeepSeek'))
   assert.ok(!body.innerHTML.includes('typed-key-000'))
+})
+
+test('retiring the engine, a new key never goes into it, with or without that agent', async () => {
+  engineRemoval = true
+  runtimeId = null
+  await connectDeepSeek()
+  assert.deepEqual(calls, [])
+  engineRemoval = false
 })
 
 test('without that agent a new key goes to the engine inside the app, as before', async () => {

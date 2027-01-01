@@ -9,9 +9,12 @@ import { insertBoxAgentDevice } from '@/lib/agent/devices/store'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { recordDeliveredComputer } from '../cloud-history/delivery'
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { eligibleMachines, healthyMachine } from './machines'
 import { covers } from './commerce'
 import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './store'
+import { requireSeatsCoverCurrentMembers } from './seat-check'
 
 import type { ReadCommerce, StockQuote } from './commerce'
 import type { StockOrder } from './store'
@@ -40,7 +43,10 @@ async function requireAdministrator(userId: string, teamId: string) {
 
 /** The team's first unit, never another team's. */
 export const teamOrder = (teamId: string) =>
-  stockOrders().findOne({ teamId }, { sort: { unit: 1, createdAt: 1 } })
+  stockOrders().findOne(
+    { teamId, status: { $in: ['reserved', 'linked'] } },
+    { sort: { unit: 1, createdAt: 1 } },
+  )
 
 export const purchaseIdOf = (order: StockOrder) => order.purchaseId ?? order._id
 export const unitOf = (order: StockOrder) => order.unit ?? 1
@@ -72,7 +78,10 @@ export async function reserveMachine(
   await requireAdministrator(userId, teamId)
   await ensureStockIndexes()
   const repeated = async () => {
-    const orders = await stockOrders().find({ teamId }).sort({ unit: 1, createdAt: 1 }).toArray()
+    const orders = await stockOrders()
+      .find({ teamId, status: { $in: ['reserved', 'linked'] } })
+      .sort({ unit: 1, createdAt: 1 })
+      .toArray()
     const order = orders[0]
 
     if (orders.some((unit) => unit.attemptKey !== attemptKey))
@@ -94,6 +103,8 @@ export async function reserveMachine(
   try {
     await withTransaction(async (session) => {
       reserved.length = 0
+      if (quote.people !== undefined)
+        await requireSeatsCoverCurrentMembers(teamId, quote.people, session)
       for (let unit = 1; unit <= units; unit++) {
         const order: StockOrder = {
           _id: unit === 1 ? purchaseId : randomUUID(),
@@ -180,6 +191,7 @@ export async function linkPaidPurchase(
   if (!order) throw new AppError(404, 'not_found', 'Order not found')
   if (!covers(await readCommerce(order), order.quote, now)) return units
   await requireAdministrator(order.userId, order.teamId)
+  await ensureCloudHistoryIndexes()
 
   for (const unit of units) {
     if (unit.status !== 'reserved') continue
@@ -247,6 +259,7 @@ export async function linkPaidPurchase(
         false,
         session,
       )
+      await recordDeliveredComputer(current, deviceId, now, session)
     })
   }
 

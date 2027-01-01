@@ -5,10 +5,13 @@
 // not at all, and both the chat and the model are told so.
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
-import { attachedMedia, inspectFile, videoFrames } from './file-media.mjs'
-import { fileRoute, promptIndex, providerName, withParts } from './file-payload.mjs'
+import { attachedMedia, fileError, inspectFile, postedMedia, videoFrames } from './file-media.mjs'
+import { fileMode, fileRoute, promptIndex, providerName, withParts } from './file-payload.mjs'
+import { googleFilesDeclared } from './google-files.mjs'
 
 export const PI_FILES = fileURLToPath(import.meta.url)
 
@@ -24,13 +27,17 @@ const INSTRUCTIONS =
   'Cite only what you used, as “excerpt” [1, p. 2] for a PDF or “excerpt” [1, 100-400 ms] for a ' +
   'recording. Say when your reading is partial or uncertain.'
 
+const INSTALL_FFMPEG = [process.execPath, fileURLToPath(new URL('ffmpeg.mjs', import.meta.url))]
+  .map((path) => `"${path.replaceAll('\\', '/')}"`)
+  .join(' ')
+
 const REASONS = {
   declined: 'the person did not approve sending it (or nobody answered in time)',
   unsupported: 'the model in use does not take this kind of file in this connection',
   refused: 'the provider already refused this kind of file in this conversation',
   limit: 'it is over the limit for size, length, pages or number of files',
   format: 'its format is not accepted, or it is damaged or protected by a password',
-  no_ffmpeg: 'this computer has no ffmpeg, which is needed to read a video',
+  no_ffmpeg: 'nothing on this computer can read a video: it has no ffmpeg',
   unavailable: 'it could not be read on this computer',
 }
 
@@ -54,6 +61,8 @@ function wayOut(file, reason) {
     return 'No text could be extracted from it: it may be a scan. Suggest images of the pages, or an Anthropic or OpenAI connection by API key that reads PDFs.'
   if (file.kind === 'audio')
     return 'If you have the transcribe_media tool, offer to use it. Otherwise suggest pasting a transcript, or sending a mono 16-bit WAV of up to 20 minutes to gpt-6.3-astra by OpenAI API key.'
+  if (reason === 'no_ffmpeg')
+    return `Offer to download FFmpeg, a free program of about 100 MB, and only after a yes run \`${INSTALL_FFMPEG}\`; then ask the person to send the video again. Otherwise suggest images of the moments that matter.`
   return 'Suggest images of the moments that matter, or a video of up to 60 seconds and 16 MB with a model that reads images.'
 }
 
@@ -96,7 +105,14 @@ function fileParts(file, number) {
   ]
 }
 
-const destination = (model) => JSON.stringify([model.provider, model.api, model.baseUrl, model.id])
+/** Read from the runtime's own home each time, so taking a declaration back counts at once. */
+const googleAllowed = ({ provider }) => {
+  const { NUPHOS_AGENT_HOME: home, PI_CODING_AGENT_DIR: dir, NUPHOS_TEAM_ID: team } = process.env
+  return googleFilesDeclared(home ? join(home, '.pi', 'agent') : (dir ?? ''), provider, team)
+}
+
+const destination = (model) =>
+  JSON.stringify([model.provider, model.api, model.baseUrl, model.id, googleAllowed(model)])
 
 export default function files(pi) {
   let turn
@@ -105,39 +121,37 @@ export default function files(pi) {
   const notice = (ctx, id, status, text) =>
     ctx.ui.notify(NOTICE + JSON.stringify({ id, status, text }))
 
-  /** Each file as it would go, or why it does not. */
-  async function plan(found, model, ctx) {
+  /** Each file as it would go beside the ones already going, or why it does not. */
+  async function plan(found, model, ctx, others) {
     const route = fileRoute(model, {
       apiKey: !ctx.modelRegistry.isUsingOAuth(model),
-      google: process.env.MEXERICA_GOOGLE_FILES === '1',
+      google: googleAllowed(model),
     })
     const going = []
     const left = []
-    let bytes = 0
+    const all = () => [...others, ...going]
+    let bytes = others.reduce((n, file) => n + file.sent, 0)
     for (const each of found) {
       let file = each
       try {
-        const mode = route.kinds[file.kind]
         // A PDF is read either way: for its pages, or for the text that stands in for it.
-        if (!mode && file.kind !== 'pdf') throw Object.assign(new Error(), { code: 'unsupported' })
+        if (!route.kinds[file.kind] && file.kind !== 'pdf') throw fileError('unsupported')
         file = await inspectFile(file, ctx.signal)
-        if (!mode) throw Object.assign(new Error(), { code: 'unsupported' })
-        if (refused.has(destination(model) + file.kind))
-          throw Object.assign(new Error(), { code: 'refused' })
-        const over =
-          going.length >= route.count ||
-          bytes + file.size > route.bytes ||
+        const mode = fileMode(route, file)
+        if (!mode) throw fileError('unsupported')
+        if (refused.has(destination(model) + file.kind)) throw fileError('refused')
+        if (
+          all().length >= route.count ||
+          (mode === 'file' && bytes + file.size > route.bytes) ||
           (file.kind === 'pdf' && file.pageCount > route.pages) ||
-          (file.kind === 'video' && going.some(({ kind }) => kind === 'video'))
-        if (over) throw Object.assign(new Error(), { code: 'limit' })
-        if (mode === 'file' && file.mime === 'video/quicktime')
-          throw Object.assign(new Error(), { code: 'format' })
-        going.push({
-          ...file,
-          mode,
-          ...(mode === 'frames' && { frames: await videoFrames(file, ctx.signal) }),
-        })
-        bytes += file.size
+          (file.kind === 'video' && all().some(({ kind }) => kind === 'video'))
+        )
+          throw fileError('limit')
+        const frames = mode === 'frames' ? await videoFrames(file, ctx.signal) : []
+        const size = mode === 'file' ? file.size : frames.reduce((n, f) => n + f.bytes.length, 0)
+        if (bytes + size > route.bytes) throw fileError('limit')
+        going.push({ ...file, mode, frames, sent: size })
+        bytes += size
       } catch (error) {
         ctx.signal?.throwIfAborted()
         const reason = REASONS[error?.code] ? error.code : 'unavailable'
@@ -152,8 +166,8 @@ export default function files(pi) {
     return { going, left }
   }
 
-  async function prepare({ found, id }, model, ctx) {
-    const { going, left } = await plan(found, model, ctx)
+  async function prepare({ found, id }, model, ctx, others) {
+    const { going, left } = await plan(found, model, ctx, others)
     if (going.length > 0) {
       const input = {
         provider: providerName(model),
@@ -164,6 +178,8 @@ export default function files(pi) {
       const allowed = await ctx.ui
         .confirm(QUESTION, JSON.stringify({ id, input }), { signal: ctx.signal })
         .catch(() => false)
+      // Stop answers the card a moment before it ends the turn, which is no refusal to go on from.
+      if (!allowed) await delay(1000, undefined, { signal: ctx.signal }).catch(() => {})
       ctx.signal?.throwIfAborted()
       if (!allowed) left.push(...going.splice(0).map((file) => ({ file, reason: 'declined' })))
     }
@@ -175,11 +191,11 @@ export default function files(pi) {
         left.map(({ file, reason }) => `${file.name}: ${REASONS[reason]}.`).join('\n'),
       )
     return {
-      kinds: going.map(({ kind }) => kind),
+      going,
       parts: [
         ...left.map(({ file, reason }) => unsent(file, reason)),
         ...(going.length > 0 ? [{ text: INSTRUCTIONS }] : []),
-        ...going.flatMap((file, i) => fileParts(file, i + 1)),
+        ...going.flatMap((file, i) => fileParts(file, others.length + i + 1)),
       ],
     }
   }
@@ -192,66 +208,95 @@ export default function files(pi) {
       'failed',
       found.map(({ name }) => `${name}: ${REASONS.unavailable}.`).join('\n'),
     )
-    return { kinds: [], parts: found.map((file) => unsent(file, 'unavailable')) }
+    return { going: [], parts: found.map((file) => unsent(file, 'unavailable')) }
+  }
+
+  /** Files that came together are asked about together. */
+  function add(found, { model }) {
+    const known = new Set(turn.batches.flatMap((batch) => batch.found.map(({ path }) => path)))
+    const fresh = found.filter(({ path }) => !known.has(path))
+    if (fresh.length === 0) return
+    turn.batches.push({ id: `files-${randomUUID()}`, found: fresh })
+    // Pi continues Claude conversations stored by Anthropic; one with a file is sent whole instead.
+    if (turn.restore || model?.api !== 'anthropic-messages') return
+    const { compat } = model
+    model.compat = { ...compat, supportsMessageThreads: false }
+    turn.restore = () => (model.compat = compat)
   }
 
   pi.on('before_agent_start', ({ prompt }, ctx) => {
-    const found = attachedMedia(prompt)
-    turn = found.length > 0 ? { id: `files-${randomUUID()}`, prompt, found } : undefined
-    // Pi continues Claude conversations stored by Anthropic; one with a file is sent whole instead.
-    const { model } = ctx
-    if (turn && model?.api === 'anthropic-messages') {
-      const { compat } = model
-      model.compat = { ...compat, supportsMessageThreads: false }
-      turn.restore = () => (model.compat = compat)
-    }
+    turn = { prompt, batches: [] }
+    add(attachedMedia(prompt), ctx)
   })
+
+  pi.on('tool_result', (event, ctx) => {
+    if (turn) add(postedMedia(event), ctx)
+  })
+
+  /** One batch ready for where the request goes, asked about once for each such place. */
+  async function ready(batch, model, ctx, others) {
+    if (batch.to !== destination(model)) {
+      if (batch.to) batch.id = `files-${randomUUID()}`
+      batch.to = destination(model)
+      batch.ready = undefined
+      batch.sent = false
+    }
+    try {
+      batch.ready ??= await prepare(batch, model, ctx, others)
+    } catch {
+      ctx.signal?.throwIfAborted()
+      batch.ready = broken(batch, ctx)
+    }
+    return batch.ready.going
+  }
 
   pi.on('before_provider_request', async ({ payload }, ctx) => {
     const { model } = ctx
-    const current = turn
-    if (!current || !model) return undefined
-    const index = promptIndex(payload, model.api, current.prompt)
+    const { batches = [], prompt } = turn ?? {}
+    if (batches.length === 0 || !model) return undefined
+    const index = promptIndex(payload, model.api, prompt)
     if (index === -1) return undefined
+    const moved = ({ to, ready }) => ready.going.length > 0 && to !== destination(model)
     try {
       // Every request of the turn carries the files, as the model asks again after each tool. One
-      // that would go elsewhere than the person approved is asked about again.
-      if (current.to !== destination(model)) {
-        current.to = destination(model)
-        current.ready = undefined
-        if (current.sent) current.id = `files-${randomUUID()}`
-        current.sent = false
-      }
-      current.ready ??= await prepare(current, model, ctx)
+      // that would go elsewhere than the person approved is asked about again, as when Google's
+      // declaration is taken back while the person decides.
+      do {
+        const going = []
+        for (const batch of batches) going.push(...(await ready(batch, model, ctx, going)))
+      } while (batches.some(moved))
     } catch {
-      if (ctx.signal?.aborted) return undefined
-      current.ready = broken(current, ctx)
+      return undefined
     }
-    const { parts, kinds } = current.ready
-    if (kinds.length > 0 && !current.sent)
-      notice(ctx, current.id, 'completed', `Sent to ${providerName(model)} (${model.id}).`)
-    current.sent = true
+    for (const batch of batches) {
+      if (batch.ready.going.length > 0 && !batch.sent)
+        notice(ctx, batch.id, 'completed', `Sent to ${providerName(model)} (${model.id}).`)
+      batch.sent = true
+    }
+    const parts = batches.flatMap((batch) => batch.ready.parts)
     return withParts(payload, model.api, index, parts)
   })
 
   pi.on('message_end', ({ message }, ctx) => {
     if (message.role !== 'assistant' || message.stopReason !== 'error') return
     const said = message.errorMessage ?? ''
+    const sent = turn?.batches.filter((batch) => batch.ready?.going.length > 0) ?? []
     // Google answers a wrong key with the same status.
-    if (!turn?.ready?.kinds.length || !REFUSED.test(said) || /api[ _-]?key/iu.test(said)) return
-    for (const kind of turn.ready.kinds) refused.add(turn.to + kind)
+    if (sent.length === 0 || !REFUSED.test(said) || /api[ _-]?key/iu.test(said)) return
+    for (const { to, ready } of sent) for (const { kind } of ready.going) refused.add(to + kind)
     notice(
       ctx,
-      `${turn.id}-refused`,
+      `${sent[0].id}-refused`,
       'failed',
       'The provider did not take the attached files. Send the message again to go on without the originals.',
     )
   })
 
-  pi.on('cache_warming_decision', () => (turn ? { action: 'stop' } : undefined))
+  pi.on('cache_warming_decision', () => (turn?.batches.length ? { action: 'stop' } : undefined))
 
   pi.on('agent_settled', (_event, ctx) => {
-    if (turn && !turn.ready && !ctx.signal?.aborted) broken(turn, ctx)
+    for (const batch of turn?.batches ?? [])
+      if (!batch.ready && !ctx.signal?.aborted) broken(batch, ctx)
     turn?.restore?.()
     turn = undefined
   })

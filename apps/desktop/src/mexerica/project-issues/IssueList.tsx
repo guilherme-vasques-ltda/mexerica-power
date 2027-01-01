@@ -60,7 +60,7 @@ export function IssueList({
   onCreate?: (group: Group) => void
 }) {
   return (
-    <>
+    <div className="mx-[var(--issues-edge,0px)] @container/issues">
       {groups.map((group) => (
         <section key={group.key}>
           <div className="sticky top-0 z-10 flex min-h-9 items-center gap-2 bg-surface-panel pe-3.5 ps-2 text-[13px]">
@@ -97,6 +97,6 @@ export function IssueList({
           )}
         </section>
       ))}
-    </>
+    </div>
   )
 }

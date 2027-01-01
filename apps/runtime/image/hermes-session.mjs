@@ -47,9 +47,9 @@ plugins:
   auto_update_check_hours: 0
 `
 
-/** The top-level `model:` block of a Hermes config, as written by `hermes config set`. */
+/** The top-level `model:` block of a Hermes config, as written by `hermes config set`, also on Windows. */
 export function modelBlock(config) {
-  return /^model:.*(?:\n[ \t].*)*/mu.exec(config)?.[0] ?? ''
+  return /^model:.*(?:\n[ \t].*)*/mu.exec(config.replaceAll('\r\n', '\n'))?.[0] ?? ''
 }
 
 /** The user's home as the system has it: on a computer, HOME is one Nuphos made. */

@@ -183,8 +183,11 @@ function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
 
         if (move?.reason !== 'failure' || move.to?.label !== 'Claude Code in E2E second agent')
           throw new Error(`The move does not say a failed turn moved it: ${JSON.stringify(move)}`)
-        // The owner's interrupted turn goes on by itself on the agent it moved to.
+        // The owner's interrupted turn goes on by itself on the agent it moved to, once: also one
+        // cut after it had answered, whose request to go on must not wait for the first agent.
         await until('the turn to go on on E2E second agent', async () => onSecond() > before)
+        await settled()
+        if (onSecond() > before + 1) throw new Error('The agent it moved to was asked twice')
       } finally {
         await fallBackTo(null)
       }

@@ -3,11 +3,14 @@
 // leaves the computer held with the reason.
 
 import { isDeepStrictEqual } from 'node:util'
+import { ObjectId } from 'mongodb'
 
+import { teams } from '@/lib/identity/shared'
 import { confirmedPaymentAt, createCommerceReader } from '../cloud-commerce/reading'
 import { covers } from '../cloud-stock/commerce'
 import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
 import { AppError } from '@/lib/errors'
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 
 import { flag } from './flag'
 import { notifyOnce } from './operator-notices'
@@ -15,7 +18,10 @@ import { requestAndProcessRefund, requestLatePaymentRefund } from './refund'
 import { replaceUnavailableUnits } from './replace'
 import { linkedCheckout, releaseCheckout } from './checkout-transitions'
 import { sendCheckout } from './send'
+import { recordPaidPayment } from './payment-history'
 import { cloudCheckouts } from './store'
+import { watchRetainedPayment } from './retained-payment'
+import { requestUndeliveredTeamRefunds } from './refund-state'
 import { MACHINE_REPLACEMENT_DELAY_MS, REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { ReadCommerce } from '../cloud-stock/commerce'
@@ -56,6 +62,7 @@ async function activate(
   ports: SalePorts,
   now: Date,
 ) {
+  await ensureCloudHistoryIndexes()
   let currentRecord = record
   let coveredThisPass = false
   let paymentConfirmedThisPass: Date | undefined
@@ -84,10 +91,7 @@ async function activate(
 
     if (paidAt) {
       paymentConfirmedThisPass = paidAt
-      await cloudCheckouts().updateOne(
-        { _id: currentRecord._id, paymentConfirmedAt: { $exists: false } },
-        { $set: { paymentConfirmedAt: paidAt }, $unset: { paymentUnconfirmedAt: '' } },
-      )
+      if (found.stripe) await recordPaidPayment(currentRecord, found.stripe, paidAt)
     }
     const reading = await load(order)
 
@@ -105,7 +109,9 @@ async function activate(
   try {
     let orders = await linkPaidPurchase(currentRecord._id, read, now)
 
-    if (orders.length && orders.every((order) => order.status === 'linked'))
+    let activeOrders = orders.filter((order) => order.status !== 'closed')
+
+    if (activeOrders.length && activeOrders.every((order) => order.status === 'linked'))
       return await linkedCheckout(currentRecord._id, now)
     let waiting = orders.filter(
       (order) => order.status === 'reserved' && order.linkIssue === 'machine_unavailable',
@@ -119,6 +125,7 @@ async function activate(
         ports,
         now,
         found.payment === 'paid',
+        found.stripe?.settlement === 'failed' ? found.stripe.invoiceId : undefined,
       )
 
     if (
@@ -127,7 +134,7 @@ async function activate(
       !coveredThisPass &&
       now.getTime() - paymentAt.getTime() >= REFUND_AFTER_PAYMENT_MS
     ) {
-      if (!found.stripe?.subscriptionActive) {
+      if (found.stripe?.subscriptionActive === false) {
         const outcome = await requestAndProcessRefund(currentRecord._id, ports, now, false, true)
 
         if (outcome !== 'unavailable') return
@@ -159,7 +166,9 @@ async function activate(
             (await cloudCheckouts().findOne({ _id: currentRecord._id })) ?? currentRecord
           if (link) link = { ...link, generation: currentRecord.generation }
           orders = await linkPaidPurchase(currentRecord._id, read, now)
-          if (orders.length && orders.every((unit) => unit.status === 'linked'))
+          activeOrders = orders.filter((unit) => unit.status !== 'closed')
+
+          if (activeOrders.length && activeOrders.every((unit) => unit.status === 'linked'))
             return await linkedCheckout(currentRecord._id, now)
           waiting = orders.filter(
             (unit) => unit.status === 'reserved' && unit.linkIssue === 'machine_unavailable',
@@ -175,7 +184,7 @@ async function activate(
 
         if (outcome !== 'unavailable') return
       }
-      if (waiting.length && orders.length === 1)
+      if (waiting.length && activeOrders.length === 1)
         return await flag(currentRecord, 'machine_unavailable', ports, now)
     }
   } catch (error) {
@@ -204,13 +213,45 @@ async function watchReleased(record: CheckoutRecord, ports: SalePorts, now: Date
 async function reconcile(record: CheckoutRecord, ports: SalePorts, now: Date) {
   if (record.refundedAt) return
   if (record.refundRequestedAt) return requestAndProcessRefund(record._id, ports, now, true)
-  if (record.manualReview) return
+  if (record.phase === 'closed' || record.reclaiming)
+    return watchRetainedPayment(record, ports, now, 'payment_after_reclaim')
   if (record.phase === 'released') return watchReleased(record, ports, now)
+  if (record.manualReview) return
+  if (
+    record.phase === 'open' &&
+    (record.paymentConfirmedAt || record.confirmedAt) &&
+    ObjectId.isValid(record.teamId)
+  ) {
+    const deletedTeam = await teams().findOne(
+      { _id: new ObjectId(record.teamId), deletedAt: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+
+    if (deletedTeam) {
+      await requestUndeliveredTeamRefunds(record.teamId, now)
+
+      return
+    }
+  }
+  if (record.phase === 'linked') {
+    if (record.renewal?.status === 'suspended')
+      return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
+    if (
+      record.renewal?.status === 'retained' &&
+      record.renewal.keepUntil &&
+      (record.renewal.keepUntil <= now || record.resumeAttempt)
+    )
+      return watchRetainedPayment(record, ports, now, 'payment_after_keep_until')
+
+    return
+  }
   const orders = await ordersInPurchase(record._id)
-  const order = orders[0]
+  const order = orders.find((unit) => unit.status !== 'closed')
 
   if (!order) return
-  if (orders.every((unit) => unit.status === 'linked')) return linkedCheckout(record._id, now)
+  const activeOrders = orders.filter((unit) => unit.status !== 'closed')
+
+  if (activeOrders.every((unit) => unit.status === 'linked')) return linkedCheckout(record._id, now)
   if (record.phase === 'pending') {
     // Never sent, so no session can exist: the window closing is proof enough.
     if (order.expiresAt && order.expiresAt <= now) await releaseCheckout(record._id, 'pending', now)
@@ -245,7 +286,6 @@ export async function advanceCheckout(
   )
 
   if (!before) return before
-  if (before.phase === 'linked') return before
   if (before.phase === 'pending' || before.phase === 'sent') await sendCheckout(orderId, ports, now)
   const record = await read()
 

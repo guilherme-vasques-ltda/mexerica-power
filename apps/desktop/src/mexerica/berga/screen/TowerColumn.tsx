@@ -18,6 +18,7 @@ import {
   useTowerColumn,
 } from './column'
 import { ColumnWork } from './ColumnWork'
+import { WaitingCount } from './WaitingCount'
 
 const resize = (width: number) => setTowerColumn({ width })
 
@@ -69,12 +70,15 @@ export function TowerColumn({
   return (
     <>
       <span ref={probe} hidden />
+      {!open && enabled && (
+        <WaitingCount key={`${teamId}:${userId}`} teamId={teamId} userId={userId} />
+      )}
       {open && (
         <aside
           data-tower-column=""
           aria-label={t('Control tower')}
           style={{ width }}
-          className="relative flex min-h-0 flex-shrink-0 flex-col border-s border-line-control/60 bg-surface-sheet"
+          className="relative col-start-2 row-span-full flex min-h-0 flex-shrink-0 flex-col border-s border-line-control/60 bg-surface-sheet"
         >
           <PanelResizeHandle
             label={t('Resize Control tower')}

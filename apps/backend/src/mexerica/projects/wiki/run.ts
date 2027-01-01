@@ -14,10 +14,20 @@ import { livingSources, visibleWiki } from './access'
 import { wikiSystem } from './ai-prompt'
 import { bookFor } from './book-visibility'
 import { repoAccessDetail } from './github'
-import { projectItems } from './items'
+import { projectBrief, projectItems } from './items'
 import { branchCommit, compareCommits, repoFile, repoTree } from './repo-files'
+import { RunFailure, SourcesMoved, WikiGone } from './run-errors'
 import { saveBook } from './save'
-import { countWikiRun, finishWikiRun, getWiki, renewWikiLease } from './store'
+import { WIKI_LIMITS } from './schema'
+import { DayFull, estimateTokens, usageTokens } from './spending'
+import {
+  countWikiRun,
+  finishWikiRun,
+  getWiki,
+  renewWikiLease,
+  spendWikiTokens,
+  tokensToday,
+} from './store'
 import { wikiRuntimeDeps } from './update-runtime'
 
 import type { ProjectDoc, ProjectRepo } from '../schema'
@@ -58,24 +68,12 @@ export const wikiRunDeps = {
   answer: (question: Parameters<typeof ownAiAnswer>[0]) => ownAiAnswer(question, connect),
   renew: renewWikiLease,
   count: countWikiRun,
+  spend: spendWikiTokens,
   save: saveBook,
   finish: finishWikiRun,
   now: () => new Date(),
 }
 export type WikiRunDeps = typeof wikiRunDeps
-
-/** Why a run stopped, in a code the page puts into words. `retry` keeps the work for later. */
-export class RunFailure extends Error {
-  constructor(
-    readonly code: string,
-    readonly retry = false,
-  ) {
-    super(code)
-  }
-}
-
-/** The Wiki, its project or its lease went away during the run: nothing else is written. */
-export class WikiGone extends Error {}
 
 export type WikiRun = {
   deps: WikiRunDeps
@@ -96,23 +94,15 @@ export type WikiRun = {
   view: (signature?: string) => Promise<WikiBook>
   snapshot: (repo: ProjectRepo) => Promise<(RepoSnapshot & { etag?: string }) | null>
   /**
-   * Stops the run when its owner no longer has what it started with. A note, document or Work that
-   * was forgotten or closed since leaves `items`, and an edited one is carried as it is now.
+   * Stops the run when its owner no longer has what it started with, and reads the rest again. A
+   * note, document or Work that was forgotten or closed since leaves `items` and the book that
+   * `view` shows, and an edited one is carried as it is now.
    */
   check: () => Promise<void>
   ask: (text: string) => Promise<string>
   save: (input: Pick<SaveInput, 'apply' | 'draft'>) => Promise<void>
   /** Tokens spent so far, unless some answer came without its usage. */
   tokens: () => number | undefined
-}
-
-function usageTokens(usage: unknown): number | undefined {
-  const { totalTokens, inputTokens, outputTokens } = (usage ?? {}) as Record<string, unknown>
-  const count = (value: unknown) => (typeof value === 'number' && value >= 0 ? value : undefined)
-  const input = count(inputTokens)
-  const output = count(outputTokens)
-
-  return count(totalTokens) ?? (input === undefined ? output : input + (output ?? 0))
 }
 
 /**
@@ -135,8 +125,6 @@ export async function readable(deps: WikiRunDeps, project: ProjectDoc, owner: st
     unread: rows.filter((row) => !row.known).length,
   }
 }
-
-const wordsOf = (items: readonly WikiItem[]) => JSON.stringify(items.map((item) => item.text))
 
 export const ownerSees = async (deps: WikiRunDeps, project: ProjectDoc, owner: string) =>
   Boolean(owner) &&
@@ -162,6 +150,15 @@ export function startRun(input: {
   const { teamId, _id: projectId } = project
   const system = wikiSystem(input.locale)
   const snapshots = new Map<string, ReturnType<WikiRun['snapshot']>>()
+  /** The book as the owner saw it at the last check or save: what requests are put together from. */
+  let seen: WikiBook | undefined
+  const see = async () => {
+    seen ??= await deps.visible(run.project, run.owner, run.wiki)
+
+    return seen
+  }
+  const carried = async () =>
+    JSON.stringify([run.brief, run.items.map((item) => item.text), await see()])
   let asked = 0
   let spent: number | undefined = 0
 
@@ -170,9 +167,9 @@ export function startRun(input: {
     project,
     ...known,
     view: async (signature) => {
-      const seen = await deps.visible(project, run.owner, run.wiki)
+      const book = await see()
 
-      return signature === undefined ? seen : bookFor(seen, signature, run.closed)
+      return signature === undefined ? book : bookFor(book, signature, run.closed)
     },
     snapshot: (repo) => {
       const found = snapshots.get(repo.fullName) ?? load(repo)
@@ -192,6 +189,13 @@ export function startRun(input: {
         closed.has(fullName.toLowerCase()) === run.closed.has(fullName.toLowerCase())
 
       if (!run.repos.every(same)) throw new RunFailure('repo_unavailable', true)
+      const wiki = await deps.getWiki(teamId, projectId)
+
+      if (!wiki) throw new WikiGone()
+      run.wiki = wiki
+      run.project = live
+      run.brief = projectBrief(live)
+      seen = undefined
       if (!run.items.length) return
       const now = new Map((await deps.items(live, run.owner)).map((item) => [item.key, item.text]))
 
@@ -204,29 +208,47 @@ export function startRun(input: {
     },
     ask: async (text) => {
       // Asked again each time: a run lasts minutes, and turning the Wiki off or leaving ends it.
-      const carried = wordsOf(run.items)
+      const before = await carried()
 
       await run.check()
-      // The text was put together from items that are not the same any more.
-      if (wordsOf(run.items) !== carried) throw new RunFailure('failed', true)
-      // Writing the book the first time is outside the daily limit.
-      if (!asked && run.wiki.revision > 0) await deps.count(teamId, projectId, deps.now())
+      if ((await carried()) !== before) throw new SourcesMoved()
+      // Writing the book the first time is outside the daily limits.
+      const updating = run.wiki.revision > 0
+
+      if (
+        updating &&
+        tokensToday(run.wiki, deps.now()) + estimateTokens(system, text) > WIKI_LIMITS.dayTokens
+      )
+        throw new DayFull()
+      if (!asked && updating) await deps.count(teamId, projectId, deps.now())
       asked += 1
       let usage: unknown
-      const reply = await deps.answer({
-        provider: target.provider,
-        endpoint: target.endpoint,
-        system,
-        text,
-        ...(target.model ? { model: target.model } : {}),
-        scope: { teamId, sessionId: `project-wiki:${projectId}` },
-        onUsage: (report) => {
-          usage = report.usage
-        },
-        maxChars: 300_000,
-        timeoutMs: ANSWER_MS,
-        signal: new AbortController().signal,
-      })
+      let reply: string | undefined
+
+      try {
+        reply = await deps.answer({
+          provider: target.provider,
+          endpoint: target.endpoint,
+          system,
+          text,
+          ...(target.model ? { model: target.model } : {}),
+          scope: { teamId, sessionId: `project-wiki:${projectId}` },
+          onUsage: (report) => {
+            usage = report.usage
+          },
+          maxChars: 300_000,
+          timeoutMs: ANSWER_MS,
+          signal: new AbortController().signal,
+        })
+      } finally {
+        // An answer that failed was spent all the same.
+        if (updating) {
+          const tokens = usageTokens(usage) || estimateTokens(system, text, reply ?? '')
+          const runs = await deps.spend(teamId, projectId, deps.now(), tokens)
+
+          if (runs) run.wiki = { ...run.wiki, runs }
+        }
+      }
       const tokens = usageTokens(usage)
 
       spent = spent === undefined || tokens === undefined ? undefined : spent + tokens
@@ -249,6 +271,7 @@ export function startRun(input: {
 
       if (!saved.ok) throw new WikiGone()
       run.wiki = saved.doc
+      seen = undefined
     },
     tokens: () => spent,
   }

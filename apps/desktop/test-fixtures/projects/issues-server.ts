@@ -18,9 +18,16 @@ let issues = [...ISSUES]
 let tasks = [...TASKS]
 let linked: boolean | null = null
 let consent: 'yes' | 'no' | 'unset' | null = null
+let create: 'yes' | 'no' | null = null
 let sync = { enabled: true, createIssue: true }
 let kind: 'team' | 'project' | 'all' = 'team'
 let next = 61
+
+/** Forgets what a person answered, so one test does not start with another's yes. */
+export function forgetAnswers() {
+  consent = null
+  create = null
+}
 
 const ok = (value: unknown) => ({ ok: true, value })
 const failure = (status: number, code: string, message: string) => ({
@@ -31,9 +38,11 @@ const failure = (status: number, code: string, message: string) => ({
 })
 
 function linkState(screen: string): LinkState {
-  if (!(linked ?? !['unlinked', 'link'].includes(screen)))
-    return { linked: false, access: 'none', canEdit: true }
+  if (!(linked ?? !['unlinked', 'unlinkedmember', 'link'].includes(screen)))
+    return { linked: false, access: 'none', canEdit: screen !== 'unlinkedmember' }
   if (screen === 'noaccount') return { linked: true, access: 'none', canEdit: false }
+  if (screen === 'noaccess')
+    return { linked: true, access: 'none', canEdit: false, connected: true }
   if (screen === 'reconnect') return { linked: true, access: 'reconnect', canEdit: true }
   if (screen === 'unavailable') return { linked: true, access: 'unavailable', canEdit: true }
 
@@ -41,8 +50,11 @@ function linkState(screen: string): LinkState {
     linked: true,
     access: 'ok',
     canEdit: true,
-    canWrite: screen !== 'readonly' && screen !== 'issuereadonly',
+    canWrite: !['readonly', 'issuereadonly', 'viewer'].includes(screen),
+    ...(screen === 'viewer' && { readOnly: 'role' as const }),
     consent: consent ?? (screen === 'consent' ? 'unset' : 'yes'),
+    create: create ?? (['consent', 'askcreate'].includes(screen) ? 'unset' : 'yes'),
+    askCreate: screen === 'askcreate' && create === null,
     link: {
       kind,
       id: kind === 'all' ? null : kind === 'team' ? SHOP.id : PROJECTS.reab.id,
@@ -234,7 +246,9 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
 
       return ok(undefined)
     case 'projectIssueConsent':
-      consent = op.allowed ? 'yes' : 'no'
+      if (op.create === undefined) consent = op.allowed ? 'yes' : 'no'
+      if (op.create !== undefined || (op.creating && sync.createIssue))
+        create = (op.create ?? true) ? 'yes' : 'no'
 
       return ok({ consent })
     case 'projectIssueChoose':

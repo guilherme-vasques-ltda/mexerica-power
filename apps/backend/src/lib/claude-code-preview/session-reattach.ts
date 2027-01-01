@@ -10,8 +10,8 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { reattachNext } from '@/mexerica/calm-shutdown/next-loss'
-import { receivedMeta } from '@/mexerica/calm-shutdown/received-output'
-import { getSessionResumeFence } from '@/mexerica/handoff-admission'
+import { heardOrSavedMeta } from '@/mexerica/calm-shutdown/saved-output'
+import { currentResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { invokeUpdateHandler, observeAutonomousUpdates } from './autonomous-session-observer'
@@ -146,8 +146,8 @@ export async function resumeSessionOn(
       session.mcpServers,
       session.systemPrompt,
       await storedRuntime(session),
-      getSessionResumeFence(session),
-      receivedMeta(session.openabSessionId),
+      await currentResumeFence(session),
+      await heardOrSavedMeta(session.openabSessionId),
     )
   } catch (error) {
     if (session.client === client) {

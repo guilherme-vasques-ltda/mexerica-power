@@ -14,6 +14,8 @@ import { LOST_TURN, lostTurnFate, requeuedAfter } from './undelivered-send'
 import type { LostPrompt } from './lost-prompt'
 import type { PendingUserMessage } from './pending-messages'
 
+type Unmark = (cutOff?: PendingUserMessage[], keepRead?: boolean) => Promise<PendingUserMessage[]>
+
 type Report = (
   data: { userId: string; teamId: string; targetSessionId: string; locale?: string },
   messages: readonly PendingUserMessage[],
@@ -59,9 +61,13 @@ async function settleFires(messages: readonly PendingUserMessage[]): Promise<voi
 export async function reportIfRestarted(
   data: Parameters<Report>[0],
   messages: PendingUserMessage[],
-  unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
+  unmarkRead: Unmark | undefined,
   ranTools: boolean,
-  { reportUndelivered, lost }: { reportUndelivered: Report; lost?: LostPrompt },
+  {
+    reportUndelivered,
+    lost,
+    acted,
+  }: { reportUndelivered: Report; lost?: LostPrompt; acted?: boolean },
 ): Promise<void> {
   const failed = (error: unknown) => {
     logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
@@ -90,8 +96,10 @@ export async function reportIfRestarted(
     const again = undelivered
       ? (message: PendingUserMessage) =>
           Boolean(message.chat ?? channelIdOf(message) ?? triggerIdOf(message))
-      : await requeuedAfter(data, messages, ranTools)
-    const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
+      : await requeuedAfter(data, messages, ranTools, acted)
+    // Posts an agent acted on stay read, unless it never had them.
+    const cut = await unmarkRead?.(messages, acted && !undelivered)
+    const [head, ...rest] = (cut ?? messages).filter(again)
 
     await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
     // An answer in it was read: requeuedAfter said the cut, and it stays answered (#5109).

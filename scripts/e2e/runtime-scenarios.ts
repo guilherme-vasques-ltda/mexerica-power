@@ -118,6 +118,8 @@ export const runtimeScenarios: Scenario[] = [
     name: 'pick a model only this agent offers, move the Task to another agent, and it carries on',
     run: async (page, stack) => {
       await newTask(page)
+      // A new Task starts on the agent last used, which the scenarios before may leave on another.
+      await pickAgent(page, 'E2E fixture agent')
       await send(page, 'Before the move E2E_DELIVERY:before-move')
       await page.getByText('ACK E2E_DELIVERY:before-move').waitFor()
       await page.getByRole('button', { name: /^Model settings/ }).click()

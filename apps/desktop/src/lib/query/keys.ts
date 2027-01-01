@@ -20,6 +20,17 @@ export const queryKeys = {
   localSessions: (limit: number) => ['local-sessions', limit] as const,
   pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  savedAnswers: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'saved-answers', userId] as const,
+  savedAnswersOffered: (teamId: string, userId: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'offered'] as const,
+  savedAnswerList: (teamId: string, userId: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'list'] as const,
+  savedAnswerQuestion: (teamId: string, userId: string, requestId: string, answer: string) =>
+    [...queryKeys.savedAnswers(teamId, userId), 'question', requestId, answer] as const,
+  /** What this window just kept for a question, so a redrawn card still says so. */
+  savedAnswerKept: (teamId: string, userId: string, requestId: string) =>
+    ['saved-answer-kept', teamId, userId, requestId] as const,
   agentExchanges: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('agent-exchanges')] as const,
   agentExchange: (teamId: string, sessionId: string, peerId: string) =>
@@ -63,6 +74,8 @@ export const queryKeys = {
     ['user', userId, 'excerpt-question-available'] as const,
   quickQuestionOffer: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'quick-question', userId] as const,
+  quickQuestionBots: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'quick-question-bots', userId] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (

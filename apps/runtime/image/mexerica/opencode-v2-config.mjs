@@ -20,8 +20,8 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 /** Refusals that say what is wrong; anything else is reported as an unreadable configuration. */
 export class OpenCodeConfigRefusal extends Error {}
 
-/** True only for a CLI that reports a major version below 2; an unknown version is taken as 2.x. */
-export async function openCodeAcceptsPure(executable, env, run = runFile) {
+/** The major version the CLI reports; undefined when it cannot be read. */
+export async function openCodeMajor(executable, env, run = runFile) {
   try {
     const cmd = cmdShell(executable, ['--version'])
     const { stdout } = await run(cmd.file, cmd.args, {
@@ -30,10 +30,17 @@ export async function openCodeAcceptsPure(executable, env, run = runFile) {
       windowsHide: true,
     })
 
-    return Number(/(\d+)\.\d+\.\d+/u.exec(stdout)?.[1]) < 2
+    const major = Number(/(\d+)\.\d+\.\d+/u.exec(stdout)?.[1])
+
+    return Number.isNaN(major) ? undefined : major
   } catch {
-    return false
+    return undefined
   }
+}
+
+/** True only for a CLI that reports a major version below 2; an unknown version is taken as 2.x. */
+export async function openCodeAcceptsPure(executable, env, run = runFile) {
+  return (await openCodeMajor(executable, env, run)) < 2
 }
 
 function merge(base, next) {

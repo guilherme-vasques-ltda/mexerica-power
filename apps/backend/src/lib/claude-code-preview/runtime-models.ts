@@ -2,15 +2,16 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { fastChoicesSchema, runtimeModelsSchema } from '@/lib/agent/devices/local-runtime/protocol'
-
-import { withMexericaAiModels } from '@/mexerica/pi-mexerica-ai'
+import { hiddenRoutes, offeredRoutes, withMexericaAiModels } from '@/mexerica/pi-mexerica-ai'
 
 import { controlRegistry } from './agent-chat-registry'
+import { localRuntimeModels } from './local-runtime-report'
 import { OpenAbAcpClient } from './openab-acp-client'
 import { developmentRuntimeEndpoint, requireRuntimeInstance } from './runtime-catalog'
 import { resolveDefaultModel } from './runtime-default-model'
-import { localRuntimeModels } from './local-runtime-report'
 import { createRuntimeModelCatalog } from './runtime-model-cache'
 import { RUNTIME_MODEL_PROBE } from './runtime-model-probe'
 import { parseSessionConfigOptions } from './session-config-options'
@@ -141,7 +142,11 @@ export async function discoverModels(
   if (instance.kind === 'local') {
     const reported = await localRuntimeModels(instance.id, model)
 
-    return instance.local?.mexericaAi ? withMexericaAiModels(reported) : reported
+    if (!instance.local?.mexericaAi) return reported
+    const ref = parseLocalRuntimeId(instance.id)
+    const presence = ref && (await runtimePresenceStore().get(ref.userId, ref.deviceId))
+
+    return withMexericaAiModels(reported, offeredRoutes(hiddenRoutes(presence?.status)))
   }
   const endpoint = controlEndpoint(instance)
 

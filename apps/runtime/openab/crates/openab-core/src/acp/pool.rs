@@ -11960,6 +11960,62 @@ for raw in sys.stdin:
         );
     }
 
+    /// What an agent says while its session opens, its commands, its context and the messages it
+    /// repeats, never keeps the next message from reaching it with what changed since.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_connector_given_right_after_the_session_opens_restarts_the_agent() {
+        const TALKATIVE_AGENT: &str = r#"#!/usr/bin/env python3
+import json, sys
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+def update(**fields):
+    send(method="session/update", params={"sessionId": "sess_talk", "update": fields})
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+        continue
+    if method == "session/load":
+        update(sessionUpdate="agent_message_chunk", content={"type": "text", "text": "earlier"})
+    send(id=req["id"], result={"sessionId": "sess_talk"})
+    update(sessionUpdate="usage_update", used=0, size=128000)
+    update(sessionUpdate="available_commands_update", availableCommands=[])
+"#;
+        let dir = tempfile::tempdir().unwrap();
+        let pool = test_pool_with_custom_agent(&dir, TALKATIVE_AGENT, 2, 60, None);
+        let key = "acp:talkative";
+        let mut agents = std::collections::HashSet::new();
+
+        for connector in ["first", "second", "third"] {
+            let servers = [serde_json::json!({
+                "name": connector,
+                "type": "http",
+                "url": "https://example.invalid/mcp"
+            })];
+            let guard = pool
+                .acquire_session(key, None, &servers, None)
+                .await
+                .unwrap();
+            let (pid, started_with) = pool
+                .with_leased_connection(&guard, |conn| {
+                    Box::pin(async move { Ok((conn.child_pgid(), conn.mcp_servers.clone())) })
+                })
+                .await
+                .unwrap();
+            assert_eq!(started_with, servers, "the agent to have {connector}");
+            agents.insert(pid);
+            drop(guard);
+            // Let what it says after opening be read.
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        }
+        assert_eq!(agents.len(), 3);
+    }
+
     /// Reproduces the exact race between MCP/env context-change respawn in
     /// `get_or_restore` and a concurrent `suspend_session_with_guard` (e.g.
     /// `-32002` `SessionGone` retry holding an active teardown barrier):

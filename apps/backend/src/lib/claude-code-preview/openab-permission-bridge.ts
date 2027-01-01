@@ -6,7 +6,9 @@ import { isHandedOff } from '@/lib/lifecycle'
 import { requiresOwnerApprovalInMeeting } from '@/lib/meetings/restricted-profile'
 import { logEvent } from '@/lib/observability'
 import { renameAsks } from '@/mexerica/act-alone/rename'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { readsOwnPackage } from '@/mexerica/bot-packages/own-read'
 import { PLAN_FIRST_REFUSAL, refusePlanExecution } from '@/mexerica/plan-first/lock'
 import { ANSWER_TOPIC_QUESTION_TOOL } from '@/mexerica/bot-topics/relay-types'
 import { chromeCopy } from '@/mexerica/chrome-extension/model-refusal'
@@ -16,6 +18,8 @@ import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { resumedApprovalWait } from '@/mexerica/decision-cards/resumed-wait'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/refused-channel'
+import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import { accountLanguage } from '@/mexerica/push-copy'
@@ -37,6 +41,7 @@ import {
 } from './decision-waiter'
 import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
+import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 import {
   allowOnce,
   allowedUnattended,
@@ -159,6 +164,8 @@ export async function handleOpenAbPermissionRequest(
     request: OpenAbPermissionRequest
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
+    /** Mexerica: the agent that asks. */
+    provider?: string
     /** Mexerica: calls the request may really be about, when codex-acp asks with another one open. */
     otherCalls?: KnownTool[]
     reads?: ReadPermissions
@@ -208,6 +215,7 @@ export async function handleOpenAbPermissionRequest(
   const settleDenied = (
     errorText: string,
     answer: 'cancel' | 'reject' = 'cancel',
+    needsFullAccess = false,
   ): OpenAbPermissionOutcome => {
     args.handleTool({
       kind: 'tool',
@@ -216,6 +224,7 @@ export async function handleOpenAbPermissionRequest(
       status: 'failed',
       contentText: errorText,
       revealed: true,
+      ...(needsFullAccess ? { needsFullAccess } : {}),
     })
     logEvent('info', 'agent.openab_permission.denied', {
       conversation_id: args.conversationId,
@@ -309,6 +318,12 @@ export async function handleOpenAbPermissionRequest(
   const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
+  const ownPackage = !mustAsk && readsOwnPackage(call, args.request, args.otherCalls)
+  // Berga reached its tools through the dispatcher before any other Agent on Pi did, and always asked.
+  const unasked =
+    !mustAsk &&
+    runsUnasked(call, args.provider, unattended.headless) &&
+    (call.name === DISPATCH_TOOL || !(await isBergaSession(args.conversationId)))
 
   const refusal = guard.refusal ?? outward?.advice
 
@@ -321,7 +336,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     title: request.toolCall.title,
     status: 'pending',
-    ...(effectiveBypass || skyberga === 'allow' ? {} : { revealed: true }),
+    ...(effectiveBypass || skyberga === 'allow' || ownPackage || unasked ? {} : { revealed: true }),
     ...(request.toolCall.rawInput === undefined && !changes ? {} : { rawInput: shownInput }),
   })
 
@@ -349,6 +364,7 @@ export async function handleOpenAbPermissionRequest(
   if (effectiveBypass) return allow('bypass', 'Full Access is enabled for this conversation.')
   if (skyberga === 'allow')
     return allow('skyberga_session', 'The person opened Skyberga in this conversation.')
+  if (ownPackage) return allow('own_package', 'The Bot only read its own package.')
   if (
     !mustAsk &&
     unattended.headless &&
@@ -365,6 +381,7 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
+  if (unasked) return allow('dispatcher', 'The agent runs this without asking.')
   if (
     !mustAsk &&
     unattended.headless &&
@@ -381,10 +398,13 @@ export async function handleOpenAbPermissionRequest(
 
   if (alone === true) return allow('automation', 'The owner allowed this in the automation.')
 
+  // Mexerica: Full Access is all it takes, so the person is told, in the chat and in the automation.
+  const otherChannel = mustAsk ? undefined : refusedChannel(revealedTool)
   const leftOut = (unanswered: boolean) =>
     void args.automation?.leftOut(request.toolCall, {
       alwaysAsks: mustAsk || revealedTool !== null,
       unanswered,
+      otherChannel,
     })
 
   // Headless turns can only ask in the owner's Bot chat, or in a rehearsal the owner watches.
@@ -394,6 +414,12 @@ export async function handleOpenAbPermissionRequest(
     !(await askableInOwnerBotChat(args, deps.inOwnerBotChat))
   ) {
     leftOut(false)
+    if (otherChannel)
+      return settleDenied(
+        refusedChannelText(otherChannel, await accountLanguage(args.userId)),
+        'reject',
+        true,
+      )
 
     return settleDenied(
       commandGuard.unanswered(guard, () =>
@@ -420,13 +446,14 @@ export async function handleOpenAbPermissionRequest(
   )
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
+  const cardTitle = request.cardTitle ?? call.shown.title
   const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission' as const,
     ref: toolCallId,
     toolCall: {
-      ...previewToolCall(call.shown.title, shownInput),
+      ...previewToolCall(cardTitle, shownInput),
       ...risk,
       ...read?.shown,
       ...(offer ? { automation: offer } : {}),
@@ -474,7 +501,7 @@ export async function handleOpenAbPermissionRequest(
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
     // The step is named by the Bot's own words; the card says the tool itself.
-    title: call.shown.title,
+    title: cardTitle,
     source: 'openab',
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),

@@ -2,10 +2,12 @@
 // the app keeps for selected files. Nothing here leaves the computer.
 import { execFile } from 'node:child_process'
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { request } from 'node:http'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
+import { fetchedFfmpeg, hasFetchedFfmpeg } from './ffmpeg.mjs'
 import { readPdf } from './pdf-text.mjs'
 
 const run = promisify(execFile)
@@ -20,6 +22,7 @@ export const LIMITS = {
 const MAX_EDGE = 960
 // The first call may install it on a server's runtime.
 const FFMPEG_MS = 90_000
+const APP_MS = 60_000
 const VIDEO = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' }
 const KINDS = { pdf: 'pdf', wav: 'audio', mp3: 'audio', m4a: 'audio', aac: 'audio', ogg: 'audio' }
 for (const extension of ['oga', 'opus', 'flac', 'aiff', 'wma', 'amr']) KINDS[extension] = 'audio'
@@ -34,23 +37,60 @@ export const fileError = (code) => Object.assign(new Error(code), { code })
 // Only a file this turn's attachment job placed (attachment-job.mjs): a message that merely names
 // another path of this computer sends nothing.
 const PLACED = /[\\/]mexerica-attachments-[A-Za-z0-9_-]+[\\/]0[\\/][^\\/]+$/u
-const LINK = /^\[Context\] (file:\/\/\S+)$/gmu
+// How a prompt names one: as pi-acp writes a link, or as OpenAB does, [name](address), with the
+// person's text right after it.
+const LINK = /(^\[Context\] |\]\()(?=(file:\/\/\S+))/gmu
+const CHANNEL_READ = /nuphos[-_]tools_+channel_read$/u
 
-/** The PDF, audio and video files a prompt carries, in order. */
-export function attachedMedia(prompt) {
-  const files = new Map()
-  for (const [, url] of String(prompt ?? '').matchAll(LINK)) {
-    try {
-      const path = realpathSync(fileURLToPath(url))
-      const name = basename(path)
-      const kind = fileKind(name)
-      if (kind && PLACED.test(path) && lstatSync(path).isFile())
-        files.set(path, { path, name, kind, size: lstatSync(path).size })
-    } catch {
-      // Not a file of this computer.
-    }
+function placed(address) {
+  try {
+    const path = realpathSync(address)
+    const stat = lstatSync(path)
+    return PLACED.test(path) && stat.isFile() ? { path, size: stat.size } : undefined
+  } catch {
+    return undefined // Not a file of this computer.
   }
-  return [...files.values()]
+}
+
+/** The file a link leads to: a name may hold the bracket that also ends the link. */
+function linked(mark, address) {
+  const ends = [...address.matchAll(/\)/gu)].map(({ index }) => index).reverse()
+  for (const end of mark === '](' ? ends : [address.length]) {
+    const file = URL.canParse(address.slice(0, end)) && placed(new URL(address.slice(0, end)))
+    if (file) return file
+  }
+  return undefined
+}
+
+/** The PDF, audio and video among `files`, in order, each once. */
+function media(files) {
+  const found = new Map()
+  for (const file of files) {
+    const name = file && basename(file.path)
+    const kind = name && fileKind(name)
+    if (kind) found.set(file.path, { ...file, name, kind })
+  }
+  return [...found.values()]
+}
+
+/** The PDF, audio and video files a prompt carries. */
+export const attachedMedia = (prompt) =>
+  media([...String(prompt ?? '').matchAll(LINK)].map(([, mark, address]) => linked(mark, address)))
+
+/**
+ * The same, for what people posted in the Agent's chat: the app's messages are posts there, and
+ * channel_read brings their files. Looking back over older posts fetches nothing to send.
+ */
+export function postedMedia({ toolName, input, content, isError }) {
+  if (isError || !CHANNEL_READ.test(toolName)) return []
+  if (input?.before !== undefined && input.limit !== 1) return []
+  try {
+    const { messages } = JSON.parse(content.map(({ text }) => text ?? '').join(''))
+    const posts = messages.filter(({ sender }) => sender?.type === 'user')
+    return media(posts.flatMap(({ files = [] }) => files.map(({ path }) => placed(path))))
+  } catch {
+    return [] // Not a page of posts.
+  }
 }
 
 /** The length of a mono 16-bit PCM WAV of 8 to 48 kHz, the only recording that is sent. */
@@ -90,9 +130,10 @@ function videoMime(name, bytes) {
   return mime
 }
 
-async function ffmpeg(command, args, options = {}) {
+/** The computer's own program, or the copy Mexerica downloaded when the person agreed to it. */
+async function ffmpeg(name, args, options = {}, program = name) {
   try {
-    const { stdout } = await run(command, ['-v', 'error', '-protocol_whitelist', 'file', ...args], {
+    const { stdout } = await run(program, ['-v', 'error', '-protocol_whitelist', 'file', ...args], {
       timeout: FFMPEG_MS,
       maxBuffer: 16 * 1024 * 1024,
       windowsHide: true,
@@ -101,8 +142,56 @@ async function ffmpeg(command, args, options = {}) {
     return stdout
   } catch (error) {
     if (options.signal?.aborted) throw error
-    throw fileError(error?.code === 'ENOENT' || error?.code === 127 ? 'no_ffmpeg' : 'format')
+    if (error?.code !== 'ENOENT' && error?.code !== 127) throw fileError('format')
+    if (program !== name || !hasFetchedFfmpeg()) throw fileError('no_ffmpeg')
+    return ffmpeg(name, args, options, fetchedFfmpeg(name))
   }
+}
+
+/** The video read by the app this agent runs in (main/mexerica/pi-video.ts), which needs no program. */
+async function appDecoder(url, file, mode, signal) {
+  const sent = request(`${url}/${mode}`, {
+    method: 'POST',
+    agent: false,
+    signal,
+    timeout: APP_MS,
+    headers: {
+      authorization: `Bearer ${process.env.MEXERICA_VIDEO_DECODER_KEY ?? ''}`,
+      'content-type': file.mime,
+      'content-length': file.bytes.length,
+    },
+  })
+  const response = await new Promise((resolve, reject) => {
+    sent.once('response', resolve)
+    sent.once('error', reject)
+    sent.once('timeout', () => sent.destroy(new Error('timeout')))
+    sent.end(file.bytes)
+  })
+  const chunks = []
+  for await (const chunk of response) chunks.push(chunk)
+  const answer = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  if (response.statusCode !== 200) throw fileError(answer.code)
+  return {
+    durationMs: answer.durationMs,
+    frames: answer.frames.map(({ atMs, data }) => ({ atMs, bytes: Buffer.from(data, 'base64') })),
+  }
+}
+
+/** The app reads the video first; a codec it does not know is left to an ffmpeg, if there is one. */
+async function decoded(file, mode, signal, byFfmpeg) {
+  const url = process.env.MEXERICA_VIDEO_DECODER
+  if (!url) return byFfmpeg()
+  let failure
+  try {
+    return await appDecoder(url, file, mode, signal)
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (error.code === 'limit') throw error
+    failure = error
+  }
+  return byFfmpeg().catch((error) => {
+    throw error.code === 'no_ffmpeg' ? failure : error
+  })
 }
 
 export function frameTimes(durationMs) {
@@ -111,7 +200,14 @@ export function frameTimes(durationMs) {
 }
 
 /** Still images of a video, evenly spaced, as JPEG. */
-export async function videoFrames(file, signal) {
+export const videoFrames = async (file, signal) =>
+  (
+    await decoded(file, 'frames', signal, async () => ({
+      frames: await ffmpegFrames(file, signal),
+    }))
+  ).frames
+
+async function ffmpegFrames(file, signal) {
   const frames = []
   for (const atMs of frameTimes(file.durationMs)) {
     const jpeg = await ffmpeg(
@@ -149,13 +245,16 @@ export async function inspectFile(file, signal) {
     return { ...file, durationMs, bytes, mime: 'audio/wav' }
   }
   const mime = videoMime(file.name, bytes)
-  const seconds = await ffmpeg(
-    'ffprobe',
-    ['-show_entries', 'format=duration', '-of', 'csv=p=0', file.path],
-    { signal },
-  )
-  const durationMs = Math.floor(Number(seconds) * 1000)
+  const video = { ...file, bytes, mime }
+  const { durationMs } = await decoded(video, 'native', signal, async () => {
+    const seconds = await ffmpeg(
+      'ffprobe',
+      ['-show_entries', 'format=duration', '-of', 'csv=p=0', file.path],
+      { signal },
+    )
+    return { durationMs: Math.floor(Number(seconds) * 1000) }
+  })
   if (!(durationMs > 0)) throw fileError('format')
   if (durationMs > LIMITS.videoMs) throw fileError('limit')
-  return { ...file, durationMs, bytes, mime }
+  return { ...video, durationMs }
 }

@@ -178,6 +178,8 @@ export const localRuntimeStatusSchema = z.object({
   localBrowserView: z.boolean().optional(),
   /** This computer's Desktop draws HTML screens as PNGs. */
   screenRender: z.boolean().optional(),
+  /** Mexerica (MEP-2839): its app finds a project's folder for the project's own Bot, by message. */
+  projectBotFolder: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),
@@ -333,8 +335,11 @@ export type HolderMessage =
   /** A session or token of the owner ended: check this tunnel's sign-in again. */
   | { t: 'recheck' }
   | { t: 'suspend' }
-  /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
-  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
+  /**
+   * Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's
+   * streams stay. `keepChats` also leaves the connection their conversations share.
+   */
+  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string; keepChats?: boolean }
   /** Close every stream this team has open on the computer; the holder confirms what remains. */
   | { t: 'revoke-team'; teamId: string; ackId: string }
   /** The holder's own echo, proving its subscription still delivers. */

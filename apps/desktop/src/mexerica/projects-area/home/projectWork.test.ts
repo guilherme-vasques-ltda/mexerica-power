@@ -109,3 +109,63 @@ test('work kept in another service is listed by its own reference', () => {
   })
   assert.equal(row?.state, 'running')
 })
+
+test('what the project’s own Agent does shows its name and face, and another Agent keeps its own', () => {
+  const task = (sessionId: string, over: Partial<AreaTask> = {}): AreaTask => ({
+    ref: `task:${sessionId}`,
+    title: sessionId,
+    state: 'done',
+    who: 'Claude Code',
+    lastActivityAt: null,
+    source: 'native',
+    sessionId,
+    ...over,
+  })
+  const under = (sessionId: string, parentSessionId: string, agent?: string) =>
+    ({
+      sessionId,
+      parentSessionId,
+      lastActiveAt: '',
+      ...(agent && { credentialSource: { sessionId: agent } }),
+    }) as AgentConversation
+  const rows = projectWork(
+    [
+      task('launch'),
+      task('prices'),
+      task('photos', { who: 'Téo', bot: { id: 'teo', avatar: 'designer' } }),
+      task('plain'),
+    ],
+    [
+      under('launch', 'own'),
+      under('prices', 'launch', 'own'),
+      under('photos', 'launch', 'teo'),
+      under('plain', 'elsewhere'),
+    ],
+    new Map(),
+    { sessionId: 'own', name: 'Aurora', avatar: 'vendoca' },
+  )
+
+  assert.deepEqual(
+    Object.fromEntries(
+      rows.map(({ conversation, face }) => [
+        conversation.sessionId,
+        [face?.id, face?.name, face?.avatar],
+      ]),
+    ),
+    {
+      launch: ['own', 'Aurora', 'vendoca'],
+      prices: ['own', 'Aurora', 'vendoca'],
+      photos: ['teo', 'Téo', 'designer'],
+      plain: ['plain', 'Claude Code', undefined],
+    },
+  )
+})
+
+test('a Trabalho whose message waits for its turn is queued, unless it runs or asks', () => {
+  const conversation = { queued: true }
+
+  assert.deepEqual(read([{ id: 'a', conversation }]), ['1 a: queued'])
+  assert.deepEqual(read([{ id: 'a', state: 'failed', conversation }]), ['1 a: queued'])
+  assert.deepEqual(read([{ id: 'a', state: 'working', conversation }]), ['1 a: running'])
+  assert.deepEqual(read([{ id: 'a', state: 'waiting', conversation }]), ['1 a: waiting'])
+})

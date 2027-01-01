@@ -53,6 +53,12 @@ export const engineReport = z
             models: z.array(z.string().trim().min(1).max(200)).max(1000).optional(),
             sourceInstanceId: z.union([z.guid(), z.literal('default')]).optional(),
             publicSearchRevision: z.guid().optional(),
+            /** Hidden from new choices by the owner; an Agent already on one keeps it. */
+            hiddenModels: z
+              .array(z.string().trim().min(1).max(200))
+              .max(1000)
+              .optional()
+              .catch(undefined),
             decisionModels: z.array(z.string().trim().min(1).max(200)).max(8).optional(),
             /** The provider picked when the key was connected; older apps do not say. */
             company: z
@@ -63,6 +69,12 @@ export const engineReport = z
               .catch(undefined),
             kind: z.enum(['card', 'managed']),
             ready: z.boolean(),
+            /** The connection Pi keeps there with the same key at the same address, never the key. */
+            piConnection: z
+              .string()
+              .regex(/^key-[a-z\d-]{1,40}$/u)
+              .optional()
+              .catch(undefined),
             botTopicRelay: z
               .unknown()
               .transform((value) => (value === 1 ? (1 as const) : undefined))
@@ -79,10 +91,11 @@ export const engineReport = z
       value.profiles.reduce(
         (total, profile) =>
           total +
-          [...(profile.models ?? []), ...(profile.decisionModels ?? [])].reduce(
-            (bytes, id) => bytes + id.length + 4,
-            0,
-          ),
+          [
+            ...(profile.models ?? []),
+            ...(profile.hiddenModels ?? []),
+            ...(profile.decisionModels ?? []),
+          ].reduce((bytes, id) => bytes + id.length + 4, 0),
         0,
       ) <= 400_000,
   )
@@ -98,8 +111,12 @@ export type EngineSummary = {
   publicSearchRevision?: string
   model?: string
   models?: string[]
+  hiddenModels?: string[]
+  /** How a person reads each model, where its id alone does not say. */
+  modelNames?: Record<string, string>
   decisionModels?: string[]
   company?: string
+  piConnection?: string
   kind?: 'card' | 'managed'
 }
 

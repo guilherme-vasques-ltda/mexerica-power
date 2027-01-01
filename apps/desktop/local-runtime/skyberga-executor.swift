@@ -255,7 +255,9 @@ private struct State {
         } else { range = nil }
     }
 
-    func effect(_ after: State, text: Bool) -> String? {
+    /// `field`: the control takes text. Any other control gets the focus from the press itself, also
+    /// when the press did nothing.
+    func effect(_ after: State, text: Bool, field: Bool) -> String? {
         if let value, let next = after.value, next != value {
             return text ? "value_changed" : "state_changed"
         }
@@ -264,7 +266,7 @@ private struct State {
         if let selected, let next = after.selected, selected != next { return "selection_changed" }
         if let range, let next = after.range,
            range.location != next.location || range.length != next.length { return "selection_changed" }
-        if let focused, focused == false, after.focused == true { return "focus_changed" }
+        if field, let focused, focused == false, after.focused == true { return "focus_changed" }
         return nil
     }
 }
@@ -807,10 +809,14 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    // The menu bar of an app answers without the app being in front. Keys and scrolling do not.
+    let inPlace = {
+        (request.action == "menu" && request.mode == "background") ||
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+    }
     guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
-          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect), inPlace() else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     if let field = nameField(app, request, window) {
@@ -819,8 +825,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     guard request.action != "name_text", let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
           let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
-    guard allowedProcess(request), windowFrame(request) == window,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+    guard allowedProcess(request), windowFrame(request) == window, inPlace(),
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
@@ -1033,6 +1038,12 @@ private func perform(_ request: Request) -> Evidence {
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
     }
+    // A value can be set with the cursor left in another field, where the next key would go. Only in an
+    // empty one: taking the cursor may select what is there, and writing would then replace it.
+    if isText && !webText && !hasFocus() && written(hit) == "" && permitsWrite() {
+        AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+    }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
        written(hit) == text, permitsWrite() {
@@ -1133,7 +1144,7 @@ private func perform(_ request: Request) -> Evidence {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
         let next = State(hit, request)
-        if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+        if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
         if draft?.left == true {

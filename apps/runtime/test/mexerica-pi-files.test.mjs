@@ -11,12 +11,26 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createServer } from 'node:http'
 import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { attachedMedia, frameTimes, wavDurationMs } from '../image/mexerica/file-media.mjs'
-import { fileRoute, promptIndex, providerName, withParts } from '../image/mexerica/file-payload.mjs'
+import {
+  attachedMedia,
+  frameTimes,
+  postedMedia,
+  wavDurationMs,
+} from '../image/mexerica/file-media.mjs'
+import {
+  fileMode,
+  fileRoute,
+  promptIndex,
+  providerName,
+  withParts,
+} from '../image/mexerica/file-payload.mjs'
+import { GOOGLE_TERMS, googleRevision } from '../image/mexerica/google-files.mjs'
+import { saveConnection, saveGoogleAccess } from '../image/mexerica/pi-connections.mjs'
 import { piFileMessage } from '../image/mexerica/pi-files.mjs'
 
 const IMAGE = fileURLToPath(new URL('../image', import.meta.url))
@@ -110,11 +124,14 @@ async function extension(t, { model, answer = true, text = 'words', oauth = fals
       notify: (message) => notices.push(JSON.parse(message.slice(message.indexOf('{')))),
     },
   }
-  const list = model.api === 'openai-responses' ? 'input' : 'messages'
+  const list =
+    { 'openai-responses': 'input', 'google-generative-ai': 'contents' }[model.api] ?? 'messages'
+  const field = list === 'contents' ? 'parts' : 'content'
+  const own = (prompt) => (list === 'contents' ? [{ text: prompt }] : prompt)
   const start = (prompt) => handlers.before_agent_start({ prompt }, ctx)
   const request = (prompt, extra = {}) =>
     handlers.before_provider_request(
-      { payload: { [list]: [{ role: 'user', content: prompt }], ...extra } },
+      { payload: { [list]: [{ role: 'user', [field]: own(prompt) }], ...extra } },
       ctx,
     )
   return { dir, ctx, handlers, asked, notices, start, request }
@@ -131,6 +148,17 @@ test('only a file the attachment job placed counts, never a path a message names
     found.map(({ name, kind }) => [name, kind]),
     [['a b.pdf', 'pdf']],
   )
+})
+
+test('a file is found as OpenAB names it, right before the person’s text', (t) => {
+  const dir = folder(t)
+  const files = ['a (1).pdf', 'b).mp4'].map((name) => attach(dir, name, 'x'))
+  const links = files.map((path) => `[x](${pathToFileURL(path).href})`).join('')
+  assert.deepEqual(
+    attachedMedia(`Read them.</metadata>${links}look (now)`).map(({ path }) => path),
+    files,
+  )
+  assert.deepEqual(attachedMedia(`[x](${pathToFileURL(join(dir, 'gone.pdf')).href})`), [])
 })
 
 test('only mono 16-bit WAV has a length, and a video gets at most twelve images', () => {
@@ -292,6 +320,242 @@ test('after the provider refuses a file, the next message goes on with its text'
   start(prompt)
   assert.match(JSON.stringify(await request(prompt)), /already refused.*deal\.pdf\.txt/u)
   assert.equal(asked.length, 2)
+})
+
+/** What channel_read answers for posts with files, as the server writes it. */
+const page = (...posts) => ({
+  toolName: 'mcp__nuphos-tools__channel_read',
+  input: { channelId: 'c', before: 4, limit: 1 },
+  content: [
+    {
+      type: 'text',
+      text: JSON.stringify({
+        messages: posts.map(({ type = 'user', paths }) => ({
+          sender: { type },
+          files: paths.map((path) => ({ name: 'x', path })),
+        })),
+      }),
+    },
+  ],
+})
+
+test('a file posted in the Agent’s chat is one its person attached, once channel_read brings it', async (t) => {
+  const { dir, ctx, handlers, asked, notices, start, request } = await extension(t, {
+    model: ASTRA,
+  })
+  const [first, second] = ['one.pdf', 'two.pdf'].map((name) => attach(dir, name, `%PDF-${name}`))
+  const data = (name) => Buffer.from(`%PDF-${name}`).toString('base64')
+  const names = () => asked.map(({ files }) => files.map(({ name }) => name))
+
+  start('a wake')
+  assert.equal(await request('a wake'), undefined)
+  handlers.tool_result(page({ paths: [first] }), ctx)
+  assert.ok(JSON.stringify(await request('a wake')).includes(data('one.pdf')))
+  // Another post’s file is another question, and one already going is not asked about again.
+  handlers.tool_result(page({ paths: [first] }, { paths: [second] }), ctx)
+  const both = JSON.stringify(await request('a wake'))
+  assert.ok(both.includes(data('one.pdf')) && both.includes(data('two.pdf')))
+  assert.match(both, /Attachment 1, .*one\.pdf.*Attachment 2, .*two\.pdf/u)
+  assert.deepEqual(names(), [['one.pdf'], ['two.pdf']])
+  assert.deepEqual(
+    notices.map(({ status }) => status),
+    ['completed', 'completed'],
+  )
+  handlers.agent_settled({}, ctx)
+  start('next')
+  assert.equal(await request('next'), undefined)
+})
+
+test('the files of two posts share one limit, and a model that takes none gets the text', async (t) => {
+  const claude = await extension(t, { model: CLAUDE })
+  const paths = ['one.pdf', 'two.pdf'].map((name) => attach(claude.dir, name, '%PDF-body'))
+  claude.start('a wake')
+  for (const path of paths) {
+    claude.handlers.tool_result(page({ paths: [path] }), claude.ctx)
+    await claude.request('a wake')
+  }
+  assert.equal(claude.ctx.model.compat.supportsMessageThreads, false)
+  assert.equal(claude.asked.length, 1)
+  assert.match(JSON.stringify(await claude.request('a wake')), /two\.pdf” was NOT sent.*limit/u)
+
+  const other = await extension(t, { model: MEXERICA })
+  const pdf = attach(other.dir, 'deal.pdf', '%PDF-body')
+  other.start('a wake')
+  other.handlers.tool_result(page({ paths: [pdf] }), other.ctx)
+  assert.match(JSON.stringify(await other.request('a wake')), /deal\.pdf\.txt/u)
+})
+
+test('only posts of people count, when their files are fetched, and only placed files', (t) => {
+  const dir = folder(t)
+  const pdf = attach(dir, 'deal.pdf', '%PDF-body')
+  const other = join(dir, 'secret.pdf')
+  writeFileSync(other, '%PDF-')
+  const got = (event) => postedMedia(event).map(({ name }) => name)
+  const post = page({ paths: [pdf, other] })
+
+  assert.deepEqual(got(post), ['deal.pdf'])
+  assert.deepEqual(got({ ...post, input: { channelId: 'c' } }), ['deal.pdf'])
+  assert.deepEqual(got({ ...post, input: { before: 90, limit: 50 } }), [])
+  assert.deepEqual(got({ ...post, toolName: 'mcp__other__channel_read' }), [])
+  assert.deepEqual(got({ ...post, isError: true }), [])
+  assert.deepEqual(got({ ...post, content: [{ type: 'text', text: 'no page' }] }), [])
+  assert.deepEqual(got(page({ type: 'agent', paths: [pdf] })), [])
+})
+
+/** Sets variables of this process for one test; undefined removes one. */
+function variables(t, values) {
+  const before = Object.fromEntries(Object.keys(values).map((name) => [name, process.env[name]]))
+  const set = (all) => {
+    for (const [name, value] of Object.entries(all))
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+  }
+  set(values)
+  t.after(() => set(before))
+}
+
+const MP4 = Buffer.from('\0\0\0\x18ftypisom-video-body')
+
+test('a limit is the one of the app’s own engine, and a video Google does not take whole goes as images', () => {
+  const google = fileRoute(GEMINI, { apiKey: true, google: true })
+  assert.deepEqual([google.count, google.bytes, google.pages], [1, 14_000_000, 1000])
+  const claude = fileRoute(CLAUDE, { apiKey: true })
+  assert.deepEqual([claude.count, claude.bytes, claude.pages], [1, 24_000_000, 100])
+  const openai = fileRoute(ASTRA, { apiKey: true })
+  assert.deepEqual([openai.count, openai.bytes, openai.pages], [4, 25_000_000, Infinity])
+  const clip = { kind: 'video', mime: 'video/mp4', size: 1000 }
+  assert.equal(fileMode(google, clip), 'file')
+  assert.equal(fileMode(google, { ...clip, mime: 'video/quicktime' }), 'frames')
+  assert.equal(fileMode(google, { ...clip, size: 15_000_000 }), 'frames')
+  assert.equal(fileMode(google, { kind: 'pdf', size: 15_000_000 }), 'file')
+  assert.equal(fileMode(claude, clip), 'frames')
+})
+
+test('Google gets a file only by the connection, key and team the person declared it for', async (t) => {
+  const home = folder(t)
+  const dir = join(home, '.pi', 'agent')
+  const google = { protocol: 'google', baseUrl: GEMINI.baseUrl, models: [GEMINI.id] }
+  const id = saveConnection(dir, { ...google, name: 'Work', key: 'key-one-00' })
+  const other = saveConnection(dir, { ...google, name: 'Home', key: 'key-two-00' })
+  const declared = (change) =>
+    saveGoogleAccess(dir, id, {
+      teams: {
+        one: {
+          status: 'declared',
+          termsVersion: GOOGLE_TERMS,
+          professional: true,
+          adult: true,
+          regionEligible: true,
+          billingActive: true,
+          countryCode: 'BR',
+          projectId: 'my-project',
+          credentialRevision: googleRevision(dir, id),
+          ...change,
+        },
+      },
+    })
+  variables(t, { NUPHOS_AGENT_HOME: home, NUPHOS_TEAM_ID: 'one', MEXERICA_GOOGLE_FILES: '1' })
+  const made = await extension(t, { model: { ...GEMINI, provider: id } })
+  const prompt = promptWith(attach(made.dir, 'deal.pdf', '%PDF-body'))
+  const sends = async () => {
+    made.start(prompt)
+    const sent = JSON.stringify(await made.request(prompt))
+    made.handlers.agent_settled({}, made.ctx)
+    return sent.includes(Buffer.from('%PDF-body').toString('base64'))
+  }
+  // The variable that once opened it for every connection no longer does.
+  assert.equal(await sends(), false)
+  declared()
+  assert.equal(await sends(), true)
+  for (const change of [
+    { status: 'revoked' },
+    { termsVersion: 'old' },
+    { billingActive: false },
+    { adult: undefined },
+    { credentialRevision: 'x' },
+  ]) {
+    declared(change)
+    assert.equal(await sends(), false, JSON.stringify(change))
+  }
+  declared()
+  process.env.NUPHOS_TEAM_ID = 'two'
+  assert.equal(await sends(), false)
+  process.env.NUPHOS_TEAM_ID = 'one'
+  made.ctx.model = { ...GEMINI, provider: other }
+  assert.equal(await sends(), false)
+  made.ctx.model = { ...GEMINI, provider: id }
+  saveConnection(dir, { id, models: [GEMINI.id], key: 'key-new-00' })
+  assert.equal(await sends(), false)
+  assert.equal(made.asked.length, 1)
+
+  // Taken back while the card waits: what the person approved does not go.
+  declared()
+  made.ctx.ui.confirm = async () => {
+    declared({ status: 'revoked' })
+    return true
+  }
+  assert.equal(await sends(), false)
+})
+
+test('Stop answers the card before it ends the turn, and no request goes on without the file', async (t) => {
+  const made = await extension(t, { model: CLAUDE })
+  const prompt = promptWith(attach(made.dir, 'deal.pdf', '%PDF-body'))
+  const stop = new AbortController()
+  made.ctx.signal = stop.signal
+  made.ctx.ui.confirm = async () => {
+    setTimeout(() => stop.abort(), 20)
+    return false
+  }
+  made.start(prompt)
+  assert.equal(await made.request(prompt), undefined)
+  assert.equal(stop.signal.aborted, true)
+  assert.deepEqual(made.notices, [])
+})
+
+test('a video is read by the app where it runs, and by ffmpeg only when the app cannot', async (t) => {
+  const asked = []
+  let status = 200
+  const app = createServer((req, res) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => {
+      asked.push([req.url, req.headers.authorization, req.headers['content-type']])
+      assert.deepEqual(Buffer.concat(chunks), MP4)
+      const frames =
+        req.url === '/frames' ? [{ atMs: 500, data: Buffer.from('jpeg').toString('base64') }] : []
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(status === 200 ? { durationMs: 1000, frames } : { code: 'format' }))
+    })
+  })
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve))
+  t.after(() => app.close())
+  variables(t, {
+    PATH: '',
+    MEXERICA_VIDEO_DECODER: `http://127.0.0.1:${app.address().port}`,
+    MEXERICA_VIDEO_DECODER_KEY: 'k',
+  })
+  const { dir, asked: cards, start, request, handlers, ctx } = await extension(t, { model: CLAUDE })
+  const prompt = promptWith(attach(dir, 'clip.mp4', MP4))
+  const send = async () => {
+    start(prompt)
+    const sent = JSON.stringify(await request(prompt))
+    handlers.agent_settled({}, ctx)
+    return sent
+  }
+  const sent = await send()
+  assert.ok(sent.includes(Buffer.from('jpeg').toString('base64')))
+  assert.ok(!sent.includes(MP4.toString('base64')))
+  assert.deepEqual(cards[0].files, [{ name: 'clip.mp4', length: '00:01.0', stillImages: 1 }])
+  assert.deepEqual(asked, [
+    ['/native', 'Bearer k', 'video/mp4'],
+    ['/frames', 'Bearer k', 'video/mp4'],
+  ])
+  status = 422
+  assert.match(await send(), /clip\.mp4” was NOT sent to you: its format/u)
+  delete process.env.MEXERICA_VIDEO_DECODER
+  const unread = await send()
+  assert.match(unread, /clip\.mp4” was NOT sent to you: nothing on this computer can read/u)
+  assert.match(unread, /only after a yes run .*\/mexerica\/ffmpeg\.mjs/u)
 })
 
 test('the question and the notices reach the backend as the call they are about', async (t) => {

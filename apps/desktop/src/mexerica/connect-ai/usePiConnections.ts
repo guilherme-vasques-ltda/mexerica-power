@@ -5,13 +5,14 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { useEngineRemoval } from '../queue/state'
 
 import type { PiConnections, PiSetup } from '../../../shared/mexerica/pi-connections'
 
 const NONE: PiConnections = { runtimeId: null, connections: [] }
 
 /** This computer's connections by key that its own agent keeps, and what changes them. */
-export function usePiConnections() {
+export function usePiConnections(teamId?: string) {
   const userId = useCurrentUser()?.id
   const { data = NONE, refetch } = useQuery(
     {
@@ -51,5 +52,10 @@ export function usePiConnections() {
     return saved ? runtimeId : undefined
   }
 
-  return { ...data, change, connect }
+  // A new key goes to this computer's own agent; without one, to the engine inside the app,
+  // unless the engine is being retired.
+  const engineRemoval = useEngineRemoval()
+  const takesKeys = engineRemoval || Boolean(data.runtimeId)
+
+  return { ...data, teamId, change, connect, engineRemoval, takesKeys }
 }

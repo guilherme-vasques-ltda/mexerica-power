@@ -19,15 +19,17 @@ Every command goes through `run.mjs`, beside this file. Never call `ffmpeg-skill
 - Edit in this conversation yourself. A sub-agent's request for approval may never reach the person, and the edit would wait forever.
 - An edit can take several minutes and goes on by itself. When the answer is `STILL WORKING`, run the same command again, word for word, until it gives the result: it joins the work that is going and starts nothing twice. Do not put it in the background, stop a process, delete a lock or write a script around it, and do not start the next step before this one gave its result.
 - Never delete a file in the person's folder, not even an unfinished result: use another name and tell them.
-- It needs Node.js 18 or later. The first edit downloads the editor (42 MB), at one version Mexerica reviewed.
+- It works only while you are answering. Ending your answer ends the edit, so wait for its result. When the person presses Stop, the edit ends and its unfinished files are removed: do not start it again unless they ask.
 
 ## Before the first edit
 
 1. **Whose video is it?** Only edit the person's own videos or ones from somebody they trust. This does not isolate a file made to attack the computer. If the video came from a stranger, say so and do not open it.
 2. **Tell the person once** that what is said in the video becomes text, and that you, the AI they chose, read that text. The video file itself is not sent anywhere by the editor.
-3. Run `node "SKILL_FOLDER/run.mjs" status`.
-   - `ffmpeg: false`: FFmpeg is installed apart. Offer the command and wait for a yes: `brew install ffmpeg` on a Mac, `winget install Gyan.FFmpeg` on Windows, the system's package manager on Linux. If it asks for a password, the person types it.
-   - `speech: false`: captions, choosing moments by what is said and taking out hesitations need the speech model (250 MB, Whisper small, Apache 2.0). Ask, then run `node "SKILL_FOLDER/run.mjs" speech`. Never fetch another model. Everything else works without it.
+3. Run `node "SKILL_FOLDER/run.mjs" status`. Anything `false` is downloaded once, and the person installs nothing by hand:
+   - `ffmpeg: false` or `editor: false`: run `node "SKILL_FOLDER/run.mjs" prepare`.
+   - `speech: false`, when the work needs captions, moments chosen by what is said or hesitations taken out: run `node "SKILL_FOLDER/run.mjs" prepare speech` instead. It brings everything, in one approval.
+   - Before you run it, say in one sentence what will be downloaded: FFmpeg (57 MB on a Mac with an Apple chip, 120 MB on Windows), the editor (42 MB) and the speech model (250 MB, Whisper small, Apache 2.0). The approval of that command is the person's yes; do not ask a second time.
+   - If a download fails, say why, and that they can check the connection or ask whoever manages the computer to allow it. Never fetch any of these another way, and never another speech model.
 
 ## Captions: read them before they go on the picture
 
