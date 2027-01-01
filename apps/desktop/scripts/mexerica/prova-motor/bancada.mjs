@@ -41,8 +41,10 @@ async function install(say) {
   sh('npm install --global pnpm@10 bun@1.4.4 opencode-ai@1.18.35 @openai/codex@0.177.4 @anthropic-ai/claude-code')
   for (const f of ['bun/install.js', 'opencode-ai/postinstall.mjs', '@anthropic-ai/claude-code/install.cjs']) {
     const file = join(globalRoot(), f)
-    if (existsSync(file)) execFileSync(process.execPath, [file], { cwd: join(file, '..'), stdio: 'inherit' })
+    // bun's own installer complains on a runner where npm already put the program in place.
+    if (existsSync(file)) try { execFileSync(process.execPath, [file], { cwd: join(file, '..'), stdio: 'inherit' }) } catch { say('instalador', f, 'falhou') }
   }
+  for (const c of ['bun', 'codex', 'claude', 'opencode']) say(c, execFileSync(c + ' --version', { shell: true }).toString().trim())
   await Promise.all(
     [['bun install --frozen-lockfile --ignore-scripts', root], ['bun install --frozen-lockfile', backend], ['pnpm install --frozen-lockfile', desktop]].map(
       ([c, cwd]) => new Promise((ok, no) => spawn(c, { cwd, shell: true, stdio: 'inherit' }).on('exit', (n) => (n ? no(new Error(c)) : ok()))),
@@ -122,7 +124,9 @@ export async function bench(out, say) {
   if (!process.env.PULA_BUILD) {
     // Without OPENAB the agent on the computer is built from apps/runtime/openab of this commit.
     const openab = process.env.OPENAB ? ` --openab "${process.env.OPENAB}"` : ''
-    sh(`node local-runtime/prepare.mjs --targets ${target} --require${openab}`, desktop)
+    // --require also demands the Mac screen's WebRTC peer, which needs Go and this proof never uses.
+    const require = process.platform === 'darwin' ? '' : ' --require'
+    sh(`node local-runtime/prepare.mjs --targets ${target}${require}${openab}`, desktop)
     say('agente local montado')
   }
   const screens = join(temp, 'telas')
