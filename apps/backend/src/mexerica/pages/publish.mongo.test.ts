@@ -416,7 +416,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
       ] as const) {
         await cloudCheckouts().updateOne(
           { _id: orderId },
-          { $set: { renewal: renewalRecord(undefined, subscription, [], now) } },
+          { $set: { renewal: renewalRecord(undefined, subscription, [], now, 60_000) } },
         )
         expect(await pageCloudUntil(OWNER, CLOUD.toHexString())).toBe(expected)
       }

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import declared from '@/routes/route-access.json'
 
-import { createMatcher, passedBy } from './allowed'
+import { apiPath, createMatcher, passedBy } from './allowed'
 import list from './routes.json'
 import { startWeb } from './test-support'
 
@@ -457,9 +457,29 @@ describe('the closed list', () => {
     expect(shadowed.filter(([method, path]) => isPassed(method, path))).toEqual([])
   })
 
+  test('reads a path one way: a plain letter written as %xx is no path', () => {
+    for (const path of [
+      '/agent-journal/%65xport',
+      '/agent/triggers/%68istory',
+      '/agent/triggers/scheduler-%73tatus',
+      '/teams/1/github-installations/session-%74railer',
+      '/agent/triggers/%48istory',
+      '/agent/triggers/scheduler%2Dstatus',
+      '/agent/triggers/%31',
+    ])
+      expect(apiPath(`/api${path}`)).toBeNull()
+    for (const text of ['a b', 'ação', 'x@example.com', 'a:b', '(1)', "it's", 'A-z_0~9', '日本'])
+      expect(apiPath(`/api/teams/${encodeURIComponent(text)}`)).toBe(
+        `/teams/${encodeURIComponent(text)}`,
+      )
+  })
+
   test('the real list keeps credentials and the operator’s area out', () => {
     expect(isPassed('GET', '/agent/conversations')).toBe(true)
     expect(isPassed('POST', '/auth/cli-tokens')).toBe(false)
+    expect(isPassed('POST', '/agent/mexerica-device-apps/installations')).toBe(false)
+    expect(isPassed('GET', '/agent/mexerica-device-apps/installations/1/next')).toBe(false)
+    expect(isPassed('POST', '/agent/mexerica-device-apps/installations/1/results/2')).toBe(false)
     expect(isPassed('POST', '/agent/devices/join-tokens')).toBe(false)
     expect(isPassed('POST', '/auth/native/session/redeem')).toBe(false)
     expect(isPassed('GET', '/teams/1/mexerica-home/brand-new-route')).toBe(false)

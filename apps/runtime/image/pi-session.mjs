@@ -16,13 +16,15 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { PI_APPROVALS } from './mexerica/pi-approvals.mjs'
-import { PI_FILES } from './mexerica/pi-files.mjs'
 import { PI_NOTICES } from './mexerica/pi-notices.mjs'
 import { PI_KNOWN_MODELS } from './mexerica/pi-known-models.mjs'
 import { withoutSavedKeys } from './mexerica/pi-key-redaction.mjs'
+
+// By its path: Desktop builds this module into the app, without the packages that one reads with.
+const PI_FILES = join(dirname(PI_APPROVALS), 'pi-files.mjs')
 
 /** The settings a sign-in writes: the model every conversation starts on. */
 export const MODEL_SETTINGS = ['defaultProvider', 'defaultModel']

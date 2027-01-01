@@ -48,6 +48,7 @@ import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-accou
 import { legalConsentVersion } from './config/mexerica-legal-consent'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { instructionCompareEnabled } from './config/mexerica-instruction-compare'
 import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
 import { mexericaMoveServicesConfig } from './config/mexerica-move-services'
 import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
@@ -201,6 +202,7 @@ export const config = {
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaAutomationDraft: automationDraftEnabled(),
+  mexericaInstructionCompare: instructionCompareEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),

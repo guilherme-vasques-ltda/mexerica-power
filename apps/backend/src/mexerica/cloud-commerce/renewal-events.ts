@@ -13,6 +13,7 @@ import type { RenewalSnapshot } from './renewal'
 
 export type RenewalPorts = {
   graceMs: number
+  keepMs: number
   read: (request: {
     orderId: string
     teamId: string
@@ -26,6 +27,7 @@ function canAdvance(sale: CheckoutRecord, now: Date) {
 
   return (
     ['linked', 'open'].includes(sale.phase) &&
+    !sale.reclaiming &&
     !!sale.confirmedAt &&
     sale.confirmedAt <= now &&
     (!state || state.checkedAt <= now) &&
@@ -75,7 +77,13 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
 
       if (!claimed.modifiedCount) return
     }
-    const renewal = renewalRecord(sale.renewal, result.subscription, result.actions, now)
+    const renewal = renewalRecord(
+      sale.renewal,
+      result.subscription,
+      result.actions,
+      now,
+      ports.keepMs,
+    )
 
     await cloudCheckouts().updateOne({ _id: orderId }, { $set: { renewal } }, { session })
     applied = true
