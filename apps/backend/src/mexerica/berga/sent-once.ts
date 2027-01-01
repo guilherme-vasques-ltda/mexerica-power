@@ -8,6 +8,7 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { db } from '@/lib/db'
 
+import { SHOWN_COMMAND_CHARS } from '../command-guard/refusals'
 import { askChatCardOutcome, defaultAccessCardDeps } from '../computer-access/access-card'
 import { COMMAND_CARD_WAIT_MS } from '../computer-access/command-approval'
 import { accountLanguage } from '../push-copy'
@@ -24,6 +25,7 @@ export type SentAction = Leaving & { at: Date; tool: string; args: string; refus
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
 const DEPTH = 3
+/** Of what was only made or drafted: what was sent, published or paid is never dropped. */
 const KEPT = 200
 const TOOL_CHARS = 120
 const SHOWN_CHARS = 200
@@ -68,6 +70,7 @@ async function askedAgainAt(userId: string, step: StoredStep): Promise<number> {
     ...[
       step.retriedAt,
       step.methodResumeAt,
+      step.lastCrashAt,
       step.repeat?.attempts.at(-1)?.startedAt,
       reminder?.createdAt,
     ].map((at) => at?.getTime() ?? 0),
@@ -96,14 +99,18 @@ async function stepOf(userId: string, sessionId: string) {
   return undefined
 }
 
+const SECRET =
+  /secret|passw|senha|token|api_?key|authorization|credential|cookie|cvv|cvc|^card$|card_?number/iu
+
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
 const shown = (tool: string, args: unknown) =>
-  `${tool} ${JSON.stringify(args, (key, value: unknown) =>
-    /secret|password|token/iu.test(key)
-      ? '•••'
-      : typeof value === 'string' && value.length > SHOWN_CHARS
-        ? `${value.slice(0, SHOWN_CHARS - 1)}…`
-        : value,
-  )}`
+  cut(
+    `${tool} ${JSON.stringify(args, (key, value: unknown) =>
+      SECRET.test(key) ? '•••' : typeof value === 'string' ? cut(value, SHOWN_CHARS) : value,
+    )}`,
+    SHOWN_COMMAND_CHARS,
+  )
 
 export const sentOnceDeps = {
   card: (who: { userId: string; sessionId: string }, line: string) =>
@@ -145,12 +152,15 @@ export async function heldAgain(
   const since = await askedAgainAt(who.userId, step)
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
   const path = `steps.${String(step.index)}`
+  const minor = (kind: string) => kind === 'made' || kind === 'draft'
   const write = async (refused: boolean) => {
+    if (minor(call.kind) && (step.sent ?? []).filter((one) => minor(one.kind)).length >= KEPT)
+      return
     const row: SentAction = { ...call, at: new Date(), ...(refused ? { refused: true } : {}) }
 
     await requests().updateOne(
       { _id: id, [`${path}.sessionId`]: step.sessionId },
-      { $push: { [`${path}.sent`]: { $each: [row], $slice: -KEPT } } },
+      { $push: { [`${path}.sent`]: row } },
     )
   }
 

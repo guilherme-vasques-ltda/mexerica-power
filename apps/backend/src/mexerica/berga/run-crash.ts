@@ -78,6 +78,7 @@ export async function markRunCrashed(
         'steps.$[step].reasonCode': RUN_CRASHED,
         'steps.$[step].reason': crashReason(doc.locale),
         'steps.$[step].crashedAt': at,
+        'steps.$[step].lastCrashAt': at,
         updatedAt: at,
       },
     },

@@ -112,6 +112,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     reasonCode?: BergaReasonCode
     /** When its Task's run ended unexpectedly; cleared when the Task runs again. */
     crashedAt?: Date
+    /** The same moment, kept when the Task runs again: what left before it may be done twice. */
+    lastCrashAt?: Date
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
     /** What its Task put outside, so asking it again does not do it twice. */
