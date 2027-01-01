@@ -146,6 +146,37 @@ export function isLiveShortcut(value: unknown): value is string {
   )
 }
 
+const KEY_NAMES = new Map([
+  ['option', 'opt'],
+  ['alt', 'opt'],
+  ['command', 'cmd'],
+  ['meta', 'cmd'],
+  ['control', 'ctrl'],
+  ['esc', 'escape'],
+  ['arrowup', 'up'],
+  ['arrowdown', 'down'],
+  ['arrowleft', 'left'],
+  ['arrowright', 'right'],
+])
+
+/**
+ * The shortcut by the names used here: a model also writes "Option+Right" or "cmd+alt+f". Every
+ * rule about what a key may do reads these names, so nothing else may reach them.
+ */
+export function shortcutOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const parts = value.split('+')
+  const keys = parts
+    .map((part) => {
+      const name = parts.length > 1 || part.length > 1 ? part.trim().toLowerCase() : part
+
+      return KEY_NAMES.get(name) ?? name
+    })
+    .join('+')
+
+  return isLiveShortcut(keys) ? keys : null
+}
+
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {
   if (input.action === 'menu') return isMenuPath(input.menu)
