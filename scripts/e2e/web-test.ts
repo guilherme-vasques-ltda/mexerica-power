@@ -262,7 +262,6 @@ let failed = false
 
 try {
   await journey(browser, 'computer', titles[0]!.slice(0, 18), false)
-  await journey(browser, 'phone', titles[1]!.slice(0, 12), true)
   await outsideImages({
     browser,
     stack,
@@ -274,6 +273,8 @@ try {
     },
     photo: (name) => join(photos, `${name}.png`),
   })
+  // Last: it replaces the API, whose later logs the sign-in codes are not read from.
+  await journey(browser, 'phone', titles[1]!.slice(0, 12), true)
 } catch (error) {
   failed = true
   console.error(error)
