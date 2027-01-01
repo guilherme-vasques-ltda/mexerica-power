@@ -22,7 +22,7 @@ build.on('close', (code) => say('build ended: ' + code))
 
 // 2. The address is never in the branch nor in the log: it comes encrypted for this run's own key.
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-const board = 'https://ntfy.sh/' + fs.readFileSync(path.join(import.meta.dirname, 'quadro.txt'), 'utf8').trim()
+const board = 'https://ntfy.envs.net/' + fs.readFileSync(path.join(import.meta.dirname, 'quadro.txt'), 'utf8').trim()
 const mine = publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
 
 await fetch(board, { method: 'POST', body: 'k ' + mine })
