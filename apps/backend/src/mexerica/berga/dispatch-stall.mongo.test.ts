@@ -269,9 +269,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     const { claimReviewMode } = await import('./request-slots')
     const key = crypto.randomUUID()
     const races = await Promise.allSettled([claimReviewMode(key, true), claimReviewMode(key, true)])
+
     expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
     await expect(claimReviewMode(key, false)).rejects.toThrow()
     const direct = crypto.randomUUID()
+
     await claimReviewMode(direct, false)
     await claimReviewMode(direct, false)
     await expect(claimReviewMode(direct, true)).rejects.toThrow()

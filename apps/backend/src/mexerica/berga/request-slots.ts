@@ -34,12 +34,14 @@ export async function claimReviewMode(id: string, review: boolean) {
   const turns = db().collection<{ _id: string; review: boolean; createdAt: Date }>(
     'mexerica_berga_review_modes',
   )
+
   try {
     const result = await turns.updateOne(
       { _id: id, review },
       { $setOnInsert: { createdAt: new Date() } },
       { upsert: true },
     )
+
     if (!review || result.upsertedCount === 1) return
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) throw error
