@@ -1,4 +1,4 @@
-// Who joins a members-only project, for the line in its conversation (MEP-2716).
+// Who gains access to a project's conversation, for the lines in it (MEP-2716).
 import type { ProjectDoc } from '../schema'
 
 const JOINS_KEPT = 50
@@ -20,3 +20,7 @@ export function joinedTalk(
     -JOINS_KEPT,
   )
 }
+
+/** When a project stops being only for some people and the whole team can read it. */
+export const openedTalk = (current: ProjectDoc, visibility: ProjectDoc['visibility'], at: Date) =>
+  visibility === 'team' && current.visibility !== 'team' ? at : undefined

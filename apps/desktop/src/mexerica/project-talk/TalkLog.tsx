@@ -78,6 +78,8 @@ export function TalkLog({
         <p key={row.key} className="project-talk-line">
           {row.line === 'joined' ? (
             t('{name} joined and can read the whole conversation.', { name: row.name })
+          ) : row.line === 'opened' ? (
+            t('The whole team can now read the whole conversation.')
           ) : (
             <>
               {guidanceText(row.guidance)}

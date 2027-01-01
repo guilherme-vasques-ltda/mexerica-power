@@ -26,12 +26,13 @@ export function noticesFor({ runs }: Talk) {
 type Row =
   | { at: number; key: string; message: TalkMessage }
   | { at: number; key: string; line: 'joined'; name: string }
+  | { at: number; key: string; line: 'opened' }
   | { at: number; key: string; line: 'guidance'; guidance: NonNullable<Talk['guidance']> }
 
 const time = (value: string) => Date.parse(value) || 0
 
 /** Messages and lines in the order they happened. */
-export function rowsOf({ messages, joined, guidance }: Talk): Row[] {
+export function rowsOf({ messages, joined, opened, guidance }: Talk): Row[] {
   const rows: Row[] = [
     ...messages.map((message) => ({ at: time(message.createdAt), key: message.id, message })),
     ...joined.map(({ at, name }) => ({
@@ -40,6 +41,7 @@ export function rowsOf({ messages, joined, guidance }: Talk): Row[] {
       line: 'joined' as const,
       name,
     })),
+    ...(opened ? [{ at: time(opened), key: 'opened', line: 'opened' as const }] : []),
     ...(guidance
       ? [{ at: time(guidance.at), key: 'guidance', line: 'guidance' as const, guidance }]
       : []),

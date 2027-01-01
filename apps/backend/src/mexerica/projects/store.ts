@@ -18,6 +18,7 @@ export type ProjectChanges = Partial<
     | 'rules'
     | 'guidanceChanged'
     | 'talkJoined'
+    | 'talkOpenedAt'
     | 'visibility'
     | 'memberIds'
   >

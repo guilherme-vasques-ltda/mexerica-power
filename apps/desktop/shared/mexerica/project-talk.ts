@@ -27,6 +27,8 @@ export type Talk = {
   runs: TalkRun[]
   guidance: { at: string; what: 'instructions' | 'rules'; name: string } | null
   joined: { at: string; name: string }[]
+  /** When the project was opened to the whole team. */
+  opened: string | null
   /** The person's own Agents already asked in this conversation. */
   cited: string[]
 }
@@ -106,6 +108,7 @@ export function parseTalk(value: unknown): Talk {
         }
       : null,
     joined: list(answer.joined).map((item) => ({ at: text(item?.at), name: text(item?.name) })),
+    opened: text(answer.opened) || null,
     cited: (Array.isArray(answer.cited) ? answer.cited : []).filter(
       (id): id is string => typeof id === 'string',
     ),

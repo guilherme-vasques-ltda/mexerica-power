@@ -130,6 +130,7 @@ test('people and Agents are named, with whose AI answered, and no outside image 
         }),
       ],
       joined: [{ at, name: 'Rita Nunes' }],
+      opened: at,
       guidance: { at, what: 'instructions', by: { name: 'Marina' } },
     },
     't1',
@@ -139,6 +140,7 @@ test('people and Agents are named, with whose AI answered, and no outside image 
   assert.match(host.textContent ?? '', /Lia on Caio’s AI/u)
   assert.match(host.textContent ?? '', /Rita Nunes joined and can read the whole conversation\./u)
   assert.match(host.textContent ?? '', /Marina changed the project’s Instructions on /u)
+  assert.match(host.textContent ?? '', /The whole team can now read the whole conversation\./u)
   assert.match(host.textContent ?? '', /Who answers: Agent of the project, on your AI/u)
   assert.equal(host.querySelectorAll('img[src^="https://example.com"]').length, 0)
 })

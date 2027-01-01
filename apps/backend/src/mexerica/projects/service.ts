@@ -9,7 +9,7 @@ import { finishDeletion } from './deletion'
 import { keepRules, ruleState } from './rule-validity'
 import { folderFor, homeFolder, keptRepos } from './schema'
 
-import { joinedTalk } from './talk/joined'
+import { joinedTalk, openedTalk } from './talk/joined'
 import type { ProjectDeletions } from './deletion'
 import type { CreateProject, ProjectDoc, UpdateProject } from './schema'
 import type { ProjectStore } from './store'
@@ -176,6 +176,7 @@ export async function updateProject(
     nextRules !== undefined && JSON.stringify(nextRules) !== JSON.stringify(current.rules ?? [])
   const what = instructed ? ('instructions' as const) : ('rules' as const)
   const talkJoined = joinedTalk(current, visibility, members, deps.now())
+  const talkOpenedAt = openedTalk(current, visibility, deps.now())
   const saved = await deps.store.update(
     actor.teamId,
     id,
@@ -187,6 +188,7 @@ export async function updateProject(
         ? { guidanceChanged: { userId: actor.userId, at: deps.now(), what } }
         : {}),
       ...(talkJoined ? { talkJoined } : {}),
+      ...(talkOpenedAt ? { talkOpenedAt } : {}),
       ...(nextRepos ? { repos: nextRepos } : {}),
       memberIds: members,
     },

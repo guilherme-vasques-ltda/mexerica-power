@@ -46,6 +46,7 @@ export async function readTalk(scope: TalkScope) {
   return {
     guidance,
     joined,
+    opened: project.talkOpenedAt ?? null,
     cited: cited.filter((agentId) => agentId !== PROJECT_SEAT),
     messages: messages.map(
       ({ _id, teamId: _team, projectId: _project, suspect: _mark, ...one }) => ({

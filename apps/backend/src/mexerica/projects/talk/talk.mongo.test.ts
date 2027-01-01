@@ -344,6 +344,26 @@ describe.skipIf(!enabled)('the conversation of a shared project (MEP-2716)', () 
     expect((await readTalk(scope(bia))).joined).toHaveLength(1)
   })
 
+  test('opening a project to the whole team is on record for its conversation', async () => {
+    const at = new Date('2027-01-01T13:00:00Z')
+    const edit = async (more: Record<string, unknown>) => {
+      const { revision } = (await mongoProjectStore.get(teamId, projectId))!
+
+      await updateProject(
+        { store: mongoProjectStore, memberIds: async () => [ana, bia, out], now: () => at },
+        { teamId, userId: ana, role: 'EDITOR' },
+        projectId,
+        { expectedRevision: revision, ...more },
+      )
+    }
+
+    await change({ visibility: 'members', memberIds: [bia] })
+    await edit({ instructions: 'Still for two.' })
+    expect((await readTalk(scope(bia))).opened).toBeNull()
+    await edit({ visibility: 'team' })
+    expect((await readTalk(scope(bia))).opened).toEqual(at)
+  })
+
   test('each person learns which of their own Agents they already cited', async () => {
     const agent = await makeAgent(teamId, ana, 'Lia', { runtimeId: 'ana-laptop' })
 

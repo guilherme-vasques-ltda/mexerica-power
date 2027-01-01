@@ -80,6 +80,8 @@ export type ProjectDoc = {
   guidanceChanged?: { userId: string; at: Date; what?: 'instructions' | 'rules' }
   /** Who was added to a members-only project, and when, for the line in its conversation. */
   talkJoined?: { userId: string; at: Date }[]
+  /** When it was last opened to the whole team, for the line in its conversation. */
+  talkOpenedAt?: Date
   visibility: ProjectVisibility
   memberIds: string[]
   createdBy: string

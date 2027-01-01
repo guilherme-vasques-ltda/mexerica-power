@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { IconButton } from '../../components/ui/icon-button'
+import { InputGroup, inputGroupControlClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ComposerCard } from '../chat/ComposerCard'
@@ -139,7 +140,7 @@ export function TalkComposer({
           ))}
         </ul>
       )}
-      <div className="surface-raised composer-surface rounded-[14px] bg-composer px-2.5 pb-2 pt-3">
+      <InputGroup className="surface-raised composer-surface rounded-[14px] bg-composer px-2.5 pb-2 pt-3">
         <ComposerCard
           editor={
             <textarea
@@ -149,7 +150,7 @@ export function TalkComposer({
               value={text}
               aria-label={t('Message {name}|project', { name: projectName })}
               placeholder={t('Message {name}|project', { name: projectName })}
-              className="project-talk-input"
+              className={`project-talk-input ${inputGroupControlClass}`}
               onChange={(event) => {
                 setText(event.target.value)
                 setCaret(event.target.selectionStart)
@@ -213,7 +214,7 @@ export function TalkComposer({
             />
           }
         />
-      </div>
+      </InputGroup>
       <p className="px-1 pt-1.5 text-[11.5px] text-tertiary">
         {t('Claude Code and Pi answer, on your computer. Another AI gets no answer.')}
       </p>

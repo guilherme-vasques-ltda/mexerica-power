@@ -1,5 +1,5 @@
-// Before people join a shared project (MEP-2716): they read its whole conversation, so the save
-// that adds them is confirmed first.
+// Before people gain access to a shared project (MEP-2716): they read its whole conversation, so
+// the save that adds them, or opens it to the team, is confirmed first.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -21,6 +21,10 @@ export function newPeople(project: ServerProject | undefined, draft: ProjectDraf
   return draft.memberIds.filter((id) => !had.has(id) && id !== project.createdBy)
 }
 
+/** A save that lets the whole team read a conversation only some could. */
+export const opensToTeam = (project: ServerProject | undefined, draft: ProjectDraft) =>
+  Boolean(project && project.visibility !== 'team' && draft.visibility === 'team')
+
 export function useConfirmNewPeople(
   teamId: string,
   project: ServerProject | undefined,
@@ -29,6 +33,7 @@ export function useConfirmNewPeople(
   const talks = useCapability(teamId, 'talk')
   const [waiting, setWaiting] = useState<(() => void) | null>(null)
   const added = talks ? newPeople(project, draft) : []
+  const opening = talks && opensToTeam(project, draft)
   const members = useQuery(
     { ...teamMembersQuery(teamId), enabled: added.length > 0 },
     queryClient,
@@ -45,24 +50,28 @@ export function useConfirmNewPeople(
 
   return {
     confirm: (go: () => void) => {
-      if (added.length) setWaiting(() => go)
+      if (added.length || opening) setWaiting(() => go)
       else go()
     },
     dialog: (
       <AppAlertDialog
         open={Boolean(waiting)}
         icon={null}
-        title={t('Add {name}?', { name: names })}
+        title={opening ? t('Open to the whole team?') : t('Add {name}?', { name: names })}
         description={
-          added.length > 1
+          opening
             ? t(
-                'They will all read the whole project conversation, including what was written before.',
+                'The whole team will read the whole conversation, including what was already written.',
               )
-            : t(
-                'They will read the whole project conversation, including what was already written.',
-              )
+            : added.length > 1
+              ? t(
+                  'They will all read the whole project conversation, including what was written before.',
+                )
+              : t(
+                  'They will read the whole project conversation, including what was already written.',
+                )
         }
-        confirmLabel={t('Add')}
+        confirmLabel={opening ? t('Open to the team') : t('Add')}
         onClose={() => setWaiting(null)}
         onConfirm={() => {
           setWaiting(null)
