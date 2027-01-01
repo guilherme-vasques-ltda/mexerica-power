@@ -1,6 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 const letters = (text: string) => Array.from(new Intl.Segmenter().segment(text), (s) => s.segment)
 
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
+
+/** Whether a field has what was typed in it, also when it changed the quotes or put a phone in its format. */
+export const shows = (text: string, typed: string) => bare(text).includes(bare(typed))
+
 /** The one stretch of `after` that took the place of `old`. Never half of an accented letter or emoji. */
 export function changed(before: string, after: string) {
   const was = letters(before)

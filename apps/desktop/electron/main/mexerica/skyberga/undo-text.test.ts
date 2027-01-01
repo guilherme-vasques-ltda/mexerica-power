@@ -307,6 +307,37 @@ test('a field that cannot be read is written as before, and no older text takes 
   assert.equal(await mac.back(), 'none')
 })
 
+test('when the page moves as it is typed in, the text of another field is never kept', async () => {
+  const mac = desk({ nome: { text: 'Ana' }, cidade: { text: 'Recife', y: 40 } })
+  const ready = mac.type('nome', ' Souza')
+
+  // A warning above pushes the fields down: the second one is now where the first one was.
+  mac.boxes.nome!.y = -40
+  mac.boxes.cidade!.y = 0
+  await ready
+  assert.equal(await mac.back(), 'none')
+  assert.deepEqual([mac.boxes.nome!.text, mac.boxes.cidade!.text], ['Ana Souza', 'Recife'])
+})
+
+test('a field that puts what was typed in its own format goes back all the same', async () => {
+  let fone = ''
+  const mac = desk({
+    fone: {
+      get text() {
+        return fone
+      },
+      set text(typed) {
+        fone = typed.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
+      },
+    },
+  })
+
+  await mac.type('fone', '11999998888')
+  assert.equal(fone, '(11) 99999-8888')
+  assert.equal(await mac.back(), 'done')
+  assert.equal(mac.boxes.fone!.text, '')
+})
+
 test('in Background nothing is read, and a terminal is never read', async () => {
   const mac = desk({ nome: { text: 'Ana' } })
 

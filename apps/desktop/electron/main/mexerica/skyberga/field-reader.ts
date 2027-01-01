@@ -11,6 +11,15 @@ export const READ_MS = 400
 export type Field = { role: string; bounds: Bounds }
 /** A stretch of the text, and the fingerprint of all of it: with any other text nothing is selected. */
 export type Part = { at: number; length: number; whole: string }
+
+/** A field grows with what is written in it, but keeps its edge and its width. */
+export const sameField = (a: Field, b: Field) =>
+  a.role === b.role &&
+  Math.abs(a.bounds.x - b.bounds.x) <= 1 &&
+  Math.abs(a.bounds.width - b.bounds.width) <= 1 &&
+  a.bounds.y < b.bounds.y + b.bounds.height &&
+  b.bounds.y < a.bounds.y + a.bounds.height
+
 type Names = { role: string; names: string[] }
 type Answer = Partial<Field> & { text?: string; selected?: boolean }
 
