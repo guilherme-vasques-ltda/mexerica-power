@@ -18,6 +18,21 @@ if ! command -v mongod >/dev/null; then
   tar -xzf "$SCRATCH/mongo.tgz" -C "$SCRATCH"
   export PATH="$SCRATCH/mongodb-macos-arm64-8.0.32/bin:$PATH"
 fi
+if ! command -v rustfs >/dev/null; then
+  rustbase=https://github.com/rustfs/rustfs/releases/download/1.0.0
+  rustzip=rustfs-macos-aarch64-v1.0.0.zip
+  mkdir -p "$SCRATCH/rust"
+  (
+    cd "$SCRATCH/rust"
+    curl -fsSL "$rustbase/$rustzip" -o "$rustzip"
+    curl -fsSL "$rustbase/SHA256SUMS" | grep -F "$rustzip" > sum.txt
+    shasum -a 256 -c sum.txt
+    unzip -q "$rustzip"
+  )
+  rustbin=$(find "$SCRATCH/rust" -type f -name rustfs | head -1)
+  test -x "$rustbin"
+  export RUSTFS="$rustbin"
+fi
 F="$SCRATCH/Fixture.app"
 mkdir -p "$F/Contents/MacOS"
 /usr/libexec/PlistBuddy -c 'Add CFBundleExecutable string Fixture' -c 'Add CFBundleIdentifier string app.fixture.window-watch' -c 'Add CFBundleName string Fixture' -c 'Add CFBundlePackageType string APPL' "$F/Contents/Info.plist"

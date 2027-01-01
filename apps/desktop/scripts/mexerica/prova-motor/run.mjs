@@ -11,11 +11,28 @@ import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mj
 const [out, input, fixture] = process.argv.slice(2)
 const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
 const mac = { run(raw) {
-  const child = spawnSync('/bin/bash', ['-c', raw], { encoding: 'utf8', timeout: 30_000 })
+  const child = spawnSync('/bin/bash', ['-c', raw.replace('--args --remote-debugging', `--args --inspect=127.0.0.1:${inspector} --remote-debugging`)], { encoding: 'utf8', timeout: 30_000 })
   if (child.status !== 0) throw new Error(`app start failed (${child.status})`)
   return child.stdout
 } }
 let serial = 0
+let inspector = 0
+async function power(events) {
+  const [main] = await fetch(`http://127.0.0.1:${inspector}/json/list`).then((r) => r.json())
+  const ws = new WebSocket(main.webSocketDebuggerUrl)
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('error', reject, { once: true })
+    ws.addEventListener('open', () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: {
+      expression: `(() => { const { powerMonitor } = process.getBuiltinModule('module').createRequire(process.execPath)('electron'); for (const name of ${JSON.stringify(events)}) powerMonitor.emit(name); return true })()`, returnByValue: true,
+    } })), { once: true })
+    ws.addEventListener('message', ({ data }) => {
+      const reply = JSON.parse(String(data))
+      if (reply.id !== 1) return
+      if (reply.result?.result?.value === true) resolve()
+      else reject(new Error('Could not emit simulated power events'))
+    })
+  }).finally(() => ws.close())
+}
 const replace = async (state) => {
   writeFileSync(input + '.new', JSON.stringify({ n: ++serial, ...state }))
   renameSync(input + '.new', input)
@@ -25,7 +42,8 @@ const emit = (row) => appendFileSync(join(out, 'results.jsonl'), JSON.stringify(
 let browser
 try {
   const stack = await startStack()
-  const [cdpPort] = await freePorts(1)
+  const [cdpPort, debugPort] = await freePorts(2)
+  inspector = debugPort
   const app = await openRemote({ mac, path: '/Applications/Mexerica.app', stack, cdpPort })
   browser = app.browser
   await signIn(app.page, stack)
@@ -72,7 +90,7 @@ try {
     if (found && i === 0) await panel.screenshot({ path: join(out, 'aviso.png') })
     await stop()
   }
-  for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%']) {
+  for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%', 'Exportação não concluída', 'Exportação cancelada', 'Sem resultado', 'Quase concluída', 'Pendente', 'Erro ao exportar', 'A exportação terminará em breve', 'Novo rascunho']) {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
     await replace({ slot: 0, text })
@@ -80,6 +98,12 @@ try {
     emit({ case: 'negative', expected: false, found: (await frame())?.phase === 'found' })
     await stop()
   }
+  await replace({ slot: 0, text: 'Preparando', front: true })
+  await choose('Me avise quando aparecer “Exportação concluída”')
+  await power(['suspend', 'resume'])
+  await until('simulated sleep ends the watch', async () => (await frame())?.phase === 'sleep')
+  emit({ case: 'simulated-power-events', passed: true })
+  await stop()
   await replace({ slot: 0, text: 'Preparando', front: true })
   await choose('Me avise quando aparecer “Exportação concluída”')
   await replace({ slot: 0, close: true })
