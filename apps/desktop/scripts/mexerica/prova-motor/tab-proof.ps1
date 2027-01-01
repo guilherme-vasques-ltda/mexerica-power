@@ -1,10 +1,32 @@
 param([int]$EdgePid)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class RenderWidget {
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)]
+  static extern IntPtr FindWindowEx(IntPtr parent, IntPtr previous, string name, string title);
+  public static IntPtr Find(IntPtr parent) {
+    var widget = FindWindowEx(parent, IntPtr.Zero, "Chrome_RenderWidgetHostHWND", null);
+    if (widget != IntPtr.Zero) return widget;
+    for (var p = FindWindowEx(parent,IntPtr.Zero,null,null); p != IntPtr.Zero; p = FindWindowEx(parent,p,null,null)) {
+      widget = Find(p);
+      if (widget != IntPtr.Zero) return widget;
+    }
+    return IntPtr.Zero;
+  }
+}
+'@
 $watch = [System.Diagnostics.Stopwatch]::StartNew()
 $window = (Get-Process -Id $EdgePid).MainWindowHandle
 if (!$window) { throw 'Edge window not found' }
 $root = [Windows.Automation.AutomationElement]::FromHandle($window)
+$widget = [RenderWidget]::Find($window)
+if ($widget -ne [IntPtr]::Zero) {
+  $nativeDocument = [Windows.Automation.AutomationElement]::FromHandle($widget)
+  $null = $nativeDocument.Current.ControlType
+}
 $type = [Windows.Automation.PropertyCondition]::new(
   [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::TabItem
 )
@@ -18,6 +40,7 @@ $document = [Windows.Automation.PropertyCondition]::new(
 $sample = [Windows.Automation.OrCondition]::new([Windows.Automation.Condition[]]@($condition, $document))
 $cache = [Windows.Automation.CacheRequest]::new()
 $cache.TreeScope = [Windows.Automation.TreeScope]::Element
+$cache.TreeFilter = [Windows.Automation.Automation]::RawViewCondition
 $cache.Add([Windows.Automation.AutomationElement]::ControlTypeProperty)
 $cache.Add([Windows.Automation.AutomationElement]::RuntimeIdProperty)
 $cache.Add([Windows.Automation.ValuePattern]::ValueProperty)
