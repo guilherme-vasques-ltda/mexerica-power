@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 305] -- One place checks what crosses from the panel. */
+/* eslint max-lines: ["error", 309] -- One place checks what crosses from the panel. */
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -13,6 +13,7 @@ import {
   WORK_KINDS,
   isBarDestination,
   isReceiptId,
+  isShownMessage,
 } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -96,7 +97,10 @@ const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && 
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 const notice = (v: unknown) =>
   v === null ||
-  (fields(v, ['id', 'check', 'kind', 'what', 'to']) &&
+  ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
+    (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
+      v.kind === 'send' &&
+      (v.message === null || isShownMessage(v.message)))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&

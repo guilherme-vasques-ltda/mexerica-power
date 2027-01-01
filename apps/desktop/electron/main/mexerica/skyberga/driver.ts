@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- One driver, with every way it reads and acts. */
 import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { screen } from 'electron'
@@ -10,6 +11,7 @@ import { sameSurface } from './surface-policy.ts'
 import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
+import type { MessageFrom } from './execution-adapter.ts'
 import {
   createDriverWindowObserver,
   createDriverPointPinLocator,
@@ -20,6 +22,7 @@ import {
   focusReader,
   lookAtSurface,
   probeSurface,
+  quickSurface,
   readSurface,
   sharedLook,
   stepWindow,
@@ -29,6 +32,7 @@ import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
   checkNativeDraft,
+  readNativeMessage,
   readsFields,
   prepareNativeExecution,
   spareExecutor,
@@ -56,7 +60,8 @@ export function desktopDriver(
   const watch = watchSurface(executable)
   const probe = probeSurface(executable)
 
-  const surface = sharedLook(executable)
+  const quick = process.platform === 'darwin' ? quickSurface(executable) : null
+  const surface = sharedLook(executable, quick?.read)
 
   const focus = focusReader(executable)
   const read: Parameters<typeof createDriverWindowObserver>[0] = async (tool, args, signal) => {
@@ -227,25 +232,37 @@ export function desktopDriver(
   })
   const { browser, refresh: refreshBrowser } = isolated
 
+  /** This window, for a helper to read a field of: the one in front or, in the background, its own. */
+  async function inPlace(target: SurfaceIdentity, signal: AbortSignal, act: boolean) {
+    const active = grant()
+
+    if (!active || (act && active.mode !== 'act') || !current(active) || signal.aborted) return null
+    const sample = await probe.read(signal, active.mode === 'background' ? target : undefined)
+
+    return sample && sameSurface(sample, target) && current(active)
+      ? {
+          at: { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
+          behind: !sample.focused,
+        }
+      : null
+  }
+
   const checkDraft = async (
     target: SurfaceIdentity,
     draft: DraftCheck,
     keys: string | undefined,
     signal: AbortSignal,
   ) => {
-    const active = grant()
+    const there = await inPlace(target, signal, true)
 
-    if (!active || active.mode !== 'act' || !current(active) || signal.aborted) return false
-    const sample = await probe.read(signal)
+    return !!there && checkNativeDraft(executorPath, there.at, draft, keys, signal)
+  }
+  /** Only on the Mac: the other helpers do not know how. */
+  const readMessage = async (target: SurfaceIdentity, from: MessageFrom, signal: AbortSignal) => {
+    const there = process.platform === 'darwin' ? await inPlace(target, signal, false) : null
 
-    if (!sample || !sameSurface(sample, target) || !current(active)) return false
-
-    return checkNativeDraft(
-      executorPath,
-      { pid: sample.appPid, startTime: sample.startTime, windowId: sample.windowId },
-      draft,
-      keys,
-      signal,
+    return (
+      there && readNativeMessage(executorPath, { ...there.at, behind: there.behind }, from, signal)
     )
   }
 
@@ -260,7 +277,7 @@ export function desktopDriver(
     focus,
     written: fileMark(executorPath),
     downloadAsk: downloadAsk(executorPath),
-    reading: { checkDraft, readsBack: readsFields(executorPath) },
+    reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
     snapshot,
     locate,
     metadata,
@@ -286,6 +303,7 @@ export function desktopDriver(
       host = undefined
       spareExecutor.drop()
       probe.close()
+      quick?.close()
       await Promise.allSettled([old?.close(), browser.interrupt()])
     },
   }
