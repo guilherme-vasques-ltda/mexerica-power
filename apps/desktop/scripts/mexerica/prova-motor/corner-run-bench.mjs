@@ -42,7 +42,7 @@ const outcomes = []
 let stage = 'mongo'
 let failure
 let openedApp
-const checks = { switch: false, urdu: {} }
+const checks = { switch: false, urdu: {}, appearance: {} }
 
 function item(id, status, reason) {
   return { id, status, reason }
@@ -265,16 +265,25 @@ async function checkSwitch(app, panel) {
   checks.switch = true
 }
 
-async function checkUrdu(app, panel) {
+async function checkUrdu(app, panel, channelTitle) {
   const closeBar = async (bar) => {
     await bar.evaluate(`void setTimeout(() => window.mexericaSkyberga.host.request({type:'close'}), 50)`)
     await until('the old bar closes', async () => !(await targetsAt(app.cdp)).some(hudTarget), 9000)
     bar.close()
   }
   await closeBar(panel)
-  await app.page.evaluate(() => window.api.appSetLocale('ur'))
   for (const mode of ['light', 'dark']) {
-    await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
+    await app.page.evaluate((theme) => {
+      localStorage.setItem('nuphos.locale', 'ur')
+      localStorage.setItem('atlas.theme', theme)
+    }, mode)
+    await app.page.reload()
+    await app.page.evaluate(() => window.api.appSetLocale('ur'))
+    await until('the Urdu app language loads', () =>
+      app.page.evaluate(() => document.documentElement.lang === 'ur'), 9000)
+    await app.page.locator('aside [data-sidebar-row]').filter({ hasText: channelTitle }).first().click()
+    await until('the app theme has changed', () => app.page.evaluate((light) =>
+      document.documentElement.classList.contains('light') === light, mode === 'light'), 9000)
     const rtlPanel = await openBar(app)
     try {
       await type(rtlPanel, `${prefix}abrir ${start}`)
@@ -285,11 +294,22 @@ async function checkUrdu(app, panel) {
         const dark = mode === 'dark'
         const rtl = `document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ur'`
         const color = `document.documentElement.classList.contains('light') === ${String(!dark)}`
+        const appearance = `({
+          rtl: ${rtl},
+          light: document.documentElement.classList.contains('light'),
+          systemLight: matchMedia('(prefers-color-scheme: light)').matches,
+          savedLight: localStorage.getItem('atlas.theme') === 'light'
+        })`
+        checks.appearance[mode] = {
+          app: await app.page.evaluate(appearance),
+          bar: await hud.evaluate(appearance),
+          corner: await corner.evaluate(appearance),
+        }
+        await hud.shot(`urdu-bar-${mode}`, false)
         await until('the Urdu bar matches direction and theme', () =>
           hud.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('[data-skyberga-bar]'))`), 9000)
         await until('the Urdu corner matches direction and theme', () =>
           corner.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('section[aria-label="کونے کا براؤزر"]'))`), 9000)
-        await hud.shot(`urdu-bar-${mode}`, false)
         if (!(await corner.press('پھیلائیں'))) throw new Error('Urdu expand control missing')
         await until('the Urdu corner expands', () =>
           corner.evaluate(`Boolean(document.querySelector('bdi[dir=ltr]')) && innerWidth > 350`), 9000)
@@ -386,12 +406,12 @@ try {
   stage = 'corner-switch'
   await checkSwitch(app, panel)
   stage = 'urdu'
-  await checkUrdu(app, panel)
+  await checkUrdu(app, panel, channelTitle)
   stage = 'requests'
   panel.close()
 } catch (error) {
   const message = String(error?.message ?? '')
-  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist|the (?:corner opens before disabling it|disabled notice|old bar closes|Urdu [a-z -]+)|disabling closes the corner)/iu.exec(message)
+  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app theme has changed|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist|the (?:corner opens before disabling it|disabled notice|old bar closes|Urdu [a-z -]+)|disabling closes the corner)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
   if (stage === 'bar' && openedApp) {
