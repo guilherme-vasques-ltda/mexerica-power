@@ -2,13 +2,17 @@ name: Prova descartavel da busca no pacote assinado
 # Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
 on:
   push:
-    branches: [test/sky-signed-search]
+    branches: [ensaio/busca-assinada-01872]
 permissions: {}
 env:
-  ENVIO: '53110299903'
-  VERSAO: 0.187.1
+  ENVIO: '53154105492'
+  VERSAO: 0.187.2
 jobs:
   prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2, 3, 4]
     runs-on: macos-26
     timeout-minutes: 60
     permissions:
