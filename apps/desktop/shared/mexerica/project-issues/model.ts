@@ -73,6 +73,8 @@ export type LinkState =
       access: 'ok'
       canEdit: boolean
       canWrite: boolean
+      /** Their role in the team only reads; a Linear account of their own changes nothing. */
+      readOnly?: 'role'
       consent: Consent
       /** The person's answer about new issues in their name. Older servers leave both out. */
       create?: Consent
