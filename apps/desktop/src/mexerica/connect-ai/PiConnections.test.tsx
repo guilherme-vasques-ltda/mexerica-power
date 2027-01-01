@@ -25,6 +25,7 @@ const { notifyManager } = await import('@tanstack/react-query')
 notifyManager.setScheduler(queueMicrotask)
 
 let runtimeId: string | null = 'pi-here'
+let engineRemoval = false
 let connections: PiConnectionRow[] = []
 const calls: unknown[][] = []
 const row = (id: string, name: string): PiConnectionRow => ({
@@ -39,6 +40,12 @@ const row = (id: string, name: string): PiConnectionRow => ({
 Object.assign(dom, {
   api: {
     engineEnabled: async () => true,
+    mexericaQueueCapabilities: async () => ({
+      queueFirst: false,
+      reorder: false,
+      computerWait: false,
+      ...(engineRemoval && { engineRemoval: true }),
+    }),
     mexericaAiModels: async () => [],
     engineOffer: async () => ({ build: 'test', profiles: [] }),
     engineConnect: async (...args: unknown[]) => {
@@ -174,6 +181,14 @@ test('a new key goes to this computer’s own agent, which then lists it', async
   assert.equal(setup.value?.apiKey, 'typed-key-000')
   assert.ok(starting('DeepSeek'))
   assert.ok(!body.innerHTML.includes('typed-key-000'))
+})
+
+test('retiring the engine, a new key never goes into it, with or without that agent', async () => {
+  engineRemoval = true
+  runtimeId = null
+  await connectDeepSeek()
+  assert.deepEqual(calls, [])
+  engineRemoval = false
 })
 
 test('without that agent a new key goes to the engine inside the app, as before', async () => {

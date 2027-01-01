@@ -38,6 +38,9 @@ mock.module('../fetch-error.ts', {
 })
 
 const { setApiUrl } = await import('../api-endpoint.ts')
+const { authSession } = await import('../auth-session.ts')
+const { holdForLegalConsent, releaseLegalConsent } =
+  await import('../mexerica/legal-consent-hold.ts')
 const { setTokenSource } = await import('../agent/http.ts')
 const { syncDeviceRegistration } = await import('./device-controller.ts')
 const requests: string[] = []
@@ -90,4 +93,17 @@ test('an in-flight registration cannot be redirected to Cloud while reading the 
   resolveToken('test-token')
   await registration
   assert.deepEqual(requests, ['http://127.0.0.1:3718/agent/devices'])
+})
+
+test('accepting the terms registers the computer that was refused before them', async () => {
+  const account = { api: 'http://127.0.0.1:3718', token: 'test-token' }
+
+  setApiUrl(null)
+  authSession.use(account.api, account.token, 'new-user')
+  holdForLegalConsent(account, 'Accept first')
+  requests.splice(0)
+  releaseLegalConsent(account)
+  for (let i = 0; i < 100 && requests.length === 0; i++)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.deepEqual(requests.splice(0), ['http://127.0.0.1:3718/agent/devices'])
 })

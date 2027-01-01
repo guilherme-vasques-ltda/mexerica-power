@@ -36,6 +36,8 @@ export type Job = RecordOfWork & {
   finished: Promise<void>
   lookupClosed: boolean
   refused?: Parameters<typeof gaveUpWith>[1]
+  /** It stopped at a control that the window it was meant for, read whole, does not have. */
+  absent?: boolean
   tabs?: Tabs
   /** How many steps were done when the person paused. */
   heldAt?: number

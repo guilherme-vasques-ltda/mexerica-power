@@ -73,16 +73,23 @@ export const SAVED_PT_BR = {
   'Switch to Act mode to do this step.': 'Mude para o modo Agir para fazer este passo.',
   'I stopped because you were using the computer.': 'Parei porque você estava usando o computador.',
   'I do not know if this worked. Check it on the screen.': 'Não sei se funcionou. Confira na tela.',
-  'You said not to send this.': 'Você disse para não enviar.',
+  'You said no, so I did not do it.': 'Você disse não, então não fiz.',
+  'asks first': 'pergunta antes',
   'This step did not work.': 'Este passo não funcionou.',
   'It was not done.': 'Não foi feito.',
   'Continue from here': 'Continuar daqui',
   '{at} of {total}: {step}': '{at} de {total}: {step}',
   'Paused at {at} of {total}.': 'Pausado em {at} de {total}.',
   'I stopped at step {at} of {total}.': 'Parei no passo {at} de {total}.',
+  '{at} of {total}: I did not find “{name}”. AI is looking.':
+    '{at} de {total}: Não achei “{name}”. A IA está procurando.',
+  'Done, with help from AI.': 'Pronto, com ajuda da IA.',
+  '“{was}” is now called “{now}”. Do you want to save the new name?':
+    '“{was}” agora se chama “{now}”. Quer guardar o nome novo?',
+  'Update request': 'Atualizar pedido',
   'Done.': 'Pronto.',
-  'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-    'Guarda um pedido com um nome e repete quando você diz esse nome, sem IA. Guarda só passos simples, e nunca uma senha.',
+  'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+    'Guarda um pedido com um nome e repete quando você diz esse nome, sem IA. Guarda só passos simples, e nunca uma senha. Se um botão mudou de nome, a IA procura.',
 } as const
 
 export type SavedKey = keyof typeof SAVED_PT_BR
@@ -159,16 +166,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'Parei porque estava a usar o computador.',
     'I do not know if this worked. Check it on the screen.':
       'Não sei se funcionou. Confirme no ecrã.',
-    'You said not to send this.': 'Disse para não enviar.',
+    'You said no, so I did not do it.': 'Disse que não, por isso não fiz.',
+    'asks first': 'pergunta antes',
     'This step did not work.': 'Este passo não funcionou.',
     'It was not done.': 'Não foi feito.',
     'Continue from here': 'Continuar daqui',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
     'Paused at {at} of {total}.': 'Em pausa em {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Parei no passo {at} de {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} de {total}: Não encontrei “{name}”. A IA está a procurar.',
+    'Done, with help from AI.': 'Concluído, com ajuda da IA.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” chama-se agora “{now}”. Quer guardar o nome novo?',
+    'Update request': 'Atualizar pedido',
     'Done.': 'Concluído.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Guarda um pedido com um nome e repete-o quando diz esse nome, sem IA. Guarda só passos simples, e nunca uma palavra-passe.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Guarda um pedido com um nome e repete-o quando diz esse nome, sem IA. Guarda só passos simples, e nunca uma palavra-passe. Se um botão mudou de nome, a IA procura-o.',
   },
   es: {
     'Saved requests': 'Peticiones guardadas',
@@ -242,16 +256,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Me detuve porque estabas usando el ordenador.',
     'I do not know if this worked. Check it on the screen.':
       'No sé si funcionó. Compruébalo en la pantalla.',
-    'You said not to send this.': 'Dijiste que no lo enviara.',
+    'You said no, so I did not do it.': 'Dijiste que no, así que no lo hice.',
+    'asks first': 'pregunta antes',
     'This step did not work.': 'Este paso no funcionó.',
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde aquí',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
     'Paused at {at} of {total}.': 'En pausa en {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Me detuve en el paso {at} de {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} de {total}: No encontré «{name}». La IA está buscando.',
+    'Done, with help from AI.': 'Listo, con ayuda de la IA.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '«{was}» ahora se llama «{now}». ¿Quieres guardar el nombre nuevo?',
+    'Update request': 'Actualizar petición',
     'Done.': 'Listo.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Guarda una petición con un nombre y la repite cuando dices ese nombre, sin IA. Guarda solo pasos sencillos, y nunca una contraseña.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Guarda una petición con un nombre y la repite cuando dices ese nombre, sin IA. Guarda solo pasos sencillos, y nunca una contraseña. Si un botón cambió de nombre, la IA lo busca.',
   },
   'es-AR': {
     'Saved requests': 'Pedidos guardados',
@@ -325,16 +346,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Me detuve porque estabas usando la computadora.',
     'I do not know if this worked. Check it on the screen.':
       'No sé si funcionó. Revisalo en la pantalla.',
-    'You said not to send this.': 'Dijiste que no lo enviara.',
+    'You said no, so I did not do it.': 'Dijiste que no, así que no lo hice.',
+    'asks first': 'pregunta antes',
     'This step did not work.': 'Este paso no funcionó.',
     'It was not done.': 'No se hizo.',
     'Continue from here': 'Continuar desde acá',
     '{at} of {total}: {step}': '{at} de {total}: {step}',
     'Paused at {at} of {total}.': 'En pausa en {at} de {total}.',
     'I stopped at step {at} of {total}.': 'Me detuve en el paso {at} de {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} de {total}: No encontré “{name}”. La IA está buscando.',
+    'Done, with help from AI.': 'Listo, con ayuda de la IA.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” ahora se llama “{now}”. ¿Querés guardar el nombre nuevo?',
+    'Update request': 'Actualizar pedido',
     'Done.': 'Listo.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Guarda un pedido con un nombre y lo repite cuando decís ese nombre, sin IA. Guarda solo pasos simples, y nunca una contraseña.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Guarda un pedido con un nombre y lo repite cuando decís ese nombre, sin IA. Guarda solo pasos simples, y nunca una contraseña. Si un botón cambió de nombre, la IA lo busca.',
   },
   fr: {
     'Saved requests': 'Demandes enregistrées',
@@ -407,16 +435,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Je me suis arrêté parce que vous utilisiez l’ordinateur.',
     'I do not know if this worked. Check it on the screen.':
       'Je ne sais pas si cela a fonctionné. Vérifiez à l’écran.',
-    'You said not to send this.': 'Vous avez dit de ne pas l’envoyer.',
+    'You said no, so I did not do it.': 'Vous avez dit non, donc je ne l’ai pas fait.',
+    'asks first': 'demande avant',
     'This step did not work.': 'Cette étape n’a pas fonctionné.',
     'It was not done.': 'Cela n’a pas été fait.',
     'Continue from here': 'Continuer à partir d’ici',
     '{at} of {total}: {step}': '{at} sur {total} : {step}',
     'Paused at {at} of {total}.': 'En pause à {at} sur {total}.',
     'I stopped at step {at} of {total}.': 'Je me suis arrêté à l’étape {at} sur {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} sur {total} : je n’ai pas trouvé « {name} ». L’IA cherche.',
+    'Done, with help from AI.': 'Terminé, avec l’aide de l’IA.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '« {was} » s’appelle maintenant « {now} ». Voulez-vous enregistrer le nouveau nom ?',
+    'Update request': 'Mettre à jour la demande',
     'Done.': 'Terminé.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Garde une demande sous un nom et la refait quand vous dites ce nom, sans IA. Seules les étapes simples sont gardées, jamais un mot de passe.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Garde une demande sous un nom et la refait quand vous dites ce nom, sans IA. Seules les étapes simples sont gardées, jamais un mot de passe. Si un bouton a changé de nom, l’IA le cherche.',
   },
   it: {
     'Saved requests': 'Richieste salvate',
@@ -489,16 +524,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Mi sono fermato perché stavi usando il computer.',
     'I do not know if this worked. Check it on the screen.':
       'Non so se ha funzionato. Controlla sullo schermo.',
-    'You said not to send this.': 'Hai detto di non inviarlo.',
+    'You said no, so I did not do it.': 'Hai detto di no, quindi non l’ho fatto.',
+    'asks first': 'chiede prima',
     'This step did not work.': 'Questo passaggio non ha funzionato.',
     'It was not done.': 'Non è stato fatto.',
     'Continue from here': 'Continua da qui',
     '{at} of {total}: {step}': '{at} di {total}: {step}',
     'Paused at {at} of {total}.': 'In pausa a {at} di {total}.',
     'I stopped at step {at} of {total}.': 'Mi sono fermato al passaggio {at} di {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} di {total}: non ho trovato “{name}”. L’IA sta cercando.',
+    'Done, with help from AI.': 'Fatto, con l’aiuto dell’IA.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” ora si chiama “{now}”. Vuoi salvare il nuovo nome?',
+    'Update request': 'Aggiorna richiesta',
     'Done.': 'Fatto.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Conserva una richiesta con un nome e la ripete quando dici quel nome, senza IA. Conserva solo passaggi semplici, e mai una password.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Conserva una richiesta con un nome e la ripete quando dici quel nome, senza IA. Conserva solo passaggi semplici, e mai una password. Se un pulsante ha cambiato nome, l’IA lo cerca.',
   },
   de: {
     'Saved requests': 'Gespeicherte Anfragen',
@@ -575,16 +617,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Ich habe angehalten, weil Sie den Computer benutzt haben.',
     'I do not know if this worked. Check it on the screen.':
       'Ich weiß nicht, ob das geklappt hat. Sehen Sie auf dem Bildschirm nach.',
-    'You said not to send this.': 'Du wolltest das nicht senden.',
+    'You said no, so I did not do it.': 'Sie haben Nein gesagt, also habe ich es nicht getan.',
+    'asks first': 'fragt vorher',
     'This step did not work.': 'Dieser Schritt hat nicht geklappt.',
     'It was not done.': 'Das wurde nicht gemacht.',
     'Continue from here': 'Ab hier fortfahren',
     '{at} of {total}: {step}': '{at} von {total}: {step}',
     'Paused at {at} of {total}.': 'Pausiert bei {at} von {total}.',
     'I stopped at step {at} of {total}.': 'Ich habe bei Schritt {at} von {total} angehalten.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} von {total}: „{name}“ nicht gefunden. Die KI sucht.',
+    'Done, with help from AI.': 'Fertig, mit Hilfe der KI.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '„{was}“ heißt jetzt „{now}“. Möchten Sie den neuen Namen speichern?',
+    'Update request': 'Anfrage aktualisieren',
     'Done.': 'Fertig.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Merkt sich eine Anfrage unter einem Namen und wiederholt sie, wenn Sie diesen Namen sagen, ohne KI. Nur einfache Schritte, nie ein Passwort.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Merkt sich eine Anfrage unter einem Namen und wiederholt sie, wenn Sie diesen Namen sagen, ohne KI. Nur einfache Schritte, nie ein Passwort. Hat eine Schaltfläche einen neuen Namen, sucht die KI danach.',
   },
   pl: {
     'Saved requests': 'Zapisane prośby',
@@ -658,16 +707,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Praca została przerwana, bo komputer był przez Ciebie używany.',
     'I do not know if this worked. Check it on the screen.':
       'Nie wiem, czy to zadziałało. Sprawdź na ekranie.',
-    'You said not to send this.': 'Nie chcesz tego wysyłać.',
+    'You said no, so I did not do it.': 'Odpowiedź brzmiała „nie”, więc tego nie zrobiłem.',
+    'asks first': 'najpierw pyta',
     'This step did not work.': 'Ten krok nie zadziałał.',
     'It was not done.': 'Nie zostało zrobione.',
     'Continue from here': 'Kontynuuj od tego miejsca',
     '{at} of {total}: {step}': '{at} z {total}: {step}',
     'Paused at {at} of {total}.': 'Wstrzymano na {at} z {total}.',
     'I stopped at step {at} of {total}.': 'Zatrzymano na kroku {at} z {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} z {total}: nie znalazłem „{name}”. AI szuka.',
+    'Done, with help from AI.': 'Gotowe, z pomocą AI.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '„{was}” nazywa się teraz „{now}”. Zapisać nową nazwę?',
+    'Update request': 'Zaktualizuj prośbę',
     'Done.': 'Gotowe.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Zachowuje prośbę pod nazwą i powtarza ją, gdy powiesz tę nazwę, bez AI. Zachowuje tylko proste kroki, nigdy hasła.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Zachowuje prośbę pod nazwą i powtarza ją, gdy powiesz tę nazwę, bez AI. Zachowuje tylko proste kroki, nigdy hasła. Gdy przycisk zmieni nazwę, AI go szuka.',
   },
   ru: {
     'Saved requests': 'Сохранённые запросы',
@@ -742,16 +798,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Работа остановлена, потому что вы пользовались компьютером.',
     'I do not know if this worked. Check it on the screen.':
       'Неизвестно, сработало ли это. Проверьте на экране.',
-    'You said not to send this.': 'Вы решили это не отправлять.',
+    'You said no, so I did not do it.': 'Вы ответили «нет», поэтому я этого не сделал.',
+    'asks first': 'сначала спросит',
     'This step did not work.': 'Этот шаг не сработал.',
     'It was not done.': 'Не сделано.',
     'Continue from here': 'Продолжить отсюда',
     '{at} of {total}: {step}': '{at} из {total}: {step}',
     'Paused at {at} of {total}.': 'Пауза на {at} из {total}.',
     'I stopped at step {at} of {total}.': 'Остановка на шаге {at} из {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} из {total}: не удалось найти «{name}». ИИ ищет.',
+    'Done, with help from AI.': 'Готово, с помощью ИИ.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '«{was}» теперь называется «{now}». Сохранить новое название?',
+    'Update request': 'Обновить запрос',
     'Done.': 'Готово.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Хранит запрос под названием и повторяет его, когда вы говорите это название, без ИИ. Хранит только простые шаги и никогда — пароли.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Хранит запрос под названием и повторяет его, когда вы говорите это название, без ИИ. Хранит только простые шаги и никогда — пароли. Если кнопка сменила название, её ищет ИИ.',
   },
   uk: {
     'Saved requests': 'Збережені запити',
@@ -826,16 +889,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Роботу зупинено, бо ви користувалися комп’ютером.',
     'I do not know if this worked. Check it on the screen.':
       'Невідомо, чи це спрацювало. Перевірте на екрані.',
-    'You said not to send this.': 'Ви вирішили це не надсилати.',
+    'You said no, so I did not do it.': 'Ви відповіли «ні», тому я цього не зробив.',
+    'asks first': 'спершу запитає',
     'This step did not work.': 'Цей крок не спрацював.',
     'It was not done.': 'Не зроблено.',
     'Continue from here': 'Продовжити звідси',
     '{at} of {total}: {step}': '{at} з {total}: {step}',
     'Paused at {at} of {total}.': 'Пауза на {at} з {total}.',
     'I stopped at step {at} of {total}.': 'Зупинка на кроці {at} з {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} з {total}: не вдалося знайти «{name}». ШІ шукає.',
+    'Done, with help from AI.': 'Готово, за допомогою ШІ.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '«{was}» тепер називається «{now}». Зберегти нову назву?',
+    'Update request': 'Оновити запит',
     'Done.': 'Готово.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Зберігає запит під назвою й повторює його, коли ви кажете цю назву, без ШІ. Зберігає лише прості кроки й ніколи — паролі.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Зберігає запит під назвою й повторює його, коли ви кажете цю назву, без ШІ. Зберігає лише прості кроки й ніколи — паролі. Якщо кнопка змінила назву, її шукає ШІ.',
   },
   id: {
     'Saved requests': 'Permintaan tersimpan',
@@ -910,16 +980,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'Saya berhenti karena Anda sedang memakai komputer.',
     'I do not know if this worked. Check it on the screen.':
       'Saya tidak tahu apakah ini berhasil. Periksa di layar.',
-    'You said not to send this.': 'Anda memilih untuk tidak mengirim ini.',
+    'You said no, so I did not do it.': 'Anda bilang tidak, jadi tidak saya lakukan.',
+    'asks first': 'bertanya dulu',
     'This step did not work.': 'Langkah ini tidak berhasil.',
     'It was not done.': 'Belum dilakukan.',
     'Continue from here': 'Lanjutkan dari sini',
     '{at} of {total}: {step}': '{at} dari {total}: {step}',
     'Paused at {at} of {total}.': 'Dijeda di {at} dari {total}.',
     'I stopped at step {at} of {total}.': 'Saya berhenti di langkah {at} dari {total}.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} dari {total}: “{name}” tidak ditemukan. AI sedang mencari.',
+    'Done, with help from AI.': 'Selesai, dengan bantuan AI.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” sekarang bernama “{now}”. Simpan nama barunya?',
+    'Update request': 'Perbarui permintaan',
     'Done.': 'Selesai.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Menyimpan permintaan dengan nama dan mengulanginya saat Anda mengucapkan nama itu, tanpa AI. Hanya langkah sederhana yang disimpan, tidak pernah kata sandi.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Menyimpan permintaan dengan nama dan mengulanginya saat Anda mengucapkan nama itu, tanpa AI. Hanya langkah sederhana yang disimpan, tidak pernah kata sandi. Jika nama tombol berubah, AI mencarinya.',
   },
   ja: {
     'Saved requests': '保存した依頼',
@@ -994,16 +1071,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'コンピューターをお使いだったため、止まりました。',
     'I do not know if this worked. Check it on the screen.':
       'うまくいったかわかりません。画面で確認してください。',
-    'You said not to send this.': '送信しないことを選びました。',
+    'You said no, so I did not do it.': '「いいえ」と答えたので、実行しませんでした。',
+    'asks first': '先に確認',
     'This step did not work.': 'この手順はうまくいきませんでした。',
     'It was not done.': '行っていません。',
     'Continue from here': 'ここから続ける',
     '{at} of {total}: {step}': '{at}/{total}：{step}',
     'Paused at {at} of {total}.': '{at}/{total} で一時停止中。',
     'I stopped at step {at} of {total}.': '手順 {at}/{total} で止まりました。',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at}/{total}：「{name}」が見つかりません。AI が探しています。',
+    'Done, with help from AI.': 'AI の助けを借りて完了しました。',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '「{was}」は「{now}」という名前に変わりました。新しい名前を保存しますか？',
+    'Update request': '依頼を更新',
     'Done.': '完了しました。',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      '依頼に名前を付けて保存し、その名前を言うと AI なしでもう一度行います。保存するのは簡単な手順だけで、パスワードは保存しません。',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      '依頼に名前を付けて保存し、その名前を言うと AI なしでもう一度行います。保存するのは簡単な手順だけで、パスワードは保存しません。ボタンの名前が変わっていたら、AI が探します。',
   },
   ko: {
     'Saved requests': '저장된 요청',
@@ -1075,16 +1159,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': '컴퓨터를 사용 중이어서 멈췄습니다.',
     'I do not know if this worked. Check it on the screen.':
       '잘 되었는지 알 수 없습니다. 화면에서 확인하세요.',
-    'You said not to send this.': '보내지 않기로 하셨습니다.',
+    'You said no, so I did not do it.': '아니라고 하셔서 하지 않았습니다.',
+    'asks first': '먼저 물어봄',
     'This step did not work.': '이 단계가 되지 않았습니다.',
     'It was not done.': '하지 않았습니다.',
     'Continue from here': '여기서부터 계속',
     '{at} of {total}: {step}': '{at}/{total}: {step}',
     'Paused at {at} of {total}.': '{at}/{total}에서 일시정지됨.',
     'I stopped at step {at} of {total}.': '{at}/{total} 단계에서 멈췄습니다.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{total}개 중 {at}: “{name}”을(를) 찾지 못했습니다. AI가 찾고 있습니다.',
+    'Done, with help from AI.': 'AI의 도움으로 완료했습니다.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}”의 이름이 이제 “{now}”입니다. 새 이름을 저장할까요?',
+    'Update request': '요청 업데이트',
     'Done.': '완료.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      '요청에 이름을 붙여 보관하고, 그 이름을 말하면 AI 없이 다시 합니다. 간단한 단계만 보관하며 비밀번호는 절대 보관하지 않습니다.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      '요청에 이름을 붙여 보관하고, 그 이름을 말하면 AI 없이 다시 합니다. 간단한 단계만 보관하며 비밀번호는 절대 보관하지 않습니다. 버튼 이름이 바뀌면 AI가 찾습니다.',
   },
   'zh-CN': {
     'Saved requests': '已保存的请求',
@@ -1154,16 +1245,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'Switch to Act mode to do this step.': '请切换到“执行”模式来完成这个步骤。',
     'I stopped because you were using the computer.': '您正在使用电脑，所以我停下了。',
     'I do not know if this worked. Check it on the screen.': '不确定是否成功。请在屏幕上检查。',
-    'You said not to send this.': '你选择了不发送。',
+    'You said no, so I did not do it.': '你说了不，所以我没有做。',
+    'asks first': '先询问',
     'This step did not work.': '这个步骤没有成功。',
     'It was not done.': '没有执行。',
     'Continue from here': '从这里继续',
     '{at} of {total}: {step}': '第 {at} 步，共 {total} 步：{step}',
     'Paused at {at} of {total}.': '已在第 {at} 步暂停，共 {total} 步。',
     'I stopped at step {at} of {total}.': '停在了第 {at} 步，共 {total} 步。',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '第 {at} 步，共 {total} 步：没有找到“{name}”。AI 正在查找。',
+    'Done, with help from AI.': '已在 AI 的帮助下完成。',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}”现在叫“{now}”。要保存新名称吗？',
+    'Update request': '更新请求',
     'Done.': '完成。',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      '用一个名称保存请求，您说出这个名称时就再做一次，不用 AI。只保存简单步骤，绝不保存密码。',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      '用一个名称保存请求，您说出这个名称时就再做一次，不用 AI。只保存简单步骤，绝不保存密码。如果按钮改了名称，AI 会去找它。',
   },
   'zh-TW': {
     'Saved requests': '已儲存的請求',
@@ -1233,16 +1331,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'Switch to Act mode to do this step.': '請切換到「執行」模式來完成這個步驟。',
     'I stopped because you were using the computer.': '您正在使用電腦，所以我停下了。',
     'I do not know if this worked. Check it on the screen.': '不確定是否成功。請在螢幕上檢查。',
-    'You said not to send this.': '你選擇了不傳送。',
+    'You said no, so I did not do it.': '你說了不，所以我沒有做。',
+    'asks first': '先詢問',
     'This step did not work.': '這個步驟沒有成功。',
     'It was not done.': '沒有執行。',
     'Continue from here': '從這裡繼續',
     '{at} of {total}: {step}': '第 {at} 步，共 {total} 步：{step}',
     'Paused at {at} of {total}.': '已在第 {at} 步暫停，共 {total} 步。',
     'I stopped at step {at} of {total}.': '停在了第 {at} 步，共 {total} 步。',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '第 {at} 步，共 {total} 步：找不到「{name}」。AI 正在尋找。',
+    'Done, with help from AI.': '已在 AI 的協助下完成。',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '「{was}」現在叫「{now}」。要儲存新名稱嗎？',
+    'Update request': '更新請求',
     'Done.': '完成。',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      '用一個名稱儲存請求，您說出這個名稱時就再做一次，不用 AI。只儲存簡單步驟，絕不儲存密碼。',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      '用一個名稱儲存請求，您說出這個名稱時就再做一次，不用 AI。只儲存簡單步驟，絕不儲存密碼。如果按鈕改了名稱，AI 會去找它。',
   },
   th: {
     'Saved requests': 'คำขอที่บันทึกไว้',
@@ -1314,16 +1419,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'หยุดเพราะคุณกำลังใช้คอมพิวเตอร์อยู่',
     'I do not know if this worked. Check it on the screen.':
       'ไม่แน่ใจว่าสำเร็จหรือไม่ ตรวจดูบนหน้าจอ',
-    'You said not to send this.': 'คุณเลือกที่จะไม่ส่ง',
+    'You said no, so I did not do it.': 'คุณตอบว่าไม่ จึงไม่ได้ทำ',
+    'asks first': 'ถามก่อน',
     'This step did not work.': 'ขั้นตอนนี้ไม่สำเร็จ',
     'It was not done.': 'ยังไม่ได้ทำ',
     'Continue from here': 'ทำต่อจากตรงนี้',
     '{at} of {total}: {step}': '{at} จาก {total}: {step}',
     'Paused at {at} of {total}.': 'หยุดพักที่ {at} จาก {total}',
     'I stopped at step {at} of {total}.': 'หยุดที่ขั้นตอน {at} จาก {total}',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} จาก {total}: ไม่พบ “{name}” AI กำลังค้นหา',
+    'Done, with help from AI.': 'เสร็จแล้ว ด้วยความช่วยเหลือจาก AI',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      'ตอนนี้ “{was}” ชื่อ “{now}” ต้องการบันทึกชื่อใหม่ไหม',
+    'Update request': 'อัปเดตคำขอ',
     'Done.': 'เสร็จแล้ว',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'เก็บคำขอไว้ใต้ชื่อ แล้วทำอีกครั้งเมื่อคุณพูดชื่อนั้น โดยไม่ใช้ AI เก็บเฉพาะขั้นตอนง่าย ๆ และไม่เก็บรหัสผ่านเด็ดขาด',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'เก็บคำขอไว้ใต้ชื่อ แล้วทำอีกครั้งเมื่อคุณพูดชื่อนั้น โดยไม่ใช้ AI เก็บเฉพาะขั้นตอนง่าย ๆ และไม่เก็บรหัสผ่านเด็ดขาด หากปุ่มเปลี่ยนชื่อ AI จะค้นหาให้',
   },
   hi: {
     'Saved requests': 'सहेजे गए अनुरोध',
@@ -1396,16 +1508,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'आप कंप्यूटर इस्तेमाल कर रहे थे, इसलिए काम रोक दिया गया।',
     'I do not know if this worked. Check it on the screen.':
       'पता नहीं यह हुआ या नहीं। स्क्रीन पर देख लें।',
-    'You said not to send this.': 'आपने इसे न भेजने को कहा।',
+    'You said no, so I did not do it.': 'आपने मना किया, इसलिए मैंने यह नहीं किया।',
+    'asks first': 'पहले पूछता है',
     'This step did not work.': 'यह चरण नहीं हो पाया।',
     'It was not done.': 'यह नहीं किया गया।',
     'Continue from here': 'यहाँ से जारी रखें',
     '{at} of {total}: {step}': '{total} में से {at}: {step}',
     'Paused at {at} of {total}.': '{total} में से {at} पर रुका हुआ।',
     'I stopped at step {at} of {total}.': '{total} में से चरण {at} पर रुक गया।',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{total} में से {at}: “{name}” नहीं मिला। AI खोज रहा है।',
+    'Done, with help from AI.': 'AI की मदद से पूरा हुआ।',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” का नाम अब “{now}” है। क्या नया नाम सहेजना है?',
+    'Update request': 'अनुरोध अपडेट करें',
     'Done.': 'पूरा हुआ।',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'अनुरोध को एक नाम से रखता है और वह नाम बोलने पर AI के बिना उसे फिर से करता है। सिर्फ़ आसान चरण रखे जाते हैं, पासवर्ड कभी नहीं।',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'अनुरोध को एक नाम से रखता है और वह नाम बोलने पर AI के बिना उसे फिर से करता है। सिर्फ़ आसान चरण रखे जाते हैं, पासवर्ड कभी नहीं। अगर किसी बटन का नाम बदल गया हो, तो AI उसे खोजता है।',
   },
   bn: {
     'Saved requests': 'সংরক্ষিত অনুরোধ',
@@ -1478,16 +1597,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'আপনি কম্পিউটার ব্যবহার করছিলেন, তাই কাজ থামানো হয়েছে।',
     'I do not know if this worked. Check it on the screen.':
       'এটি হয়েছে কি না জানা নেই। স্ক্রিনে দেখে নিন।',
-    'You said not to send this.': 'আপনি এটি না পাঠাতে বলেছেন।',
+    'You said no, so I did not do it.': 'আপনি না বলেছেন, তাই আমি এটি করিনি।',
+    'asks first': 'আগে জিজ্ঞাসা করে',
     'This step did not work.': 'এই ধাপটি কাজ করেনি।',
     'It was not done.': 'এটি করা হয়নি।',
     'Continue from here': 'এখান থেকে চালিয়ে যান',
     '{at} of {total}: {step}': '{total}টির মধ্যে {at}: {step}',
     'Paused at {at} of {total}.': '{total}টির মধ্যে {at} নম্বরে বিরতি।',
     'I stopped at step {at} of {total}.': '{total}টির মধ্যে {at} নম্বর ধাপে থেমেছে।',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{total}-এর মধ্যে {at}: “{name}” পাওয়া যায়নি। AI খুঁজছে।',
+    'Done, with help from AI.': 'AI-এর সাহায্যে হয়েছে।',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}”-এর নাম এখন “{now}”। নতুন নামটি সংরক্ষণ করবেন?',
+    'Update request': 'অনুরোধ আপডেট করুন',
     'Done.': 'হয়ে গেছে।',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'একটি নামে অনুরোধ রাখে এবং সেই নাম বললে AI ছাড়াই আবার করে। শুধু সহজ ধাপ রাখে, পাসওয়ার্ড কখনও নয়।',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'একটি নামে অনুরোধ রাখে এবং সেই নাম বললে AI ছাড়াই আবার করে। শুধু সহজ ধাপ রাখে, পাসওয়ার্ড কখনও নয়। কোনো বোতামের নাম বদলে গেলে AI তা খোঁজে।',
   },
   ur: {
     'Saved requests': 'محفوظ درخواستیں',
@@ -1560,16 +1686,23 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
       'آپ کمپیوٹر استعمال کر رہے تھے، اس لیے کام روک دیا گیا۔',
     'I do not know if this worked. Check it on the screen.':
       'معلوم نہیں یہ ہوا یا نہیں۔ اسکرین پر دیکھ لیں۔',
-    'You said not to send this.': 'آپ نے اسے نہ بھیجنے کو کہا۔',
+    'You said no, so I did not do it.': 'آپ نے منع کیا، اس لیے میں نے یہ نہیں کیا۔',
+    'asks first': 'پہلے پوچھتا ہے',
     'This step did not work.': 'یہ مرحلہ نہیں ہو سکا۔',
     'It was not done.': 'یہ نہیں کیا گیا۔',
     'Continue from here': 'یہاں سے جاری رکھیں',
     '{at} of {total}: {step}': '{total} میں سے {at}: {step}',
     'Paused at {at} of {total}.': '{total} میں سے {at} پر رکا ہوا۔',
     'I stopped at step {at} of {total}.': '{total} میں سے مرحلہ {at} پر رک گیا۔',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{total} میں سے {at}: “{name}” نہیں ملا۔ AI تلاش کر رہا ہے۔',
+    'Done, with help from AI.': 'AI کی مدد سے مکمل ہوا۔',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” کا نام اب “{now}” ہے۔ کیا نیا نام محفوظ کریں؟',
+    'Update request': 'درخواست اپ ڈیٹ کریں',
     'Done.': 'مکمل۔',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'درخواست کو ایک نام سے رکھتا ہے اور وہ نام بولنے پر AI کے بغیر اسے دوبارہ کرتا ہے۔ صرف آسان مراحل رکھے جاتے ہیں، پاس ورڈ کبھی نہیں۔',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'درخواست کو ایک نام سے رکھتا ہے اور وہ نام بولنے پر AI کے بغیر اسے دوبارہ کرتا ہے۔ صرف آسان مراحل رکھے جاتے ہیں، پاس ورڈ کبھی نہیں۔ اگر کسی بٹن کا نام بدل گیا ہو تو AI اسے تلاش کرتا ہے۔',
   },
   gn: {
     'Saved requests': 'Mba’ejerure ñongatupyre',
@@ -1642,15 +1775,22 @@ export const SAVED_LOCALES: Record<Exclude<Locale, 'en'>, Record<SavedKey, strin
     'I stopped because you were using the computer.': 'Apyta reipuru haguére computadora.',
     'I do not know if this worked. Check it on the screen.':
       'Ndaikuaái oikópa kóva. Ehecha pantállape.',
-    'You said not to send this.': 'Ere ani hag̃ua oñemondo.',
+    'You said no, so I did not do it.': 'Ere ani hag̃ua, upévare ndajapói.',
+    'asks first': 'oporandu raẽ',
     'This step did not work.': 'Ko tembiaporã ndoikói.',
     'It was not done.': 'Ndojejapói.',
     'Continue from here': 'Ejapove ko’águive',
     '{at} of {total}: {step}': '{at} {total}-gui: {step}',
     'Paused at {at} of {total}.': 'Opytu’u {at} {total}-pe.',
     'I stopped at step {at} of {total}.': 'Apyta tembiaporã {at} {total}-pe.',
+    '{at} of {total}: I did not find “{name}”. AI is looking.':
+      '{at} {total}-gui: Ndajuhúi “{name}”. IA oheka hína.',
+    'Done, with help from AI.': 'Oĩma, IA pytyvõ reheve.',
+    '“{was}” is now called “{now}”. Do you want to save the new name?':
+      '“{was}” héra ko’ág̃a “{now}”. ¿Reñongatusépa téra pyahu?',
+    'Update request': 'Embopyahu mba’ejerure',
     'Done.': 'Oĩma.',
-    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password.':
-      'Oñongatu peteĩ mba’ejerure héra reheve ha ojapo jey ere vove upe téra, IA’ỹre. Oñongatu tembiaporã hasy’ỹva añoite, ha araka’eve peteĩ contraseña.',
+    'Keeps a request under a name and does it again when you say that name, without AI. It keeps only simple steps, and never a password. If a button changed its name, AI looks for it.':
+      'Oñongatu peteĩ mba’ejerure héra reheve ha ojapo jey ere vove upe téra, IA’ỹre. Oñongatu tembiaporã hasy’ỹva añoite, ha araka’eve peteĩ contraseña. Peteĩ votõ héra iñambuéramo, IA oheka.',
   },
 }

@@ -4,10 +4,14 @@ import { useState } from 'react'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { useResearchOffer } from '../research/use-research'
+
+import { words } from './piMoveWords'
 
 import type { EngineMove } from '../../../shared/mexerica/pi-connections'
 
@@ -27,42 +31,20 @@ const problem = (code: string | undefined) => {
   }
 }
 
-function words({ to, ownKey }: EngineMove) {
-  const session = t(
-    'The bot starts a new session. Your conversation stays here. Only this bot changes.',
-  )
-
-  if (to === 'engine')
-    return {
-      action: t('Go back to the built-in AI'),
-      title: t('Go back to the built-in AI?'),
-      description: `${t(
-        'The Agent stops using files and the terminal. What it made stays on the computer.',
-      )} ${session}`,
-    }
-  const gains = t(
-    'On Pi, the Agent can also use files and the terminal on its computer. The AI and the model stay the same, and you can go back whenever you want.',
-  )
-  const key = ownKey ? ` ${t('Your access key is also saved for Pi on that computer.')}` : ''
-
-  return {
-    action: t('Switch to Pi'),
-    title: t('Switch this Agent to Pi?'),
-    description: `${gains}${key} ${session}`,
-  }
-}
-
 export function PiMoveAction({
   move,
+  research = false,
   disabled,
   onMove,
 }: {
   move: EngineMove
+  /** The server has the Web research page, where the person adds a search key. */
+  research?: boolean
   disabled?: boolean
   onMove: () => Promise<unknown>
 }) {
   const [asking, setAsking] = useState(false)
-  const { action, title, description } = words(move)
+  const { action, title, description } = words(move, research)
 
   return (
     <div className="space-y-2 px-3 pb-3 text-xs">
@@ -102,10 +84,12 @@ export function PiMove({
   runtimeId: string
   disabled?: boolean
 }) {
-  const queryKey = ['user', 'engine-move', teamId, bot, runtimeId] as const
+  const research = useResearchOffer(useCurrentUser()?.id ?? '') !== null
+  // Every engine the Agent was on has an answer kept, and a move makes all of them old.
+  const queryKey = ['user', 'engine-move', teamId, bot] as const
   const { data: move } = useQuery(
     {
-      queryKey,
+      queryKey: [...queryKey, runtimeId],
       queryFn: async () => (await window.api.engineMove?.({ teamId, sessionId: bot })) ?? null,
       staleTime: 15_000,
       retry: false,
@@ -134,6 +118,7 @@ export function PiMove({
     move && (
       <PiMoveAction
         move={move}
+        research={research}
         disabled={disabled || change.isPending}
         onMove={() => change.mutateAsync(move.to)}
       />

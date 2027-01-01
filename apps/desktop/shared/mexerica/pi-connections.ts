@@ -26,6 +26,8 @@ export type EngineMove = {
   ready: boolean
   /** Its AI is connected with a key of the person's own, which Pi keeps on the computer too. */
   ownKey?: boolean
+  /** The Agent leaves behind the web search its owner confirms in the chat. */
+  publicSearch?: boolean
 }
 export type EngineMoveRequest = { teamId: string; sessionId: string; to?: EngineMove['to'] }
 

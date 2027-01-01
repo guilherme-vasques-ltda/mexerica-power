@@ -210,3 +210,57 @@ test('the server says which conversation is its own, or why there is none', asyn
     assert.deepEqual(await openOwnChat(answer(status), scope), { refused })
   assert.deepEqual(await openOwnChat(answer(200, {}), scope), { refused: 'unreachable' })
 })
+
+test('what the app asks by itself carries its mark, and the panel says nothing of it', async () => {
+  const { chat, turns, replies, back } = setup()
+  const help = chat.help(place, 'Not found: 2. Click Sales')!
+
+  await settle()
+  const [message] = turns[0]!.args.messages as { id: string; metadata: unknown }[]
+
+  assert.deepEqual([message?.id, message?.metadata], [help.messageId, { savedHelp: true }])
+  turns[0]!.frame({ type: 'text-delta', delta: 'Achei.' })
+  turns[0]!.end()
+  assert.equal(await help.ended, 'done')
+  assert.deepEqual([replies, back], [[], []])
+  chat.ask(place, 'oi')
+  await settle()
+  assert.equal((turns[1]!.args.messages[0] as { metadata?: unknown }).metadata, undefined)
+  assert.equal(chat.help(place, 'mais'), null)
+})
+
+test('a request of the person ends what the app was asking', async () => {
+  const { chat, turns, aborted, parts } = setup()
+  const help = chat.help(place, 'Not found: 2. Click Sales')!
+
+  await settle()
+  chat.ask(place, 'outra coisa')
+  assert.equal(await help.ended, 'failed')
+  turns[0]!.end()
+  await settle()
+  assert.deepEqual(aborted, [turns[0]!.args.streamId])
+  assert.deepEqual(parts(1), [{ type: 'text', text: 'outra coisa' }])
+  help.stop()
+  await settle()
+  assert.equal(aborted.length, 1)
+})
+
+test('the end of the session ends it too', async () => {
+  const { chat } = setup()
+  const help = chat.help(place, 'Not found: 2. Click Sales')!
+
+  await settle()
+  chat.end()
+  assert.equal(await help.ended, 'failed')
+})
+
+test('only a server that says so is passed what a saved request did not find', async () => {
+  const opened = (answer: object) =>
+    openOwnChat((async () => answer) as never, { teamId: 't', deviceId: 'd', locale: 'en' })
+
+  assert.deepEqual(await opened({ conversationId: 'own' }), { conversationId: 'own' })
+  assert.deepEqual(await opened({ conversationId: 'own', savedHelp: 1 }), {
+    conversationId: 'own',
+    savedHelp: true,
+  })
+})

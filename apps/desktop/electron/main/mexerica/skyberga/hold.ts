@@ -11,7 +11,7 @@ import type { Go, SkybergaWork } from './work.ts'
 export const ANSWER_MS = 60_000
 
 /** What a step does that cannot be taken back. */
-export type EndingKind = 'send' | 'delete'
+export type EndingKind = 'send' | 'delete' | 'approve'
 /** `to` is the name of the thing or of who gets it. Null when none is known. */
 export type HoldFor = Pick<BarEnding, 'kind' | 'what' | 'to'>
 export type Hold = BarEnding

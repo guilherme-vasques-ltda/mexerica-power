@@ -37,10 +37,13 @@ export function defaultConversationRuntimeId(
   {
     recentIds = [],
     provider,
+    openCodeLast = false,
   }: {
     /** The agents of the owner's latest conversations, most recent first. */
     recentIds?: readonly string[]
     provider?: OpenAbProvider
+    /** An OpenCode the owner never used is picked only when nothing else can run. */
+    openCodeLast?: boolean
   } = {},
 ): string | undefined {
   const usable = (instance: (typeof instances)[number]) =>
@@ -55,7 +58,10 @@ export function defaultConversationRuntimeId(
   // A ready team agent runs it: the caller resolves the team's own.
   if (instances.some((instance) => instance.kind !== 'local' && usable(instance))) return undefined
   const boxes = instances.filter((instance) => instance.local?.box && usable(instance))
-  const box = boxes[0]
+  // Mexerica: an OpenCode nobody asked for and nobody used only stands in.
+  const standIn = ({ id, provider: own }: (typeof instances)[number]) =>
+    openCodeLast && !provider && own === 'opencode' && !recentIds.includes(id)
+  const box = boxes.find((instance) => !standIn(instance))
 
   if (box) return (insteadOfOpenCode(box, boxes, recentIds) ?? box).id
   // Nothing else could run it: the owner signing in to an agent is the choice.
@@ -70,9 +76,11 @@ export function defaultConversationRuntimeId(
     )
   const rank = (id: string) => (recentIds.includes(id) ? recentIds.indexOf(id) : Infinity)
 
-  const mine = instances.filter(own).sort((a, b) => rank(a.id) - rank(b.id))
+  const mine = instances
+    .filter(own)
+    .sort((a, b) => Number(standIn(a)) - Number(standIn(b)) || rank(a.id) - rank(b.id))
 
-  return (insteadOfOpenCode(mine[0], mine, recentIds) ?? mine[0])?.id
+  return (insteadOfOpenCode(mine[0], mine, recentIds) ?? mine[0] ?? boxes[0])?.id
 }
 
 /** Mexerica: the agent that answers through IA do Mexerica, where OpenCode would only be a default:

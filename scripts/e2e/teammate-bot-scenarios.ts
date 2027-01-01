@@ -48,8 +48,10 @@ export const teammateBotScenarios: Scenario[] = [
       await openBots(page)
       const row = page.locator('aside [data-sidebar-row]', { hasText: 'Scribe room' }).first()
 
-      // #3428: the cluster's rings are cut out, so they match the row at rest, hovered and selected.
-      await row.locator('[data-chat-face]').nth(2).waitFor({ timeout: 30_000 })
+      // A channel's row wears the # with the brand's leaf, not its members' faces.
+      const mark = row.locator('svg path.fill-success')
+
+      await mark.waitFor({ timeout: 30_000 })
       await page.mouse.move(700, 450)
       await page.waitForTimeout(400)
       await row.screenshot({ path: `${artifacts}/group-row-rest.png` })
@@ -86,13 +88,8 @@ export const teammateBotScenarios: Scenario[] = [
         .locator(`img[src^="/mexerica/mexeriquinhas/${mexeriquinhaArt(bot.sessionId, '07-ada')}/"]`)
         .first()
         .waitFor({ timeout: 10_000 })
-      // #3428: its sidebar row wears the design system's cluster of three: the Bot, then both teammates.
-      const discs = await row
-        .locator('[data-chat-face]')
-        .evaluateAll((faces) => faces.map((face) => face.getBoundingClientRect().width))
-
-      if (discs.join() !== '24,18,14')
-        throw new Error(`The group's sidebar faces are ${discs.join()}`)
+      if ((await row.locator('[data-chat-face]').count()) > 0)
+        throw new Error('The channel row shows faces beside its #')
       await page.mouse.move(700, 450)
       await page.waitForTimeout(400)
       await row.screenshot({ path: `${artifacts}/group-row-selected.png` })

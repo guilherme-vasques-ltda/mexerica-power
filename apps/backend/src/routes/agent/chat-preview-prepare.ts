@@ -60,6 +60,8 @@ import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { withChatAnswers } from '@/mexerica/engine/chat-answers'
+import { earlierTurns } from '@/mexerica/engine/earlier-turns'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import {
@@ -146,7 +148,8 @@ export function turnPrompt(args: {
   const final = args.resume === null ? args.inputs.at(-1) : undefined
   // Only a verified sender's words take the last block; an unattested message
   // stays fenced in the lead even when nothing was said after it.
-  const last = parseMessageMetadata(final?.metadata)?.unattested ? undefined : final
+  const author = parseMessageMetadata(final?.metadata)
+  const last = author?.unattested && !author.savedHelp ? undefined : final
   const turn =
     args.resume === null
       ? [
@@ -574,6 +577,8 @@ export async function preparePreviewTurn(
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
+  const history = await withChatAnswers(conversation, messages).catch(() => messages)
+  const earlier = earlierTurns(conversation, history.slice(0, history.length - inputCount))
   const attachments =
     args.resume || answerOnly
       ? []
@@ -718,7 +723,13 @@ export async function preparePreviewTurn(
       withCorrection(
         forModel(
           lead(
-            previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+            previewHistoryPreamble(
+              history,
+              compactionSummary,
+              uncertain,
+              inputCount,
+              [continuity, earlier].filter(Boolean).join('\n\n'),
+            ),
           ),
         ),
       ),

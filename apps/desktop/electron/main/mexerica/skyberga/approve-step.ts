@@ -1,0 +1,139 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// In a saved request, what answers in the name of the person waits for a yes that shows the control
+// as it is named now.
+import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
+
+import { standsIn } from './decision-client.ts'
+import { endingOfLabel } from './label-ending.ts'
+import { menuPath } from './live-keys.ts'
+import { norm } from './named-alike.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
+import { watchFor } from './step-evidence.ts'
+
+import type { AxFacts } from './confirm-policy.ts'
+import type { Sight } from './window-view.ts'
+import type { WorkStep } from './work-step.ts'
+
+const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
+
+export const counts = (label: string) => COUNT.test(label.trimEnd())
+/** A name without the number of things waiting there. */
+export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
+
+const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
+  selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
+
+/** The name of what this answers in the name of the person, or null when it answers nothing. */
+export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
+  const name = nameIn({ selector, direct })
+  const action = direct
+    ? direct.action
+    : step.action === 'click' && !step.args.to && step.args.button !== 'right'
+      ? 'click'
+      : ''
+
+  return !ends && asksToApprove({ action, label: name, menu: name }) ? bareName(name) : null
+}
+
+/** Once marked, a step keeps the name it was saved with: it counts as the same one. */
+export function asApproval(step: WorkStep): WorkStep {
+  const { direct } = step
+
+  if (direct?.action === 'keys' && PRESSES.test(direct.keys)) return { ...step, presses: true }
+  const name = approvalOf(step)
+
+  return name === null ? step : { ...step, ends: 'approve', approves: name }
+}
+
+const PRESSES = /^(?:return|enter|space)$/iu
+
+/** The name of the button this presses: one that answers, sends, pays or deletes. */
+export const pressedName = (step: WorkStep) =>
+  step.selector && (step.ends || approvalOf(step) !== null)
+    ? bareName(step.selector.redactedLabel)
+    : approvalOf(step)
+
+/**
+ * The names of the control a key would press, when it answers, sends, pays or deletes. Null when
+ * the key presses and the app did not say where the cursor is.
+ */
+export const namesUnder = ({ direct }: WorkStep, focus: () => AxFacts | null | undefined) => {
+  if (direct?.action !== 'keys' || !PRESSES.test(direct.keys)) return []
+  const at = focus()
+
+  if (!at) return null
+  // In a field the key writes or sends the text, which has rules of its own.
+  if (/^AX(?:TextField|TextArea|ComboBox)$/u.test(at.role ?? '')) return []
+
+  return [at.label, at.title, at.description]
+    .filter((name) => name && (approves(name) || endingOfLabel(name, at.role) !== null))
+    .flatMap((name) => bareName(name ?? '') || [])
+}
+
+/** Whether a key would answer, send, pay or delete through the control with the cursor. */
+export function pressesAnswer(step: WorkStep, focus: AxFacts | null | undefined) {
+  if (!step.presses || !focus) return false
+
+  return [focus.label, focus.title, focus.description].some(
+    (name) => !!name && (approves(name) || endingOfLabel(name, focus.role) !== null),
+  )
+}
+
+/**
+ * The step by the whole name on the screen. Null when it is not there, when there are two, also
+ * further down than the AI is shown, or when the rest of the name sends, pays or deletes.
+ */
+export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | null {
+  const { selector } = step
+
+  if (!selector) return step
+  const wanted = norm(selector.redactedLabel)
+  const stands = standsIn(wanted)
+  const names = screen.cut ? [] : (named?.(selector.role) ?? [])
+  const exact = names.filter((name) => norm(name) === wanted)
+  const found = exact.length ? exact : names.filter((name) => stands(norm(name)))
+  const [name] = found
+
+  return name &&
+    found.length === 1 &&
+    !endingOfLabel(name, selector.role) &&
+    redactKeepingReceipt(name, '') === name
+    ? { ...step, selector: { ...selector, redactedLabel: name } }
+    : null
+}
+
+/** A page may take this long to show it. */
+const APPEAR = { watchMs: 6000, pollMs: 250 }
+
+/** The screen once it shows the step by its name, or as it was last seen. */
+export async function sightNaming(
+  step: WorkStep,
+  look: () => Promise<Sight | null>,
+  paused: () => boolean,
+  signal: AbortSignal,
+  once: boolean,
+): Promise<Sight | null> {
+  let sight: Sight | null = null
+
+  await watchFor(
+    async () => {
+      sight = await look()
+
+      return paused() || (sight && namedNow(step, sight)) ? true : null
+    },
+    signal,
+    once ? { ...APPEAR, watchMs: 0 } : APPEAR,
+  )
+
+  return sight
+}
+
+/** For the question, which has room for 60 characters: how it begins, and the number at its end. */
+export function shownName(step: WorkStep): string {
+  const name = nameIn(step)
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ')
+    .trim()
+  const all = Array.from(name)
+
+  return all.length <= 60 ? name : `${all.slice(0, 40).join('')}…${all.slice(-19).join('')}`
+}

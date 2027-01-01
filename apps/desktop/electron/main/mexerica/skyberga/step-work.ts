@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 516] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 550] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { asApproval, namedNow, namesUnder, pressesAnswer, sightNaming } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -54,7 +56,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Whether the person's own last request asked for a payment. */
   mayPay?: () => boolean
   /** A job is over, however it ended. */
-  over?: (job: Pick<Job, 'grant' | 'steps' | 'report'>) => void
+  over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
   paid?: (sent: boolean) => void
 }
@@ -196,6 +198,14 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        if (!step.ends && attempted.pressedAgain(step, target, () => deps.cursor(target!.window))) {
+          report('failed', 'already_handled')
+
+          return 'uncertain'
+        }
+        // A key on "Approve" says nothing of what it answers: the person does it.
+        if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
+          return fail('locked')
         const sends = returnThatSends(step, target?.window, deps.cursor)
 
         if (sends) {
@@ -217,6 +227,21 @@ export function createStepWork(deps: Deps) {
           retrying = false
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
+        }
+        if (step.ends === 'approve') {
+          // After the yes it is looked at once: what was shown must still be there.
+          const sight = await sightNaming(step, look, deps.work.paused, signal, agreed === index)
+          const named = sight && namedNow(step, sight)
+          const after = await deps.work.checkpoint(current.grant, signal)
+
+          if (!after) return 'stopped'
+          if (after.lookAgain) continue
+          if (!sight) return fail('screen_unavailable')
+          // The yes was to the name in the question and to no other.
+          if (!named || (agreed === index && !isDeepStrictEqual(named, step)))
+            return fail('target_changed')
+          step = named
+          current.steps[index] = named
         }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
@@ -250,7 +275,12 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
+        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
+        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
+        const under = await watchFor(named, signal)
 
+        if (signal.aborted) return 'stopped'
+        if (!under) return fail('locked')
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
@@ -343,10 +373,12 @@ export function createStepWork(deps: Deps) {
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)
+          attempted.unseen(step, target, under)
           report('unconfirmed')
           await place.settle(index, false)
           break
         }
+        attempted.unseen(step, target, under)
         report('uncertain', reason)
 
         return 'uncertain'
@@ -384,6 +416,7 @@ export function createStepWork(deps: Deps) {
       ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
+    current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     deps.over?.(current)
@@ -460,7 +493,8 @@ export function createStepWork(deps: Deps) {
 
       deps.turn?.(turnId)
       const front: StepWindow | null = deps.here(grant)
-      const steps = sendsOnReturn(asSaid, drafts, front?.bundleId)
+      const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
+      const steps = planned ? read.map(asApproval) : read
 
       started.add(id)
       previous?.abort.abort()
