@@ -19,7 +19,8 @@ function setup(auth: 'person' | 'agent' | 'cli' | 'missing' = 'person', result =
 
   app.onError(errorHandler)
   let called = 0
-  let claimed = false
+  const claimed = new Set<string>()
+  const reserved = new Set<string>()
 
   app.use('*', async (c, next) => {
     c.set('userId', 'owner')
@@ -32,10 +33,15 @@ function setup(auth: 'person' | 'agent' | 'cli' | 'missing' = 'person', result =
   const deps = {
     connection: async () => ({ provider: 'claude-code', endpoint: {} }),
     member: async () => ({}),
-    reserve: async () => true,
-    claim: async () => {
-      if (claimed) return false
-      claimed = true
+    reserve: async (owner: string) => {
+      if (reserved.has(owner)) return false
+      reserved.add(owner)
+
+      return true
+    },
+    claim: async (_owner: string, key: string) => {
+      if (claimed.has(key)) return false
+      claimed.add(key)
 
       return true
     },
@@ -90,6 +96,16 @@ describe('watch inference admission', () => {
     expect(reply.headers.get('Cache-Control')).toBe('private, no-store')
     expect(await reply.json()).toEqual({ result: 'unknown' })
     expect((await route.ask()).status).toBe(409)
+    expect(route.called()).toBe(1)
+  })
+
+  test('starting another watch does not renew the hourly classifier allowance', async () => {
+    const route = setup()
+
+    expect((await route.ask()).status).toBe(200)
+    expect(
+      (await route.ask({ ...payload, id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeef' })).status,
+    ).toBe(429)
     expect(route.called()).toBe(1)
   })
 })

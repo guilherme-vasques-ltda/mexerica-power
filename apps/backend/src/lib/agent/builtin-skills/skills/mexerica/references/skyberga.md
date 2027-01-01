@@ -149,7 +149,7 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 
 In Background mode, tell Skyberga “let me know when the export finishes” or name the exact text to watch for, as in “tell me when you see ‘Export complete’.” Choose the window and the time in the bar. Only one window can be watched at a time, for up to an hour. Use Stop in the watch card to stop just the watch, or press Esc twice to pause. Skyberga only gives a notice; it does not perform any steps when the condition is met.
 
-Skyberga compares the selected window's text on the Mac. If the card says AI can help, only new, screened text may be sent to your AI, once during the watch. It never sends an image or password fields. If the window is no longer visible, Skyberga cannot tell what happened while it was away. Closing the window or putting the Mac to sleep ends the watch; it does not restart on its own.
+Skyberga compares the selected window's text on the Mac. If the card says AI can help, only new, screened text may be sent to your AI, at most once per hour even if you start a new watch. It never sends an image or password fields. If the window is no longer visible, Skyberga cannot tell what happened while it was away. Closing the window or putting the Mac to sleep ends the watch; it does not restart on its own.
 
 ## Saved requests (Mac)
 

@@ -1147,6 +1147,27 @@ private final class SurfaceWatch {
     }
 }
 
+private func retiredWatchWindow(_ row: [String: Any], _ pid: pid_t) -> Bool {
+    guard row[kCGWindowIsOnscreen as String] as? Bool != true,
+          let app = NSRunningApplication(processIdentifier: pid),
+          app.isActive, !app.isHidden, AXIsProcessTrusted(),
+          let info = row[kCGWindowBounds as String] as? NSDictionary,
+          let frame = CGRect(dictionaryRepresentation: info) else { return false }
+    let ax = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(ax, 0.1)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &value) == .success,
+          let windows = value as? [AXUIElement], windows.count <= 16 else { return false }
+    for window in windows {
+        AXUIElementSetMessagingTimeout(window, 0.04)
+        guard let other = axFrame(window), !sameFrame(frame, other) else { return false }
+        var minimized: AnyObject?
+        let status = AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized)
+        guard status == .success, minimized as? Bool == false else { return false }
+    }
+    return true
+}
+
 // "--pages <pattern>" at the end of either names the apps whose pages are reported too.
 var arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.count == 4, arguments[0] == "--watch-window",
@@ -1156,11 +1177,12 @@ if arguments.count == 4, arguments[0] == "--watch-window",
     let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements],
                                              kCGNullWindowID) as? [[String: Any]]
     guard let windows else { exit(1) }
-    let found = started == arguments[3] && windows.contains { row in
+    let row = windows.first { row in
         row[kCGWindowNumber as String] as? Int == id &&
         row[kCGWindowOwnerPID as String] as? Int32 == pid
     }
-    print(found ? "present" : "closed")
+    let present = started == arguments[3] && row.map { !retiredWatchWindow($0, pid) } == true
+    print(present ? "present" : "closed")
     exit(0)
 }
 if arguments == ["--watch-windows"] {
