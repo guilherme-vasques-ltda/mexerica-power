@@ -9,6 +9,7 @@ import { CutReplyLine } from '../../../mexerica/cut-reply/CutReplyLine'
 import { MoveToOpenCode2Button } from '../../../mexerica/opencode-2/MoveToOpenCode2'
 import { ChooseModelButton } from '../../../mexerica/turn-failure/ChooseModelButton'
 import { interruptionText, nextStepText } from '../../../mexerica/turn-failure/interruption'
+import { limitGoesOnText } from '../../../mexerica/turn-failure/limit-notice'
 import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
 import { voiceNotRunText } from '../../../mexerica/voice/voice-mark'
 import { InstallButton } from '../../../views/settings/InstallAgentButton'
@@ -33,6 +34,7 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
   // A Task that ended without an answer (MEP-1739): the server's line is already in the person's language.
   const detail =
     voiceNotRunText(part.code) ??
+    limitGoesOnText(part.code) ??
     (part.code === 'no_reply' ? part.message : interruptionDetail(part, known))
   const copyText = [HEADLINE[part.reason], detail, part.createdAt].filter(Boolean).join('\n')
   const turnSwitch = useContext(TurnSwitchAgentContext)

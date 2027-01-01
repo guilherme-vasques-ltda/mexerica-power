@@ -25,9 +25,10 @@ export function minimalRequest(
 ): CloudRefundRequest {
   const checkoutId = sale.session?.checkoutId ?? found?.checkoutId
   const stripeCustomerId = sale.session?.stripeCustomerId ?? found?.stripeCustomerId
-  const subscriptionId =
-    sale.cycle?.subscriptionId ?? found?.cycle?.subscriptionId ?? found?.stripe?.subscriptionId
-  const invoiceId = sale.cycle?.invoiceId ?? found?.cycle?.invoiceId ?? found?.stripe?.invoiceId
+  // A payment found late is the one to return, whatever invoice the purchase began with.
+  const paid = found?.stripe ?? sale.cycle ?? found?.cycle
+  const subscriptionId = paid?.subscriptionId
+  const invoiceId = paid?.invoiceId
 
   return {
     _id: sale._id,
@@ -37,7 +38,7 @@ export function minimalRequest(
     ...(invoiceId ? { invoiceId } : {}),
     planId: sale.quote.planId,
     planVersion: sale.quote.version,
-    paidAt: sale.paymentConfirmedAt ?? found?.stripe?.paidAt ?? sale.confirmedAt ?? now,
+    paidAt: found?.stripe?.paidAt ?? sale.paymentConfirmedAt ?? sale.confirmedAt ?? now,
     requestedAt: sale.refundRequestedAt ?? now,
   }
 }

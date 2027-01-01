@@ -267,10 +267,11 @@ export async function filled(
  * to look again, so the next call goes on from there.
  */
 export function shownAfter(
-  { window, content, tab, unnamedButtons }: Sight,
+  sight: Sight,
   { turnId, tabs = {}, report }: { turnId: string; tabs?: Tabs; report: Pick<WorkReport, 'steps'> },
   form: string | null,
 ) {
+  const { window, content, tab, unnamedButtons } = sight
   const told = report.steps.at(-1)?.reason === 'target_changed'
   const kept = !told && otherTab(tabs.hold, tab) ? tabs.hold : tab
   const typed = tabs.typed && kept
@@ -281,5 +282,5 @@ export function shownAfter(
   const kind = form ?? (tabs.wrote || tabs.typed ? null : (unnamedButtons ?? null))
   const place = { window, content, form: kind, tab: kept, exact: !told, wrote, reread: false }
 
-  return { turnId, place, tabs: { typed, hold: typed, seen, wrote } }
+  return { turnId, place, sight, tabs: { typed, hold: typed, seen, wrote } }
 }

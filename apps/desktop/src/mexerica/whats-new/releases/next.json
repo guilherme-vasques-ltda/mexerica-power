@@ -107,27 +107,27 @@
     {
       "kind": "fixed",
       "text": {
-        "en": "When your AI's usage limit runs out in the middle of a request, the Agent now goes on from where it stopped once the limit renews, without doing the same thing twice. If it cannot, it stops and tells you what was already done.",
-        "pt-BR": "Quando o limite de uso da sua IA acaba no meio de um pedido, o Agente agora continua de onde parou assim que o limite renova, sem fazer a mesma coisa duas vezes. Se não conseguir, ele para e diz o que já foi feito.",
-        "pt-PT": "Quando o limite de utilização da sua IA acaba a meio de um pedido, o Agente agora continua de onde parou assim que o limite é renovado, sem fazer a mesma coisa duas vezes. Se não conseguir, para e diz o que já foi feito.",
-        "es": "Cuando el límite de uso de tu IA se acaba a mitad de una petición, el Agente ahora sigue donde se quedó en cuanto se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho.",
-        "es-AR": "Cuando el límite de uso de tu IA se acaba a mitad de un pedido, el Agente ahora sigue donde quedó apenas se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho.",
-        "fr": "Quand la limite d’utilisation de votre IA est atteinte au milieu d’une demande, l’Agent reprend désormais là où il s’était arrêté dès qu’elle est renouvelée, sans refaire deux fois la même chose. S’il ne le peut pas, il s’arrête et vous dit ce qui est déjà fait.",
-        "it": "Quando il limite di utilizzo della tua IA finisce a metà di una richiesta, l’Agente ora continua da dove si era fermato appena il limite si rinnova, senza fare due volte la stessa cosa. Se non può, si ferma e ti dice cosa è già stato fatto.",
-        "de": "Wenn das Nutzungslimit deiner KI mitten in einer Anfrage erreicht ist, macht der Agent jetzt dort weiter, wo er aufgehört hat, sobald das Limit erneuert ist, ohne dasselbe zweimal zu tun. Geht das nicht, hält er an und sagt dir, was schon erledigt ist.",
-        "pl": "Gdy limit użycia Twojej AI skończy się w połowie zadania, Agent kontynuuje teraz od miejsca, w którym przerwał, gdy tylko limit się odnowi, i nie robi tego samego dwa razy. Jeśli nie może, zatrzymuje się i mówi, co już zrobiono.",
-        "ru": "Если лимит использования вашего ИИ заканчивается посреди запроса, Агент теперь продолжает с того места, где остановился, как только лимит обновится, и не делает одно и то же дважды. Если не может, он останавливается и сообщает, что уже сделано.",
-        "uk": "Якщо ліміт використання вашого ШІ закінчується посеред запиту, Агент тепер продовжує з того місця, де зупинився, щойно ліміт оновиться, і не робить те саме двічі. Якщо не може, він зупиняється й повідомляє, що вже зроблено.",
-        "id": "Saat batas penggunaan AI Anda habis di tengah permintaan, Agen kini melanjutkan dari tempat terakhir berhenti begitu batas diperbarui, tanpa melakukan hal yang sama dua kali. Jika tidak bisa, Agen berhenti dan memberi tahu apa yang sudah dikerjakan.",
-        "ja": "依頼の途中で AI の利用上限に達しても、上限が更新されるとエージェントが止まったところから続け、同じことを二度行わないようになりました。続けられない場合は停止し、すでに終わったことを伝えます。",
-        "ko": "요청 도중에 AI 사용 한도가 다 되면 이제 한도가 갱신되는 대로 에이전트가 멈춘 곳부터 이어서 하며 같은 일을 두 번 하지 않습니다. 이어 갈 수 없으면 멈추고 이미 한 일을 알려 줍니다.",
-        "zh-CN": "如果您的 AI 使用额度在请求进行到一半时用完，智能体现在会在额度恢复后从中断处继续，不会重复做同一件事。如果无法继续，它会停下并告诉您已经完成了什么。",
-        "zh-TW": "如果您的 AI 使用額度在請求進行到一半時用完，智慧體現在會在額度恢復後從中斷處繼續，不會重複做同一件事。如果無法繼續，它會停下並告訴您已經完成了什麼。",
-        "th": "เมื่อขีดจำกัดการใช้งาน AI ของคุณหมดกลางคำขอ ตอนนี้เอเจนต์จะทำต่อจากจุดที่หยุดไว้ทันทีที่ขีดจำกัดต่ออายุ โดยไม่ทำสิ่งเดิมซ้ำ หากทำต่อไม่ได้ เอเจนต์จะหยุดและบอกว่าทำอะไรไปแล้วบ้าง",
-        "hi": "जब किसी अनुरोध के बीच में आपकी AI की उपयोग सीमा खत्म हो जाती है, तो सीमा रीन्यू होते ही एजेंट अब वहीं से आगे बढ़ता है जहाँ रुका था, और एक ही काम दो बार नहीं करता। अगर वह आगे नहीं बढ़ सकता, तो रुककर बताता है कि क्या हो चुका है।",
-        "bn": "কোনো অনুরোধের মাঝখানে আপনার AI-এর ব্যবহারের সীমা শেষ হলে, সীমা নবায়ন হতেই এজেন্ট এখন যেখানে থেমেছিল সেখান থেকে চালিয়ে যায়, একই কাজ দুবার না করে। না পারলে সে থেমে যায় এবং কী কী হয়ে গেছে তা জানায়।",
-        "ur": "جب کسی درخواست کے بیچ میں آپ کی AI کے استعمال کی حد ختم ہو جائے تو حد کی تجدید ہوتے ہی ایجنٹ اب وہیں سے جاری رکھتا ہے جہاں رکا تھا، اور ایک ہی کام دو بار نہیں کرتا۔ اگر جاری نہ رکھ سکے تو رک کر بتاتا ہے کہ کیا ہو چکا ہے۔",
-        "gn": "Opa jave límite de uso nde IA mba’e oñembojerure mbytépe, Agente ko’ág̃a oku’e jey opytahague guive oñembopyahúvo límite, ndojapói mokõi jey peteĩ mba’e. Ndaikatúirõ, opyta ha he’i ndéve mba’épa ojejapóma."
+        "en": "When your AI's usage limit runs out in the middle of a request, the Agent now goes on from where it stopped once the limit renews, without doing the same thing twice. If it cannot, it stops and tells you what was already done. With a fallback list, it moves to the next AI and goes on right away.",
+        "pt-BR": "Quando o limite de uso da sua IA acaba no meio de um pedido, o Agente agora continua de onde parou assim que o limite renova, sem fazer a mesma coisa duas vezes. Se não conseguir, ele para e diz o que já foi feito. Com uma lista de reserva, ele passa para a próxima IA e continua na hora.",
+        "pt-PT": "Quando o limite de utilização da sua IA acaba a meio de um pedido, o Agente agora continua de onde parou assim que o limite é renovado, sem fazer a mesma coisa duas vezes. Se não conseguir, para e diz o que já foi feito. Com uma lista de reserva, passa para a IA seguinte e continua de imediato.",
+        "es": "Cuando el límite de uso de tu IA se acaba a mitad de una petición, el Agente ahora sigue donde se quedó en cuanto se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho. Con una lista de respaldo, pasa a la siguiente IA y sigue enseguida.",
+        "es-AR": "Cuando el límite de uso de tu IA se acaba a mitad de un pedido, el Agente ahora sigue donde quedó apenas se renueva, sin hacer lo mismo dos veces. Si no puede, se detiene y te dice qué ya está hecho. Con una lista de respaldo, pasa a la siguiente IA y sigue enseguida.",
+        "fr": "Quand la limite d’utilisation de votre IA est atteinte au milieu d’une demande, l’Agent reprend désormais là où il s’était arrêté dès qu’elle est renouvelée, sans refaire deux fois la même chose. S’il ne le peut pas, il s’arrête et vous dit ce qui est déjà fait. Avec une liste de secours, il passe à l’IA suivante et continue aussitôt.",
+        "it": "Quando il limite di utilizzo della tua IA finisce a metà di una richiesta, l’Agente ora continua da dove si era fermato appena il limite si rinnova, senza fare due volte la stessa cosa. Se non può, si ferma e ti dice cosa è già stato fatto. Con un elenco di riserva, passa all’IA successiva e continua subito.",
+        "de": "Wenn das Nutzungslimit deiner KI mitten in einer Anfrage erreicht ist, macht der Agent jetzt dort weiter, wo er aufgehört hat, sobald das Limit erneuert ist, ohne dasselbe zweimal zu tun. Geht das nicht, hält er an und sagt dir, was schon erledigt ist. Mit einer Ersatzliste wechselt er zur nächsten KI und macht sofort weiter.",
+        "pl": "Gdy limit użycia Twojej AI skończy się w połowie zadania, Agent kontynuuje teraz od miejsca, w którym przerwał, gdy tylko limit się odnowi, i nie robi tego samego dwa razy. Jeśli nie może, zatrzymuje się i mówi, co już zrobiono. Z listą zapasową przechodzi na kolejne AI i od razu rusza dalej.",
+        "ru": "Если лимит использования вашего ИИ заканчивается посреди запроса, Агент теперь продолжает с того места, где остановился, как только лимит обновится, и не делает одно и то же дважды. Если не может, он останавливается и сообщает, что уже сделано. С резервным списком он переходит к следующему ИИ и сразу продолжает.",
+        "uk": "Якщо ліміт використання вашого ШІ закінчується посеред запиту, Агент тепер продовжує з того місця, де зупинився, щойно ліміт оновиться, і не робить те саме двічі. Якщо не може, він зупиняється й повідомляє, що вже зроблено. З резервним списком він переходить до наступного ШІ і одразу продовжує.",
+        "id": "Saat batas penggunaan AI Anda habis di tengah permintaan, Agen kini melanjutkan dari tempat terakhir berhenti begitu batas diperbarui, tanpa melakukan hal yang sama dua kali. Jika tidak bisa, Agen berhenti dan memberi tahu apa yang sudah dikerjakan. Jika ada daftar cadangan, ia beralih ke AI berikutnya dan langsung melanjutkan.",
+        "ja": "依頼の途中で AI の利用上限に達しても、上限が更新されるとエージェントが止まったところから続け、同じことを二度行わないようになりました。続けられない場合は停止し、すでに終わったことを伝えます。予備のリストがある場合は、次のAIに切り替えてすぐに続けます。",
+        "ko": "요청 도중에 AI 사용 한도가 다 되면 이제 한도가 갱신되는 대로 에이전트가 멈춘 곳부터 이어서 하며 같은 일을 두 번 하지 않습니다. 이어 갈 수 없으면 멈추고 이미 한 일을 알려 줍니다. 예비 목록이 있으면 다음 AI로 옮겨 바로 이어 갑니다.",
+        "zh-CN": "如果您的 AI 使用额度在请求进行到一半时用完，智能体现在会在额度恢复后从中断处继续，不会重复做同一件事。如果无法继续，它会停下并告诉您已经完成了什么。如果设置了备用列表，它会切换到下一个 AI 并立即继续。",
+        "zh-TW": "如果您的 AI 使用額度在請求進行到一半時用完，智慧體現在會在額度恢復後從中斷處繼續，不會重複做同一件事。如果無法繼續，它會停下並告訴您已經完成了什麼。如果設定了備用清單，它會切換到下一個 AI 並立即繼續。",
+        "th": "เมื่อขีดจำกัดการใช้งาน AI ของคุณหมดกลางคำขอ ตอนนี้เอเจนต์จะทำต่อจากจุดที่หยุดไว้ทันทีที่ขีดจำกัดต่ออายุ โดยไม่ทำสิ่งเดิมซ้ำ หากทำต่อไม่ได้ เอเจนต์จะหยุดและบอกว่าทำอะไรไปแล้วบ้าง หากมีรายการสำรอง จะย้ายไปใช้ AI ถัดไปและทำต่อทันที",
+        "hi": "जब किसी अनुरोध के बीच में आपकी AI की उपयोग सीमा खत्म हो जाती है, तो सीमा रीन्यू होते ही एजेंट अब वहीं से आगे बढ़ता है जहाँ रुका था, और एक ही काम दो बार नहीं करता। अगर वह आगे नहीं बढ़ सकता, तो रुककर बताता है कि क्या हो चुका है। फ़ॉलबैक सूची होने पर वह अगले AI पर जाकर तुरंत आगे बढ़ता है।",
+        "bn": "কোনো অনুরোধের মাঝখানে আপনার AI-এর ব্যবহারের সীমা শেষ হলে, সীমা নবায়ন হতেই এজেন্ট এখন যেখানে থেমেছিল সেখান থেকে চালিয়ে যায়, একই কাজ দুবার না করে। না পারলে সে থেমে যায় এবং কী কী হয়ে গেছে তা জানায়। ফলব্যাক তালিকা থাকলে সে পরের AI-তে গিয়ে সঙ্গে সঙ্গে চালিয়ে যায়।",
+        "ur": "جب کسی درخواست کے بیچ میں آپ کی AI کے استعمال کی حد ختم ہو جائے تو حد کی تجدید ہوتے ہی ایجنٹ اب وہیں سے جاری رکھتا ہے جہاں رکا تھا، اور ایک ہی کام دو بار نہیں کرتا۔ اگر جاری نہ رکھ سکے تو رک کر بتاتا ہے کہ کیا ہو چکا ہے۔ متبادل فہرست ہو تو وہ اگلے AI پر جا کر فوراً جاری رکھتا ہے۔",
+        "gn": "Opa jave límite de uso nde IA mba’e oñembojerure mbytépe, Agente ko’ág̃a oku’e jey opytahague guive oñembopyahúvo límite, ndojapói mokõi jey peteĩ mba’e. Ndaikatúirõ, opyta ha he’i ndéve mba’épa ojejapóma. Lista de respaldo oĩramo, ohasa ambue IA-pe ha oku’e jey upepete."
       }
     },
     {
@@ -1379,32 +1379,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "On Windows, **Hermes** no longer stops answering after its first conversation.",
-        "pt-BR": "No Windows, o **Hermes** não para mais de responder depois da primeira conversa.",
-        "pt-PT": "No Windows, o **Hermes** já não deixa de responder depois da primeira conversa.",
-        "es": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
-        "es-AR": "En Windows, **Hermes** ya no deja de responder después de la primera conversación.",
-        "fr": "Sous Windows, **Hermes** ne cesse plus de répondre après sa première conversation.",
-        "it": "Su Windows, **Hermes** non smette più di rispondere dopo la prima conversazione.",
-        "de": "Unter Windows hört **Hermes** nach der ersten Unterhaltung nicht mehr auf zu antworten.",
-        "pl": "W systemie Windows **Hermes** nie przestaje już odpowiadać po pierwszej rozmowie.",
-        "ru": "В Windows **Hermes** больше не перестаёт отвечать после первого разговора.",
-        "uk": "У Windows **Hermes** більше не перестає відповідати після першої розмови.",
-        "id": "Di Windows, **Hermes** tidak lagi berhenti menjawab setelah percakapan pertamanya.",
-        "ja": "Windows で、**Hermes** が最初の会話のあとに応答しなくなる問題を直しました。",
-        "ko": "Windows에서 **Hermes**가 첫 대화 이후 더 이상 응답을 멈추지 않습니다.",
-        "zh-CN": "在 Windows 上，**Hermes** 不会再在第一次对话后停止回答。",
-        "zh-TW": "在 Windows 上，**Hermes** 不會再在第一次對話後停止回答。",
-        "th": "บน Windows **Hermes** จะไม่หยุดตอบหลังการสนทนาแรกอีกต่อไป",
-        "hi": "Windows पर, **Hermes** अब पहली बातचीत के बाद जवाब देना बंद नहीं करता।",
-        "bn": "Windows-এ, **Hermes** এখন আর প্রথম কথোপকথনের পরে উত্তর দেওয়া বন্ধ করে না।",
-        "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
-        "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
-      }
-    },
-    {
       "kind": "improved",
       "text": {
         "en": "On a Mac, the app now also keeps the AI programs in Homebrew's folder up to date. The ones it cannot update are named on the screen.",
@@ -1428,32 +1402,6 @@
         "bn": "Mac-এ, অ্যাপ এখন Homebrew-এর ফোল্ডারে থাকা AI প্রোগ্রামগুলিও আপডেট রাখে। যেগুলি আপডেট করতে পারে না, সেগুলি স্ক্রিনে দেখায়।",
         "ur": "Mac پر، ایپ اب Homebrew کے فولڈر میں موجود AI پروگرام بھی اپ ڈیٹ رکھتی ہے۔ جنہیں وہ اپ ڈیٹ نہیں کر سکتی، وہ اسکرین پر نظر آتے ہیں۔",
         "gn": "Mac-pe, aplicación ombohekopyahu avei ko'ág̃a umi programa IA rehegua oĩva Homebrew carpeta-pe. Umi ndaikatúiva ombohekopyahu ojehechauka pantalla-pe."
-      }
-    },
-    {
-      "kind": "fixed",
-      "text": {
-        "en": "On Desktop, closing, quitting or restarting to update no longer gets stuck on text you didn't save in a **Wiki** or in **Drive**. The app closes, and the text is there when you open that page again.",
-        "pt-BR": "No Desktop, fechar, sair ou reiniciar para atualizar não trava mais por causa de um texto que você não salvou numa **Wiki** ou no **Drive**. O app fecha, e o texto está lá quando você abre a página de novo.",
-        "pt-PT": "No Desktop, fechar, sair ou reiniciar para atualizar já não fica preso por causa de um texto que não guardou numa **Wiki** ou no **Drive**. A app fecha, e o texto está lá quando voltar a abrir a página.",
-        "es": "En Desktop, cerrar, salir o reiniciar para actualizar ya no se queda bloqueado por un texto que no guardaste en una **Wiki** o en **Drive**. La app se cierra y el texto sigue ahí cuando vuelves a abrir la página.",
-        "es-AR": "En Desktop, cerrar, salir o reiniciar para actualizar ya no se traba por un texto que no guardaste en una **Wiki** o en **Drive**. La app se cierra y el texto sigue ahí cuando volvés a abrir la página.",
-        "fr": "Sur Desktop, fermer, quitter ou redémarrer pour mettre à jour ne reste plus bloqué à cause d’un texte non enregistré dans un **Wiki** ou dans **Drive**. L’app se ferme, et le texte est là quand vous rouvrez la page.",
-        "it": "Su Desktop, chiudere, uscire o riavviare per aggiornare non si blocca più per un testo non salvato in una **Wiki** o in **Drive**. L’app si chiude e il testo è lì quando riapri la pagina.",
-        "de": "Auf dem Desktop bleibt das Schließen, Beenden oder Neustarten zum Aktualisieren nicht mehr an Text hängen, den du in einem **Wiki** oder in **Drive** nicht gespeichert hast. Die App schließt sich, und der Text ist da, wenn du die Seite wieder öffnest.",
-        "pl": "Na komputerze zamknięcie aplikacji, wyjście z niej lub ponowne uruchomienie w celu aktualizacji nie blokuje się już przez tekst niezapisany w **Wiki** lub na **Drive**. Aplikacja się zamyka, a tekst czeka, gdy znów otworzysz tę stronę.",
-        "ru": "На компьютере закрытие, выход и перезапуск для обновления больше не застревают из-за текста, который вы не сохранили в **Wiki** или в **Drive**. Приложение закрывается, а текст остаётся на месте, когда вы снова откроете страницу.",
-        "uk": "На комп’ютері закриття, вихід і перезапуск для оновлення більше не застрягають через текст, який ви не зберегли у **Wiki** або в **Drive**. Застосунок закривається, а текст буде на місці, коли ви знову відкриєте сторінку.",
-        "id": "Di Desktop, menutup, keluar, atau memulai ulang untuk memperbarui tidak lagi tertahan oleh teks yang belum Anda simpan di **Wiki** atau **Drive**. Aplikasi tertutup, dan teksnya tetap ada saat Anda membuka halaman itu lagi.",
-        "ja": "デスクトップ版で、**Wiki** や **Drive** に保存していない文章があっても、閉じる・終了する・更新のために再起動する操作が止まらなくなりました。アプリは閉じ、そのページをもう一度開くと文章が残っています。",
-        "ko": "데스크톱에서 **Wiki**나 **Drive**에 저장하지 않은 글이 있어도 닫기, 종료, 업데이트를 위한 다시 시작이 더 이상 막히지 않습니다. 앱은 닫히고, 그 페이지를 다시 열면 글이 그대로 있습니다.",
-        "zh-CN": "在桌面版中，关闭、退出或重启更新不再因为 **Wiki** 或 **Drive** 中未保存的文字而卡住。应用会关闭，再次打开该页面时文字仍在。",
-        "zh-TW": "在桌面版中，關閉、結束或重新啟動以更新，不會再因為 **Wiki** 或 **Drive** 中未儲存的文字而卡住。應用程式會關閉，再次開啟該頁面時文字仍在。",
-        "th": "บนเดสก์ท็อป การปิด ออก หรือรีสตาร์ทเพื่ออัปเดตจะไม่ค้างเพราะข้อความที่คุณยังไม่ได้บันทึกใน **Wiki** หรือ **Drive** อีกต่อไป แอปจะปิด และข้อความยังอยู่เมื่อคุณเปิดหน้านั้นอีกครั้ง",
-        "hi": "डेस्कटॉप पर, **Wiki** या **Drive** में सेव न किए गए टेक्स्ट की वजह से ऐप बंद करना, उससे बाहर निकलना या अपडेट के लिए रीस्टार्ट करना अब अटकता नहीं। ऐप बंद हो जाता है, और वह पेज फिर खोलने पर टेक्स्ट वहीं मिलता है।",
-        "bn": "ডেস্কটপে, **Wiki** বা **Drive**-এ সেভ না করা লেখার কারণে অ্যাপ বন্ধ করা, বেরিয়ে যাওয়া বা আপডেটের জন্য রিস্টার্ট করা আর আটকে যায় না। অ্যাপ বন্ধ হয়, আর পেজটি আবার খুললে লেখাটি সেখানেই থাকে।",
-        "ur": "ڈیسک ٹاپ پر، **Wiki** یا **Drive** میں محفوظ نہ کیے گئے متن کی وجہ سے ایپ بند کرنا، اس سے باہر نکلنا یا اپ ڈیٹ کے لیے دوبارہ شروع کرنا اب نہیں اٹکتا۔ ایپ بند ہو جاتی ہے، اور وہ صفحہ دوبارہ کھولنے پر متن وہیں ہوتا ہے۔",
-        "gn": "Desktop-pe, remboty, resẽ térã remoñepyrũ jey jave rembopyahu hag̃ua, nopytavéima peteĩ jehaipyre nreñongatúiva rupi **Wiki** térã **Drive**-pe. Pe app oñemboty, ha pe jehaipyre oĩ gueteri upépe reipeʼa jey vove pe kuatiarogue."
       }
     },
     {
