@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity'
 
+import { mongoCloudMachineStore } from '@/mexerica/box-drivers/machines'
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
 
 import { claimBoxAgentDevice, getAgentDevice, insertJoinedAgentDevice } from './store'
@@ -31,6 +32,8 @@ type DeviceJoinToken = {
   deviceId?: string
   /** Made for a stock computer, which is checked again when the token is used. */
   stock?: true
+  /** Made for a machine the server ordered, which takes only the computer this token joins. */
+  cloudMachineId?: string
 }
 
 const joinTokens = (): Collection<DeviceJoinToken> =>
@@ -61,6 +64,7 @@ export async function issueDeviceJoinToken(
     expiresInSec?: number
     deviceId?: string
     stock?: true
+    cloudMachineId?: string
     signedInAt?: Date
   },
 ): Promise<{ token: string; expiresAt: Date }> {
@@ -76,6 +80,7 @@ export async function issueDeviceJoinToken(
     ...(options.label ? { label: options.label } : {}),
     ...(options.deviceId ? { deviceId: options.deviceId } : {}),
     ...(options.stock ? { stock: true as const } : {}),
+    ...(options.cloudMachineId ? { cloudMachineId: options.cloudMachineId } : {}),
     createdAt: options.signedInAt ?? now,
     expiresAt,
   })
@@ -122,6 +127,12 @@ export async function redeemDeviceJoinToken(
   if (!(await getNuphosUserForCredential(used.userId, used.createdAt))) return null
   const deviceId = randomUUID()
 
+  // A machine being ended takes no computer, so no credential is made for it.
+  if (
+    used.cloudMachineId &&
+    !(await mongoCloudMachineStore().setDevice(used.cloudMachineId, used.userId, deviceId))
+  )
+    return null
   await joinTokens().updateOne({ _id: used._id }, { $set: { deviceId } })
   await insertJoinedAgentDevice(
     used.userId,
