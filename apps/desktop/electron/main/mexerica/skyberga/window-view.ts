@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
-import { withoutBrowserChanges } from './browser-content.ts'
+import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -47,7 +47,7 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
-  /** A password field is on the screen. Nothing else is said of it. */
+  /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
@@ -232,7 +232,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 
   return {
     screen: windowView(snapshot),
-    secure: snapshot.nodes.some(({ role }) => role === 'AXSecureTextField'),
+    secure: asksPassword(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
