@@ -45,14 +45,15 @@ const opensEnding = (name: string) => {
  */
 function endingOfNames({ role, label, title, description }: Named): Ending | null {
   const [first, ...others] = [label, title, description].filter((name) => name?.trim())
-
-  for (const name of [first, ...others.filter((other) => other && opensEnding(other))]) {
+  const names = [first, ...others.filter((other) => other && opensEnding(other))]
+  const found = names.flatMap((name) => {
     const ends = name ? endingOfLabel(name, role) : null
 
-    if (name && ends) return { ends, name }
-  }
+    return name && ends ? [{ ends, name }] : []
+  })
 
-  return null
+  // Of a payment, the name that says how much.
+  return found.find(({ name }) => paysNow(name, true) && /\p{Nd}/u.test(name)) ?? found[0] ?? null
 }
 
 /** What a button does, by every name it goes by. Null for anything that is not a button. */

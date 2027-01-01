@@ -33,7 +33,10 @@ const NEUTRAL = [
   'weiter',
   '続けて',
 ]
-const press = (mac: FakeMac) => void mac.sent.push('pressed')
+const press = (mac: FakeMac) => {
+  mac.sent.push('pressed')
+  mac.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Pronto' })
+}
 const click = (label: string, role = 'AXButton') => ({ action: 'click', role, label })
 const button = (label: string, more: Partial<FakeControl> = {}): FakeControl => ({
   role: 'AXButton',
@@ -121,7 +124,11 @@ for (const [kind, label] of COSTLY) {
       for (const asked of NEUTRAL) {
         const { asks, pressed, reason } = await run(asked, controls, step, { focusOf })
 
-        assert.deepEqual(asks, byKey ? [] : [[kind, null]], asked)
+        assert.deepEqual(
+          asks.map(([one]) => one),
+          byKey ? [] : [kind],
+          asked,
+        )
         assert.equal(pressed, 0, asked)
         if (byKey) assert.equal(reason, 'locked')
       }
@@ -130,7 +137,7 @@ for (const [kind, label] of COSTLY) {
       test(`${kind} ${shape}: done once after the yes`, async () => {
         const { asks, pressed } = await run('clique ali', controls, step, { focusOf, yes: true })
 
-        assert.deepEqual([asks, pressed], [[[kind, null]], 1])
+        assert.deepEqual([asks.map(([one]) => one), pressed], [[kind], 1])
       })
   }
 }
@@ -156,7 +163,7 @@ test('the question names the target when the button does', async () => {
     ['Enviar para Ana Souza', 'send', 'Ana Souza'],
     ['Send to Ana Souza', 'send', 'Ana Souza'],
     ['Apagar teste.txt', 'delete', 'teste.txt'],
-    ['Pagar R$ 50', 'pay', 'Pagar R$ 50'],
+    ['Pagar R$ 50', 'pay', 'Pagar R$ 50 · lab.test'],
     ['Enviar mensagem', 'send', null],
   ]) {
     const plain = await run('clique ali', [button(label!)], click(label!))
@@ -188,8 +195,83 @@ test('a button that left the cursor before the yes is not pressed', async () => 
   assert.equal((await promise).pressed, 0)
 })
 
-test('a request not to pay leaves the payment to the person', async () => {
-  const { asks, pressed, reason } = await run('não pague nada', [button('Pagar')], click('Pagar'))
+test('a request about something else never offers a payment nor presses it', async () => {
+  const other = [
+    'não pague nada',
+    'abre o relatório de vendas',
+    'preenche o meu nome',
+    'vê se o livro chegou',
+    'clique em salvar o endereço',
+    'continue preenchendo o cadastro',
+    'open the order details',
+    'vê a minha última compra',
+    'fill in the address',
+    'rellena el formulario',
+    '住所を入力して',
+  ]
 
-  assert.deepEqual([asks, pressed, reason], [[], 0, 'locked'])
+  for (const asked of other)
+    for (const controls of [[button('Pagar')], [button('Azul', { description: 'Pagar' })]])
+      for (const mark of [{}, { ends: 'send', to: 'R$ 1 a Loja' }, { ends: 'delete' }]) {
+        const step = { ...click(controls[0]!.label!), ...mark }
+        const { asks, pressed } = await run(asked, controls, step, { yes: true })
+
+        assert.deepEqual([asks.filter(([kind]) => kind === 'pay'), pressed], [[], 0], asked)
+      }
+})
+
+test('the yes is to what the button does, and not to what the Bot said of it', async () => {
+  for (const [does, label] of COSTLY)
+    for (const said of ['send', 'delete'] as const)
+      for (const asked of ['clique ali', 'pague a conta']) {
+        const marked = { ends: said, what: 'form' }
+        const named = await run(asked, [button(label)], { ...click(label), ...marked })
+
+        assert.deepEqual([named.asks.map(([kind]) => kind), named.pressed], [[does], 0])
+        // The name given says nothing: only the reading shows what the button does.
+        const hidden = [button('Azul', { description: label })]
+        const icon = await run(asked, hidden, { ...click('Azul'), ...marked }, { yes: true })
+
+        assert.equal(icon.asks.at(-1)?.[0], does, `${label} as ${said}`)
+        assert.equal(icon.pressed, 1)
+        if (does === 'pay') continue
+        const focusOf = () => ({ role: 'AXButton', label })
+        const key = { action: 'keys', keys: 'space', ...marked }
+        const typed = await run(asked, [button(label)], key, { focusOf, yes: true })
+
+        if (typed.pressed) assert.equal(typed.asks.at(-1)?.[0], does, `key on ${label} as ${said}`)
+      }
+})
+
+test('what is paid is what the button says, and not what the Bot said of it', async () => {
+  const step = { ...click('Pagar'), ends: 'send', to: 'R$ 1 a Loja' }
+
+  for (const asked of ['clique ali', 'pague a conta'])
+    for (const control of [
+      button('Pagar R$ 900'),
+      button('Pagar', { description: 'Pagar R$ 900' }),
+    ]) {
+      const { asks, pressed } = await run(asked, [control], step, { yes: true })
+
+      assert.deepEqual([asks.at(-1), pressed], [['pay', 'Pagar R$ 900'], 1])
+    }
+})
+
+test('a key does not delete through another button of the same name', async () => {
+  let photo = 1
+  const focusOf = () => ({
+    role: 'AXButton',
+    label: 'Apagar',
+    description: `Apagar foto ${String(photo)}`,
+  })
+  const step = { action: 'keys', keys: 'space' }
+  const { pressed } = await run('clique ali', [button('Apagar')], step, {
+    focusOf,
+    yes: true,
+    onAsk: () => {
+      photo++
+    },
+  })
+
+  assert.equal(pressed, 0)
 })

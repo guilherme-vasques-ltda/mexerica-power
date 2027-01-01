@@ -1,12 +1,35 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What happens at the fixed lock. A password and the Vault are always the person's. A button that
-// pays asks first, whatever the words of the request were: "click there" on Pay is asked about as
-// "pay this" is. Without a request, or with one not to pay, it is left alone. One request pays once.
+// pays asks first, and only when the person asked to pay or pointed at it themselves: "click there".
+// In any other request the Bot got there alone, and it is left to the person with no question. One
+// request pays once.
 import { careOf } from './careful-labels.ts'
 import { paysNow } from './pay-labels.ts'
+import { pointsAt } from './pointing-words.ts'
 import { amountIn } from './step-activity.ts'
 import type { SessionDependencies } from './session-controller.ts'
 import type { SkybergaHold } from './hold.ts'
+
+const word = (list: string) => `(?<!\\p{L})(?:${list})`
+/** To look at an order is not to place one: "open the order details", "vê a minha compra". */
+const LOOKS = new RegExp(
+  word(
+    'open|show|see|find|check|track|read|abr[aei]|mostr|ve[rj]|vê|ach|procur|consult|busc|muestr|' +
+      'montr|voir|ouvr|apri|zeig|öffne|suche|znajdź|pokaż|otwórz|откр|покаж|найди|відкр|знайди|buka|lihat|cari',
+  ),
+  'u',
+)
+const DOES = new RegExp(
+  word('make|place|complete|finish|confirm|do|faz|faç|finaliz|conclu|fech|realiz|ha[zc]|termin|fai|mach'),
+  'u',
+)
+const ORDER = new RegExp(
+  word(
+    'the|my|your|this|that|last|an?|o|as?|os|minhas?|meus?|suas?|[úu]ltimas?|las?|mis?|tus?|esta|ma|mes|' +
+      'il|mia|die|meine',
+  ) + '\\s+(?:order|purchase|checkout|transfer|compra|commande|bestell)\\p{L}*',
+  'gu',
+)
 
 export function createPurchase(
   session: () => string | undefined,
@@ -16,14 +39,20 @@ export function createPurchase(
   let request: Request | null = null
   /** The one the step going out now is paying for. */
   let paying: Request | null = null
-  const said = (text: string) => careOf(text.normalize('NFKC').toLowerCase())
+  const said = (request: string) => {
+    const text = request.normalize('NFKC').toLowerCase()
+
+    return careOf(LOOKS.test(text) && !DOES.test(text) ? text.replace(ORDER, ' ') : text)
+  }
   const wanted = (text: string) => said(text).pays && !said(text).denies
-  const refused = (text: string) => said(text).pays && said(text).denies
+  /** They asked to pay, or to press whatever they point at. */
+  const offered = (text: string) => wanted(text) || pointsAt(text)
   const atLock: NonNullable<SessionDependencies['atLock']> = async (
     lock,
     { action, grant, target },
     signal,
-    counted,
+    agreed,
+    ending,
   ) => {
     const asked = request
 
@@ -31,12 +60,16 @@ export function createPurchase(
 
     // Filling in the form of a purchase pays nothing yet, and is done only for who asked for one.
     if (action !== 'click') return wanted(asked.text) ? 'go' : 'left'
-    if (refused(asked.text)) return 'left'
-    // The yes of a list was to a payment only when the button said so.
-    if (!counted || (!wanted(asked.text) && !paysNow(target.semantic.redactedLabel, false))) {
+    if (!offered(asked.text)) return 'left'
+    const name = ending?.name ?? target.semantic.redactedLabel
+    // On a page of payments, a yes to send is enough for a button that says nothing of paying.
+    const answered =
+      agreed === 'pay' || (agreed === 'send' && wanted(asked.text) && !paysNow(name, false))
+
+    if (!answered) {
       const held = await hold().wait(
         grant,
-        { kind: 'pay', what: 'form', to: amountIn(target.semantic.redactedLabel) },
+        { kind: 'pay', what: 'form', to: amountIn(name) },
         signal,
       )
 
@@ -45,7 +78,7 @@ export function createPurchase(
     // Another request, or this one already paid, while it was asked.
     if (request !== asked || signal.aborted) return 'cancelled'
     // A click that came alone is never tried again.
-    paying = counted ? request : null
+    paying = agreed ? request : null
     request = null
 
     return 'go'
@@ -53,7 +86,8 @@ export function createPurchase(
 
   return {
     atLock,
-    mayPay: () => request !== null && request.sessionId === session() && !refused(request.text),
+    askedToPay: () => request !== null && request.sessionId === session() && wanted(request.text),
+    mayPay: () => request !== null && request.sessionId === session() && offered(request.text),
     /** A step is over. One that surely never went out paid nothing, and may be tried again. */
     settled: (sent: boolean) => {
       if (!sent && paying?.sessionId === session()) request ??= paying
