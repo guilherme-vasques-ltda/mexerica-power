@@ -21,6 +21,8 @@ function refundedAndClosed(
     !found.stripe ||
     !found.autumn ||
     found.stripe.orderId !== orderId ||
+    !request.invoiceId ||
+    found.stripe.invoiceId !== request.invoiceId ||
     found.stripe.settlement !== 'refunded' ||
     found.stripe.subscriptionActive ||
     found.autumn.granted
@@ -32,6 +34,35 @@ function refundedAndClosed(
     (!request.subscriptionId || found.stripe.subscriptionId === request.subscriptionId) &&
     (!request.planId || found.autumn.planId === request.planId) &&
     (request.planVersion === undefined || found.autumn.version === request.planVersion)
+  )
+}
+
+/** The provider answers with the newest invoice, which may not be the one this refund is for. */
+function anotherInvoice(found: ProviderCheckout, request: CloudRefundRequest) {
+  const invoiceId = found.stripe?.invoiceId ?? found.cycle?.invoiceId
+
+  if (!invoiceId) return false
+  if (request.invoiceId) return invoiceId !== request.invoiceId
+
+  return Boolean(found.stripe?.paidAt && found.stripe.paidAt.getTime() !== request.paidAt.getTime())
+}
+
+/** A request saved before its invoice was known takes the one that has its payment, once. */
+async function withInvoice(
+  request: CloudRefundRequest,
+  found: ProviderCheckout | 'absent',
+): Promise<CloudRefundRequest> {
+  if (request.invoiceId || found === 'absent' || !found.stripe?.paidAt) return request
+  if (found.stripe.orderId !== request._id || anotherInvoice(found, request)) return request
+
+  return (
+    (await cloudRefundRequests().findOneAndUpdate(
+      { _id: request._id, invoiceId: { $exists: false } },
+      { $set: { invoiceId: found.stripe.invoiceId } },
+      { returnDocument: 'after' },
+    )) ??
+    (await cloudRefundRequests().findOne({ _id: request._id })) ??
+    request
   )
 }
 
@@ -70,16 +101,22 @@ export async function processRefundRequest(
   ports: SalePorts,
   now: Date,
 ): Promise<RefundOutcome> {
-  const request = await cloudRefundRequests().findOneAndUpdate(
+  const saved = await cloudRefundRequests().findOneAndUpdate(
     { _id: orderId },
     { $set: { checkedAt: now } },
   )
 
-  if (!request) return 'unavailable'
+  if (!saved) return 'unavailable'
   const before = await ports.find(orderId)
+  const request = await withInvoice(saved, before)
 
   if (refundedAndClosed(before, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
   if (before === 'absent') return 'requested'
+  if (anotherInvoice(before, request)) {
+    await holdForPerson(orderId, 'refund_incomplete', ports, now)
+
+    return 'requested'
+  }
   if (before.stripe?.settlement === 'disputed') {
     await holdForPerson(orderId, 'disputed', ports, now)
 
@@ -90,15 +127,23 @@ export async function processRefundRequest(
 
     return 'requested'
   }
-  if (request.hold || !canAskForRefund(before, orderId, now)) return 'requested'
+  if (request.hold || !request.invoiceId || !canAskForRefund(before, orderId, now))
+    return 'requested'
 
-  const outcome = await ports.refund(orderId, `cloud:refund:${orderId}`)
+  const outcome = await ports.refund(orderId, `cloud:refund:${orderId}`, request.invoiceId)
   const after = await ports.find(orderId)
 
   if (refundedAndClosed(after, orderId, request)) return closeConfirmedRefund(orderId, ports, now)
-  if (after !== 'absent' && after.stripe?.settlement === 'disputed')
+  if (
+    after !== 'absent' &&
+    after.stripe?.settlement === 'disputed' &&
+    !anotherInvoice(after, request)
+  )
     await holdForPerson(orderId, 'disputed', ports, now)
-  else if (after !== 'absent' && after.stripe?.settlement === 'refunded')
+  else if (
+    after !== 'absent' &&
+    (after.stripe?.settlement === 'refunded' || anotherInvoice(after, request))
+  )
     await holdForPerson(orderId, 'refund_incomplete', ports, now)
 
   return outcome === 'refunded' || outcome === 'pending' ? 'requested' : 'unavailable'
