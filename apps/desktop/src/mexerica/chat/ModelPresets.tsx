@@ -15,7 +15,6 @@ import { useSavedPresets } from './useSavedPresets'
 import { presetPreference } from './presetPreference'
 
 import type { ModelControl } from '../../components/agent/panel/ModelSelector'
-import type { ModelPreset } from './presetChoices'
 import type { ReactNode } from 'react'
 
 type Props = { control: ModelControl; storageKey: string; blocked: boolean }

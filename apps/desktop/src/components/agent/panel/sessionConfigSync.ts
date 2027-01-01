@@ -5,11 +5,7 @@ import { bounded, refusedByReply, writeFailure } from '../../../mexerica/chat/co
 import { applyPreset } from '../../../mexerica/chat/presetChoices.ts'
 import { withEffortPicks, stillOffered, INITIAL } from '../../../mexerica/chat/configPicks.ts'
 
-import type {
-  SessionConfigSelection,
-  SessionConfigState,
-  SessionConfigPick,
-} from '../../../api/session-config-types'
+import type { SessionConfigSelection, SessionConfigPick } from '../../../api/session-config-types'
 
 import type { ConfigSnapshot, Transport } from '../../../mexerica/chat/configPicks.ts'
 
