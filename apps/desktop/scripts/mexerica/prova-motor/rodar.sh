@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+D=$(cd "$(dirname "$0")" && pwd)
+OUT=$1
+SCRATCH=$(mktemp -d)
+export RUNNER_TEMP=${RUNNER_TEMP:-$SCRATCH}
+mkdir -p "$RUNNER_TEMP/prova-motor" "$OUT"
+bash "$D/montar.sh"
+# Keep the installed app, test user's profile, and credentials out of the uploaded artifacts.
+rm -f "$RUNNER_TEMP/prova-motor/app.zip"
+mkdir -p "$SCRATCH/packed"
+ditto -x -k /tmp/main.zip "$SCRATCH/packed"
+ditto "$SCRATCH/packed/Mexerica.app" /Applications/Mexerica.app
+bash "$D/tcc.sh"
+export PATH="$HOME/t/node_modules/.bin:$PATH"
+if ! command -v mongod >/dev/null; then
+  curl -fsSL https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz -o "$SCRATCH/mongo.tgz"
+  tar -xzf "$SCRATCH/mongo.tgz" -C "$SCRATCH"
+  export PATH="$SCRATCH/mongodb-macos-arm64-8.0.32/bin:$PATH"
+fi
+F="$SCRATCH/Fixture.app"
+mkdir -p "$F/Contents/MacOS"
+/usr/libexec/PlistBuddy -c 'Add CFBundleExecutable string Fixture' -c 'Add CFBundleIdentifier string app.fixture.window-watch' -c 'Add CFBundleName string Fixture' -c 'Add CFBundlePackageType string APPL' "$F/Contents/Info.plist"
+swiftc "$D/fixture.swift" -o "$F/Contents/MacOS/Fixture"
+codesign --force --sign - "$F"
+export E2E_ARTIFACTS="$SCRATCH/logs"
+mkdir -p "$E2E_ARTIFACTS"
+cp "$D/run.mjs" "$HOME/src/scripts/e2e/watch-proof.mjs"
+cd "$HOME/src"
+node --experimental-strip-types scripts/e2e/watch-proof.mjs "$OUT" "$SCRATCH/fixture.json" "$F"

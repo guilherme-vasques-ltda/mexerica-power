@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict'
+import { spawnSync, spawn } from 'node:child_process'
+import { writeFileSync, renameSync, appendFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { startStack } from './stack.ts'
+import { signIn, fromScratch } from './desktop-sign-in.ts'
+import { freePorts, stopAll, until } from './processes.ts'
+import { openRemote, appDevice, openBar, type } from './skyberga-requests/app.mjs'
+
+const [out, input, fixture] = process.argv.slice(2)
+const started = spawn(join(fixture, 'Contents/MacOS/Fixture'), [input], { stdio: 'ignore' })
+const mac = { run(raw) {
+  const child = spawnSync('/bin/bash', ['-c', raw], { encoding: 'utf8', timeout: 30_000 })
+  if (child.status !== 0) throw new Error(`app start failed (${child.status})`)
+  return child.stdout
+} }
+let serial = 0
+const replace = async (state) => {
+  writeFileSync(input + '.new', JSON.stringify({ n: ++serial, ...state }))
+  renameSync(input + '.new', input)
+  await sleep(250)
+}
+const emit = (row) => appendFileSync(join(out, 'results.jsonl'), JSON.stringify(row) + '\n')
+let browser
+try {
+  const stack = await startStack()
+  const [cdpPort] = await freePorts(1)
+  const app = await openRemote({ mac, path: '/Applications/Mexerica.app', stack, cdpPort })
+  browser = app.browser
+  await signIn(app.page, stack)
+  await appDevice(stack)
+  await fromScratch(app.page)
+  await app.page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de bancada')
+  await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
+  await app.page.locator('[contenteditable=true]:visible').first().waitFor()
+  const panel = await openBar(app)
+  const frame = () => panel.evaluate(async () => (await window.mexericaSkyberga.host.bar())?.watch)
+  const send = (request) => panel.evaluate((r) => window.mexericaSkyberga.host.request(r), request)
+  await panel.evaluate(() => document.querySelector('[data-mode=background]')?.click())
+  await until('background mode', () => app.page.evaluate(async () => (await window.mexericaSkyberga.session.getSnapshot())?.mode === 'background'))
+  const choose = async (condition, second = false) => {
+    await type(panel, condition)
+    let choices
+    await until('fixture is listed', async () => {
+      const view = await frame()
+      choices = view?.choices?.filter(({ title }) => title === 'Status da bancada')
+      return choices?.length === (second ? 2 : 1)
+    })
+    if (serial < 5) await panel.screenshot({ path: join(out, 'escolher.png') })
+    await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
+    await until('watch starts', async () => (await frame())?.phase === 'watching')
+    if (serial < 5) await panel.screenshot({ path: join(out, 'vigiando.png') })
+    await sleep(6100)
+  }
+  const stop = async () => {
+    await send({ type: 'watchStop' })
+    await until('watch stopped', async () => (await frame())?.phase !== 'watching')
+    await send({ type: 'watchStop' })
+    await until('watch cleared', async () => !(await frame()))
+  }
+  const positives = ['Exportação concluída', 'Lote 42 pronto', 'Nova resposta', 'Backup concluído', 'Pedido liberado']
+  for (let i = 0; i < 20; i++) {
+    const goal = positives[i % positives.length]
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose(`Me avise quando aparecer “${goal}”`)
+    const began = Date.now()
+    await replace({ slot: 0, text: goal })
+    let found = true
+    try { await until('watch alert', async () => (await frame())?.phase === 'found', 14_000) } catch { found = false }
+    emit({ case: i + 1, expected: true, found, delayMs: found ? Date.now() - began : null })
+    if (found && i === 0) await panel.screenshot({ path: join(out, 'aviso.png') })
+    await stop()
+  }
+  for (const text of ['Exportação concluída com erros', 'Outra exportação terminou', 'Em andamento 100%']) {
+    await replace({ slot: 0, text: 'Preparando', front: true })
+    await choose('Me avise quando aparecer “Exportação concluída”')
+    await replace({ slot: 0, text })
+    await sleep(6000)
+    emit({ case: 'negative', expected: false, found: (await frame())?.phase === 'found' })
+    await stop()
+  }
+  await replace({ slot: 0, text: 'Preparando', front: true })
+  await choose('Me avise quando aparecer “Exportação concluída”')
+  await replace({ slot: 0, close: true })
+  await until('closed window', async () => (await frame())?.phase === 'closed', 14_000)
+  emit({ case: 'closed', passed: true })
+  await stop()
+  await replace({ slot: 0, text: 'Preparando', front: true })
+  await replace({ slot: 1, text: 'Preparando', front: true })
+  await choose('Me avise quando aparecer “Exportação concluída”', true)
+  await replace({ slot: 1, text: 'Exportação concluída' })
+  await sleep(6000)
+  assert.notEqual((await frame())?.phase, 'found')
+  await replace({ slot: 0, text: 'Exportação concluída' })
+  await until('only selected window', async () => (await frame())?.phase === 'found', 14_000)
+  emit({ case: 'same-title', passed: true })
+} finally {
+  started.kill()
+  await browser?.close().catch(() => {})
+  await stopAll()
+}
