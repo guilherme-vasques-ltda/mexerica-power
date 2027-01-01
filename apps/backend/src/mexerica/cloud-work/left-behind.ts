@@ -10,6 +10,7 @@ import { botDeletions } from '../bot-deletion/store'
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
 import { closeEndingCards } from './ending-notice'
+import { addKeptTasks, keptOwners, keptTasks } from './kept'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
@@ -26,8 +27,8 @@ const finished = ({ archivedAt, archiveLog }: Task) =>
  * Who works on the computer, or moved off it: a move leaves the files there. Archived, a moved Task
  * no longer points here, so those already seen are asked for by name.
  */
-function tasksOn(
-  { userId, tasks: seen = [] }: CloudMachine,
+export function tasksOn(
+  { userId, tasks: seen = [] }: Pick<CloudMachine, 'userId' | 'tasks'>,
   deviceId: string,
   erased: string[],
 ): Promise<Task[]> {
@@ -53,7 +54,8 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
   if (!deletion) return
-  const tasks = await tasksOn(row, cloudDeviceId(owner), deletion.sessionIds)
+  const seen = [...(row.tasks ?? []), ...(await keptTasks(owner))]
+  const tasks = await tasksOn({ userId, tasks: seen }, cloudDeviceId(owner), deletion.sessionIds)
   const ids = tasks.map(({ sessionId }) => sessionId)
   const last = tasks[0]
 
@@ -79,6 +81,24 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
     until,
   })
   await machines.setExpiresAt(row._id, until)
+}
+
+/** Files kept of a deleted Agent, whose computer went when its work was delivered: no Task is left. */
+export async function dropLeftKept(deps: CloudWorkDeps): Promise<void> {
+  for (const { tasks: seen, ...owner } of await keptOwners()) {
+    const deletion = await botDeletions().findOne({ sessionIds: owner.workId })
+    const tasks = await tasksOn(
+      { userId: owner.userId, tasks: seen },
+      cloudDeviceId(owner),
+      deletion?.sessionIds ?? [],
+    )
+    const ids = tasks.map(({ sessionId }) => sessionId)
+
+    if (ids.some((id) => !seen.includes(id))) await addKeptTasks(owner, ids)
+    if (!deletion || tasks.length || (await deps.lifecycle.machines.findByWork(owner.workId)))
+      continue
+    await endCloudWork(owner, deps)
+  }
 }
 
 /** Runs before the expired ones are ended, so a Task brought back in time keeps its computer. */

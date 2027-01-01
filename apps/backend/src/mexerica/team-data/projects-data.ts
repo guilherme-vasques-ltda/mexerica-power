@@ -32,6 +32,7 @@ const projects = () =>
     rules?: unknown
     personalDriveFolder?: unknown
     guidanceChanged?: { userId: string }
+    talkJoined?: { userId: string }[]
   }>('mexerica_projects')
 
 /** What a project holds. An eraser of one of these may have failed just before this one runs. */
@@ -51,7 +52,7 @@ const HELD = [
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_projects',
   holds:
-    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, the path of its Drive folder, who sees each",
+    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, the path of its Drive folder, who sees each, who last changed its instructions or rules and who was added to it, with when",
   exported: false,
   why: 'Projects need their own ZIP part first; a team imported elsewhere makes them again',
   eraseTeam: (teamId) => projects().deleteMany({ teamId: sameTeam(teamId) }),
@@ -61,6 +62,10 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
     for (const name of HELD) await eraseOwnProjectRows(db().collection(name), userId)
     await projects().deleteMany({ createdBy: userId, visibility: { $ne: 'team' } })
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
+    await projects().updateMany(
+      { 'talkJoined.userId': userId },
+      { $pull: { talkJoined: { userId } } },
+    )
     await projects().updateMany(
       { 'guidanceChanged.userId': userId },
       { $set: { 'guidanceChanged.userId': '' } },

@@ -30,10 +30,7 @@ export function DeviceAppsShortcut({ onOpen }: { onOpen: () => void }) {
           )}
         </span>
       </span>
-      <ChevronRight
-        aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-tertiary rtl:-scale-x-100"
-      />
+      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-tertiary" />
     </button>
   )
 }

@@ -52,7 +52,7 @@ async function ofScheduled(id: string, through: readonly string[]): Promise<stri
     ? await reminders().findOne({ _id: new ObjectId(id) })
     : null
 
-  if (!reminder) return null
+  if (!reminder || reminder.agentWritten) return null
 
   return reminder.createdBy === 'conversation'
     ? ofMoment(reminder.sessionId, reminder.createdAt.getTime(), through)

@@ -26,7 +26,7 @@ export function WikiTreeToggle({
           className={
             expanded
               ? 'rotate-90 transition-transform duration-150 motion-reduce:transition-none'
-              : 'transition-transform duration-150 rtl:rotate-180 motion-reduce:transition-none'
+              : 'transition-transform duration-150 motion-reduce:transition-none'
           }
         />
       }

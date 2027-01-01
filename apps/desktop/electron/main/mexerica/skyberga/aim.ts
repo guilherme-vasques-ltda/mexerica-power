@@ -3,9 +3,10 @@
 // pressed says this, and the yes is good for this alone.
 import { amountIn, amountsIn, isPart, totalIn } from './amount.ts'
 import { besideOf, nameOf, twinsOf } from './beside.ts'
-import { books } from './booking-labels.ts'
+import { books, finishes } from './booking-labels.ts'
 import { asksCard } from './confirm-policy.ts'
 import { standsIn } from './decision-client.ts'
+import { mayPay } from './form-buttons.ts'
 import { endingOfButton, targetIn } from './label-ending.ts'
 import { foldedItems, norm } from './named-alike.ts'
 import { paysNow } from './pay-labels.ts'
@@ -23,8 +24,10 @@ export type Aim = {
   /** What its row or card says. */
   beside: string | null
   ends: Ending['ends'] | null
-  /** It books or orders, on a page that asks for a card: it pays, whatever its name says. */
+  /** It books, orders or finishes on a page that asks for a card: it pays, whatever its name says. */
   charges?: true
+  /** A button of such a page whose name does not say what it does: it may pay. */
+  unsaid?: true
 }
 /** What the person said yes to. */
 export type Agreed = { kind: HoldFor['kind']; aim: string | null }
@@ -66,6 +69,12 @@ function paidAt({ nodes, cut }: Window, button: Node) {
 
   if (card && (twinsOf(nodes, button).length || (amountsIn(card).length === 1 && !isPart(card))))
     return card
+
+  return totalOf({ nodes, cut })
+}
+
+/** The only total that the window shows. */
+function totalOf({ nodes, cut }: Window) {
   if (cut) return null
   const totals = new Set(
     nodes.flatMap(({ label, title, description }) =>
@@ -76,6 +85,10 @@ function paidAt({ nodes, cut }: Window, button: Node) {
   return totals.size === 1 ? [...totals][0]! : null
 }
 
+/** A page that asks for a card, and the total it shows: what sends its form pays. */
+export const checkoutIn = (window: Window) =>
+  asksCard(window.nodes) ? { total: totalOf(window) } : null
+
 /** What a press on this part of the window does. */
 export function aimAt(window: Window, node: Node | undefined): Aim | null {
   if (!node) return null
@@ -83,7 +96,9 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const at = reached(nodes, node) ?? node
   const ending = endingOfButton(at)
   const name = ending?.name ?? nameOf(at)
-  const charges = books(name) && asksCard(nodes)
+  const card = asksCard(nodes)
+  const charges = (books(name) || (at.role === 'AXButton' && finishes(name))) && card
+  const unsaid = card && !charges && !ending && at.role === 'AXButton' && mayPay(name)
 
   return {
     role: at.role,
@@ -96,6 +111,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
         : besideOf(nodes, at),
     ends: ending?.ends ?? null,
     ...(charges && { charges }),
+    ...(unsaid && { unsaid }),
   }
 }
 

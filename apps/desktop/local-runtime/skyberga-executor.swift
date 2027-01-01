@@ -568,6 +568,24 @@ private func insideWebPage(_ item: AXUIElement) -> Bool {
     return false
 }
 
+/// The site and the path of the page a control is in. What follows them may change while a text is
+/// typed, as in a search.
+private func pageAddress(_ item: AXUIElement) -> String? {
+    var current: AXUIElement? = item
+    for _ in 0..<64 {
+        guard let next = current else { return nil }
+        if attr(next, kAXRoleAttribute) as? String == "AXWebArea" {
+            guard let url = attr(next, kAXURLAttribute) as? URL,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+            parts.query = nil
+            parts.fragment = nil
+            return parts.string
+        }
+        current = element(attr(next, kAXParentAttribute))
+    }
+    return nil
+}
+
 /// The keys for a text, up to 20 UTF-16 units each. A line break is Shift+Return, so it never sends
 /// a form or a message. Nil when the text has a control key, or a line break in a one-line field.
 private func webKeys(_ text: String, role: String) -> [String]? {
@@ -593,6 +611,12 @@ private func webKeys(_ text: String, role: String) -> [String]? {
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
+}
+
+/// The deadline is how long the reading of the screen is good for, and it is for starting. From then
+/// on the field itself is read before each part, so a long text only has a limit of its own.
+private func webTextEnds(_ parts: Int, deadline: UInt64) -> UInt64 {
+    deadline + UInt64(parts - 1) * 150_000_000
 }
 
 private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
@@ -955,12 +979,34 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
+/// Safari counts the words beside an option as part of it, and at its middle those words answer and
+/// not the option. It is then the only one of its kind, at that very place, next to them.
+private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    guard role == "AXRadioButton" || role == "AXCheckBox",
+          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
+    let options = children.filter { child in
+        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
+    }
+    var actions: CFArray?
+    guard options.count == 1, AXUIElementCopyActionNames(options[0], &actions) == .success,
+          (actions as? [String])?.contains(kAXPressAction) == true else { return nil }
+    return options[0]
+}
+
+/// Whether this is only words inside that place, and not something that covers it.
+private func isWords(_ item: AXUIElement, in place: CGRect) -> Bool {
+    ["AXStaticText", "AXGroup"].contains(attr(item, kAXRoleAttribute) as? String ?? "") &&
+        frame(item).map { place.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
 /// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
 /// there answers for nothing past their edges, so its items are looked for from the window.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+/// `words`: an option may be found by the words beside it, which only a press on itself can use.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil,
+                                  words: Bool = false) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
     for attempt in 0..<5 {
@@ -970,10 +1016,13 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
+        var onlyWords = words
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
+            if onlyWords, let option = ownOption(in: item, role, center) { return option }
+            onlyWords = onlyWords && isWords(item, in: center)
             current = element(attr(item, kAXParentAttribute))
         }
     }
@@ -1063,7 +1112,8 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        hit = exactElementAtCenter(app, request)
+        hit = exactElementAtCenter(app, request, words: request.action == "click" && request.button == "left" &&
+                                       request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = container(hit), let bounds = frame(enclosing),
@@ -1133,13 +1183,30 @@ private func perform(_ request: Request) -> Evidence {
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
+    var looks = webText ? 20 : draft == nil ? 4 : 8
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
+        let ends = webTextEnds(parts.count, deadline: deadline)
+        let address = pageAddress(hit)
+        let owner = getppid()
+        // A box for messages grows with the text, and nothing here is aimed at a place on the screen:
+        // the keys go to the field with the focus.
+        func stillThere() -> Bool {
+            guard getppid() == owner, allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
+                  attr(hit, kAXRoleAttribute) as? String == role,
+                  let place = container(hit), CFEqual(place, enclosing),
+                  let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
+                  pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
+            // A paste names no control: it is for the app in front, as when it started.
+            return request.action == "paste"
+                ? NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+                : request.controlIdentity?.matches(hit) == true
+        }
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            guard let keys = prepareKeys(part), hasFocus(), permitsWrite() else {
+            guard let keys = prepareKeys(part), index == 0 ? hasFocus() && permitsWrite() : stillThere() else {
                 return index == 0 ? refused : unsure
             }
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
@@ -1148,6 +1215,7 @@ private func perform(_ request: Request) -> Evidence {
             post(keys.down, request: request)
             post(keys.up, request: request)
         }
+        looks += min(parts.count, 50)
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
         // In a list of files the name is a field that takes no focus, also in front.
@@ -1218,7 +1286,7 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
+    for _ in 0..<looks {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -1575,6 +1643,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
     precondition(canStartWebText(2, deadline: 350_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
+    precondition(webTextEnds(1, deadline: 100) == 100)
+    precondition(webTextEnds(21, deadline: 0) == 3_000_000_000)
     let pair = prepareKeys("Texto do campo")
     precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
     let line = prepareKeys("\n")

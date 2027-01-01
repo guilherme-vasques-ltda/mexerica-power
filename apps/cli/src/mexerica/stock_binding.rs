@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::fs::OpenOptions;
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const DOMAIN: &str = "mexerica-machine-binding:v1\n";
@@ -27,12 +27,21 @@ struct Joined {
     api_url: String,
 }
 
+fn credential(dir: &Path) -> PathBuf {
+    dir.join("runtime/device-credential.json")
+}
+
+/// Whether this install already has its place in a team.
+pub(super) fn joined(dir: &Path) -> bool {
+    credential(dir).is_file()
+}
+
 pub(super) async fn bind(dir: &Path) -> Result<()> {
     let identity = load(dir).filter(|i| i.enrolled).context("This computer is not enrolled")?;
     let api = identity.server.strip_suffix(PATH).context("Unknown enrollment endpoint")?;
     ensure!(base(api)? == identity.server, "Invalid enrollment endpoint");
     let home = dir.join("runtime");
-    let file = home.join("device-credential.json");
+    let file = credential(dir);
     std::fs::create_dir_all(&home)?;
     let lock = OpenOptions::new()
         .create(true)
