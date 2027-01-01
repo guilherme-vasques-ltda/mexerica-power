@@ -13,6 +13,7 @@ import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Point, Rectangle } from 'electron'
 
 export const HUD_URL = 'app://./local-runtime/skyberga-hud.html'
+export const HUD_PARTITION = 'skyberga-hud'
 
 type Focus = 'passive' | 'composer' | 'approval'
 export type HudInputScope = { windowId: number; bounds: Rectangle; keyboard: boolean } | null
