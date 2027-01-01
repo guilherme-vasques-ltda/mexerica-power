@@ -11,6 +11,7 @@ import { isDev } from '../main/env.ts'
 import { LOCAL_AGENT_NAMES, LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts'
 
+import { engineHold } from './engine-hold.ts'
 import { engineMode } from './engine-update-mode.ts'
 import { probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
 import { engineBusy, updateEngine } from './engine-update-run.ts'
@@ -26,6 +27,8 @@ const LAUNCH_DELAY_MS = 30_000
 type UserEnv = (fresh?: boolean) => Promise<NodeJS.ProcessEnv>
 
 let envOf: UserEnv = (_fresh) => Promise.resolve(process.env)
+/** Looks at the agent again, as a program missing for a moment may have stopped it. */
+let recheck: ((provider: LocalAgentProvider) => Promise<unknown>) | undefined
 /** A look the person asked for reads the shell again, for a program installed since the app opened. */
 let freshLook = false
 let engineUpdates: EngineUpdates | undefined
@@ -58,8 +61,15 @@ function updates(): EngineUpdates {
     },
     // Looking never runs a program with the person's whole environment (engine-probe.ts).
     version: async (provider) => probeVersion(provider, await envOf()),
-    update: async (provider, mode) => updateEngine(provider, mode, await envOf()),
-    busy: () => engineBusy(taskActivity),
+    update: (provider, mode) =>
+      engineHold.update(provider, async () => {
+        try {
+          await updateEngine(provider, mode, await envOf())
+        } finally {
+          await recheck?.(provider).catch(() => {})
+        }
+      }),
+    busy: async () => (await engineBusy(taskActivity)) || engineHold.busy(),
     load: () => {
       try {
         return JSON.parse(readFileSync(storeFile(), 'utf8')) as unknown
@@ -95,9 +105,10 @@ const tick = () =>
     .catch((error: unknown) => console.warn(String(error)))
 
 /** Checks now and every few hours; `env` is the user's shell environment, so the engines are found as in a terminal. */
-export function startEngineUpdates(env: UserEnv): boolean {
+export function startEngineUpdates(env: UserEnv, look?: typeof recheck): boolean {
   // Looking for the engines is only a read, so it works in every build.
   envOf = env
+  recheck = look
   // Updating them is only the installed app's: a development window leaves the developer's engines alone.
   if (timer || isDev || !app.isPackaged) return false
   updates().start()
