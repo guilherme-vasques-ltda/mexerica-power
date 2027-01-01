@@ -27,7 +27,8 @@ const FRAME_APIS = new Set([
 ])
 
 /** Who gets the file, by its address: a connection made with a key has an id of its own. */
-export const providerName = (model) => PROVIDER_NAMES[host(model)] ?? (host(model) || model.provider)
+export const providerName = (model) =>
+  PROVIDER_NAMES[host(model)] ?? (host(model) || model.provider)
 
 /**
  * What the model takes: `count` files a message, `bytes` in all, `pages` a PDF, and how each kind
