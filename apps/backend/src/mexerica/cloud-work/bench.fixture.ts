@@ -31,6 +31,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
   const online = new Map<string, number>()
   const working = new Set<string>()
   const removed: string[] = []
+  const arrived: string[] = []
   const told: string[] = []
   const outside = new Set<string>()
   let now = start
@@ -107,6 +108,9 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       online.delete(key(userId, deviceId))
     },
     busy: async (_userId, deviceId) => working.has(deviceId),
+    arrived: ({ workId }) => {
+      arrived.push(workId)
+    },
     tellEnding: async ({ sessionId }) => {
       told.push(sessionId)
     },
@@ -122,6 +126,8 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     limits,
     working,
     removed,
+    /** Works whose queue was told their computer is there. */
+    arrived,
     told,
     /** People who are not, or no longer, in any team. */
     outside,
