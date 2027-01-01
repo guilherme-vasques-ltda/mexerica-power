@@ -9,6 +9,8 @@ import { offlineFallback, refreshIssues } from '../actions'
 import { issuesCall } from '../client'
 import { useBoard } from '../context'
 
+import { subIssueDraft } from './subIssueDraft'
+
 import type { Issue } from '../../../../shared/mexerica/project-issues/model'
 
 export function NewSubIssues({ parent, onClose }: { parent: Issue; onClose: () => void }) {
@@ -41,14 +43,7 @@ export function NewSubIssues({ parent, onClose }: { parent: Issue; onClose: () =
         await issuesCall(at.teamId, {
           kind: 'projectIssueCreate',
           projectId: at.projectId,
-          draft: {
-            id,
-            title,
-            parentId: parent.id,
-            teamId: parent.team.id,
-            ...(parent.project && { projectId: parent.project.id }),
-            ...(parent.cycle && { cycleId: parent.cycle.id }),
-          },
+          draft: subIssueDraft(parent, id, title),
         })
       } catch (error) {
         why = error
