@@ -9,12 +9,11 @@ import { logError, logEvent } from '@/lib/observability'
 import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
-import { goes } from '../box-drivers/machines'
+import { goes, waitsForKeys } from '../box-drivers/machines'
 
 import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { dropKept, keptFiles } from './kept'
 import { prepared } from './package'
-import { waitsForKeys } from './keys-state'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -282,8 +281,7 @@ export async function restartIfNeeded(
 ): Promise<void> {
   const { workId, teamId, userId, deviceId } = row
 
-  if (waitsForKeys(row)) return
-  if (!workId || !deviceId || !(await deps.isMember(userId, teamId))) return
+  if (waitsForKeys(row) || !workId || !deviceId || !(await deps.isMember(userId, teamId))) return
   if (await deps.busy(userId, deviceId, since))
     await startCloudComputer({ workId, teamId, userId }, deps)
 }

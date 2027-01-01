@@ -99,7 +99,7 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
     userId,
     teamId,
     sessionId: last.sessionId,
-    name: last.title,
+    names: tasks.map(({ title }) => title),
     key: `${row._id}-${String(last.archivedAt?.getTime() ?? 0)}`,
     until,
   })

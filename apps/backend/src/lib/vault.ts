@@ -16,6 +16,7 @@ import {
 import * as approval from '@/mexerica/vault-approval/approval'
 import { assertLinkable } from '@/mexerica/vault-approval/computer-link'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
+import { cloudCopies, cloudReaders } from '@/mexerica/vault-cloud-readers'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
 import type { ClientSession, Collection } from 'mongodb'
@@ -112,12 +113,9 @@ async function enrolled(userId: string, session?: ClientSession) {
 }
 
 export async function listVaultDevices(userId: string) {
-  const docs = await devices()
-    .find({ userId, cloud: { $ne: true } })
-    .sort({ createdAt: 1 })
-    .toArray()
+  const docs = await devices().find({ userId }).sort({ createdAt: 1 }).toArray()
 
-  return docs.map(deviceView)
+  return docs.filter((doc) => !doc.cloud).map(deviceView)
 }
 
 /** The first device is trusted on first use; later ones wait. A computer holds one key. */
@@ -223,15 +221,6 @@ export function removeVaultDevice(userId: string, deviceId: string, caller?: app
   )
 }
 
-/** The devices that are cloud computers', which the person's apps do not know of. */
-async function cloudReaders(userId: string): Promise<Set<string>> {
-  const docs = await devices()
-    .find({ userId, cloud: true }, { projection: { _id: 1 } })
-    .toArray()
-
-  return new Set(docs.map((doc) => doc._id))
-}
-
 export async function listVaultItems(userId: string) {
   const [docs, cloud] = await Promise.all([
     items()
@@ -284,12 +273,7 @@ export function putVaultItem(
       throw new AppError(409, 'vault_item_limit', `A vault holds at most ${MAX_ITEMS} items`)
     }
     const now = later(current?.updatedAt)
-    const cloud = await cloudReaders(userId)
-    // The same value shared otherwise stays open to a cloud computer at work; a new one does not.
-    const atWork =
-      current?.ciphertext === ciphertext
-        ? current.keys.filter((key) => cloud.has(key.deviceId))
-        : []
+    const atWork = await cloudCopies(userId, current, ciphertext)
     const doc = await items().findOneAndUpdate(
       { userId, name },
       {

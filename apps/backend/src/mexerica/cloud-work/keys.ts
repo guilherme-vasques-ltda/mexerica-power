@@ -12,7 +12,7 @@ import { cloudMachines } from '../box-drivers/machines'
 import { assertVaultHolder } from '../vault-approval/approval'
 
 import { closeKeysCards, showKeysCard } from './keys-card'
-import { askedByItsPerson, offeredKeys } from './keys-offer'
+import { offeredKeys } from './keys-offer'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { CloudWorkOwner } from './computer'
@@ -78,7 +78,7 @@ export async function awaitKeys(row: CloudMachine, deps: CloudWorkDeps): Promise
 
     return true
   }
-  if (!keys && !(await askedByItsPerson(owner))) return false
+  if (!keys && !(await deps.askedByItsPerson(owner))) return false
   // Its first key stands for as long as it exists: another one is never asked for.
   const publicKey = keys?.publicKey ?? (await keyOf(row, row.deviceId, deps))
 
@@ -151,7 +151,6 @@ export async function giveKeys(
           endingAt: { $exists: false },
           'keys.state': 'asked',
           'keys.at': keys.at,
-          'keys.publicKey': given.publicKey,
         },
         { $set: { 'keys.state': 'given', 'keys.by': by } },
         { session },
@@ -220,7 +219,7 @@ export async function goWithoutKeys(
 }
 
 /** Takes back the copies of items the project or its person no longer lets this computer have. */
-async function takeBack(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
+async function takeBack(row: CloudMachine, deps: Pick<CloudWorkDeps, 'isMember'>): Promise<void> {
   const owner = ownerOf(row)
   const { userId, teamId, deviceId } = row
 
@@ -247,8 +246,8 @@ async function takeBack(row: CloudMachine, deps: CloudWorkDeps): Promise<void> {
 
 /** After a change to who may use what; the sweep runs it for everyone, for what changed elsewhere. */
 export async function takeBackKeys(
-  filter: { userId?: string; teamId?: string },
-  deps: CloudWorkDeps,
+  filter: { userId?: string },
+  deps: Pick<CloudWorkDeps, 'isMember'>,
 ): Promise<void> {
   const rows = await cloudMachines()
     .find({ ...filter, 'keys.state': 'given', endingAt: { $exists: false } })

@@ -1,5 +1,6 @@
 // Which Vault items a cloud computer's work may be given: those its person turned on for the project
 // and that are theirs. Another person's shared item would take a device of that person to wrap it.
+import { agentConversations } from '@/lib/agent/db/shared'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { items as vaultItems } from '@/lib/vault'
 
@@ -23,6 +24,8 @@ export async function offeredKeys({
   teamId,
   userId,
 }: CloudWorkOwner): Promise<KeysOffer | null> {
+  // A deleted Agent's computer outlives the conversation that would say which project.
+  if (!(await agentConversations().findOne({ sessionId: workId, teamId }))) return null
   const projectId = await projectAbove(workId, teamId)
   const project = projectId && (await mongoProjectStore.get(teamId, projectId))
 

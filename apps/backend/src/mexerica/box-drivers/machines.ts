@@ -28,8 +28,6 @@ export type CloudMachine = {
   endingAt?: Date
   /** It ends alone: its work goes on, and the computer waits for the next machine. */
   delivered?: true
-  /** When its work's files could not be kept, and the Task where the person was told so. */
-  unkept?: { at: Date; told?: string }
   /** The project's keys: asked of its person, given by a device of theirs, or done without. */
   keys?: {
     state: 'asked' | 'given' | 'none'
@@ -41,8 +39,11 @@ export type CloudMachine = {
     /** The device of the person's Vault that gave them. */
     by?: string
   }
-  /** Told in `task` that it goes at `until`; holds while `used` is when it was last on. */
-  notice?: { used: Date; until: Date; task: string }
+  /** When its work's files could not be kept, and the Tasks named when the person was
+   * told so, the one it was said in first. */
+  unkept?: { at: Date; told?: string[] }
+  /** Told of `tasks`, in the first, that it goes at `until`; holds while `used` is when it was last on. */
+  notice?: { used: Date; until: Date; tasks: string[] }
   /** The server taking its files, which says so again and again until it is through. */
   delivering?: { by: string; until: Date; ending?: true }
   /** The size it was ordered or resized to; unknown keeps an account's dollar cap asking. */
@@ -60,6 +61,9 @@ export const goes = (row: CloudMachine | null) =>
   !row ||
   row.endingAt !== undefined ||
   (row.delivering?.ending === true && row.delivering.until.getTime() > Date.now())
+
+/** Waiting for its person to answer about the keys, when nothing needs the computer on. */
+export const waitsForKeys = ({ keys }: CloudMachine) => keys?.state === 'asked'
 
 export type CloudMachineStore = {
   insert: (machine: CloudMachine) => Promise<void>
@@ -92,8 +96,8 @@ export type CloudMachineStore = {
   releaseDelivery: (id: string, by: string) => Promise<void>
   /** Only whoever holds the claim. It is ending from then on, so the sweep finishes what stops here. */
   markDelivered: (id: string, by: string) => Promise<boolean>
-  setUnkept: (id: string, unkept: { at: Date; told?: string }) => Promise<boolean>
-  setNotice: (id: string, notice: { used: Date; until: Date; task: string }) => Promise<boolean>
+  setUnkept: (id: string, unkept: { at: Date; told?: string[] }) => Promise<boolean>
+  setNotice: (id: string, notice: { used: Date; until: Date; tasks: string[] }) => Promise<boolean>
   /** Nothing its person was told still holds. */
   clearTold: (id: string) => Promise<void>
   /** It lasts again. */

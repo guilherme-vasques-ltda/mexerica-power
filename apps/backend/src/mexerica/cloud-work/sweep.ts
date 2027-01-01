@@ -7,12 +7,12 @@ import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
 import { ref, sweepExpiredCloudMachines } from '../box-drivers/lifecycle'
+import { waitsForKeys } from '../box-drivers/machines'
 
 import { abandonStart, cloudDriver, restartIfNeeded, sleepCloudComputer } from './computer'
 import { deliverWork } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { takeBackKeys } from './keys'
-import { waitsForKeys } from './keys-state'
 import { checkLeftBehind, dropLeftKept } from './left-behind'
 import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
 import { checkUndelivered } from './undelivered'

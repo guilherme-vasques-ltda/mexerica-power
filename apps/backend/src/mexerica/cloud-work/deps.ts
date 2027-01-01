@@ -16,6 +16,7 @@ import { offersMexericaAi } from '../pi-mexerica-ai'
 
 import { endSessions, workDelivered } from './delivered'
 import { tellEnding } from './ending-notice'
+import { askedByItsPerson } from './keys-offer'
 import { openStage } from './stage'
 
 import type { CloudWorkOwner } from './computer'
@@ -47,6 +48,8 @@ export type CloudWorkDeps = {
   /** The agent's sessions go with the machine; the next message opens one from the history. */
   endSessions: (userId: string, deviceId: string) => Promise<void>
   openStage: typeof openStage
+  /** Whether all that waits for it was written by its person, signed in to an app. */
+  askedByItsPerson: (owner: CloudWorkOwner) => Promise<boolean>
   /** Has the computer make its own key pair, and answers the public one. */
   makeKey: (userId: string, teamId: string, deviceId: string) => Promise<string>
   /** The computer is there: what waits for it goes now, not at the queue's next look. */
@@ -117,6 +120,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
   delivered: workDelivered,
   endSessions,
   openStage,
+  askedByItsPerson,
   makeKey: computerPublicKey,
   arrived: ({ userId, workId }) => {
     computerWaitEnded(userId, workId)

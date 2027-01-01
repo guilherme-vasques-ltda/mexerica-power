@@ -459,6 +459,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('cloud work that was not handed o
       expect((await openCards()).map(({ sessionId }) => sessionId)).toEqual([tasks[0]!])
     })
 
+    test('the card names every Task there, and one that came later is asked about first', async () => {
+      await deleteBot()
+      await unkept()
+      const body = (await openCards())[0]!.request.body
+
+      for (const task of tasks) expect(body).toContain(task)
+      const { _id, inputRequests, ...rest } = (await agentConversations().findOne({
+        sessionId: tasks[0]!,
+      }))!
+      const later = randomUUID()
+
+      await agentConversations().insertOne({ ...rest, sessionId: later, title: later })
+      expect(await refusal(choose(1))).toBe('decision_already_answered')
+      expect(bench.api.sandboxes.size).toBe(1)
+      await sweep()
+      const cards = await openCards()
+
+      expect(cards).toHaveLength(1)
+      expect(cards[0]!.request.body).toContain(later)
+      await choose(1)
+      await sweep()
+      expect(bench.api.sandboxes.size).toBe(0)
+    })
+
+    test('a Task that came after the 14-day notice is told of it before anything goes', async () => {
+      await asleep()
+      await deleteBot()
+      bench.pass(13 * DAY)
+      await sweep()
+      const { _id, inputRequests, ...rest } = (await agentConversations().findOne({
+        sessionId: tasks[0]!,
+      }))!
+
+      await agentConversations().insertOne({ ...rest, sessionId: randomUUID(), title: 'Nova' })
+      bench.pass(DAY + 5)
+      await sweep()
+      expect(state()).toBe('paused')
+      const { body } = (await openCards())[0]!.request
+
+      expect(body).toContain('Nova')
+      // The provider may have taken it by now, so no day is promised.
+      expect(body).not.toContain('24 hours')
+    })
+
+    test.each(['someone else', 'a Task that was not told'])(
+      'the card of %s lets nothing go',
+      async (who) => {
+        await deleteBot()
+        await unkept()
+        const [{ sessionId, request }] = (await openCards()) as [
+          Awaited<ReturnType<typeof openCards>>[0],
+        ]
+        const other = new ObjectId().toHexString()
+        const from =
+          who === 'someone else'
+            ? { sessionId, userId: other }
+            : { sessionId: tasks.find((task) => task !== sessionId)!, userId }
+
+        for (const option of request.options!)
+          expect(
+            await refusal(
+              answerEnding(from, request, { choices: [option] }, from.userId, bench.deps),
+            ),
+          ).toBe('decision_already_answered')
+        expect(state()).toBe('paused')
+        expect(bench.api.sandboxes.size).toBe(1)
+      },
+    )
+
     test('files that could not be kept are said there at once, and can be let go', async () => {
       await deleteBot()
       await unkept()
