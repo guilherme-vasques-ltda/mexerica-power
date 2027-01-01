@@ -74,6 +74,7 @@ const read = (seen: object[], window = metadata) => {
     window,
     100,
   )
+
   assert.ok(reading)
 
   return sightOf(reading)
@@ -82,6 +83,7 @@ const read = (seen: object[], window = metadata) => {
 test('Edge shows page text independently of actionable controls and destination evidence', () => {
   const withText = read(observations)
   const withoutText = read([])
+
   assert.deepEqual(
     { ...withText.screen },
     {
@@ -96,11 +98,13 @@ test('Edge shows page text independently of actionable controls and destination 
 
 test('a window without a verified site never exports renderer observations', () => {
   const noSite = { ...metadata, site: '' }
+
   assert.deepEqual(read(observations, noSite).screen, read([], noSite).screen)
 })
 
 test('Windows page text is capped and flags that more was found', () => {
   const { screen } = read(Array.from({ length: 180 }, () => observations[0]!))
+
   assert.equal(screen.pageText?.length, 150)
   assert.equal(screen.pageTextMore, true)
   assert.equal(screen.more, false)

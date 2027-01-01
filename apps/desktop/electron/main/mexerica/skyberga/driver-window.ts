@@ -130,7 +130,6 @@ export function decodeDriverAx(
   const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
     metadata
   const tab = tabOf(metadata)
-
   const page = showsPage(metadata)
   const numbers = page ? '' : numbersShown(result.observations)
   const state = {
@@ -155,6 +154,7 @@ export function decodeDriverAx(
   }
 
   if (probe) readDisplayMessage(state, result, probe)
+
   return state
 }
 
