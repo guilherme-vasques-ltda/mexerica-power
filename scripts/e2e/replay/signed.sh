@@ -44,9 +44,6 @@ log "$stage"
   (cd apps/desktop && pnpm install --frozen-lockfile)
 ) >/dev/null 2>&1
 
-stage=runtime
-log "$stage"
-(cd "$repo/apps/desktop" && node local-runtime/prepare.mjs --targets darwin-arm64 --require) >/dev/null 2>&1
 stage=package
 log "$stage"
 zip=$(find "$PACOTE" -name "Mexerica-$VERSAO-arm64.zip" -print -quit)
@@ -64,6 +61,8 @@ codesign --verify --deep --strict --verbose=1 "$app"
 spctl --assess --type execute --verbose=2 "$app"
 codesign --verify --strict --verbose=1 "$app/Contents/Resources/local-runtime/skyberga-executor"
 echo "PACOTE versao $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+mkdir -p "$repo/apps/desktop/build/local-runtime"
+cp -R "$app/Contents/Resources/local-runtime" "$repo/apps/desktop/build/local-runtime/darwin-arm64"
 stage=conversas
 log "$stage"
 mkdir -p /tmp/lab; : > /tmp/lab/conversas.log
