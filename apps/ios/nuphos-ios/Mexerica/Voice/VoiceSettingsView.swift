@@ -447,12 +447,8 @@ private struct KeyFailureAlert: ViewModifier {
 private enum CarPlayVoiceSettings {
     @MainActor
     static var isAvailable: Bool {
-        #if os(iOS) && canImport(CarPlay) && !NUPHOS_SHARE_EXTENSION
-        if #available(iOS 26.4, *) {
-            return UIDevice.current.userInterfaceIdiom == .phone
-        }
-        #endif
-        return false
+        // This package has no CarPlay.
+        false
     }
 
     @MainActor

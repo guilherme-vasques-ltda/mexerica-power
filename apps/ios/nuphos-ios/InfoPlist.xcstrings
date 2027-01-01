@@ -667,127 +667,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন বা কোনো এজেন্টের সাথে কলে থাকেন। রেকর্ডিংটি এই iPhone-এ টেক্সটে রূপান্তরিত হয়, অথবা ভয়েস সেট আপ করা থাকলে ভয়েস সেবাদাতা দ্বারা।"
+            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন। রেকর্ডিংটি এই iPhone-এ টেক্সটে রূপান্তরিত হয়, অথবা Mexerica-র সার্ভারে মুখে বলে লেখার সুবিধা থাকলে সার্ভার ও তার ভয়েস সেবাদাতা দ্বারা।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst oder mit einem Agenten telefonierst. Die Aufnahme wird auf diesem iPhone in Text umgewandelt oder, wenn Sprache eingerichtet ist, beim Sprachanbieter."
+            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst. Die Aufnahme wird auf diesem iPhone in Text umgewandelt oder, wenn der Mexerica-Server Diktieren anbietet, vom Server und seinem Sprachanbieter."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with an Agent. The recording is turned into text on this iPhone or, when voice is set up, by the voice provider."
+            "value" : "Mexerica uses the microphone only while you dictate a message. The recording is turned into text on this iPhone or, if Mexerica’s server offers dictation, by the server and its voice provider."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un Agente. La grabación se transcribe en este iPhone o, si la voz está configurada, con el proveedor de voz."
+            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje. La grabación se transcribe en este iPhone o, si el servidor de Mexerica ofrece dictado, en el servidor y su proveedor de voz."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje o estás en una llamada con un Agente. La grabación se transcribe en este iPhone o, si la voz está configurada, con el proveedor de voz."
+            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje. La grabación se transcribe en este iPhone o, si el servidor de Mexerica ofrece dictado, en el servidor y su proveedor de voz."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message ou êtes en appel avec un Agent. L’enregistrement est transcrit sur cet iPhone ou, si la voix est configurée, par le service vocal."
+            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message. L’enregistrement est transcrit sur cet iPhone ou, si le serveur de Mexerica propose la dictée, par le serveur et son fournisseur vocal."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu térã reñe’ẽvo Agente ndive añoite. Pe ñe’ẽ oñembohasa kuatiápe ko iPhone-pe térã, voz oñemboheko ramo, pe servicio de voz-pe."
+            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu añoite. Pe ñe’ẽ oñembohasa kuatiápe ko iPhone-pe térã, Mexerica servidor oguerekóramo dictado, pe servidor ha iproveedor de voz rupive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं या किसी एजेंट के साथ कॉल पर होते हैं। रिकॉर्डिंग इस iPhone पर टेक्स्ट में बदली जाती है या, आवाज़ सेट होने पर, वॉइस प्रदाता द्वारा।"
+            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं। रिकॉर्डिंग इस iPhone पर टेक्स्ट में बदली जाती है या, अगर Mexerica का सर्वर बोलकर लिखने की सुविधा देता है, तो सर्वर और उसके वॉइस प्रदाता द्वारा।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau sedang menelepon Agen. Rekaman diubah menjadi teks di iPhone ini atau, jika suara sudah diatur, oleh penyedia suara."
+            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan. Rekaman diubah menjadi teks di iPhone ini atau, jika server Mexerica menyediakan dikte, oleh server dan penyedia suaranya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa il microfono solo mentre detti un messaggio o sei in chiamata con un Agente. La registrazione viene trascritta su questo iPhone o, se la voce è configurata, dal servizio vocale."
+            "value" : "Mexerica usa il microfono solo mentre detti un messaggio. La registrazione viene trascritta su questo iPhone o, se il server di Mexerica offre la dettatura, dal server e dal suo fornitore vocale."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexericaは、メッセージを音声入力しているときやエージェントと通話しているときだけマイクを使います。録音はこのiPhone上で、または音声が設定されている場合は音声プロバイダーで文字起こしされます。"
+            "value" : "Mexericaは、メッセージを音声入力しているときだけマイクを使います。録音はこのiPhone上で、またはMexericaのサーバーが音声入力に対応している場合はサーバーとその音声プロバイダーで文字起こしされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 메시지를 받아쓰기하거나 에이전트와 통화할 때만 마이크를 사용합니다. 녹음은 이 iPhone에서, 또는 음성이 설정된 경우 음성 제공업체에서 텍스트로 변환됩니다."
+            "value" : "Mexerica는 메시지를 받아쓰기할 때만 마이크를 사용합니다. 녹음은 이 iPhone에서, 또는 Mexerica 서버가 받아쓰기를 제공하는 경우 서버와 해당 음성 제공업체에서 텍스트로 변환됩니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość lub rozmawiasz z Agentem. Nagranie jest zamieniane na tekst na tym iPhonie lub, gdy głos jest skonfigurowany, przez usługę głosową."
+            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość. Nagranie jest zamieniane na tekst na tym iPhonie lub, jeśli serwer Mexerica oferuje dyktowanie, przez serwer i jego dostawcę głosu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um Agente. A gravação é transcrita neste iPhone ou, quando a voz está configurada, pelo provedor de voz."
+            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem. A gravação vira texto neste iPhone ou, se o servidor do Mexerica oferecer ditado, no servidor e no provedor de voz dele."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem ou estás numa chamada com um Agente. A gravação é transcrita neste iPhone ou, quando a voz está configurada, pelo fornecedor de voz."
+            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem. A gravação é transcrita neste iPhone ou, se o servidor do Mexerica oferecer ditado, no servidor e no fornecedor de voz dele."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica использует микрофон только пока ты диктуешь сообщение или разговариваешь с Агентом. Запись расшифровывается на этом iPhone или, если голос настроен, голосовым сервисом."
+            "value" : "Mexerica использует микрофон, только пока ты диктуешь сообщение. Запись расшифровывается на этом iPhone или, если сервер Mexerica поддерживает диктовку, сервером и его голосовым сервисом."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความหรือกำลังโทรคุยกับเอเจนต์เท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้ หรือโดยผู้ให้บริการเสียงเมื่อตั้งค่าเสียงไว้"
+            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความเท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้ หรือโดยเซิร์ฟเวอร์และผู้ให้บริการเสียงของเซิร์ฟเวอร์ หากเซิร์ฟเวอร์ของ Mexerica มีบริการพิมพ์ด้วยเสียง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica використовує мікрофон лише поки ти диктуєш повідомлення або розмовляєш з Агентом. Запис розшифровується на цьому iPhone або, якщо голос налаштовано, голосовим сервісом."
+            "value" : "Mexerica використовує мікрофон, лише поки ти диктуєш повідомлення. Запис розшифровується на цьому iPhone або, якщо сервер Mexerica підтримує диктування, сервером і його голосовим сервісом."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں یا کسی ایجنٹ کے ساتھ کال پر ہوتے ہیں۔ ریکارڈنگ اسی iPhone پر یا، آواز ترتیب دی گئی ہو تو، وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
+            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں۔ ریکارڈنگ اسی iPhone پر یا، اگر Mexerica کا سرور بول کر لکھنے کی سہولت دے تو، سرور اور اس کے وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只会在你口述消息或与智能体通话时使用麦克风。录音会在这部 iPhone 上转写成文字；设置了语音时，由语音服务商转写。"
+            "value" : "Mexerica 只会在你口述消息时使用麦克风。录音会在这部 iPhone 上转写成文字；如果 Mexerica 服务器提供听写，则由服务器及其语音服务商转写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只會在你口述訊息或與智慧體通話時使用麥克風。錄音會在這支 iPhone 上轉寫成文字；設定了語音時，由語音服務商轉寫。"
+            "value" : "Mexerica 只會在你口述訊息時使用麥克風。錄音會在這支 iPhone 上轉寫成文字；如果 Mexerica 伺服器提供聽寫，則由伺服器及其語音服務商轉寫。"
           }
         }
       }
