@@ -83,7 +83,7 @@ codesign --force --sign - --entitlements "$repo/apps/desktop/build/entitlements.
 codesign -dv "$res/local-runtime/skyberga-guard" 2>&1 | grep -E "Signature|TeamIdentifier" | sed 's/TeamIdentifier=.*/TeamIdentifier=presente/'
 stage=conversas
 log "$stage"
-mkdir -p /tmp/lab; : > /tmp/lab/conversas.log
+mkdir -p /tmp/lab; : > /tmp/lab/conversas.log; echo 250 > /tmp/lab/limite
 C=/Applications/Conversas.app/Contents; sudo mkdir -p $C/MacOS; sudo chown -R "$USER" /Applications/Conversas.app
 echo 'import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("conversas.reset"), object: nil, userInfo: nil, deliverImmediately: true)' > "$work/reset.swift"
 xcrun swiftc "$work/reset.swift" -o /tmp/lab/reset

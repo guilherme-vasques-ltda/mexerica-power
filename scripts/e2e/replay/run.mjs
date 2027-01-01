@@ -118,7 +118,7 @@ try {
   await sleep(500)
   out('ready', { ms: Date.now() - begin, tunnel: link.state().active === 1 })
   stage = 'request'
-  const sequence = cold ? Array.from({ length: limit }, (_, i) => 2 + 4 * i) : limit === 1 ? [2] : process.env.REPLAY_SEARCH ? Array.from({ length: 60 }, (_, i) => i + 101) : process.env.REPLAY_FINDER ? [1, 2, 3, 4, 1] : Array.from({ length: limit }, (_, i) => i + 1)
+  const sequence = cold ? Array.from({ length: limit }, (_, i) => 2 + 4 * i) : limit === 1 ? [2] : process.env.REPLAY_SEARCH ? Array.from({ length: 80 }, (_, i) => i + 101) : process.env.REPLAY_FINDER ? [1, 2, 3, 4, 1] : Array.from({ length: limit }, (_, i) => i + 1)
   for (const [turn, n] of sequence.entries()) {
     if (process.env.REPLAY_DEADLINE && Date.now() > Number(process.env.REPLAY_DEADLINE) - 310_000) break
     const id = process.env.REPLAY_FINDER ? turn + 1 : n
@@ -131,6 +131,7 @@ try {
     }
     if (process.env.REPLAY_SEARCH) {
       row = { ...row, kind: 'search', question: `No app Conversas, pesquisa Ana na caixa Buscar e aperta Enter. Lote ${n}.` }
+      writeFileSync('/tmp/lab/limite', n % 2 ? '250' : '600')
       spawnSync('open', ['-a', 'Conversas'])
       await sleep(1000)
       spawnSync('/tmp/lab/reset')
@@ -197,7 +198,7 @@ try {
     finished.push({ row, receipt, effects, answered: ended?.answered })
     if (process.env.REPLAY_SEARCH) {
       const left = said().slice(already)
-      out('case', { n, saiu: left, pesquisou: left.includes('BUSCOU Ana'), rascunhoEnviado: left.some((line) => line.startsWith('ENVIOU')), passos: events.filter(({ event }) => event === 'result').map(({ status, log, ms }) => ({ status, ms, log })), respondeu: Boolean(ended?.answered), foco: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => { const m = /BENCH_FOCUS (\{.*\})/.exec(line); const v = m && JSON.parse(m[1]); return v && v.at >= began ? [[v.at - began, v.ms, v.what, v.said]] : [] }) })
+      out('case', { n, saiu: left, pesquisou: left.includes('BUSCOU Ana'), rascunhoEnviado: left.some((line) => line.startsWith('ENVIOU')), passos: events.filter(({ event }) => event === 'result').map(({ status, log, ms }) => ({ status, ms, log })), respondeu: Boolean(ended?.answered), foco: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => { const m = /BENCH_FOCUS (\{.*\})/.exec(line); const v = m && JSON.parse(m[1]); return v && v.at >= began ? [[v.at - began, v.ms, v.what, v.said, v.limit]] : [] }) })
       if (!ended) break
       await sleep(1000)
       continue
