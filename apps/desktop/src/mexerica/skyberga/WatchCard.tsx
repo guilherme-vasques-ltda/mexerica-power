@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 import { Square } from 'lucide-react'
+import { watchControls } from '../../../../../packages/skyberga/src/watch-settings-copy.ts'
 import { watchCopy } from '../../../../../packages/skyberga/src/watch-copy.ts'
-import { t } from '../../i18n'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { sky, skyLanguage } from './copy.ts'
@@ -30,7 +30,7 @@ export function WatchStop({ stop }: { stop: () => void }) {
 
 export function WatchCard({ frame, background, send }: Props) {
   const language = skyLanguage()
-  const words = watchCopy(language)
+  const words = { ...watchCopy(language), ...watchControls(language) }
   const [window, setWindow] = useState('')
   const [timer, setTimer] = useState('60')
   const choices = frame.choices ?? []
@@ -71,7 +71,7 @@ export function WatchCard({ frame, background, send }: Props) {
             }))}
           />
           <AppSelect
-            ariaLabel={t('Duration')}
+            ariaLabel={words.duration}
             value={timer}
             onValueChange={setTimer}
             options={TIMERS.map((value) => ({ value, label: minutes.format(Number(value)) }))}
@@ -80,7 +80,7 @@ export function WatchCard({ frame, background, send }: Props) {
           {!background && <p className="text-[12px] text-secondary">{words.mode}</p>}
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="secondary" onClick={() => send({ type: 'watchStop' })}>
-              {t('Cancel')}
+              {sky('Cancel')}
             </Button>
             <Button
               size="sm"
@@ -93,7 +93,7 @@ export function WatchCard({ frame, background, send }: Props) {
                 })
               }
             >
-              {t('Start')}
+              {words.start}
             </Button>
           </div>
         </>
@@ -102,7 +102,7 @@ export function WatchCard({ frame, background, send }: Props) {
           <p dir="auto" className="break-words text-[12px] text-secondary">
             {frame.app}
             {frame.title && ` · ${frame.title}`}
-            {watchRunning(frame) && expires && ` · ${t('Until')} ${expires}`}
+            {watchRunning(frame) && expires && ` · ${words.until} ${expires}`}
           </p>
           <div className="flex justify-end gap-2">
             <Button
@@ -112,7 +112,7 @@ export function WatchCard({ frame, background, send }: Props) {
                 send(watchRunning(frame) ? { type: 'watchStop' } : { type: 'watchAgain' })
               }
             >
-              {watchRunning(frame) ? sky('Stop') : t('Try again')}
+              {watchRunning(frame) ? sky('Stop') : sky('Try again')}
             </Button>
           </div>
         </>

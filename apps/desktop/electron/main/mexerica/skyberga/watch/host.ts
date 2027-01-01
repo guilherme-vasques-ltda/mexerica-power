@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { isWatchLine, WATCH_TEXT_MAX } from '../../../../../../../packages/skyberga/src/watch.ts'
-import { callJson } from '../../../../agent/http.ts'
 import { isOwnApp } from '../../../../mexerica/own-desktop.ts'
 import { redactAxLabel } from '../decision-redaction.ts'
 import { workInCourse } from '../../../../../../../packages/skyberga/src/bar.ts'
@@ -26,6 +25,16 @@ type Choice = Pick<
 const run = promisify(execFile)
 const clean = (value: string) => redactAxLabel(value).slice(0, 160)
 const route = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/skyberga/watch`
+const api = async () => (await import('../../../../agent/http.ts')).callJson
+
+const query = ({ teamId, conversationId, deviceId }: Scope) =>
+  `${route(teamId)}?${new URLSearchParams({ conversationId, deviceId })}`
+
+async function offer(owner: Scope, signal: AbortSignal) {
+  const callJson = await api()
+
+  return callJson<{ available?: unknown }>('GET', query(owner), undefined, 5_000, undefined, signal)
+}
 
 function usableChoice(value: unknown): value is Choice {
   if (typeof value !== 'object' || value === null) return false
@@ -87,8 +96,6 @@ export function createWatchHost(
         .then(({ stdout }) => stdout.trim() === 'closed')
         .catch(() => false),
   )
-  const query = (owner: Scope) =>
-    `${route(owner.teamId)}?${new URLSearchParams({ conversationId: owner.conversationId, deviceId: owner.deviceId })}`
   const watch = createWatch({
     read,
     match: localEvidence,
@@ -106,6 +113,7 @@ export function createWatchHost(
         safe.length + evidence.join('\n').length > WATCH_TEXT_MAX
       )
         return false
+      const callJson = await api()
       const confirmation = await read(target, signal)
 
       if (
@@ -161,14 +169,7 @@ export function createWatchHost(
       })
         .then(({ stdout }) => JSON.parse(stdout) as unknown)
         .catch(() => null),
-      callJson<{ available?: unknown }>(
-        'GET',
-        query(active),
-        undefined,
-        5_000,
-        undefined,
-        current.signal,
-      ).catch(() => null),
+      offer(active, current.signal).catch(() => null),
     ])
 
     if (request !== current || current.signal.aborted || !owns(active) || !frame) return false

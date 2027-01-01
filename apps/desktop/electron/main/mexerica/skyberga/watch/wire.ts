@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { watchCopy } from '../../../../../../../packages/skyberga/src/watch-copy.ts'
-import { openNotice } from '../../../../mexerica/notice-gate.ts'
 import { activeLocaleCode } from '../../../i18n.ts'
 import { createWatchHost } from './host.ts'
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { createIdleStop } from '../idle-stop.ts'
 import { app } from 'electron'
+
+function notify(body: string) {
+  void import('../../../../mexerica/notice-gate.ts')
+    .then(({ openNotice }) => openNotice('computer', { title: 'Skyberga', body })?.show())
+    .catch(() => {})
+}
 
 export function wireWatch(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
@@ -23,18 +28,11 @@ export function wireWatch(
       idle.watching(watch.active())
       changed()
     },
-    (frame) =>
-      openNotice('computer', {
-        title: 'Skyberga',
-        body: watchCopy(activeLocaleCode())[frame.phase],
-      })?.show(),
+    (frame) => notify(watchCopy(activeLocaleCode())[frame.phase]),
   )
   const closing = () => {
     if (watch.active()) {
-      openNotice('computer', {
-        title: 'Skyberga',
-        body: watchCopy(activeLocaleCode()).stopped,
-      })?.show()
+      notify(watchCopy(activeLocaleCode()).stopped)
       watch.clear()
     }
   }
