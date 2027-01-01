@@ -248,14 +248,12 @@ try {
   )
 
   await check('a trashed file is not named', async () => {
-    const archived = await as(
-      'PATCH',
-      `/teams/${stack.teamId}/drive/documents/${newest ?? 'none'}`,
-      {
-        version: 1,
-        change: { action: 'archive' },
-      },
-    )
+    const path = `/agent/teams/${stack.teamId}/drive/documents/${newest ?? 'none'}`
+    const read = await as('GET', path)
+    const archived = await as('PATCH', path, {
+      version: 1,
+      change: { action: 'archive', expectedSequence: (read.body as Json).sequence },
+    })
 
     note(`archive: ${String(archived.status)} ${archived.text.slice(0, 300)}`)
     must(archived.status === 200, 'the file to be archived')
