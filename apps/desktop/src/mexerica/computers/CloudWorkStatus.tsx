@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 
 import { useCloudWorkStatus } from './cloud-work'
+import { ProjectCloudWork } from './ProjectCloudWork'
 
 import type { CloudAvailability } from './cloud-work'
 
@@ -70,22 +71,15 @@ export function CloudWorkStatus({ teamId, projectId, onOpen }: Props) {
       {projectId && status.isSuccess && work.length === 0 && (
         <p className="mt-1">{t('You have no work in Mexerica Cloud for this project.')}</p>
       )}
-      {onOpen && work.length > 0 && (
-        <ul className="mt-1 max-h-32 space-y-1 overflow-auto">
-          {work.map(({ sessionId, title, online }) => (
-            <li key={sessionId} className="flex items-center justify-between gap-2">
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => onOpen(sessionId)}
-                className="min-w-0"
-              >
-                <span className="truncate">{title || t('Untitled')}</span>
-              </Button>
-              <span className="shrink-0">{online ? t('Online') : t('Offline')}</span>
-            </li>
-          ))}
-        </ul>
+      {projectId && work.length > 0 && (
+        <ProjectCloudWork
+          key={`${teamId}:${projectId}`}
+          teamId={teamId}
+          projectId={projectId}
+          work={work}
+          available={availability?.available === true}
+          onOpen={onOpen}
+        />
       )}
     </section>
   )

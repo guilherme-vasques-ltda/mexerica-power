@@ -18,7 +18,7 @@ Um novo Trabalho próprio em projeto privado oferece **O que pode acompanhar** p
 
 ## Voltar aos Trabalhos
 
-A seção **Mexerica Cloud** fica junto da lista de Trabalhos no Desktop. Ela mostra a disponibilidade confirmada pelo servidor e os Trabalhos da própria pessoa que ainda usam o Mexerica Cloud. Cada linha mostra o estado da conexão e abre a conversa.
+A seção **Mexerica Cloud** fica junto da lista de Trabalhos no Desktop. Ela mostra a disponibilidade confirmada pelo servidor e os Trabalhos da própria pessoa que ainda usam o Mexerica Cloud. Cada linha mostra o estado da conexão e abre a conversa. **Pausar** pede que um computador conectado entre em repouso, e o servidor recusa se houver trabalho em andamento. **Retomar** pede confirmação e informa que usa as horas da equipe. A lista só mostra **Online** após confirmação da conexão.
 
 Na mesma sessão, a lista de um projeto volta com os ramos e a rolagem como a pessoa deixou. A pesquisa e o filtro começam limpos.
 

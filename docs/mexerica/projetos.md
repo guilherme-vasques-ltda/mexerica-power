@@ -1,6 +1,8 @@
 # Projetos com repositórios do GitHub
 
-Na lista de **Trabalhos** do Desktop, consulte a disponibilidade do Mexerica Cloud e abra os seus Trabalhos que já usam o serviço. A caixa da primeira mensagem também mostra o estado confirmado pelo servidor. A consulta preserva o destino já escolhido e não liga um computador nem reserva horas. A opção que permite iniciar computadores no Mexerica Cloud vem desligada no servidor.
+No Desktop, escolha **Mexerica Cloud** em **Destino** antes de enviar a primeira mensagem de um Trabalho. A opção aparece quando o servidor confirma a disponibilidade. O Trabalho continua no projeto e usa uma pasta própria no Mexerica Cloud. Os anexos escolhidos viajam com o pedido. Se o envio falhar, o rascunho e o destino escolhido ficam na caixa.
+
+Na lista de **Trabalhos**, consulte o saldo de horas da equipe e abra seus Trabalhos no Mexerica Cloud. **Pausar** coloca um computador ocioso em repouso. **Retomar** liga o computador e usa as horas da equipe após a confirmação. A consulta de estado é só leitura. O servidor vem com a criação de computadores no Mexerica Cloud desligada.
 
 Um projeto reúne os repositórios do GitHub de um sistema, cada um numa branch, junto com as instruções da equipe para trabalhar nele e a definição de quem pode vê-lo. Uma tarefa ou um Bot aberto dentro do projeto já sabe quais repositórios usar. O agente clona ou atualiza esses repositórios no computador em que roda e segue as instruções do projeto.
 

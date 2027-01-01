@@ -9,13 +9,17 @@ import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const projectId = '6a58e1d3-f6f5-403d-86d7-14f990c0e145'
 
-function fixture(signedIn = true) {
+function fixture(signedIn = true, ownsProject = false) {
   const calls: string[] = []
   const routes = createCloudWorkRoutes({
     project: async (teamId, id) => {
       calls.push(`project:${teamId}:${id}`)
 
-      return { createdBy: 'someone-else', visibility: 'private', memberIds: [] }
+      return {
+        createdBy: ownsProject ? 'person' : 'someone-else',
+        visibility: 'private',
+        memberIds: [],
+      }
     },
     availability: async (teamId, userId) => {
       calls.push(`available:${teamId}:${userId}`)
@@ -26,6 +30,9 @@ function fixture(signedIn = true) {
       calls.push(`work:${teamId}:${userId}:${projectId}`)
 
       return []
+    },
+    control: async ({ userId, teamId, projectId }, sessionId, action) => {
+      calls.push(`control:${teamId}:${userId}:${projectId}:${sessionId}:${action}`)
     },
   })
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -53,8 +60,23 @@ describe('cloud work status', () => {
     expect(await response.json()).toEqual({
       availability: { available: false, reason: 'off', hoursLeft: 0 },
       work: [],
+      canSend: true,
     })
     expect(calls).toEqual(['available:team:person'])
+  })
+
+  test('only forwards an explicit control for a project this account sees', async () => {
+    const denied = fixture()
+    const allowed = fixture(true, true)
+    const path = `/cloud-work/${projectId}/${projectId}/resume`
+
+    expect((await denied.app.request(path, { method: 'POST' })).status).toBe(404)
+    expect(denied.calls).toEqual([`project:team:${projectId}`])
+    expect((await allowed.app.request(path, { method: 'POST' })).status).toBe(202)
+    expect(allowed.calls).toEqual([
+      `project:team:${projectId}`,
+      `control:team:person:${projectId}:${projectId}:resume`,
+    ])
   })
 
   test('does not read work or availability for another person’s private project', async () => {

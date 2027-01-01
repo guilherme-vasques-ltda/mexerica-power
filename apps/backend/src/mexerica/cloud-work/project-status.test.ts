@@ -43,11 +43,13 @@ describe('project cloud work', () => {
 
         return deviceId === 'online'
       },
+      state: (_, __, ___, online) =>
+        Promise.resolve<'online' | 'offline'>(online ? 'online' : 'offline'),
     })
 
     expect(work).toEqual([
-      { sessionId: 'online', title: 'First work', online: true },
-      { sessionId: 'offline', title: 'Second work', online: false },
+      { sessionId: 'online', title: 'First work', online: true, state: 'online' },
+      { sessionId: 'offline', title: 'Second work', online: false, state: 'offline' },
     ])
     expect(seen).toEqual(['online', 'offline'])
   })
