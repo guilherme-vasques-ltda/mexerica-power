@@ -9,6 +9,7 @@ import { botDeletions } from '../bot-deletion/store'
 
 import { endCloudWork } from './computer'
 import { cloudDeviceId } from './device'
+import { closeEndingCards } from './ending-notice'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { CloudMachine } from '../box-drivers/machines'
@@ -45,25 +46,40 @@ async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Pr
   const deletion = await botDeletions().findOne({ sessionIds: workId })
 
   if (!deletion) return
-  const tasks = await tasksOn(userId, cloudDeviceId(owner), deletion.sessionIds)
+  const here = await tasksOn(userId, cloudDeviceId(owner), deletion.sessionIds)
+  const told = row.lastTask
+  // Archived, a moved Task no longer points here, and brought back it still has its files here.
+  const moved =
+    told && !here.some(({ sessionId }) => sessionId === told)
+      ? await agentConversations().findOne({ sessionId: told })
+      : null
+  const tasks = moved ? [...here, moved] : here
+  const last = tasks[0]
 
   if (!tasks.every(finished)) {
-    if (row.expiresAt) await machines.clearExpiresAt(row._id)
+    if (row.expiresAt) {
+      await machines.clearExpiresAt(row._id)
+      if (row.lastTask) await closeEndingCards(row.lastTask)
+    }
     await machines.setLastTask(row._id, tasks.find((task) => !finished(task))!.sessionId)
 
     return
   }
-  // None left to see, but one was there before: its person is still told first.
-  const last =
-    tasks[0] ??
-    (row.lastTask ? await agentConversations().findOne({ sessionId: row.lastTask }) : undefined)
-
   if (!last) return endCloudWork(owner, deps)
   if (row.expiresAt) return
   await machines.setLastTask(row._id, last.sessionId)
   // Told first: a server that stops in between tells them again, never ends it unsaid.
-  await deps.tellEnding({ userId, teamId, sessionId: last.sessionId, name: last.title })
-  await machines.setExpiresAt(row._id, new Date(deps.now().getTime() + TOLD_BEFORE_MS))
+  const until = new Date(deps.now().getTime() + TOLD_BEFORE_MS)
+
+  await deps.tellEnding({
+    userId,
+    teamId,
+    sessionId: last.sessionId,
+    name: last.title,
+    key: `${row._id}-${String(last.archivedAt?.getTime() ?? 0)}`,
+    until,
+  })
+  await machines.setExpiresAt(row._id, until)
 }
 
 /** Runs before the expired ones are ended, so a Task brought back in time keeps its computer. */
