@@ -12,6 +12,7 @@ import { wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote, pauseOfNote } from '@/mexerica/turn-pause/actor'
 
 import { traceOpening } from './request-trace'
+import { openedBy } from './turn-people'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -28,6 +29,8 @@ export type ChromeAsk = {
   apart?: true
   others?: true
   chats?: AskChat[]
+  /** Who asked, its chats apart; absent when someone is not known (turn-people.ts). */
+  people?: string[]
 }
 
 /** `began`: a chat the turn speaks in though no post there opened it, and its next post then. */
@@ -283,9 +286,11 @@ export async function stampChromeAsk(
     if (asks.at(-1)?.others) others = true
     chats.push(...(asks.at(-1)?.chats ?? []))
   }
+  const people = await openedBy(sessionId, messages, { resumed: Boolean(turn.resumed), before: asks })
   const ask: ChromeAsk = {
     turnKey,
     at: new Date(),
+    ...(people ? { people } : {}),
     ...(await traceOpening(sessionId, messages, userId)),
     ...(others ? { others } : {}),
     ...(chats.length ? { chats } : {}),
