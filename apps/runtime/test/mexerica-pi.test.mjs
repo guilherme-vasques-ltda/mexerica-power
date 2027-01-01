@@ -54,6 +54,30 @@ test('Pi reads the folder without asking, and asks outside it, through a link an
   for (const path of ['.env', '.env.local']) assert.equal(asks(path), true, path)
 })
 
+test('Pi reads the skills in its own home without asking, and nothing else there', (t) => {
+  const home = folder(t)
+  const bundle = join(folder(t), 'report')
+  const team = join(home, '.agents', 'skills')
+  const own = join(home, 'personal-skills', '.claude', 'skills', 'mine')
+  for (const dir of [bundle, team, own]) mkdirSync(dir, { recursive: true })
+  symlinkSync(bundle, join(team, 'report'))
+  const previous = process.env.HOME
+  process.env.HOME = home
+  t.after(() => (process.env.HOME = previous))
+  const asks = (path, tool = 'read') => piAsks(tool, { path }, folder(t))
+
+  assert.equal(asks(join(team, 'report', 'SKILL.md')), false)
+  assert.equal(asks(join(own, 'SKILL.md')), false)
+  for (const path of [
+    join(team, 'report', '..', '..', '..', 'secret.txt'),
+    join(team, 'report', '.env'),
+    join(home, '.pi', 'agent', 'auth.json'),
+    bundle,
+  ])
+    assert.equal(asks(path), true, path)
+  assert.equal(asks(join(own, 'SKILL.md'), 'edit'), true)
+})
+
 test('a call runs only after a yes', async () => {
   let handler
   approvals({ on: (name, run) => name === 'tool_call' && (handler = run) })
