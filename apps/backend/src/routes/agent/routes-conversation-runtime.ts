@@ -156,7 +156,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
         undefined,
       cliToken: c.get('cliToken'),
       keepDirectOwnerProvenance: keepDirect,
-      agentWritten: agentWroteWaiting(claimed),
+      ...(agentWroteWaiting(claimed) ? { agentWritten: true } : {}),
       expectedTurnKey: conversation.claudeCodePreviewContext?.activeTurnKey,
     },
     messageId,
