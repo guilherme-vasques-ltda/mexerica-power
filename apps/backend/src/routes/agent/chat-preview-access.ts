@@ -2,11 +2,16 @@
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { AppError } from '@/lib/errors'
-import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
+import {
+  beginMexericaAiTurn,
+  mayStartMexericaAiTurn,
+  withMexericaAiTurn,
+} from '@/mexerica/ai-gateway-turn'
 import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
 import { hasDisposableAccount } from '@/mexerica/disposable-account'
 import { catalogCoreBytes } from '@/mexerica/mcp-discovery/core-budget'
 import { ownerCatalogTurn } from '@/mexerica/mcp-discovery/owner-turn'
+import { beforeVaultTurn } from '@/mexerica/vault-openings/turn'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -26,10 +31,24 @@ export async function previewTurnAccess(
   const { sessionId, teamId, userId } = args
 
   try {
+    await beforeVaultTurn(
+      {
+        userId: args.actorUserId ?? userId,
+        conversationOwnerUserId: userId,
+        teamId,
+        sessionId,
+        locale: args.locale,
+      },
+      args.endpoint.local,
+    )
     if (turnKey) {
+      const offered = await mayStartMexericaAiTurn(mexericaAiTurn(args, prepared)).catch(
+        () => false,
+      )
+
       executions.set(prepared, {
         turnKey,
-        nonce: await beginMexericaAiTurn(sessionId, userId, turnKey),
+        nonce: offered ? await beginMexericaAiTurn(sessionId, userId, turnKey) : undefined,
       })
     }
     const turn = ownerCatalogTurn(args, turnKey)

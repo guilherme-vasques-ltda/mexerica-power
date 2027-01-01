@@ -11,6 +11,7 @@ export const RESULT_ACTION_PT_BR = {
   'Form submission|stepResult': 'Envio do formulário',
   'Permanent deletion|stepResult': 'Exclusão definitiva',
   'Saving changes|stepResult': 'Salvar alterações',
+  'The page responded': 'A página respondeu',
   'Other steps|stepResult': 'Outras etapas',
 } as const
 
@@ -29,6 +30,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Envío del formulario',
     'Permanent deletion|stepResult': 'Eliminación permanente',
     'Saving changes|stepResult': 'Guardar cambios',
+    'The page responded': 'La página respondió',
     'Other steps|stepResult': 'Otros pasos',
   },
   fr: {
@@ -41,6 +43,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Envoi du formulaire',
     'Permanent deletion|stepResult': 'Suppression définitive',
     'Saving changes|stepResult': 'Enregistrement des modifications',
+    'The page responded': 'La page a répondu',
     'Other steps|stepResult': 'Autres étapes',
   },
   id: {
@@ -53,6 +56,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Pengiriman formulir',
     'Permanent deletion|stepResult': 'Penghapusan permanen',
     'Saving changes|stepResult': 'Menyimpan perubahan',
+    'The page responded': 'Halaman merespons',
     'Other steps|stepResult': 'Langkah lainnya',
   },
   ja: {
@@ -65,6 +69,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'フォームの送信',
     'Permanent deletion|stepResult': '完全に削除',
     'Saving changes|stepResult': '変更の保存',
+    'The page responded': 'ページから応答がありました',
     'Other steps|stepResult': 'その他の手順',
   },
   ko: {
@@ -77,6 +82,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': '양식 제출',
     'Permanent deletion|stepResult': '영구 삭제',
     'Saving changes|stepResult': '변경 사항 저장',
+    'The page responded': '페이지가 응답했어요',
     'Other steps|stepResult': '다른 단계',
   },
   th: {
@@ -89,6 +95,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'การส่งแบบฟอร์ม',
     'Permanent deletion|stepResult': 'การลบถาวร',
     'Saving changes|stepResult': 'การบันทึกการเปลี่ยนแปลง',
+    'The page responded': 'หน้าเว็บตอบกลับแล้ว',
     'Other steps|stepResult': 'ขั้นตอนอื่น',
   },
   'zh-CN': {
@@ -101,6 +108,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': '提交表单',
     'Permanent deletion|stepResult': '永久删除',
     'Saving changes|stepResult': '保存更改',
+    'The page responded': '页面已响应',
     'Other steps|stepResult': '其他步骤',
   },
   'zh-TW': {
@@ -113,6 +121,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': '送出表單',
     'Permanent deletion|stepResult': '永久刪除',
     'Saving changes|stepResult': '儲存變更',
+    'The page responded': '頁面已回應',
     'Other steps|stepResult': '其他步驟',
   },
   hi: {
@@ -125,6 +134,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'फ़ॉर्म जमा करना',
     'Permanent deletion|stepResult': 'हमेशा के लिए हटाना',
     'Saving changes|stepResult': 'बदलाव सहेजना',
+    'The page responded': 'पेज ने जवाब दिया',
     'Other steps|stepResult': 'अन्य चरण',
   },
   'pt-PT': {
@@ -137,6 +147,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Submissão do formulário',
     'Permanent deletion|stepResult': 'Eliminação definitiva',
     'Saving changes|stepResult': 'Guardar alterações',
+    'The page responded': 'A página respondeu',
     'Other steps|stepResult': 'Outros passos',
   },
   it: {
@@ -149,6 +160,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Invio del modulo',
     'Permanent deletion|stepResult': 'Eliminazione definitiva',
     'Saving changes|stepResult': 'Salvataggio delle modifiche',
+    'The page responded': 'La pagina ha risposto',
     'Other steps|stepResult': 'Altri passaggi',
   },
   bn: {
@@ -161,6 +173,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'ফর্ম জমা দেওয়া',
     'Permanent deletion|stepResult': 'স্থায়ীভাবে মুছে ফেলা',
     'Saving changes|stepResult': 'পরিবর্তন সংরক্ষণ',
+    'The page responded': 'পৃষ্ঠাটি সাড়া দিয়েছে',
     'Other steps|stepResult': 'অন্যান্য ধাপ',
   },
   ru: {
@@ -173,6 +186,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Отправка формы',
     'Permanent deletion|stepResult': 'Удаление без возврата',
     'Saving changes|stepResult': 'Сохранение изменений',
+    'The page responded': 'Страница ответила',
     'Other steps|stepResult': 'Другие шаги',
   },
   ur: {
@@ -185,6 +199,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'فارم جمع کرنا',
     'Permanent deletion|stepResult': 'ہمیشہ کے لیے حذف کرنا',
     'Saving changes|stepResult': 'تبدیلیاں محفوظ کرنا',
+    'The page responded': 'صفحے نے جواب دیا',
     'Other steps|stepResult': 'دیگر مراحل',
   },
   gn: {
@@ -197,6 +212,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Kuatia ñemyenyhẽmbyre ñemondo',
     'Permanent deletion|stepResult': 'Ñembogue tapiaite',
     'Saving changes|stepResult': 'Ñemoambue ñongatu',
+    'The page responded': 'Pe togue ombohovái',
     'Other steps|stepResult': 'Ambue tembiaporã',
   },
   'es-AR': {
@@ -209,6 +225,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Envío del formulario',
     'Permanent deletion|stepResult': 'Eliminación definitiva',
     'Saving changes|stepResult': 'Guardar cambios',
+    'The page responded': 'La página respondió',
     'Other steps|stepResult': 'Otros pasos',
   },
   de: {
@@ -221,6 +238,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Formularversand',
     'Permanent deletion|stepResult': 'Endgültiges Löschen',
     'Saving changes|stepResult': 'Änderungen speichern',
+    'The page responded': 'Die Seite hat geantwortet',
     'Other steps|stepResult': 'Weitere Schritte',
   },
   pl: {
@@ -233,6 +251,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Wysłanie formularza',
     'Permanent deletion|stepResult': 'Trwałe usunięcie',
     'Saving changes|stepResult': 'Zapisanie zmian',
+    'The page responded': 'Strona odpowiedziała',
     'Other steps|stepResult': 'Pozostałe kroki',
   },
   uk: {
@@ -245,6 +264,7 @@ export const RESULT_ACTION_LOCALES: Record<
     'Form submission|stepResult': 'Надсилання форми',
     'Permanent deletion|stepResult': 'Видалення назавжди',
     'Saving changes|stepResult': 'Збереження змін',
+    'The page responded': 'Сторінка відповіла',
     'Other steps|stepResult': 'Інші кроки',
   },
 }

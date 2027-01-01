@@ -32,6 +32,7 @@ import type { SecretField } from '@/lib/agent/tools-skilled/decision-secrets'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { OptionDetail } from '@/mexerica/option-images/types'
 import type { StoredExplanation } from '@/mexerica/question-explain/record'
 import type { ClientSession, Document, Filter } from 'mongodb'
 
@@ -43,6 +44,10 @@ import type { ClientSession, Document, Filter } from 'mongodb'
  */
 export type InputRequest = ExplicitUserDecision & {
   id: string
+  /** Mexerica: more about one of `options`, a picture included; only the owner gets the picture. */
+  optionDetails?: OptionDetail[]
+  /** Reuse key of an unchanged ordinary question within its own authenticated turn. */
+  privateClarificationKey?: string
   /** The secret a `credential` request asks for, so its secure card finds it. */
   secretName?: string
   /** The details a `credential` request asks for in one card, and the site they are entered on. */
@@ -172,9 +177,12 @@ export async function updateInputRequest(
   sessionId: string,
   userId: string,
   id: string,
-  patch: Partial<
+  {
+    optionDetails,
+    ...patch
+  }: Partial<
     Pick<ExplicitUserDecision, 'question' | 'body' | 'options' | 'multiSelect' | 'questions'>
-  >,
+  > & { optionDetails?: OptionDetail[] | null },
 ): Promise<boolean> {
   // A card with questions keeps them written out after its body, for older clients.
   if (patch.questions || patch.body !== undefined) {
@@ -192,10 +200,11 @@ export async function updateInputRequest(
       }
   }
   const set = Object.fromEntries(
-    Object.entries({ ...patch, updatedAt: new Date() }).map(([field, value]) => [
-      `inputRequests.$.${field}`,
-      value,
-    ]),
+    Object.entries({
+      ...patch,
+      ...(optionDetails && { optionDetails }),
+      updatedAt: new Date(),
+    }).map(([field, value]) => [`inputRequests.$.${field}`, value]),
   )
   const result = await agentConversations().updateOne(
     { sessionId, userId, 'inputRequests.id': id },
@@ -203,7 +212,12 @@ export async function updateInputRequest(
       $set: set,
       $inc: { 'inputRequests.$.revision': 1 },
       // Mexerica (MEP-1808): an explanation is about the question as it was. One asked for stays asked.
-      $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
+      $unset: {
+        'inputRequests.$.explain.text': '',
+        'inputRequests.$.explain.written': '',
+        'inputRequests.$.privateClarificationKey': '',
+        ...(optionDetails === null && { 'inputRequests.$.optionDetails': '' }),
+      },
     },
   )
 

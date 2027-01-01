@@ -173,6 +173,7 @@ function ReviewPanel({ review, name, playback, append, onAdded, ready = true, ca
   return (
     <div
       data-video-review=""
+      data-private-area=""
       className="min-h-0 min-w-0 overflow-y-auto rounded-lg bg-surface-raised p-2 text-main"
     >
       <Button

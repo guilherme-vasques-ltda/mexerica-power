@@ -123,7 +123,7 @@ struct AloneWords {
 
     private func field(_ name: String) -> String? {
         switch name {
-        case "name": String(localized: "Name")
+        case "name": String(localized: "person.name")
         case "relation", "category": String(localized: "Category")
         case "contact": String(localized: "Contact")
         case "notes": String(localized: "Notes")

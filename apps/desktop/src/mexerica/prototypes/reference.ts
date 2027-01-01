@@ -1,3 +1,5 @@
+import { describeDrawing } from '../../lib/browserAnnotate.ts'
+
 import type { PageVersion } from './contract'
 import type { PageOrigin } from '../../../shared/mexerica/pages'
 import type { PickedElement } from '../../lib/browserAnnotate'
@@ -76,6 +78,9 @@ export function choices(ref: Reference, versions: PageVersion[], published: numb
 
 export function mark(ref: Reference, picked: PickedElement, note: string) {
   const { x, y, width, height } = picked.rect
+  const target = picked.drawing
+    ? describeDrawing(picked.drawing)
+    : `\`${picked.selector}\` (${[x, y, width, height].map(Math.round).join(', ')})`
 
-  return `Drive v${String(ref.version)} · ${ref.fileId}\n\`${picked.selector}\` (${[x, y, width, height].map(Math.round).join(', ')})\n${note.trim()}\n\n`
+  return `Drive v${String(ref.version)} · ${ref.fileId}\n${target}\n${note.trim()}\n\n`
 }

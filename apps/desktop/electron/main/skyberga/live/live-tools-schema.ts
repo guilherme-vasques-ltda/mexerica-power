@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isLiveToolV15, LIVE_TOOLS_V15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { LiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { isLiveShortcut, isMenuPath } from '../../mexerica/skyberga/live-keys.ts'
+import { isMenuPath, shortcutOf } from '../../mexerica/skyberga/live-keys.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { ToolCall } from './live-transport.ts'
 import { DRAW_SHAPES, readShapes } from './live-draw.ts'
@@ -41,7 +41,7 @@ const stepProperties = {
     description:
       'What to do. click, double_click, right_click, drag, type and scroll act on the control named by role and ' +
       'label; omit action for a click. drag drops it on the control named by to_role and to_label. keys, menu, window_scroll, open_app, switch_app and open_url ' +
-      'take no role or label. For type, leave label out when the field has no name, such as the ' +
+      'take no role or label. For type, or a click in a field, leave label out when the field has no name, such as the ' +
       'body of a note or a document (role AXTextArea): it works when that is the only one.',
   },
   text: {
@@ -151,7 +151,7 @@ export type LiveStep =
       action: 'click'
       args: { button: 'left' | 'right' | 'double'; to?: { role: string; redactedLabel: string } }
     }
-  | { action: 'type_text'; args: { text: string } }
+  | { action: 'type_text'; args: { text: string; replace?: true } }
   | { action: 'scroll'; args: { direction: 'up' | 'down'; amount: number } }
 
 const plain = (value: unknown, max: number): value is string =>
@@ -170,7 +170,7 @@ const isNote = (value: unknown): value is string =>
 const nothing = { step: null, note: null, direct: null, shapes: null }
 
 /** The selector and, for a write tool, the one step a call asks for; null when malformed. */
-export function readCall(tool: LiveToolV15, input: unknown) {
+export function readCall(tool: LiveToolV15, input: unknown, platform = process.platform) {
   if (
     typeof input !== 'object' ||
     input === null ||
@@ -191,15 +191,18 @@ export function readCall(tool: LiveToolV15, input: unknown) {
       ? ['role', 'label', 'note']
       : ['role', 'label']
 
-  if (!keys.every((key) => allowed.includes(key))) return null
+  if (!keys.every((key) => allowed.includes(key) || (key === 'replace' && writeTool(tool))))
+    return null
   if (writeTool(tool) && (DIRECT_ACTIONS as readonly unknown[]).includes(value.action)) {
     const direct = directStepOf(value)
 
     return direct ? { ...nothing, selector: { role: 'AXWindow', redactedLabel: '' }, direct } : null
   }
-  if (!keys.every((key) => allowed.includes(key)) || !isRole(value.role)) return null
-  // The body of a note or a document has no name, so typing may leave it out.
-  const nameless = writeTool(tool) && value.action === 'type' && !value.label
+  if (!isRole(value.role)) return null
+  // The body of a note or a document has no name, so typing or a click in it may leave it out.
+  const field = /^AX(?:TextArea|TextField|ComboBox|SearchField)$/u.test(value.role)
+  const clicks = (value.action ?? 'click') === 'click' && field
+  const nameless = writeTool(tool) && (value.action === 'type' || clicks) && !value.label
 
   if (!nameless && !plain(value.label, 120)) return null
   const selector = { role: value.role, redactedLabel: nameless ? '' : (value.label as string) }
@@ -209,7 +212,7 @@ export function readCall(tool: LiveToolV15, input: unknown) {
 
     return isNote(value.note) ? { ...nothing, selector, note: value.note } : null
   }
-  const step = stepOf(value)
+  const step = stepOf(value, platform)
 
   return step ? { ...nothing, selector, step } : null
 }
@@ -219,7 +222,11 @@ function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
   const only = (...extra: string[]) =>
     Object.keys(value).every((key) => key === 'action' || extra.includes(key))
 
-  if (action === 'keys' && only('keys') && isLiveShortcut(keys)) return { action, keys }
+  if (action === 'keys' && only('keys')) {
+    const shortcut = shortcutOf(keys)
+
+    return shortcut === null ? null : { action, keys: shortcut }
+  }
   if (action === 'menu' && only('menu') && isMenuPath(menu)) return { action, menu }
   if (
     action === 'window_scroll' &&
@@ -240,9 +247,12 @@ function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
 const BUTTONS = { click: 'left', double_click: 'double', right_click: 'right' } as const
 const isRole = (value: unknown): value is string =>
   typeof value === 'string' && /^AX[A-Za-z]{1,60}$/.test(value)
+const isReplaceableRole = (role: unknown) =>
+  role === 'AXTextField' || role === 'AXTextArea' || role === 'AXComboBox'
 
-function stepOf(value: Record<string, unknown>): LiveStep | null {
+function stepOf(value: Record<string, unknown>, platform: NodeJS.Platform): LiveStep | null {
   const { action = 'click', role, text, direction, amount, to_role: to, to_label: name } = value
+  const { replace } = value
   const only = (...extra: string[]) =>
     Object.keys(value).every(
       (key) => key === 'role' || key === 'label' || key === 'action' || extra.includes(key),
@@ -253,10 +263,15 @@ function stepOf(value: Record<string, unknown>): LiveStep | null {
   if (button && only()) return { action: 'click', args: { button } }
   if (action === 'drag' && only('to_role', 'to_label') && isRole(to) && plain(name, 120))
     return { action: 'click', args: { button: 'left', to: { role: to, redactedLabel: name } } }
-  if (action === 'type' && only('text') && typeof text === 'string') {
+  if (action === 'type' && only('text', 'replace') && typeof text === 'string') {
     const lines = role === 'AXTextArea' ? text.replaceAll('\n', ' ') : text
 
-    if (plain(lines, 2000)) return { action: 'type_text', args: { text } }
+    if (
+      plain(lines, 2000) &&
+      (replace === undefined ||
+        (replace === true && platform === 'win32' && isReplaceableRole(role)))
+    )
+      return { action: 'type_text', args: { text, ...(replace === true && { replace: true }) } }
   }
   if (
     action === 'scroll' &&

@@ -14,9 +14,27 @@ import type {
   TestTeamRecallAccountInput,
 } from '../../src/mexerica/meetings/recall-byok-types'
 import type { RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../../src/types/runtime'
+import type {
+  CloudCustomerReserveRequest,
+  CloudCustomerResumeRequest,
+  CloudCustomerSelection,
+} from '../../shared/mexerica/cloud-customer.ts'
 
 export const teamChannels = {
   ...migrationChannels,
+  'atlas:readMexericaCloud': (_e: unknown, teamId: string, selection?: CloudCustomerSelection) =>
+    atlas.readMexericaCloud(teamId, selection),
+  'atlas:reserveMexericaCloud': (
+    _e: unknown,
+    teamId: string,
+    request: CloudCustomerReserveRequest,
+  ) => atlas.reserveMexericaCloud(teamId, request),
+  'atlas:resumeMexericaCloud': (_e: unknown, teamId: string, request: CloudCustomerResumeRequest) =>
+    atlas.resumeMexericaCloud(teamId, request),
+  'atlas:notifyMeMexericaCloud': (_e: unknown, teamId: string) =>
+    atlas.notifyMeMexericaCloud(teamId),
+  'atlas:removeMexericaCloudNotification': (_e: unknown, teamId: string) =>
+    atlas.removeMexericaCloudNotification(teamId),
   'atlas:getTeamGoogleClient': (_e: unknown, teamId: string) => atlas.getTeamGoogleClient(teamId),
   'atlas:setTeamGoogleClient': (
     _e: unknown,

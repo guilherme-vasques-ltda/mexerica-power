@@ -2,18 +2,26 @@ import assert from 'node:assert/strict'
 
 import { beforeEach, mock, test } from 'bun:test'
 
+import { buildAtlasError } from '../../../../electron/atlas/error'
+import { atlasError } from '../../../api/errors'
+
 import type { Tab } from './model'
 
 // The hook runs outside a renderer: `useCallback` is the identity, and the
 // server and the toast are replaced so a test sees what a move asked and showed.
 const reorders: { sessionId: string; ids: string[] }[] = []
-const toasts: string[] = []
-let refuse = false
-let serverQueue: string[] = []
+const errors: { title: string; error: unknown; fallback: string }[] = []
+const notices: { title: string; description?: string }[] = []
+const queueReads: string[] = []
+let reorderError: Error | undefined
+let readQueue: () => Promise<{ messages: { id: string; mine: boolean; text: string }[] }>
 const unqueued: string[] = []
 let failWith: unknown
 
-mock.module('react', () => ({ useCallback: <T,>(fn: T) => fn }))
+mock.module('react', () => ({
+  useCallback: <T,>(fn: T) => fn,
+  useRef: <T,>(current: T) => ({ current }),
+}))
 mock.module('../../../api', () => ({
   api: {
     agentUnqueueMessage: (_session: string, id: string) => {
@@ -24,16 +32,21 @@ mock.module('../../../api', () => ({
     agentReorderQueue: (sessionId: string, ids: string[]) => {
       reorders.push({ sessionId, ids })
 
-      return refuse ? Promise.reject(new Error('not_found')) : Promise.resolve({ ok: true })
+      return reorderError ? Promise.reject(reorderError) : Promise.resolve({ ok: true })
     },
-    agentListQueue: () =>
-      Promise.resolve({
-        messages: serverQueue.map((id) => ({ id, mine: true, text: id })),
-      }),
+    agentListQueue: (sessionId: string) => {
+      queueReads.push(sessionId)
+
+      return readQueue()
+    },
   },
 }))
 mock.module('../../ui/toast', () => ({
-  toast: { apiError: (title: string) => toasts.push(title) },
+  toast: {
+    apiError: (title: string, error: unknown, { fallback }: { fallback: string }) =>
+      errors.push({ title, error, fallback }),
+    info: (title: string, description?: string) => notices.push({ title, description }),
+  },
 }))
 
 const { useQueueActions } = await import('./useQueueActions')
@@ -64,9 +77,11 @@ function useStrip(ids: string[]) {
 
 beforeEach(() => {
   reorders.length = 0
-  toasts.length = 0
-  refuse = false
-  serverQueue = []
+  errors.length = 0
+  notices.length = 0
+  queueReads.length = 0
+  reorderError = undefined
+  readQueue = async () => ({ messages: [] })
   unqueued.length = 0
   failWith = undefined
 })
@@ -89,15 +104,116 @@ test('the first message has nothing ahead to pass', async () => {
   assert.deepEqual(reorders, [])
 })
 
-test('a refused move shows the queue as the server has it and says so', async () => {
+test.each(['first', 'second'])(
+  'an already-started turn refreshes before a neutral notice with %s still waiting',
+  async (waiting) => {
+    const { actions, order } = useStrip(['first', 'second'])
+    const read = Promise.withResolvers<Awaited<ReturnType<typeof readQueue>>>()
+
+    const fromMain = buildAtlasError('This message has already started', 'started')
+
+    reorderError = new Error(`Error invoking remote method 'atlas:agent:reorderQueue': ${fromMain}`)
+    readQueue = () => read.promise
+    const move = actions.moveQueuedUp('tab', 'second')
+
+    await Promise.resolve()
+    assert.deepEqual(queueReads, ['session-1'])
+    assert.deepEqual(notices, [])
+    read.resolve({ messages: [{ id: waiting, mine: true, text: waiting }] })
+    await move
+
+    assert.deepEqual(order(), [waiting])
+    assert.deepEqual(notices, [
+      {
+        title: 'The Agent already started on one of the messages',
+        description: 'The queue was refreshed.',
+      },
+    ])
+    assert.deepEqual(errors, [])
+    assert.deepEqual(reorders, [{ sessionId: 'session-1', ids: ['second', 'first'] }])
+    assert.deepEqual(unqueued, [])
+  },
+)
+
+test('a failed read after a turn started restores the pair and does not report a refresh', async () => {
   const { actions, order } = useStrip(['first', 'second'])
 
-  refuse = true
-  serverQueue = ['first']
+  reorderError = atlasError({ code: 'started', message: 'This message has already started' })
+  readQueue = () => Promise.reject(new Error('offline'))
+  await actions.moveQueuedUp('tab', 'second')
+
+  assert.deepEqual(order(), ['first', 'second'])
+  assert.deepEqual(notices, [
+    {
+      title: 'The Agent already started on one of the messages',
+      description: 'Could not refresh the queue.',
+    },
+  ])
+  assert.deepEqual(errors, [])
+  assert.deepEqual(queueReads, ['session-1'])
+  assert.equal(reorders.length, 1)
+})
+
+test('a failed refresh leaves a newer move between the pair in place', async () => {
+  const { actions, order } = useStrip(['first', 'second', 'third'])
+  const read = Promise.withResolvers<Awaited<ReturnType<typeof readQueue>>>()
+
+  reorderError = atlasError({ code: 'started', message: 'This message has already started' })
+  readQueue = () => read.promise
+  const refused = actions.moveQueuedUp('tab', 'second')
+
+  await Promise.resolve()
+  reorderError = undefined
+  await actions.moveQueuedUp('tab', 'third')
+  read.reject(new Error('offline'))
+  await refused
+
+  assert.deepEqual(order(), ['second', 'third', 'first'])
+})
+
+test('a late refresh from a refused move cannot overwrite a later move', async () => {
+  const { actions, order } = useStrip(['first', 'second', 'third'])
+  const read = Promise.withResolvers<Awaited<ReturnType<typeof readQueue>>>()
+
+  reorderError = atlasError({ code: 'started', message: 'This message has already started' })
+  readQueue = () => read.promise
+  const refused = actions.moveQueuedUp('tab', 'second')
+
+  await Promise.resolve()
+  assert.deepEqual(queueReads, ['session-1'])
+  reorderError = undefined
+  await actions.moveQueuedUp('tab', 'third')
+  read.resolve({
+    messages: ['first', 'second', 'third'].map((id) => ({ id, text: id, mine: true })),
+  })
+  await refused
+
+  assert.deepEqual(order(), ['second', 'third', 'first'])
+  assert.deepEqual(notices, [])
+})
+
+test.each([
+  ['a transport error', new Error('offline')],
+  ['403', atlasError({ code: 'not_sender', message: 'Only the sender can move it' })],
+  ['404', atlasError({ code: 'not_found', message: 'This message is no longer waiting' })],
+  ['another 409', atlasError({ code: 'computer_wait_not_eligible', message: 'Keeps its place' })],
+])('a move refused with %s keeps its error and re-reads the queue', async (_label, error) => {
+  const { actions, order } = useStrip(['first', 'second'])
+
+  reorderError = error
+  readQueue = async () => ({ messages: [{ id: 'first', mine: true, text: 'first' }] })
   await actions.moveQueuedUp('tab', 'second')
 
   assert.deepEqual(order(), ['first'])
-  assert.deepEqual(toasts, ['Could not move the message'])
+  assert.deepEqual(errors, [
+    {
+      title: 'Could not move the message',
+      error,
+      fallback: 'Check your connection and try again.',
+    },
+  ])
+  assert.deepEqual(notices, [])
+  assert.deepEqual(queueReads, ['session-1'])
 })
 
 const failedTab = {

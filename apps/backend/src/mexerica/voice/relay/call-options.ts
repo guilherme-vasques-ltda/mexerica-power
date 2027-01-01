@@ -3,6 +3,9 @@ import type { CallAudio } from './call-audio'
 import type { AppMessage, AppSocket, CallSummary, EndReason } from './protocol'
 import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 
+/** How long before a restart cuts a live call the app hears of it. */
+export const CALL_NOTICE_SECONDS = 5
+
 export type RelayCallOptions = {
   socket: AppSocket
   transcripts?: true

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { parseChoiceRequest } from './choiceRequest.ts'
 import {
   answeredBySelection,
   decisionRequestId,
@@ -9,7 +10,6 @@ import {
   connectBlock,
   connectRowStatus,
   newConnectIds,
-  parseChoiceRequest,
   parseConnectRequest,
   parseSecretRequest,
   secretFieldsSavedReply,

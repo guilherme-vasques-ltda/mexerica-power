@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { attributeAppMessages } from '@/lib/agent/message-attribution'
@@ -43,7 +44,7 @@ useDb({
   }),
 })
 
-await import('./routes-conversations-mutations')
+await import('@/routes/agent')
 const { agent } = await import('./router')
 
 beforeEach(() => {

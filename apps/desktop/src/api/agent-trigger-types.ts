@@ -131,7 +131,12 @@ export type AgentTriggerRunAnomaly = {
   kind: 'scheduled' | 'manual'
   at: string
   firedAt?: string
-  reason?: 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+  reason?:
+    | 'did-not-run'
+    | 'cut-off-after-tools'
+    | 'timed-out'
+    | 'late-window-expired'
+    | 'account-disconnected'
   readsDrop?: 'target_busy' | 'check_not_standing'
 }
 
@@ -139,6 +144,7 @@ export type AgentTriggerNotifyMode = 'always' | 'news'
 
 /** MEP-1768: one run of a Trigger in `news` mode; no `result` while it runs or when nobody knows. */
 export type AgentTriggerNewsRun = {
+  delivery?: { sessionId: string; title: string }
   id: string
   at: string
   kind?: 'scheduled' | 'manual' | 'webhook'

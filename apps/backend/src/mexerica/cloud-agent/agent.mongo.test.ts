@@ -3,6 +3,7 @@ import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { sealers } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
@@ -10,11 +11,13 @@ import { eligibleMachines, registerMachine, renewGeneration } from '../cloud-sto
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { SIGNAL_DOMAIN } from './contract'
+import { machineAddress, machinesWithAddresses } from './address'
 import { issueEnrollment, renewMachine } from './enrollment'
 import { createCloudAgentRoutes } from './routes'
 import { agentMachines } from './store'
 
 const tag = randomBytes(5).toString('hex')
+const originalLinodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 let clock = Date.parse('2099-03-20T12:00:00Z')
 const now = () => new Date(clock)
 const app = new Hono()
@@ -93,6 +96,7 @@ async function installed(name: string, machine = agent()) {
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and health', () => {
   beforeAll(async () => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY ??= '66'.repeat(32)
     await connectDb()
   })
 
@@ -103,6 +107,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     await stockMachines().deleteMany({ provider: tag })
     await stockOrders().deleteMany({ machineId: { $in: ids } })
     await closeDb()
+    if (originalLinodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalLinodeKey
   })
 
   test('the code works for one key only, and the same key may retry', async () => {
@@ -148,12 +154,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
 
   test('a healthy report is sellable only once verified, and lost signal ends it', async () => {
     const { id, machine } = await installed('signal')
+    const answer = await report(machine)
 
-    expect((await report(machine)).body).toEqual({
+    expect(answer.body).toEqual({
       healthy: true,
       problems: [],
       intervalSeconds: 30,
     })
+    expect(JSON.stringify(answer.body)).not.toContain(machine.address)
+    const identity = await agentMachines().findOne({ _id: id })
+
+    expect(identity?.encryptedAddress).toBeDefined()
+    expect(JSON.stringify(identity)).not.toContain(machine.address)
+    expect(sealers.machineAddress.open(identity!.encryptedAddress!)).toBe(machine.address)
+    expect(sealers.machineAddress.open(sealers.linode.seal(machine.address))).toBe(machine.address)
     expect((await stockMachine(id)).size).toEqual({ vcpus: 4, memoryGb: 8, diskGb: 90 })
     expect(await sellable(id)).toBe(false)
     await verify(id)
@@ -162,6 +176,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     expect(await sellable(id)).toBe(false)
     await report(machine)
     expect(await sellable(id)).toBe(true)
+  })
+
+  test('a healthy signal still saves health when the optional address key is absent', async () => {
+    const { id, machine } = await installed('without-address-key')
+    const linodeKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
+    const cloudflareKey = process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+
+    delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+    try {
+      const answer = await report(machine)
+
+      expect(answer.status).toBe(200)
+      expect((await stockMachine(id)).lastSignalAt).toEqual(now())
+      expect((await agentMachines().findOne({ _id: id }))?.encryptedAddress).toBeUndefined()
+      expect((await machinesWithAddresses([id])).has(id)).toBe(false)
+    } finally {
+      if (linodeKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+      else process.env.LINODE_BYOK_ENCRYPTION_KEY = linodeKey
+      if (cloudflareKey === undefined) delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+      else process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY = cloudflareKey
+    }
+  })
+
+  test('an address that cannot be opened or is not an IP is unavailable', async () => {
+    const invalid = await installed('non-ip-address', agent('not-an-ip'))
+
+    await report(invalid.machine)
+    expect(await machineAddress(invalid.id)).toBeNull()
+
+    const sealed = await installed('unopenable-address', agent('203.0.113.27'))
+
+    await report(sealed.machine)
+    const saved = (await agentMachines().findOne({ _id: sealed.id }))!.encryptedAddress!
+
+    await agentMachines().updateOne(
+      { _id: sealed.id },
+      { $set: { encryptedAddress: { ...saved, ciphertext: 'invalid' } } },
+    )
+    expect(await machineAddress(sealed.id)).toBeNull()
   })
 
   test.each([
@@ -231,6 +285,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     const again = await issueEnrollment(id, now())
 
     expect(again.generation).toBe(before + 1)
+    expect((await agentMachines().findOne({ _id: id }))?.encryptedAddress).toBeUndefined()
     expect(await sellable(id)).toBe(false)
     expect((await report(machine)).status).toBe(401)
     const reinstalled = agent()
@@ -264,6 +319,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock machine enrollment and hea
     const moved = await installed('moved')
 
     await renewGeneration(moved.id, (await stockMachine(moved.id)).generation, now())
+    expect((await agentMachines().findOne({ _id: moved.id }))?.encryptedAddress).toBeUndefined()
     expect((await report(moved.machine)).status).toBe(401)
+  })
+
+  test('a report in flight during rotation cannot restore its address or identity', async () => {
+    const { id, machine } = await installed('late-report')
+
+    await report(machine)
+    expect((await agentMachines().findOne({ _id: id }))?.encryptedAddress).toBeDefined()
+    const generation = (await stockMachine(id)).generation
+    const collection = agentMachines()
+    const prototype = Object.getPrototypeOf(collection) as {
+      updateOne: typeof collection.updateOne
+    }
+    const updateOne = prototype.updateOne
+    let rotated = false
+
+    prototype.updateOne = async function (
+      this: typeof collection,
+      ...args: Parameters<typeof collection.updateOne>
+    ) {
+      const filter = args[0] as { publicKey?: string }
+
+      if (!rotated && filter.publicKey === machine.publicKey) {
+        rotated = true
+        await renewGeneration(id, generation, now())
+      }
+
+      return Reflect.apply(updateOne, this, args) as ReturnType<typeof collection.updateOne>
+    } as typeof collection.updateOne
+    let answer: Awaited<ReturnType<typeof report>>
+
+    try {
+      answer = await report(machine)
+    } finally {
+      prototype.updateOne = updateOne
+    }
+
+    const identity = await agentMachines().findOne({ _id: id })
+
+    expect(rotated).toBe(true)
+    expect(answer.status).toBe(409)
+    expect(identity?.generation).toBe(generation)
+    expect(identity?.publicKey).toBeUndefined()
+    expect(identity?.egressHash).toBeUndefined()
+    expect(identity?.encryptedAddress).toBeUndefined()
+    expect(identity?.codeHash).toBeUndefined()
+    expect(identity?.codeExpiresAt).toBeUndefined()
+    expect((await stockMachine(id)).generation).toBe(generation + 1)
   })
 })

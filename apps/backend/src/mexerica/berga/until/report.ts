@@ -1,5 +1,6 @@
 // A report from a repeating step only closes its attempt: the checks decide the step.
 import { stepField } from '../dispatch-deps'
+import { methodReportFilter } from '../dispatch-method'
 import { clip, isLive, LIMITS } from '../dispatch-store'
 import { isCrashed, resumeCrashedStep } from '../run-crash'
 
@@ -32,6 +33,7 @@ export async function ingestRepeat(
     [attemptField(step, 'summary')]: clipAttempt(report.summary),
   }
   const where = {
+    ...methodReportFilter(step, report.at),
     [stepField(step.index, 'reportId')]: { $ne: report.id },
     $or: [
       { [stepField(step.index, 'reportedAt')]: { $exists: false } },
@@ -45,11 +47,13 @@ export async function ingestRepeat(
       where: { ...where, parkedSlot: { $exists: false } },
     })
   if ((status === 'blocked' && outcome?.kind !== 'incomplete') || status === 'failed')
-    return endRepeat(doc, step, 'gave_up', {
-      ...set,
-      status,
-      ...(stored ? { outcome: stored } : {}),
-    })
+    return endRepeat(
+      doc,
+      step,
+      'gave_up',
+      { ...set, status, ...(stored ? { outcome: stored } : {}) },
+      where,
+    )
 
   return moveRepeat(doc, step, {
     set: {

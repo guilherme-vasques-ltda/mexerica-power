@@ -47,6 +47,8 @@ export type StorageProvider = {
     ref: StorageObjectRef,
     downloadFileName: string,
     expiresInSeconds: number,
+    // The type the file is served with, whatever type it was stored with.
+    contentType?: string,
   ): Promise<PresignedUrl>
 
   // Confirm an object exists and read its real size/type (used at finalize).

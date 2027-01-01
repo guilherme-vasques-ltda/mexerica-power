@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { controlRegistry } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { askAgainAfterMove } from '@/mexerica/calm-shutdown/ask-again'
 
 /** The runtime owns pending requests and decisions; this module only routes RPC. */
 export async function runtimeRequestStore(
@@ -23,7 +25,16 @@ export async function runtimeRequestStore(
 
   if (!endpoint || !sameRuntimeUrl(endpoint.url, conversation.claudeCodePreview.runtimeUrl))
     throw new Error('Runtime placement changed')
-  const client = await controlRegistry.acquire(conversation.teamId, endpoint)
+  const { teamId } = conversation
+  const { openabSessionId } = conversation.claudeCodePreview
 
-  return client.sessionRequests(conversation.claudeCodePreview.openabSessionId, params)
+  return askAgainAfterMove(
+    async (request) => {
+      const client = await controlRegistry.acquire(teamId, endpoint)
+
+      return client.sessionRequests(openabSessionId, request)
+    },
+    params,
+    endpoint.local,
+  )
 }

@@ -19,6 +19,7 @@ import {
 import { serveDueAgents } from './agent-sweep'
 import { attach } from './channel'
 import { bridgeLinks } from './store'
+import { revokeBlockedTeamLinks } from './team-block'
 import { ask } from './turns'
 
 process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '33'.repeat(32)
@@ -45,6 +46,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     let answers = [{ id: 'old', source: 'assistant', text: 'history stays out' }]
     let refuse = false
     let captainStatus = 'running'
+    let beforeSend: (() => Promise<void>) | undefined
 
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input.toString()
@@ -56,6 +58,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         auth: new Headers(init?.headers).get('authorization'),
         ...(typeof init?.body === 'string' ? { body: init.body } : {}),
       })
+      if (method === 'POST') await beforeSend?.()
       if (refuse) return new Response('{}', { status: 401 })
       const body = url.endsWith('/threads/cap-1')
         ? { status: captainStatus }
@@ -178,6 +181,37 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentDue(id)
       await serveDueAgents()
       expect(agentView((await bridgeLinks().findOne({ _id: id }))!)).not.toHaveProperty('stopped')
+
+      // If the team is blocked during a provider call, the claimed pass cannot send its next
+      // request or read a response. The separately authorized Capy account is still saved.
+      const savedAccount = await agentAccounts().findOne(scope)
+
+      await ask(scope, id, chat, randomUUID(), 'Provider already received this')
+      const unsent = await ask(scope, id, chat, randomUUID(), 'Do not send after revocation')
+      const earlierCalls = calls.length
+
+      beforeSend = () => revokeBlockedTeamLinks([scope.teamId])
+      expect(await serveDueAgents()).toBe(1)
+      expect(calls.slice(earlierCalls)).toMatchObject([{ method: 'POST' }])
+      expect(await agentAccounts().findOne(scope)).toEqual(savedAccount)
+      const [message] = await agentMessages()
+        .aggregate<{ externalBotReceipt?: unknown }>([
+          {
+            $match: {
+              userId: scope.userId,
+              sessionId: chat,
+              messageId: `bridge-request-${unsent.id}`,
+            },
+          },
+          { $project: { externalBotReceipt: 1 } },
+        ])
+        .toArray()
+
+      expect(message).toBeDefined()
+      expect(message?.externalBotReceipt).toBeUndefined()
+      await agentDue(id)
+      expect(await serveDueAgents()).toBe(0)
+      expect((await bridgeLinks().findOne({ _id: id }))?.agent).toBeUndefined()
 
       await disconnectAgent(scope, 'capy')
       expect(await agentAccounts().countDocuments({ ...scope })).toBe(0)

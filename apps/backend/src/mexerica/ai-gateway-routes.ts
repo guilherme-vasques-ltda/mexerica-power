@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
+import { chatRoutes } from '@/config/mexerica-ai-gateway'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
@@ -24,13 +25,14 @@ const requireSignedInPerson = createMiddleware<{ Variables: AuthVariables }>(asy
 })
 
 export function createMexericaAiRoutes(
-  settings: AiGatewaySettings = config.mexericaAiGateway,
+  gateway: AiGatewaySettings = config.mexericaAiGateway,
   store: AiGatewayStore = mongoAiGatewayStore(),
   upstream: typeof fetch = fetch,
   caller: (authorization: string | undefined) => Promise<AiCaller> = turnCaller,
-  allowed: (userId: string) => Promise<boolean> = mexericaAiAllowed(settings.allowedUsers),
+  allowed: (userId: string) => Promise<boolean> = mexericaAiAllowed(gateway.allowedUsers),
   meter: ForwardInput['meter'] = meterAiUsage,
 ) {
+  const settings = { ...gateway, routes: chatRoutes(gateway.routes) }
   const app = new Hono<{ Variables: AuthVariables }>()
   const requireEnabled = createMiddleware(async (_c, next) => {
     if (!settings.enabled) {
@@ -64,6 +66,7 @@ export function createMexericaAiRoutes(
   /** Whether this person is offered IA do Mexerica today. */
   const offered = async (userId: string) =>
     settings.enabled &&
+    settings.routes.length > 0 &&
     !(await overDailySpend(settings, store, utcDay(new Date()))) &&
     (await allowed(userId))
 

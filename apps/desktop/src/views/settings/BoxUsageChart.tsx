@@ -5,7 +5,8 @@ import { api } from '../../api'
 import { t } from '../../i18n'
 
 import { chartTicks, tickLabel } from './billingPresentation'
-import { ACCENT, CAPACITY, RangeSwitch } from './MetricChart'
+import { RangeSwitch } from '../../components/ui/range-switch'
+import { ACCENT, CAPACITY } from './MetricChart'
 import { QUOTA_HISTORY_RANGES } from './quotaHistoryRows'
 import { PanelHeading } from './RuntimePanel'
 

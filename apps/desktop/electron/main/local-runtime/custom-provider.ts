@@ -23,7 +23,7 @@ import {
   typedKey,
 } from '../mexerica/compatible-connection.ts'
 import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
-import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
+import { compatibleBaseUrl, endpointBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
 import { googleCloudEnv } from './custom-provider-antigravity.ts'
@@ -125,7 +125,7 @@ export function parseCustomProvider(
 
   return azure
     ? { baseUrl: url.origin, models: ids, type: 'azure' }
-    : { baseUrl: (baseUrl as string).trim(), models: ids }
+    : { baseUrl: endpointBaseUrl((baseUrl as string).trim()), models: ids }
 }
 
 export const readCustomProviders = (userDir: string) =>
@@ -276,6 +276,7 @@ export async function customProviderLaunch(
     env: {
       ...(key && provider !== 'opencode' ? { [PROVIDER_KEY_ENV[provider]]: key } : {}),
       ...(provider === 'antigravity' ? { GOOGLE_GEMINI_BASE_URL: saved.baseUrl } : {}),
+      ...(provider === 'claude-code' ? { ANTHROPIC_BASE_URL: saved.baseUrl } : {}),
     },
   }
 }

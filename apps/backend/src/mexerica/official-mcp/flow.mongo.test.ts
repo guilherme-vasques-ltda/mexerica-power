@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -13,6 +13,7 @@ import { teams } from '@/lib/identity/shared'
 import { botPacksForTurn } from '../bot-packs/context'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
 import { botPacksToolModule } from '../bot-packs/tools'
+import * as webLock from '../chrome-extension/web-lock'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { officialMcpProviders } from './availability'
@@ -200,6 +201,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           broadOnly,
           available: false,
           botAccess: true as const,
+          botAccessReview: true as const,
           connections: [],
         })),
       )
@@ -858,9 +860,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         botId: bot,
         allowed: true,
       })
+      const mark = spyOn(webLock, 'markGoogleRead')
+
       expect(await (await run(read, route)).json()).toMatchObject({
         result: { structuredContent: { values: [['Example', 1]] } },
       })
+      expect(mark.mock.calls).toEqual([[bot, 'googlesheets']])
+      mark.mockRestore()
       expect(await (await run(write, route)).json()).toHaveProperty('error')
       expect(await (await run([write, write], route)).json()).toHaveProperty('error')
       expect(google.state.mcpBodies).toHaveLength(1)

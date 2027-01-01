@@ -36,6 +36,7 @@ import { t } from '../i18n/index.ts'
 import { CAPY_CAPTAIN_PAGE } from '../mexerica/bot-bridge/capy-page.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
+import { offeredHere } from '../mexerica/computer/here.ts'
 import { DEVICE_APPS_PAGE } from '../mexerica/device-apps/page.ts'
 import { MAIL_PAGE } from '../mexerica/mail/page.ts'
 import { MARKETPLACE_PAGE } from '../mexerica/marketplace/page.ts'
@@ -159,7 +160,7 @@ export const TEAM_WORKSPACE_NAV_ITEMS: TeamOverviewNavItem[] = [
   { key: 'team.architecture', label: t('Architecture'), icon: Network },
   { key: 'team.designs', label: t('Designs'), icon: Palette },
   { key: 'team.monitoring', label: t('Monitoring'), icon: HeartPulse },
-]
+].filter((item) => offeredHere(item.key))
 
 /** The sidebar's untitled top section: the chat entry plus Connectors. */
 export const TEAM_SIDEBAR_NAV_ITEMS: TeamOverviewNavItem[] = [

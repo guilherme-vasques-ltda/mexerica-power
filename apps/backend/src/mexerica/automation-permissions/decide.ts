@@ -39,7 +39,14 @@ export const rehearsalOf = (messages: PendingUserMessage[]): string | undefined 
  */
 export type AutomationOffer = AutomationAction & { triggerId: string; basis: string }
 
-type SkippedStep = { alwaysAsks: boolean; unanswered: boolean }
+type SkippedStep = {
+  alwaysAsks: boolean
+  unanswered: boolean
+  /** A channel other than the one that called: Full Access lets it. */
+  otherChannel?: 'post' | 'use'
+  /** A command or a file of an AI that takes no permissions: Full Access lets it. */
+  ownWork?: 'command' | 'file'
+}
 
 /** What the permission bridge asks of a run. */
 export type RunPermissions = Pick<
@@ -64,6 +71,8 @@ export class AutomationRun {
     },
     /** The `permissionBasis` a rehearsal started from. */
     private readonly rehearsed?: string,
+    /** Its AI takes no permissions: the run only tells the owner what Full Access would let it do. */
+    private readonly channelsOnly = false,
   ) {
     this.rehearsal = rehearsed !== undefined
   }
@@ -76,7 +85,7 @@ export class AutomationRun {
   async decide(toolCall: OpenAbPermissionRequest['toolCall']): Promise<true | string | undefined> {
     const action = nativeAction(toolCall)
 
-    if (!action || this.joined) return
+    if (!action || this.joined || this.channelsOnly) return
     const { sessionId, runtimeId, ...scope } = this.scope
 
     try {
@@ -134,13 +143,14 @@ export class AutomationRun {
   /** Like a card, it offers no folder or site to allow for good once the turn has words of others. */
   private async keepLeftOut(
     toolCall: OpenAbPermissionRequest['toolCall'],
-    { alwaysAsks, unanswered }: SkippedStep,
+    { alwaysAsks, unanswered, otherChannel, ownWork }: SkippedStep,
     onlyOnce: boolean,
   ): Promise<void> {
+    if (this.channelsOnly && !otherChannel && !ownWork) return
     const { sessionId: _sessionId, runtimeId: _runtimeId, ...scope } = this.scope
 
     try {
-      const action = alwaysAsks ? undefined : nativeAction(toolCall)
+      const action = alwaysAsks || ownWork ? undefined : nativeAction(toolCall)
 
       // An automation deleted during its run keeps nothing.
       if (!(await standingAutomation(scope))) return
@@ -149,6 +159,8 @@ export class AutomationRun {
       await recordLeftOut(scope, this.run, {
         ...(action ? (target ?? { kind: action.kind }) : {}),
         ...(unanswered ? { unanswered } : {}),
+        ...(otherChannel && !unanswered ? { otherChannel } : {}),
+        ...(ownWork && !unanswered ? { ownWork } : {}),
       })
     } catch (error) {
       logError('mexerica.automation_left_out.failed', error, { trigger_id: scope.triggerId })
@@ -159,6 +171,9 @@ export class AutomationRun {
     return this.joined
   }
 }
+
+/** They take no permissions, and are refused another channel all the same. */
+const CHANNELS_ONLY = new Set(['pi', 'opencode'])
 
 /** The run a turn starts with, or none for any turn but an automation's own. */
 export function automationRun(
@@ -175,18 +190,17 @@ export function automationRun(
 ): AutomationRun | undefined {
   const { automationId, teamId, userId, sessionId, endpoint } = turn
 
-  if (
-    !automationId ||
-    carried ||
-    !endpoint.runtimeId ||
-    endpoint.provider !== 'claude-code' ||
-    (turn.actorUserId ?? userId) !== userId
-  )
+  if (!automationId || carried || !endpoint.runtimeId || (turn.actorUserId ?? userId) !== userId)
     return
+
+  const takesPermissions = endpoint.provider === 'claude-code'
+
+  if (!takesPermissions && !CHANNELS_ONLY.has(endpoint.provider ?? '')) return
 
   return new AutomationRun(
     { triggerId: automationId, teamId, userId, sessionId, runtimeId: endpoint.runtimeId },
-    turn.rehearsal,
+    takesPermissions ? turn.rehearsal : undefined,
+    !takesPermissions,
   )
 }
 

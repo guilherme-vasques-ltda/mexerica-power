@@ -163,49 +163,73 @@ test('every word of the bar is in the 21 languages', () => {
   }
 })
 
-test('the countdown keeps Cancel, Pause and Stop out, with no false acknowledgement of paint', async () => {
-  const ending = {
-    kind: 'send',
-    what: 'message',
-    to: 'Bia',
-    id: crypto.randomUUID(),
-    check: crypto.randomUUID(),
-    count: 1,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
-  } as const
-  const r = await mount(fixtures.idle!, { ending })
-  const cancel = () => r.container.querySelector('button[data-bar-cancel]')!
+test('the question names the thing, and each button answers only this question', async () => {
+  for (const [kind, to, asks] of [
+    ['send', 'Ana', 'Send to Ana?'],
+    ['send', null, 'Send?'],
+    ['delete', 'teste.txt', 'Delete teste.txt?'],
+    ['pay', '$50 to the Store', 'Pay $50 to the Store?'],
+    ['approve', 'Approve (8)', 'Press “Approve (8)”?'],
+  ] as const) {
+    const ending = {
+      kind,
+      to,
+      what: 'other',
+      id: crypto.randomUUID(),
+      check: crypto.randomUUID(),
+    } as const
+    const r = await mount(fixtures.idle!, { ending })
+    const at = (name: string) => () => r.container.querySelector(`button[data-bar-${name}]`)!
 
-  assert.notEqual(r.shape(), 'small')
-  assert.ok(r.button('Pause'))
-  assert.ok(r.button('Stop'))
-  assert.match(r.bar().textContent, /Message.*Sending in 3 s.*Bia.*Cancel/)
-  const first = cancel()
-
-  for (const seconds of [2, 1]) {
-    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds } })
-    assert.equal(cancel(), first)
-    assert.match(r.bar().textContent, new RegExp(`Sending in ${seconds} s`))
+    assert.notEqual(r.shape(), 'small')
+    assert.ok(r.button('Pause'))
+    assert.ok(r.button('Stop'))
+    assert.equal(r.container.querySelector('[data-bar-question]')?.textContent, asks)
+    assert.deepEqual(r.proofs, [])
+    await r.fire('click', {}, at('yes'))
+    await r.fire('click', {}, at('cancel'))
+    assert.deepEqual(r.proofs, [
+      { type: 'holdYes', id: ending.id },
+      { type: 'holdCancel', id: ending.id },
+    ])
+    await r.render({ ending: null })
+    assert.equal(at('yes')(), null)
+    assert.deepEqual(r.commands, [])
   }
-  assert.deepEqual(r.proofs, [])
-  await r.fire('pointerdown', {}, cancel)
-  assert.deepEqual(r.proofs, [{ type: 'holdCancel', id: ending.id }])
-  await r.render({ ending: null })
-  assert.equal(cancel(), null)
-  assert.deepEqual(r.commands, [])
 })
 
-test('a new countdown waits for Cancel to stay visible through a frame after a resize', async () => {
+test('each button says what it does, and the message shows as it will go', async () => {
+  const base = { to: 'Team', id: crypto.randomUUID(), check: crypto.randomUUID() }
+
+  for (const [kind, what, no, yes] of [
+    ['send', 'message', "Don't send", 'Send message'],
+    ['send', 'form', "Don't send", 'Send'],
+    ['delete', 'file', "Don't delete", 'Delete'],
+    ['pay', 'form', "Don't pay", 'Pay'],
+    ['approve', 'other', 'No', 'Yes'],
+  ] as const) {
+    const r = await mount(fixtures.idle!, { ending: { ...base, kind, what } })
+    const words = (name: string) =>
+      r.container.querySelector(`[data-bar-${name}]`)?.textContent ?? null
+
+    assert.deepEqual([words('cancel'), words('yes'), words('message')], [no, yes, null])
+  }
+  const ending = { ...base, kind: 'send', what: 'message' } as const
+  const r = await mount(fixtures.idle!, { ending: { ...ending, message: 'Good\nmorning!' } })
+  const shown = () => r.container.querySelector('[data-bar-message]')?.textContent
+
+  assert.equal(shown(), '“Good\nmorning!”')
+  await r.render({ ending: { ...ending, message: null } })
+  assert.equal(shown(), 'It has a password or a code. Check it in the window.')
+})
+
+test('a new question waits for its buttons to stay visible through a frame after a resize', async () => {
   const ending = {
     kind: 'send',
     what: 'message',
     to: 'Bia',
     id: crypto.randomUUID(),
     check: crypto.randomUUID(),
-    count: 1,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
   } as const
   const original = {
     frame: globalThis.requestAnimationFrame,
@@ -234,9 +258,9 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
       '[data-bar-title]',
       '[data-bar-end]',
       '[data-bar-action="pause"]',
-      '[data-bar-time]',
-      '[data-bar-destination]',
+      '[data-bar-question]',
       '[data-bar-cancel]',
+      '[data-bar-yes]',
     ].map((selector) => r.container.querySelector(selector)!)
     let top = 62
     let covered = false
@@ -266,7 +290,7 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
     assert.deepEqual(r.proofs, [
       { type: 'holdShown', id: ending.id, check: ending.check, x: 172, y: 78 },
     ])
-    await r.render({ ending: { ...ending, check: crypto.randomUUID(), seconds: 2 } })
+    await r.render({ ending: { ...ending, check: crypto.randomUUID() } })
     frame()
     await r.render({ ending: null })
     frame()
@@ -279,20 +303,17 @@ test('a new countdown waits for Cancel to stay visible through a frame after a r
   }
 })
 
-test('a whole batch says how many and a paused session never presents it as going out', async () => {
+test('a paused session never shows the question', async () => {
   const ending = {
     kind: 'delete',
     what: 'file',
     to: null,
     id: crypto.randomUUID(),
     check: crypto.randomUUID(),
-    count: 4,
-    seconds: 3,
-    endsAt: Date.now() + 3000,
   } as const
   const r = await mount(fixtures.idle!, { ending })
 
-  assert.match(r.bar().textContent, /Items: 4.*Deleting permanently in 3 s/)
+  assert.match(r.bar().textContent, /Delete\?/)
   assert.equal(r.container.querySelectorAll('[data-bar-ending]').length, 1)
   const other = await mount(paused('manual'), { ending })
 
@@ -471,7 +492,14 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
   assert.equal(sure.attention, false)
   assert.equal(sure.toClose, false)
   assert.equal(view(paused('manual'), { job: over }).left, null)
-  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  assert.deepEqual(
+    view(fixtures.idle!, { job: over, step: 'Digitando' }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
+  assert.deepEqual(
+    view(paused('manual'), { job: over }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
   const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
 
   assert.equal(yours.title, 'Preciso de você')
@@ -482,7 +510,8 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 
   assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
   await h.render({ job: half })
-  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 1)
+  assert.match(h.container.querySelector('[data-bar-results]')?.textContent ?? '', /Not confirmed/)
   await h.render({ job: over })
   await h.wait(BAR_SHRINK_MS * 2)
   assert.equal(h.shape(), 'full', 'what was not confirmed does not shrink away')
@@ -514,6 +543,31 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
+})
+
+test('prior uncertainty leaves the next request’s safety messages and countdown intact', () => {
+  const kept = [{ action: 'save', outcome: 'uncertain' }] as const
+  const snapshot = paused('secureInput')
+  const before = barView({ snapshot, language: 'en' })
+  const after = barView({ snapshot, kept, language: 'en' })
+
+  assert.ok(before.detail)
+  assert.equal(after.detail, before.detail)
+  assert.equal(after.canResume, before.canResume)
+  assert.equal(after.results.length, 1)
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: null,
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+  } as const
+
+  assert.deepEqual(
+    barView({ snapshot: fixtures.idle!, update: { ...NO_ACTIVITY, ending }, kept }).results,
+    [],
+  )
+  assert.deepEqual(barView({ snapshot: fixtures.stopped!, kept }).results, [])
 })
 
 test('one click pauses and one click continues, small or in full', async () => {
@@ -890,7 +944,33 @@ test('the hold while a crop goes out is not said to be a pause, and any other pa
   const title = (snapshot: typeof held | typeof fixtures.paused_human, sending: boolean) =>
     barView({ snapshot: snapshot!, sending, language: 'pt-BR' }).title
 
-  assert.equal(title(held, true), 'Pensando')
+  assert.equal(title(held, true), 'Enviando o recorte')
   assert.equal(title(held, false), 'Pausado')
   assert.equal(title(fixtures.paused_human, true), 'Pausado')
+})
+
+test('a field cut while being typed never ends as ready, also after the next list', async () => {
+  const cut = {
+    over: true,
+    goals: [{ action: 'submit' as const, outcome: 'skipped' as const }],
+    yours: false,
+    half: true as const,
+    receiptId: '00000000-0000-4000-8000-000000000001',
+  }
+  const view = barView({
+    snapshot: fixtures.idle!,
+    update: { ...NO_ACTIVITY, job: cut },
+    language: 'pt-BR',
+  })
+
+  assert.equal(view.title, 'Preciso de você')
+  assert.ok(view.results.some(({ text }) => text === 'Digitação · Sem confirmação'))
+  assert.equal(view.toClose, true)
+  const { container, render } = await mount(fixtures.idle!, { job: cut })
+
+  await render({
+    job: { over: true, goals: [], yours: false, receiptId: '00000000-0000-4000-8000-000000000002' },
+  })
+  assert.match(container.textContent ?? '', /Typing · Not confirmed|Digitação · Sem confirmação/)
+  assert.doesNotMatch(container.textContent ?? '', /\bReady\b|Pronto/)
 })

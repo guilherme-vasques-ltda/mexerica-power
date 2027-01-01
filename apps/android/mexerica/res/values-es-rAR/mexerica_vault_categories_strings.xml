@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Contraseñas</string>
+    <string name="mexerica_vault_keys">Claves de acceso</string>
+    <string name="mexerica_vault_documents">Documentos</string>
+    <string name="mexerica_vault_personal">Datos personales</string>
+    <string name="mexerica_vault_notes">Notas</string>
+    <string name="mexerica_vault_passwords_hint">De un sitio web, una app o un dispositivo</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub y otros servicios</string>
+    <string name="mexerica_vault_documents_hint">Un PDF o una foto, con su fecha de vencimiento</string>
+    <string name="mexerica_vault_personal_hint">Nombre, dirección y teléfono</string>
+    <string name="mexerica_vault_notes_hint">Cualquier texto privado</string>
+    <string name="mexerica_vault_all">Todos</string>
+    <string name="mexerica_vault_add">Agregar</string>
+    <string name="mexerica_vault_search">Buscar en la Bóveda</string>
+    <string name="mexerica_vault_choose">¿Qué querés guardar?</string>
+    <string name="mexerica_vault_app_or_device">App o dispositivo</string>
+    <string name="mexerica_vault_for_agents">Para tus Agentes</string>
+    <string name="mexerica_vault_for_programs">Para programas y la terminal</string>
+    <string name="mexerica_vault_used_by_programs">Usada por programas</string>
+    <string name="mexerica_vault_security">Dispositivos y seguridad</string>
+    <string name="mexerica_vault_security_waiting">Algo acá te necesita.</string>
+    <string name="mexerica_vault_security_hint">Qué dispositivos abren tu Bóveda y su contraseña.</string>
+</resources>

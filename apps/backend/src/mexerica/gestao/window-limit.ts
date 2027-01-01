@@ -31,3 +31,20 @@ export class WindowLimit {
     return this.windows.size
   }
 }
+
+type Limits = {
+  perMinute?: number
+  searchesPer10Minutes?: number
+  browsesPer10Minutes?: number
+  readsPer10Minutes?: number
+}
+
+/** How much one operator may ask of this server. */
+export const windowLimits = (limits: Limits) => ({
+  general: new WindowLimit(limits.perMinute ?? 120, 60_000),
+  searches: new WindowLimit(limits.searchesPer10Minutes ?? 30, 10 * 60_000),
+  browses: new WindowLimit(limits.browsesPer10Minutes ?? 60, 10 * 60_000),
+  refreshes: new WindowLimit(60, 10 * 60_000),
+  reads: new WindowLimit(limits.readsPer10Minutes ?? 120, 10 * 60_000),
+  ticketWrites: new WindowLimit(60, 10 * 60_000),
+})

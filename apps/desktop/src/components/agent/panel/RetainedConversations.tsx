@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Activity, useMemo } from 'react'
 
+import { useHideAgainOnChange } from '../../../mexerica/broadcast-mode/privateMediaStore'
+
 import { hidingRetracted } from './composerRecall'
 import { Conversation } from './Conversation'
 
@@ -36,6 +38,9 @@ export function RetainedConversations({
 /** A kept chat as it shows: without the message being taken back. */
 function RetainedConversation({ tab, ...props }: ConversationProps) {
   const shown = useMemo(() => hidingRetracted(tab), [tab])
+
+  // A conversation that leaves the screen has its effects cleaned up, which covers media again.
+  useHideAgainOnChange(props.teamId, tab.id)
 
   return <Conversation tab={shown} {...props} />
 }

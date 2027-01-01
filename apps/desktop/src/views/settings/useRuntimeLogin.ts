@@ -16,6 +16,8 @@ import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
 
 const activeStates = new Set(['starting', 'awaiting_authorization'])
 
+type CompletedMethod = 'account' | 'key' | 'unknown'
+
 /**
  * A team agent's sign-in, from waiting for it to answer to connected. Shared by Settings and
  * onboarding. Idle without an agent, for a flow that makes the agent first.
@@ -23,7 +25,7 @@ const activeStates = new Set(['starting', 'awaiting_authorization'])
 export function useRuntimeLogin(
   teamId: string,
   instance: RuntimeInstance | null,
-  onConnected: () => void,
+  onConnected: (method: CompletedMethod) => void,
   immediate = false,
   /** The runtime removed its API key, as asked; `restart` starts a new sign-in instead of ending. */
   onSignedOut?: (restart: () => void) => void,
@@ -40,6 +42,7 @@ export function useRuntimeLogin(
   // Reuse the start request across StrictMode's effect replay: every start replaces the
   // agent's previous sign-in.
   const request = useRef<Promise<RuntimeLoginStatus> | null>(null)
+  const keyAttempt = useRef<{ id: string; uncertain: boolean } | null>(null)
   const complete = useStableCallback((status: RuntimeLoginStatus) => {
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
     if (status.state === 'signed_out') {
@@ -59,7 +62,9 @@ export function useRuntimeLogin(
         ),
         { timeoutMs: 0 },
       )
-    onConnected()
+    const key = keyAttempt.current
+
+    onConnected(key?.id === status.attemptId ? (key.uncertain ? 'unknown' : 'key') : 'account')
   })
 
   const id = instance?.id
@@ -149,14 +154,26 @@ export function useRuntimeLogin(
   }
   function restart() {
     request.current = null
+    keyAttempt.current = null
     setReachable(false)
     setLogin(null)
     setError(null)
     setRetry((value) => value + 1)
   }
-  async function submitCode(code: string) {
-    if (id && login)
-      setLogin(await api.atlasSubmitRuntimeLoginCode(teamId, id, login.attemptId, code))
+  async function submitCode(code: string, kind?: 'key') {
+    if (!id || !login) return
+    const attemptId = login.attemptId
+
+    // Polling can report success while the submit request is still returning.
+    const attempt = kind === 'key' ? { id: attemptId, uncertain: false } : null
+
+    keyAttempt.current = attempt
+    try {
+      setLogin(await api.atlasSubmitRuntimeLoginCode(teamId, id, attemptId, code))
+    } catch (cause) {
+      if (attempt && keyAttempt.current === attempt) attempt.uncertain = true
+      throw cause
+    }
   }
 
   const awaiting = login?.state === 'awaiting_authorization'

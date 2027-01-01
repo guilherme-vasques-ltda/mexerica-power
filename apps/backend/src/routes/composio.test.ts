@@ -16,6 +16,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { PROVENANCE_HTML_FOOTER_STYLE } from '@/mexerica/connector-provenance-format'
+import * as destinations from '@/mexerica/destinations/store'
 
 import { composioRoutes, personalCredentialTokenRoutes } from './personal-credential-handouts'
 import { personalCredentialRoutes } from './personal-credentials'
@@ -27,6 +28,10 @@ import type { Context, Next } from 'hono'
 // Gmail and Google Drive through Nuphos's Composio project, for teams without
 // their own Google OAuth client. Composio's API is mocked: no key is used.
 let tokenRevoked = false
+// No address was read outside: what waits for the person is tested with the destinations.
+const readOutside = spyOn(destinations, 'readOutside').mockResolvedValue([])
+
+afterAll(() => readOutside.mockRestore())
 
 useTokenRevocation({
   isTokenRevoked: async () => tokenRevoked,
@@ -578,11 +583,13 @@ describe('connecting through Composio', () => {
 let selected: string[] = []
 let gmailGrant: { ids: string[]; activeId: string | null; revision: number } | undefined
 let conversationExtra: Doc = {}
+const marks: Doc[] = []
 
 useAgentDb({
   agentConversations: () => ({
-    updateOne: async (_filter: Doc, update: { $set: Doc }) => {
-      uses.push(update.$set)
+    updateOne: async (_filter: Doc, update: { $set?: Doc; $min?: Doc }) => {
+      if (update.$min) marks.push(update.$min)
+      if (update.$set) uses.push(update.$set)
 
       return { matchedCount: 1 }
     },
@@ -628,6 +635,14 @@ describe('agents running tools through Composio', () => {
       successful: true,
       data: { messages: [{ id: 'm1', subject: '2FA', snippet: '[código protegido]' }] },
     })
+  })
+
+  test('what Google answered leaves its mark on the conversation', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', { body: { successful: true, data: {} } })
+    marks.length = 0
+    await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+
+    expect(marks).toEqual([{ mexericaGoogleReadAt: expect.any(Date) }])
   })
 
   test('keeps the upstream 400 and strips its echo with the real error handler', async () => {
@@ -920,11 +935,14 @@ describe('agents running tools through Composio', () => {
     const automated = await turn('owner', false)
 
     thread('other@example.test')
+    marks.length = 0
     const refused = await execute(automated, reply)
 
     expect(refused.status).toBe(409)
     expect(await refused.json()).toEqual({ code: 'reply_to_mismatch' })
     expect(sends()).toBe(0)
+    // The refusal tells the addresses read.
+    expect(marks).toHaveLength(1)
 
     expect((await execute(await turn('owner', true), reply)).status).toBe(200)
     thread()

@@ -2,4 +2,22 @@
 <!-- Project notes deleted with the account (MEP-501). -->
 <resources>
     <string name="mexerica_deletion_project_notes">프로젝트에 작성한 메모와 결정 사항은 팀이 사용하는 것까지 포함해 계정과 함께 삭제됩니다. 팀을 위해 남기려면 계정을 삭제하기 전에 팀원에게 다시 작성해 달라고 요청하세요.</string>
+    <string name="mexerica_deletion_full_when">요청 후 30일 이내에 계정이 비활성화되고 데이터를 영구적으로 삭제하기 시작합니다. 다른 서비스에서 연결이 종료되었음을 확인해 주지 않으면 완료하기 전까지 계속 시도합니다.</string>
+    <string name="mexerica_deletion_full_now">요청하는 즉시 다른 서비스와의 연결, 저장한 서비스 키, 사진이 삭제됩니다.</string>
+    <string name="mexerica_deletion_full_shared_team">다른 사람이 있는 팀을 소유하고 있다면 먼저 ‘멤버’에서 내보내거나 컴퓨터의 ‘설정 → 일반’에서 팀을 삭제하세요.</string>
+    <string name="mexerica_deletion_goes">삭제되는 항목</string>
+    <string name="mexerica_deletion_goes_profile">이메일 주소, 이름, 사진, 전화번호, 로그인 방법, 비밀번호 보관함, 개인 메모리, 지침, Skills.</string>
+    <string name="mexerica_deletion_goes_chats">나만 열 수 있던 대화와 그 파일, 알림, 자동화.</string>
+    <string name="mexerica_deletion_goes_text">다른 사람이 계속 사용하는 대화에 내가 쓴 텍스트. 그 자리에는 메시지가 삭제되었다는 안내가 표시됩니다.</string>
+    <string name="mexerica_deletion_goes_computers">Mexerica에 등록된 본인 컴퓨터의 등록 정보(연결이 해제됨).</string>
+    <string name="mexerica_deletion_goes_teams">내가 소유하고 다른 멤버가 없는 팀. 데이터 일부는 30일 후에 삭제됩니다.</string>
+    <string name="mexerica_deletion_stays">남을 수 있는 항목</string>
+    <string name="mexerica_deletion_stays_history">다른 사람의 컴퓨터에서 한 작업은 최대 90일 동안 “삭제된 사용자”로 해당 기록에 남습니다. 거기서 실행한 명령은 작성된 그대로 보관됩니다.</string>
+    <string name="mexerica_deletion_stays_files">본인 컴퓨터에 있는 파일. 직접 만든 팀의 Mexerica 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다.</string>
+    <string name="mexerica_deletion_stays_team">팀을 위해 저장한 파일, 문서, Skills는 팀에 남습니다.</string>
+    <string name="mexerica_deletion_stays_records">AI 사용량, 데이터베이스 요청, 계획처럼 팀에 필요한 기록은 이름 없이 남습니다. 계획의 본문이나 다른 사람의 메시지에는 여전히 회원님이 언급될 수 있습니다.</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica의 백업에는 삭제 후 최대 30일 동안 데이터가 남을 수 있습니다. Mexerica Plugins를 사용했다면 해당 연결을 제공하는 회사가 사용 기록을 최대 1년 동안 보관할 수 있습니다.</string>
+    <string name="mexerica_deletion_apple">Apple 계정에서 Mexerica의 접근 권한 종료하기</string>
+    <string name="mexerica_deletion_apple_how">계정을 삭제해도 이 작업은 자동으로 되지 않습니다. iPhone 또는 iPad에서 설정을 열고 이름을 탭한 다음 ‘Apple로 로그인’에서 Mexerica를 선택해 삭제하세요. 더 이상 여기에 로그인할 필요가 없을 때 하세요.</string>
+    <string name="mexerica_deletion_apple_steps">Apple의 안내 보기</string>
 </resources>

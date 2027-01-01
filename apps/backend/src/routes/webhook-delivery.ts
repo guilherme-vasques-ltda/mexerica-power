@@ -1,5 +1,6 @@
-import { deliveryRunKind } from '@/lib/agent/conversation-trigger-run'
-import { fireTrigger } from '@/lib/agent/trigger-executor'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { TRIGGER_PAUSED } from '@/lib/agent/trigger-executor-authorization'
 import { claimWindow } from '@/lib/agent/trigger-held-claim'
 import { holdDelivery } from '@/lib/agent/trigger-held-deliveries'
@@ -7,8 +8,10 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { ACCOUNT_DISABLED, isAccountDisabled } from '@/mexerica/account-standing'
 import { holdSuspicious } from '@/mexerica/held-messages/hold'
+import { fireKept, keepDelivery, keepUnder } from '@/mexerica/kept-deliveries/keep'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { FiringPayload } from '@/lib/agent/trigger-held-claim'
 import type { WebhookDeliveryMeta } from '@/mexerica/webhook-inbound'
 import type { Context } from 'hono'
 
@@ -31,26 +34,18 @@ export async function deliverToTrigger(
   trigger: AgentTrigger,
   payload: unknown,
   meta?: WebhookDeliveryMeta,
+  /** The same for every try of an event whose sender has no meta to carry it. */
+  fireId: string = meta?.fireId ?? randomUUID(),
 ): Promise<DeliveryOutcome> {
   const triggerId = String(trigger._id)
   // Mexerica (MEP-1558): one that reads like a planted order waits for its owner, outside the window.
   const review = await holdSuspicious(trigger, payload, meta)
 
   if (review) return review
-  let fired = payload
-  let metaOptions: {
-    deliveryId?: string
-    deliveryIds?: string[]
-    webhookSource?: string
-    webhookEvent?: string
-  } = {
-    ...(meta?.deliveryId ? { deliveryId: meta.deliveryId } : {}),
-    ...(meta?.source ? { webhookSource: meta.source } : {}),
-    ...(meta?.event ? { webhookEvent: meta.event } : {}),
-  }
+  let firing: FiringPayload = { payload, coalesced: false, ...(meta ? { meta } : {}) }
 
   if ((trigger.minIntervalSeconds ?? 0) > 0) {
-    const claim = await claimWindow(trigger, payload, meta)
+    const claim = await claimWindow(trigger, payload, meta, keepUnder(fireId))
 
     if ('waitSeconds' in claim) {
       if (!(await holdDelivery(trigger, payload, claim.waitSeconds, meta))) {
@@ -60,23 +55,10 @@ export async function deliverToTrigger(
 
       return { kind: 'held', firesInSeconds: claim.waitSeconds }
     }
-    fired = claim.payload
-    metaOptions = claim.coalesced
-      ? claim.deliveryIds.length > 0
-        ? { deliveryIds: claim.deliveryIds }
-        : {}
-      : {
-          ...(claim.meta?.deliveryId ? { deliveryId: claim.meta.deliveryId } : {}),
-          ...(claim.meta?.source ? { webhookSource: claim.meta.source } : {}),
-          ...(claim.meta?.event ? { webhookEvent: claim.meta.event } : {}),
-        }
-  }
+    firing = claim
+  } else await keepDelivery(trigger, payload, meta, fireId)
   try {
-    const { run } = await fireTrigger(trigger, fired, {
-      runKind: deliveryRunKind(trigger.triggerType),
-      ...metaOptions,
-      ...(meta?.fireId ? { fireId: meta.fireId } : {}),
-    })
+    const { run } = await fireKept(trigger, firing, fireId)
 
     // Accepted: the turn runs in the background, after the sender has its answer.
     void run.catch((err: unknown) => {

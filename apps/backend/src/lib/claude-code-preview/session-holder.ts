@@ -57,10 +57,17 @@ export async function sweepHeldSessions(): Promise<void> {
  * resume that session for the rest of the TTL.
  */
 export async function holdsSession(session: TeamSession): Promise<boolean> {
-  const holder = await withRedis((redis) => redis.get(holderKey(session.openabSessionId)))
+  const holder = await holderOf(session)
 
   return holder === null || holder === replicaId
 }
+
+const holderOf = (session: TeamSession) =>
+  withRedis((redis) => redis.get(holderKey(session.openabSessionId)))
+
+/** Only this replica gets the session's output: it is known to have taken it last. */
+export const tookSessionLast = async (session: TeamSession) =>
+  (await holderOf(session)) === replicaId
 
 /** False while another live replica holds the session; a lapsed claim goes to the first to ask. */
 export async function claimSession(session: TeamSession): Promise<boolean> {

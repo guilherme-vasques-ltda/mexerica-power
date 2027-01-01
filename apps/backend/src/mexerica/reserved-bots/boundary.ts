@@ -163,11 +163,16 @@ export async function assertRoomBelow(sessionId: string): Promise<void> {
 
 /**
  * Whether `observer` (an agent's own session; null for a person or an app) may reach `target`.
- * An unknown agent session passes '' and reaches nothing inside a boundary.
+ * An unknown agent session passes '' and reaches nothing inside a boundary. Pass `reading: false` where
+ * the caller changes `target`: Berga only reads a project's work (MEP-1974).
  */
-export async function observerMayReach(observer: string | null, target: string): Promise<boolean> {
+export async function observerMayReach(
+  observer: string | null,
+  target: string,
+  { reading = true } = {},
+): Promise<boolean> {
   if (observer === null || observer === target) return true
-  if (!(await insideProjectWall(observer, target))) return false
+  if (!(await insideProjectWall(observer, target, { reading }))) return false
   const root = await reservedRootOf(target)
 
   if (!root) return true
@@ -177,11 +182,15 @@ export async function observerMayReach(observer: string | null, target: string):
 
 /**
  * Whether two sessions sit in the same boundary, or both in none: the bar for `a` acting on `b`. The
- * line around a project's own Bot is part of it, seen from `a`.
+ * line around a project's own Bot is part of it, seen from `a`; `reading` when `a` only follows `b`.
  */
-export async function sameBoundary(a: string, b: string): Promise<boolean> {
+export async function sameBoundary(
+  a: string,
+  b: string,
+  { reading = false } = {},
+): Promise<boolean> {
   if (a === b) return true
-  if (!(await insideProjectWall(a, b))) return false
+  if (!(await insideProjectWall(a, b, { reading }))) return false
   const [first, second] = await Promise.all([reservedRootOf(a), reservedRootOf(b)])
 
   return first === second

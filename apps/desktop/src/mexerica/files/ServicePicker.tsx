@@ -21,7 +21,7 @@ function ServiceLogo({ id }: { id: string }) {
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-control bg-white"
     >
-      <img src={src} alt="" className="size-5 object-contain" />
+      <img data-public-media="" src={src} alt="" className="size-5 object-contain" />
     </span>
   ) : (
     <span

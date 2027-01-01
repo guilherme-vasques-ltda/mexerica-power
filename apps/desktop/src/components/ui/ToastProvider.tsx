@@ -44,6 +44,7 @@ function ToastList({ inDialog }: { inDialog: boolean }) {
           <Toast.Root
             key={item.id}
             toast={item}
+            data-toast-kind={(item.data as ToastData | undefined)?.kind}
             className={clsx(
               'flex gap-3 rounded-lg border border-main bg-elevated p-3 [box-shadow:var(--surface-shadow)]',
               // Top-align with the first line when there's a description, otherwise

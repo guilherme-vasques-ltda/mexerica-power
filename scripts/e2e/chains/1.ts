@@ -12,6 +12,7 @@ import { botTriggerRowScenarios } from '../bot-trigger-row-scenarios.ts'
 import { chain } from '../chain.ts'
 import { connectorScenarios } from '../connector-scenarios.ts'
 import { connectorSharingFlow } from '../connector-sharing-scenarios.ts'
+import { forkSharedTaskScenarios } from '../fork-shared-task-scenarios.ts'
 import { instructionScenarios } from '../instruction-scenarios.ts'
 import { leaveChatScenarios } from '../leave-chat-scenarios.ts'
 import { leaveTaskScenarios } from '../leave-task-scenarios.ts'
@@ -77,6 +78,7 @@ chain('1', [
   ...teammateBotScenarios,
   ...leaveTaskScenarios,
   ...archiveSharedTaskScenarios,
+  ...forkSharedTaskScenarios,
   ...archivePopoverScenarios,
   ...leaveChatScenarios,
   ...memberInviteScenarios,

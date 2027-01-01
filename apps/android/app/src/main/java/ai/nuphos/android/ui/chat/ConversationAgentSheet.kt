@@ -89,7 +89,7 @@ internal fun ConversationAgentSheet(
                 else if (!session.canMoveAgent && !session.movingAgent) Text(stringResource(R.string.composer_runtime_wait))
                 if (refreshing) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(stringResource(R.string.composer_loading_runtimes)) }
                 val choices = catalog?.filter { session.isOwner && it.selectable &&
-                    it.local?.online != false && quotas[it.id]?.needsSignIn != true }
+                    ai.nuphos.android.data.ComputerPresence.reachable(it.local, devices) && quotas[it.id]?.needsSignIn != true }
                 if (choices != null && choices.isEmpty()) {
                     Text(stringResource(R.string.composer_no_runtimes), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.composer_no_runtimes_body), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -116,6 +116,12 @@ export function mountTranscriptionRoute(
 
       if (explicit?.audioFormats && !explicit.audioFormats.includes(checked.extension))
         throw new AppError(415, 'voice_audio_invalid', 'This recording format is not supported')
+      if (explicit?.maxSeconds && sentSeconds(body.seconds) > explicit.maxSeconds)
+        throw new AppError(
+          413,
+          'voice_recording_too_long',
+          'The recording is too long for this provider',
+        )
       const vault = provider === 'deepgram' ? dictationKeys : deps.store
       const stored = await reserveWorkingKey(vault, userId, provider)
 
@@ -149,6 +155,7 @@ export function mountTranscriptionRoute(
         const useAdapter = adapter?.models.some((choice) => choice.model === model) === true
         const attemptVault = target === 'deepgram' ? dictationKeys : deps.store
         const requestId = randomUUID()
+        let billedSeconds: number | undefined
         let accepted = false
         let ok = false
         const upstream = meteredVoiceUpstream(deps.upstream, () => {
@@ -183,6 +190,8 @@ export function mountTranscriptionRoute(
                 hints,
               })
 
+              billedSeconds = output.seconds
+
               return { text: output.text, language: output.language ?? null }
             }
             if (gatewayVoiceProvider(target)) throw modelChoiceInvalid()
@@ -213,7 +222,7 @@ export function mountTranscriptionRoute(
                 seconds:
                   target === 'meta'
                     ? Math.round(museWavSeconds(prepared.bytes) ?? 0)
-                    : sentSeconds(body.seconds),
+                    : (billedSeconds ?? sentSeconds(body.seconds)),
               },
               ok,
               at: deps.now(),

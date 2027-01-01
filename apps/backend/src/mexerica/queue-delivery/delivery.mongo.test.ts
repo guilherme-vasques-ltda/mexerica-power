@@ -22,7 +22,7 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { releaseClaim, sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { CLAIMED_SESSIONS_KEY, claimsKey, HOLD_MS } from './claims'
-import { deliverHeld } from './deliver'
+import { deliverHeld, reserveDirect } from './deliver'
 import { flakyRedis } from './flaky-redis.fixture'
 import { forgetHeld, heldOver, letGoHeld } from './holds'
 import { deliveryOf, recordDelivered, recordReturned, recordStarting } from './record'
@@ -214,6 +214,36 @@ describe.skipIf(!redis)('a queued message and its agent', () => {
     })
   })
 
+  test('a send that runs at once goes to the queue if its server dies before its agent has it', async () => {
+    const message = agent('direct', 1)
+
+    await reserveDirect(OWNER, SESSION, message)
+    expect(await texts()).toEqual([])
+    restart()
+    await sweepStaleClaims(Date.now() + HOLD_MS + 1)
+    expect(await waiting()).toEqual([{ ...message, attempts: 1 }])
+    await startQueuedTurn(OWNER, SESSION)
+    expect(given).toEqual([['direct']])
+  })
+
+  test('a send that runs at once never runs again once its agent has it or its turn is over', async () => {
+    await reserveDirect(OWNER, SESSION, agent('delivered', 1))
+    expect(await deliverHeld({ userId: OWNER, sessionId: SESSION, inputs: [] })).toBe(true)
+    await reserveDirect(OWNER, SESSION, agent('refused', 2))
+    await letGoHeld(OWNER, SESSION)
+    await eventually(async () => {
+      expect([await texts(), await reserved()]).toEqual([[], {}])
+    })
+
+    const kept = agent('died right after', 3)
+
+    await reserveDirect(OWNER, SESSION, kept)
+    expect(await recordDelivered(SESSION, [kept])).toBe(true)
+    restart()
+    await sweepStaleClaims(Date.now() + HOLD_MS + 1)
+    expect([await texts(), await reserved()]).toEqual([[], {}])
+  })
+
   test('with nothing else waiting, the sweep puts it back between its neighbours', async () => {
     const [before, mine, after] = [agent('a', 1), agent('b', 2, 'teammate'), agent('c', 3)]
 
@@ -252,6 +282,24 @@ describe.skipIf(!redis)('a queued message and its agent', () => {
     await recordDelivered(SESSION, [message])
     expect(await deliveryOf(SESSION, message)).toBe('delivered')
     expect(await deliveryOf(SESSION, { ...message, attempts: 1 })).toBeUndefined()
+  })
+
+  test('a try lost as its connection closed is told from the next, however many there were', async () => {
+    const offlineSince = new Date().toISOString()
+
+    await enqueuePendingUserMessage(OWNER, SESSION, agent('redial', 1))
+    for (const attempts of [1, 2, 3]) {
+      const [message] = await waiting()
+
+      // Marked as its agent's just before the prompt, which then never left.
+      expect(await recordDelivered(SESSION, [message!])).toBe(true)
+      await requeueTurnQueue(OWNER, SESSION, [], message, { waiting: true, offlineSince })
+      const [next] = await waiting()
+
+      expect(next).toMatchObject({ id: message!.id, attempts, offlineSince })
+      expect(next!.retryAfter).toBeUndefined()
+      expect(await deliveryOf(SESSION, next!)).toBeUndefined()
+    }
   })
 
   test('an older server puts it back with its own sweep, and it runs once', async () => {

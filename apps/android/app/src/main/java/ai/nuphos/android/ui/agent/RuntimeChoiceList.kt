@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.data.AgentRuntime
+import ai.nuphos.android.data.ComputerPresence
 import ai.nuphos.android.data.RuntimeDevice
 import ai.nuphos.android.data.RuntimeQuota
 import ai.nuphos.android.session.runtimeGroups
@@ -72,10 +73,12 @@ internal fun RuntimeChoiceList(
                         val engine = runtime.engineDescription
                         val displayName = ai.nuphos.android.model.RuntimeIdentity.shown(runtime.local?.agentLabel ?: engine ?: if (runtime.local != null) runtimeProviderName(runtime.provider) else runtime.label)
                         HorizontalDivider(Modifier.padding(start = 20.dp))
+                        val presence = ComputerPresence.of(runtime.local, devices)
+                        val paused = presence is ComputerPresence.Paused
                         val choice = if (runtime.id == selectedId) stringResource(R.string.agent_selected_runtime_named, runtime.label)
                             else stringResource(R.string.agent_use_runtime_named, runtime.label)
                         Surface(onClick = { onSelect(runtime) },
-                            enabled = enabled && runtime.selectable && runtime.local?.online != false && group.device?.online != false && quotas[runtime.id]?.needsSignIn != true,
+                            enabled = enabled && runtime.selectable && (paused || runtime.local?.online != false && group.device?.online != false) && quotas[runtime.id]?.needsSignIn != true,
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.fillMaxWidth().semantics { selected = runtime.id == selectedId; role = Role.RadioButton; contentDescription = choice }) {
                             Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 48.dp),
@@ -87,6 +90,7 @@ internal fun RuntimeChoiceList(
                                     if (displayName != kind) Text(kind,
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     when {
+                                        paused -> Text(stringResource(R.string.chats_wake_paused), style = MaterialTheme.typography.bodySmall)
                                         runtime.local?.online == false -> Text(stringResource(R.string.agent_computer_offline), style = MaterialTheme.typography.bodySmall)
                                         runtime.signedIn == false -> Text(stringResource(R.string.agent_sign_in_required), style = MaterialTheme.typography.bodySmall)
                                         else -> RuntimeUsage(quotas[runtime.id], compact = true)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_kept_needs_connection">This conversation needs a connection to open.</string>
+    <string name="mexerica_kept_words_only">Steps, images and files appear when Mexerica connects.</string>
+</resources>

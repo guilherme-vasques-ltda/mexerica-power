@@ -18,10 +18,10 @@ export const electronMainBuild = {
     external: [
       '@kubernetes/client-node',
       'node-pty',
+      'sherpa-onnx-node',
       '@napi-rs/keyring',
       'electron-updater',
       'ws',
-      'posthog-node',
       'archiver',
       'electron-chrome-extensions',
       'electron-log',
@@ -30,6 +30,13 @@ export const electronMainBuild = {
       'undici',
       'tldts',
     ],
+    output: {
+      // A chunk loads before the file that imports it. `main.ts` imports app-paths first, but a module
+      // that moved to a shared chunk still read userData before app-paths had set it.
+      codeSplitting: {
+        groups: [{ name: 'app-paths', test: /electron[\\/]main[\\/]app-paths\.ts$/, priority: 1 }],
+      },
+    },
   },
 } satisfies NonNullable<InlineConfig['build']>
 
@@ -62,11 +69,12 @@ const keepModulesCached: Plugin = {
 
 export default defineConfig(({ command, mode }) => ({
   base: './',
-  define: {
-    __E2E_DECISION_FILES__: JSON.stringify(
-      (command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1',
-    ),
-  },
+  define: Object.fromEntries(
+    ['__E2E_DECISION_FILES__', '__E2E_MODULES__'].map((name) => [
+      name,
+      JSON.stringify((command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1'),
+    ]),
+  ),
   // The app icon picker shows the images in brand/, outside this package.
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
   // The XLSX worker loads this on demand; prebundle it before opening a preview
@@ -112,9 +120,13 @@ export default defineConfig(({ command, mode }) => ({
         onstart: ({ startup }) =>
           startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
         vite: {
-          // The usage-analytics project key is a build option; without it none is sent.
+          // Where usage data goes is a build option; without both, none is asked for or sent.
           define: {
+            'process.env.MEXERICA_LOCAL_DICTATION': JSON.stringify(
+              process.env.MEXERICA_LOCAL_DICTATION ?? '',
+            ),
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
+            'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST ?? ''),
           },
           build: {
             ...electronMainBuild,
@@ -130,17 +142,20 @@ export default defineConfig(({ command, mode }) => ({
           'browser-preload': 'electron/browser-preload.ts',
           'vault-totp-setup-preload': 'electron/mexerica/vault-totp/setup-preload.ts',
           'skyberga-credential-preload': 'electron/mexerica/skyberga/credential-preload.ts',
+          'skyberga-corner-preload': 'electron/mexerica/skyberga/corner-preload.ts',
           'show-on-screen-preload': 'electron/mexerica/show-on-screen-page-preload.ts',
           'skyberga-voice-media-preload': 'electron/mexerica/skyberga/voice-media/preload.ts',
           // Both workers also run outside the app archive.
           'bot-migration-worker': 'electron/mexerica/bot-migration/worker.ts',
           'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
+          'local-dictation-worker': 'electron/mexerica/local-dictation/worker.ts',
         },
         vite: {
           build: {
             outDir: 'dist-electron',
             emptyOutDir: false,
             rollupOptions: {
+              external: ['electron', 'sherpa-onnx-node'],
               output: {
                 format: 'cjs',
                 entryFileNames: '[name].cjs',
@@ -157,7 +172,12 @@ export default defineConfig(({ command, mode }) => ({
   build: {
     outDir: 'dist',
     rolldownOptions: {
-      input: ['index.html', 'local-runtime/skyberga-hud.html', 'local-runtime/show-on-screen.html'],
+      input: [
+        'index.html',
+        'local-runtime/skyberga-hud.html',
+        'local-runtime/skyberga-corner.html',
+        'local-runtime/show-on-screen.html',
+      ],
       output: {
         codeSplitting: {
           groups: [

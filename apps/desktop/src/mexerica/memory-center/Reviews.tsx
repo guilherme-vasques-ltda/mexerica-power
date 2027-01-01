@@ -48,7 +48,7 @@ export function Reviews({
 
   if (!reviews.data || reviews.isError) return <ReadStatus query={reviews} />
   const paused = settings.data?.paused === true
-  const off = settings.data?.reviewEnabled === false
+  const off = settings.data?.reviewEnabled === false && !settings.data.dreamingEnabled
   const outcomes = {
     archived: t('Moved to Removed. You can restore it later.'),
     corrected: t('Correction applied.'),

@@ -94,7 +94,7 @@ test('every published target is pinned by its archive and program checksums', ()
     'win32-x64',
   ])
   for (const build of Object.values(WACLI_BUILDS)) {
-    assert.match(build.archive, /^wacli_0\.30\.2_[a-z0-9_]+\.(tar\.gz|zip)$/u)
+    assert.match(build.archive, /^wacli_0\.31\.0_[a-z0-9_]+\.(tar\.gz|zip)$/u)
     assert.match(build.archiveSha256, /^[a-f0-9]{64}$/u)
     assert.match(build.programSha256, /^[a-f0-9]{64}$/u)
   }
@@ -118,17 +118,17 @@ test(
   { skip: !posix },
   async () => {
     const root = temp()
-    const made = release('0.30.2')
+    const made = release('0.31.0')
     const asked: string[] = []
     const store = storeFor(root, made, {}, asked)
 
     assert.deepEqual(store.state(), {})
-    assert.deepEqual(await store.install(), { installed: { version: '0.30.2' } })
+    assert.deepEqual(await store.install(), { installed: { version: '0.31.0' } })
     assert.deepEqual(asked, [
-      'https://github.com/openclaw/wacli/releases/download/v0.30.2/wacli_0.30.2_test.tar.gz',
+      'https://github.com/openclaw/wacli/releases/download/v0.31.0/wacli_0.31.0_test.tar.gz',
     ])
-    assert.deepEqual(store.state(), { installed: { version: '0.30.2' } })
-    assert.equal(execFileSync(store.program, ['--version']).toString(), 'wacli 0.30.2\n')
+    assert.deepEqual(store.state(), { installed: { version: '0.31.0' } })
+    assert.equal(execFileSync(store.program, ['--version']).toString(), 'wacli 0.31.0\n')
     assert.equal(statSync(store.program).mode & 0o777, 0o700)
     assert.deepEqual(readdirSync(root).sort(), ['LICENSE', 'bin', 'state.json'])
 

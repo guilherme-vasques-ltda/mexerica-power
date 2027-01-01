@@ -19,6 +19,7 @@ import type {
   DriveTarget,
   LinkedItem,
   PublicLink,
+  PublicLinkInventoryItem,
   WikiSuggestion,
   WikiSuggestionDecision,
   WikiSuggestionDraft,
@@ -50,7 +51,8 @@ async function driveFlag(
     | 'driveWikiSuggestions'
     | 'driveReviews'
     | 'drivePublicLinks'
-    | 'driveSourceWatches',
+    | 'driveSourceWatches'
+    | 'driveCopyKey',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -89,6 +91,11 @@ export function driveCopyEnabled() {
   return driveFlag('driveCopy')
 }
 
+/** Whether a personal copy can be asked for again by the same key, instead of made twice. */
+export function driveCopyKeyEnabled() {
+  return driveFlag('driveCopyKey')
+}
+
 /** Whether the server opens an item to anyone who has its public link. */
 export function drivePublicLinksEnabled() {
   return driveFlag('drivePublicLinks')
@@ -103,6 +110,18 @@ export const reviewRequests = async (teamId: string) =>
   (await request<{ items: DriveRequest[] }>(teamId, { kind: 'reviewRequests' })).items
 export function reviewAction(teamId: string, id: string, change: ReviewAction) {
   return request<ReviewDraft | { ok: true }>(teamId, { kind: 'reviewAction', id, change })
+}
+
+export async function publicLinkInventory(teamId: string, target: DriveTarget) {
+  const value = await request<{ items: PublicLinkInventoryItem[] }>(teamId, {
+    kind: 'publicLinks',
+    target,
+    inventory: true,
+  })
+
+  if (!Array.isArray(value?.items)) throw new Error('Invalid Drive link inventory')
+
+  return value.items
 }
 
 export async function listPublicLinks(teamId: string, target: DriveTarget) {

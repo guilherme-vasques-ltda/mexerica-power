@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 
@@ -33,7 +34,7 @@ export type LegalConsentStatus = {
   allAccepted: boolean
 }
 
-export const LEGAL_CONSENT_VERSION = '2026-12-30'
+export const LEGAL_CONSENT_VERSION = config.mexericaLegalConsentVersion
 export const LEGAL_TERMS_VERSION = LEGAL_CONSENT_VERSION
 export const LEGAL_PRIVACY_VERSION = LEGAL_CONSENT_VERSION
 

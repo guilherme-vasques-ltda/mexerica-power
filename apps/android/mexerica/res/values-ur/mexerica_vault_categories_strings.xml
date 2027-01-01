@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">پاس ورڈز</string>
+    <string name="mexerica_vault_keys">رسائی کی چابیاں</string>
+    <string name="mexerica_vault_documents">دستاویزات</string>
+    <string name="mexerica_vault_personal">ذاتی معلومات</string>
+    <string name="mexerica_vault_notes">نوٹس</string>
+    <string name="mexerica_vault_passwords_hint">کسی ویب سائٹ، ایپ یا آلے کے لیے</string>
+    <string name="mexerica_vault_keys_hint">OpenAI، GitHub اور دیگر سروسز</string>
+    <string name="mexerica_vault_documents_hint">PDF یا تصویر، میعاد ختم ہونے کی تاریخ کے ساتھ</string>
+    <string name="mexerica_vault_personal_hint">نام، پتہ اور فون</string>
+    <string name="mexerica_vault_notes_hint">کوئی بھی نجی متن</string>
+    <string name="mexerica_vault_all">تمام</string>
+    <string name="mexerica_vault_add">شامل کریں</string>
+    <string name="mexerica_vault_search">والٹ میں تلاش کریں</string>
+    <string name="mexerica_vault_choose">آپ کیا محفوظ کرنا چاہتے ہیں؟</string>
+    <string name="mexerica_vault_app_or_device">ایپ یا آلہ</string>
+    <string name="mexerica_vault_for_agents">آپ کے ایجنٹس کے لیے</string>
+    <string name="mexerica_vault_for_programs">پروگراموں اور ٹرمینل کے لیے</string>
+    <string name="mexerica_vault_used_by_programs">پروگرام استعمال کرتے ہیں</string>
+    <string name="mexerica_vault_security">آلات اور سیکیورٹی</string>
+    <string name="mexerica_vault_security_waiting">یہاں آپ کی ضرورت ہے۔</string>
+    <string name="mexerica_vault_security_hint">کون سے آلات آپ کا والٹ کھولتے ہیں، اور اس کا پاس ورڈ۔</string>
+</resources>

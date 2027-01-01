@@ -34,6 +34,7 @@ Object.defineProperty(dom, 'api', {
 
 const { Sidebar } = await import('../../components/sidebar/Sidebar')
 const { setSidebarMode } = await import('../../components/sidebar/sidebarModeStore')
+const { ThemeContext } = await import('../../hooks/useTheme')
 const { createRoot } = await import('react-dom/client')
 
 async function withSidebar(check: (mount: HTMLElement) => Promise<void>, fromProfile = false) {
@@ -76,7 +77,11 @@ async function withSidebar(check: (mount: HTMLElement) => Promise<void>, fromPro
   try {
     await act(() =>
       root.render(
-        createElement(QueryClientProvider, { client: queries }, createElement(Workspace)),
+        createElement(
+          ThemeContext.Provider,
+          { value: { preference: 'system', resolved: 'light', setPreference: () => undefined } },
+          createElement(QueryClientProvider, { client: queries }, createElement(Workspace)),
+        ),
       ),
     )
     await check(mount as unknown as HTMLElement)
@@ -108,9 +113,16 @@ test('Stats, from the profile menu, frees the Inbox panel space and Inbox takes 
 
     await act(() => pageButton.click())
     assert.equal(rail?.querySelector('[aria-label="Stats"]'), null, 'Stats has no rail button')
-    const item = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
-      (node) => node.textContent?.trim() === 'Stats',
-    ) as HTMLElement | undefined
+    const row = (name: string) =>
+      [...dom.document.querySelectorAll('[role="menuitem"]')].find(
+        (node) => node.textContent?.trim() === name,
+      ) as HTMLElement | undefined
+
+    await act(async () => {
+      row('Usage')?.click()
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    const item = row('Stats')
 
     assert.ok(item, 'Stats is in the profile menu')
     await act(() => item.click())

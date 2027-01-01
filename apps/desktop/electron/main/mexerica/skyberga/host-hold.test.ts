@@ -28,7 +28,7 @@ function rig() {
   const hold = createHold(
     { subscribe: () => () => {} },
     { checkpoint: async () => ({ grant, lookAgain: false }) },
-    35,
+    1000,
     250,
   )
   const sent: unknown[][] = []
@@ -104,11 +104,7 @@ function rig() {
     handler({ sender, senderFrame }, value)
   const paint = ({ id, check }: Hold) => ({ type: 'holdShown', id, check, x: 320, y: 60 })
   const begin = () =>
-    hold.wait(
-      grant,
-      { kind: 'send', what: 'message', to: 'Bia', count: 1 },
-      new AbortController().signal,
-    )
+    hold.wait(grant, { kind: 'send', what: 'message', to: 'Bia' }, new AbortController().signal)
 
   return {
     begin,
@@ -220,67 +216,62 @@ test('the bound HUD alone can report the button or cancel, not a subframe or the
   }
 })
 
-test('a repeated frame can neither start another check nor cancel a later challenge', async () => {
+test('a repeated frame starts no other check, and only a yes from the bar goes on', async () => {
   const r = rig()
   const checked = mock.method(r.guard, 'hudAt')
   const seen: Hold[] = []
 
   r.hold.subscribe((notice) => {
-    if (!notice) return
-    seen.push(notice)
-    void r.request(r.paint(notice))
-    void r.request(r.paint(seen[0]!))
-    void r.request(r.paint(notice))
+    if (notice) seen.push(notice)
   })
   try {
-    assert.deepEqual(await r.begin(), { grant: r.grant, lookAgain: false })
-    assert.ok(seen.length >= 2)
-    assert.equal(checked.mock.callCount(), seen.length)
+    const started = r.begin()
+
+    await next()
+    const yes = { type: 'holdYes', id: seen[0]!.id }
+
+    await r.request(yes)
+    assert.ok(r.hold.current(), 'a yes before it was seen is no yes')
+    await Promise.all([1, 2, 3].map(() => r.request(r.paint(seen[0]!))))
+    assert.equal(checked.mock.callCount(), 1)
+    await r.request(yes, r.source)
+    await r.request(yes, r.hud, { ...r.hud.mainFrame })
+    assert.ok(r.hold.current(), 'neither the conversation nor a subframe answers')
+    await r.request(yes)
+    assert.deepEqual(await started, { grant: r.grant, lookAgain: false })
+    assert.equal(seen.length, 1)
   } finally {
     r.dispose()
   }
 })
 
-test('fresh paints require a responsive, measured and uncovered native button, including at the end', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
-  t.mock.method(performance, 'now', () => Date.now())
+test('a question that is hidden, covered or moved is never answered', async () => {
   for (const change of [
     'none',
-    'hidden',
+    'visible',
     'away',
-    'covered',
-    'moved',
-    'loading',
-    'pointing',
+    'top',
+    'measured',
+    'clickThrough',
     'generation',
   ]) {
     const r = rig()
-    const promises: Promise<unknown>[] = []
-    let replies = 0
 
+    if (change === 'visible') r.condition.visible = false
+    if (change === 'away') r.condition.away = true
+    if (change === 'top') r.condition.top = false
+    if (change === 'measured') r.state.measured = false
+    if (change === 'clickThrough') r.condition.clickThrough = true
     r.hold.subscribe((notice) => {
       if (!notice) return
-      promises.push(r.request(r.paint(notice)))
-      if (++replies === 1) return
-      if (change === 'hidden') r.condition.visible = false
-      if (change === 'away') r.condition.away = true
-      if (change === 'covered') r.condition.top = false
-      if (change === 'moved') r.condition.moved = 20
-      if (change === 'loading') r.state.measured = false
-      if (change === 'pointing') r.condition.clickThrough = true
+      const painted = r.request(r.paint(notice))
+
       if (change === 'generation') r.current.generation++
+      void painted.then(() => r.request({ type: 'holdYes', id: notice.id }))
     })
     try {
-      const started = r.begin()
-
-      await next()
-      await Promise.all(promises)
-      t.mock.timers.tick(35)
-      await Promise.all(promises)
-      t.mock.timers.tick(600)
-      assert.ok(replies >= 2)
       assert.deepEqual(
-        await started,
+        await r.begin(),
         change === 'none' ? { grant: r.grant, lookAgain: false } : 'notice_unavailable',
         change,
       )

@@ -17,6 +17,7 @@ import type {
   DeviceAgentInstance,
   InstaboxAccount,
   LocalAgentProvider,
+  UnsentWork,
 } from '../../src/api/device-types.ts'
 import type { SignedIn } from '../account-request.ts'
 
@@ -171,6 +172,10 @@ export async function openSessionDesktop(
   ).catch((error: unknown) => {
     throw localizeDesktopOpenError(error)
   })
+}
+/** What deleting it would lose; it is never woken to answer. */
+export function boxUnsent(deviceId: string, teamId: string): Promise<{ unsent: UnsentWork }> {
+  return call('GET', box(deviceId, '/unsent', teamId), undefined, { retry: false })
 }
 /** Deletes a Box; `machineLeft` when instabox could not stop its machine, which may still run. */
 export function deleteBox(

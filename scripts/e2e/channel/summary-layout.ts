@@ -116,7 +116,7 @@ const scenario: Scenario = {
     // This window hears nothing of the imports; a reload reads them.
     await page.reload()
     await showSummary(page)
-    const subtasks = region(page, helperJobs).getByRole('button', { name: /Release check/ })
+    const subtasks = region(page, helperJobs).getByRole('treeitem', { name: /Release check/ })
     // The list previews ten rows and keeps the eleventh behind its button.
     const more = region(page, helperJobs).getByRole('button', { name: 'Show 1 more', exact: true })
 

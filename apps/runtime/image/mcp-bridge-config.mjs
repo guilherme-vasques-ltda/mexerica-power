@@ -27,7 +27,7 @@ function isHttpUrl(value) {
 // The proxy a desktop app's own connection to the backend opened through, which may be set only
 // in the system settings. Read for each session, since a VPN can be switched on or off while the
 // runtime stays up. Any proxy variable, even one Node cannot use, is the person's choice and wins.
-function desktopProxy(env) {
+export function desktopProxy(env) {
   const file = env.NUPHOS_BACKEND_PROXY_FILE
   if (!file || Object.keys(env).some((key) => /^(https?|all)_proxy$/i.test(key) && env[key]))
     return undefined

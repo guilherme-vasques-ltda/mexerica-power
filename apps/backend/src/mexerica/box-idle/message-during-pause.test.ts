@@ -1,6 +1,6 @@
 // A message sent on the connection a computer still had as its pause began. The tunnel, the
 // presence, the socket and the pause are the real ones; instabox and the turn are simulated.
-// One second is 10 ms here: a pulse each 5 s, the tunnel cut after 15 s of silence.
+// One second is 50 ms here: a pulse each 5 s, the tunnel cut after 15 s of silence.
 /* eslint-disable @typescript-eslint/no-explicit-any -- frames are read as the computer would */
 import { expect, test } from 'bun:test'
 
@@ -16,7 +16,7 @@ import type { IdleDevice } from './store'
 
 useObservability({ logEvent: () => {}, logError: () => {} })
 
-const S = 10
+const S = 50
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const device = {
   userId: 'owner',

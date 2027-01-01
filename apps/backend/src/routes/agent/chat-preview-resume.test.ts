@@ -201,46 +201,47 @@ describe('resolvePreviewWaitFromChat', () => {
     })
   })
 
-  test('an approval a task or agent token sends approves nothing', async () => {
-    const wait = await registerPreviewWait({
-      userId: 'u1',
-      sessionId: 'conv-1',
-      kind: 'agent-permission',
-      ref: 'tool-dangerous',
-    })
+  test('a task or agent token answers no wait: not an approval, a grant or a tool result', async () => {
+    const wait = (kind: 'agent-permission' | 'permission-grant' | 'client-tool', ref?: string) =>
+      registerPreviewWait({ userId: 'u1', sessionId: 'conv-1', kind, ...(ref ? { ref } : {}) })
+    const approval = await wait('agent-permission', 'tool-dangerous')
+    const grant = await wait('permission-grant')
+    const clientTool = await wait('client-tool')
+    const sent = (part: unknown, resumeReason: AgentChatBody['resumeReason']) =>
+      resolvePreviewWaitFromChat({
+        userId: 'u1',
+        sessionId: 'conv-1',
+        streamId: 'st-agent',
+        fromAgent: true,
+        body: body([{ id: 'm2', role: 'assistant', parts: [part as never] }], { resumeReason }),
+      })
 
-    await resolvePreviewWaitFromChat({
-      userId: 'u1',
-      sessionId: 'conv-1',
-      streamId: 'st-agent',
-      fromAgent: true,
-      body: body(
-        [
-          {
-            id: 'm2',
-            role: 'assistant',
-            parts: [
-              {
-                type: 'tool',
-                toolCallId: 'tool-dangerous',
-                toolName: 'Bash',
-                state: 'approval-responded',
-                approval: { id: `openab:${wait.waitId}`, approved: true, source: 'openab' },
-              } as never,
-            ],
-          },
-        ],
-        { resumeReason: 'approval-decision' },
+    expect(
+      await sent(
+        {
+          type: 'tool',
+          toolCallId: 'tool-dangerous',
+          toolName: 'Bash',
+          state: 'approval-responded',
+          approval: { id: `openab:${approval.waitId}`, approved: true, source: 'openab' },
+        },
+        'approval-decision',
       ),
-    })
+    ).toBeNull()
+    for (const [waitId, reason] of [
+      [grant.waitId, 'permission-decision'],
+      [clientTool.waitId, 'client-tool'],
+    ] as const) {
+      const part = {
+        type: 'tool',
+        toolCallId: waitId,
+        state: 'output-available',
+        output: { ok: true },
+      }
 
-    const { decision } = (await awaitPreviewDecision({
-      userId: 'u1',
-      sessionId: 'conv-1',
-      waitId: wait.waitId,
-    })) as { decision: { payload: Record<string, unknown> } }
-
-    expect(decision.payload.decision).toBeUndefined()
+      expect(await sent(part, reason)).toBeNull()
+    }
+    expect(await listPendingPreviewWaits('u1', 'conv-1')).toHaveLength(3)
   })
 
   test('composer text leaves parked requests to the admission path', async () => {

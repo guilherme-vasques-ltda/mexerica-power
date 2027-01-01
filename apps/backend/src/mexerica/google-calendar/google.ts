@@ -46,6 +46,9 @@ export type GoogleEvent = {
   eventType?: string
   guestsCanModify?: boolean
   locked?: boolean
+  hangoutLink?: string
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
+  visibility?: string
 }
 
 const MAX_PAGES = 10

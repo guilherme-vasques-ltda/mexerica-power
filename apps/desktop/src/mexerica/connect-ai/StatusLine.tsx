@@ -30,7 +30,8 @@ export function StatusLine({
       </p>
     )
   const ok = status === 'ok'
-  const { Icon, tone } = TONES[status === 'ok' || status === 'restricted' ? status : 'failed']
+  const warning = status === 'restricted' || status === 'unsupported'
+  const { Icon, tone } = TONES[ok ? 'ok' : warning ? 'restricted' : 'failed']
 
   return (
     <p
@@ -52,7 +53,7 @@ function statusText(status: Status, name: string): string {
     case 'unverified':
       return t('This provider lists models publicly. The key could not be verified.')
     case 'unsupported':
-      return t('The model did not request the test tool this time.')
+      return t('Test inconclusive')
     case 'restricted':
       return t('{name} accepted this key, but its permissions do not allow this check.', { name })
     case 'retired':

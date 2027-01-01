@@ -2,9 +2,10 @@ import SwiftUI
 
 /// What a Bot does, read from its face: a Mexeriquinha is a role of the shared catalog.
 enum BotRole {
-    /// The role in the app's language, or nil for a Bot whose face names none (`base`, a photo, a
-    /// face from before the roles, or one picked only for its looks).
+    /// The role its owner wrote, as written; else the face's in the app's language, or nil for a Bot
+    /// whose face names none (`base`, a photo, a face from before the roles, or one picked only for its looks).
     static func title(of bot: AgentConversation?) -> String? {
+        if let written = bot?.writtenRole { return written }
         guard let bot, bot.visualOnlyAvatar != true, let avatar = bot.avatar, MexeriquinhaCatalog.names[avatar] != nil else { return nil }
         let key = "bot.role.\(avatar)"
         let title = Bundle.main.localizedString(forKey: key, value: nil, table: nil)

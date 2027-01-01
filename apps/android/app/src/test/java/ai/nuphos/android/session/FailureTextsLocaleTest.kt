@@ -171,7 +171,7 @@ class FailureTextsLocaleTest {
     }
 
     @Test fun aChatThatDidNotLoadAndAPostThatFailed() {
-        follows(R.string.mexerica_compact_connection) {
+        follows(R.string.mexerica_kept_needs_connection) {
             val offline = object : ChannelSession.Transport {
                 override suspend fun detail(tail: Int) = throw IOException("offline")
                 override suspend fun agents(): List<ChannelAgent> = emptyList()

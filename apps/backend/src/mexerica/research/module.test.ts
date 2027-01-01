@@ -39,6 +39,23 @@ beforeEach(async () => {
   await allow('exa')
 })
 
+describe('a conversation with content from Google', () => {
+  test('sends nothing to a service that may train on it, and goes on with another', async () => {
+    world.state.google = true
+    for (const call of [
+      () => search(),
+      () => use('research_read_page', { url: 'https://docs.example.org/a' }),
+    ])
+      expect((await call()).text).toStartWith('research_google_content')
+    expect(world.calls).toEqual([])
+
+    await pick('firecrawl')
+    await allow('firecrawl')
+    expect((await search()).failed).toBe(false)
+    expect(world.calls.map(({ url }) => new URL(url).hostname)).toEqual(['api.firecrawl.dev'])
+  })
+})
+
 describe('which Bots get the tools', () => {
   test('one let into the service in use, with a working key', async () => {
     expect(await listed()).toEqual(['research_search', 'research_read_page'])
@@ -225,6 +242,31 @@ describe('reading a page', () => {
       parsers: [{ type: 'pdf', maxPages: 10 }],
       storeInCache: false,
     })
+  })
+
+  test('keeps the PDF page limit to the server: the Bot reads it only in the note', async () => {
+    await pick('firecrawl')
+    await allow('firecrawl')
+    world.state.answer = () =>
+      answered({
+        success: true,
+        data: {
+          markdown: '# Hi',
+          metadata: { url: 'https://a.example/x', contentType: 'application/pdf' },
+        },
+      })
+
+    const read = JSON.parse(
+      (await use('research_read_page', { url: 'https://a.example/x' })).text,
+    ) as Record<string, unknown>
+
+    expect(Object.keys(read).sort((a, b) => a.localeCompare(b))).toEqual([
+      'note',
+      'service',
+      'sources',
+      'text',
+      'truncated',
+    ])
   })
 
   test.each([

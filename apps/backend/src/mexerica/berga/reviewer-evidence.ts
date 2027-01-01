@@ -1,5 +1,5 @@
-import { quotaModelTokens } from '@/lib/agent/turn-usage-record'
 import { logError } from '@/lib/observability'
+import { quotaModels } from '@/mexerica/work-executor/reported'
 
 import { bergaRequests } from './dispatch-store'
 
@@ -11,10 +11,7 @@ export function runtimeReviewer(result: Record<string, unknown>, pick: ReviewerP
   const quota = result.quota as { model_usage?: unknown } | undefined
 
   if (!Array.isArray(quota?.model_usage) || quota.model_usage.length !== 1) return
-  const [model] = quotaModelTokens(quota)
-
-  if (model?.modelId === pick.modelId && Object.values(model.tokens).some((count) => count > 0))
-    return pick.modelId
+  if (quotaModels(quota)[0] === pick.modelId) return pick.modelId
 }
 
 /** Written from the exact result of the prompt held to this choice by the runtime. */

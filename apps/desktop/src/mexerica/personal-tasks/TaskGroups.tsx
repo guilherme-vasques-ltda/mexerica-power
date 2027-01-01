@@ -1,5 +1,6 @@
 import {
   Archive,
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   CircleCheck,
@@ -15,12 +16,13 @@ import { restOfDoubleClick } from './doubleClick'
 import { TaskRow } from './TaskRow'
 
 import type { Command, Item, List } from './contract'
-import type { GroupKey } from './groups'
+import type { GroupKey, Reserved } from './groups'
 
 function labels(): Record<GroupKey, string> {
   return {
     overdue: t('Overdue|personalTasks'),
     timed: t('With a time'),
+    reserved: t('Reserved time'),
     flexible: t('When there is time'),
     later: t('Later|personalTasks'),
     completed: t('Completed|personalTasks'),
@@ -30,6 +32,8 @@ function labels(): Record<GroupKey, string> {
 
 const groupIcon = (key: GroupKey) => {
   switch (key) {
+    case 'reserved':
+      return <CalendarClock size={18} aria-hidden />
     case 'timed':
       return <Clock3 size={18} aria-hidden />
     case 'completed':
@@ -50,6 +54,7 @@ export const TaskGroups = memo(function TaskGroups({
   groups,
   lists,
   zone,
+  reserved,
   blocked,
   editing,
   openItem,
@@ -58,6 +63,7 @@ export const TaskGroups = memo(function TaskGroups({
   groups: { key: GroupKey; items: Item[] }[]
   lists: List[]
   zone: string
+  reserved?: Reserved
   blocked: boolean
   editing?: Item
   openItem: (item: Item) => void
@@ -76,6 +82,7 @@ export const TaskGroups = memo(function TaskGroups({
                 item={item}
                 lists={lists}
                 zone={zone}
+                reserved={reserved?.get(item.id)}
                 blocked={blocked}
                 selected={editing?.id === item.id}
                 open={() => openItem(item)}

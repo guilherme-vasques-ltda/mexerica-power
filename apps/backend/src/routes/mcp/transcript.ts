@@ -3,6 +3,7 @@ import { getLatestAssistantMessage, getReadableConversation } from '@/lib/agent/
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
 import { isReportedPlanPart } from '@/lib/agent/reported-plan'
+import { driveWrite } from '@/mexerica/drive/last-edit'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 
 import type { UIMessage } from 'ai'
@@ -49,6 +50,9 @@ export function persistedPartToUiMessagePart(part: unknown): unknown[] {
         type: `tool-${value.toolName}`,
         toolCallId: value.toolCallId,
         state: value.state,
+        ...(driveWrite(value.toolName) && typeof value.completedAt === 'number'
+          ? { completedAt: value.completedAt }
+          : {}),
         ...(value.input !== undefined ? { input: value.input } : {}),
         ...(value.output !== undefined ? { output: value.output } : {}),
         ...(typeof value.errorText === 'string' ? { errorText: value.errorText } : {}),

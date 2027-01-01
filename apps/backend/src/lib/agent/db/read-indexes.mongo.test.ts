@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { remindUnreportedThreads } from '@/lib/agent/thread-unreported'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { enforceMeetingDurationCaps } from '@/lib/meetings/join-outcomes'
 
 import { ancestorUserTexts } from './ancestor-user-texts'
 import { setupAgentIndexes } from './events'
@@ -76,7 +77,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('conversation read indexes', () =
     }
 
     for (let i = 0; i < 40; i++) {
-      if ((await built('agent_messages', 2)) && (await built('agent_task_reports', 1))) break
+      if (
+        (await built('agent_messages', 2)) &&
+        (await built('agent_task_reports', 1)) &&
+        (await agentConversations().indexExists('meeting.botId_1_meeting.endedAt_1_createdAt_1'))
+      )
+        break
       await Bun.sleep(50)
     }
 
@@ -148,5 +154,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('conversation read indexes', () =
     expect(await examined('agent_messages', read)).toBe(1)
     // Nor their index keys: with many to walk, choosing a plan alone takes seconds.
     expect(await examined('agent_messages', read, 'keysExamined')).toBeLessThan(5)
+  })
+
+  test('looking for meetings past their limit reads no conversation without one', async () => {
+    expect(await examined('agent_conversations', () => enforceMeetingDurationCaps())).toBe(0)
   })
 })

@@ -245,6 +245,19 @@ describe('independent Bot bundle admission', () => {
     ).rejects.toThrow('secret-bearing')
   })
 
+  test('reads a long file, and still refuses a key at its end', async () => {
+    const value = {
+      ...manifest(),
+      bots: [{ ...manifest().bots[0], files: [{ path: 'files/list.txt', destination: 'l.txt' }] }],
+    }
+    const read = (text: string) => readBotBundle(bundle([['files/list.txt', text]], value))
+    const names = 'token'.repeat(200_000)
+
+    expect((await read(names)).files.size).toBe(2)
+    await expect(read(`${names} = ${'x9Y8'.repeat(6)}`)).rejects.toThrow('secret-bearing')
+    await expect(read(`${names}\nghp_${'x9Y8'.repeat(9)}`)).rejects.toThrow('secret-bearing')
+  })
+
   test('rejects highly expanding ZIP data before inflation', async () => {
     await expect(
       readBotBundle(zip([['manifest.json', 'a'.repeat(100_000)]], { deflate: true })),

@@ -1,5 +1,6 @@
-import { redactSecretsSync } from '@/lib/secrets/scan'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { maskStorageTickets } from '@/mexerica/bot-storage/ticket-mask'
+import { redactRepeated } from '@/mexerica/redaction/repeated'
 
 export type Primitive = string | number | boolean | null
 
@@ -33,7 +34,7 @@ function sanitizeString(raw: string, field: string | undefined): string {
 
   if (field !== undefined && ID_KEY.test(field)) return truncate(value)
 
-  return truncate(redactSecretsSync(value.slice(0, MAX_STRING_LENGTH + SCAN_MARGIN)))
+  return truncate(redactRepeated(value.slice(0, MAX_STRING_LENGTH + SCAN_MARGIN)))
 }
 
 export function truncate(value: string, max = MAX_STRING_LENGTH): string {

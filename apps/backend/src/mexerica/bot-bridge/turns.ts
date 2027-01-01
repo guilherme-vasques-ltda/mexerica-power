@@ -7,6 +7,8 @@ import { AppError } from '@/lib/errors'
 
 import { agentDue } from './agents'
 import { ringFor } from './bell'
+import { linkProvider, supportsDelivery } from './providers'
+import { requestMessageId, saveReceipts } from './receipts'
 import {
   activeClock,
   after,
@@ -22,6 +24,7 @@ import {
 } from './store'
 import { turnMinutes } from './turn-deadline'
 
+import type { ConsultationRef } from '../berga/consultation'
 import type { Grant, Scope, Turn } from './store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -81,6 +84,13 @@ export async function ask(
   channel: string,
   request: string,
   text: string,
+  berga?: {
+    epoch: string
+    answerBy: Date
+    consultation: ConsultationRef
+    /** Records the person's approval in the same transaction that queues the question. */
+    approve: (session: ClientSession) => Promise<void>
+  },
 ) {
   const [name, guard, binding] = await Promise.all([
     member(scope),
@@ -89,7 +99,9 @@ export async function ask(
   ])
   const grant = binding?.grants.find((item) => item.channel === channel && !item.paused)
 
-  if (!grant || !binding) throw unavailable()
+  if (!grant || !binding || (berga && grant.epoch !== berga.epoch)) throw unavailable()
+  const provider = linkProvider(binding)
+  const track = supportsDelivery(provider)
   const previous = binding.turns.find(
     (turn) => turn.channel === channel && turn.request === request,
   )
@@ -104,7 +116,7 @@ export async function ask(
 
     return { id: previous.id }
   }
-  const expiresAt = after(turnMinutes(binding, binding.mongoNow))
+  const expiresAt = berga?.answerBy ?? after(turnMinutes(binding, binding.mongoNow))
   const turn: Omit<Turn, 'expiresAt'> = {
     id: randomUUID(),
     request,
@@ -112,11 +124,12 @@ export async function ask(
     epoch: grant.epoch,
     text,
     state: 'pending',
+    ...(berga && { consultation: berga.consultation }),
   }
   const result = await append(
     scope,
     grant,
-    `bridge-request-${turn.id}`,
+    requestMessageId(turn.id),
     `@${binding.name}\n${channelText(text)}`,
     {
       version: 1,
@@ -127,6 +140,7 @@ export async function ask(
     guard,
     async (session) => {
       await member(scope, session)
+      const before = track ? await source(scope, id, session) : undefined
       const changed = await bridgeLinks().updateOne(
         {
           ...live(scope),
@@ -141,7 +155,14 @@ export async function ask(
               turns: {
                 $concatArrays: [
                   liveTurns,
-                  [{ $mergeObjects: [{ $literal: turn }, { expiresAt }] }],
+                  [
+                    {
+                      $mergeObjects: [
+                        { $literal: turn },
+                        { expiresAt, ...(track && { createdAt: '$$NOW' }) },
+                      ],
+                    },
+                  ],
                 ],
               },
             },
@@ -151,7 +172,28 @@ export async function ask(
       )
 
       if (!changed.matchedCount) throw conflict()
+      await berga?.approve(session)
+      if (before) {
+        const current = await source(scope, id, session)
+        const kept = new Set(current?.turns.map((item) => item.id))
+
+        await saveReceipts(
+          scope,
+          id,
+          before.turns.filter((item) => !kept.has(item.id)),
+          session,
+        )
+      }
     },
+    track
+      ? async (session) => {
+          const current = await source(scope, id, session)
+          const added = current?.turns.find((item) => item.id === turn.id)
+
+          if (added) await saveReceipts(scope, id, [added], session)
+          if (provider === 'grok') await ringFor(id, session)
+        }
+      : undefined,
   ).catch(async (error: unknown) => {
     if (!(error instanceof AppError) || error.code !== 'bridge_conflict') throw error
     await channelGuard(scope, channel)
@@ -171,8 +213,7 @@ export async function ask(
   })
 
   if (!result) throw unavailable()
-  await ringFor(id).catch(() => undefined)
-  await agentDue(id).catch(() => undefined)
+  await agentDue(id).catch(() => {})
 
   return { id: 'id' in result ? result.id : turn.id }
 }

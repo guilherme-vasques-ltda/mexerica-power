@@ -111,7 +111,15 @@ enum LaunchCache {
 
     /// The server no longer gives this chat to the account.
     static func forgetChat(_ id: String, token: String) {
-        for name in [id, "\(id).agents", "\(id).model"] {
+        KeptChats.forget(id, token: token)
+        remove([id, "\(id).agents", "\(id).model"], token: token)
+    }
+
+    /// Mexerica: this chat may not stay on the device. A model picked for its next reply still may.
+    static func dropWords(_ id: String, token: String) { remove([id, "\(id).agents"], token: token) }
+
+    private static func remove(_ names: [String], token: String) {
+        for name in names {
             if let url = chatURL(name, token: token) { try? FileManager.default.removeItem(at: url) }
         }
     }
@@ -157,8 +165,22 @@ enum LaunchCache {
     }
 
     static func clear() {
+        KeptChats.forgetAll()
         guard let directory else { return }
         try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// Mexerica: earlier versions kept whole chats, steps and reserved Bots included, and nothing in
+    /// those files tells them all apart: the first launch of this one erases them.
+    @discardableResult
+    static func eraseWholeChats(in directory: URL, storage: UserDefaults = .standard) -> Bool {
+        let key = "mexerica.launchCache.wordsOnly.\(directory.lastPathComponent)"
+        guard !storage.bool(forKey: key) else { return false }
+        let chats = (try? FileManager.default.contentsOfDirectory(at: directory.appending(path: "chats"), includingPropertiesForKeys: nil)) ?? []
+        for url in chats where !url.lastPathComponent.hasSuffix(".model.json") { try? FileManager.default.removeItem(at: url) }
+        try? FileManager.default.removeItem(at: directory.appending(path: "\(Agents.self).json"))
+        storage.set(true, forKey: key)
+        return true
     }
 
     private static func save(_ data: Data, to url: URL) {
@@ -174,7 +196,13 @@ enum LaunchCache {
     /// nothing worth keeping: this cache outlives a launch, and UI test suites share one
     /// installed app, so suite B would open on suite A's conversations. A test that
     /// relaunches onto its own cache names one, which no other run reads.
-    private static var directory: URL? {
+    private static let directory: URL? = {
+        let directory = place
+        if let directory { eraseWholeChats(in: directory) }
+        return directory
+    }()
+
+    private static var place: URL? {
         #if DEBUG
         if PreviewIsolation.isActive {
             guard let run = ProcessInfo.processInfo.environment["NUPHOS_PREVIEW_LAUNCH_CACHE"] else { return nil }

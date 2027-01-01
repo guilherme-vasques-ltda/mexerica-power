@@ -5,6 +5,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import type { PointHelp, PointProblem } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { MacPermission, MacPermissions } from '../../mac-permissions.ts'
 import type { InputGuardOptions } from './input-guard.ts'
+import { matchesPointWindow } from './pointing-wire.ts'
 import type { PointAim } from './pointing-wire.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { Sample } from './surface-look.ts'
@@ -57,7 +58,7 @@ export function createPointing(options: Options) {
   let dragging: ReturnType<typeof setInterval> | undefined
   let area: PointAim | undefined
   let seen: Sample | null = null
-  let looking = false
+  let looking: number | undefined
 
   const look = () => options.look(AbortSignal.timeout(FRONT_MS)).catch(() => null)
 
@@ -66,7 +67,13 @@ export function createPointing(options: Options) {
     const grant = controller.grant()
 
     if (state() !== 'pointing') undraw()
-    else if (grant && area && seen) controller.setPointDragRegion(grant, area, seen)
+    else if (grant && area && 'width' in area) {
+      const { x, y, width, height } = area
+
+      if (seen && matchesPointWindow(area, seen))
+        controller.setPointDragRegion(grant, { x, y, width, height }, seen)
+      else controller.setPointDragRegion(grant, null)
+    }
   }
 
   function undraw() {
@@ -77,12 +84,15 @@ export function createPointing(options: Options) {
   }
 
   async function glance() {
-    if (looking) return
-    looking = true
+    const generation = controller.grant()?.generation
+
+    if (generation === undefined || looking === generation) return
+    looking = generation
     const now = await look()
 
-    looking = false
-    if (state() === 'pointing') seen = now
+    if (looking === generation) looking = undefined
+    if (state() !== 'pointing' || controller.grant()?.generation !== generation) return
+    seen = now
     draw()
   }
 
@@ -122,8 +132,10 @@ export function createPointing(options: Options) {
   }
 
   async function fail() {
+    const generation = controller.grant()?.generation
     const reason = await why()
 
+    if (state() !== 'pointing' || controller.grant()?.generation !== generation) return
     controller.leavePointing()
     say(reason)
   }
@@ -131,6 +143,7 @@ export function createPointing(options: Options) {
   function begin(): boolean {
     controller.beginPointing()
     if (state() === 'pointing') {
+      undraw()
       say(null)
       options.ready()
       void glance()
@@ -142,8 +155,8 @@ export function createPointing(options: Options) {
     return false
   }
 
-  /** The window under what was picked, or the one in front when its time is over. */
-  async function front(aim: PointAim) {
+  /** The pressed window, or else the one under what was picked, or in front when time is over. */
+  async function front(aim: PointAim, generation: number | undefined) {
     const x = 'width' in aim ? aim.x + aim.width / 2 : aim.x
     const y = 'width' in aim ? aim.y + aim.height / 2 : aim.y
     const until = Date.now() + FRONT_MS
@@ -155,11 +168,14 @@ export function createPointing(options: Options) {
       if (
         Date.now() >= until ||
         state() !== 'pointing' ||
-        (frame &&
-          x >= frame.x &&
-          y >= frame.y &&
-          x < frame.x + frame.width &&
-          y < frame.y + frame.height)
+        controller.grant()?.generation !== generation ||
+        (aim.window
+          ? matchesPointWindow(aim, now)
+          : frame &&
+            x >= frame.x &&
+            y >= frame.y &&
+            x < frame.x + frame.width &&
+            y < frame.y + frame.height)
       )
         return now
       await wait(60)
@@ -169,6 +185,7 @@ export function createPointing(options: Options) {
   async function take(aim?: PointAim) {
     clearTimeout(aiming)
     if (state() !== 'pointing') return
+    if (aim && 'width' in aim && !aim.window && !aim.picked) return fail()
     const gesture = controller.grant()?.generation
     let first: Sample | null = null
     let taken = false
@@ -176,9 +193,10 @@ export function createPointing(options: Options) {
     // Each try makes every check. The same window, changed for an instant, such as by a new title,
     // gets a second one instead of asking the person to click again. Another window never does.
     for (let tries = 0; !taken && tries < 2 && state() === 'pointing'; tries++) {
-      const now = await (aim ? front(aim) : look())
+      const now = await (aim ? front(aim, gesture) : look())
 
       if (controller.grant()?.generation !== gesture) return
+      if (aim && !matchesPointWindow(aim, now)) break
       if (first && (now?.windowId !== first.windowId || now.appPid !== first.appPid)) break
       first = now
       taken = await controller.capturePointing({ aim, seen: now })
@@ -196,8 +214,10 @@ export function createPointing(options: Options) {
     if (gesture === 'begin') begin()
     else if (gesture === 'cancel') {
       clearTimeout(aiming)
+      undraw()
       controller.leavePointing()
-    } else if (gesture === 'drag') {
+    } else if (gesture === 'miss') void fail()
+    else if (gesture === 'drag') {
       if (aim) drag(aim)
     } else void take(aim)
   }
@@ -207,7 +227,11 @@ export function createPointing(options: Options) {
 
     if (absent) return say(absent)
     if (!begin()) return
-    if (!(await guard()?.aim())) return fail()
+    const generation = controller.grant()?.generation
+    const armed = await guard()?.aim()
+
+    if (controller.grant()?.generation !== generation) return
+    if (!armed) return fail()
     aiming = setTimeout(() => controller.leavePointing(), AIM_MS)
   }
 

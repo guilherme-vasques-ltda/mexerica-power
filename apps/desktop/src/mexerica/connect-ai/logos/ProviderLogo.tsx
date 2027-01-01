@@ -46,7 +46,7 @@ export function ProviderLogo({ id, name }: { id: LogoId; name?: string }) {
     return (
       <span aria-hidden="true" className={`${TILE} border border-line-control bg-white`}>
         {asset ? (
-          <img src={asset} alt="" className="h-5 w-5 object-contain" />
+          <img data-public-media="" src={asset} alt="" className="h-5 w-5 object-contain" />
         ) : id === 'openrouter' ? (
           <OpenRouterGlyph />
         ) : (
@@ -57,7 +57,7 @@ export function ProviderLogo({ id, name }: { id: LogoId; name?: string }) {
   if (id === 'mexerica')
     return (
       <span aria-hidden="true" className={TILE}>
-        <img src={BRAND_SYMBOL} alt="" className="h-8 w-8" />
+        <img data-public-media="" src={BRAND_SYMBOL} alt="" className="h-8 w-8" />
       </span>
     )
 
@@ -92,6 +92,7 @@ export function ProviderMark({ id, className }: { id: LogoId; className?: string
   if (asset)
     return (
       <img
+        data-public-media=""
         src={asset}
         alt=""
         className={`${className ?? ''} rounded-[3px] bg-white object-contain p-px`}

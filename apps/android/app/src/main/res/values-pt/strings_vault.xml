@@ -19,7 +19,6 @@
     <string name="vault_remove">Remover</string>
     <string name="vault_remove_title">Remover %1$s do seu cofre?</string>
     <string name="vault_remove_body">Ele deixa de receber itens novos. Os itens que ele já abriu ainda podem ser lidos de uma cópia que tenha guardado.</string>
-    <string name="vault_items">Itens</string>
     <string name="vault_empty">Seu cofre está vazio.</string>
     <string name="vault_shared_with">Compartilhado com %1$s</string>
     <string name="vault_add">Adicionar item</string>

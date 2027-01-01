@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
@@ -14,6 +15,7 @@ import {
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
 import { runtimeFilePathFromHref } from '../../lib/runtimeFileLink'
 import { isAppWebUrl } from '../../lib/webBaseUrl'
+import { hasComputer } from '../../mexerica/computer/here'
 import { openStorageSetupLink } from '../../mexerica/files/settings-link'
 
 import { useChatLinkMenuActions } from './useChatLinkMenuActions'
@@ -67,7 +69,7 @@ export function useWorkspaceChatLinks(a: WorkspaceChatLinksArgs) {
 
   const openBrowserLink = useCallback(
     (url: string, beside = false): boolean => {
-      if (!teamId || !/^https?:\/\//i.test(url)) return false
+      if (!hasComputer() || !teamId || !/^https?:\/\//i.test(url)) return false
 
       return openNuphosLinkInNewTab(
         pageLocationForNavigation(

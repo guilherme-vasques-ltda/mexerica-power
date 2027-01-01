@@ -96,11 +96,12 @@ async function run(root: string, args: string[], options: RunOptions, wholeOutpu
   assertPublishConfig(await verifyGitConfig(root))
   if (options.signal?.aborted) throw new GithubGitError('cancelled', 'Cancelled')
   const env = gitEnv(options)
+  const command = await gitArgs(root, args)
 
   return await new Promise<string>((resolve, reject) => {
     // Match the existing Git executor; PATH comes from Electron and the project uses -C.
     // eslint-disable-next-line sonarjs/no-os-command-from-path
-    const child = spawn('git', gitArgs(root, args), {
+    const child = spawn('git', command, {
       env,
       shell: false,
       windowsHide: true,
@@ -168,7 +169,7 @@ export async function localGit(
 export async function localGitPaths(
   root: string,
   args: string[],
-  options: Pick<RunOptions, 'signal'> = {},
+  options: Pick<RunOptions, 'signal' | 'env'> = {},
 ) {
   return (await run(root, args, options, true)).split('\0').filter(Boolean)
 }

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
-import { usable } from '../../../lib/agentName.ts'
+import { pausedOnBox, startable } from '../../../lib/agentName.ts'
 import { agentDisplayName } from '../../../views/settings/agentPresentation.ts'
 import { localRuntimeDevice } from './agentSignInModel.ts'
 
@@ -20,10 +20,7 @@ export type AgentReachability = 'ready' | 'signIn' | 'offline'
  * it keeps the offline banner rather than a promise the send cannot keep.
  */
 export function pausedBoxLabel(local: RuntimeInstance['local']): string | null {
-  // One with a reason is connected, so there is nothing for a send to resume.
-  if (local?.online !== false || local.agentUnavailable) return null
-
-  return local.box?.provider === 'instabox' ? local.deviceLabel : null
+  return local && pausedOnBox(local) ? local.deviceLabel : null
 }
 
 /**
@@ -95,6 +92,9 @@ export function runtimeGoneText(control: Pick<RuntimeControl, 'value'>): string 
 
 /** Why the next message cannot go, or null when it can: no agent, or one that cannot take it. */
 export function runtimeControlSendBlock(control: RuntimeControl | undefined): string | null {
+  // A refused sign-in may work again (renewed outside Nuphos), and only a turn can tell.
+  const refused = control?.options?.find((i) => i.id === control.value?.id)?.local?.signInRefused
+
   if (control?.onSelect && (!control.value || control.value.status === 'disabled'))
     return t('Choose a runtime to send')
   // Its agent was removed: a message would only come back as runtime_not_found.
@@ -103,14 +103,14 @@ export function runtimeControlSendBlock(control: RuntimeControl | undefined): st
   const reachability = selectedAgentReachability(control)
 
   if (reachability === 'offline') return t('Its computer is offline')
-  if (reachability === 'signIn') return t('The runtime needs to sign in')
+  if (reachability === 'signIn' && !refused) return t('The runtime needs to sign in')
 
   return null
 }
 
 /**
  * No agent a new conversation could start on (none, or only signed-out, offline
- * or deleting ones), so sending can only mean setting one up. Unknown while the
+ * or deleting ones; a paused Box wakes for it), so sending can only mean setting one up. Unknown while the
  * list loads or fails: never claimed then.
  */
 export function noAgentToRun(
@@ -118,7 +118,7 @@ export function noAgentToRun(
   loading: boolean,
   error: string | null,
 ): boolean {
-  return !loading && !error && !instances.some((i) => usable(i) && !i.deletion)
+  return !loading && !error && !instances.some((i) => startable(i) && !i.deletion)
 }
 
 /** Whether the cleanup deleted the free Box this local runtime id (`local_<user>_<device>…`) is on. */

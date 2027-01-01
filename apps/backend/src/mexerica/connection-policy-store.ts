@@ -159,18 +159,31 @@ export async function enforceConfiguredConnectionPolicy(
   return true
 }
 
+const personalConnectionPair = (claims: { tid: string; botId: string }, id: string) => ({
+  teamId: claims.tid,
+  botId: claims.botId,
+  connection: `personal:${id}`,
+})
+const personalAction: ClassifiedAction = { effects: null, verified: true }
+
+/** A readiness check reads the same policy as dispatch without auditing an action. */
+export async function personalConnectionAllowed(
+  claims: { tid: string; botId: string },
+  id: string,
+) {
+  const policy = await mongoConnectionPolicyStore.read(personalConnectionPair(claims, id))
+
+  return !policy || decideConnectionAction(policy, personalAction).allowed
+}
+
 /** A member's own connection on the paths that existed before: runs it under the Bot's choice, once made. */
 export const enforcePersonalConnectionPolicy = (
   claims: { tid: string; botId: string },
   credential: { _id: { toHexString(): string } },
 ) =>
   enforceConfiguredConnectionPolicy(
-    {
-      teamId: claims.tid,
-      botId: claims.botId,
-      connection: `personal:${credential._id.toHexString()}`,
-    },
-    { effects: null, verified: true },
+    personalConnectionPair(claims, credential._id.toHexString()),
+    personalAction,
   )
 
 /** Every choice in force for a bot: its own, and what it has only through the one for all of them. */

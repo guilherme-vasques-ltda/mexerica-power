@@ -48,6 +48,12 @@ export async function setStep(
   return result.matchedCount > 0
 }
 
+/** Whether a stop, of the request or of this step alone, landed since the step was read. */
+export const wasStopped = (
+  now: Pick<BergaRequestDoc, 'status' | 'steps'> | null,
+  step: StoredStep,
+) => now?.status === 'stopped' || now?.steps[step.index]?.status === 'stopped'
+
 /** Takes a pending step, or one whose start was interrupted, for this worker alone. */
 export async function claimStep(doc: BergaRequestDoc, step: StoredStep) {
   const status = stepField(step.index, 'status')
@@ -61,6 +67,9 @@ export async function claimStep(doc: BergaRequestDoc, step: StoredStep) {
     {
       ...activeDispatch(doc),
       ...claimable,
+      ...(step.method
+        ? { [stepField(step.index, 'methodResumeAt')]: step.methodResumeAt ?? { $exists: false } }
+        : {}),
       ...(step.status === 'starting' && !step.prepared
         ? { [stepField(step.index, 'prepared')]: { $ne: true } }
         : {}),

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -8,8 +8,9 @@ import { t } from '../../i18n'
 import { findOffsets } from '../../lib/findOffsets'
 import { isMac } from '../../lib/platform'
 import { isActivityFindActive, setActivityFindQuery } from '../../mexerica/activity-detail/find'
+import { createTextCollector } from '../../mexerica/code-detect/findText'
 
-import type { RefObject } from 'react'
+import type { Ref, RefObject } from 'react'
 
 // Electron ships no find-in-page UI, and webContents.findInPage searches the
 // whole window (sidebar, other panes, this input). The CSS Custom Highlight
@@ -27,29 +28,28 @@ const onScreen = (root: HTMLElement | null, selector: string) =>
   [...(root?.querySelectorAll(selector) ?? [])].some((element) => element.checkVisibility())
 
 function findRanges(root: HTMLElement, query: string): Range[] {
-  const nodes: Text[] = []
-  const starts: number[] = []
-  let text = ''
+  const found = createTextCollector()
 
   // Messages only: the pane also holds the conversation rail, the composer
   // draft and side panels. Matches are searched across node boundaries, so a
   // hit inside syntax-highlighted code or inline formatting is still found.
-  for (const message of root.querySelectorAll('[data-message-id]')) {
+  for (const message of root.querySelectorAll('[data-message-id], [data-post-id]')) {
     const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT)
 
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.parentElement?.checkVisibility()) continue
-      starts.push(text.length)
-      nodes.push(node as Text)
-      text += (node as Text).data
+      found.add(node as Text)
     }
   }
+  const { pieces } = found
+  const text = found.text()
   let cursor = 0
   const locate = (offset: number, end: boolean): [Text, number] => {
     // An end offset on a node boundary belongs to the node it closes.
-    while (cursor + 1 < nodes.length && starts[cursor + 1] < offset + (end ? 0 : 1)) cursor++
+    while (cursor + 1 < pieces.length && pieces[cursor + 1].start < offset + (end ? 0 : 1)) cursor++
+    const { node, from, length, start } = pieces[cursor]
 
-    return [nodes[cursor], offset - starts[cursor]]
+    return [node, from + Math.min(Math.max(offset - start, 0), length)]
   }
 
   return findOffsets(text, query, MATCH_LIMIT).map((offset) => {
@@ -247,15 +247,24 @@ function FindBar({
 
 /** ⌘F for one session pane: searches the messages rendered inside `rootRef`. */
 export function SessionFindBar({
+  ref,
   rootRef,
   active,
 }: {
+  ref?: Ref<{ open: () => void }>
   rootRef: RefObject<HTMLElement | null>
   /** Whether this is the pane keyboard input currently belongs to. */
   active: boolean
 }) {
   const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const show = () => {
+    setOpen(true)
+    inputRef.current?.focus()
+  }
+
+  useImperativeHandle(ref, () => ({ open: show }))
 
   useEffect(() => {
     if (!active) return
@@ -276,8 +285,7 @@ export function SessionFindBar({
 
       if (!root.contains(centre)) return
       event.preventDefault()
-      setOpen(true)
-      inputRef.current?.focus()
+      show()
       inputRef.current?.select()
     }
 

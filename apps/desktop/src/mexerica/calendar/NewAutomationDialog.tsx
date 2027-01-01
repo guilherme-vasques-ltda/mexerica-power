@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -14,6 +13,7 @@ import { useCreateTrigger } from '../trigger-editor/queries'
 import { TriggerScheduleFields } from '../trigger-editor/TriggerScheduleFields'
 
 import { AutomationDraftPrompt } from './AutomationDraftPrompt'
+import { reportRefusal } from './automationRefusal'
 import { useAutomationCoauthor } from './useAutomationCoauthor'
 import { dedupeKeys, newAutomationInput } from './newAutomation'
 import { nextRunLine } from './nextRunLine'
@@ -27,24 +27,6 @@ const PROBLEM: Record<NewAutomationProblem, string> = {
   instructions: t('Enter instructions for the Bot.'),
   conversation: t('Choose a conversation'),
   schedule: t('Enter a valid five-part cron schedule.'),
-}
-
-function reportRefusal(error: unknown) {
-  const title = t('Could not create the automation')
-  const { code } = parseAtlasError(error)
-
-  if (code === 'team_trigger_quota_exceeded')
-    toast.error(
-      title,
-      t(
-        'This team has reached its limit of active automations. Pause or delete one and try again.',
-      ),
-    )
-  else if (code === 'invalid_target_session')
-    toast.error(title, t('This conversation cannot be used. Choose another one.'))
-  else if (code === 'automation_copy_stale' || code === 'automation_copy_unavailable')
-    toast.error(title, t('Reopen the automation and check whether it can still be copied.'))
-  else toast.apiError(title, error, { fallback: t('Check your connection and try again.') })
 }
 
 /** The short form of a new scheduled automation; what it wrote stays until it is saved or closed. */
@@ -200,6 +182,7 @@ export function NewAutomationDialog({
               <AutomationDraftPrompt
                 teamId={teamId}
                 available={Boolean(draft.sessionId)}
+                destination={conversations.find((row) => row.sessionId === draft.sessionId)?.title}
                 draft={coauthor}
               />
             )}

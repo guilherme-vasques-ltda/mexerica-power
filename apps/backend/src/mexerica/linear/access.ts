@@ -32,6 +32,7 @@ import { LinearApiError } from './api'
 import { linearEnabled } from './availability'
 import { failed, grantsOfUser, notFound, rateLimited, reconnect } from './connections'
 import { sealAvailable, openKey } from './seal'
+import { selectsOwnLinear } from './selection'
 import { linearKeys, tokenContext } from './store'
 import { LINEAR_VERBS } from './types'
 
@@ -394,9 +395,7 @@ export async function usableLinearAccounts(
   } catch {
     return []
   }
-  const personalSelected =
-    selection?.teamIdentity?.includes('linear') !== true &&
-    (selection?.personalCredentialIds == null || selection.personalCredentialIds.includes('linear'))
+  const personalSelected = selectsOwnLinear(selection)
   const workspaceBot = await actingBotId(chat, ctx)
   const readers = workspaceBot ? await readersOf(chat, ctx.teamId, roles) : null
   const grants = await grantsOfUser(ctx, {

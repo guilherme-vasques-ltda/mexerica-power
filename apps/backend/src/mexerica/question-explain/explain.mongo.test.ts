@@ -30,7 +30,7 @@ let sessionId = ''
 let startFails = false
 let status: 'started' | 'queued' = 'started'
 let endTurn: () => void = () => {}
-const woken: { text: string; answers?: unknown; sender?: string }[] = []
+const woken: { text: string; answers?: unknown; sender?: string; actor?: string }[] = []
 
 useIdentity({
   authenticateToken: async () => ({ user: { id: viewer }, ...(agentRun ? { agentRun } : {}) }),
@@ -39,7 +39,12 @@ useIdentity({
 useConversationTurn({
   startConversationTurn: async (data, _target, text, _source, metadata) => {
     if (startFails) throw new AppError(429, 'conversation_queue_unavailable', 'Not queued')
-    woken.push({ text, answers: data.answers, sender: metadata.sender.id })
+    woken.push({
+      text,
+      answers: data.answers,
+      sender: metadata.sender.id,
+      actor: data.actorUserId,
+    })
 
     return {
       status,
@@ -95,16 +100,17 @@ const shown = async () =>
       inputRequests?: { id: string; explain?: PublicExplanation }[]
     }
   ).inputRequests?.find(({ id }) => id === 'q1')?.explain
-const bot = () =>
+const bot = (actor = OWNER) =>
   decisionToolModule({ publish: async () => {} }).handlers({
-    userId: OWNER,
+    userId: actor,
+    conversationOwnerUserId: OWNER,
     teamId: TEAM,
     sessionId,
     locale: 'pt-BR',
     localTools: true,
   })
-const explain = (explanation = 'It is like changing the prices on the shelf.') =>
-  bot().update_user_decision!({ label: 'Explain', requestId: 'q1', explanation })
+const explain = (explanation = 'It is like changing the prices on the shelf.', actor = OWNER) =>
+  bot(actor).update_user_decision!({ label: 'Explain', requestId: 'q1', explanation })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a question asked for in other words', () => {
   beforeAll(connectDb)
@@ -160,6 +166,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a question asked for in other wo
     viewer = TEAMMATE
     expect((await post('explain')).status).toBe(200)
     expect(woken[0]!.text).toContain('a teammate')
+    expect(woken[0]!.actor).toBe(TEAMMATE)
+    // Their turn still writes the explanation on the owner's question.
+    expect((await explain(undefined, TEAMMATE)).isError).toBeFalsy()
+    expect(await shown()).toMatchObject({ status: 'available' })
 
     await ask(approval)
     await agentConversations().updateOne({ sessionId }, { $set: { participantIds: [] } })

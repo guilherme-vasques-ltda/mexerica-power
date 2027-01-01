@@ -4,6 +4,7 @@ import { setSessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation, sessionCreations } from './agent-chat-registry'
 import { attachOpenAbSession } from './openab-session-attach'
+import { holdSession } from './session-holder'
 import { observeSession } from './session-reattach'
 import { runtimeRoute } from './team-openab-runtime'
 
@@ -29,6 +30,7 @@ export async function openConversationSession(
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
     handoffAdoptionId?: string
+    serverDied?: boolean
     confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>
   },
 ): Promise<TeamSession> {
@@ -65,8 +67,12 @@ export async function openConversationSession(
     if (
       runtimeRoute(existing.endpoint) === route &&
       existing.openabSessionId === attachment?.openabSessionId
-    )
+    ) {
+      // Another server may have taken it since: one that leaves must not hand on this turn.
+      holdSession(existing)
+
       return existing
+    }
     existing.stopObserving?.()
     sessionsByConversation.delete(key)
   }
@@ -115,6 +121,7 @@ export async function openConversationSession(
           runtime,
           observe,
           turnIdentity?.confirmBeforeLoad,
+          turnIdentity?.serverDied,
         )
 
       if (fresh) onFreshSession?.(created)

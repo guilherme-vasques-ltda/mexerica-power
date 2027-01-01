@@ -112,6 +112,7 @@ export function savedDirectVisionCards(session: VisionSession, connections: Imag
     ...describe(session, 'direct', item),
     engineInstanceId: item.engineInstanceId,
     credentialRevision: item.revision,
+    googleAuthority: item.googleAuthority,
   }))
 }
 

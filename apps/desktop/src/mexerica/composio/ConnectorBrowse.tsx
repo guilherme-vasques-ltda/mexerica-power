@@ -25,6 +25,7 @@ import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { boxAccountsCards } from '../box-accounts/use-box-accounts-card'
 import { ottoCards } from '../otto/use-otto-card'
+import { inboxCards } from '../personal-inbox/use-inbox-card'
 import { todoistCards } from '../todoist/use-todoist-card'
 import { mintlifySearchCards } from '../mintlify-search/use-mintlify-search-card'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
@@ -82,6 +83,7 @@ export function ConnectorBrowse({
       ...(id === 'more' ? [] : agendasCards(grid.agendas, id, grid.withAccounts)),
       ...(id === 'more' ? [] : ottoCards(grid.otto, id)),
       ...(id === 'more' ? [] : todoistCards(grid.todoist, id, grid.withAccounts)),
+      ...(id === 'more' ? [] : inboxCards(grid.inbox, id)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
       ...(id === 'more' ? [] : mintlifySearchCards(grid.mintlify, id)),
     ].filter(

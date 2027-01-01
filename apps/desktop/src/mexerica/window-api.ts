@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
+import type { LocalDictationWindowApi } from '../../shared/mexerica/voice/local-dictation'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { VideoFrameWindowApi } from '../../shared/mexerica/video-frame'
@@ -19,13 +20,19 @@ import type {
 import type { CompactWindowApi } from '../../shared/mexerica/compact'
 import type { RewindWindowApi } from '../../shared/mexerica/rewind'
 import type { AutoCompactionWindowApi } from '../../shared/mexerica/auto-compaction'
+import type { ChannelsWindowApi } from '../../shared/mexerica/channels'
 import type { ChatSummaryWindowApi } from '../../shared/mexerica/chat-summary'
+import type { QuickQuestionWindowApi } from '../../shared/mexerica/quick-question'
 import type { ReplySuggestionsWindowApi } from '../../shared/mexerica/reply-suggestions'
+import type { UsageDataWindowApi } from '../../shared/mexerica/usage-data'
 import type { UsageSpikeWindowApi } from '../../shared/mexerica/usage-spike'
+import type { AgentExchangesWindowApi } from '../../shared/mexerica/agent-exchanges'
 import type { ResponseStyleWindowApi } from '../../shared/mexerica/response-style'
 import type { BotInterviewWindowApi } from '../../shared/mexerica/bot-interview'
+import type { SavedAnswersWindowApi } from '../../shared/mexerica/saved-answers'
 import type { TeamNoticeWindowApi } from '../../shared/mexerica/team-notice'
 import type { InstructionReviewWindowApi } from '../../shared/mexerica/instruction-review'
+import type { InstructionCompareWindowApi } from '../../shared/mexerica/instruction-compare'
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
@@ -45,6 +52,7 @@ import type { NoticeSilenceWindowApi } from '../../shared/mexerica/notice-silenc
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 import type { PublicSearchWindowApi } from '../../shared/mexerica/public-search'
+import type { PreviewWatchApi } from '../../shared/mexerica/preview-watch'
 import type { ResourceMonitorApi } from '../../shared/mexerica/resource-monitor'
 import type { ShowOnScreenWindowApi } from '../../shared/mexerica/show-on-screen'
 import type { VersionedBatch, VersionedChange } from '../../shared/mexerica/voice/bot-area-wire'
@@ -93,6 +101,7 @@ import type {
   PersonalComputer,
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
+import type { PiConnectionsApi } from '../../shared/mexerica/pi-connections'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
@@ -141,6 +150,7 @@ import type { ResearchWindowApi } from './research/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
+import type { PlanFirstWindowApi } from './plan-first/window-api'
 import type { TurnPauseWindowApi } from './turn-pause/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { BotVoice } from './voice/bot-voice'
@@ -159,6 +169,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = BrowserProfilesApi &
+  UsageDataWindowApi &
   SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &
@@ -169,8 +180,10 @@ export type MexericaWindowApi = BrowserProfilesApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  PlanFirstWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
+  LocalDictationWindowApi &
   ResearchWindowApi &
   OutsideCheckWindowApi &
   ImagesWindowApi &
@@ -196,6 +209,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
     ): Promise<{ minutes: number }>
   } & GmailReviewWindowApi &
   ShowOnScreenWindowApi &
+  PreviewWatchApi &
   ResourceMonitorApi &
   PersonalAreasWindowApi &
   BotInitiativeWindowApi &
@@ -211,13 +225,18 @@ export type MexericaWindowApi = BrowserProfilesApi &
   EquivalentModelsWindowApi &
   ModelCatalogWindowApi &
   AutoCompactionWindowApi &
+  ChannelsWindowApi &
   ChatSummaryWindowApi &
+  QuickQuestionWindowApi &
   ReplySuggestionsWindowApi &
   UsageSpikeWindowApi &
   ResponseStyleWindowApi &
+  AgentExchangesWindowApi &
   TeamNoticeWindowApi &
   InstructionReviewWindowApi &
   BotInterviewWindowApi &
+  SavedAnswersWindowApi &
+  InstructionCompareWindowApi &
   InstructionVersionsWindowApi &
   McpCallAuditWindowApi &
   PublicBotsWindowApi &
@@ -232,7 +251,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
-type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
+type AiBridge = EngineApi & PiConnectionsApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
   metaPdf?: MetaPdfWindowApi
   mexericaSetBrowserPopupAudio?(guestId: number, muted: boolean): void

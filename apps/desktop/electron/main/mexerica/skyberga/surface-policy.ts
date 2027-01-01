@@ -133,7 +133,7 @@ export function isShellSurface(surface: Surface): boolean {
   return (
     isTerminal(surface) ||
     matchesProtectedApp(shellHosts, surface) ||
-    shellTitle.test(surface.windowTitle)
+    (surface.noteApp !== true && shellTitle.test(surface.windowTitle))
   )
 }
 

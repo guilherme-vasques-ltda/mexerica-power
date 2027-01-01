@@ -228,7 +228,7 @@ struct AgentPage: View {
                 store.unread.readAll(team: channel.teamId, session: botId)
             }
         } catch {
-            store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+            store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: KeptChats.unread(error)) {
                 await openBotChat(botId)
             }
         }
@@ -272,7 +272,7 @@ struct AgentPage: View {
     private var content: some View {
         switch store.phase {
         // Bots always lists, so its "+" can make the first one.
-        case .loaded where page == .chats ? store.channelsLoaded && store.selectedTeam != nil && !(store.runtimesLoaded && store.runtimes.isEmpty) : !store.work.isEmpty:
+        case .loaded where page == .chats ? store.selectedTeam != nil && (conversationsScreen == .list || conversationsScreen == .listWithCard) : !store.work.isEmpty:
             list
         default:
             // A scroll view even for the non-list states: with plain
@@ -289,6 +289,16 @@ struct AgentPage: View {
         }
     }
 
+    private var noComputer: Bool { store.runtimesLoaded && store.runtimes.isEmpty }
+
+    private var conversationsScreen: ConversationsScreen {
+        .of(noComputer: noComputer, chatsLoaded: store.channelsLoaded,
+            hasRows: !store.botsList.isEmpty || !store.pins.isEmpty, narrowed: unreadOnly || searchingBots)
+    }
+
+    /// An empty workspace may already have a Box on its way, as a new account's free one is.
+    private var startingBox: AgentDevice? { store.agentDevices.first(where: \.isStarting) }
+
     /// Each sheet that answers invitations keeps its own list, so this one is read again behind it.
     private func reloadInvitations() { Task { await loadInvitations() } }
 
@@ -303,8 +313,8 @@ struct AgentPage: View {
         switch store.phase {
         case .loaded where store.selectedTeam == nil:
             SetupEmptyState(title: "Welcome to Mexerica", message: "Create or join a team to get started.", actionTitle: "Set up a team") { showWorkspaceSetup = true }
-        case .loaded where store.runtimesLoaded && store.runtimes.isEmpty:
-            if let box = store.agentDevices.first(where: \.isStarting) {
+        case .loaded where noComputer && (page != .chats || conversationsScreen == .prompt):
+            if let box = startingBox {
                 BoxStartingState(label: box.label)
             } else {
                 SetupEmptyState(title: "Connect your first runtime", message: "Connect a computer so your Bots and tasks have a place to work.", actionTitle: "Set up a computer") { showRuntimeSetup = true }
@@ -572,6 +582,15 @@ struct AgentPage: View {
         let pins = visiblePins(in: rows)
         let empty = page == .chats && rows.isEmpty && (filteringBots || separateBerga || !berga.enabled)
         return List(selection: selection) {
+            if page == .chats, conversationsScreen == .listWithCard {
+                Section {
+                    ConnectComputerCard(startingBox: startingBox?.label) { showRuntimeSetup = true }
+                        .task(id: store.selectedTeam?.id) { await store.loadAgentDevices(metrics: false) }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowSeparator(.hidden)
+                }
+            }
             if let home, page != .chats, store.search.isEmpty {
                 Section { UnreadFilterRow(bots: false, home: home) }
             }

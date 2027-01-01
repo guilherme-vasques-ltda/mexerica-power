@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { verifyMachineRequest } from '../cloud-agent/signal'
 import { agentMachines } from '../cloud-agent/store'
-import { eligibleMachines } from '../cloud-stock/machines'
+import { healthyMachine } from '../cloud-stock/machines'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { stockDenial } from './gate'
@@ -50,7 +50,7 @@ export async function claimBinding(
   const healthy =
     order &&
     (await stockMachines().findOne({
-      ...eligibleMachines(now),
+      ...healthyMachine(now),
       _id: machine._id,
       orderId: order._id,
       generation: order.generation,

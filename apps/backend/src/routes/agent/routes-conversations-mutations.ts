@@ -24,6 +24,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
+import { copiesChrome, markChromeRead } from '@/mexerica/chrome-extension/model-lock'
 import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
 import { nestInProject } from '@/mexerica/projects/nesting'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -241,6 +242,15 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   ) {
     return c.json({ ok: true, skipped: 'server_authoritative', ...importedCount(body, existing) })
   }
+  const readChrome =
+    importing &&
+    (await copiesChrome(
+      teamId,
+      messages.map(({ id }) => id),
+    ))
+
+  // Before the content is in it; a new conversation is stored with the mark.
+  if (readChrome && existing) await markChromeRead(sessionId)
   if (baseIndex > 0) {
     // Same suffix protocol as /chat: hydrate the stored prefix so the sync
     // below still receives the full transcript and can't delete messages the
@@ -280,6 +290,7 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
     runtimeId: instance?.id,
     runtimeLabel: instance?.label,
     workspace,
+    readChrome,
   })
 
   if (importing && isNew && requestedPermissionMode) {

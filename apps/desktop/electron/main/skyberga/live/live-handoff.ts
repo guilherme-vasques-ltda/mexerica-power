@@ -56,7 +56,7 @@ const RESULTS = {
 
 function resultOf(step: StepReport | undefined, ends: boolean) {
   if (!step) return 'not reached'
-  if (step.reason === 'notice_unavailable') return 'not done: the bar could not keep Cancel visible'
+  if (step.reason === 'notice_unavailable') return 'not done: the bar could not show the question'
   if (step.status !== 'done') return RESULTS[step.status]
   if (step.saved) return 'saved, as the app shows'
   if (step.sentItem) return 'a new sent item with the same text appeared in this conversation'

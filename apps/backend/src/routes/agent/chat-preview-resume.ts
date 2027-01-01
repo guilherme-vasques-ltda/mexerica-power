@@ -74,10 +74,8 @@ function approvalClick(
 function decisionPayload(
   body: AgentChatBody,
   part: ToolPartLike | undefined,
-  fromAgent: boolean,
 ): Record<string, unknown> {
-  // An approval is its person's say-so: one a task or agent token sends approves nothing.
-  const approved = fromAgent ? undefined : part?.approval?.approved
+  const approved = part?.approval?.approved
   const decision = approved ? 'approved' : 'rejected'
 
   return {
@@ -99,6 +97,8 @@ export async function resolvePreviewWaitFromChat(args: {
   /** Sent by a task or agent token rather than its person. */
   fromAgent?: boolean
 }): Promise<PreviewWait | null> {
+  // A wait takes its person's say-so or their app's result: a task or agent token gives neither.
+  if (args.fromAgent) return null
   const last = args.body.messages.at(-1)
   const reason = args.body.resumeReason
 
@@ -116,7 +116,7 @@ export async function resolvePreviewWaitFromChat(args: {
         part.output !== undefined
       )
     if (reason === 'permission-decision')
-      return !args.fromAgent && candidate.kind === 'permission-grant' && part?.output !== undefined
+      return candidate.kind === 'permission-grant' && part?.output !== undefined
 
     return (
       candidate.kind !== 'client-tool' &&
@@ -127,12 +127,12 @@ export async function resolvePreviewWaitFromChat(args: {
 
   if (!wait) return null
   const part = toolPartFor(last, wait)
-  const clicked = args.fromAgent ? undefined : approvalClick(args.body, part, wait, args.appClick)
+  const clicked = approvalClick(args.body, part, wait, args.appClick)
   const resolved = await resolvePreviewDecision({
     userId: args.userId,
     sessionId: args.sessionId,
     waitId: wait.waitId,
-    payload: { ...decisionPayload(args.body, part, args.fromAgent === true), ...clicked },
+    payload: { ...decisionPayload(args.body, part), ...clicked },
     streamId: args.streamId,
   })
 

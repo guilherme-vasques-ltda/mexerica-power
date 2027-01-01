@@ -73,6 +73,13 @@ describe('a Bot that cannot reply is offline, with why', () => {
     expect(presence({})).toEqual({ state: 'offline', reason: 'runtime_deleted' })
   })
 
+  test('the server no longer runs its model, once the answer under way ends', () => {
+    const instance = computer({ modelOff: true })
+
+    expect(presence({ instance }, true)).toEqual({ state: 'busy' })
+    expect(presence({ instance })).toEqual({ state: 'offline', reason: 'runtime_disabled' })
+  })
+
   test('its computer is offline, even mid-turn', () => {
     expect(presence({ instance: computer({ online: false }) }, true)).toEqual({
       state: 'offline',
@@ -287,4 +294,19 @@ test('a connected host missing the tool shares only a fixed reason, even mid-tur
     presence({ instance: computer({ online: false, probeError: '/private/details' }) }),
   ).toEqual({ state: 'offline', reason: 'computer_offline' })
   expect(presence({ instance: computer() })).toEqual({ state: 'online' })
+})
+
+test('a Bot on the built-in AI is online: its runtime is read though lists for older apps leave it out', async () => {
+  const instance = {
+    ...computer(),
+    id: 'local_owner_mac_mexerica-engine',
+    provider: 'mexerica-engine' as const,
+  }
+  const [runtime] = await botRuntimes(
+    'team',
+    [{ userId: 'owner', runtimeId: instance.id }],
+    async (_team, _user, includeEngine) => (includeEngine ? [instance] : []),
+  )
+
+  expect(presence(runtime ?? null)).toEqual({ state: 'online' })
 })

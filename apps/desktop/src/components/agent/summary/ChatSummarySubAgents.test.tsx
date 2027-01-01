@@ -61,7 +61,7 @@ test('long lists show the first rows and a count of the rest; filters reset expa
   assert.equal(rows(), 2)
   assert.ok(!node.textContent?.includes('Show less'))
   assert.ok(!node.textContent?.includes(' more'))
-  const first = button('Task 0Running')
+  const first = node.querySelector<HTMLButtonElement>('[aria-label="Task 0, Running"]')
 
   assert.ok(first)
   await act(() => first.click())

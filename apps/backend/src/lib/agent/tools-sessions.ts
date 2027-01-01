@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { mayReadChrome, REFUSED_READ } from '@/mexerica/chrome-extension/model-lock'
 import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
@@ -139,11 +140,21 @@ export function createSessionTools(
             ? confirmed
             : confirmed.filter((row) => discloseConversation(row, latest))
 
+        const told = await mayReadChrome(
+          conversationId,
+          visible.flatMap((c) => (c.checkpoint ? [c.sessionId] : [])),
+        )
+
         return {
           conversations: visible.map((c) =>
             isReserved(c) && c.sessionId !== own
               ? reservedStub(c)
-              : conversationSummary(c, userId, conversationId, latest?.kind !== 'shared'),
+              : conversationSummary(
+                  told ? c : { ...c, checkpoint: undefined },
+                  userId,
+                  conversationId,
+                  latest?.kind !== 'shared',
+                ),
           ),
           next_cursor:
             visible.length === conversations.length && latest?.kind === audience?.kind
@@ -188,6 +199,7 @@ export function createSessionTools(
           passage: reference,
         } = args as z.output<typeof schema> & ExcerptArguments
 
+        if (!(await mayReadChrome(conversationId, [session_id]))) return { error: REFUSED_READ }
         if (excerptSearch && (find || reference || period || cursor)) {
           if (reference ? find || period || cursor || from_index !== undefined : !find)
             return { error: 'Use find with search options or open a passage on its own.' }

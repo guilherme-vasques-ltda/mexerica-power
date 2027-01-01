@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { existsSync } from 'node:fs'
 
 // The agent writes bash-flavoured commands (`for … do … done`, `[[ ]]`,
@@ -17,4 +18,11 @@ export function localExecShellFor(
 
 export function localExecShell(): [string, string] {
   return localExecShellFor(process.platform)
+}
+
+/** cmd.exe does not read the \\" Node writes for a quote: the line goes to it as the agent wrote it. */
+export function localExecArgs(platform: NodeJS.Platform, flag: string, command: string) {
+  if (platform !== 'win32') return { args: [flag, command] }
+
+  return { args: ['/d', '/s', flag, `"${command}"`], windowsVerbatimArguments: true }
 }

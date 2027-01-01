@@ -9,13 +9,10 @@ import { resourceStatus } from '../../sidebar/sessionResourcePresentation'
 import { resourceStyle } from '../../sidebar/sessionResourceStyle'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/menu'
 import { toast } from '../../ui/toast'
-import { AgentAvatar } from '../AgentAvatar'
 
 import { changeSubtitle, changeTitle } from './chatSummaryModel'
 
-import type { AgentConversation } from '../../../api/agent-types'
 import type { SessionResource } from '../../../api/session-resource-types'
-import type { SubAgentState } from '../../../lib/subAgentState'
 import type { ReactNode } from 'react'
 
 export { SummarySection } from './SummarySection'
@@ -239,44 +236,5 @@ export function ChangeRow({
         </MenuContent>
       </Menu>
     </div>
-  )
-}
-
-/** A thread this chat started; running ones say so. */
-export function ThreadRow({
-  conversation,
-  state,
-  onOpen,
-}: {
-  conversation: AgentConversation
-  state: SubAgentState
-  onOpen: (sessionId: string) => void
-}) {
-  let note: ReactNode = t('Done')
-
-  if (state === 'waiting') note = <span className="text-warning">{t('Waiting for you')}</span>
-  else if (state === 'running')
-    note = (
-      <span className="flex items-center gap-1.5">
-        <span aria-hidden className="size-1.5 rounded-full bg-success" />
-        {t('Running')}
-      </span>
-    )
-
-  return (
-    <SummaryRow
-      icon={
-        <AgentAvatar
-          agentId={conversation.sessionId}
-          avatar={conversation.avatar}
-          avatarBackground={conversation.avatarBackground}
-          provider={conversation.agentRuntime}
-          size={16}
-        />
-      }
-      label={conversation.title || conversation.firstMessage || t('Untitled task')}
-      note={note}
-      onClick={() => onOpen(conversation.sessionId)}
-    />
   )
 }

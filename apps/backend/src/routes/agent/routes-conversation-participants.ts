@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -128,7 +129,11 @@ conversationParticipantsRoutes.post('/conversations/:sessionId/participants', as
   if (!teamId) throw new AppError(403, 'forbidden', 'Workspace membership is required')
   const userIds = Array.isArray(body.userIds)
     ? Array.from(
-        new Set(body.userIds.filter((id): id is string => typeof id === 'string' && id.length > 0)),
+        new Set(
+          body.userIds
+            .filter((id): id is string => typeof id === 'string' && id.length > 0)
+            .map((id) => id.toLowerCase()),
+        ),
       )
     : null
 

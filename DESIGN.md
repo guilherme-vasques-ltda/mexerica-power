@@ -14,7 +14,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Caixa de mensagem, menções no Android e no iPhone, fila, fotos salvas, tabelas e anexos numerados no Android, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
-- Agentes: criar, editar a foto no iPhone e Android, copiar instruções, configurar skills e tentar carregar novamente: [design/bots.md](design/bots.md)
+- Agentes: escolher o modelo Gestão Tributária BR no Desktop, criar, editar a foto no iPhone e Android, copiar instruções, configurar skills e tentar carregar novamente: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
 - Conectores, verificação de servidores MCP, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
@@ -27,6 +27,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, Agente compartilhado sem ferramenta disponível no Desktop, confirmação do login do terminal, interrupção da tela do Mac e avisos no Desktop, no iPhone e no Android, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Prévia de planos, pessoas e créditos no Desktop: [design/billing.md](design/billing.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado na Caixa de Entrada do iPhone e Android e ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
@@ -35,6 +36,8 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
 ## Desktop
+
+Em [Preferências de memória](design/configuracoes.md), a pessoa escolhe separadamente se os Agentes podem salvar informações de conversas privadas e se quer receber sugestões de revisão a cada noite.
 
 Em [Privacidade](design/configuracoes.md#511-modo-privacidade-para-compartilhamento-de-tela-broadcast-mode), salve nomes e termos que quer ocultar ao compartilhar a tela. A lista fica neste computador e some dos ajustes enquanto o modo apresentação está ligado.
 
@@ -52,6 +55,8 @@ No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o 
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
 
+Na [Torre](design/berga.md), a linha do pedido indica em texto quantas etapas estão trabalhando e quantas aguardam resposta.
+
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha e a sugestão de horário aparece dentro do formulário. A cor identifica a origem de cada evento e o ícone indica o estado.
@@ -67,6 +72,8 @@ Quando falta a ferramenta de uma [automação](design/automacoes.md), o aviso in
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
 
 Nos [fluxos de trabalho](design/projetos.md), a troca de Agente de uma etapa com falha mostra o pedido e o resultado que vão junto. Dá para revisar a orientação antes de passar a etapa.
+
+Em [Conecte sua IA](design/ia.md), um teste inconclusivo mantém as ferramentas como não verificadas. O aviso permite distinguir uma tentativa sem confirmação de um limite conhecido da conexão.
 
 ## 1. Princípios
 
@@ -155,6 +162,7 @@ O app fala com quem não programa: frase curta, voz ativa, uma frase de explica�
 
 - O produto é **Mexerica** e o catálogo é **Mexerica Plugins**. O nome da origem e o do fornecedor por trás nunca aparecem.
 - Peça interna é invisível: nada de "Mexerica Engine", "runtime", "harness", id, `mcp__` ou nome de modelo interno. Diga "a IA", o provedor ou o modelo.
+- **Canal** (Channel) é a conversa em grupo no Desktop; iPhone e Android ainda dizem "grupo", pastas e grupos de trabalhos continuam "grupo", e o canal de outro serviço leva o nome dele ("canal do Slack").
 - **Conversas** é o destino que reúne as conversas individuais e em grupo. **Agente** é o assistente que a pessoa configura e **Agentes** é o filtro da lista. Traduza nos 21 idiomas. Berga mantém o nome próprio. Trabalho é o que o Agente faz. Tarefa é o que a pessoa faz. A lista inteira está em [textos.md](design/textos.md), 7.2.
 
 - Toda tela tem um detalhe da Mexerica em um controle útil. Use gomo, folha ou a cor da fruta. Ícones planos, fundo liso e animação opcional com alternativa estática.

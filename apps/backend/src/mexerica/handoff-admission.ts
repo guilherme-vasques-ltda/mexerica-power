@@ -24,7 +24,7 @@ import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-s
 export type { HandoffLoadFence, HandoffRenewalState, SessionResumeFence } from './resume-fence'
 export {
   admitSessionResumeGeneration,
-  getSessionResumeFence,
+  currentResumeFence,
   loadRefreshResumeFence,
   resetSessionResumeGenerations,
   setSessionResumeFence,

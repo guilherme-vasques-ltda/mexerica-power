@@ -1,5 +1,6 @@
 import { parseAtlasError } from '../../api/errors.ts'
 
+import { localDictationOn } from './local-dictation.ts'
 import { modelChoiceHeld, offeredModel, savedModelSelection } from './model-selection.ts'
 import {
   personalDictationHeld,
@@ -59,6 +60,8 @@ export type TakeDeps<R = unknown> = {
   ) => Promise<{ revision: string; provider: string } | undefined>
   reserveUsed?: (provider: string) => void
   server: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
+  /** Dictation made by this computer, from the same WAV, with nothing sent anywhere. */
+  local: (wav: Recording) => Promise<R>
   /** The take as the WAV Muse reads (mono, 16-bit, 24 kHz), made on this computer. */
   toWav: (file: Recording) => Promise<Recording>
 }
@@ -116,6 +119,17 @@ export async function sendTake<R>(
   const as = signed.account
 
   if (as !== deps.account(at)) throw new Error('The account changed while the take was sent')
+  // Before anything is asked of a server: this needs no network, no HTTPS and no key, and a
+  // failure never sends the recording to a service instead.
+  if (localDictationOn(as, deps.storage)) {
+    const wav = await deps.toWav(file)
+
+    gate()
+
+    return deps.local(wav).catch((err: unknown) => {
+      throw explained(err, null)
+    })
+  }
   const picked = savedVoiceToText(as, deps.storage)
 
   if (!signed.safe) {

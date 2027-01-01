@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { kinds } from '../../src/mexerica/memory-center/contract.ts'
+import { kinds, memoryEfforts } from '../../src/mexerica/memory-center/contract.ts'
 import { callJson } from '../agent/http.ts'
 
 import type {
@@ -48,10 +48,38 @@ function notebookBody(input: NotebookInput) {
 function preferences(change: PreferenceChange) {
   const patch: PreferenceChange = {}
 
-  for (const key of ['paused', 'reviewEnabled'] as const) {
+  for (const key of ['paused', 'reviewEnabled', 'captureEnabled', 'dreamingEnabled'] as const) {
     if (change[key] === undefined) continue
     requireValid(typeof change[key] === 'boolean')
     patch[key] = change[key]
+  }
+  if (patch.dreamingEnabled) {
+    const zone = change.dreamingTimeZone
+
+    requireValid(typeof zone === 'string' && zone.length > 0 && zone.length <= 64)
+    patch.dreamingTimeZone = zone
+  }
+  if (change.memoryModel !== undefined) {
+    const model = change.memoryModel
+
+    if (model === null || model === 'auto') patch.memoryModel = model
+    else if (typeof model === 'object' && 'runtimeId' in model) {
+      const { runtimeId, model: id } = model
+
+      requireValid(
+        [runtimeId, id].every((text) => typeof text === 'string' && Boolean(text.trim())) &&
+          runtimeId.length <= 512 &&
+          id.length <= 200,
+      )
+      patch.memoryModel = { runtimeId, model: id }
+    } else {
+      requireValid(
+        typeof model?.routeId === 'string' &&
+          /^[\w.:@-]{1,100}$/u.test(model.routeId) &&
+          memoryEfforts.includes(model.effort),
+      )
+      patch.memoryModel = { routeId: model.routeId, effort: model.effort }
+    }
   }
   for (const key of ['ignoreSource', 'temporaryTask'] as const) {
     const toggle = change[key]

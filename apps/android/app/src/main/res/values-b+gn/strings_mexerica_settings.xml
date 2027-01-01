@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_settings_you">Nde</string>
+    <string name="mexerica_settings_agents">Ne Agente-kuéra</string>
+    <string name="mexerica_settings_help">Pytyvõ</string>
+    <string name="mexerica_settings_security">Privacidad ha seguridad rehegua</string>
+    <string name="mexerica_settings_mode">Mboýpa ohechauka Ñemboheko</string>
+    <string name="mexerica_settings_simple">Simple</string>
+    <string name="mexerica_settings_complete">Completo</string>
+    <string name="mexerica_settings_simple_hint">Umi hetave tapicha oipurúva añoite.</string>
+    <string name="mexerica_settings_complete_hint">Opa mba’e ojehecha. Mba’eve nomoambuéi henda.</string>
+    <string name="mexerica_settings_more">Ehechaukave opción</string>
+</resources>

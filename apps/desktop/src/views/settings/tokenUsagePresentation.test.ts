@@ -78,6 +78,14 @@ test('a model the runtime never named shows as Unknown model', () => {
   )
 })
 
+test('a model of a key on Pi shows its name and the connection, without the internal id', () => {
+  for (const [model, label] of [
+    ['key-work-826a33/gpt-6', 'gpt-6 · work'],
+    ['key-my-router-2222e5/deepseek/flash', 'deepseek/flash · my-router'],
+  ] as const)
+    assert.equal(tokenUsageLines([row({ model }, 1)], 'model', names)[0]?.label, label)
+})
+
 test('the chart splits by the largest groups, the rest as Other, with all 30 days', () => {
   const window = tokenUsageWindow(new Date(2026, 10, 18, 9))
   const day = new Date(2026, 10, 16).toISOString()

@@ -3,6 +3,7 @@ import { Collection } from 'mongodb'
 
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
+import { closedDetails } from '@/mexerica/option-images/closed'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-format'
 import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import { getHeldRequestLease, runSerializedForRequest } from '@/mexerica/slack-decision-sync'
@@ -51,6 +52,9 @@ export type ClosedInputRequest = {
   stopPoint?: string
   /** Mexerica (MEP-1782): every stop point of the run that asked, for the turn its answer starts. */
   runStopPoints?: string[]
+  /** Mexerica: kept so the card of a closed question still shows its owner the pictures. */
+  optionDetails?: NonNullable<InputRequest['optionDetails']>
+  questions?: NonNullable<InputRequest['questions']>
 }
 
 function resolveClosureMeta(
@@ -103,6 +107,7 @@ export async function closeInputRequestRecord(
       question: request.question,
       ...(request.stopPoint && { stopPoint: request.stopPoint }),
       ...(request.runStopPoints && { runStopPoints: request.runStopPoints }),
+      ...closedDetails(request),
       outcome,
       ...(messageId && { messageId }),
       ...(wantsResolution(observedRefs, request.slackPublishPending) && {

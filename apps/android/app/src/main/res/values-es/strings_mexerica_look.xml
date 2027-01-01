@@ -43,7 +43,6 @@
     <string name="mexerica_look_language">Idioma</string>
     <string name="mexerica_look_voice">Voz y micrófono</string>
     <string name="mexerica_look_search_settings">Buscar en los ajustes</string>
-    <string name="mexerica_look_search_items">Buscar elementos</string>
     <string name="mexerica_look_count_waiting">%1$d esperando</string>
     <string name="mexerica_look_move_up">Subir</string>
     <string name="mexerica_look_move_down">Bajar</string>

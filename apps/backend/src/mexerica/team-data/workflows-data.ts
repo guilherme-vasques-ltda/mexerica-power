@@ -22,6 +22,15 @@ export const WORKFLOWS_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: (teamId) => workflowRuns().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: async (userId) => {
       await workflowRuns().deleteMany({ startedBy: userId })
+      await workflowRuns().updateMany(
+        {
+          $or: [
+            { 'failureExcerpt.audience.from.people': userId },
+            { 'failureExcerpt.audience.to.people': userId },
+          ],
+        },
+        { $unset: { failureExcerpt: '' } },
+      )
       // Someone else's run keeps that the step was handed over, and nothing of the person's Bot.
       await workflowRuns().updateMany(
         { 'stepBots.userId': userId },

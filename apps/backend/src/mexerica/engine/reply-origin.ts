@@ -1,6 +1,7 @@
 import { isBotChat } from '@/lib/agent/db/archive'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseSessionConfigOptions, pickOf } from '@/lib/claude-code-preview/session-config-options'
+import { piKeyModel } from '@/mexerica/next-prompt/replies/pi-keys'
 import { signedInOwnerPost } from '@/mexerica/notebooks/post'
 
 import { ENGINE } from './report'
@@ -36,8 +37,7 @@ export async function captureReplyOrigin(
   if (
     !turnKey ||
     !runtimeId ||
-    !engineKind ||
-    endpoint.provider !== ENGINE ||
+    (endpoint.provider === ENGINE ? !engineKind : endpoint.provider !== 'pi') ||
     args.publicSearchRevision ||
     args.turnOrigin !== 'trigger' ||
     (args.conversationOwnerUserId ?? userId) !== userId
@@ -53,6 +53,8 @@ export async function captureReplyOrigin(
     ).model
 
   if (!model || model.length > 200) return
+  // On Pi, only a key the person connected: never Mexerica AI nor a subscription.
+  if (endpoint.provider === 'pi' && !piKeyModel(model)) return
   const replyOrigin: ReplyOrigin = {
     botSessionId: conversationId,
     runtimeId,
@@ -66,7 +68,7 @@ export async function captureReplyOrigin(
       teamId,
       userId,
       runtimeId,
-      agentRuntime: ENGINE,
+      agentRuntime: endpoint.provider,
       'claudeCodePreviewContext.activeTurnKey': turnKey,
       'claudeCodePreviewContext.notebookSource.channelId': { $exists: true },
     },
@@ -113,6 +115,22 @@ export async function privateReplyOrigin(
     return
 
   return origin
+}
+
+/** Pi posts with the ordinary tool, so its post is marked once it is out. */
+export async function stampPiReplyOrigin(
+  ctx: PreviewToolContext,
+  bot: AgentConversation,
+  channel: AgentConversation,
+  messageId: string,
+) {
+  const turn = ctx.callerTurnKey
+
+  if (bot.agentRuntime !== 'pi' || !bot.runtimeId || !turn) return
+  const grant = { turn, runtime: bot.runtimeId, channels: [channel.sessionId] }
+  const origin = await privateReplyOrigin(ctx, grant, bot, channel)
+
+  if (origin) await stampReplyOrigin(channel, messageId, origin)
 }
 
 /** Before notifying readers. No field on the client or model's view of the message is touched. */

@@ -22,6 +22,8 @@ export type TunnelHolderDeps = {
     actorId: string,
     teamId: string,
   ) => Promise<boolean>
+  /** Whether this computer has the Pi its app carries; said with each ping. */
+  pi?: boolean
   heartbeatMs?: number
   idleTimeoutMs?: number
   /** How long the holder's own bus pings may go unanswered before its subscription counts as dead. */

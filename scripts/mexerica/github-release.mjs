@@ -32,7 +32,7 @@ export const COMPONENTS = {
         ['Windows arm64', `Mexerica-${version}-arm64.exe`],
         ['Linux x64', `Mexerica-${version}-x86_64.AppImage`],
         ['Linux arm64', `Mexerica-${version}-arm64.AppImage`],
-      ].map(([label, file]) => ({ label, url: `${DOWNLOAD_URL}/desktop/stable/${file}` })),
+      ].map(([label, file]) => ({ label, url: `${DOWNLOAD_URL}/desktop/releases/${file}` })),
     delivery: 'O app instalado se atualiza sozinho pelo feed assinado de download.mexerica.app.',
   },
   ios: {

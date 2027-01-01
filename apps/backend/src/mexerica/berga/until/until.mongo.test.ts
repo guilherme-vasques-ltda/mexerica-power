@@ -24,6 +24,8 @@ import {
   setupBergaDispatch,
   stopBerga,
 } from '../dispatch'
+import { recheckMethod } from '../dispatch-method'
+import { ingestReport } from '../dispatch-report'
 import { bergaRequests, LIMITS } from '../dispatch-store'
 import { noteBergaRunEnd } from '../run-crash-hook'
 
@@ -295,6 +297,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step that repeats until checks
     await readTwice()
     expect((await stepOf()).status).toBe('running')
     expect(started).toHaveLength(2)
+  })
+
+  test('rechecking a required method resumes the checks of the same attempt', async () => {
+    const method = { packageId: 'delivery', skill: 'fix-checks' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    let allowed = true
+
+    bergaDispatchDeps.checkMethod = async () =>
+      allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['github'] } }
+    const request = await dispatchBerga(actor, id(), [
+      { botId: BOT, title: 'Fix it', prompt: 'Fix the tests.', until, method },
+    ])
+
+    await report()
+    await sweep()
+    const verifying = await requestOf()
+    const step = verifying.steps[0]!
+
+    expect(step.repeat).toMatchObject({ phase: 'verifying', outcome: { kind: 'done' } })
+    allowed = false
+    await sweep()
+    const held = await stepOf()
+
+    expect(held.status).toBe('waiting')
+    allowed = true
+    await recheckMethod(actor, {
+      requestId: request.id,
+      step: 0,
+      receipt: held.methodWait!.receipt,
+    })
+    const resumed = await stepOf()
+
+    expect(resumed.status).toBe('running')
+    expect(resumed.repeat).toEqual(step.repeat!)
+    expect(resumed.methodResumeAt!.getTime()).toBeGreaterThan(step.reportedAt!.getTime())
+    expect(started).toHaveLength(1)
+    for (const status of ['waiting', 'failed', 'done'] as const)
+      expect(
+        await ingestReport(verifying, step, {
+          id: id(),
+          status,
+          summary: 'A stale report for this attempt.',
+          at: step.reportedAt!,
+        }),
+      ).toBe(false)
+    expect(await stepOf()).toEqual(resumed)
+    checks = reading('passed')
+    await readTwice()
+    expect(await stepOf()).toMatchObject({ status: 'done', repeat: { end: 'met' } })
+    expect(started).toHaveLength(1)
   })
 
   test('finishes only after two equal passing readings, with the history of each attempt', async () => {

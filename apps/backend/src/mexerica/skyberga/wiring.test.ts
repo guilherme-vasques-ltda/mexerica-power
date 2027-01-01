@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { test, expect } from 'bun:test'
+import { test, expect, mock } from 'bun:test'
 import { Hono } from 'hono'
 import { config } from '@/config'
 import { liveProvidersOf } from '@/config/mexerica-skyberga'
@@ -16,6 +16,7 @@ const ctx = {
   turnKey: 'turn',
   locale: 'en',
   turnOrigin: 'user',
+  turnHuman: true,
 } as const
 const path = '/teams/team/skyberga/decide'
 
@@ -197,6 +198,69 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
   expect((await handlers.skyberga_show!(input)).isError).toBe(true)
   expect(runs).toBe(1)
 })
+
+test.each([
+  ['skyberga_show', '1.4', 'show', {}],
+  ['skyberga_act', '1.5', 'click', { button: 'left' }],
+] as const)('%s handles a current request on Desktop %s', async (name, version, action, args) => {
+  const module = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op, fields) => {
+        if (op === 'status')
+          return {
+            grant: { ...grant, mode: action === 'show' ? 'show' : 'act' },
+            contractVersion: version,
+          }
+        if (op === 'gate') return { kind: 'allowed' }
+        if (op !== 'run') throw new Error('Unexpected Skyberga operation')
+
+        return {
+          sessionId: grant.sessionId,
+          generation: grant.generation,
+          requestId: (fields?.intent as { requestId: string }).requestId,
+          action,
+          status: 'completed',
+          verification: 'verified',
+          uncertainExecution: false,
+        }
+      },
+    }),
+    async () => {},
+  )[0]!()
+  const target = skybergaFixtures.observing.overlay
+
+  expect(
+    (await module.handlers(ctx)[name]!({ action, args, target })).structuredContent,
+  ).toMatchObject({
+    status: 'completed',
+  })
+})
+
+test.each(['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'])(
+  '%s checks the request context before opening the device',
+  async (name) => {
+    const open = mock(async () => null)
+    const module = await skybergaModules(() => true, open)[0]!()
+    const args = name === 'skyberga_ink' ? { frame: true } : {}
+
+    for (const other of [
+      { ...ctx, turnHuman: undefined },
+      { ...ctx, turnHuman: false },
+      { ...ctx, turnOrigin: undefined },
+      { ...ctx, turnOrigin: 'trigger' as const },
+      { ...ctx, turnKey: undefined },
+    ]) {
+      expect(await module.handlers(other)[name]!(args)).toEqual({
+        isError: true,
+        content: [{ type: 'text', text: 'policy_denied' }],
+      })
+      expect(open).not.toHaveBeenCalled()
+    }
+  },
+)
+
 test('legacy including Full Access needs a positive unlocked answer only when enabled', async () => {
   let probes = 0
   const locked = async () => {

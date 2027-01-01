@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { formatDate } from '../../views/members/memberRows'
 import { PASSKEYS_ENABLED } from '../availability'
+import { hasComputer } from '../computer/here'
 
 import { RowMenu, SecurityBlock, SecurityRow } from './SecurityList'
 
@@ -25,7 +26,8 @@ export function PasskeysBlock({
   onAdd: () => void
   onRemove: (passkey: Passkey) => void
 }) {
-  const canAdd = enabled && PASSKEYS_ENABLED
+  // Adding one takes the Desktop's local return; removing works anywhere.
+  const canAdd = enabled && PASSKEYS_ENABLED && hasComputer()
   const addButton = (
     <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onAdd}>
       {busy ? t('Waiting for the browser…') : t('Add a passkey')}

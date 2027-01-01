@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { zv } from '@/lib/validate'
 import { PROJECT_ID } from '@/mexerica/projects/schema'
 
-import { confirmationReference } from './confirmation/model'
+import { confirmationReference, MAX_CONFIRMATION_LINK } from './confirmation/model'
 import {
   MAX_ATTEMPTS_PER_STAGE,
   MAX_CONCURRENT_RUNS,
@@ -68,6 +68,7 @@ export const startBody = zv(
       expectedRevision: z.number().int().positive().optional(),
       input: z.string().max(MAX_INPUT).optional(),
       confirmationRequest: confirmationReference.optional(),
+      confirmationLink: z.string().max(MAX_CONFIRMATION_LINK).optional(),
       automationId: z.string().regex(WORKFLOW_ID).optional(),
       automationRevision: z.number().int().nonnegative().optional(),
     })
@@ -99,6 +100,7 @@ export const recoverBody = zv(
       choice: z.enum(RECOVER_CHOICES),
       ...recoveryDetails,
       sessionId: handoffSession.optional(),
+      checked: z.literal(true).optional(),
     })
     .strict()
     .refine(
@@ -108,5 +110,9 @@ export const recoverBody = zv(
     )
     .refine(({ choice, sessionId }) => (sessionId !== undefined) === (choice === 'handoff'), {
       message: 'sessionId',
-    }),
+    })
+    .refine(
+      ({ choice, checked }) => !checked || choice === 'retry' || choice === 'handoff',
+      'checked',
+    ),
 )

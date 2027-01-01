@@ -11,7 +11,7 @@ export function mentionQuery(textBeforeCaret: string): string | null {
 }
 
 /** Accents, case and the editor's non-breaking spaces do not tell names apart. */
-const fold = (value: string) =>
+export const fold = (value: string) =>
   value.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').toLowerCase()
 
 /** One word matches anywhere in any value. With a space, only words of a name, from the start of

@@ -67,11 +67,15 @@ export function botStorageCapabilities(
           driveFolders: true,
           // The server copies a file, beside the original or into another folder of its space.
           driveCopy: true,
+          // Creating a personal document again with the same `copyKey` returns the first one.
+          driveCopyKey: true,
           ...(settings.sourceWatches ? { driveSourceWatches: true } : {}),
           ...(settings.wikiSuggestions ? { driveWikiSuggestions: true } : {}),
           ...(settings.approvedCopies ? { driveApprovedCopies: true } : {}),
           ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
-          ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
+          ...(settings.publicLinks
+            ? { drivePublicLinks: true, drivePublicLinkInventory: true }
+            : {}),
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),

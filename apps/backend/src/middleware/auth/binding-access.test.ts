@@ -17,6 +17,7 @@ type Caller = {
   role?: 'ADMINISTRATOR' | 'EDITOR'
   userId: string
   conversationAgent?: AgentRef
+  conversationMayUseShared?: boolean
 }
 
 function app(memberAllowList: string[] | undefined, caller: Caller) {
@@ -31,6 +32,8 @@ function app(memberAllowList: string[] | undefined, caller: Caller) {
         caller.conversationAgent,
       )
     }
+    if (caller.conversationMayUseShared !== undefined)
+      c.set('conversationMayUseShared', caller.conversationMayUseShared)
     c.set('cloudflareAccountId', 'a'.repeat(32))
     c.set('cloudflareAccountName', 'Acme')
     c.set('cloudflareBinding', {
@@ -83,10 +86,27 @@ describe('Cloudflare binding member list', () => {
     const caller = {
       userId: 'u1',
       conversationAgent: { userId: 'u1', sessionId: 's', conversationOwnerUserId: 'u2' },
+      conversationMayUseShared: true,
     }
 
     expect((await app(['u1'], caller).request('/credentials')).status).toBe(403)
     expect((await app(['u1', 'u2'], caller).request('/credentials')).status).toBe(200)
+  })
+
+  test("serves a shared binding only while the conversation owner's role allows it", async () => {
+    const caller = {
+      userId: 'u1',
+      conversationAgent: { userId: 'u1', sessionId: 's', conversationOwnerUserId: 'u2' },
+    }
+    const status = async (list: string[] | undefined, conversationMayUseShared?: boolean) =>
+      (await app(list, { ...caller, conversationMayUseShared }).request('/credentials')).status
+
+    for (const list of [undefined, ['*'], ['u1', 'u2']]) {
+      expect(await status(list, true)).toBe(200)
+      expect(await status(list, false)).toBe(403)
+      // No answer about the owner's role counts as a refusal.
+      expect(await status(list)).toBe(403)
+    }
   })
 
   test('lets an admin who is not on the list read the list', async () => {

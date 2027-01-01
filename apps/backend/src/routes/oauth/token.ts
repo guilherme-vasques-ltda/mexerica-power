@@ -15,6 +15,7 @@ import {
   TOKEN_EXCHANGE_GRANT,
 } from '@/lib/oauth/token-exchange'
 import { signAccessToken, verifyPkceS256 } from '@/lib/oauth/tokens'
+import { signedOutMeanwhile } from '@/mexerica/apps-signed-out'
 import { isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 import { ACCESS_TOKEN_TTL_SEC, baseUrl } from '@/routes/oauth/shared'
 
@@ -130,14 +131,15 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       const approvedAt = authCodeApprovedAt(record)
-      const grantId = await openConnection({
-        userId: record.userId,
-        clientId,
-        redirectUri,
-        approvedAt,
-      })
+      const { userId } = record
+      const startedAt = new Date()
+      const grantId = await openConnection({ userId, clientId, redirectUri, approvedAt })
 
-      if (!grantId) return tokenError(c, 'invalid_grant', 'Authorization code is no longer valid')
+      if (
+        !grantId ||
+        (await signedOutMeanwhile({ userId, clientId, grantId, approvedAt, startedAt }))
+      )
+        return tokenError(c, 'invalid_grant', 'Authorization code is no longer valid')
 
       return issueTokens(c, record, grantId, approvedAt)
     }

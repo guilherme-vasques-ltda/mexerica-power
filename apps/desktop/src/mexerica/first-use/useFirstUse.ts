@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useRuntimeInstances } from '../../hooks/useRuntimeInstances'
+import { hasComputer } from '../computer/here'
 import { useLegacyAiLinks } from '../connect-ai/state'
 
 import { computerLink, hasAi, nextStep } from './readiness'
@@ -29,7 +30,7 @@ export function useFirstUse(teamId: string | undefined) {
       }),
     [state, instances, cardRuntimeIds],
   )
-  const computer = computerLink(state)
+  const computer = hasComputer() ? computerLink(state) : 'ready'
 
   return {
     loading: instancesLoading || linksLoading,

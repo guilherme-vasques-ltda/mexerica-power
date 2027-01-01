@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
@@ -18,7 +19,7 @@ import {
   sessionPasskeyOptions,
 } from '@/lib/identity/mfa-passkeys'
 import { issueSession } from '@/lib/identity/start-session'
-import { markVerified, requireRecentVerification } from '@/lib/identity/step-up'
+import { markVerified, requireRecentVerification, SHORT_WINDOW_MS } from '@/lib/identity/step-up'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
@@ -83,12 +84,12 @@ authMfa.post('/reauth', requireAuth, async (c) => {
 // the sign-in it completes: the challenge token is the credential.
 authMfa.post('/verify', async (c) => {
   const sent = await body(c)
-  const { userId, viaWebsite } = await verifyMfaChallenge(sent.mfaToken, answer(sent))
+  const { userId, viaWebsite, signedInAt } = await verifyMfaChallenge(sent.mfaToken, answer(sent))
   const user = await getNuphosUserById(userId)
 
   if (!user) throw new AppError(401, 'unauthorized', 'Account is no longer available')
 
-  return c.json(await issueSession(c, user, viaWebsite))
+  return c.json(await issueSession(c, { user, signedInAt }, viaWebsite))
 })
 
 // To finish a sign-in with a passkey: options bound to its challenge. Public, like /verify.
@@ -101,15 +102,15 @@ authMfa.post('/passkey-options', requireAuth, async (c) =>
   c.json(await sessionPasskeyOptions(c.get('userId'))),
 )
 
-// Adding a passkey is adding a second factor, so it takes a recent check.
+// Adding a passkey is a new way into the account, so it takes a check from the last 10 minutes.
 authMfa.post('/passkeys/options', requireAuth, async (c) => {
-  await requireRecentVerification(c.get('userId'), c.get('sessionId'))
+  await requireRecentVerification(c.get('userId'), c.get('sessionId'), false, SHORT_WINDOW_MS)
 
   return c.json(await passkeyRegistrationOptions(c.get('userId')))
 })
 
 authMfa.post('/passkeys', requireAuth, async (c) => {
-  await requireRecentVerification(c.get('userId'), c.get('sessionId'))
+  await requireRecentVerification(c.get('userId'), c.get('sessionId'), false, SHORT_WINDOW_MS)
   const { response, name } = await body(c)
 
   return c.json({ passkey: await addPasskey(c.get('userId'), response, name) })

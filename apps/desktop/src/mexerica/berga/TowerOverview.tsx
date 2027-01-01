@@ -62,7 +62,7 @@ function Section({
 
 function BotPlace({ bot, teammate }: { bot: BergaBot; teammate: boolean }) {
   if (teammate)
-    return <p className="mt-1 text-tertiary">{t("A teammate's Bot, reached through a group")}</p>
+    return <p className="mt-1 text-tertiary">{t("A teammate's Bot, reached through a channel")}</p>
   const computer = [bot.runtime, bot.provider, bot.model].filter(Boolean).join(' · ')
 
   return (

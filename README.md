@@ -285,11 +285,9 @@ bun run check:changed --fix   # lint, formato e verificações só dos arquivos 
 bun run format:check
 ```
 
-O E2E local compila o renderizador do Desktop em uma pasta de teste isolada nas
-cadeias `1b`, `2` e `bots`. O CI e as cadeias `1` e `2b` usam o servidor Vite:
-alguns cenários leem módulos do código-fonte ou testam o próprio cache do Vite.
-`E2E_RENDERER=dev` força o Vite localmente. Use `E2E_RENDERER=built` para recortes
-locais que não dependam desses módulos.
+O E2E local compila o renderizador do Desktop em uma pasta de teste isolada, em
+todas as cadeias. O CI usa o servidor Vite; `E2E_RENDERER=dev` força o Vite
+localmente.
 
 Cada pasta traz os comandos de build, teste e lint no seu README; veja também
 [CONTRIBUTING.md](CONTRIBUTING.md). O guia de verificação por área está em
@@ -377,6 +375,8 @@ abrir uma issue ou um pull request, e siga o
   roda formatação, DCO, lint, testes de scripts e checks condicionais de backend
   e Desktop; a análise estática de segurança roda em
   [`.github/workflows/mexerica-codeql.yml`](.github/workflows/mexerica-codeql.yml).
+  Quem mexe em `apps/ios` também vê o app do iPhone ser montado por
+  [`.github/workflows/mexerica-ios-pr.yml`](.github/workflows/mexerica-ios-pr.yml).
 - **Marca e arte:** [TRADEMARK.md](TRADEMARK.md) e
   [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
 

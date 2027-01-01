@@ -187,6 +187,7 @@ describe('meeting summary', () => {
           hostedTools: false,
           hostedToolWorstCaseTokens: 0,
           hostedToolWorstCaseUsd: 0,
+          imageTokens: 10_000,
         } as AiGatewaySettings,
         store: {
           reserve: () => Promise.resolve('held' as const),

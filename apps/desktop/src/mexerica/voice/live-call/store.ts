@@ -63,6 +63,7 @@ export const liveCalls = {
       if (call === next && state?.phase !== 'ended') void next.start()
     })
   },
+  current: () => state,
   end(sessionId?: string) {
     if (!call || (sessionId && state?.sessionId !== sessionId)) return
     void closeCurrent()

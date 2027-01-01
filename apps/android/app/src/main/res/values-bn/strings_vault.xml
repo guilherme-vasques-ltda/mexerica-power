@@ -19,7 +19,6 @@
     <string name="vault_remove">সরান</string>
     <string name="vault_remove_title">আপনার ভল্ট থেকে %1$s সরাবেন?</string>
     <string name="vault_remove_body">এটি আর নতুন আইটেম পাবে না।</string>
-    <string name="vault_items">আইটেম</string>
     <string name="vault_empty">তোমার ভল্ট খালি।</string>
     <string name="vault_shared_with">%1$s এর সাথে শেয়ার করা হয়েছে</string>
     <string name="vault_add">আইটেম যোগ করুন</string>

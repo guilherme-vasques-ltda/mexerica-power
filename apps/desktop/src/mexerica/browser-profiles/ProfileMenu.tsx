@@ -27,13 +27,24 @@ type Props = {
   guestId: number | null
   address: string
   view: RefObject<WebviewTag | null>
+  /** A narrow toolbar shows the icon alone. */
+  compact?: boolean
 }
 export type Action = ProfileRequest extends infer R
   ? R extends ProfileRequest
     ? Omit<R, 'team' | 'user'>
     : never
   : never
-export function ProfileMenu({ team, user, tabId, profile, guestId, address, view }: Props) {
+export function ProfileMenu({
+  team,
+  user,
+  tabId,
+  profile,
+  guestId,
+  address,
+  view,
+  compact,
+}: Props) {
   const [open, show] = useState(false)
   const [result, update] = useState<ProfileResult>()
   const [section, choose] = useState('profiles')
@@ -97,7 +108,7 @@ export function ProfileMenu({ team, user, tabId, profile, guestId, address, view
         }}
       >
         <CircleUserRound className="size-4" />
-        <bdi className="max-w-24 truncate">{current.name}</bdi>
+        {!compact && <bdi className="max-w-24 truncate">{current.name}</bdi>}
       </Button>
       <Modal open={open} title={current.name} description={origin} onClose={close} width={556}>
         <div className="flex flex-col gap-4 px-5 pb-5 text-[13px]">

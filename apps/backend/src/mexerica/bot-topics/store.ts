@@ -12,12 +12,21 @@ import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { visibleTopicDecisions } from './decisions'
 import { topicModelRuntime, topicModelUnavailable } from './model'
+import { whileTopicsHeld } from './reserve'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { BotTopicScope } from './root'
 
 export type BotTopicSummary = Pick<AgentConversation, 'sessionId' | 'title'>
 export { getBotTopicRoot, resolveBotTopicRoot } from './root'
+
+type NewTopic = {
+  locale?: string
+  model?: NonNullable<AgentConversation['botTopicModel']>
+  /** Another topic of this Bot, whose model the new one starts on. */
+  from?: string
+  instructions?: string
+}
 
 export async function listBotTopics(botTopicOf: string, scope: BotTopicScope) {
   const topics = await agentConversations()
@@ -60,22 +69,20 @@ export async function topicPickRuntime(
   return instance
 }
 
+/** Opens a topic beside the engine the Bot is on by then, not the one it was read on. */
 export async function createBotTopic(
   bot: AgentConversation & { teamId: string },
-  {
-    locale,
-    model,
-    from,
-    instructions,
-  }: {
-    locale?: string
-    model?: NonNullable<AgentConversation['botTopicModel']>
-    /** Another topic of this Bot, whose model the new one starts on. */
-    from?: string
-    instructions?: string
-  } = {},
+  options: NewTopic = {},
 ): Promise<BotTopicSummary> {
-  await assertNoSecretInInstructions(instructions)
+  await assertNoSecretInInstructions(options.instructions)
+
+  return whileTopicsHeld(bot, (now) => openTopic(now, options))
+}
+
+async function openTopic(
+  bot: AgentConversation & { teamId: string },
+  { locale, model, from, instructions }: NewTopic,
+): Promise<BotTopicSummary> {
   const sessionId = randomUUID()
   const source = !model && from ? await sourceTopic(bot, from) : undefined
   const pick = model ?? source?.botTopicModel ?? (await botModelPick(source ?? bot))

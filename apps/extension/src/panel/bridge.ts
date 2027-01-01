@@ -21,8 +21,6 @@ type ChromeLinkMeta = {
   tabId?: number
   driverMode: DriverMode
   backgroundMode: BackgroundMode
-  pageUrl?: string
-  pageTitle?: string
 }
 
 /** Keeps the tab's Side Panel registered with `/mexerica-chrome` and streams incoming tool calls. */

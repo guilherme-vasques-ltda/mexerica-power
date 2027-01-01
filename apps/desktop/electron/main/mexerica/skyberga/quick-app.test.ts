@@ -115,7 +115,12 @@ test('finds an app by the name on the screen, by nickname and without accents', 
   }
   assert.equal((await only(quick, 'senhas'))?.sensitive, true)
   assert.equal(await quick.resolve('Chrome Beta'), null)
-  assert.equal(runs.filter(([file]) => file === '/usr/bin/osascript').length, 1)
+  assert.equal(
+    runs.filter(
+      ([file, args]) => file === '/usr/bin/osascript' && args[3]?.includes('displayNameAtPath'),
+    ).length,
+    1,
+  )
 })
 
 test('Portuguese names still work on a Mac in English or when macOS does not answer', async () => {
@@ -159,7 +164,9 @@ test('a bank known only by its name on the screen is protected even when macOS d
     run: async (file, args) => {
       if (file !== '/usr/bin/plutil') throw new Error('timed out')
 
-      return args[1] === 'CFBundleDisplayName' ? 'Nubank\n' : 'com.example.money\n'
+      if (args[1] === 'CFBundleDisplayName') return 'Nubank\n'
+
+      return args[1] === 'CFBundleIdentifier' ? 'com.example.money\n' : ''
     },
   })
 
@@ -213,15 +220,92 @@ test('a renamed app is still known by the name it says of itself', async () => {
       folders: ['/Applications'],
       list: async () => ['Money.app'],
       run: async (file, args) => {
-        if (file !== '/usr/bin/plutil') return '["Money"]'
+        if (file === '/usr/bin/osascript') return '["Money"]'
 
-        return args[1] === 'CFBundleDisplayName' ? declared : 'com.example.money'
+        if (args[1] === 'CFBundleDisplayName') return declared
+
+        return args[1] === 'CFBundleIdentifier' ? 'com.example.money' : ''
       },
     })
 
   assert.equal((await only(renamed('Nubank'), 'Money'))?.sensitive, true)
   assert.equal((await only(renamed('PayPal'), 'Money'))?.declared, 'PayPal')
   assert.equal((await only(renamed('Money'), 'Money'))?.declared, undefined)
+})
+
+test('a hidden bundle name never chooses the app and is read again to protect the chosen app', async () => {
+  const disk: Record<string, string> = {
+    'Google Chrome.app': 'com.example.browser',
+    'Tabs.app': 'com.example.tabs',
+    'Word Processor.app': 'com.example.editor',
+    'Draft.app': 'com.example.draft',
+    'Planner.app': 'com.example.calendar',
+    'Journal.app': 'com.example.diary',
+  }
+  const names: Record<string, string> = {
+    'Tabs.app': 'Chrome',
+    'Draft.app': 'Editor',
+    'Planner.app': 'Unseen',
+    'Journal.app': 'Unseen',
+  }
+  const catalogue: string[] = []
+  const quick = createQuickApps({
+    platform: 'darwin',
+    protectedApps: () => [],
+    folders: ['/Applications'],
+    list: async () => Object.keys(disk),
+    run: async (file, args) => {
+      const entries = args.slice(4).map((path) => path.split('/')[2] ?? '')
+
+      if (file === '/usr/bin/osascript') {
+        catalogue.push(args[3] ?? '')
+
+        return JSON.stringify(
+          entries.map((entry) => (entry === 'Word Processor.app' ? 'Editor' : entry)),
+        )
+      }
+      const entry = String(args.at(-1)).split('/')[2] ?? ''
+
+      if (args[1] === 'CFBundleIdentifier') return disk[entry] ?? ''
+
+      return args[1] === 'CFBundleName' ? (names[entry] ?? '') : ''
+    },
+  })
+
+  assert.equal((await only(quick, 'Chrome'))?.bundleId, 'com.example.browser')
+  assert.equal((await only(quick, 'Editor'))?.bundleId, 'com.example.editor')
+  assert.equal(await quick.resolve('Unseen'), null)
+  assert.equal((await only(quick, 'Journal'))?.bundleId, 'com.example.diary')
+  assert.equal((await only(quick, 'Planner'))?.sensitive, false)
+  names['Planner.app'] = 'Nubank'
+  assert.equal((await only(quick, 'Planner'))?.sensitive, true)
+  assert.equal(await quick.resolve('Nubank'), null)
+  assert.equal(catalogue.length, 1)
+  assert.equal(catalogue[0]?.includes('CFBundleName'), false)
+})
+
+test('the bundle found by macOS is accepted with an alternate layout, never with a different id', async () => {
+  const known = 'com.example.imported'
+  const path = '/Applications/Imported.app'
+  const application = (actual: string, hasRootInfo: boolean) =>
+    createQuickApps({
+      platform: 'darwin',
+      protectedApps: () => [],
+      run: async (file, args) => {
+        if (file === '/usr/bin/osascript')
+          return JSON.stringify(args[4] === known ? [path, 'Imported'] : ['', '', ''])
+        if (args.at(-1) !== `${path}/Info.plist` || !hasRootInfo) return ''
+
+        return args[1] === 'CFBundleIdentifier' ? actual : ''
+      },
+    }).resolveBundle(known)
+
+  const found = await application(known, true)
+
+  assert.ok(found && found !== 'ambiguous')
+  assert.equal(found.bundleId, known)
+  assert.equal(await application('com.example.other', true), 'ambiguous')
+  assert.deepEqual(await application('', false), found)
 })
 
 test('a protected app is recognized by its name on the screen too', async () => {
@@ -241,19 +325,14 @@ test('resolves an installed app by exact name, ignoring case and accents, withou
   })
   assert.equal((await only(quick, 'musica nova'))?.bundleId, 'com.example.music')
   assert.equal((await only(quick, 'Safari.app'))?.bundleId, 'com.apple.Safari')
+  const metadata = runs.filter(
+    ([file, args]) =>
+      file === '/usr/bin/plutil' && args.at(-1) === '/Applications/Safari.app/Contents/Info.plist',
+  )
+
   assert.deepEqual(
-    runs.find(([file]) => file === '/usr/bin/plutil'),
-    [
-      '/usr/bin/plutil',
-      [
-        '-extract',
-        'CFBundleIdentifier',
-        'raw',
-        '-o',
-        '-',
-        '/Applications/Safari.app/Contents/Info.plist',
-      ],
-    ],
+    new Set(metadata.map(([, args]) => args[1])),
+    new Set(['CFBundleIdentifier', 'CFBundleDisplayName', 'CFBundleName']),
   )
 })
 
@@ -357,8 +436,12 @@ test('an app named by bundle id is held to the same names as one asked for by na
     createQuickApps({
       platform: 'darwin',
       protectedApps: () => [],
-      run: async (file) =>
-        file === '/usr/bin/osascript' ? JSON.stringify([path, shown]) : declared,
+      run: async (file, args) => {
+        if (file === '/usr/bin/osascript') return JSON.stringify([path, shown])
+        if (args[1] === 'CFBundleDisplayName') return declared
+
+        return args[1] === 'CFBundleIdentifier' ? 'com.example.money' : ''
+      },
     }).resolveBundle('com.example.money')
   const sensitive = async (app: ReturnType<typeof money>) => {
     const found = await app

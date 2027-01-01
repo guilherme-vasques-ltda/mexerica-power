@@ -4,15 +4,19 @@ import { t } from '../../i18n'
 
 import { bridgeState } from './connectionState'
 import { CheckInHoursForm } from './CheckInHoursForm'
+import { CheckInSchedule, ManualCheckIn } from './CheckInSetup'
 import {
+  dotsLateText,
+  dotsManualMessage,
+  dotsScheduleMessage,
   dotsScheduleText,
-  dotsSetupMessage,
   dotsStateText,
   linkHours,
   missedCheckIn,
   missedCheckInHelp,
   privateConnectorName,
 } from './dotsState'
+import { PendingRequests } from './PendingRequests'
 import { PrivateAddress } from './PrivateAddress'
 import { stateTone, useNow } from './stateText'
 import { CopyButton, Step } from './steps'
@@ -38,14 +42,11 @@ export function DotsSection({
 }) {
   const now = useNow()
   const state = bridgeState(bot, channel, now)
-  const missed = missedCheckIn(bot, now)
+  const missed = missedCheckIn(bot, channel, now)
   const name = privateConnectorName(bot)
   const hours = linkHours(bot)
-  const text = dotsStateText(state, now, missed, hours.timeZone)
-  const seen = typeof bot.seenAt === 'string'
-  const message = (
-    <CopyButton value={dotsSetupMessage(name, hours)} label={t('Copy message for Dots')} />
-  )
+  const text = dotsStateText(state, now)
+  const checkedIn = state.kind === 'checked-in' && state.at !== null
   const steps = (
     <ol className="space-y-4 text-[13px] text-main">
       <Step n={1}>
@@ -85,12 +86,7 @@ export function DotsSection({
         </p>
       </Step>
       <Step n={6}>
-        <p>
-          {t(
-            'Paste this message in your chat with Dots. It checks in once now and then at the times shown at the top of this page:',
-          )}
-        </p>
-        {message}
+        <ManualCheckIn service="Dots" message={dotsManualMessage(name)} />
         <p className="text-[12px] text-tertiary">
           {t(
             'If Dots cannot find the plugin, in ChatGPT open Dots’s profile, go to “Customize › Plugins” and turn “{name}” on.',
@@ -101,20 +97,6 @@ export function DotsSection({
     </ol>
   )
 
-  const hoursForm = editHours && (
-    <div className="space-y-3">
-      <h2 className="text-[16px] font-semibold text-main">{t('Check-in times')}</h2>
-      <CheckInHoursForm
-        key={`${String(hours.from)}-${String(hours.to)}-${hours.timeZone}`}
-        teamId={teamId}
-        id={bot.id}
-        hours={hours}
-        refresh={refresh}
-        copy={seen ? message : undefined}
-      />
-    </div>
-  )
-
   return (
     <div className="space-y-6">
       <header className="space-y-2">
@@ -123,25 +105,32 @@ export function DotsSection({
           <StatusDot tone={missed === undefined ? stateTone(state) : 'warning'} label={text} />
           {text}
         </p>
-        {missed !== undefined && <p className="text-[13px] text-main">{missedCheckInHelp()}</p>}
-        <p className="text-[13px] text-secondary">
-          {t('Dots keeps running in ChatGPT; Mexerica only carries the conversation to it.')}
-        </p>
-        <p className="text-[13px] text-secondary">{dotsScheduleText(hours)}</p>
+        {missed !== undefined && (
+          <div className="space-y-1 text-[13px]">
+            <p className="text-status-warning">{dotsLateText(missed, hours.timeZone)}</p>
+            <p className="text-secondary">{missedCheckInHelp(bot.name)}</p>
+          </div>
+        )}
+        <PendingRequests bots={[bot]} channel={channel} />
       </header>
-      {seen && hoursForm}
-      {seen ? (
-        <details className="text-[13px]" open={missed !== undefined}>
-          <summary className="cursor-pointer text-main">{t('See the connection steps')}</summary>
-          <div className="mt-3">{steps}</div>
-        </details>
-      ) : (
-        <div className="space-y-3">
-          <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
-          {steps}
-        </div>
-      )}
-      {!seen && hoursForm}
+      <details className="text-[13px]" open={!checkedIn || missed !== undefined}>
+        <summary className="cursor-pointer text-main">
+          {checkedIn ? t('See the connection steps') : t('How to connect')}
+        </summary>
+        <div className="mt-3">{steps}</div>
+      </details>
+      <CheckInSchedule service="ChatGPT" message={dotsScheduleMessage(name, hours)}>
+        <p>{dotsScheduleText(hours)}</p>
+        {editHours && (
+          <CheckInHoursForm
+            key={`${String(hours.from)}-${String(hours.to)}-${hours.timeZone}`}
+            teamId={teamId}
+            id={bot.id}
+            hours={hours}
+            refresh={refresh}
+          />
+        )}
+      </CheckInSchedule>
     </div>
   )
 }

@@ -79,15 +79,15 @@ test('draftOf shows a saved policy and leaves unset limits empty', () => {
 })
 
 test('labels name every known state and keep an unknown one as written', () => {
-  assert.equal(statusLabel('attention'), 'Needs you')
-  assert.equal(statusLabel('unknown'), 'Status to confirm')
+  assert.equal(statusLabel('attention'), 'Waiting for you')
+  assert.equal(statusLabel('unknown'), 'Unconfirmed')
   assert.equal(anyStatusLabel('ready'), 'Ready for review')
   assert.equal(anyStatusLabel('canceled'), 'Stopped')
   assert.equal(anyStatusLabel('pending'), 'Queued')
   assert.equal(anyStatusLabel('paused_by_server'), 'paused_by_server')
-  assert.equal(anyStatusLabel(''), 'Status to confirm')
+  assert.equal(anyStatusLabel(''), 'Unconfirmed')
   assert.equal(tabLabel('all'), 'All')
-  assert.equal(tabLabel('done'), 'Delivered')
+  assert.equal(tabLabel('done'), 'Done')
   assert.equal(deliveryLabel('dropped'), 'Report dropped')
   assert.equal(sourceStateLabel('off'), 'Off')
   assert.equal(sourceStateLabel('no_links'), 'Nothing linked')
@@ -154,14 +154,14 @@ test('a failed request paused by outcomes says needs you and counts what waits',
   const firstPaused = paused[0]
 
   assert.ok(firstPaused)
-  assert.equal(requestStatusLabel(request(paused)), 'Needs you')
-  assert.equal(requestStatusLabel(request([firstPaused])), 'Needs you')
+  assert.equal(requestStatusLabel(request(paused)), 'Waiting for you')
+  assert.equal(requestStatusLabel(request([firstPaused])), 'Waiting for you')
   assert.equal(
     requestStatusLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
     'Failed',
   )
-  assert.equal(requestRowLabel(request(paused)), 'Needs you')
-  assert.equal(requestRowLabel(request([firstPaused])), 'Needs you')
+  assert.equal(requestRowLabel(request(paused)), 'Waiting for you')
+  assert.equal(requestRowLabel(request([firstPaused])), 'Waiting for you')
   assert.equal(
     requestRowLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
     'Failed',

@@ -4,6 +4,7 @@ import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices.ts'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 
 import { botAbove, inboxQuestions } from './inboxItems.ts'
+import { inboxListingTruncated } from './inboxListing.ts'
 import { useAnsweredOnDevice, useInboxListing } from './useInbox.ts'
 
 import type { InboxQuestion } from './inboxItems.ts'
@@ -29,7 +30,7 @@ export function useInboxQuestionList(teamId: string, reloadKey?: unknown, snooze
   const picks = useAgentAvatarPicks()
   const states = useAgentRuntimeStates()
 
-  if (!listing) return { query, rows: null }
+  if (!listing) return { query, rows: null, truncated: false }
   const byId = new Map([...chats, ...listing].map((row) => [row.sessionId, row]))
 
   const rows = inboxQuestions(
@@ -47,5 +48,5 @@ export function useInboxQuestionList(teamId: string, reloadKey?: unknown, snooze
     },
   )
 
-  return { query, rows }
+  return { query, rows, truncated: inboxListingTruncated(listing) }
 }

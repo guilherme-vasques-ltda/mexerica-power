@@ -1,5 +1,7 @@
 import { afterAll, afterEach, expect, spyOn, test } from 'bun:test'
 
+import { RunHandoff } from '@/lib/lifecycle'
+
 import { OpenAbConnectError } from './openab-acp-connect'
 import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { answerPermissionRequest } from './openab-acp-permission'
@@ -50,6 +52,11 @@ test.each([
   },
 )
 
+test('a turn handed to the next server leaves the request unanswered', async () => {
+  expect(await answer(new RunHandoff('backend shutdown'))).toEqual([])
+  expect(logged(error)).toEqual([])
+})
+
 test('any other handler failure still cancels the request and is logged as an error', async () => {
   expect(await answer(new Error('decision store down'))).toEqual([
     { outcome: { outcome: 'cancelled' } },
@@ -89,4 +96,28 @@ test.each([
     send: () => undefined,
   })
   expect(seen).toEqual([expected])
+})
+
+test('the page reader of CodeBuddy, which gives no kind, is asked about as one', async () => {
+  const kinds: unknown[] = []
+  const ask = (call: object) =>
+    answerPermissionRequest({
+      params: { sessionId: 's', toolCall: { toolCallId: 't', ...call }, options: [] },
+      targets: [
+        {
+          sessionId: 's',
+          onPermissionRequest: (request) => {
+            kinds.push(request.toolCall.kind)
+
+            return Promise.resolve({ outcome: { outcome: 'cancelled' } })
+          },
+        },
+      ],
+      send: () => {},
+    })
+
+  await ask({ _meta: { 'codebuddy.ai/toolName': 'WebFetch' } })
+  await ask({ _meta: { 'codebuddy.ai/toolName': 'Bash' } })
+  await ask({ kind: 'execute', _meta: { 'codebuddy.ai/toolName': 'WebFetch' } })
+  expect(kinds).toEqual(['fetch', undefined, 'execute'])
 })

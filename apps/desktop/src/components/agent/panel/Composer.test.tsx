@@ -183,6 +183,33 @@ async function mount(ui: ReactNode) {
   return { host, render, close }
 }
 
+test('a model the server no longer runs says so, and only who may move the chat chooses another', async () => {
+  const gone = { ...runtime, local: { ...runtime.local, modelOff: true as const } }
+  const owner = { ...control, value: gone, options: [gone], onSelect: noop }
+  const { host, render, close } = await mount(<Composer {...chat} runtimeControl={owner} />)
+  const choose = () =>
+    [...host.querySelectorAll('button')].find((b) => b.textContent === 'Choose another model')
+
+  try {
+    assert.match(host.textContent ?? '', /This model is not available right now\./)
+    assert.ok(choose())
+    await render(
+      <Composer
+        {...chat}
+        runtimeControl={undefined}
+        modelSession={undefined}
+        runtimeState={{ ...idle, modelOff: true }}
+      />,
+    )
+    assert.match(host.textContent ?? '', /Only the owner can choose another one\./)
+    assert.equal(choose(), undefined)
+    await render(<Composer {...chat} />)
+    assert.doesNotMatch(host.textContent ?? '', /not available right now/)
+  } finally {
+    await close()
+  }
+})
+
 for (const surface of ['Chat', 'Home', 'Berga']) {
   test(`${surface} keeps sending inside the card and model settings underneath`, async () => {
     const home = surface === 'Home'
@@ -633,6 +660,7 @@ test('offline, Send itself keeps the message; an older server gets only text', a
     const editor = host.querySelector<HTMLElement>('[role=textbox]')
 
     assert.ok(editor)
+    assert.match(host.querySelector('[role="status"]')?.textContent ?? '', /^No connection\./)
     const type = async (text: string) => {
       await act(async () => {
         editor.textContent = text

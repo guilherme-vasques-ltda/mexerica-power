@@ -138,9 +138,10 @@ extension NuphosAPI {
             if refusesChat(error) { LaunchCache.forgetChat(sessionId, token: token) }
             throw error
         }
-        guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
         // A probe reads one message: only a full read is worth opening the chat on.
-        if tail > 1 { LaunchCache.storeChat(data, as: sessionId, token: token) }
+        async let words = tail > 1 ? await KeptChats.words(of: data) : nil
+        guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
+        KeptChats.keep(await words, as: sessionId, token: token)
         ConversationUnread.forAccount(token).receive(team: teamId, session: sessionId, activity: detail.activitySeq, read: detail.readSeq, mark: detail.readMarkVersion, displayed: displayed)
         return detail
     }

@@ -28,6 +28,7 @@ let root = ''
 let storage: BotStorageContext
 let published: PublishedPage[] = []
 let calls = 0
+let down = false
 
 const gateway = Bun.serve({
   port: 0,
@@ -41,6 +42,7 @@ const gateway = Bun.serve({
         result: { stats: { used: 1, limit: 10, purges: true }, pages: published },
       })
     if (body.action !== 'purge') return Response.json({ error: 'invalid' }, { status: 409 })
+    if (down) return Response.json({ error: 'failed' }, { status: 503 })
     calls++
     published = published.filter(({ id }) => id !== body.id)
 
@@ -158,11 +160,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('permanent deletion of a page', (
       storage.provider.remove = remove
     }
     expect(published).toHaveLength(0)
-    expect((await publicationsOf(settings, owner)).pages).toEqual([
-      expect.objectContaining({ id: page.id, deleting: true }),
-    ])
+    const { pages } = await publicationsOf(settings, owner)
+
+    expect(pages).toEqual([expect.objectContaining({ id: page.id, deleting: true })])
+    expect(pages[0]).not.toHaveProperty('stillOnline')
     await deletePage(settings, owner, page.id, 1, () => storage)
     expect(await storageFiles().findOne({ _id: version.fileId })).toBeNull()
+    expect((await publicationsOf(settings, owner)).pages).toHaveLength(0)
+  })
+
+  test('a page the service could not remove says that its address still opens', async () => {
+    await savePrototype(storage, bot, file('unreachable', 1))
+    const page = await publishLine('unreachable')
+    const erase = () => deletePage(settings, owner, page.id, 1, () => storage)
+
+    down = true
+    try {
+      await expect(erase()).rejects.toMatchObject({ code: 'pages_unreachable' })
+    } finally {
+      down = false
+    }
+    expect((await publicationsOf(settings, owner)).pages).toEqual([
+      expect.objectContaining({ id: page.id, deleting: true, stillOnline: true }),
+    ])
+    await erase()
     expect((await publicationsOf(settings, owner)).pages).toHaveLength(0)
   })
 })

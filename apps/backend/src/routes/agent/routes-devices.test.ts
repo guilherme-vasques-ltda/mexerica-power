@@ -33,6 +33,8 @@ let metricsReads: string[]
 let onlineNow = false
 let pausedNow: boolean | undefined
 let disconnectFails = false
+let cloudDown = false
+const cloudEnded: unknown[] = []
 const members = [
   { id: 'user-1', role: 'ADMINISTRATOR' },
   { id: 'alice', role: 'EDITOR' },
@@ -127,6 +129,10 @@ function buildApp(box: BoxDeps | null = null, cliInstallUrl?: string) {
       isOnline: async () => onlineNow,
       computerPaused: async () => pausedNow,
       deleteDevice: async (userId, deviceId) => delete devices[key(userId, deviceId)],
+      endCloudWork: async (owner) => {
+        if (cloudDown) throw new AppError(503, 'box_unavailable', 'down')
+        cloudEnded.push(owner)
+      },
       forgetDeviceShares,
       forgetOwnSignIn: async (userId, deviceId, provider) => {
         const device = devices[key(userId, deviceId)]
@@ -269,6 +275,21 @@ describe('agent device routes', () => {
     )
   })
 
+  test('DELETE /agent/devices/:id ends the machine of a cloud computer first, or keeps both', async () => {
+    const remove = () =>
+      buildApp().request('/agent/devices/cloud?teamId=team-1', { method: 'DELETE' })
+
+    registerDevice('user-1', 'cloud')
+    devices[key('user-1', 'cloud')]!.cloudWork = { workId: 'w1', teamId: 'team-1' }
+    cloudDown = true
+    expect((await remove()).status).toBe(503)
+    expect(devices[key('user-1', 'cloud')]).toBeDefined()
+    cloudDown = false
+    expect((await remove()).status).toBe(200)
+    expect(cloudEnded).toEqual([{ workId: 'w1', teamId: 'team-1', userId: 'user-1' }])
+    expect(devices[key('user-1', 'cloud')]).toBeUndefined()
+  })
+
   test('a CLI sign-in on its own computer replaces whoever signed its default agent in', async () => {
     const forget = (deviceId: string, provider = 'claude-code') =>
       buildApp().request(`/agent/devices/${deviceId}/agents/${provider}/sign-in`, {
@@ -293,6 +314,26 @@ describe('agent device routes', () => {
     expect((await forget('b1')).status).toBe(404)
     expect((await forget('theirs')).status).toBe(404)
     expect((await forget('mac', 'opencode')).status).toBe(400)
+  })
+
+  test('GET .../box/unsent answers only whoever may delete the computer', async () => {
+    const ask = (deviceId: string) =>
+      buildApp().request(`/agent/devices/${deviceId}/box/unsent?teamId=team-1`)
+
+    for (const [owner, id] of [
+      ['user-1', 'mine'],
+      ['alice', 'theirs'],
+    ] as const) {
+      registerDevice(owner, id)
+      devices[key(owner, id)]!.box = { provider: 'instabox', teamId: 'team-1' }
+    }
+    role = 'EDITOR'
+    expect((await ask('theirs')).status).toBe(404)
+    const own = await ask('mine')
+
+    expect(own.status).toBe(200)
+    // Nothing here is connected, and a computer that does not answer is never called clean.
+    expect(await own.json()).toMatchObject({ unsent: { state: 'unknown' } })
   })
 
   test('DELETE /agent/devices/:id still removes a computer it could not disconnect', async () => {

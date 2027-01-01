@@ -105,7 +105,16 @@ data class AgentConversation(
     val workspace: ConversationWorkspace? = null,
     /** The team project a Task opened in, or a Bot was moved into (MEP-500). */
     val mexericaProjectId: String? = null,
+    /** The role its owner wrote on Desktop, on the viewer's own Bot. Read through [writtenRole], so a bad value costs only itself. */
+    val role: JsonValue? = null,
     val reservedFromBots: Boolean = false,
+    /** Mexerica: what else says a chat may not stay on this device (`KeptChats`). */
+    val reservedMemberId: String? = null,
+    val externalBotDirect: Boolean? = null,
+    val externalBotPrivateRoom: Boolean? = null,
+    val botTopicOf: JsonValue? = null,
+    val credentialSource: JsonValue? = null,
+    val agentSessionIds: List<String>? = null,
 ) {
     @Transient
     val id: String get() = sessionId
@@ -119,6 +128,9 @@ data class AgentConversation(
     val isArchived: Boolean get() = archivedAt != null
 
     val isChannel: Boolean get() = kind == "channel"
+
+    /** The written role as one line, or null for none. */
+    val writtenRole: String? get() = role?.stringValue?.replace(Regex("\\s*\\R\\s*"), " ")?.trim()?.takeIf { it.isNotEmpty() }
 
     /** An agent with a face: a Bot, talked to in its 1:1 chat. */
     val isBot: Boolean get() = avatar != null && !isChannel

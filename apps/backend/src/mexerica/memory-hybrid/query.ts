@@ -16,6 +16,14 @@ const inFlight = new Map<string, Promise<number[]>>()
 // query computation, but never a result set or an earlier turn's vector.
 export function beginQuery(query: string, viewer: string, timeout: number) {
   if (!config.memoryEncoderDir || !semanticQuery(query) || skipAutomaticRecall(query)) return
+  // A near-identical affirmative can outrank a prohibition. Keep both
+  // available to literal search without promoting the opposite by cosine.
+  if (
+    /(?<!\p{L})(?:não|nao|nunca|jamais|sem|nem|exceto|not|never|without|except|\p{L}+n['’]t)(?!\p{L})/iu.test(
+      query.normalize('NFC'),
+    )
+  )
+    return
   const encoder = localEncoder(config.memoryEncoderDir)
 
   if (!encoder) return

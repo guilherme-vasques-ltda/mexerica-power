@@ -23,7 +23,16 @@ export type EngineUpdateEntry = {
   status: EngineUpdateStatus
 }
 
+/**
+ * 'offered' is an OpenCode 1 the app can replace, 'waiting' has OpenCode 2 ready and waits for the reply
+ * in progress. None when OpenCode is not here, is already 2, or is kept by another package manager.
+ */
+export type OpenCodeMoveStep = 'offered' | 'moving' | 'waiting'
+
+export type OpenCodeMoveResult = { ok: true } | { ok: false; errorKind: EngineUpdateErrorKind }
+
 export type EngineUpdatesState = {
+  openCodeMove?: OpenCodeMoveStep
   enabled: boolean
   /** A check is running now. */
   checking: boolean
@@ -32,6 +41,8 @@ export type EngineUpdatesState = {
   /** When the app last looked for the engines, as an ISO date. */
   scannedAt?: string
   engines: EngineUpdateEntry[]
+  /** The programs in use from Homebrew's folders on a Mac, which the app does not update. */
+  homebrew?: string[]
 }
 
 export const EMPTY_ENGINE_UPDATES: EngineUpdatesState = {
@@ -49,5 +60,7 @@ export type EngineUpdatesWindowApi = {
   mexericaEngineUpdatesScan(): Promise<EngineUpdatesState>
   /** Tries again now: one engine, or every one that failed. */
   mexericaEngineUpdatesRetry(provider?: LocalAgentProvider): Promise<EngineUpdatesState>
+  /** Moves this computer from OpenCode 1 to 2; answers when it ended. */
+  mexericaOpenCodeMove(): Promise<OpenCodeMoveResult>
   onMexericaEngineUpdates(cb: (state: EngineUpdatesState) => void): () => void
 }

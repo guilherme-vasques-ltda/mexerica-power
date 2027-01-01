@@ -86,8 +86,9 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 - **Sem texto e sem logo de terceiros:** as imagens não têm letras, marca nem personagem de outra empresa.
 - **Personagens:** são variações do mascote da Mexerica (as Mexeriquinhas do app, em feltro), com direitos reservados como o logo. Não ficam sob a regra A, mesmo parecendo as Mexeriquinhas.
 - **Páginas de entrada do Desktop:** `brand/assets/login/mexeriquinha-feliz.png`, `mexeriquinha-pensativo.png` e `mexeriquinha-preocupado.png` são três derivados destas figurinhas e das Mexeriquinhas base (sem confetes, rosto preocupado), recentralizados em 512 px, com a mesma **regra B**.
+- **Mexeriquinha sentada:** `brand/assets/login/mexeriquinha-pernas.webp` é derivado de `brand/assets/login/mexeriquinha-feliz.png` (o braço, virado para baixo, faz as pernas), feito por recorte, sem gerador de imagens, com a mesma **regra B**. O corpo é a Mexeriquinha base do acervo, que continua na regra A.
 - Cada arquivo está em `brand/ARTE-HASHES.tsv` com o SHA-256 da origem e do arquivo atual.
 
 ## Procedência
 
-`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado, mais as artes adicionadas neste repositório. Os 829 arquivos conferem com o SHA-256 registrado.
+`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado, mais as artes adicionadas neste repositório. Os 830 arquivos conferem com o SHA-256 registrado.

@@ -44,6 +44,7 @@ export function preferences(dir: string) {
   let path = ''
   let current = defaults()
   let consentRevision = 0
+  const featureChoices = new Map<string, boolean>()
 
   function load(account: string) {
     const file = join(
@@ -54,6 +55,7 @@ export function preferences(dir: string) {
     if (path !== file) {
       consentRevision++
       path = file
+      featureChoices.clear()
       current = defaults()
       try {
         const stored = JSON.parse(readFileSync(path, 'utf8')) as MutableSettings & {
@@ -105,8 +107,37 @@ export function preferences(dir: string) {
     return current
   }
 
+  function feature(account: string, name: string, setting?: boolean): boolean {
+    load(account)
+    const file = `${path}.${name}`
+
+    if (setting !== undefined) {
+      writeFileSync(file + '.new', setting ? 'on' : 'off', { mode: 0o600 })
+      renameSync(file + '.new', file)
+      featureChoices.set(name, setting)
+
+      return setting
+    }
+    const known = featureChoices.get(name)
+
+    if (known !== undefined) return known
+    let enabled: boolean
+
+    try {
+      enabled = readFileSync(file, 'utf8') === 'on'
+    } catch (error) {
+      enabled = (error as NodeJS.ErrnoException).code === 'ENOENT'
+    }
+    featureChoices.set(name, enabled)
+
+    return enabled
+  }
+
   return {
     load,
+    windowWatch: (account: string, setting?: boolean) => feature(account, 'window-watch', setting),
+    cornerBrowser: (account: string, setting?: boolean) =>
+      feature(account, 'corner-browser', setting),
     /** Act for who never chose one. */
     mode(account: string): SessionMode {
       load(account)

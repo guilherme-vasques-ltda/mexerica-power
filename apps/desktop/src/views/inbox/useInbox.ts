@@ -16,6 +16,7 @@ import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
 import { answerFailed, dropUnsent } from './unsentAnswers.ts'
 
+import { sidePollMs } from '../../mexerica/chat-relist/listPace.ts'
 import { clearAnswerFiles } from '../../mexerica/decision-answer-files/drafts.ts'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
@@ -124,6 +125,7 @@ export function answerDecision(
   sessionId: string,
   requestId: string,
   answer: DecisionAnswer,
+  onRefused?: (code: string | undefined) => void,
 ): Promise<boolean> {
   return answeringInbox(
     requestId,
@@ -134,7 +136,11 @@ export function answerDecision(
   ).then(
     () => true,
     // Shown on the question's card, which is back in its list.
-    () => false,
+    (error: unknown) => {
+      onRefused?.(parseAtlasError(error).code)
+
+      return false
+    },
   )
 }
 
@@ -215,7 +221,7 @@ export function useAnswerFailure(requestId: string): string | undefined {
 export function useInboxListing(teamId: string, reloadKey?: unknown) {
   const listing = useQuery({
     ...inboxListingQuery(teamId),
-    refetchInterval: INBOX_POLL_MS,
+    refetchInterval: () => sidePollMs(teamId, INBOX_POLL_MS),
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,
     refetchIntervalInBackground: true,

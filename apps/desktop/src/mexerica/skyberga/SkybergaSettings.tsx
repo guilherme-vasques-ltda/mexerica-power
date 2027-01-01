@@ -7,7 +7,8 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { testWithConsent } from './bridge.ts'
-import { sky } from './copy.ts'
+import { sky, skyLanguage } from './copy.ts'
+import { watchSettingLabel } from '../../../../../packages/skyberga/src/watch-settings-copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
 import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
@@ -17,6 +18,7 @@ import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
+import { SavedList } from './saved/SavedList'
 import { Shortcuts } from './Shortcuts'
 import { useVoiceRefresh } from './useVoiceRefresh.ts'
 
@@ -27,6 +29,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
 
@@ -80,21 +83,21 @@ const DESKTOP_SOURCES = ['byok', 'gemini', 'openai', 'openrouter'] as const
 
 type SettingsProps = {
   bridge: SkybergaSettingsBridge
+  saved?: SkybergaSavedBridge
   initial?: SkybergaSettingsState
 }
-export function SkybergaSettings({ bridge, initial }: SettingsProps) {
+export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
   const given = initial !== undefined
   const revision = useRef(0)
+  const [part] = useState(settingsDestination)
 
   useEffect(() => {
-    const part = settings ? settingsDestination() : null
-
-    if (part === 'jev' || part === 'protectedApps' || part === 'live')
+    if (settings && (part === 'jev' || part === 'protectedApps' || part === 'live'))
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
-  }, [settings])
+  }, [settings, part])
 
   useEffect(() => {
     if (given) return
@@ -138,6 +141,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
       </p>
     )
   const off = !settings.enabled
+  const watchLabel = watchSettingLabel(skyLanguage())
   const askKey = (source: JevKeySource) => {
     const request = ++revision.current
 
@@ -157,6 +161,22 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
         <p role="alert" className="mt-4 text-[12.5px] font-semibold text-status-danger">
           {sky(problem)}
         </p>
+      )}
+      {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
+      {settings.windowWatch !== undefined && (
+        <SettingsCard title={watchLabel}>
+          <SettingsRow
+            label={watchLabel}
+            control={
+              <Switch
+                checked={settings.windowWatch}
+                disabled={off}
+                label={watchLabel}
+                onChange={(windowWatch) => save({ windowWatch })}
+              />
+            }
+          />
+        </SettingsCard>
       )}
       <SettingsCard title={sky('General')}>
         {TOGGLES.filter(
@@ -179,6 +199,20 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
             }
           />
         ))}
+        {settings.cornerBrowser !== undefined && (
+          <SettingsRow
+            label={sky('Corner browser')}
+            muted={off}
+            control={
+              <Switch
+                checked={settings.cornerBrowser}
+                disabled={off}
+                label={sky('Corner browser')}
+                onChange={(cornerBrowser) => save({ cornerBrowser })}
+              />
+            }
+          />
+        )}
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />

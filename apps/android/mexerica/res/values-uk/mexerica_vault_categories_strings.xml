@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Паролі</string>
+    <string name="mexerica_vault_keys">Ключі доступу</string>
+    <string name="mexerica_vault_documents">Документи</string>
+    <string name="mexerica_vault_personal">Особисті дані</string>
+    <string name="mexerica_vault_notes">Примітки</string>
+    <string name="mexerica_vault_passwords_hint">Для сайту, застосунку або пристрою</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub та інші сервіси</string>
+    <string name="mexerica_vault_documents_hint">PDF або фото з терміном дії</string>
+    <string name="mexerica_vault_personal_hint">Ім’я, адреса й телефон</string>
+    <string name="mexerica_vault_notes_hint">Будь-який приватний текст</string>
+    <string name="mexerica_vault_all">все</string>
+    <string name="mexerica_vault_add">додати</string>
+    <string name="mexerica_vault_search">Пошук у Сховищі</string>
+    <string name="mexerica_vault_choose">Що ви хочете зберегти?</string>
+    <string name="mexerica_vault_app_or_device">Застосунок або пристрій</string>
+    <string name="mexerica_vault_for_agents">Для ваших Агентів</string>
+    <string name="mexerica_vault_for_programs">Для програм і термінала</string>
+    <string name="mexerica_vault_used_by_programs">Використовується програмами</string>
+    <string name="mexerica_vault_security">Пристрої та безпека</string>
+    <string name="mexerica_vault_security_waiting">Тут потрібна ваша дія.</string>
+    <string name="mexerica_vault_security_hint">Які пристрої відкривають ваше Сховище та його пароль.</string>
+</resources>

@@ -208,14 +208,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
     expect(responses.filter((r) => r.status === 200)).toHaveLength(6)
     expect(responses.filter((r) => r.status === 409)).toHaveLength(4)
-    const result = await recall('')
+    expect(await recall('')).toEqual([])
+    const result = await recall('Quais registros eu fixei?')
 
     expect(result).toHaveLength(6)
     const key = result[0]!.id
 
     expect((await set(key, 'profile')).status).toBe(200)
     expect((await set(key, 'off')).status).toBe(200)
-    expect(await recall('')).toHaveLength(5)
+    expect(await recall('')).toEqual([])
+    expect(await recall('Quais registros eu fixei?')).toHaveLength(5)
     expect((await set(key, 'profile')).status).toBe(200)
   })
 

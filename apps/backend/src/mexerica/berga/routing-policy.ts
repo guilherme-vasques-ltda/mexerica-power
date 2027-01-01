@@ -57,6 +57,9 @@ export type BergaRouteReceipt = BergaScope & {
   provider?: string
   model?: string
   effort?: string
+  /** The Task the run belongs to, and whether the account's plan paid for it when it began. */
+  sessionId?: string
+  accountPlan?: boolean
   reason: string
   policyRevision: number
   createdAt: Date
@@ -171,12 +174,20 @@ export async function recordReceipt(
   key: string,
   fields: Pick<
     BergaRouteReceipt,
-    'runtimeId' | 'runtimeLabel' | 'provider' | 'model' | 'effort' | 'reason' | 'policyRevision'
+    | 'runtimeId'
+    | 'runtimeLabel'
+    | 'provider'
+    | 'model'
+    | 'effort'
+    | 'sessionId'
+    | 'accountPlan'
+    | 'reason'
+    | 'policyRevision'
   >,
 ): Promise<string> {
-  const unset = (['runtimeId', 'runtimeLabel', 'provider', 'model', 'effort'] as const).filter(
-    (field) => fields[field] === undefined,
-  )
+  const unset = (
+    ['runtimeId', 'runtimeLabel', 'provider', 'model', 'effort', 'accountPlan'] as const
+  ).filter((field) => fields[field] === undefined)
   const set = Object.fromEntries(
     Object.entries(fields as Record<string, unknown>).filter(([, v]) => v !== undefined),
   )
@@ -190,6 +201,28 @@ export async function recordReceipt(
   )
 
   return row?._id.toHexString() ?? ''
+}
+
+/** These Tasks as their runs were recorded, and whether each ran only on an account's plan. */
+export async function recordedTasks(scope: BergaScope, botId: string, sessionIds: string[]) {
+  const rows = await routeReceipts()
+    .aggregate<{ _id: string; charged: number }>([
+      {
+        $match: {
+          teamId: scope.teamId,
+          userId: scope.userId,
+          botId,
+          sessionId: { $in: sessionIds },
+        },
+      },
+      { $group: { _id: '$sessionId', charged: { $sum: { $cond: ['$accountPlan', 0, 1] } } } },
+    ])
+    .toArray()
+
+  return {
+    recorded: rows.map((row) => row._id),
+    plan: rows.filter((row) => !row.charged).map((row) => row._id),
+  }
 }
 
 export async function releaseReceipt(scope: BergaScope, botId: string, key: string) {

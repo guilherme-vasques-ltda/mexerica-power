@@ -127,6 +127,23 @@ pub(crate) fn named_checksum(file: &[u8]) -> Result<String> {
     Ok(sum)
 }
 
+/// The install script over the release in `archive`, which this process checked. A host still on the
+/// token it joined with passes it on; the script would join again instead of ending.
+fn install_script(archive: &std::path::Path, dir: &std::path::Path, version: &str) -> std::process::Command {
+    let mut command = std::process::Command::new("sh");
+    command
+        .arg("-c")
+        .arg(INSTALL_SCRIPT)
+        .env("NUPHOS_ARCHIVE", archive)
+        .env("NUPHOS_INSTALL_DIR", dir)
+        .env("NUPHOS_VERSION", version)
+        .env("MEXERICA_ONLY_NEWER", "1")
+        .env_remove("NUPHOS_DOWNLOAD_URL")
+        .env_remove("NUPHOS_LATEST_URL")
+        .env_remove("NUPHOS_JOIN_TOKEN");
+    command
+}
+
 /// `NUPHOS_NO_UPDATE_CHECK=1` turns the check on start off.
 pub fn check_enabled() -> bool {
     std::env::var_os("NUPHOS_NO_UPDATE_CHECK").is_none()
@@ -162,16 +179,7 @@ pub async fn update() -> Result<i32> {
     let staging = tempfile::tempdir()?;
     let path = staging.path().join(&asset);
     std::fs::write(&path, &archive)?;
-    let status = std::process::Command::new("sh")
-        .arg("-c")
-        .arg(INSTALL_SCRIPT)
-        .env("NUPHOS_ARCHIVE", &path)
-        .env("NUPHOS_INSTALL_DIR", dir)
-        .env("NUPHOS_VERSION", &latest)
-        .env("MEXERICA_ONLY_NEWER", "1")
-        .env_remove("NUPHOS_DOWNLOAD_URL")
-        .env_remove("NUPHOS_LATEST_URL")
-        .status()?;
+    let status = install_script(&path, dir, &latest).status()?;
     if !status.success() {
         bail!("the install script failed ({status})");
     }
@@ -182,6 +190,12 @@ pub async fn update() -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_update_does_not_join_again() {
+        let command = install_script("/a".as_ref(), "/b".as_ref(), "1.2.3");
+        assert!(command.get_envs().any(|(key, value)| key == "NUPHOS_JOIN_TOKEN" && value.is_none()));
+    }
 
     #[test]
     fn accepts_only_three_numeric_version_parts() {

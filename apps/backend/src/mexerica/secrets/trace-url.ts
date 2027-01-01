@@ -14,6 +14,7 @@ const SECRET_PATHS = [
   /(\/(?:webhooks|interactions)\/\d+\/)[^/]+/gi, // Discord
   /(\/open-apis\/bot\/v2\/hook\/)[^/]+/gi, // Lark
   /(\/push\/(?:devices|live-activities)\/)[^/]+/gi, // our push tokens
+  /(\/cloud-sale-simulator\/checkout\/)[^/]+/gi, // our test checkout page
   /(\/(?:start-oauth|connector-oauth|discord-installations\/oauth|cloudflare-app\/result)\/)[^/]+/gi, // our OAuth state
 ]
 // Hosts with their own shape, checked instead of the list above.

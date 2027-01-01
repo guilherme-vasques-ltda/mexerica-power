@@ -1,20 +1,24 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getAgentDevice } from '@/lib/agent/devices/store'
+import { usageTriesSpent } from '@/lib/agent/pending-message-types'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { CodexTurnFailedError, withoutFailureNotice } from './codex-turn-failure'
+import { withoutFailureNotice } from './codex-turn-failure'
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
-  claudeNotice,
-  isBalanceExhaustedNotice,
+  providerNotice,
   runtimeUsageExhaustedMessage,
   turnFailureCause,
+  usageNoticeResets,
 } from './openab-acp-errors'
+import { codexAccountLookupFailed } from './plain-failure'
 
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { AgentDevice } from '@/lib/agent/devices/store'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /**
  * The runtime will not take this message now: admission saw it busy, or another
@@ -26,33 +30,31 @@ export const refusal = (label: string) => new AppError(409, 'runtime_not_accepti
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
-/** Anthropic holds the account until its holder verifies it: no wait ends that. */
-const VERIFICATION_HOLD = /^(?:API Error: )?Your account can['’]t receive replies from Claude\b/u
-
-/** Out of usage that the allowance resetting ends, unlike an account held for verification. */
-export function outOfUsageUntilReset(error: unknown): boolean {
-  const notice = claudeNotice(error) ?? ''
-
-  return (
-    !VERIFICATION_HOLD.test(notice) &&
-    !isBalanceExhaustedNotice(notice) &&
-    Boolean(runtimeUsageExhaustedMessage(error))
-  )
-}
-
 /**
- * The provider's own words behind an adapter's refusal: Codex reports them as a failed
- * turn, every other agent as the notice after `Internal error: `.
+ * Out of usage that the allowance resetting ends. A limit can arrive in the middle of a turn: one
+ * that had answered or run a tool by then is recorded, as sending it again would run its tools a
+ * second time.
  */
-const providerNotice = (error: unknown) =>
-  error instanceof CodexTurnFailedError ? error.notice : claudeNotice(error)
+export const outOfUsageUntilReset = (error: unknown): boolean =>
+  Boolean(runtimeUsageExhaustedMessage(error)) &&
+  usageNoticeResets(providerNotice(error) ?? '') &&
+  !turnProduced(error)
+
+/** Usage that ran out once the turn had acted, back by itself or not: what started it never runs again. */
+export const usageCutTurn = (error: unknown): boolean =>
+  turnProduced(error) && Boolean(runtimeUsageExhaustedMessage(error))
+
+/** The same, for an allowance that resets: the turn goes on from there. */
+export const limitCutTurn = (error: unknown): boolean =>
+  usageCutTurn(error) && usageNoticeResets(providerNotice(error) ?? '')
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
  * and Codex's last retry status. Anchored, because a notice that merely quotes a 429 — an MCP
  * server's upstream failure, a count — is a failure of the turn's work, not a refusal to run it.
  */
-const PROVIDER_RATE_LIMIT = /^(?:API Error: 429\b|exceeded retry limit, last status: 429\b)/u
+const PROVIDER_RATE_LIMIT =
+  /^(?:API Error: 429\b|The model provider refused the request: 429: |exceeded retry limit, last status: 429\b)/u
 
 /**
  * The errors of turns that answered, thought or ran a tool before they failed. The queues above a
@@ -64,8 +66,23 @@ const produced = new WeakSet<object>()
 const turnProduced = (error: unknown) =>
   error !== null && typeof error === 'object' && produced.has(error)
 
-/** What a turn made before it failed: its answer, its thinking, and how many tools it ran. */
-type TurnOutput = { text: string; reasoning: string; tools: number }
+/** The errors of turns that wrote, sent, published or ran something before they failed. */
+const acted = new WeakSet<object>()
+
+export const turnActed = (error: unknown) =>
+  error !== null && typeof error === 'object' && acted.has(error)
+
+/**
+ * What started such a turn never runs again by itself: the agent acted, or its usage ran out once
+ * it had made something.
+ */
+export const mustNotRunAgain = (error: unknown) => turnActed(error) || usageCutTurn(error)
+
+/**
+ * What a turn made before it failed: its answer, its thinking, how many tools it ran, and whether
+ * any of them did more than read (mexerica/acted-turn).
+ */
+type TurnOutput = { text: string; reasoning: string; tools: number; acted?: boolean }
 
 /**
  * Whether it made anything at all. The adapters stream their own failure notice as the turn's
@@ -79,6 +96,11 @@ export const markTurnProduced = (error: unknown) => {
   if (error !== null && typeof error === 'object') produced.add(error)
 }
 
+export const markTurnActed = (error: unknown) => {
+  markTurnProduced(error)
+  if (error !== null && typeof error === 'object') acted.add(error)
+}
+
 /**
  * The provider still answered 429 after the agent's own retries, and refused the turn rather than
  * giving up on one of its calls: like a busy runtime, it passes. Claude Code reports a 429 from
@@ -88,6 +110,13 @@ export const markTurnProduced = (error: unknown) => {
  */
 export const providerRateLimited = (error: unknown) =>
   !turnProduced(error) && PROVIDER_RATE_LIMIT.test(providerNotice(error) ?? '')
+
+/**
+ * Codex could not look up the signed-in ChatGPT account before the turn made anything
+ * (openai/codex#67205): nothing ran, so the queue can send it again.
+ */
+export const accountUnchecked = (error: unknown) =>
+  !turnProduced(error) && codexAccountLookupFailed(error)
 
 /** A turn the runtime or its provider will take later: a busy runtime, or a provider rate limit. */
 export const refusedForNow = (error: unknown) =>
@@ -105,19 +134,24 @@ export const resentAfter = (
   turn: {
     clientResendsRefusal?: boolean
     waitsOutUsage?: boolean
-    queued?: unknown
+    queued?: PendingUserMessage
     direct?: boolean
   },
   made?: TurnOutput,
 ) => {
   if (made && turnMade(error, made)) markTurnProduced(error)
+  if (made?.acted) markTurnActed(error)
 
   return (
     ((turn.clientResendsRefusal || Boolean(turn.queued)) && isRuntimeRefusal(error)) ||
     ((turn.waitsOutUsage || (Boolean(turn.queued) && !turn.direct)) &&
-      outOfUsageUntilReset(error)) ||
+      outOfUsageUntilReset(error) &&
+      !usageTriesSpent(turn.queued)) ||
     (Boolean(turn.clientResendsRefusal) &&
-      (agentHostAway(error) || turnFailureCause(error) === 'offline' || providerRateLimited(error)))
+      (agentHostAway(error) ||
+        turnFailureCause(error) === 'offline' ||
+        accountUnchecked(error) ||
+        providerRateLimited(error)))
   )
 }
 
