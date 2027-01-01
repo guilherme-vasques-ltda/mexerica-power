@@ -266,13 +266,17 @@ async function checkSwitch(app, panel) {
 }
 
 async function checkUrdu(app, panel) {
-  await panel.evaluate(`void setTimeout(() => window.mexericaSkyberga.host.request({type:'close'}), 50)`)
+  const closeBar = async (bar) => {
+    await bar.evaluate(`void setTimeout(() => window.mexericaSkyberga.host.request({type:'close'}), 50)`)
+    await until('the old bar closes', async () => !(await targetsAt(app.cdp)).some(hudTarget), 9000)
+    bar.close()
+  }
+  await closeBar(panel)
   await app.page.evaluate(() => window.api.appSetLocale('ur'))
-  await until('the old bar closes', async () => !(await targetsAt(app.cdp)).some(hudTarget), 9000)
-  const rtlPanel = await openBar(app)
-  try {
-    for (const mode of ['light', 'dark']) {
-      await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
+  for (const mode of ['light', 'dark']) {
+    await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
+    const rtlPanel = await openBar(app)
+    try {
       await type(rtlPanel, `${prefix}abrir ${start}`)
       const hud = await pageIn(app.cdp, (url) => hudTarget({ url }))
       const corner = await pageIn(app.cdp, (url) => cornerTarget({ url }))
@@ -286,6 +290,9 @@ async function checkUrdu(app, panel) {
         await until('the Urdu corner matches direction and theme', () =>
           corner.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('section[aria-label="کونے کا براؤزر"]'))`), 9000)
         await hud.shot(`urdu-bar-${mode}`, false)
+        if (!(await corner.press('پھیلائیں'))) throw new Error('Urdu expand control missing')
+        await until('the Urdu corner expands', () =>
+          corner.evaluate(`Boolean(document.querySelector('bdi[dir=ltr]')) && innerWidth > 350`), 9000)
         await corner.shot(`urdu-corner-${mode}`, true)
         await guest.evaluate(`document.body.innerHTML = '<p>قیمت: ۴۳ یونٹ</p><button>تفصیلات</button>'`)
         await type(rtlPanel, `${prefix}ler`)
@@ -309,9 +316,9 @@ async function checkUrdu(app, panel) {
         await until('the Urdu corner closes', async () => !(await hasCorner(app)), 9000)
         await setCorner(app, true)
       }
+    } finally {
+      await closeBar(rtlPanel)
     }
-  } finally {
-    rtlPanel.close()
   }
 }
 
