@@ -82,6 +82,8 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **Codex and the project's own settings:** Codex in Mexerica does not use servers, hooks or rules defined inside the project (its `.codex` folder). It still reads the project's `AGENTS.md`, and your permission choice works the same. To use a server in Mexerica, connect it in Mexerica or in your own Codex settings. A folder you already marked as trusted in Codex itself keeps its settings. When a conversation with an active `/goal` is reopened, Codex resumes it reading only, until your next message.
 
+- **Programs in Homebrew's folder (Desktop on a Mac):** Desktop keeps the AI programs on the computer up to date by itself, but not the ones in Homebrew's folder. Under **Keep these programs up to date by themselves**, it names them. The person updates those with Homebrew, or with npm when npm installed them.
+
 ### When a model changes or is retired
 
 - If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. If it refuses the one already saved for a conversation, the conversation still opens, on the AI's own choice; check the model shown in the conversation and pick again if you want another. OpenCode asks you to choose a model instead of using its own. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.

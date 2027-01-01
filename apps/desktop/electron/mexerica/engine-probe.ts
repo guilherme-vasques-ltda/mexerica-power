@@ -108,6 +108,23 @@ export async function probeProgram(
   return file && trustedFile(file) ? file : null
 }
 
+/** A program in Homebrew's folders on a Mac that no look may run, as its group can write there. Nothing is run. */
+export function homebrewOnly(
+  provider: LocalAgentProvider,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform,
+  find = findAgentCli,
+): boolean {
+  if (platform !== 'darwin') return false
+  try {
+    const file = find(provider, env)
+
+    return Boolean(file && /^\/(?:opt\/homebrew|usr\/local)\//u.test(file) && !trustedFile(file))
+  } catch {
+    return false
+  }
+}
+
 /** Where a look runs: the person's home when it is trusted, else the system's temp folder. */
 export function probeCwd(env: NodeJS.ProcessEnv): string {
   const home = env.HOME ?? env.USERPROFILE
