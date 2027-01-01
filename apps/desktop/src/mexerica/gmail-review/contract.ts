@@ -73,6 +73,7 @@ function sourceOf(value: unknown): RecipientSource | undefined {
   if (outside === undefined) return { message }
   if (outside === 'mail' || outside === 'page' || outside === 'file' || outside === 'service')
     return { message, outside }
+
   return { message: false }
 }
 
