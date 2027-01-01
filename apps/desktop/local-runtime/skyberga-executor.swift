@@ -1285,7 +1285,7 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
 /// its languages. Whatever differs is not recognized, and is left to the person.
 private struct DownloadAsk {
     let dialog, allow: AXUIElement
-    let site, name: String
+    let site, name, text: String
 
     private static let question = "Do you want to allow downloads on “%@”?"
     private static let accept =
@@ -1345,14 +1345,15 @@ private struct DownloadAsk {
         let buttons = all(kAXButtonRole)
         guard buttons.count == 2 else { return nil }
         for words in Self.words() {
-            let sites = texts.compactMap { Self.site(in: $0, words.question) }
+            let asked = texts.filter { Self.site(in: $0, words.question) != nil }
+            let sites = asked.compactMap { Self.site(in: $0, words.question) }
             let allow = buttons.filter { attr($0, kAXTitleAttribute) as? String == words.accept }
             // Besides the question it only says the address of the file.
             let rest = texts.filter { Self.site(in: $0, words.question) == nil }
             guard sites.count == 1, allow.count == 1, attr(allow[0], kAXEnabledAttribute) as? Bool != false,
                   rest.allSatisfy({ $0.range(of: "^(?:blob:)?https?://\\S+$", options: .regularExpression) != nil })
             else { continue }
-            (self.dialog, self.allow, site, name) = (dialog, allow[0], sites[0], words.accept)
+            (self.dialog, self.allow, site, name, text) = (dialog, allow[0], sites[0], words.accept, asked[0])
             return
         }
         return nil
@@ -1391,7 +1392,7 @@ private func askDownload() {
     let dialogs = DownloadAsk.dialogs(of: pid)
     guard !dialogs.isEmpty else { return }
     guard dialogs.count == 1, DownloadAsk.isSafari(pid), let ask = DownloadAsk(dialogs[0]) else { return say(["other": true]) }
-    say(["site": ask.site, "allow": ask.name])
+    say(["site": ask.site, "allow": ask.name, "text": ask.text])
     if readLine() == "yes" { say(["result": ask.press(pid)]) }
 }
 

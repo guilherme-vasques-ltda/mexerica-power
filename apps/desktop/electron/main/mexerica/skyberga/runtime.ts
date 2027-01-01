@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 645] -- Keep interruption and input cleanup under one executor owner. */
+/* eslint max-lines: ["error", 653] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
   isExecutionMode,
@@ -198,6 +198,13 @@ export function createSkybergaRuntime(options: Options) {
     if (!connected() || inputCleanup.blocked) return offline
 
     return options.grantAllowed(grant) ? gate.capture(grant, seen, behind) : denied
+  }
+
+  /** Whether what the browser asks over its page may be read and answered. */
+  function checkPrompt(grant: SkybergaGrant, site?: string): CuaGateResult {
+    if (!connected() || inputCleanup.blocked) return offline
+
+    return options.grantAllowed(grant) ? gate.prompt(grant, site) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
@@ -576,6 +583,7 @@ export function createSkybergaRuntime(options: Options) {
   return {
     controller,
     checkCapture,
+    checkPrompt,
     checkOpen,
     checkSight,
     sightBlocked,

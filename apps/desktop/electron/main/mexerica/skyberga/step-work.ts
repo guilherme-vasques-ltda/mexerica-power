@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 755] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 757] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -78,6 +78,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   locked?: () => boolean
   /** What Safari asks the person about a download, when it does. */
   downloadAsk?: () => Promise<DownloadAsk | null>
+  /** Whether that may be read and answered where it is, about that site. */
+  mayAnswer: (grant: SkybergaGrant, site?: string) => boolean
   /** The person said no to a payment. */
   declined?: () => void
   /** A job is over, however it ended. */
@@ -102,7 +104,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   const brake = createBrake()
-  const askDownload = createDownloadQuestion(deps.downloadAsk, deps.hold)
+  const askDownload = createDownloadQuestion(deps.downloadAsk, deps.hold, deps.mayAnswer)
   let drafts = NO_DRAFTS
   /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
   const senders = new Set<string>()

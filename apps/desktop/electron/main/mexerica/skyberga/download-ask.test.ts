@@ -4,19 +4,33 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { isBarUpdate } from './host-wire.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
 
 type Answer = 'yes' | 'no' | 'pause'
 
+const BAR = {
+  step: null,
+  needs: null,
+  hold: false,
+  missed: false,
+  job: null,
+  notch: null,
+  home: true,
+  halt: 'stopped',
+  live: null,
+  hearsStop: false,
+}
+
 /** A page whose link has Safari ask, in as many calls of one request as there are answers. */
 async function run(
   answers: Answer[],
-  { site = 'lab.test', other = false, turns = false, seen = false } = {},
+  { site = 'lab.test', other = false, turns = false, seen = false, guarded = false } = {},
 ) {
   const mac = fakeMac()
-  let open = false
+  let open = guarded
   let late = !seen
   let pressed = 0
   let closed = 0
@@ -34,6 +48,7 @@ async function run(
   }
 
   mac.front = 'Safari'
+  mac.guarded = guarded
   mac.windows.Safari!.controls = [{ role: 'AXLink', label: 'Get the bill', press: ask }]
   mac.downloadAsk = () => {
     if (!open || !late) return null
@@ -42,6 +57,7 @@ async function run(
     return {
       site,
       allow: 'Permitir',
+      text: `Deseja permitir downloads de “${site}”?`,
       close,
       async press() {
         pressed++
@@ -60,7 +76,8 @@ async function run(
 
   hold.subscribe((now) => {
     if (!now) return
-    asks.push([now.kind, now.to])
+    asks.push([now.kind, now.to, now.message])
+    assert.ok(isBarUpdate({ ...BAR, ending: now }), 'the bar takes it')
     assert.equal(pressed, 0, 'nothing is pressed before the answer')
     hold.shown(now.id, now.check)
     setTimeout(() => (left.shift() === 'yes' ? hold.accept(now.id) : hold.cancel(now.id)), 5)
@@ -86,9 +103,17 @@ async function run(
 test('a download waits for a yes on the bar that names the site', async () => {
   const { asks, pressed, closed, reports } = await run(['yes'])
 
-  assert.deepEqual(asks, [['approve', 'Permitir · lab.test']])
+  assert.deepEqual(asks, [['approve', 'Permitir', 'Deseja permitir downloads de “lab.test”?']])
   assert.deepEqual([pressed, closed], [1, 1])
   assert.deepEqual(reports[0]?.download, { site: 'lab.test', allowed: true })
+})
+
+test('a long name of a site is asked about too, and whole', async () => {
+  const site = 'faturas-e-notas-fiscais-da-empresa.s3.sa-east-1.lab.test'
+  const { asks, pressed } = await run(['yes'], { site })
+
+  assert.deepEqual(asks, [['approve', 'Permitir', `Deseja permitir downloads de “${site}”?`]])
+  assert.equal(pressed, 1)
 })
 
 test('with a no nothing is pressed, and the same request does not ask again', async () => {
@@ -113,5 +138,13 @@ test('any other question of Safari is left to the person', async () => {
 
   assert.deepEqual([asks, pressed], [[], 0])
   assert.equal(reports[0]?.asksPerson, true)
+  assert.equal(reports[0].download, undefined)
+})
+
+test('in a protected place nothing is read, asked or pressed, and the site is told to no one', async () => {
+  const { asks, pressed, reports } = await run(['yes'], { guarded: true })
+
+  assert.deepEqual([asks, pressed], [[], 0])
+  assert.equal(reports[0]?.steps.at(-1)?.reason, 'protected_app')
   assert.equal(reports[0].download, undefined)
 })
