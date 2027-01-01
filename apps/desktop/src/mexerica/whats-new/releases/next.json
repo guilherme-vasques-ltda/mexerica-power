@@ -1169,6 +1169,32 @@
         "ur": "ایک گفتگو روکنے سے اسی کمپیوٹر پر آپ کے ایجنٹس کی کھلی دوسری گفتگوؤں کا رابطہ اب نہیں ٹوٹتا۔",
         "gn": "Remombytárõ peteĩ ñomongeta, ndoikytĩvéima ambuekuéra joaju umi ne Agente-kuéra oguerekóva ojepe’a upe computadora-pe voi."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the list of jobs, one whose message is still waiting to start now says **Queued**, for example while its computer is off.",
+        "pt-BR": "Na lista de trabalhos, aquele cuja mensagem ainda espera para começar agora mostra **Na fila**, por exemplo enquanto o computador está desligado.",
+        "pt-PT": "Na lista de trabalhos, aquele cuja mensagem ainda espera para começar mostra agora **Na fila**, por exemplo enquanto o computador está desligado.",
+        "es": "En la lista de trabajos, el que tiene un mensaje que aún espera para empezar ahora dice **En cola**, por ejemplo mientras su equipo está apagado.",
+        "es-AR": "En la lista de trabajos, el que tiene un mensaje que todavía espera para empezar ahora dice **En cola**, por ejemplo mientras su computadora está apagada.",
+        "fr": "Dans la liste des travaux, celui dont le message attend encore de démarrer affiche maintenant **En file d’attente**, par exemple quand son ordinateur est éteint.",
+        "it": "Nell’elenco dei lavori, quello il cui messaggio aspetta ancora di iniziare ora mostra **In coda**, ad esempio mentre il suo computer è spento.",
+        "de": "In der Liste der Arbeiten zeigt eine, deren Nachricht noch auf den Start wartet, jetzt **In der Warteschlange**, zum Beispiel solange ihr Computer aus ist.",
+        "pl": "Na liście prac ta, której wiadomość wciąż czeka na rozpoczęcie, pokazuje teraz **W kolejce**, na przykład gdy jej komputer jest wyłączony.",
+        "ru": "В списке работ та, чьё сообщение ещё ждёт запуска, теперь показывает **В очереди**, например пока её компьютер выключен.",
+        "uk": "У списку робіт та, чиє повідомлення ще чекає на запуск, тепер показує **У черзі**, наприклад поки її комп’ютер вимкнено.",
+        "id": "Di daftar pekerjaan, pekerjaan yang pesannya masih menunggu dimulai kini menampilkan **Dalam antrean**, misalnya saat komputernya mati.",
+        "ja": "作業の一覧で、メッセージがまだ開始を待っている作業に **待機中** と表示されるようになりました。たとえばコンピューターの電源が切れている間です。",
+        "ko": "작업 목록에서 메시지가 아직 시작을 기다리는 작업에 이제 **대기열**이 표시됩니다. 예를 들어 컴퓨터가 꺼져 있는 동안입니다.",
+        "zh-CN": "在工作列表中，消息仍在等待开始的工作现在会显示**排队中**，例如它的电脑关机时。",
+        "zh-TW": "在工作清單中，訊息仍在等待開始的工作現在會顯示**排隊中**，例如它的電腦關機時。",
+        "th": "ในรายการงาน งานที่ข้อความยังรอเริ่มจะแสดง **อยู่ในคิว** เช่น ระหว่างที่คอมพิวเตอร์ของงานนั้นปิดอยู่",
+        "hi": "काम की सूची में, जिस काम का संदेश अभी शुरू होने का इंतज़ार कर रहा है, वह अब **कतारबद्ध** दिखाता है, जैसे जब उसका कंप्यूटर बंद हो।",
+        "bn": "কাজের তালিকায়, যে কাজের বার্তা এখনও শুরুর অপেক্ষায় আছে, সেটি এখন **সারিবদ্ধ** দেখায়, যেমন তার কম্পিউটার বন্ধ থাকলে।",
+        "ur": "کاموں کی فہرست میں، جس کام کا پیغام ابھی شروع ہونے کا منتظر ہے وہ اب **قطار میں لگ گیا** دکھاتا ہے، مثلاً جب اس کا کمپیوٹر بند ہو۔",
+        "gn": "Tembiapo rysýipe, pe tembiapo imarandu oha’arõva gueteri oñepyrũ hag̃ua ohechauka ko’ág̃a **Oĩ fila-pe**, techapyrãrõ icomputadora oguejave."
+      }
     }
   ]
 }
