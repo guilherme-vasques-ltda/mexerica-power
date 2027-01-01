@@ -8,8 +8,6 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import { withRequestReads } from './reads'
 
-import type * as dbActual from '@/lib/db'
-
 const memory = portabilityDb()
 let reads = 0
 
