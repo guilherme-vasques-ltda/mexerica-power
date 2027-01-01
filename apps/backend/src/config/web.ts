@@ -29,10 +29,10 @@ export function webConfig() {
 const SHARED_STORAGE = new RegExp(
   `^(?:${[
     String.raw`s3[a-z0-9.-]*\.amazonaws\.com(?:\.cn)?`,
-    String.raw`storage\.googleapis\.com`,
+    String.raw`storage\.(?:googleapis|cloud\.google)\.com`,
     String.raw`(?:s3[a-z0-9.-]*|f\d+)\.backblazeb2\.com`,
     String.raw`s3[a-z0-9.-]*\.(?:wasabisys\.com|scw\.cloud)`,
-    String.raw`[a-z0-9-]+\.(?:digitaloceanspaces|linodeobjects)\.com`,
+    String.raw`[a-z0-9-]+\.(?:digitaloceanspaces|linodeobjects|contabostorage|your-objectstorage|vultrobjects)\.com`,
     String.raw`objectstorage\.[a-z0-9-]+\.oraclecloud\.com`,
   ].join('|')})$`,
   'u',
