@@ -264,6 +264,20 @@ test('the yes is for the whole row, also for what the bar has no room to show', 
   assert.notEqual(keyOf('Pedido 410'), keyOf('Pedido 410', true))
 })
 
+test('read only in part, one of two equal buttons is never taken for the one that was named', () => {
+  const mac = fakeMac()
+  const safari = mac.windows.Safari!
+
+  safari.controls = cards('Apagar', [0, 1], () => {})
+  const window = fakeReading(safari, 'one')
+  const label = 'Apagar › Camiseta azul R$ 10'
+  const whole = aimFor(window, 'AXButton', label)
+
+  assert.ok(whole && whole !== 'many')
+  // Further down there may be another one with this same row.
+  assert.equal(aimFor({ ...window, cut: true }, 'AXButton', label), 'many')
+})
+
 test('a card that is not there, or that is there twice, presses nothing', async () => {
   for (const verb of ['Apagar', 'Ver']) {
     const gone = await run((press) => cards(verb, [0, 1, 2, 3], press), {

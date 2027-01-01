@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
+import { aimKey } from './aim.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { createPurchase } from './purchase.ts'
 import { readWorkSteps } from './work-step.ts'
+
+import type { Aim } from './aim.ts'
 
 const buy = { action: 'click', role: 'AXButton', label: 'Buy now', ends: 'send', to: '$50 to Lab' }
 
@@ -133,6 +136,32 @@ test('what the app does by itself finds no purchase asked for before, nor one gi
   purchase.forget()
   purchase.settled(false)
   assert.equal(purchase.mayPay(), false)
+})
+
+test('a yes to pay does not hold when the page was not read to its end', async () => {
+  const purchase = createPurchase(
+    () => 'one',
+    () => ({ wait: async () => null, takeChange: () => null }) as never,
+  )
+  const aim = { role: 'AXButton', name: 'Buy now', beside: null, row: null, ends: 'send' as const }
+  const press = (seen: Aim) => {
+    purchase.asked('buy this')
+
+    return purchase.atLock(
+      'payment',
+      {
+        action: 'click',
+        grant: { sessionId: 'one' },
+        target: { semantic: { redactedLabel: 'Buy now' } },
+      } as never,
+      new AbortController().signal,
+      { kind: 'pay', aim: aimKey(seen) },
+      seen,
+    )
+  }
+
+  assert.equal(await press(aim), 'go')
+  assert.equal(await press({ ...aim, cut: true }), 'changed')
 })
 
 test('only a request to give, withdraw, sell or bid fills in the form of a payment', async () => {
