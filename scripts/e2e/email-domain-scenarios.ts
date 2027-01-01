@@ -34,9 +34,6 @@ async function acceptLegalDocuments(as: Client) {
 async function openTeamGeneral(page: Page) {
   await openFromSearch(page, 'Team settings')
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
-  const more = page.getByRole('button', { name: 'Show more options', exact: true })
-
-  if (await more.isVisible()) await more.click()
 }
 
 /** A light capture of the row, the theme put back after. */

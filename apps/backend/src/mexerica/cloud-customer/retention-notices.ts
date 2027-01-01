@@ -1,20 +1,20 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
 import type { Filter } from 'mongodb'
 import { z } from 'zod'
 
 import { EmailRateLimitError, escapeHtml, InvalidRecipientError, sendEmail } from '@/lib/email'
 import { logEvent } from '@/lib/observability'
-import { users } from '@/lib/identity/shared'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
 
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts } from '../cloud-checkout/store'
 
+import { currentAdministrators } from './administrators'
 import emailCopyJson from './email-copy.json'
 
+import type { Administrator } from './administrators'
 import type { SendEmailInput } from '@/lib/email'
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { SalePorts } from '../cloud-checkout/ports'
@@ -32,10 +32,12 @@ const emailCopy = emailCopyJson as Record<
   }
 >
 
-function eventKey(keepUntil: Date, remindBeforeMs: number | null) {
+/** One per person, deadline and time. The sale keeps a digest, not who was written to. */
+function eventKey(keepUntil: Date, remindBeforeMs: number | null, userId: string) {
   const reminder = remindBeforeMs === null ? 'start' : `before_${String(remindBeforeMs)}`
+  const person = createHash('sha256').update(userId).digest('hex').slice(0, 16)
 
-  return `k${String(keepUntil.getTime())}_${reminder}`
+  return `k${String(keepUntil.getTime())}_${reminder}_${person}`
 }
 
 function emailFor(
@@ -78,12 +80,13 @@ function paidAfterRetention(
 
 async function claimEmail(
   sale: CheckoutRecord,
+  userId: string,
   keepUntil: Date,
   remindBeforeMs: number | null,
   skipBeforeMs: number[],
   now: Date,
 ) {
-  const key = eventKey(keepUntil, remindBeforeMs)
+  const key = eventKey(keepUntil, remindBeforeMs, userId)
   const path = `retentionEmails.${key}`
   const token = randomUUID()
   const set: Record<string, unknown> = {
@@ -95,7 +98,7 @@ async function claimEmail(
   }
 
   for (const time of skipBeforeMs)
-    set[`retentionEmails.${eventKey(keepUntil, time)}.skippedAt`] = now
+    set[`retentionEmails.${eventKey(keepUntil, time, userId)}.skippedAt`] = now
 
   const filter: Filter<CheckoutRecord> = {
     _id: sale._id,
@@ -148,6 +151,7 @@ async function finishEmail(
 async function sendOne(
   sale: CheckoutRecord,
   ports: Pick<SalePorts, 'find'>,
+  person: Administrator,
   keepUntil: Date,
   remindBeforeMs: number | null,
   skipBeforeMs: number[],
@@ -157,7 +161,14 @@ async function sendOne(
   const found = await ports.find(sale._id)
 
   if (paidAfterRetention(sale, found, now)) return false
-  const claimed = await claimEmail(sale, keepUntil, remindBeforeMs, skipBeforeMs, now)
+  const claimed = await claimEmail(
+    sale,
+    person.userId,
+    keepUntil,
+    remindBeforeMs,
+    skipBeforeMs,
+    now,
+  )
 
   if (!claimed) return false
   if (paidAfterRetention(sale, await ports.find(sale._id), now)) {
@@ -165,19 +176,9 @@ async function sendOne(
 
     return false
   }
-  const account = ObjectId.isValid(sale.renewal!.allocation.userId)
-    ? await users().findOne(
-        {
-          _id: new ObjectId(sale.renewal!.allocation.userId),
-          deletedAt: { $exists: false },
-          mexericaBlockedAt: { $exists: false },
-        },
-        { projection: { email: 1, language: 1 } },
-      )
-    : null
-  const address = addressSchema.safeParse(account?.email?.trim())
+  const address = addressSchema.safeParse(person.email)
 
-  if (!account || !address.success) {
+  if (!address.success) {
     await finishEmail(sale._id, claimed.path, claimed.token, 'skipped', now)
 
     return false
@@ -188,7 +189,7 @@ async function sendOne(
   try {
     await send({
       to: address.data,
-      ...emailFor(account.language ?? null, keepUntil, url.toString(), remindBeforeMs),
+      ...emailFor(person.language, keepUntil, url.toString(), remindBeforeMs),
       idempotencyKey: `cloud-retention-${sale._id}-${claimed.key}`,
     })
     await finishEmail(sale._id, claimed.path, claimed.token, 'sent', now)
@@ -209,8 +210,14 @@ async function sendOne(
   }
 }
 
-function canRetry(sale: CheckoutRecord, keepUntil: Date, remindBeforeMs: number | null, now: Date) {
-  const saved = sale.retentionEmails?.[eventKey(keepUntil, remindBeforeMs)]
+function canRetry(
+  sale: CheckoutRecord,
+  userId: string,
+  keepUntil: Date,
+  remindBeforeMs: number | null,
+  now: Date,
+) {
+  const saved = sale.retentionEmails?.[eventKey(keepUntil, remindBeforeMs, userId)]
 
   if (!saved) return true
   if (saved.skippedAt || saved.status === 'sent' || saved.status === 'skipped') return false
@@ -245,27 +252,30 @@ export async function sendCloudRetentionEmails(
   let sent = 0
   let failed = 0
 
-  const remind = async (_id: string) => {
-    const sale = await cloudCheckouts().findOne({ _id })
-    const keepUntil = sale?.renewal?.keepUntil
+  const remind = async (sale: CheckoutRecord, keepUntil: Date, person: Administrator) => {
+    const { userId } = person
 
-    if (!sale || !keepUntil || !sale.renewal?.allocation.userId) return
     if (
-      canRetry(sale, keepUntil, null, now) &&
-      (await sendOne(sale, ports, keepUntil, null, [], now, send))
+      canRetry(sale, userId, keepUntil, null, now) &&
+      (await sendOne(sale, ports, person, keepUntil, null, [], now, send))
     )
       sent += 1
     const due = reminders.filter((time) => keepUntil.getTime() - now.getTime() <= time)
     const nearest = due[0]
 
-    if (!nearest || !canRetry(sale, keepUntil, nearest, now)) return
-    if (await sendOne(sale, ports, keepUntil, nearest, due.slice(1), now, send)) sent += 1
+    if (!nearest || !canRetry(sale, userId, keepUntil, nearest, now)) return
+    if (await sendOne(sale, ports, person, keepUntil, nearest, due.slice(1), now, send)) sent += 1
     else failed += 1
   }
 
   for (const { _id } of sales) {
     try {
-      await remind(_id)
+      const sale = await cloudCheckouts().findOne({ _id })
+      const keepUntil = sale?.renewal?.keepUntil
+
+      if (!sale || !keepUntil) continue
+      for (const person of await currentAdministrators(sale.teamId))
+        await remind(sale, keepUntil, person)
     } catch {
       failed += 1
       logEvent('warn', 'cloud_sale.retention_check_failed', { purchase_id: _id })

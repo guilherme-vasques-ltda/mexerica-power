@@ -14,15 +14,28 @@ The selected offer includes `revision`, `currency`, `amountMinor`, `audience`, `
 
 `POST /teams/:teamId/mexerica-cloud/reserve` accepts `audience`, `people`, `interval`, a unique `attemptKey`, a fixed `returnTo` name (`web` or `desktop`), and the reviewed `revision`, `currency`, `amountMinor`, and `units`. It rejects browser-supplied plan, price, country, or currency facts, recomputes the quote, and returns `409 quote_changed` when it differs. Repeating the same attempt key returns the same order. The server resolves return names to configured URLs; callers cannot provide a URL.
 
-An order reports one of `waiting_payment`, `confirming`, `preparing`, `ready`, or `needs_support`. `ready` requires the linked computer to be connected and able to receive its first message. Only the administrator who reserved the purchase receives its payment URL, and only while that payment session is payable. Returning from the payment page does not confirm a payment.
+An order reports one of `waiting_payment`, `confirming`, `preparing`, `ready`, or `needs_support`. `ready` requires the linked computer to be connected and able to receive its first message. Only the administrator who opened the payment, by reserving or by resuming, receives its URL, and only while that payment session is payable. Returning from the payment page does not confirm a payment.
 
 ## Resume and availability notices
 
-`POST /teams/:teamId/mexerica-cloud/resume` accepts `attemptKey` and `returnTo`. Before `keepUntil`, while the purchase is not reclaiming, it opens another payment for the same purchase and computer. The route returns `409 resume_closed` after the deadline or while reclaiming; the GET subscription response includes `keepUntil` while files are retained.
+While files are retained, the GET subscription response includes `keepUntil` and, for an administrator, `resumeOffer`: today's offer for the same audience and people, with the same fields as a selected offer. It is absent when no offer is approved.
 
-`POST /teams/:teamId/mexerica-cloud/notify-me` creates one availability request for the signed-in administrator and offer. `DELETE` on the same path removes it. A worker emails each waiting account once when a computer becomes available; team and account erasure remove the request.
+`POST /teams/:teamId/mexerica-cloud/resume` accepts `attemptKey`, `returnTo`, and the reviewed `revision`, `currency`, `amountMinor`, and `units` of `resumeOffer`. Any current administrator may call it, not only the buyer. Before `keepUntil`, while the purchase is not reclaiming, it opens another payment for the same purchase and computers. The accepted quote is saved with the attempt and becomes the purchase's quote only together with its payment. It answers:
 
-Retention emails state the actual `keepUntil` date. The simulator uses short reminder times for tests. Reminder times are required settings, must be positive and shorter than `keepMs`, and are not defaulted for a production provider. Each purchase, retention deadline, and reminder time is deduplicated; if several reminders are overdue, only the one nearest the deadline is sent. No retention reminder is sent after payment is detected.
+| Code                                          | Meaning                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| `409 quote_changed`                           | The reviewed values are not today's offer. Read it again.                      |
+| `409 offer_unavailable`                       | No approved offer now.                                                         |
+| `409 needs_support`                           | The offer has another number of computers, or the purchase waits for a person. |
+| `409 resume_in_progress`                      | Another attempt is opening a page or has one open.                             |
+| `409 payment_confirming`                      | A payment is already being confirmed.                                          |
+| `409 attempt_expired`, `409 attempt_conflict` | Start again with a new `attemptKey`.                                           |
+| `409 resume_closed`                           | The deadline passed or the computer is being reclaimed.                        |
+| `503 payment_page_timeout`                    | The page took too long and was closed. Repeat the same request.                |
+
+`POST /teams/:teamId/mexerica-cloud/notify-me` creates one availability request for the signed-in administrator and offer. `DELETE` on the same path removes it. A worker emails each waiting account once when a computer becomes available, and drops the request of somebody who no longer administers the team; team and account erasure remove the request.
+
+Retention emails go to the team's current administrators, each in their own language, and state the actual `keepUntil` date. A bad address does not stop the others. The simulator uses short reminder times for tests. Reminder times are required settings, must be positive and shorter than `keepMs`, and are not defaulted for a production provider. Each purchase, person, retention deadline, and reminder time is deduplicated; if several reminders are overdue, only the one nearest the deadline is sent. No retention reminder is sent after payment is detected.
 
 ## Test
 
