@@ -89,7 +89,7 @@ export async function startStack(
     backendStub?: { preload: string; env: Record<string, string> }
   } = {},
 ): Promise<Stack> {
-  const [mongoPort, apiPort, storagePort, ...slots] = await freePorts(6)
+  const [mongoPort, apiPort, storagePort, ...slots] = await freePorts(8)
   const backendPort = options.proxy ? slots[0] : apiPort
   const mongoUri = startMongo(mongoPort)
   const fakes = {
