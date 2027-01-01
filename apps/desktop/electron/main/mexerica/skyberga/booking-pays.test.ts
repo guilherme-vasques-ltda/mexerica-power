@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { books } from './booking-labels.ts'
+import { asksCard } from './confirm-policy.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { paysNow } from './pay-labels.ts'
 import { readWorkSteps } from './work-step.ts'
@@ -95,6 +96,48 @@ test('a page that asks for a card takes the payment, whatever its title and addr
   const { asked } = await press('Reservar', wanted, undefined, card('Número de pessoas'))
 
   assert.deepEqual(asked, [['send', 'lab.test']])
+})
+
+test('the field of a card is known in every language, and is not any card nor any date', async () => {
+  const has = (label: string) => asksCard([{ role: 'AXTextField', label }])
+
+  for (const label of [
+    'Card information',
+    'Nº do cartão',
+    'Dados do cartão',
+    'Número de tarjeta',
+    'Numéro de carte',
+    'Kartennummer',
+    'Numero della carta',
+    'Numer karty',
+    'Номер карты',
+    'Номер картки',
+    'Nomor kartu',
+    'カード番号',
+    '卡号',
+    '카드 번호',
+    'หมายเลขบัตร',
+    'कार्ड नंबर',
+    'কার্ড নম্বর',
+    'کارڈ نمبر',
+  ])
+    assert.equal(has(label), true, label)
+  for (const label of [
+    'Validade do passaporte',
+    'Passport expiry date',
+    'Código de segurança',
+    'Número do cartão SUS',
+    'Loyalty card number',
+    'Número de tarjeta sanitaria',
+    'Numéro de carte Vitale',
+    'หมายเลขบัตรประชาชน',
+    'Número de pessoas',
+  ])
+    assert.equal(has(label), false, label)
+  const flight = 'Reserva o voo para mim'
+  const { asked, sent } = await press('Reservar', flight, undefined, card('Validade do passaporte'))
+
+  assert.deepEqual([asked, sent], [[['send', 'lab.test']], ['Reservar']])
 })
 
 test('a form filled in before, sent or not, does not refuse the payment of another page', async () => {

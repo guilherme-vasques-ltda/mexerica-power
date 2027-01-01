@@ -5,6 +5,10 @@
 import { books } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import {
+  CARD_FIELDS,
+  CARD_SCRIPTS,
+  OTHER_CARDS,
+  OTHER_SCRIPTS,
   PAYMENT_BUNDLES,
   PAYMENT_DOMAINS,
   PAYMENT_FIELDS,
@@ -150,10 +154,14 @@ const CARD_FIELD = /^AX(?:TextField|ComboBox)$/u
 
 /** Whether the window has a field for a card: a button that books or orders there pays. */
 export const asksCard = (nodes: readonly AxFacts[]) =>
-  nodes.some(
-    ({ role, label, title, description }) =>
-      CARD_FIELD.test(role) && confirmReason({ label: [label, title, description] }) === 'payment',
-  )
+  nodes.some(({ role, label, title, description }) => {
+    if (!CARD_FIELD.test(role)) return false
+    const name = [label, title, description].filter(Boolean).join(' ')
+    const named = (list: readonly string[], scripts: readonly string[]) =>
+      hasWord(words(name), list) || scripts.some((word) => name.includes(word))
+
+    return named(CARD_FIELDS, CARD_SCRIPTS) && !named(OTHER_CARDS, OTHER_SCRIPTS)
+  })
 
 /** The locks of one window: a control's own, or the one of the button a press on it reaches. */
 export function axLocks(nodes: readonly (AxFacts & Pressed)[], place: AxPlace) {
