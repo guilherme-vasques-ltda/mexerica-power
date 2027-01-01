@@ -217,8 +217,12 @@ try {
     .filter((at) => at >= 0)
 
   assert.equal(resumes.length, 2)
-  for (const call of [start, ...resumes])
+  for (const call of [start, ...resumes]) {
     assert.equal(call.params.config.features.sleep_tool, false)
+    // Codex uses no servers, hooks or rules defined inside the project.
+    assert.equal(call.params.config.projects, undefined)
+    assert.equal(call.params.config.sandbox_mode, 'read-only')
+  }
   assert.equal(releases.length, 1)
   assert.equal(calls[releases[0]].params.threadId, created.sessionId)
   assert.ok(releases[0] > calls.indexOf(resumes[0]) && releases[0] < calls.indexOf(resumes[1]))
