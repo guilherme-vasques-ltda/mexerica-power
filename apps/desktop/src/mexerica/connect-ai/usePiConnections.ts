@@ -11,7 +11,7 @@ import type { PiConnections, PiSetup } from '../../../shared/mexerica/pi-connect
 const NONE: PiConnections = { runtimeId: null, connections: [] }
 
 /** This computer's connections by key that its own agent keeps, and what changes them. */
-export function usePiConnections() {
+export function usePiConnections(teamId?: string) {
   const userId = useCurrentUser()?.id
   const { data = NONE, refetch } = useQuery(
     {
@@ -51,5 +51,5 @@ export function usePiConnections() {
     return saved ? runtimeId : undefined
   }
 
-  return { ...data, change, connect }
+  return { ...data, teamId, change, connect }
 }

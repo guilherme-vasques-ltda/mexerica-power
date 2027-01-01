@@ -44,11 +44,13 @@ import {
   shareModelList,
   withoutModel,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeAlways } from './mexerica/opencode-always.mjs'
 import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import {
   assertNoProjectOpenCodeConfig,
   openCodeConfigHome,
 } from './mexerica/opencode-config-home.mjs'
+import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
 import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
@@ -61,7 +63,18 @@ import {
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
 import { piFileMessage } from './mexerica/pi-files.mjs'
 import { piNotice } from './mexerica/pi-notices.mjs'
+import { piToolImages } from './mexerica/pi-tool-images.mjs'
+import {
+  checkPiToolless,
+  checkPiToollessModel,
+  closePiToolless,
+  piPlainPrompt,
+  piProfileEnv,
+  piToolless,
+  piToollessHome,
+} from './mexerica/pi-turn-profile.mjs'
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
+import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -97,6 +110,7 @@ const SESSION_ENV = new Set([
   'NUPHOS_PLAN_API_TOKEN',
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
+  'MEXERICA_AI_IMAGE_MODELS',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
@@ -331,10 +345,18 @@ export const PROVIDERS = {
       fileURLToPath(new URL('./node_modules/pi-acp/dist/index.js', import.meta.url)),
     ],
     // An agent directory of the session home's own: see pi-session.mjs.
-    home: (runtimeHome, sessionHome, runtimeEnv) => ({
-      PI_CODING_AGENT_DIR: piAgentDir(runtimeHome, sessionHome ?? runtimeHome),
-      PI_ACP_PI_COMMAND: runtimeEnv.NUPHOS_AGENT_EXECUTABLE || 'pi',
-    }),
+    home: (runtimeHome, sessionHome, runtimeEnv, session) => {
+      // Mexerica: a session with no tools has a home of its own, gone when it ends.
+      const toolless = piToolless(session) ? piToollessHome(runtimeHome) : undefined
+      return {
+        ...piProfileEnv(session),
+        ...(toolless ? { MEXERICA_TOOLLESS_HOME: toolless } : {}),
+        PI_CODING_AGENT_DIR: piAgentDir(runtimeHome, toolless ?? sessionHome ?? runtimeHome),
+        PI_ACP_PI_COMMAND: runtimeEnv.NUPHOS_AGENT_EXECUTABLE || 'pi',
+      }
+    },
+    checkSession: checkPiToolless,
+    closed: closePiToolless,
     // pi-acp passes a session's MCP servers nowhere; Pi reads them from its agent directory.
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
@@ -645,6 +667,8 @@ export function runShim({
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
+  // Mexerica: what ends each session's mark that an answer runs (mexerica/turn-running.mjs).
+  const answered = new Map()
   // Per-session steering state (`spec.promptSteering`): client id, live agent id,
   // accrued usage, at most one unacknowledged handoff, and queued concurrent steers.
   const turns = new Map()
@@ -719,13 +743,20 @@ export function runShim({
   }
   let initialize
   let agent
+  // Mexerica: what was always allowed on OpenCode 2.x (mexerica/opencode-always.mjs).
+  const always = openCodeAlways()
+  let openCode2 = false
   // Mexerica: what OpenCode 1.x's subagents ask and do (mexerica/opencode-subagents.mjs).
   const subagents = openCodeSubagents({
     write,
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
-    state: (sessionId, state) => write(sessionState(sessionId, state)),
+    state: (sessionId, state) => {
+      if (state === 'active') answered.set(sessionId, turnStarted(sessionId))
+      else answered.get(sessionId)?.()
+      write(sessionState(sessionId, state))
+    },
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -780,6 +811,7 @@ export function runShim({
     piSettingModel.clear()
     previous?.kill('SIGTERM')
     subagents.stop()
+    always.stop()
     let endpoint
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
@@ -788,6 +820,7 @@ export function runShim({
     const openCode1 =
       provider === 'opencode' &&
       (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
+    openCode2 = provider === 'opencode' && !openCode1
     // Mexerica: OpenCode starts under a private configuration home (mexerica/opencode-config-home.mjs).
     const configHome =
       provider === 'opencode' ? openCodeConfigHome(childEnv, runtimeEnv) : undefined
@@ -820,6 +853,7 @@ export function runShim({
         : await mexericaAi?.openCodeMexericaAi(env)
     if (ours?.env) env = ours.env
     const closeProviders = () => {
+      spec.closed?.(env)
       compatible.close?.()
       ours?.close()
       configHome?.close()
@@ -999,7 +1033,7 @@ export function runShim({
     if (provider === 'pi') {
       const { sessionId } = message.params ?? {}
       // Mexerica: pi-acp's own notices are no part of the answer (mexerica/pi-notices.mjs).
-      message = piNotice(piFileMessage(piApprovalRequest(message)), () =>
+      message = piNotice(piToolImages(piFileMessage(piApprovalRequest(message))), () =>
         spec.turnError(agentEnvironment, sessionId),
       )
       if (!message) return
@@ -1054,8 +1088,11 @@ export function runShim({
       if (message.params.connected < message.params.total) mcpWait(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
-    if (provider === 'opencode' && message.method === 'session/request_permission')
+    if (provider === 'opencode' && message.method === 'session/request_permission') {
+      const answer = openCode2 && always.answer(message, sessionDirectories.get(sessionId))
+      if (answer) return send(answer)
       subagents.asked(message)
+    }
     trace('agent', message)
     stalled.delete(sessionId)
     if (provider === 'hermes' && kind === 'agent_message_chunk')
@@ -1148,8 +1185,10 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession) && !subagents.busy(promptSession))
+        if (!prompting(promptSession) && !subagents.busy(promptSession)) {
+          answered.get(promptSession)?.()
           write(sessionState(promptSession, 'idle'))
+        }
       }
       const reply =
         turn?.usage && message.result
@@ -1376,6 +1415,7 @@ export function runShim({
 
   const openSession = async (message) => {
     const context = sessionContext(message.params)
+    spec.checkSession?.(context?.env, message)
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
@@ -1397,6 +1437,7 @@ export function runShim({
       context?.env || spawnEnv || provider === 'opencode'
         ? agentEnv(provider, context, runtimeEnv, servers)
         : undefined
+    turnPlace(env?.NUPHOS_SESSION_HOME)
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     if (provider === 'opencode' && context?.env?.MEXERICA_PLAN_FIRST === '1')
       assertNoProjectOpenCodeConfig(cwd)
@@ -1454,6 +1495,7 @@ export function runShim({
       piConfirmed.delete(params.sessionId)
       piSettingModel.delete(params.sessionId)
     }
+    if (openCode2 && params.sessionId) await openCodeImported(agentEnvironment)
     if (params.sessionId) opening.add(params.sessionId)
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
@@ -1476,6 +1518,7 @@ export function runShim({
         { ...params, sessionId },
         reply.result,
       )
+      if (provider === 'pi') checkPiToollessModel(agentEnvironment, params, result)
       // Mexerica: no Bot starts on a model nobody chose (opencode-model-choice.mjs).
       if (provider === 'opencode' && sessionId) {
         if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
@@ -1500,6 +1543,7 @@ export function runShim({
     trace('client', message)
     if (restarting) await restarting
     if (subagents.answered(message)) return
+    if (openCode2) message = always.answered(message)
     if (message.method === 'initialize') {
       // OpenAB offers to run terminals itself, in the gateway's environment rather
       // than this session's. The agent runs its own commands, as Claude and Codex do.
@@ -1560,6 +1604,7 @@ export function runShim({
     if (['session/new', 'session/load', 'session/resume'].includes(message.method))
       return openSession(message)
     await ensureAgent()
+    if (provider === 'pi') message = piPlainPrompt(agentEnvironment, message)
     const sessionId = message.params?.sessionId
     if (spec.promptSteering && message.method === '_session/steering') {
       const prompt = message.params?.prompt
@@ -1581,6 +1626,7 @@ export function runShim({
       return
     }
     if (message.method === 'session/cancel') {
+      turnStopped()
       // A stop also ends the prompts and queued steers waiting behind the one it cancels.
       for (const waiting of queued.get(sessionId) ?? [])
         write({ jsonrpc: '2.0', id: waiting.id, result: { stopReason: 'cancelled' } })
@@ -1699,6 +1745,7 @@ export function runShim({
     if (!prompting(sessionId)) release(sessionId)
     if (spec.turnStart) turnStarts.set(sessionId, spec.turnStart(agentEnvironment, sessionId))
     prompts.set(message.id, sessionId)
+    answered.set(sessionId, turnStarted(sessionId))
     if (spec.promptSteering)
       turns.set(sessionId, {
         clientId: message.id,

@@ -101,12 +101,14 @@ async function logOutOfAll() {
 /** What the profile menu holds under the person's name. */
 export function ProfileMenuItems({
   usage,
+  extra,
   teams = [],
   waiting,
   onOpenSettings,
   onOpenUpdates,
   onLogout,
 }: {
+  extra?: ReactNode
   /** The pages under Usage; left out when there is none. */
   usage?: ReactNode
   /** Listed only for someone in more than one. */
@@ -143,6 +145,7 @@ export function ProfileMenuItems({
         </MenuItem>
       )}
       <ThemeChoice />
+      {extra}
       {usage && (
         <Submenu icon={<ChartNoAxesColumn className="size-3.5" />} label={t('Usage')}>
           {usage}

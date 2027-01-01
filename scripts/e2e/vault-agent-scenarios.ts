@@ -26,7 +26,8 @@ export const vaultAgentScenarios: Scenario[] = [
 
       // This app joins the Vault and saves an item, which goes to this computer.
       await openFromSearch(page, 'Settings')
-      await page.getByRole('button', { name: 'Vault', exact: true }).click()
+      await page.getByRole('button', { name: 'Keys and passwords', exact: true }).click()
+      await page.getByRole('button', { name: /^Vault/ }).click()
       await page.getByRole('button', { name: 'Add this computer' }).click()
       await addNamedKey(page)
       await page.getByRole('textbox', { name: 'Name' }).fill('agent-token')

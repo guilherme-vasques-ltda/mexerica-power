@@ -68,8 +68,9 @@ export function withSession<T>(
     const read = async <R>(query: string, variables: Record<string, unknown> = {}) => {
       const data = await send<R & { organization?: { id?: string } | null }>(query, variables)
 
-      if (!data.organization?.id || (orgId !== null && data.organization.id !== orgId))
-        throw issueNotFound()
+      // Every account has an organization: an answer without one is Linear's fault, not the account's.
+      if (!data.organization?.id) throw new LinearApiError(502)
+      if (orgId !== null && data.organization.id !== orgId) throw issueNotFound()
 
       return data as R
     }

@@ -164,15 +164,11 @@ const readerServer = (folder) => ({
   required: true,
 })
 
-export function mexericaPlanConfig(
-  meta,
-  config,
-  accountServers,
-  folder,
-  platform = process.platform,
-) {
-  if (!mexericaPlanFirst(meta)) return config
+export function mexericaPlanConfig(meta, own, accountServers, folder, platform = process.platform) {
+  if (!mexericaPlanFirst(meta)) return own
   const windows = platform === 'win32'
+  // The profile below takes its place.
+  const { sandbox_mode: _, ...config } = own
   const named = config.mcp_servers ?? {}
 
   return {
@@ -180,9 +176,7 @@ export function mexericaPlanConfig(
     developer_instructions: [config.developer_instructions, READ_GUIDANCE]
       .filter(Boolean)
       .join('\n\n'),
-    projects: Object.fromEntries(
-      Object.keys(config.projects ?? {}).map((root) => [root, { trust_level: 'untrusted' }]),
-    ),
+    projects: { [folder]: { trust_level: 'untrusted' } },
     project_root_markers: [],
     default_permissions: PLAN_PROFILE,
     permissions: {

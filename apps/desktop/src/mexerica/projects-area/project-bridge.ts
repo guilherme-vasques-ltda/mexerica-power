@@ -2,7 +2,8 @@
 // and the server code so the page says what happened in words.
 import { parseAtlasError } from '../../api/errors.ts'
 
-import type { ProjectOperation, ProjectResponse } from '../projects/contract.ts'
+import type { AnyProjectOperation } from '../../../shared/mexerica/project-folders.ts'
+import type { ProjectResponse } from '../projects/contract.ts'
 
 export class ProjectBridgeError extends Error {
   readonly status: number
@@ -17,7 +18,7 @@ export class ProjectBridgeError extends Error {
 }
 
 type ProjectsApi = {
-  mexericaProjects(team: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaProjects(team: string, op: AnyProjectOperation): Promise<ProjectResponse>
   mexericaSaveDeliverablesZip?: (
     defaultPath: string,
     bytes: Uint8Array,
@@ -33,7 +34,7 @@ export function projectsApi(): ProjectsApi {
   return api
 }
 
-export async function projectRequest(teamId: string, op: ProjectOperation): Promise<unknown> {
+export async function projectRequest(teamId: string, op: AnyProjectOperation): Promise<unknown> {
   const response = await projectsApi().mexericaProjects(teamId, op)
 
   if (!response.ok) {

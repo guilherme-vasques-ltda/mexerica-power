@@ -1,14 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { SIDEBAR_PAGES, swipeDestination } from './swipe-gesture.ts'
 
 import type { SidebarPage } from './swipe-gesture.ts'
 
+/** Positions and distances run along the reading direction; right to left, the screen mirrors them. */
 export function attachSidebarSwipe(
   el: HTMLDivElement,
   layer: HTMLDivElement,
   page: SidebarPage,
   onPage: (page: SidebarPage) => void,
-  feedback: { onThreshold?: () => void } = {},
+  { onThreshold, rtl = false }: { onThreshold?: () => void; rtl?: boolean } = {},
 ) {
+  const side = rtl ? -1 : 1
+  const at = (x: number) => `translate3d(${String(x * side || 0)}px,0,0)`
   let selected = page
   let width = el.clientWidth
   let position = -selected * width
@@ -27,12 +31,12 @@ export function attachSidebarSwipe(
   let animationVersion = 0
   let touch: { x: number; y: number } | null = null
   const paint = (x: number) => {
-    layer.style.transform = `translate3d(${String(x)}px,0,0)`
+    layer.style.transform = at(x)
   }
   const freeze = () => {
     animationVersion++
     if (animation) {
-      position = new DOMMatrixReadOnly(getComputedStyle(layer).transform).m41
+      position = new DOMMatrixReadOnly(getComputedStyle(layer).transform).m41 * side
       animation.cancel()
       animation = null
       paint(position)
@@ -50,13 +54,10 @@ export function attachSidebarSwipe(
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
       Math.abs(from - position) > 0.5
     ) {
-      animation = layer.animate(
-        [
-          { transform: `translate3d(${String(from)}px,0,0)` },
-          { transform: `translate3d(${String(position)}px,0,0)` },
-        ],
-        { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
-      )
+      animation = layer.animate([{ transform: at(from) }, { transform: at(position) }], {
+        duration: 220,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+      })
       const version = animationVersion
 
       animation.onfinish = () => {
@@ -100,7 +101,7 @@ export function attachSidebarSwipe(
 
     if (nextSide !== thresholdSide) {
       thresholdSide = nextSide
-      feedback.onThreshold?.()
+      onThreshold?.()
     }
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => paint(position))
@@ -125,7 +126,7 @@ export function attachSidebarSwipe(
 
     if (event.deltaMode === 1) unit = 16
     if (event.deltaMode === 2) unit = width
-    const delta = -event.deltaX * unit
+    const delta = -event.deltaX * unit * side
 
     if (!axis && Math.max(Math.abs(event.deltaX), Math.abs(event.deltaY)) > 1) {
       axis = Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15 ? 'x' : 'y'
@@ -151,7 +152,7 @@ export function attachSidebarSwipe(
       axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
     if (axis !== 'x') return
     event.preventDefault()
-    move(dx - distance)
+    move(dx * side - distance)
   }
   const touchEnd = () => {
     touch = null

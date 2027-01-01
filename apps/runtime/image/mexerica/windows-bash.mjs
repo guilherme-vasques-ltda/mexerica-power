@@ -3,13 +3,11 @@
 // at a fixed version and digest, the first time a command runs. It is GPL software of its own,
 // downloaded to the person's folder and never shipped with Mexerica (see NOTICE).
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, open, rename, rm } from 'node:fs/promises'
-import { userInfo } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
+import { fetchProgram, programsFolder } from './fetched-program.mjs'
 import { DOWNLOADING } from './windows-bash-words.mjs'
 
 const run = promisify(execFile)
@@ -25,12 +23,10 @@ const ARCHIVES = {
     sha256: '6f417e0941afd7fb2db81ffea2984bb77b8df23e595cb183bc38fb3b6d43e30e',
   },
 }
-const DOWNLOAD_TIMEOUT_MS = 15 * 60_000
 const EXTRACT_TIMEOUT_MS = 5 * 60_000
 
 /** One copy for every agent and account of this Windows user, whatever home an agent is given. */
-export const bashFolder = (home = userInfo().homedir) =>
-  join(home, 'AppData', 'Local', 'Mexerica', 'git', VERSION)
+export const bashFolder = (home) => join(programsFolder('win32', home), 'git', VERSION)
 
 const onPath = (name, env) =>
   (env.PATH ?? env.Path ?? '')
@@ -52,56 +48,24 @@ async function hasBash(env) {
   return Boolean(bash) && !/[\\/](?:system32|windowsapps)[\\/]/iu.test(bash)
 }
 
-async function download({ name, sha256 }, file, signal) {
-  const response = await fetch(`${RELEASE}/${name}`, { signal })
+async function unpack(archive, _folder, signal) {
+  // -y asks nothing, -gm2 opens no window.
+  await run(archive, ['-y', '-gm2'], { signal, timeout: EXTRACT_TIMEOUT_MS, windowsHide: true })
 
-  if (!response.ok || !response.body) throw new Error(`github.com answered ${response.status}`)
-  const hash = createHash('sha256')
-  const out = await open(file, 'w')
-
-  try {
-    for await (const chunk of response.body) {
-      hash.update(chunk)
-      await out.writeFile(chunk)
-    }
-  } finally {
-    await out.close()
-  }
-  if (hash.digest('hex') !== sha256) throw new Error('the file is not the one that was published')
-}
-
-/** An antivirus can hold the files it is still reading, which stops a rename for a moment. */
-async function settle(from, to) {
-  for (let tries = 0; ; tries++)
-    try {
-      return await rename(from, to)
-    } catch (error) {
-      // Another conversation finished it first.
-      if (existsSync(join(to, 'bin', 'bash.exe'))) return undefined
-      if (tries === 20) throw error
-      await new Promise((resolve) => setTimeout(resolve, 500))
-    }
+  // Where the archive unpacks itself: beside its own file, whatever address it is given.
+  return join(dirname(archive), 'PortableGit')
 }
 
 async function install(folder, signal) {
   const archive = ARCHIVES[process.arch]
 
   if (!archive) throw new Error(`there is none for ${process.arch}`)
-  const partial = `${folder}.${process.pid}`
-  const file = join(partial, 'git.exe')
-  // Where the archive unpacks itself: beside its own file, whatever address it is given.
-  const unpacked = join(partial, 'PortableGit')
-
-  await mkdir(partial, { recursive: true })
-  try {
-    await download(archive, file, signal)
-    // -y asks nothing, -gm2 opens no window.
-    await run(file, ['-y', '-gm2'], { signal, timeout: EXTRACT_TIMEOUT_MS, windowsHide: true })
-    if (!existsSync(join(unpacked, 'bin', 'bash.exe'))) throw new Error('it did not unpack')
-    await settle(unpacked, folder)
-  } finally {
-    await rm(partial, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
-  }
+  await fetchProgram({
+    folder,
+    ready: join('bin', 'bash.exe'),
+    files: [{ url: `${RELEASE}/${archive.name}`, sha256: archive.sha256, unpack }],
+    signal,
+  })
 }
 
 const words = () => {
@@ -129,11 +93,7 @@ export async function windowsBash({
   if (platform !== 'win32' || (await hasBash(env))) return undefined
   if (!existsSync(join(folder, 'bin', 'bash.exe'))) {
     say(words())
-    const limit = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
-
-    installing ??= install(folder, signal ? AbortSignal.any([signal, limit]) : limit).finally(
-      () => (installing = undefined),
-    )
+    installing ??= install(folder, signal).finally(() => (installing = undefined))
     try {
       await installing
     } catch (error) {

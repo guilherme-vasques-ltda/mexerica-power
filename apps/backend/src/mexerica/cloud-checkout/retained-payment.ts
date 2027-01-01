@@ -8,7 +8,10 @@ import type { CheckoutRecord } from './store'
 export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
 export function retainedPaymentResult(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal'>,
+  sale: Pick<
+    CheckoutRecord,
+    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt'
+  >,
   found: ProviderCheckout | 'absent',
   keepUntil: Date,
   now: Date,
@@ -28,7 +31,8 @@ export function retainedPaymentResult(
         !sameQuote(found.stripe.quote, sale.quote)))
   )
     return 'unknown'
-  if (found.payment === 'none') return 'clear'
+  if (found.payment === 'none')
+    return sale.confirmedAt || sale.paymentConfirmedAt ? 'unknown' : 'clear'
   if (found.payment === 'unknown') return 'unknown'
 
   const paymentAt =
@@ -59,22 +63,83 @@ export async function markRetainedPaymentReview(
     { _id: sale._id, paymentReview: { $exists: false } },
     { $set: { paymentReview: reason, 'renewal.review': true } },
   )
+  const current = saved.modifiedCount
+    ? reason
+    : (await cloudCheckouts().findOne({ _id: sale._id }, { projection: { paymentReview: 1 } }))
+        ?.paymentReview
 
-  if (saved.modifiedCount)
+  if (current === reason)
     await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${reason}`, now)
 }
 
 export async function watchRetainedPayment(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal' | 'paymentReview'>,
+  sale: Pick<
+    CheckoutRecord,
+    | '_id'
+    | 'session'
+    | 'quote'
+    | 'renewal'
+    | 'paymentReview'
+    | 'paymentUnappliedAt'
+    | 'reclaiming'
+    | 'confirmedAt'
+    | 'paymentConfirmedAt'
+  >,
   ports: RetainedPaymentPort,
   now: Date,
   reason: 'payment_after_keep_until' | 'payment_after_reclaim',
 ) {
-  if (sale.paymentReview || !sale.renewal?.keepUntil) return
+  if (!sale.renewal?.keepUntil) return
+  if (sale.paymentReview) {
+    if (
+      sale.paymentReview === 'payment_after_keep_until' ||
+      sale.paymentReview === 'payment_after_reclaim'
+    )
+      await notifyOnce(sale._id, 'needs_person', ports, `needs_person:${sale.paymentReview}`, now)
+
+    return
+  }
   const found = await ports.find(sale._id)
 
   const result = retainedPaymentResult(sale, found, sale.renewal.keepUntil, now)
 
-  if (result === 'late' || (result === 'unapplied' && reason === 'payment_after_reclaim'))
+  if (result === 'late') {
     await markRetainedPaymentReview(sale, reason, ports, now)
+
+    return
+  }
+  if (result !== 'unapplied') {
+    if (sale.paymentUnappliedAt)
+      await cloudCheckouts().updateOne(
+        { _id: sale._id, paymentUnappliedAt: sale.paymentUnappliedAt },
+        { $unset: { paymentUnappliedAt: '' } },
+      )
+
+    return
+  }
+
+  const saved = await cloudCheckouts().findOneAndUpdate(
+    { _id: sale._id, paymentUnappliedAt: { $exists: false } },
+    { $set: { paymentUnappliedAt: now } },
+    { returnDocument: 'after', projection: { paymentUnappliedAt: 1 } },
+  )
+  const startedAt =
+    sale.paymentUnappliedAt ??
+    saved?.paymentUnappliedAt ??
+    (await cloudCheckouts().findOne({ _id: sale._id }, { projection: { paymentUnappliedAt: 1 } }))
+      ?.paymentUnappliedAt ??
+    now
+  const waitMs = ports.unappliedReviewWaitMs ?? 60 * 60_000
+
+  if (
+    sale.reclaiming ||
+    reason === 'payment_after_reclaim' ||
+    now.getTime() - startedAt.getTime() >= waitMs
+  )
+    await markRetainedPaymentReview(
+      sale,
+      sale.reclaiming ? 'payment_after_reclaim' : reason,
+      ports,
+      now,
+    )
 }

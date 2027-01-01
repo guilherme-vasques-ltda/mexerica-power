@@ -1,5 +1,9 @@
 {
   "flags": {
+    "MEXERICA_CLOUD_SALE": {
+      "reason": "Enables customer cloud-machine sales with simulated payment outside production.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_AGENT_CONTENT_RULE": {
       "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"
@@ -54,10 +58,6 @@
     },
     "MEXERICA_MOVE_SERVICES_TEAMS": {
       "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
-      "decideBy": "2027-01-31"
-    },
-    "MEXERICA_PROJECT_WIKI": {
-      "reason": "The server side of the project Wiki. Waits for its page in the app and a trial on real projects.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_PUBLICATION_REVIEW": {

@@ -24,7 +24,15 @@ import { createWikiRoutes } from './routes'
 import { saveBook } from './save'
 import { diffBlocks } from './schema'
 import { wikiServiceDeps } from './service-access'
-import { countWikiRun, finishWikiRun, projectWikis, projectWikiVersions, usedToday } from './store'
+import {
+  countWikiRun,
+  finishWikiRun,
+  projectWikis,
+  projectWikiVersions,
+  spendWikiTokens,
+  tokensToday,
+  usedToday,
+} from './store'
 
 import type { ProjectDoc } from '../schema'
 import type { SaveInput } from './save'
@@ -310,6 +318,81 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     await claimDueWiki(at(300))
     await finish(at(300))
     expect(await read(id)).not.toHaveProperty('pending')
+  })
+
+  test('a first writing that fails three times in a row stops until someone asks again', async () => {
+    const id = randomUUID()
+    const fail = async (failures: number, now: Date) => {
+      await claimDueWiki(now)
+      // News that arrives during the run does not bring it back either.
+      await markWikiDue(team, id, 'code', new Date(now.getTime() + 1))
+      await finishWikiRun({
+        teamId: team,
+        projectId: id,
+        leaseId: (await read(id))!.lease!.id,
+        startedAt: now,
+        now,
+        error: 'ai_failed',
+        failures,
+        wait: { until: new Date(now.getTime() + MINUTE), why: 'retry' },
+      })
+    }
+
+    await projectWikis().insertOne({ ...wikiDoc(id), revision: 0, toWrite: ['later'] })
+    await markWikiDue(team, id, 'manual', NOW)
+    await fail(1, NOW)
+    await fail(2, at(10))
+    expect(await read(id)).toHaveProperty('pending')
+    await fail(3, at(20))
+    expect(await read(id)).toMatchObject({ state: 'failed', error: 'ai_failed', failures: 3 })
+    expect(await read(id)).not.toHaveProperty('pending')
+    await markWikiDue(team, id, 'code', at(30))
+    expect(await claimDueWiki(at(600))).toBeNull()
+    await markWikiDue(team, id, 'manual', at(700))
+    const again = await read(id)
+
+    expect(again).toMatchObject({ state: 'idle', pending: { reasons: ['manual'] } })
+    expect(again).not.toHaveProperty('failures')
+    expect(again).not.toHaveProperty('error')
+    expect(again?.toWrite).toEqual(['later'])
+    expect((await claimDueWiki(at(700)))?._id).toBe(id)
+  })
+
+  test('a book already written keeps trying after failing', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne(wikiDoc(id))
+    await markWikiDue(team, id, 'manual', NOW)
+    const lease = await claimDueWiki(NOW)
+
+    await finishWikiRun({
+      teamId: team,
+      projectId: id,
+      leaseId: lease!.lease!.id,
+      startedAt: NOW,
+      now: NOW,
+      error: 'ai_failed',
+      failures: 3,
+      wait: { until: at(60), why: 'retry' },
+    })
+    expect(await read(id)).toMatchObject({ pending: { until: at(60) } })
+  })
+
+  test('what updates spend adds up by day, next to their count', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne({ ...wikiDoc(id), runs: { day: '2026-12-31', count: 2 } })
+    await spendWikiTokens(team, id, NOW, 40_000)
+    expect(await spendWikiTokens(team, id, at(1), 5_000)).toEqual({
+      day: '2026-12-31',
+      count: 2,
+      tokens: 45_000,
+    })
+    await countWikiRun(team, id, at(2))
+    expect(tokensToday(await read(id), NOW)).toBe(45_000)
+    await spendWikiTokens(team, id, at(24 * 60), 7)
+    expect(tokensToday(await read(id), at(24 * 60))).toBe(7)
+    expect(tokensToday(await read(id), NOW)).toBe(0)
   })
 
   test('updates are counted by day', async () => {
@@ -795,6 +878,9 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     const text = await projectWikiContext(own, project)
 
     expect(text).toContain('Page home')
+    // Enough to cite the page with its link, and only the pages every reader sees.
+    expect(text).toContain(`/teams/${team}/projects/${project._id}/book/`)
+    expect(text).toContain('- home | Page home')
     expect(text).not.toMatch(/vault/iu)
     expect(text.match(/<\/mexerica_project_wiki>/gu)).toHaveLength(1)
     expect(await projectWikiContext({ ...own, kind: 'channel' }, project)).toContain('Page home')

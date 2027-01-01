@@ -5,9 +5,11 @@ import { test } from 'node:test'
 import { piConnections } from '../pi-connections.ts'
 import { pairedWith, piHome } from '../pi-pair.ts'
 
+import { chooseVisibility, observeModels, writeModelVisibility } from './model-visibility.ts'
 import { config, setup } from './test-host.ts'
 
 const { selectionCatalog } = await import('./catalog.ts')
+const { piReport } = await import('./catalog-pi.ts')
 const signal = new AbortController().signal
 const KEY = 'fictional-key'
 const baseUrl = 'http://127.0.0.1:9/v1'
@@ -83,4 +85,16 @@ test('Mexerica AI and an unknown connection have no key to copy', async (t) => {
   })
 
   await assert.rejects(catalog.copyable(fixtures.id))
+})
+
+test('the Mexerica AI routes a person hid are reported, for Pi to leave out too', async (t) => {
+  const folder = setup(t).root
+  const seen = observeModels({ showNew: true, seen: [], available: [] }, ['fast', 'slow'])
+  const managed = { kind: 'managed', model: 'fast' } as Parameters<typeof piReport>[1]
+  const report = { owner: 'owner', list: true }
+
+  writeModelVisibility(folder, seen)
+  assert.deepEqual(await piReport(folder, managed, report), {})
+  writeModelVisibility(folder, chooseVisibility(seen, { visible: ['fast'], showNew: true }))
+  assert.deepEqual(await piReport(folder, managed, report), { hiddenModels: ['slow'] })
 })

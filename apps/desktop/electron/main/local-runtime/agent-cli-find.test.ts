@@ -34,8 +34,9 @@ function npmGlobal(
 for (const [provider, command, bin] of [
   ['claude-code', 'claude', '@anthropic-ai/claude-code/bin/claude.exe'],
   ['opencode', 'opencode', 'opencode-ai/bin/opencode.exe'],
+  ['opencode', 'opencode', '@opencode/cli/bin/opencode.exe'],
 ] as const)
-  test(`on Windows, npm's ${command}.cmd shim resolves to the ${command}.exe it runs`, (t) => {
+  test(`on Windows, npm's ${command}.cmd shim resolves to the ${bin} it runs`, (t) => {
     const { root, exe, done } = npmGlobal(command, bin, true)
     const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
 

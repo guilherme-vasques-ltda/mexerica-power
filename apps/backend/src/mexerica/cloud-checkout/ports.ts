@@ -12,9 +12,10 @@ export type AttachIntent = NonNullable<ReturnType<typeof prepareCloudCheckout>>
 export type ProviderCheckout = CheckoutSession & {
   /** `expired` is terminal: the provider will take no payment through this session. */
   state: 'open' | 'complete' | 'expired'
-  /** `none` means no payment exists and none is under way. */
+  /** `none` applies only to the newest invoice and is not proof for a confirmed purchase. */
   payment: 'none' | 'pending' | 'paid' | 'unknown'
   cycle: BillingCycle | null
+  /** `false` means the provider confirms the subscription ended permanently; pause or missing data is not false. */
   stripe: CloudBillingSnapshot['stripe']
   autumn: CloudBillingSnapshot['autumn']
 }
@@ -43,8 +44,9 @@ export type SalePorts = {
   preview: (order: StockOrder) => Promise<CheckoutPreview>
   /** One attach through Autumn. Repeating its idempotency key must not open a second one. */
   attach: (intent: AttachIntent) => Promise<void>
-  /** `absent` when the provider has no session for the order; it may still be on its way. */
+  /** Newest invoice of this purchase, never its first invoice; `absent` may still be on its way. */
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
+  unappliedReviewWaitMs?: number
   /**
    * Finds an existing refund for this order before creating one (keys may expire), and returns
    * `refunded` only when money is back and the subscription and plan are ended.
@@ -54,4 +56,7 @@ export type SalePorts = {
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }
 
-export type RetainedPaymentPort = Pick<SalePorts, 'find' | 'notifyOperator'>
+export type RetainedPaymentPort = Pick<
+  SalePorts,
+  'find' | 'notifyOperator' | 'unappliedReviewWaitMs'
+>

@@ -16,6 +16,7 @@ import { sessionHomesRoot } from '../local-runtime/config.ts'
 
 import { PROVIDER_KEY_PATTERN, LOOPBACK_PROVIDER_HOSTS } from './compatible-connection.ts'
 import { providerChecks, verifiedCard } from './engine/provider-checks.ts'
+import { cardAddress } from './pi-pair.ts'
 import { connectAiProviderFor } from './provider-key-proof.ts'
 
 import type { PiConnection, PiModel } from '../../../../runtime/image/mexerica/pi-connections.mjs'
@@ -27,16 +28,6 @@ type EngineSetup = Parameters<typeof verifiedCard>[0]
 type Checked = NonNullable<EngineSetup['value']> & { apiKey: string }
 
 const refused = () => new Error('The service did not accept this key.')
-
-/** The address as the cards know it, from the one Pi's own client starts from. */
-function cardAddress({ baseUrl, protocol }: PiConnection) {
-  if (protocol === 'anthropic-messages' || baseUrl === 'https://api.mistral.ai')
-    return `${baseUrl}/v1`
-
-  return baseUrl === 'https://generativelanguage.googleapis.com/v1beta'
-    ? `${baseUrl}/openai`
-    : baseUrl
-}
 
 const chats = (id: string, { details, kinds }: ModelDiscovery) => {
   const detail = details?.[id]

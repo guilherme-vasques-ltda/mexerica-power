@@ -1,5 +1,6 @@
 // Mexerica (MEP-2769): the message box's chip in an open conversation: a menu that moves it, with
 // the full list of AIs anchored on the same button.
+import { Monitor } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { RuntimeSelector } from '../../components/agent/panel/RuntimeSelector'
@@ -7,12 +8,14 @@ import { selectedAgentReachability } from '../../components/agent/panel/runtimeC
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { useAgentDevices } from '../../views/settings/useAgentDevices'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 
 import { places } from './places'
 import { WhereItRunsMenu } from './WhereItRunsMenu'
 
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
 import type { Place } from './places'
+import type { RefObject } from 'react'
 
 function moveLabel(place: Place, all: Place[]) {
   if (place.kind === 'this') return t('Move to this computer')
@@ -37,10 +40,13 @@ export function ComposerWhereItRuns({
   control,
   agentMenuOpen,
   setAgentMenuOpen,
+  menuAnchor,
 }: {
   control: RuntimeControl
   agentMenuOpen: boolean
   setAgentMenuOpen: (open: boolean) => void
+  /** Berga's new screen: no chip; a row of the AI menu opens both lists on that menu's button. */
+  menuAnchor?: RefObject<HTMLElement | null>
 }) {
   const thisComputer = useThisComputer()
   const [open, setOpen] = useState(false)
@@ -59,8 +65,22 @@ export function ComposerWhereItRuns({
   })
   const current = found.current ?? { kind: 'other' as const, name: t('Choose runtime') }
 
+  const change = (next: boolean) => {
+    if (next) setAgentMenuOpen(false)
+    setOpen(next)
+  }
+
   return (
     <>
+      {menuAnchor && (
+        <BergaMenuEntry
+          id="computer"
+          label={t('Change computer')}
+          hint={statusOf(control)?.label}
+          icon={<Monitor aria-hidden className="size-3.5" />}
+          onSelect={() => change(true)}
+        />
+      )}
       <WhereItRunsMenu
         current={current}
         places={found.places}
@@ -72,17 +92,15 @@ export function ComposerWhereItRuns({
         onSettings={control.onSettings}
         status={statusOf(control)}
         open={open && !agentMenuOpen}
-        onOpenChange={(next) => {
-          if (next) setAgentMenuOpen(false)
-          setOpen(next)
-        }}
+        onOpenChange={change}
         triggerRef={trigger}
+        anchor={menuAnchor}
       />
       <RuntimeSelector
         {...control}
         menuOpen={agentMenuOpen}
         onMenuOpenChange={setAgentMenuOpen}
-        anchor={trigger}
+        anchor={menuAnchor ?? trigger}
       />
     </>
   )

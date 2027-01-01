@@ -19,6 +19,8 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { ownerRef, PROJECT_FOLDERS_FILE } from '../../mexerica/project-folders-core.ts'
+import { projectBotFolders } from '../../mexerica/project-bot-folder/keeper.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
@@ -34,7 +36,9 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiVideo } from '../mexerica/pi-video.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
+import { withPiImages } from '../mexerica/pi-image-connections.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
 import { chatImageAccess } from '../mexerica/chat-images/access.ts'
@@ -44,7 +48,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
-import { pairedWith } from '../mexerica/pi-pair.ts'
+import { pairedWith, piHome } from '../mexerica/pi-pair.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
@@ -208,6 +212,7 @@ imageConnections.changed = () => {
   vision.refresh()
   chatImages.refresh()
 }
+const piVideo = createPiVideo()
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -226,6 +231,18 @@ const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus()
 const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { log: logLocalTool })
 const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
+
+/** Mexerica (MEP-2839): the folders the signed-in account picked for its projects on this computer. */
+function pickedFolders() {
+  const { api, userId } = authSession.context()
+
+  return userId
+    ? {
+        file: path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+        owner: ownerRef(api, userId),
+      }
+    : undefined
+}
 
 const controller: LocalRuntimeController = new LocalRuntimeController({
   bundle: findBundle,
@@ -251,7 +268,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess(), mexericaAi),
+            withMexericaAi(
+              piVideo.wrap(new OpenabProcess({ projectFolders: pickedFolders() })),
+              mexericaAi,
+            ),
             agentCredentials.broker,
             () =>
               createHelperWrapper(
@@ -309,6 +329,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       refuseData: memoryLimit.refuse,
       activity: sleep.taskActivity,
       projectMemory: { userId: () => controller.state().userId, read: projectPromptMemory },
+      projectFolders: projectBotFolders(),
       connectBackend: (reclaim) => {
         if (!deviceRegistrationAllowed(isDev))
           throw new Error('Development builds do not register computers with Nuphos Cloud')
@@ -444,6 +465,11 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         notify: () => tunnel?.sendStatus(),
       })
     : undefined
+withPiImages(imageConnections, (userId, api) => {
+  const session = imageSession()
+
+  return session?.userId === userId && session.api === api ? piHome(dataDir(), userId) : undefined
+})
 export const googleAccess = createGoogleAccess({
   store: providerKeys,
   currentConnection: directGoogleAccess({

@@ -3,15 +3,17 @@
 
 import { createPublicKey, verify } from 'node:crypto'
 
+import { createHash } from 'node:crypto'
+
 import { z } from 'zod'
 
 import { sealers } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
 
 import { receiveSignal } from '../cloud-stock/machines'
 
 import { SIGNAL_DOMAIN, SIGNAL_MAX_SKEW_MS, signalSchema } from './contract'
-import { sha256 } from './enrollment'
 import { stockGeneration } from './generation'
 import { healthProblems, measuredSize } from './health'
 import { agentMachines } from './store'
@@ -53,11 +55,30 @@ function onTime(sentAt: number, now: Date) {
 }
 
 const requestSchema = z.strictObject({ sentAt: z.number().int().nonnegative() })
+let addressSealWarningSent = false
+
+function warnAddressSealFailure() {
+  if (addressSealWarningSent) return
+  addressSealWarningSent = true
+  logEvent('warn', 'cloud_agent.address_seal_failed')
+}
+
+function egressHashes(address: string) {
+  try {
+    return sealers.machineAddress.hmacs('cloud-agent-egress', address)
+  } catch {
+    warnAddressSealFailure()
+
+    return []
+  }
+}
 
 function sealAddress(address: string) {
   try {
     return sealers.machineAddress.seal(address)
   } catch {
+    warnAddressSealFailure()
+
     return undefined
   }
 }
@@ -86,11 +107,16 @@ function read(body: string): Signal {
 }
 
 /** Each machine needs its own way out, and keeps it. */
-async function egressProblem(machine: AgentMachine, egressHash: string) {
-  if (machine.egressHash && machine.egressHash !== egressHash) return 'egress_changed'
+async function egressProblem(machine: AgentMachine, hashes: string[], legacyHash: string) {
+  if (
+    machine.egressHash &&
+    !hashes.includes(machine.egressHash) &&
+    machine.egressHash !== legacyHash
+  )
+    return 'egress_changed'
   const shared = await agentMachines().findOne({
     _id: { $ne: machine._id },
-    egressHash,
+    egressHash: { $in: [...hashes, legacyHash] },
     publicKey: { $exists: true },
   })
 
@@ -107,8 +133,14 @@ export async function acceptSignal(
 
   onTime(signal.sentAt, now)
 
-  const egressHash = observedAddress ? sha256(observedAddress) : undefined
-  const found = egressHash ? await egressProblem(machine, egressHash) : undefined
+  const hashes = observedAddress ? egressHashes(observedAddress) : []
+  const egressHash = hashes[0]
+  const legacyHash =
+    hashes.length && observedAddress
+      ? createHash('sha256').update(observedAddress).digest('hex')
+      : undefined
+  const found =
+    hashes.length && legacyHash ? await egressProblem(machine, hashes, legacyHash) : undefined
   const quarantine = machine.quarantine ?? found
   const encryptedAddress = observedAddress ? sealAddress(observedAddress) : undefined
   const fresh = await agentMachines().updateOne(
@@ -120,7 +152,7 @@ export async function acceptSignal(
     {
       $set: {
         lastSentAt: signal.sentAt,
-        ...(egressHash && !machine.egressHash ? { egressHash } : {}),
+        ...(egressHash && machine.egressHash !== egressHash ? { egressHash } : {}),
         ...(encryptedAddress ? { encryptedAddress } : {}),
         ...(quarantine ? { quarantine } : {}),
       },

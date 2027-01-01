@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, mock, test } from 'bun:test'
@@ -214,6 +215,28 @@ test('from the tab to an issue and back lands where the person was, the chat unt
   assert.equal(find('.project-home-issues'), null)
   assert.equal(find('[data-chat]')!.getAttribute('data-mount'), mounted)
   assert.equal(dom.document.activeElement as unknown, row())
+})
+
+test('the tabs leave the panel its height, and the workspace button its corner', async () => {
+  const style = dom.document.createElement('style')
+
+  style.textContent = `${readFileSync(new URL('project-home.css', import.meta.url), 'utf8')}
+    .flex { display: flex }
+    div.project-home { --project-bar-end: 44px }`
+  dom.document.body.append(style)
+  await open(P)
+  const shown = () =>
+    [...page().querySelectorAll('.project-home-side [role="tabpanel"]')].map(
+      (panel) => dom.getComputedStyle(panel as never).display,
+    )
+
+  assert.deepEqual(shown(), ['flex', 'none'])
+  assert.equal(
+    dom.getComputedStyle(find('.project-home-side .project-home-bar') as never).paddingRight,
+    '44px',
+  )
+  await press(button(/^Issues$/))
+  assert.deepEqual(shown(), ['flex'])
 })
 
 test('the last tab is remembered for the project', async () => {

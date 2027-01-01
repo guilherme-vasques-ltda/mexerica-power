@@ -28,6 +28,9 @@ export function installSessionModules(target) {
     'team-skills.mjs',
     'mcp-bridge-config.mjs',
     'mexerica/upload-fetch.mjs',
+    'mexerica/turn-running.mjs',
+    'mexerica/fetched-program.mjs',
+    'mexerica/ffmpeg.mjs',
     'reply-images.mjs',
     'reply-image-stream.mjs',
   ])

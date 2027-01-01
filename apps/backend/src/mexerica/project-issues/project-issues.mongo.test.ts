@@ -164,11 +164,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect((await caios('GET', base)).status).toBe(404)
     // An account of the same organization that is not in the private team learns nothing either.
     await addKey(caio, [linear.red])
-    expect((await caios('GET', `${base}/link`)).body).toEqual(expected)
+    expect((await caios('GET', `${base}/link`)).body).toEqual({ ...expected, connected: true })
     expect((await caios('GET', base)).body).toEqual({ issues: [], nextCursor: null })
     // Another organization's account is not used at all.
     await addKey(dora, [linear.blue], randomUUID())
     expect((await as({ userId: dora })('GET', `${base}/link`)).body.access).toBe('none')
+    // The answer is the same as above, so it does not tell which organization the link is in.
+    expect((await as({ userId: dora })('GET', `${base}/link`)).body).toEqual({
+      ...expected,
+      connected: true,
+    })
     const stored = await projectIssueLinks().findOne({ projectId: project._id })
 
     expect(JSON.stringify(stored)).not.toContain('Blue')
@@ -230,6 +235,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
       linked: true,
       access: 'none',
       canEdit: false,
+      connected: true,
     })
     expect((await call('GET', base)).body.issues).toEqual([])
     expect((await call('GET', `${base}/${blueIssue.id}`)).status).toBe(404)
@@ -420,6 +426,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     }
   })
 
+  test('a project for chosen people shows its issues to them alone, each by their own account', async () => {
+    const { base } = await linked(
+      { kind: 'all' },
+      { visibility: 'members', memberIds: [caio, dora] },
+    )
+
+    await addKey(bia, [linear.red, linear.blue])
+    await addKey(caio, [linear.blue])
+    const left = as({ userId: bia, role: 'ADMINISTRATOR' })
+
+    for (const path of ['', '/link', '/meta', '/options', '/bots', `/${linear.issues[0].id}`]) {
+      const res = await left('GET', `${base}${path}`)
+
+      expect([path, res.status]).toEqual([path, 404])
+      expect(JSON.stringify(res.body)).toContain('project_not_found')
+    }
+    const seen = await as({ userId: caio })('GET', base)
+
+    expect(seen.body.issues.length).toBeGreaterThan(0)
+    expect(new Set(seen.body.issues.map((each: { team: { id: string } }) => each.team.id))).toEqual(
+      new Set([linear.blue]),
+    )
+    const none = await as({ userId: dora })('GET', `${base}/link`)
+
+    expect(none.body).toEqual({ linked: true, access: 'none', canEdit: false })
+  })
+
   test('only who edits the project changes the link, on the revision they saw', async () => {
     const { base, key } = await linked({ kind: 'team', id: linear.red })
     const bias = await addKey(bia, [linear.red])
@@ -474,6 +507,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     expect(options.body.projects.nodes).toEqual([{ id: linear.launch, name: 'Launch' }])
   })
 
+  test('an own account without access is told apart from having none', async () => {
+    const { base } = await linked({ kind: 'team', id: linear.red })
+    const hidden = { linked: true, access: 'none', canEdit: false }
+    const link = async (userId: string) => (await as({ userId })('GET', `${base}/link`)).body
+
+    await addKey(bia, [linear.blue])
+    expect(await link(bia)).toEqual({ ...hidden, connected: true })
+    expect(await link(caio)).toEqual(hidden)
+    linear.faults.forbidden = true
+    expect(await link(ana)).toEqual({ ...hidden, canEdit: true, connected: true })
+    linear.faults.forbidden = false
+    linear.closed.add(linear.red)
+    await addTeamWorkspace([linear.red])
+    expect(await link(caio)).toEqual(hidden)
+  })
+
   test('a viewer reads and writes nothing', async () => {
     const { base } = await linked({ kind: 'all' })
 
@@ -484,6 +533,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const count = linear.issues.length
 
     expect((await viewer('GET', base)).status).toBe(200)
+    expect((await viewer('GET', `${base}/link`)).body).toMatchObject({
+      canWrite: false,
+      readOnly: 'role',
+    })
     expect((await viewer('POST', base, { id, title: 'x', teamId: linear.red })).status).toBe(403)
     expect((await viewer('PATCH', `${base}/${issue.id}`, { title: 'x' })).status).toBe(403)
     expect((await viewer('POST', `${base}/${issue.id}/comments`, { id, body: 'x' })).status).toBe(
