@@ -74,10 +74,18 @@ describe('MEXERICA_CLOUD_SALE=test', () => {
     MEXERICA_CLOUD_SALE_KEEP_MS: '5000',
     MEXERICA_CLOUD_SALE_REMIND_BEFORE_MS: '2000,1000',
   }
-  const keys = [...Object.keys(service), 'MEXERICA_PUBLIC_BACKEND_URL']
+  const keys = [...Object.keys(service), 'MEXERICA_PUBLIC_BACKEND_URL', 'NUPHOS_PUBLIC_BACKEND_URL']
   const before = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
   const read = (changes: Record<string, string> = {}) => {
-    Object.assign(process.env, service, { MEXERICA_PUBLIC_BACKEND_URL: '' }, changes)
+    Object.assign(
+      process.env,
+      service,
+      {
+        MEXERICA_PUBLIC_BACKEND_URL: 'https://trial.example.test',
+        NUPHOS_PUBLIC_BACKEND_URL: '',
+      },
+      changes,
+    )
 
     return mexericaCloudSaleConfig('production')
   }
@@ -111,6 +119,8 @@ describe('MEXERICA_CLOUD_SALE=test', () => {
       { MEXERICA_CLOUD_SALE_SERVICE_URL: 'http://billing.example.test' },
       { MEXERICA_PUBLIC_BACKEND_URL: 'https://api.mexerica.app/' },
     ]
+
+    expect(() => read({ MEXERICA_PUBLIC_BACKEND_URL: '' })).toThrow('MEXERICA_PUBLIC_BACKEND_URL')
 
     for (const changes of refused) expect(() => read(changes)).toThrow('MEXERICA_CLOUD_SALE')
   })
