@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:t
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
-import { renewHeldSessions } from './session-holder'
+import { openConversationSession } from './open-conversation-session'
+import { holdsSession, renewHeldSessions } from './session-holder'
 import { observeSession, reattachAfterTransportLoss, untilOnline } from './session-reattach'
 
 import type { OpenAbSessionUpdate } from './openab-acp-client'
@@ -851,4 +852,24 @@ test('a stale waiter that wakes after a newer reattach succeeded changes nothing
   } finally {
     warn.mockRestore()
   }
+})
+
+test('a server prompted again holds the session another one took in between', async () => {
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('unused'))
+  keys.set('agent:openab-session-holder:sess-1', 'another-server')
+  expect(await holdsSession(session)).toBe(false)
+  const opened = await openConversationSession(
+    'team',
+    'conv',
+    'user',
+    'en-US',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+  )
+
+  expect(opened).toBe(session)
+  expect(await holdsSession(session)).toBe(true)
+  expect(acquire).not.toHaveBeenCalled()
 })
