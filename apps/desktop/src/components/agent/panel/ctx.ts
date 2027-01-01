@@ -209,6 +209,7 @@ export type PanelCtx = {
     replyTo?: AgentMessageReply,
     onSendFailed?: () => void,
     modelHint?: import('../../../api/agent-types').AgentMessageModelHint,
+    automaticRuntime?: RuntimeInstance,
   ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
   authorizationContextValue: {

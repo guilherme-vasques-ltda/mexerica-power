@@ -2,6 +2,8 @@
 
 No Desktop, escolha **Mexerica Cloud** em **Destino** antes de enviar a primeira mensagem de um Trabalho. A opção aparece quando o servidor confirma a disponibilidade. O Trabalho continua no projeto e usa uma pasta própria no Mexerica Cloud. Os anexos escolhidos viajam com o pedido. Se o envio falhar, o rascunho e o destino escolhido ficam na caixa.
 
+**Automático** prevê o destino antes do envio. Prefere usar as horas de Mexerica Cloud da equipe quando a conta e o projeto podem usá-las. Quando isso não é possível e a consulta confirma um Agente pronto deste computador, prevê esse Agente. Se o destino mudar na conferência final, revise a nova previsão e envie de novo. Use a escolha manual para enviar a outro computador autorizado ou para trabalhar com uma cópia ou um plano. Na pasta principal com requisitos de um pacote, Automático usa um Agente deste computador e confere os requisitos antes de enviar. Quando não houver confirmação do envio anterior, repita o mesmo rascunho para conferir.
+
 Na lista de **Trabalhos**, consulte o saldo de horas da equipe e abra seus Trabalhos no Mexerica Cloud. **Pausar** coloca um computador ocioso em repouso. **Retomar** liga o computador e usa as horas da equipe após a confirmação. A consulta de estado é só leitura. O servidor vem com a criação de computadores no Mexerica Cloud desligada.
 
 Um projeto reúne os repositórios do GitHub de um sistema, cada um numa branch, junto com as instruções da equipe para trabalhar nele e a definição de quem pode vê-lo. Uma tarefa ou um Bot aberto dentro do projeto já sabe quais repositórios usar. O agente clona ou atualiza esses repositórios no computador em que roda e segue as instruções do projeto.

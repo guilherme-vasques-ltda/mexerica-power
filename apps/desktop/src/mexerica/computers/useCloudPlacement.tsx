@@ -3,61 +3,94 @@ import { useRef, useState } from 'react'
 import { makeAttachmentTurn } from '../../components/agent/panel/attachments'
 import { toUiMessages } from '../../components/agent/panel/toUiMessages'
 import { getAgentLocale } from '../../components/agent/panel/textUtils'
-import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useStableCallback } from '../../hooks/useStableCallback'
+import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { nextTaskIntent, startNextTaskIn } from '../../lib/taskProjects'
-import { request } from '../projects/client'
+import { NOW, queryClient } from '../../lib/query/client'
+import { runtimeInstancesQuery } from '../../lib/query/runtime'
+import { nextTaskIntent, startNextTaskIn, useNextTaskIntent } from '../../lib/taskProjects'
+import { ProjectError, request } from '../projects/client'
 
+import { automaticWorkDestination, workDestinationKey } from './automatic-work'
+import { CloudPlacementPicker } from './CloudPlacementPicker'
 import { useCloudWorkStatus } from './cloud-work'
 
 import type { CloudWorkOperation } from '../../../shared/mexerica/cloud-work'
 import type { ComposerSend } from '../../components/agent/panel/composerMentionChips'
 import type { PanelViewCtx } from '../../components/agent/panel/ctx'
+import type { PlacementMode } from './CloudPlacementPicker'
 
 type Send = Extract<CloudWorkOperation, { kind: 'cloudWorkSend' }>
+type Attempt = { signature: string; body: Send; messageId: string }
 
-/** The cloud choice belongs to this draft. Waiting for a receipt keeps the draft until admission. */
+/** Holds the choice and any admission receipt for this draft, without changing the manual Agent. */
 export function useCloudPlacement(c: PanelViewCtx, draftKey: string, localSetup: boolean) {
-  const { teamId, homeShown, newConversationCredentialAccess, openConversation } = c
+  const { teamId, homeShown, newConversationCredentialAccess, openConversation, runtimeInstances } =
+    c
   const user = useCurrentUser()
+  const computer = useThisComputer()
+  const intent = useNextTaskIntent(teamId)
   const key = JSON.stringify([teamId, user?.id, draftKey])
-  const [chosen, choose] = useState('')
-  const cloud = chosen === key
+  const [chosen, choose] = useState<{ key: string; mode: PlacementMode }>()
+  const mode = chosen?.key === key ? chosen.mode : 'agent'
+  const managed = mode !== 'agent'
   const [sending, setSending] = useState(false)
+  const [pendingKey, setPendingKey] = useState('')
   const inFlight = useRef(false)
-  const prior = useRef<{ signature: string; body: Send; messageId: string }>(undefined)
-  const status = useCloudWorkStatus(homeShown ? (teamId ?? '') : '')
-  const available =
-    !status.isError && status.data?.canSend === true && status.data.availability.available
+  const prior = useRef<Attempt>(undefined)
+  const status = useCloudWorkStatus(homeShown ? (teamId ?? '') : '', intent?.projectId)
+  const quote = status.data
+  const cloudCompatible =
+    !intent?.workspace?.packageSource && (!intent?.path || Boolean(intent.projectId))
+  const supported = quote?.canSend === true
+  const availability = supported && !status.isError ? quote.availability : undefined
+  const available = availability?.available === true && cloudCompatible
+  const choice = {
+    cloudCompatible,
+    computer,
+    userId: user?.id ?? '',
+    preferredId: c.newConversationRuntime?.id,
+  }
+  const automatic =
+    mode === 'automatic' && !localSetup
+      ? automaticWorkDestination({
+          ...choice,
+          availability,
+          agents: runtimeInstances,
+        })
+      : undefined
+  const uncertain = pendingKey === key
+  const predicted = mode === 'automatic' && uncertain ? { place: 'cloud' as const } : automatic
   const current = useStableCallback(
-    (scope: string) => key === scope && homeShown && cloud && !localSetup,
+    (scope: string, place: PlacementMode) =>
+      key === scope && homeShown && mode === place && !localSetup,
   )
+
   const submit: ComposerSend = async (text, files, mentions, options) => {
-    if (!teamId || !user || !cloud || inFlight.current) return false
-    if (localSetup) {
+    if (!teamId || !user || !managed || inFlight.current) return false
+    if (!navigator.onLine) {
+      toast.error(t('Could not send the message'), t('You are offline'))
+
+      return false
+    }
+    if (localSetup || options?.modelHint?.required) {
       toast.error(
         t('Could not send the message'),
-        t('The selected local setup must run on its own computer.'),
+        localSetup
+          ? t('The selected local setup must run on its own computer.')
+          : t('Required reviewers are unavailable here.'),
       )
 
       return false
     }
-    if (options?.modelHint?.required) return false
-    if (!available && !prior.current) {
-      toast.error(t('Could not send the message'), t('Mexerica Cloud is unavailable here.'))
-
-      return false
-    }
-
-    const intent = nextTaskIntent(teamId)
     const credentials = newConversationCredentialAccess
     const signature = JSON.stringify([
       key,
       intent?.projectId,
       intent?.groupId,
+      intent?.workspace?.packageSource,
       text,
       files,
       mentions,
@@ -65,19 +98,71 @@ export function useCloudPlacement(c: PanelViewCtx, draftKey: string, localSetup:
       options?.modelHint,
       credentials,
     ])
+    let attempt = prior.current?.signature === signature ? prior.current : undefined
 
-    if (!available && prior.current?.signature !== signature) {
-      toast.error(t('Could not send the message'), t('Mexerica Cloud is unavailable here.'))
+    if (uncertain && !attempt) {
+      toast.error(
+        t('Could not send the message'),
+        t('Retry the unchanged draft to confirm its earlier send.'),
+      )
 
       return false
     }
+    const stillSelected = () => current(key, mode) && nextTaskIntent(teamId) === intent
 
     inFlight.current = true
     setSending(true)
     try {
-      let attempt = prior.current
+      if (mode === 'automatic' && !attempt) {
+        const checked = await status.refetch()
+        const checkedAgents =
+          predicted?.place === 'computer'
+            ? await queryClient.fetchQuery({ ...runtimeInstancesQuery(teamId), ...NOW })
+            : runtimeInstances
+        const known = new Set(runtimeInstances.map(({ id }) => id))
+        const fresh = automaticWorkDestination({
+          ...choice,
+          availability:
+            !checked.isError && checked.data?.canSend ? checked.data.availability : undefined,
+          agents: checkedAgents.filter(({ id }) => known.has(id)),
+        })
 
-      if (attempt?.signature !== signature) {
+        if (!stillSelected()) return false
+        if (!fresh || workDestinationKey(fresh) !== workDestinationKey(predicted)) {
+          toast.error(
+            t('Could not send the message'),
+            t('Review the expected destination and send again.'),
+          )
+
+          return false
+        }
+        if (fresh.place === 'computer') {
+          const accepted = await c.sendInActive(
+            text,
+            files,
+            undefined,
+            undefined,
+            mentions,
+            undefined,
+            options?.handoff,
+            undefined,
+            undefined,
+            undefined,
+            options?.modelHint,
+            fresh.runtime,
+          )
+
+          if (accepted && current(key, mode)) choose(undefined)
+
+          return accepted
+        }
+      } else if (!available && !attempt) {
+        toast.error(t('Could not send the message'), t('Mexerica Cloud is unavailable here.'))
+
+        return false
+      }
+
+      if (!attempt) {
         const parts = makeAttachmentTurn(text, files, teamId, {
           currentUser: user,
           mentions,
@@ -97,10 +182,12 @@ export function useCloudPlacement(c: PanelViewCtx, draftKey: string, localSetup:
           credentials,
         }
 
+        if (!stillSelected()) return false
         attempt = { signature, body, messageId: parts.messageId }
         prior.current = attempt
       }
-      if (!current(key) || nextTaskIntent(teamId) !== intent) return false
+      if (!stillSelected()) return false
+      setPendingKey(key)
       const receipt = (await request(teamId, attempt.body)) as {
         status?: unknown
         messageId?: unknown
@@ -109,16 +196,31 @@ export function useCloudPlacement(c: PanelViewCtx, draftKey: string, localSetup:
       if (receipt?.status !== 'accepted' || receipt.messageId !== attempt.messageId)
         throw new Error('Mexerica Cloud did not confirm this message')
       prior.current = undefined
-      if (current(key)) {
-        choose('')
-        if (nextTaskIntent(teamId) === intent) startNextTaskIn(teamId, null)
+      setPendingKey('')
+      if (current(key, mode)) {
+        if (stillSelected()) startNextTaskIn(teamId, null)
+        choose(undefined)
         void openConversation(attempt.body.sessionId)
       }
 
       return true
     } catch (error) {
+      const refused =
+        error instanceof ProjectError &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        error.code !== 'send_in_progress' &&
+        error.code !== 'message_id_conflict'
+
+      if (refused) {
+        prior.current = undefined
+        setPendingKey('')
+      }
       toast.apiError(t('Could not send the message'), error, {
-        fallback: t('Could not send. Try again: it will not be sent twice.'),
+        fallback:
+          refused && mode === 'automatic'
+            ? t('Review the expected destination and send again.')
+            : t('Could not send. Try again: it will not be sent twice.'),
       })
       void status.refetch()
 
@@ -128,41 +230,31 @@ export function useCloudPlacement(c: PanelViewCtx, draftKey: string, localSetup:
       setSending(false)
     }
   }
-  const picker = (available || cloud) && (
-    <div className="flex flex-wrap items-center gap-2 px-3">
-      <AppSelect
-        ariaLabel={t('Destination')}
-        size="sm"
-        value={cloud ? 'cloud' : 'agent'}
-        disabled={sending}
-        onValueChange={(destination) => {
-          if (destination === 'agent') choose('')
-          if (destination === 'cloud' && available && !localSetup) choose(key)
-        }}
-        options={[
-          { value: 'agent', label: c.newConversationRuntime?.label ?? t('Agent') },
-          {
-            value: 'cloud',
-            label: 'Mexerica Cloud',
-            description: localSetup
-              ? t('The selected local setup must run on its own computer.')
-              : undefined,
-            disabled: (!available || localSetup) && !cloud,
-          },
-        ]}
-      />
-      {sending && (
-        <span role="status" className="text-xs text-secondary">
-          {t('Sending…')}
-        </span>
-      )}
-      {cloud && (
-        <span className="text-xs text-secondary">
-          {t('Mexerica Cloud uses a separate working folder.')}
-        </span>
-      )}
-    </div>
+
+  const picker = (supported || managed) && (
+    <CloudPlacementPicker
+      mode={mode}
+      manualLabel={c.newConversationRuntime?.label ?? t('Agent')}
+      available={available}
+      cloudCompatible={cloudCompatible}
+      localSetup={localSetup}
+      predicted={predicted}
+      sending={sending}
+      uncertain={uncertain}
+      project={
+        intent?.projectId
+          ? { name: intent.label ?? t('Project'), checked: supported && !status.isError }
+          : undefined
+      }
+      onChange={(destination) => {
+        if (uncertain) return
+        if (destination === 'agent') choose(undefined)
+        if (destination === 'automatic' && supported && !localSetup)
+          choose({ key, mode: destination })
+        if (destination === 'cloud' && available && !localSetup) choose({ key, mode: destination })
+      }}
+    />
   )
 
-  return { cloud, picker, submit }
+  return { managed, picker, submit }
 }

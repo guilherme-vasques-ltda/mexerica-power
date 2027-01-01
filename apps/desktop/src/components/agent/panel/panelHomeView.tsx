@@ -189,14 +189,14 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     <>
       {addAgent.dialog}
       <AgentHomePage
-        onImportSession={cloud.cloud ? undefined : importSession}
+        onImportSession={cloud.managed ? undefined : importSession}
         isTeamAdmin={isTeamAdmin}
         newChatRequest={c.newChatRequest}
         shown={c.homeShown}
         userName={c.userName}
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
-        workspaceControl={cloud.cloud ? undefined : workspaceControl}
+        workspaceControl={cloud.managed ? undefined : workspaceControl}
         cloudStatus={
           teamId && c.homeShown ? (
             <>
@@ -206,7 +206,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
           ) : undefined
         }
         planControl={
-          !cloud.cloud && (
+          !cloud.managed && (
             <PlanFirstOption
               provider={newConversationRuntime?.provider}
               local={local}
@@ -232,18 +232,18 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
             />
           )
         }
-        onSend={cloud.cloud ? cloud.submit : homeSend}
-        outbox={cloud.cloud ? undefined : homeDelivery}
+        onSend={cloud.managed ? cloud.submit : homeSend}
+        outbox={cloud.managed ? undefined : homeDelivery}
         queued={queued}
         onStop={stopActive}
         credentialSelector={visibleHomeCredentialSelector}
-        runtimeControl={cloud.cloud ? undefined : runtimeControl}
-        newConversationModelControl={cloud.cloud ? undefined : newConversationModelControl}
-        bypassControl={cloud.cloud ? undefined : bypassControl}
+        runtimeControl={cloud.managed ? undefined : runtimeControl}
+        newConversationModelControl={cloud.managed ? undefined : newConversationModelControl}
+        bypassControl={cloud.managed ? undefined : bypassControl}
         // The page keeps both views mounted; only the one on screen takes a seed, or it is sent twice.
         pendingSeed={
           c.homeShown && pendingPromptReady
-            ? { ...pendingPromptReady, autoSend: !cloud.cloud && pendingPromptReady.autoSend }
+            ? { ...pendingPromptReady, autoSend: !cloud.managed && pendingPromptReady.autoSend }
             : null
         }
         onSeedConsumed={onPromptConsumed}
