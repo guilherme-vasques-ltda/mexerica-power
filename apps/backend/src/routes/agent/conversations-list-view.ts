@@ -26,6 +26,7 @@ import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session
 import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execution-state'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
+import { changedInRun, lastChanges } from '@/mexerica/quiet-work/last-change'
 import { listedBotRoleField } from '@/mexerica/channels/role'
 import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { markableUnread } from '@/mexerica/mark-unread/service'
@@ -128,15 +129,13 @@ export async function serializeConversationList<T extends ListedConversation>(
     return []
   })
   // What the runtime last pushed for each session; the list never asks it.
+  const openabIds = conversations.map(
+    (conversation) =>
+      liveAttachment(conversation as unknown as Pick<AgentConversation, 'claudeCodePreview'>)
+        ?.openabSessionId,
+  )
   const runtimeStatesPromise = teamId
-    ? readRuntimeStates(
-        teamId,
-        conversations.map(
-          (conversation) =>
-            liveAttachment(conversation as unknown as Pick<AgentConversation, 'claudeCodePreview'>)
-              ?.openabSessionId,
-        ),
-      )
+    ? readRuntimeStates(teamId, openabIds)
     : Promise.resolve(conversations.map(() => null))
   // A stored idle or dormant snapshot already says no run is live.
   const activeRunsPromise = runtimeStatesPromise.then(async (states) => {
@@ -209,6 +208,7 @@ export async function serializeConversationList<T extends ListedConversation>(
   ])
 
   const lifecycles = await lifecycleByIndex
+  const changes = teamId ? await lastChanges(teamId, openabIds) : []
   const markable = await markableUnread(conversations, viewer.id)
 
   return conversations.map((conversation, index) => {
@@ -248,7 +248,10 @@ export async function serializeConversationList<T extends ListedConversation>(
         runtimeState.state === 'active' && run
           ? { streamId: run.streamId, startedAt: run.startedAt }
           : null,
-      runtimeState,
+      runtimeState:
+        runtimeState.state === 'active' && run
+          ? { ...runtimeState, ...changedInRun(changes[index], run.startedAt) }
+          : runtimeState,
       ...faces[index],
       ...(lastMessages[index] ? { lastMessage: lastMessages[index] } : {}),
       ...(runtimes && bot >= 0

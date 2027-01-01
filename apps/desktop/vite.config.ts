@@ -18,6 +18,7 @@ export const electronMainBuild = {
     external: [
       '@kubernetes/client-node',
       'node-pty',
+      'sherpa-onnx-node',
       '@napi-rs/keyring',
       'electron-updater',
       'ws',
@@ -121,6 +122,9 @@ export default defineConfig(({ command, mode }) => ({
         vite: {
           // Where usage data goes is a build option; without both, none is asked for or sent.
           define: {
+            'process.env.MEXERICA_LOCAL_DICTATION': JSON.stringify(
+              process.env.MEXERICA_LOCAL_DICTATION ?? '',
+            ),
             'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
             'process.env.POSTHOG_HOST': JSON.stringify(process.env.POSTHOG_HOST ?? ''),
           },
@@ -143,12 +147,14 @@ export default defineConfig(({ command, mode }) => ({
           // Both workers also run outside the app archive.
           'bot-migration-worker': 'electron/mexerica/bot-migration/worker.ts',
           'checkpoints-worker': 'electron/mexerica/checkpoints/worker.ts',
+          'local-dictation-worker': 'electron/mexerica/local-dictation/worker.ts',
         },
         vite: {
           build: {
             outDir: 'dist-electron',
             emptyOutDir: false,
             rollupOptions: {
+              external: ['electron', 'sherpa-onnx-node'],
               output: {
                 format: 'cjs',
                 entryFileNames: '[name].cjs',

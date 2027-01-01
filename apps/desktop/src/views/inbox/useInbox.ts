@@ -125,6 +125,7 @@ export function answerDecision(
   sessionId: string,
   requestId: string,
   answer: DecisionAnswer,
+  onRefused?: (code: string | undefined) => void,
 ): Promise<boolean> {
   return answeringInbox(
     requestId,
@@ -135,7 +136,11 @@ export function answerDecision(
   ).then(
     () => true,
     // Shown on the question's card, which is back in its list.
-    () => false,
+    (error: unknown) => {
+      onRefused?.(parseAtlasError(error).code)
+
+      return false
+    },
   )
 }
 

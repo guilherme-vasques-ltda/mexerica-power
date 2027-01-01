@@ -7,6 +7,8 @@ import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { dictationAudioText } from '../dictation-audio'
 import { dictationChoices } from '../dictation-offer'
+import { useLocalDictationOn } from '../local-dictation'
+import { LocalDictationSetting } from '../LocalDictationSetting'
 import { MuseTermsCard } from '../MuseTerms'
 import { SettingsCard } from '../SettingsCard'
 import { useLegacyDictationSelection, useModelSelection } from '../use-model-selection'
@@ -43,6 +45,7 @@ export function DictationBlock({
   )
   const all = keys || saved ? [...(keys ?? []), ...deepgram] : undefined
   const account = currentVoiceToTextAccount(userId)
+  const local = useLocalDictationOn(account)
   const pick = useModelSelection(account, 'stt')
   const legacy = useLegacyDictationSelection(account)
   const selected = pick?.provider ?? legacy ?? voiceToTextProvider(null, voice, all)
@@ -50,7 +53,7 @@ export function DictationBlock({
     offered.includes('meta') ||
     Boolean(voice.modelCatalog?.stt.some(({ provider }) => provider === 'meta'))
 
-  const content = (
+  const service = (
     <>
       <VoiceToTextSetting
         userId={userId}
@@ -86,6 +89,12 @@ export function DictationBlock({
           <MuseWithdrawal userId={userId} offered={museOffered} />
         )
       )}
+    </>
+  )
+  const content = (
+    <>
+      <LocalDictationSetting account={account} />
+      {!local && service}
     </>
   )
 

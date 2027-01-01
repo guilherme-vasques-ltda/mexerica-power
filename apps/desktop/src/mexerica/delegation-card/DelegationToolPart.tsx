@@ -11,6 +11,7 @@ import { towerQuery, useBergaEnabled } from '../berga/queries'
 import { BergaScreenContext } from '../berga/screen/context'
 import { RequestLine } from '../berga/screen/RequestLine'
 import { mergePages, withRequestAttention } from '../berga/tower-model'
+import { useRequestStops } from '../berga/useRequestStops'
 
 import { AskedContext, requestName } from './asked'
 import { followedRequest } from './delegation'
@@ -48,13 +49,16 @@ export function DelegationToolPart({
 
   const request = followedRequest(handed, page)
 
+  const live = Boolean(page?.requests.some((one) => one.id === request.id))
+  const stops = useRequestStops(live ? request : undefined, teamId, () => tower.refetch())
+
   const named = { ...request, title: requestName(request, asked) }
 
   if (newScreen)
     return (
       <RequestLine
         request={named}
-        live={Boolean(page?.requests.some((one) => one.id === named.id))}
+        live={live}
         teamId={teamId}
         names={new Map(page?.bots.map((bot) => [bot.botId, bot.name]))}
         refresh={() => tower.refetch()}
@@ -77,6 +81,7 @@ export function DelegationToolPart({
           onOpen(agentSessionUrl(teamId, sessionId), false)
         })
       }
+      stops={live ? stops : undefined}
       onOpenTower={enabled ? () => openControlTower(teamId) : undefined}
     />
   )
