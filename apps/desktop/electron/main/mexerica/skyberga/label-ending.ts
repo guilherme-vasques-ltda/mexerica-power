@@ -15,8 +15,15 @@ const trashes = (label: string) =>
 export const endingOfDrop = (on: string): EndingKind | null =>
   careOf(spoken(on)).trashes ? 'delete' : null
 
+/** An item of a list that goes by the name of a file: "invite.txt" invites nobody. */
+const isFile = (label: string, role: string) =>
+  /^AX(?:Cell|Image|Row|StaticText|TextField)$/u.test(role) && FILE.test(label.trim())
+const FILE =
+  /^\S+\.(?:txt|md|rtf|pdf|docx?|xlsx?|pptx?|csv|od[st]|pages|numbers|key|png|jpe?g|heic|gif|zip)$/iu
+
 /** What pressing a control with this name does, by its name alone. */
 export function endingOfLabel(label: string, role = ''): EndingKind | null {
+  if (isFile(label, role)) return null
   if (paysNow(label, false)) return 'send'
   const care = careOf(spoken(label))
 

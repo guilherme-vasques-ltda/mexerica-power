@@ -120,8 +120,11 @@ export function aimFor(window: Window, role: string, label: string): Aim | 'many
 
   const [one] = found
 
-  // Cut short, a name that repeats may be there once more with the same row.
-  const repeats = found.length > 1 || (!!window.cut && !!one && twinsOf(nodes, one).length > 0)
+  // Told apart by its place alone, or cut short, when it may be there once more with the same row.
+  const repeats =
+    found.length > 1 ||
+    (!!one && !!window.cut && twinsOf(nodes, one).length > 0) ||
+    (!!one && !!told && !besideOf(nodes, one))
 
   return repeats ? 'many' : aimAt(window, one)
 }

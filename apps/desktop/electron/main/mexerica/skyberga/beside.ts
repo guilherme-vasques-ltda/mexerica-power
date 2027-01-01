@@ -188,12 +188,19 @@ export function shown(texts: readonly string[]): string | null {
 
 /** Between the name of a control and what is beside it, in the names the Bot is given. */
 const BESIDE = ' › '
+const LISTED = /^AX(?:Cell|Row)$/u
 const TOLD_APART = /^AX(?:Button|Link|MenuButton|PopUpButton|CheckBox|RadioButton)$/u
 
 /** What is beside a control, when the window has others just like it and that tells it apart. */
-export const apartBy = (nodes: readonly Part[], node: Part) =>
+const apartBy = (nodes: readonly Part[], node: Part) =>
   TOLD_APART.test(node.role) && nameOf(node) && twinsOf(nodes, node).length
     ? besideOf(nodes, node)
+    : null
+
+/** Which one it is, for the items of a list that say nothing: choosing one only shows what it is. */
+const placeOf = (nodes: readonly Part[], node: Part) =>
+  LISTED.test(node.role) && nameOf(node) && twinsOf(nodes, node).length
+    ? String(treeOf(nodes).alike.get(kindOf(node))!.indexOf(node) + 1)
     : null
 
 /** The name of one of several equal controls, as the Bot sees it: "Cancel › Blue shirt". */
@@ -229,5 +236,5 @@ export function toldApart<T extends Part>(
 export function redactedBeside(nodes: readonly Part[], node: Part) {
   const beside = apartBy(nodes, node)
 
-  return beside && redactKeepingReceipt(beside, '')
+  return beside ? redactKeepingReceipt(beside, '') : placeOf(nodes, node)
 }
