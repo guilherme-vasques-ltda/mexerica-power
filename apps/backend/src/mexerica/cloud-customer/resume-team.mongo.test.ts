@@ -343,7 +343,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         resume(other, 'other-tab', offer),
       ])
 
-      expect(answers.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+      expect(answers.map(({ status }) => status).sort((a, b) => a.localeCompare(b))).toEqual([
+        'fulfilled',
+        'rejected',
+      ])
       expect(answers.find((answer) => answer.status === 'rejected')).toMatchObject({
         reason: { code: 'resume_in_progress' },
       })
@@ -467,28 +470,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await sale()).session!.checkoutId).toBe(page)
     })
 
-    test('each current administrator is written to once, and a bad address stops nobody', async () => {
-      await retained()
-      await member(buyer, { role: 'VIEWER' })
-      await users().updateOne({ _id: owner }, { $set: { email: 'not-an-address' } })
-      await users().updateOne({ _id: other }, { $set: { language: 'pt-BR' } })
-      const sent: string[] = []
-      const write = () =>
-        sendCloudRetentionEmails(simulator.ports, [10 * MINUTE], keepMs, clock, {
-          send: async ({ to, subject }) => {
-            sent.push(`${String(to)} ${subject}`)
-          },
-        })
+    test.each(['not-an-address', 'refused@example.test'])(
+      'each current administrator is written to once, and %s stops nobody',
+      async (bad) => {
+        await retained()
+        await member(buyer, { role: 'VIEWER' })
+        await users().updateOne({ _id: owner }, { $set: { email: bad } })
+        await users().updateOne({ _id: other }, { $set: { language: 'pt-BR' } })
+        const sent: string[] = []
+        const write = () =>
+          sendCloudRetentionEmails(simulator.ports, [10 * MINUTE], keepMs, clock, {
+            send: async ({ to, subject }) => {
+              if (to === bad) throw new Error('The provider refused it')
+              sent.push(`${to} ${subject}`)
+            },
+          })
 
-      await write()
-      await write()
-      expect(sent).toEqual(['person-2@example.test Seu computador e seus arquivos estão guardados'])
-      await users().updateOne({ _id: viewer }, { $set: { email: 'new-admin@example.test' } })
-      await member(viewer, { role: 'ADMINISTRATOR' })
-      await write()
-      expect(sent).toHaveLength(2)
-      expect(sent[1]).toStartWith('new-admin@example.test ')
-    })
+        await write()
+        await write()
+        expect(sent).toEqual([
+          'person-2@example.test Seu computador e seus arquivos estão guardados',
+        ])
+        await users().updateOne({ _id: viewer }, { $set: { email: 'new-admin@example.test' } })
+        await member(viewer, { role: 'ADMINISTRATOR' })
+        await write()
+        expect(sent).toHaveLength(2)
+        expect(sent[1]).toStartWith('new-admin@example.test ')
+      },
+    )
 
     test('"notify me" forgets who no longer runs the team', async () => {
       await requestCloudNotifyMe(teamId, id(buyer), clock)
