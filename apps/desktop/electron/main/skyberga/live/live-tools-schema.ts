@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isLiveToolV15, LIVE_TOOLS_V15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { LiveToolV15 } from '../../../../../../packages/skyberga/src/v1.5.ts'
-import { isLiveShortcut, isMenuPath } from '../../mexerica/skyberga/live-keys.ts'
+import { isMenuPath, shortcutOf } from '../../mexerica/skyberga/live-keys.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import type { ToolCall } from './live-transport.ts'
 import { DRAW_SHAPES, readShapes } from './live-draw.ts'
@@ -219,7 +219,11 @@ function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
   const only = (...extra: string[]) =>
     Object.keys(value).every((key) => key === 'action' || extra.includes(key))
 
-  if (action === 'keys' && only('keys') && isLiveShortcut(keys)) return { action, keys }
+  if (action === 'keys' && only('keys')) {
+    const shortcut = shortcutOf(keys)
+
+    return shortcut === null ? null : { action, keys: shortcut }
+  }
   if (action === 'menu' && only('menu') && isMenuPath(menu)) return { action, menu }
   if (
     action === 'window_scroll' &&
