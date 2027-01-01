@@ -18,6 +18,7 @@ import { acpInitializeParams } from '@/mexerica/acp-initialize'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { newOutput } from '@/mexerica/calm-shutdown/received-output'
+import { noteSaved } from '@/mexerica/calm-shutdown/saved-output'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { parseRuntimeFrame } from '@/mexerica/secrets/runtime-frame'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -395,7 +396,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
       return
     }
     if (message.method === 'session/update') {
-      if (this.hears(message.params) && !newOutput(message.params)) return
+      if (this.hears(message.params) && !newOutput(message.params, noteSaved)) return
       refreshSessionTimers(this.pending.values(), message.params)
       rememberPushedRuntimeState(this, message.params)
       routeOpenAbSessionUpdate({

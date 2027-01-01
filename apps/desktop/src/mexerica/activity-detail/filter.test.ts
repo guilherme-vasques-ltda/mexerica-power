@@ -156,3 +156,10 @@ test('zen keeps only the last answer when the runtime marks no phase', () => {
   assert.ok(done.visible.includes(2))
   assert.ok(technical.visible.includes(0))
 })
+
+test('a step refused for another channel shows at every level', () => {
+  const refused = tool('output-error', { errorText: 'refused', needsFullAccess: true })
+
+  for (const level of ['everything', 'hide-successful', 'hide-technical', 'zen'] as const)
+    assert.deepEqual(filterPartsForDetail([refused], level, { streaming: false }).visible, [0])
+})

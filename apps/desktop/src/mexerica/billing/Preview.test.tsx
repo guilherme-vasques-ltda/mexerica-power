@@ -4,6 +4,8 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import { textInLocale } from '../../i18n'
+
 import type { ReactNode } from 'react'
 
 const dom = new Window()
@@ -65,6 +67,9 @@ test('quote loading disables confirmation and a new quote replaces the old one',
     await view.render(<ChoosePlan {...props} quote={quote(18.75)} />)
     assert.equal(findButton(view.container, 'Continue')?.disabled, false)
     assert.ok(view.container.textContent?.includes('$18.75'))
+    assert.ok(view.container.textContent?.includes('per month'))
+    assert.ok(view.container.textContent?.includes('Cloud with AI'))
+    assert.ok(view.container.textContent?.includes('Cloud'))
 
     const yearly = [...view.container.querySelectorAll('[role="radio"]')].find(
       (radio) => radio.textContent?.trim() === 'Yearly',
@@ -75,6 +80,7 @@ test('quote loading disables confirmation and a new quote replaces the old one',
     assert.deepEqual(onIntervalChange.mock.calls[0]?.[0], 'year')
     await view.render(<ChoosePlan {...props} interval="year" quote={quote(21.25)} />)
     assert.ok(view.container.textContent?.includes('$21.25'))
+    assert.ok(view.container.textContent?.includes('per year'))
   } finally {
     await view.unmount()
   }
@@ -267,6 +273,7 @@ test('no-free-person quote requires confirmation and the suspended plan state is
         paymentState: 'suspended',
         seatsUsed: 2,
         credits: { monthly: 20, purchased: 10 },
+        keepUntil: '2030-02-14T14:45:00.000Z',
       }}
       isAdmin={false}
       onChangePlan={noOp}
@@ -277,7 +284,76 @@ test('no-free-person quote requires confirmation and the suspended plan state is
   try {
     assert.ok(suspended.container.textContent?.includes('Suspended'))
     assert.ok(suspended.container.textContent?.includes('February 1, 2030'))
+    assert.ok(suspended.container.textContent?.includes('Data kept until'))
+    assert.ok(suspended.container.textContent?.includes('February 14, 2030'))
+    const keptUntil = suspended.container.querySelector('time[datetime="2030-02-14T14:45:00.000Z"]')
+
+    assert.ok(keptUntil?.textContent && /\d{1,2}:\d{2}/.test(keptUntil.textContent))
   } finally {
     await suspended.unmount()
   }
+})
+
+test('ending plans say when they end and credit-pack prices precede their actions', async () => {
+  const ending = await mount(
+    <YourPlan
+      plan={{
+        audience: 'business',
+        plan: 'cloud',
+        interval: 'month',
+        paidSeats: 2,
+        monthlyCreditsPerSeat: 100,
+        periodStart: '2030-01-01',
+        periodEnd: '2030-02-01',
+        status: 'active',
+        paymentState: 'ending',
+        seatsUsed: 2,
+        credits: { monthly: 20, purchased: 0 },
+      }}
+      isAdmin={false}
+      onChangePlan={noOp}
+      onAddPerson={noOp}
+    />,
+  )
+
+  try {
+    assert.ok(ending.container.textContent?.includes('Ends on'))
+    assert.equal(ending.container.textContent?.includes('Renewal date'), false)
+  } finally {
+    await ending.unmount()
+  }
+
+  const credits = await mount(
+    <Credits
+      balances={{ monthly: 10, purchased: 0 }}
+      level="normal"
+      packs={[{ id: 'small', credits: 100, quote: quote(3.25) }]}
+      isAdmin
+      autoTopUpEnabled={false}
+      monthlyLimit={null}
+      limitOptions={[]}
+      onBuyPack={noOp}
+      onUseOwnAI={noOp}
+      onToggleAutoTopUp={noOp}
+      onMonthlyLimitChange={noOp}
+    />,
+  )
+
+  try {
+    const pack = credits.container.querySelector('li')
+    const text = pack?.textContent ?? ''
+
+    assert.ok(text.indexOf('$3.25') >= 0)
+    assert.ok(text.indexOf('$3.25') < text.indexOf('Buy credits'))
+  } finally {
+    await credits.unmount()
+  }
+})
+
+test('the business audience uses its own pt-BR translation and plan names stay consistent', async () => {
+  const { planName } = await import('./preview-format')
+
+  assert.equal(await textInLocale('Business|cloud audience', 'pt-BR'), 'Empresas')
+  assert.equal(planName('cloud'), 'Cloud')
+  assert.equal(planName('cloud_ai'), 'Cloud with AI')
 })

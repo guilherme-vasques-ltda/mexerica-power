@@ -958,6 +958,20 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     expect(String(failed?.contentText)).not.toContain(PERMISSION_TIMED_OUT_TEXT)
   })
 
+  test('marks only another channel as what Full Access would let run', async () => {
+    const post = ask({
+      toolCallId: 'post-1',
+      title: 'mcp__nuphos-tools__channel_post',
+      rawInput: { channelId: 'other-2', text: 'hi' },
+    })
+    const other = ask({ toolCallId: 'patch-1', title: 'kubectl patch x' })
+
+    await Promise.all([post.outcome, other.outcome])
+    expect(post.tools.at(-1)).toMatchObject({ status: 'failed', needsFullAccess: true })
+    expect(String(post.tools.at(-1)?.contentText)).toContain('could not post in another channel')
+    expect(other.tools.at(-1)).not.toHaveProperty('needsFullAccess')
+  })
+
   test('falls back to a cancel when the agent offers no reject option', async () => {
     const outcome = await handleOpenAbPermissionRequest(
       {

@@ -98,6 +98,7 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { decisionKey } = await import('./decision-queries')
 const { ProjectNotes } = await import('./ProjectNotes')
+const { claimUnsavedText } = await import('../unsaved-text/kept')
 const container = dom.document.createElement('div')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
@@ -163,6 +164,29 @@ async function write(text: string) {
     field.dispatchEvent(new dom.Event('input', { bubbles: true }))
   })
 }
+
+test('a note half written is back after the app closes, with who reads it, until it is added', async () => {
+  const reopen = async () => {
+    await act(async () => root.unmount())
+    await render()
+  }
+
+  claimUnsavedText('owner')
+  capabilities = { projects: 1, projectNotes: 1, sealedProjectNotes: 1 }
+  await render()
+  await write('Só para mim.')
+  // Before the server says so again, it must not turn into a note of the project.
+  capabilities = { projects: 1, projectNotes: 1 }
+  queryClient.clear()
+  await reopen()
+  assert.equal(written(), 'Só para mim.')
+  await press('Add')
+  assert.ok(calls.some((op) => op.kind === 'addPrivate'))
+  assert.ok(!calls.some((op) => op.kind === 'addNote'))
+  await reopen()
+  assert.equal(written(), '')
+  dom.localStorage.clear()
+})
 
 const written = () => body.querySelector('textarea')?.value
 const asked = () => body.querySelector('[role="alertdialog"]')?.textContent ?? ''
