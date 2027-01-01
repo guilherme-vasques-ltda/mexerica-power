@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 551] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 574] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -7,7 +7,15 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
-import { asApproval, namedNow, namesUnder, pressesAnswer, sightNaming } from './approve-step.ts'
+import {
+  asApproval,
+  keyThatEnds,
+  leftButton,
+  namedNow,
+  namesUnder,
+  pressesAnswer,
+  sightNaming,
+} from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -53,7 +61,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
-  /** Whether the person's own last request asked for a payment. */
+  /** False with no request of the person, one already paid or one not to pay. */
   mayPay?: () => boolean
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
@@ -276,12 +284,27 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
-        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
+        let at: ReturnType<Deps['cursor']> = null
+        const cursor = () => {
+          at = target ? deps.cursor(target.window) : null
+
+          return at
+        }
+        const named = () => (target ? namesUnder(step, cursor) : [])
         // One reading may go unanswered, and a key nobody knows the place of is not pressed.
         const under = await watchFor(named, signal)
 
         if (signal.aborted) return 'stopped'
         if (!under) return fail('locked')
+        if (leftButton(step, at)) return fail('target_changed')
+        const ending = keyThatEnds(step, at)
+
+        if (ending) {
+          step = ending
+          current.steps[index] = ending
+          current.report.marks = startingReport(current.id, current.steps).marks
+          continue
+        }
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 

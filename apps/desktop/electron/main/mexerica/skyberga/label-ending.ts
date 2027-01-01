@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What pressing a control does, told by its name: whether it sends, pays or deletes.
 import { careOf } from './careful-labels.ts'
+import { actionOpening } from './decision-redaction.ts'
 import { paysNow } from './pay-labels.ts'
+import { pressLocks } from './press-lock.ts'
 
 import type { EndingKind } from './hold.ts'
+import type { Pressed } from './press-lock.ts'
 
 const spoken = (label: string) => label.normalize('NFKC').toLowerCase()
 /** "Move to Trash", and not the Trash itself, which only opens. */
@@ -22,4 +25,56 @@ export function endingOfLabel(label: string, role = ''): EndingKind | null {
   if (care.deletes || (/^AX(?:Button|MenuItem)$/u.test(role) && trashes(label))) return 'delete'
 
   return care.sends ? 'send' : null
+}
+
+const BUTTON = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u
+
+type Named = Pressed & { role: string; label?: string; title?: string; description?: string }
+/** What a press does, and the name that says so. */
+export type Ending = { ends: EndingKind; name: string }
+
+const opensEnding = (name: string) => {
+  const action = actionOpening(name)
+
+  return paysNow(name, true) || (!!action && (!!endingOfLabel(action) || trashes(name)))
+}
+
+/**
+ * By any of the names a control goes by: a button with only an icon may say it in its description.
+ * Past its first name, a text counts only when it opens with the action: "Shared with you" does not.
+ */
+function endingOfNames({ role, label, title, description }: Named): Ending | null {
+  const [first, ...others] = [label, title, description].filter((name) => name?.trim())
+
+  for (const name of [first, ...others.filter((other) => other && opensEnding(other))]) {
+    const ends = name ? endingOfLabel(name, role) : null
+
+    if (name && ends) return { ends, name }
+  }
+
+  return null
+}
+
+/** What a button does, by every name it goes by. Null for anything that is not a button. */
+export const endingOfButton = (node: Named) => (BUTTON.test(node.role) ? endingOfNames(node) : null)
+
+/** What a click on each control of one window does: its own, or the button that the click reaches. */
+export function pressEndings(nodes: readonly Named[]) {
+  const endings = pressLocks(nodes, endingOfNames)
+
+  return (node: Named, parents: readonly Named[]): Ending | null =>
+    endingOfButton(node) ?? endings.around(parents) ?? endings.under(node)
+}
+
+const TO = new Set('to for para pra pro a ao aos à às an ke kepada do'.split(' '))
+
+/** The target a button itself names, as in "Send to Ana Souza" or "Delete report.txt". */
+export function targetIn(label: string): string | null {
+  const [verb = '', ...rest] = label.trim().split(/\s+/u)
+  const ends = endingOfLabel(verb, 'AXButton')
+
+  if (ends === 'delete') return trashes(label) ? null : rest.join(' ') || null
+  if (ends !== 'send' || !TO.has(spoken(rest[0] ?? ''))) return null
+
+  return rest.slice(1).join(' ') || null
 }

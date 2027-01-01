@@ -11,6 +11,7 @@ import { simulatorPayments } from './payments'
 import { createSimulatorActions } from './actions'
 import { createSimulatorEventDelivery, verifySimulatorEvent } from './events'
 import { nextInvoice } from './invoice'
+import { refundSimulated, simulatedCheckout } from './refund'
 import {
   createSimulatorRenewal,
   createSimulatorRenewalPasses,
@@ -121,21 +122,19 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
       }
     },
     find: async (orderId) => {
-      const record = await cloudCheckouts().findOne({ _id: orderId })
+      const simulated = await simulatedCheckout(orderId)
+      const latest = simulated?.invoices.at(-1)
 
-      if (!record?.simulated) return 'absent'
-      const latest = record.simulated.invoices.at(-1)
-
-      if (!latest) return 'absent'
+      if (!simulated || !latest) return 'absent'
 
       return {
-        ...record.simulated.session,
+        ...simulated.session,
         state:
-          record.simulated.state === 'open' &&
+          simulated.state === 'open' &&
           latest.payment === 'none' &&
-          record.simulated.session.expiresAt <= now()
+          simulated.session.expiresAt <= now()
             ? 'expired'
-            : record.simulated.state,
+            : simulated.state,
         payment: latest.payment,
         cycle: latest.cycle,
         stripe: latest.stripe,
@@ -144,47 +143,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     },
     payments: simulatorPayments,
     unappliedReviewWaitMs: config.mexericaCloudSale.unappliedReviewWaitMs,
-    refund: async (orderId, idempotencyKey) => {
-      const record = await cloudCheckouts().findOne({ _id: orderId })
-      const simulation = record?.simulated
-      const latest = simulation?.invoices.at(-1)
-
-      if (!record || !simulation || !latest?.stripe) return 'pending'
-      if (latest.stripe.settlement === 'refunded' && !latest.stripe.subscriptionActive)
-        return 'refunded'
-      if (latest.stripe.settlement !== 'paid') return 'pending'
-      const invoice = {
-        ...latest,
-        stripe: { ...latest.stripe, settlement: 'refunded' as const, subscriptionActive: false },
-        autumn: latest.autumn ? { ...latest.autumn, granted: false } : null,
-      }
-      const changed = await cloudCheckouts().updateOne(
-        {
-          _id: orderId,
-          'simulated.refundKeys': { $ne: idempotencyKey },
-          'simulated.invoices.cycle.invoiceId': latest.cycle.invoiceId,
-        },
-        {
-          $set: {
-            'simulated.invoices.$[invoice]': invoice,
-            'simulated.refundStatus': 'refunded',
-          },
-          $addToSet: { 'simulated.refundKeys': idempotencyKey },
-        },
-        { arrayFilters: [{ 'invoice.cycle.invoiceId': latest.cycle.invoiceId }] },
-      )
-
-      if (!changed.modifiedCount) {
-        const current = await cloudCheckouts().findOne({ _id: orderId })
-        const newest = current?.simulated?.invoices.at(-1)
-
-        return newest?.stripe?.settlement === 'refunded' && !newest.stripe.subscriptionActive
-          ? 'refunded'
-          : 'pending'
-      }
-
-      return 'refunded'
-    },
+    refund: refundSimulated,
     notifyOperator: async () => undefined,
   }
   const renewal = createSimulatorRenewal(ports, settings)

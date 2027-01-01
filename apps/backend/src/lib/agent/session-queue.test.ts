@@ -2175,6 +2175,41 @@ test('a queued turn whose agent is out of usage waits for its reset, at most an 
   }
 }, 10_000)
 
+test('a queued turn refused for usage does not wait once the conversation moved to another agent', async () => {
+  const session = 'usage-moved-session'
+  const resetsAt = new Date(Date.now() + 20 * 60_000).toISOString()
+  const resets = spyOn(runtimeCatalog, 'usageResetsAt').mockResolvedValue(resetsAt)
+
+  usageRuntime = 'codex-1'
+  installQueuedTurnStarter(startQueuedTurn)
+  installTurnRunner({
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunForSession: async () => () => {
+      released++
+      sessionReleased(OWNER, session)
+    },
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      if (usageRuntime === 'codex-2') return { status: 'completed' }
+      // The fallback list moves the conversation while the refused turn ends.
+      usageRuntime = 'codex-2'
+      throw usageRefusal()
+    },
+  })
+  try {
+    await enqueuePendingUserMessage(OWNER, session, agent('check run failed'))
+    await startQueuedTurn(OWNER, session)
+    await new Promise((resolve) => setTimeout(resolve, 2_500))
+
+    expect(runs).toHaveLength(2)
+    expect(await listPendingUserMessages(OWNER, session)).toEqual([])
+  } finally {
+    resets.mockRestore()
+    usageRuntime = undefined
+    await clearPendingUserMessages(OWNER, session)
+  }
+}, 10_000)
+
 test('a turn a usage limit cut after it acted leaves only what goes on with it in the queue', async () => {
   const session = 'usage-cut-session'
   const resetsAt = new Date(Date.now() + 30 * 60_000).toISOString()

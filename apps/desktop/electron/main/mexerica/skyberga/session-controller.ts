@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1988] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1991] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -162,7 +162,10 @@ export type SessionDependencies = {
   /** The mode a new session opens in: the last one the person chose. Show me without it. */
   startMode?: () => Mode
   /** What to ask before a step nobody asked about yet, when it sends or deletes. */
-  question?: (intent: ActionIntent) => ((signal: AbortSignal) => Promise<boolean>) | null
+  question?: (
+    intent: ActionIntent,
+    ending?: Observation['ending'],
+  ) => ((signal: AbortSignal) => Promise<boolean>) | null
   /**
    * What happens at the fixed lock, with no card: the step is left to the person, or it is a
    * purchase they asked for and said yes to.
@@ -1638,7 +1641,7 @@ export class SkybergaSessionController {
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
     if (initial.lock === null) {
-      const question = job.counted ? null : this.deps.question?.(initial.intent)
+      const question = job.counted ? null : this.deps.question?.(initial.intent, initial.ending)
 
       if (!question) return this.dispatch(job, observed, signal)
       // The bar only asks while nothing else is shown on it.

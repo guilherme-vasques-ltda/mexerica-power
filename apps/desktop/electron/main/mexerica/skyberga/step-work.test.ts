@@ -2080,13 +2080,31 @@ test('a request naming a secure field stops before searching for it or starting 
   }
 })
 
-test('a purchase nobody asked for and a password are left to the person, with no card', async () => {
+test('a purchase the person did not name is asked about, and without a yes nothing is paid', async () => {
+  for (const step of [click('Buy now'), { action: 'click', role: 'AXGroup', label: 'Total' }]) {
+    const { all, hold, purchase, mac } = await rig(shop, 5, false)
+    const kinds: string[] = []
+
+    hold.subscribe((now) => {
+      if (!now) return
+      kinds.push(now.kind)
+      hold.shown(now.id, now.check)
+      setTimeout(() => hold.cancel(now.id), 5)
+    })
+    purchase.asked('fill in my name')
+    await all([site, step])
+    assert.deepEqual([kinds, mac.sent], [['pay'], []])
+  }
+})
+
+test('with no request or a refusal a purchase, and always a password, stay with the person', async () => {
   for (const asked of [null, 'fill in my name', 'do not buy it yet'])
     for (const step of [
       click('Buy now'),
       { action: 'click', role: 'AXGroup', label: 'Total' },
       type('Password', 'secret'),
     ]) {
+      if (asked === 'fill in my name' && step.action === 'click') continue
       const { all, controller, purchase, mac } = await rig(shop)
       const states: string[] = []
 

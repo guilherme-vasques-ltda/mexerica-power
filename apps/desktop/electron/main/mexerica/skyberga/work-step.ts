@@ -42,6 +42,8 @@ export type WorkStep = (
   approves?: string
   /** In a saved request, a key that presses whatever has the cursor. */
   presses?: true
+  /** The name of the button with the cursor that this key sends or deletes with. */
+  under?: string
   saveAs?: string
   chooseDesktop?: true
   /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
