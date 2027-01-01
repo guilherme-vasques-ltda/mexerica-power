@@ -6,16 +6,29 @@ import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
 import { readWorkSteps } from './work-step.ts'
 
+import type { FakeMac } from './fake-mac.ts'
+
 type Answer = 'yes' | 'no' | 'pause'
 
 /** A page whose link has Safari ask, in as many calls of one request as there are answers. */
-async function run(answers: Answer[], { site = 'lab.test', other = false, turns = false } = {}) {
+async function run(
+  answers: Answer[],
+  { site = 'lab.test', other = false, turns = false, seen = false } = {},
+) {
   const mac = fakeMac()
   let open = false
   let pressed = 0
   let closed = 0
-  const ask = () => {
+  const ask = (now: FakeMac) => {
     open = true
+    if (!seen) return
+    now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'Coming' })
+    let looks = 0
+
+    // The page is seen to change once, and then the question covers it.
+    now.reading = () => {
+      if (open && ++looks > 1) now.blind = 1
+    }
   }
   const close = () => {
     closed++
@@ -83,6 +96,14 @@ test('with a no nothing is pressed, and the same request does not ask again', as
   assert.deepEqual(same.reports[1]?.download, { site: 'lab.test', allowed: false })
   // In the next request of the person it is asked anew.
   assert.equal((await run(['no', 'yes'], { turns: true })).asks.length, 2)
+})
+
+test('it is asked too after a click that was seen to work', async () => {
+  const { asks, pressed, reports } = await run(['yes'], { seen: true })
+
+  assert.deepEqual([asks.length, pressed], [1, 1])
+  assert.equal(reports[0]?.steps[0]?.status, 'done')
+  assert.equal(reports[0].download?.allowed, true)
 })
 
 test('any other question of Safari is left to the person', async () => {

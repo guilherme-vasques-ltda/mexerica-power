@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 700] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 711] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -522,24 +522,35 @@ export function createStepWork(deps: Deps) {
     const ending = await perform(current, signal).catch((): Ending => 'uncertain')
     // Esc during the question also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
-    const unseen = current.report.steps.some(({ status }) => status !== 'done')
-    const asked =
-      go && unseen && ending !== 'cancelled' && !signal.aborted
-        ? await askDownload(go.grant, current.turnId, signal)
-        : null
+    const ask = async () => {
+      if (!go || ending === 'cancelled' || signal.aborted) return false
+      const asked = await askDownload(go.grant, current.turnId, signal)
 
-    if (go && asked?.grant) {
-      go.grant = asked.grant
-      current.grant = asked.grant
+      if (asked?.grant) {
+        go.grant = asked.grant
+        current.grant = asked.grant
+      }
+      if (asked?.download) current.report.download = asked.download
+      if (asked?.asksPerson) current.report.asksPerson = true
+
+      return asked !== null
     }
-    if (asked?.download) current.report.download = asked.download
-    if (asked?.asksPerson) current.report.asksPerson = true
-
     const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+    const read = async (watchMs: number) => {
+      const seen =
+        go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
+
+      return seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
+    }
+    const unseen = current.report.steps.some(({ status }) => status !== 'done')
     const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
-    const seen =
-      go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
-    const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
+    const early = unseen && (await ask())
+    let sight = await read(watchMs)
+    // Safari shows no page while it asks, also after a click that was seen to work.
+    const late = !sight && !early && current.steps.length > 0 && (await ask())
+
+    if (late) sight = await read(STEP_WATCH_MS)
+    const asked = early || late
 
     if (sight) {
       // A cut tells why a step was refused. After a send that may have gone out, or one the person
