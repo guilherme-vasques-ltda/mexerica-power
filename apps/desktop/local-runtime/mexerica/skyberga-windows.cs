@@ -1073,11 +1073,26 @@ sealed class Executor {
   }
   bool May(AutomationElement item) { return Fits(item) && DraftFits() && Allowed(); }
 
+  Fields TraceRefused(string phase) {
+    if (Environment.GetEnvironmentVariable("MEXERICA_SKYBERGA_PROOF_TRACE") == "1")
+      Console.Error.WriteLine("[windows-proof] native " + action + " " + phase);
+    return Refused;
+  }
   Fields OnControl() {
     var frame = Windows.Frame(window);
-    if (frame == null || !frame.Value.Contains(place) || (mode == "act" && !Front())) return Refused;
+    if (frame == null || !frame.Value.Contains(place)) return TraceRefused("geometry");
+    if (mode == "act" && !Front()) return TraceRefused("foreground");
     var item = Find();
-    if (item == null || !Fits(item)) return Refused;
+    if (item == null) return TraceRefused("find");
+    if (!Fits(item)) {
+      if (Environment.GetEnvironmentVariable("MEXERICA_SKYBERGA_PROOF_TRACE") == "1") {
+        var id = Tools.Text(Tools.Get<Fields>(request, "controlIdentity", null), "identifier");
+        Console.Error.WriteLine("[windows-proof] native-check role:" + Control.Fits(item, role) +
+          " pid:" + (item.Current.ProcessId == pid) + " has-name:" + !string.IsNullOrEmpty(item.Current.Name) +
+          " id:" + (Tools.Hash(item.Current.AutomationId) == id));
+      }
+      return TraceRefused("identity");
+    }
     if (action == "type_text" || action == "paste") return Type(item);
     if (action == "scroll") {
       var before = new State(item, window);
@@ -1149,7 +1164,7 @@ sealed class Executor {
     if (action != "paste" && !Control.IsText(role)) return Refused;
     if (text.Contains("\n") && role == "AXTextField") return Refused;
     var before = Control.Value(item);
-    if (before == null) return Refused;
+    if (before == null) return TraceRefused("no-value");
     if (mode == "background") {
       var value = Control.As<ValuePattern>(item, ValuePattern.Pattern);
       // Behind other windows only an empty field is filled: where the cursor is cannot be told.
@@ -1158,14 +1173,14 @@ sealed class Executor {
       return Written(item, before, text, "ax-value");
     }
     if (!item.Current.HasKeyboardFocus) {
-      if (!May(item)) return Refused;
+      if (!May(item)) return TraceRefused("before-focus");
       Do(item.SetFocus);
       for (var i = 0; i < 10 && !item.Current.HasKeyboardFocus; i++) Thread.Sleep(20);
     }
     var via = action == "paste" ? "paste-protected" : "pid-events";
     var first = true;
     foreach (var part in Parts(text)) {
-      if (!InFront() || !item.Current.HasKeyboardFocus || item.Current.IsPassword || !(first ? May(item) : InTime(900))) return first ? Refused : Told(via, "unconfirmed");
+      if (!InFront() || !item.Current.HasKeyboardFocus || item.Current.IsPassword || !(first ? May(item) : InTime(900))) return first ? TraceRefused("focus-or-surface") : Told(via, "unconfirmed");
       if (!Send.Text(part, tag)) return first ? Refused : Told(via, "unconfirmed");
       first = false;
     }

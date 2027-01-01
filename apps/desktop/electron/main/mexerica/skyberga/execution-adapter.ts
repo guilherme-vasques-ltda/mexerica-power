@@ -46,7 +46,9 @@ type Clock = { uptime: bigint; receivedAt: number }
 
 /** An executor that says when it is ready, and waits for its one request. */
 function launch(executable: string, warm = false) {
-  const child = spawn(executable, warm ? ['--warm'] : [], { stdio: ['pipe', 'pipe', 'ignore'] })
+  const child = spawn(executable, warm ? ['--warm'] : [], {
+    stdio: ['pipe', 'pipe', process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1' ? 'inherit' : 'ignore'],
+  })
   const lines = createInterface({ input: child.stdout })
   const clock = new Promise<Clock | null>((resolve) => {
     const failed = () => resolve(null)

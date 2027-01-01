@@ -249,6 +249,11 @@ export class SafetyGate {
   }
 
   private inspect(grant: SkybergaGrant, backgroundTarget?: WindowAddress, seen?: Surface | null) {
+    const offline = (stage: string) => {
+      if (process.env.MEXERICA_SKYBERGA_PROOF_TRACE === '1')
+        console.info('[windows-proof] gate-offline', stage)
+      return OFFLINE
+    }
     try {
       const current = this.deps.currentGrant()
 
@@ -256,12 +261,12 @@ export class SafetyGate {
         return DENIED
       const { secureInput, tapActive, human } = this.deps.health()
 
-      if (!tapActive || secureInput) return OFFLINE
+      if (!tapActive || secureInput) return offline(!tapActive ? 'tap-inactive' : 'secure-input')
       if (human) return BUSY
       const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
-      if (!isSurfaceIdentity(surface)) return OFFLINE
-      if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
+      if (!isSurfaceIdentity(surface)) return offline('surface')
+      if (surface.pageTimedOut === true && isBrowserApp(surface)) return offline('page-timeout')
       if (!backgroundTarget && !surface.focused) return DENIED
       const { page, ...restrictions } = this.restricted(surface)
 
@@ -269,7 +274,7 @@ export class SafetyGate {
 
       return { ...ALLOWED, surface, page }
     } catch {
-      return OFFLINE
+      return offline('exception')
     }
   }
 
