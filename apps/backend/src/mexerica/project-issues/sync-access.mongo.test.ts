@@ -134,6 +134,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a Bot could not do', () => 
     expect(s.writes()).toEqual([])
   })
 
+  test('nor does a Bot that was a project’s own, until the person chooses it by name', async () => {
+    const { project, key } = await started()
+    const botId = await addBot()
+
+    await agentConversations().updateOne({ sessionId: botId }, { $set: { projectBotId: botId } })
+    const sessionId = await s.addTask(project._id, ana, { parentSessionId: botId })
+
+    await s.sweep()
+    expect(await s.ledger(sessionId)).toMatchObject({
+      issueId: null,
+      lastError: 'linear_bot_not_allowed',
+    })
+    await allow(key.id, botId, ['read', 'create', 'edit'])
+    await s.tick()
+    expect((await s.ledger(sessionId))!.issueId).toBeString()
+  })
+
   test('nor does a chat whose connections leave Linear out', async () => {
     await started(NONE)
     await s.sweep()
