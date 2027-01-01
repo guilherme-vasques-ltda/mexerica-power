@@ -73,7 +73,7 @@ export function billingState(sale: CheckoutRecord): BillingState {
   if (sale.refundedAt) return 'refunded'
   if (sale.refundRequestedAt && !HELD_REFUNDS.includes(sale.review ?? '')) return 'refund_requested'
   if (needsPerson(sale)) return 'needs_support'
-  if (sale.phase === 'closed') return 'ended'
+  if (sale.phase === 'closed' || sale.subscriptionEndedAt) return 'ended'
   if (sale.renewal) return sale.renewal.status
   if (sale.phase === 'released') return 'released'
   if (sale.confirmedAt) return 'active'
