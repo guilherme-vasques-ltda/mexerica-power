@@ -55,6 +55,16 @@ export function waitingFor(sale: CheckoutRecord): {
     }
   if (sale.review && HELD_REVIEWS.includes(sale.review))
     return { reason: sale.review, actions: [{ action: 'retry_refund' }] }
+  if (sale.review === 'refund_failed' || sale.failedRefunds?.length)
+    return {
+      reason: 'refund_failed',
+      actions: [
+        ...(['linked', 'closed'].includes(sale.phase) && !sale.refundRequestedAt
+          ? [{ action: 'refund' as const }]
+          : []),
+        { action: 'resolve_refund' },
+      ],
+    }
   if (paysForMore(sale))
     return {
       reason: 'paying_for_undelivered',
@@ -99,6 +109,20 @@ export async function planResolution(
       },
     }
   }
+  const failed = sale.failedRefunds ?? []
+  const closes = sale.review === 'refund_failed'
+
+  if (action === 'resolve_refund' && !closes)
+    return {
+      command: { action, refundIds: failed.map(({ id }) => id), closes },
+      details: {
+        payment: {
+          amountMinor: failed.reduce((total, { amountMinor }) => total + amountMinor, 0),
+          currency: failed[0]!.currency,
+          paidAt: null,
+        },
+      },
+    }
   const found = await ports.find(sale._id).catch(() => null)
   const stripe = found && found !== 'absent' ? found.stripe : null
 
@@ -120,7 +144,6 @@ export async function planResolution(
         }
       : { code: 'changed' }
   }
-  const payment = { review: sale.paymentReview!, invoiceId: stripe.invoiceId }
   const details = {
     payment: {
       amountMinor: stripe.amountPaidMinor,
@@ -128,6 +151,12 @@ export async function planResolution(
       paidAt: stripe.paidAt?.toISOString() ?? null,
     },
   }
+
+  if (action === 'resolve_refund')
+    return stripe.subscriptionActive
+      ? { code: 'subscription_active' }
+      : { command: { action, refundIds: failed.map(({ id }) => id), closes }, details }
+  const payment = { review: sale.paymentReview!, invoiceId: stripe.invoiceId }
 
   if (how === 'recheck')
     return running ? { command: { action, how, ...payment }, details } : { code: 'payment_changed' }

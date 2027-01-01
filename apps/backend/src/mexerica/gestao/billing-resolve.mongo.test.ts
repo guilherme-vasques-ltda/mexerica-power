@@ -7,6 +7,8 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
+import { receiveSaleEvent } from '../cloud-checkout/events'
+import { processRefundRequest } from '../cloud-checkout/refund'
 import { watchRetainedPayment } from '../cloud-checkout/retained-payment'
 import {
   cloudBillingActions,
@@ -536,6 +538,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('purchases stopped for a person',
     expect((await act(gestao, bodyFor(sale, 'retry_refund'))).status).toBe(200)
     expect((await cloudRefundRequests().findOne({ _id: sale._id }))?.hold).toBeUndefined()
     expect((await saleOf(sale)).review).toBe('refund_requested')
+  })
+
+  test('a refund the bank sent back waits for a person until it is settled', async () => {
+    const sale = await stopped({ refundedAt: NOW })
+    const gestao = panel(() => latest(sale))
+    const back = { id: 'a'.repeat(64), paymentId: 'b'.repeat(64), amountMinor: 7, currency: 'xxx' }
+    let answers = false
+    const ports: SalePorts = {
+      ...gestao.ports,
+      environment: 'test',
+      verify: {
+        stripe: () => ({ id: `event-${sale._id}`, environment: 'test', orderId: sale._id }),
+        autumn: () => null,
+      },
+      failedRefunds: async () => {
+        if (!answers) throw new Error('down')
+
+        return [back]
+      },
+    }
+    const event = () => receiveSaleEvent('stripe', '', '', ports, NOW)
+    const shown = async () =>
+      (await billingSummary(NOW)).waiting.find(({ purchaseId }) => purchaseId === sale._id)
+
+    // Without an answer the event is not accepted, so it comes again.
+    expect(
+      await event().then(
+        () => 'accepted',
+        () => 'refused',
+      ),
+    ).toBe('refused')
+    answers = true
+    await event()
+    await event()
+    expect((await saleOf(sale)).failedRefunds).toEqual([back])
+    expect(gestao.called).toEqual(['needs_person'])
+    expect(await shown()).toMatchObject({
+      reason: 'refund_failed',
+      actions: [{ action: 'refund' }, { action: 'resolve_refund' }],
+    })
+    expect(
+      (await gestao.post('/v1/billing/preview', bodyFor(sale, 'resolve_refund'))).body,
+    ).toMatchObject({
+      effect: 'refund_recorded_as_returned_by_hand',
+      payment: { amountMinor: 7, currency: 'xxx' },
+    })
+    const another = { ...back, id: 'c'.repeat(64) }
+    const changed = await act(gestao, bodyFor(sale, 'resolve_refund'), () =>
+      cloudCheckouts().updateOne({ _id: sale._id }, { $push: { failedRefunds: another } }),
+    )
+
+    expect(changed).toMatchObject({ status: 409, body: { error: { code: 'changed' } } })
+    expect((await saleOf(sale)).failedRefunds).toHaveLength(2)
+    expect((await act(gestao, bodyFor(sale, 'resolve_refund'))).status).toBe(200)
+    await event()
+    expect((await saleOf(sale)).failedRefunds).toBeUndefined()
+    expect(await shown()).toBeUndefined()
+  })
+
+  test('a purchase whose refund the bank refused is asked once and closed by a person', async () => {
+    const sale = await stopped(
+      { phase: 'open', refundRequestedAt: NOW, review: 'refund_requested' },
+      { waiting: true },
+    )
+    let running = true
+    let asked = 0
+    const invoiceId = latest(sale).stripe!.invoiceId
+    const gestao = panel(() => latest(sale, { subscriptionActive: running }))
+    const ports: SalePorts = {
+      ...gestao.ports,
+      refund: async () => {
+        asked += 1
+
+        return 'refused'
+      },
+    }
+
+    await stockOrders().updateMany(
+      { purchaseId: sale._id },
+      { $set: { status: 'reserved', refundRequested: true } },
+    )
+    await cloudRefundRequests().insertOne({
+      _id: sale._id,
+      invoiceId,
+      paidAt: NOW,
+      requestedAt: NOW,
+    })
+    for (let pass = 0; pass < 2; pass += 1)
+      expect(await processRefundRequest(sale._id, ports, NOW)).toBe('requested')
+    expect(asked).toBe(1)
+    expect(gestao.called).toEqual(['needs_person'])
+    expect(
+      (await billingSummary(NOW)).waiting.find(({ purchaseId }) => purchaseId === sale._id),
+    ).toMatchObject({ reason: 'refund_failed', actions: [{ action: 'resolve_refund' }] })
+    expect(await gestao.post('/v1/billing/preview', bodyFor(sale, 'resolve_refund'))).toMatchObject(
+      { status: 409, body: { error: { code: 'subscription_active' } } },
+    )
+    running = false
+    expect((await act(gestao, bodyFor(sale, 'resolve_refund'))).status).toBe(200)
+    expect(await saleOf(sale)).toMatchObject({ phase: 'released', refundedAt: expect.any(Date) })
+    expect(await cloudRefundRequests().findOne({ _id: sale._id })).toBeNull()
+    expect(await stockOrders().countDocuments({ purchaseId: sale._id })).toBe(0)
   })
 
   test('the same answer repeats, and a purchase that changed is refused whole', async () => {

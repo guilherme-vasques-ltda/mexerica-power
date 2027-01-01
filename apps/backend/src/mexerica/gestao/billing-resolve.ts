@@ -19,6 +19,7 @@ const RESOLUTIONS: string[] = [
   'resolve_payment',
   'resolve_handoff',
   'retry_refund',
+  'resolve_refund',
 ] satisfies ResolutionName[]
 
 export const isResolution = (action: string): action is ResolutionName =>
@@ -30,6 +31,7 @@ const EFFECTS = {
   resume_delivery: 'delivery_resumed',
   close_waiting: 'waiting_computers_returned_to_stock',
   retry_refund: 'refund_tried_again',
+  resolve_refund: 'refund_recorded_as_returned_by_hand',
 }
 
 const failure = (code: string, status: BillingActionError['status'] = 409): BillingActionError => ({

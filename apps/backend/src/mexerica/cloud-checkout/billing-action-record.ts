@@ -11,6 +11,8 @@ export type ResolutionCommand =
     }
   | { action: 'resolve_handoff'; how: 'resume_delivery' | 'close_waiting' }
   | { action: 'retry_refund'; hold: NonNullable<CloudRefundRequest['hold']> }
+  /** The money went back outside the provider. `closes` the purchase that waited for it. */
+  | { action: 'resolve_refund'; refundIds: string[]; closes: boolean }
 
 export type ResolutionName = ResolutionCommand['action']
 
