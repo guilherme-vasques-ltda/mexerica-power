@@ -14,13 +14,30 @@ import { until } from './wikis-app-open.ts'
 import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
+const REPLY = 'PDF-ANSWERED'
+
+/** As a model does in a chat: fetches the file, posts one answer there, then stops. */
+function fetchThenPost(body: string) {
+  const next = fetchThenSay(body)
+  const channelId = /channelId ([0-9a-f-]{36})/u.exec(body.replaceAll('\\', ''))?.[1]
+
+  if ('functionCall' in next || !channelId || body.includes(REPLY)) return next
+
+  return {
+    functionCall: {
+      name: 'mcp__nuphos_tools__channel_post',
+      args: { label: 'Reply', channelId, text: REPLY },
+    },
+  }
+}
+
 /** Test only: the installed Pi calls this computer and nobody else, until the return puts it back. */
 export async function fakeGoogle(resources: string) {
   const root = join(resources, 'local-runtime')
   const cli = join(root, 'adapters', 'pi', 'pi', 'dist', 'bundle', 'cli.js')
   const original = readFileSync(cli, 'utf8')
 
-  pointPi(root, await startGoogle(fetchThenSay))
+  pointPi(root, await startGoogle(fetchThenPost))
 
   return () => writeFileSync(cli, original)
 }
@@ -45,5 +62,7 @@ export async function pdfToAgent(page: Page, stack: Stack, runtimeId: string) {
   await send.click()
   await until('the PDF to reach the provider', async () => left(), 90_000)
   await agent.idle()
+  await page.getByText(REPLY, { exact: true }).last().waitFor({ timeout: 30_000 })
+  await page.getByText(/^Needs your input:/u).waitFor({ state: 'hidden', timeout: 30_000 })
   await shot(page, 'pdf-answered')
 }
