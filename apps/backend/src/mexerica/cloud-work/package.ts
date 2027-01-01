@@ -25,7 +25,7 @@ export const PACK_COMMAND = [
   `    find ${AGENT} -mindepth 6 -maxdepth 6 -path '*/pi-home/.mexerica/session-homes/*/*' ! -name '.*' ! -name personal-skills -print0`,
   '  fi',
   '} > "$list"',
-  `tar --create --gzip --file ${PACKAGE} --exclude 'mexerica-secret-*' --exclude '*/workspace/.claude/skills.builtin*' --null --files-from "$list"`,
+  `tar --create --gzip --file ${PACKAGE} --exclude 'mexerica-secret-*' --exclude '*/workspace/.claude/skills.builtin*' --exclude '*/workspace/.claude/skills' --null --files-from "$list"`,
   'rm -f "$list"',
   `printf '%s %s\\n' "$(stat -c %s ${PACKAGE})" "$(sha256sum ${PACKAGE} | cut -d ' ' -f 1)"`,
 ].join('\n')

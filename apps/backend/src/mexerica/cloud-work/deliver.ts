@@ -29,29 +29,35 @@ async function keepFilesOf(row: CloudMachine, workId: string, deps: CloudWorkDep
   }
 }
 
+/** False, with nothing touched, while its work is not done and handed over. */
 export async function deliverWork(
   row: CloudMachine,
   span: CloudWorkSpan,
   deps: CloudWorkDeps,
-): Promise<void> {
+): Promise<boolean> {
   const { workId, teamId, userId, deviceId } = row
+  const since = deps.now()
 
-  if (!workId || !deviceId) return
+  if (!workId || !deviceId || !(await deps.delivered(userId, deviceId))) return false
   const fields = { team_id: teamId, cloud_machine_id: row._id }
 
   try {
     await keepFilesOf(row, workId, deps)
   } catch (error) {
     logError('mexerica.cloud_work.keep_failed', error, fields)
+    await sleepCloudComputer(row, deps, span)
 
-    return sleepCloudComputer(row, deps, span)
+    return true
   }
-  // Packing ended the host: nothing is sent there any more.
+  // Packing ended the host: nothing is sent there any more. What was asked of it meanwhile was cut
+  // short or still waits, so it goes on here, where what it may have begun is.
   await deps.forget(userId, deviceId)
-  // A reply begun meanwhile was cut short, and that is not delivered work.
-  if (!(await deps.delivered(userId, deviceId))) return sleepCloudComputer(row, deps, span)
-  await deps.endSessions(userId, deviceId)
-  if (!(await deps.lifecycle.machines.markDelivered(row._id))) return
-  await endCloudMachine(deps.lifecycle, row)
-  logEvent('info', 'mexerica.cloud_work.delivered', fields)
+  if (await deps.busy(userId, deviceId, since)) await sleepCloudComputer(row, deps, span)
+  else if (await deps.lifecycle.machines.markDelivered(row._id)) {
+    await deps.endSessions(userId, deviceId)
+    await endCloudMachine(deps.lifecycle, row)
+    logEvent('info', 'mexerica.cloud_work.delivered', fields)
+  }
+
+  return true
 }

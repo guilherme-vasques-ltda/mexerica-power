@@ -85,7 +85,7 @@ async function check(seen: Seen, now: Date, deps: CloudWorkDeps): Promise<void> 
   if (!deviceId) return
   const busy = await deps.busy(userId, deviceId)
 
-  if (!busy && (await deps.delivered(userId, deviceId))) return deliverWork(row, span, deps)
+  if (!busy && (await deliverWork(row, span, deps))) return
   const used = Math.max((await deps.usedAt(userId, deviceId)) ?? 0, span.readyAt.getTime())
 
   if (!busy && now.getTime() - used >= IDLE_MS) return sleepFor('idle', seen, deps)

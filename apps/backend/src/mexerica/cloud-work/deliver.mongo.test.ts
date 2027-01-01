@@ -40,6 +40,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
   const root = mkdtempSync(join(tmpdir(), 'cloud-work-'))
   const before = { ...config.mexericaCloudWork }
   let broken: '' | 'pack' | 'send' | 'store' = ''
+  let during: () => unknown = () => undefined
   let bench = cloudBench()
   let work: CloudWorkOwner
   let team = ''
@@ -57,6 +58,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
 
     mkdirSync(disk(machineId), { recursive: true })
     if (command === 'install') return ''
+    during()
     if (broken === 'pack' && command.includes('--create')) throw new Error('no room')
     if (broken === 'send' && command.includes('--upload-file')) throw new Error('no network')
 
@@ -94,6 +96,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
     await keptWork().deleteMany({})
     Object.assign(config.mexericaCloudWork, { files: { dir: join(root, 'kept', randomUUID()) } })
     broken = ''
+    during = () => undefined
     bench = cloudBench(undefined, step)
     bench.deps.openStage = async (_teamId, size) => {
       const file = join(root, randomUUID())
@@ -197,6 +200,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('delivered cloud work', () => {
       expect(await keptWork().countDocuments({ workId: work.workId })).toBe(1)
     },
   )
+
+  test('what was asked while its files were packed goes on, on the same computer', async () => {
+    const row = await start()
+
+    during = () => bench.working.add(row.deviceId)
+    await deliver(row.deviceId)
+    expect(bench.api.sandboxes.has(row.machineId)).toBe(true)
+    expect(await openSpanOf(row._id)).not.toBeNull()
+  })
 
   test('work not handed over keeps its computer', async () => {
     const row = await start()
