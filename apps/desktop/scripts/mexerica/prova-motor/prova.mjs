@@ -114,7 +114,7 @@ if (win) {
 }
 
 // A screen wide enough for real windows of the widths to check.
-if (win) run('powershell', ['-NoProfile', '-Command', 'Set-DisplayResolution -Width 1920 -Height 1080 -Force'])
+if (win) run('powershell', ['-NoProfile', '-Command', 'Set-DisplayResolution -Width 1920 -Height 1080 -Force; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SystemInformation]::VirtualScreen'])
 run('npm', ['install', '-g', 'bun@1.4.5', 'pnpm@10'])
 const bun = win ? join(execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim(), 'bun', 'bin') : ''
 

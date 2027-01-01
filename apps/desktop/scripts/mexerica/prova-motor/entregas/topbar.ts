@@ -53,7 +53,7 @@ const measure = () =>
 const open = async (locale: string) => {
   await page.evaluate((next) => localStorage.setItem('nuphos.locale', next), locale)
   await page.reload()
-  await page.locator('[data-mexerica-top-bar] img').waitFor({ timeout: 60_000 })
+  await page.locator('[data-mexerica-top-bar] img').first().waitFor({ timeout: 60_000 })
   await page.waitForTimeout(3_000)
 }
 
@@ -64,10 +64,14 @@ await page.waitForTimeout(2_000)
 for (const width of [1024, 1280, 1440, 1920]) {
   for (const locale of ['pt-BR', 'en', 'de']) {
     await open(locale)
-    await page.evaluate((next) => {
-      moveTo(0, 0)
-      resizeTo(next, Math.min(900, screen.availHeight))
-    }, width)
+    // macOS reserves no room for window buttons, so a sized viewport is the real layout there,
+    // and its hosted screen is narrower than these widths.
+    if (process.platform === 'darwin') await page.setViewportSize({ width, height: 700 })
+    else
+      await page.evaluate((next) => {
+        moveTo(0, 0)
+        resizeTo(next, Math.min(900, screen.availHeight))
+      }, width)
     await page.waitForTimeout(2_000)
     for (const panel of ['closed', 'open']) {
       const toggle = page.locator('.workspace-dock-toggle button, button.workspace-dock-toggle').first()
