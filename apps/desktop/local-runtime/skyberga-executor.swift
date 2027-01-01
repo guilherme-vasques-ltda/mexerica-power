@@ -113,7 +113,7 @@ private struct DraftProbe: Decodable {
                               action: keys == nil ? "click" : "live_keys", role: draft.role,
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
-                              keys: keys, menu: nil, drop: nil, amount: nil)
+                              keys: keys, menu: nil, drop: nil, amount: nil, hold: nil)
         guard allowedProcess(request), let area = windowFrame(request),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
         let app = AXUIElementCreateApplication(pid)
