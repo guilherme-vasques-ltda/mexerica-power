@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 327] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 331] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
+import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
@@ -60,6 +61,8 @@ export type Sight = {
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
+  /** What Calendar has open. In an editor, the event may not be saved. */
+  event?: ReturnType<typeof eventIn>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -245,6 +248,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
+    event: eventIn(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
