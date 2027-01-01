@@ -150,6 +150,30 @@ describe('facts', () => {
     expect(s.made()!.stateId).toBe('st-doing')
   })
 
+  test('only what the updates wrote is marked as the Agent’s', async () => {
+    const { base } = await started({
+      taskReport: { id: 'r', status: 'done', summary: 'secret', at: new Date() },
+    })
+
+    await s.sweep()
+    await s.tick()
+    const issueId = s.made()!.id
+    const byHand = { issueId, body: 'by hand', reactions: [] }
+
+    h.linear().comments.set('person', { ...byHand, id: 'person', userId: 'user-bia' })
+    h.linear().comments.set('linear', { ...byHand, id: 'linear', userId: '' })
+    const read = await h.as({ userId: ana })('GET', `${base}/${issueId}`)
+    const seen = read.body.comments.nodes as { body: string; agent: boolean; user: unknown }[]
+
+    expect(seen.map((each) => [each.body, each.agent])).toEqual([
+      ['The task finished without a pull request. This issue stays open.', true],
+      ['by hand', false],
+      ['by hand', false],
+    ])
+    expect(seen[2]!.user).toBeNull()
+    expect(read.body.agentCreated).toBe(true)
+  })
+
   test('a finished issue is never moved, and a move made by hand is not fought', async () => {
     const [, finished] = h.linear().issues
     const { sessionId } = await started()
@@ -547,8 +571,11 @@ describe('routes', () => {
     const other = h.as({ userId: bia })
     const chosen = await call('PUT', `${base}/tasks/${sessionId}`, { issueId: issue.id })
 
-    expect(chosen.body.task).toMatchObject({ sessionId, issueId: issue.id, sync: 'ok' })
-    expect((await other('GET', `${base}/tasks`)).body.tasks[0].issueId).toBeNull()
+    expect(chosen.body.task).toMatchObject({ sessionId, issueId: issue.id, sync: 'ok', own: true })
+    expect((await other('GET', `${base}/tasks`)).body.tasks[0]).toMatchObject({
+      issueId: null,
+      own: false,
+    })
     expect((await other('PUT', `${base}/tasks/${sessionId}`, { issueId: null })).status).toBe(403)
     const filtered = await call('GET', `${base}/tasks?issueId=${crypto.randomUUID()}`)
 

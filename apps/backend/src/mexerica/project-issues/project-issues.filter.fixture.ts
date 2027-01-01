@@ -14,6 +14,7 @@ export type Filter = {
   team?: Comparator
   project?: Comparator
   id?: { in: string[] }
+  state?: { type?: { in: string[] } }
   searchableContent?: Comparator
 }
 
@@ -34,7 +35,7 @@ function inTeam(issue: FakeIssue, rule: Comparator, teamOf: TeamOf) {
 
 /** A field this fake does not know matches nothing. */
 export function matches(issue: FakeIssue, filter: Filter, teamOf: TeamOf): boolean {
-  const { and, or, team, project, searchableContent, id, ...unknown } = filter
+  const { and, or, team, project, searchableContent, id, state, ...unknown } = filter
   const each = (part: Filter) => matches(issue, part, teamOf)
 
   if (Object.keys(unknown).length > 0) return false
@@ -42,6 +43,7 @@ export function matches(issue: FakeIssue, filter: Filter, teamOf: TeamOf): boole
   if (or && !or.some(each)) return false
   if (id?.in && !id.in.includes(issue.id)) return false
   if (searchableContent && !issue.title.includes(searchableContent.contains ?? '')) return false
+  if (state?.type && !state.type.in.includes(issue.stateType ?? 'started')) return false
   if (project && !related(issue.projectId, project)) return false
 
   return !team || inTeam(issue, team, teamOf)
