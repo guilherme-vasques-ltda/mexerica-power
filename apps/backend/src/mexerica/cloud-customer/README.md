@@ -80,6 +80,8 @@ An upgrade applies now; a lower-priced plan takes effect at renewal and can be c
 
 If the provider refuses either one for good, `act` answers `409 provider_refused`, nothing changes, and a new attempt needs a new `attemptKey`.
 
+If the provider has not answered any management action for an hour, a person is called and the purchase is listed in `waiting` with `action_unanswered` and no actions: everything else on it answers `busy` until then. A refund under way outlives its team's data; only the purchase id, the payment, the amount and the provider key are kept until the provider answers.
+
 ### Purchases stopped for a person
 
 `POST /v1/billing/summary` also answers `waitingTotal` and `waiting`, oldest first and at most 100: `purchaseId`, `team`, `boughtAt`, a `reason` code, and the `actions` that purchase accepts now (possibly none). A panel ignores codes it does not know.

@@ -12,9 +12,11 @@ import {
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
 import { notifyOnce, queueOrderNotice } from '../cloud-checkout/operator-notices'
+import { ACTION_UNANSWERED_MS } from '../cloud-checkout/timing'
 import { stockOrders } from '../cloud-stock/store'
 
 import { historyKind, leavesPurchase, providerAction } from './billing-action-provider'
+import { isErased } from './billing-action-erasure'
 import { suspendComputers } from './billing-action-suspend'
 
 import type {
@@ -236,8 +238,29 @@ export async function processBillingAction(
       { _id: action._id, status: 'pending' },
       { $set: { providerResult: { status: 'pending' } } },
     )
+    if (now.getTime() - action.createdAt.getTime() >= ACTION_UNANSWERED_MS)
+      await notifyOnce(
+        action.purchaseId,
+        'needs_person',
+        ports,
+        `needs_person:action_unanswered:${action.attemptKey}`,
+        now,
+      )
 
     return 'pending'
+  }
+  if (isErased(action)) {
+    if (result.status === 'refused')
+      await notifyOnce(
+        action.purchaseId,
+        'needs_person',
+        ports,
+        `needs_person:refund_refused:${action.attemptKey}`,
+        now,
+      )
+    await cloudBillingActions().deleteOne({ _id: action._id })
+
+    return 'done'
   }
   try {
     if (action.command.action === 'suspend') await suspendComputers(action, now)

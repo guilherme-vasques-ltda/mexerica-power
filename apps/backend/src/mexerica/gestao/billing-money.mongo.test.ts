@@ -12,6 +12,7 @@ import { requestSubscriptionEndings } from '../cloud-checkout/subscription-end'
 import {
   cloudBillingActions,
   cloudCheckouts,
+  cloudOperatorNotices,
   cloudSubscriptionEndings,
   ensureCheckoutIndexes,
 } from '../cloud-checkout/store'
@@ -21,8 +22,10 @@ import { bindingOf } from '../cloud-commerce/renewal-state'
 import { createCloudSaleSimulator } from '../cloud-sale-simulator/ports'
 import { cloudHistory } from '../cloud-history/store'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
+import { CLOUD_STOCK_TEAM_DATA } from '../team-data/cloud-stock-data'
 
 import { NOW, OWNER_TOKEN, setup, signedRequest } from './app-test-support'
+import { billingSummary } from './billing-data'
 
 import type { SalePorts } from '../cloud-checkout/ports'
 import type { CheckoutRecord } from '../cloud-checkout/store'
@@ -58,7 +61,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('money and credits from managemen
     await Promise.all([
       teams().deleteMany({ _id: { $in: made.map((id) => new ObjectId(id)) } }),
       cloudCheckouts().deleteMany({ teamId: { $in: made } }),
-      cloudBillingActions().deleteMany({ teamId: { $in: made } }),
+      cloudBillingActions().deleteMany({ purchaseId: { $in: purchases } }),
+      cloudOperatorNotices().deleteMany({ orderId: { $in: purchases } }),
       stockOrders().deleteMany({ teamId: { $in: made } }),
       cloudHistory().deleteMany({ team: { $in: made } }),
       cloudSubscriptionEndings().deleteMany({ _id: { $in: purchases } }),
@@ -408,6 +412,89 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('money and credits from managemen
     ).toBe(200)
     expect((await saleOf(sale)).paymentReview).toBeUndefined()
   })
+
+  test('of two equal credits shown together only one is granted', async () => {
+    const sale = await bought()
+    const gestao = panel()
+    const credits = () => ({ ...common(sale), action: 'grant_credits', credits: 5 })
+    const shown = [await gestao.show(credits()), await gestao.show(credits())]
+
+    expect((await gestao.post('/v1/billing/act', shown[0]!)).status).toBe(200)
+    expect(await gestao.post('/v1/billing/act', shown[1]!)).toMatchObject({
+      status: 409,
+      body: { error: { code: 'changed' } },
+    })
+  })
+
+  test('a disputed payment is not returned', async () => {
+    const sale = await bought()
+
+    await cloudCheckouts().updateOne(
+      { _id: sale._id },
+      { $set: { 'simulated.invoices.0.stripe.settlement': 'disputed' } },
+    )
+    expect(await panel().post('/v1/billing/preview', refund(sale, 1))).toMatchObject({
+      status: 409,
+      body: { error: { code: 'payment_disputed' } },
+    })
+  })
+
+  test('a refused cancellation stays under way, and a kept purchase has none to ask', async () => {
+    const sale = await bought()
+    const gestao = panel(() => ({ cancel: async () => ({ status: 'refused' }) }))
+    const cancel = () => ({ ...common(sale), action: 'cancel', when: 'now' })
+
+    expect((await gestao.act(cancel())).status).toBe(202)
+    expect((await saleOf(sale)).billingActionId).toBeDefined()
+    const kept = await bought()
+
+    await cloudCheckouts().updateOne(
+      { _id: kept._id },
+      { $set: { 'renewal.status': 'retained', 'renewal.keepUntil': at(DAY) } },
+    )
+    expect(
+      await gestao.post('/v1/billing/preview', { ...common(kept), action: 'cancel', when: 'now' }),
+    ).toMatchObject({ status: 409, body: { error: { code: 'subscription_changed' } } })
+  })
+
+  test.each(['applied', 'refused'] as const)(
+    'a refund unanswered when its team is erased is still followed until it is %s',
+    async (status) => {
+      const sale = await bought()
+      const keys: string[] = []
+      const called: (string | null)[] = []
+      let answer: 'pending' | typeof status = 'pending'
+      const gestao = panel(() => ({
+        refundPayment: async (_orderId, _paymentId, _amount, key) => {
+          keys.push(key)
+
+          return { status: answer }
+        },
+        notifyOperator: async (kind, orderId) => {
+          if (kind === 'needs_person') called.push(orderId)
+        },
+      }))
+
+      expect((await gestao.act(refund(sale, PAID))).status).toBe(202)
+      const later = at(60 * 60_000)
+
+      for (let pass = 0; pass < 2; pass += 1)
+        await advancePendingBillingActions(gestao.ports, later, DAY)
+      expect(called).toEqual([sale._id])
+      expect(
+        (await billingSummary(later)).waiting.find(({ purchaseId }) => purchaseId === sale._id),
+      ).toMatchObject({ reason: 'action_unanswered', actions: [] })
+      for (const entry of CLOUD_STOCK_TEAM_DATA) await entry.eraseTeam?.(sale.teamId)
+      const [left] = await cloudBillingActions().find({ purchaseId: sale._id }).toArray()
+
+      expect(left).toMatchObject({ teamId: '', operatorId: '', reason: '', status: 'pending' })
+      answer = status
+      await advancePendingBillingActions(gestao.ports, later, DAY)
+      expect(new Set(keys).size).toBe(1)
+      expect(await cloudBillingActions().countDocuments({ purchaseId: sale._id })).toBe(0)
+      expect(called).toHaveLength(status === 'refused' ? 2 : 1)
+    },
+  )
 
   test('credits are granted once, and only whole amounts are accepted', async () => {
     const sale = await bought()
