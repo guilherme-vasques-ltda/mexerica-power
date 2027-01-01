@@ -59,6 +59,8 @@ const LIMITS: Partial<Record<OpenAbProvider, () => Error>> = {
 let effects: string[] = []
 let prompts: string[] = []
 let persisted: UIMessage[][] = []
+let rewritten: string[] = []
+let lastRun: ReturnType<typeof createAgentRun>
 let sessionLost = false
 let limit: () => Error = daily
 let text = ''
@@ -73,6 +75,12 @@ useAgentDb({
     return Promise.resolve({ isNew: false, count: 1, lastIndex: 0 })
   },
   getConversationMessages: async () => [],
+  agentMessages: () => ({
+    findOne: async () => persisted.at(-1)?.at(-1) ?? null,
+    updateOne: async (_filter: unknown, update: { $set: Record<string, string> }) => {
+      rewritten.push(update.$set['parts.$.message']!)
+    },
+  }),
   unstoreRequeuedMessages: () => Promise.resolve(),
 })
 useChatPreviewPrepare({
@@ -127,6 +135,7 @@ beforeEach(() => {
   effects = []
   prompts = []
   persisted = []
+  rewritten = []
   sessionLost = false
 })
 
@@ -137,6 +146,7 @@ async function turn(provider: OpenAbProvider, message: PendingUserMessage, headl
   const run = createAgentRun('owner', SESSION, `run-limit-${String(turns++)}`)
 
   text = message.renderedText
+  lastRun = run
 
   return runClaudeCodePreviewChatTurn({
     run,
@@ -210,6 +220,28 @@ for (const provider of [...OPENAB_PROVIDERS, 'mexerica-engine' as const])
         }),
       )
     })
+
+test('a cut reply whose conversation moved to another AI says so, not that it waits', async () => {
+  const runtimeFallback = await import('@/lib/claude-code-preview/runtime-fallback')
+  const moved = spyOn(runtimeFallback, 'fallBackAfterFailure').mockResolvedValue(true)
+
+  limit = daily
+  try {
+    const run = await turn('pi', sent('app'), false).then(() => lastRun)
+    const said = run.frames.filter((frame) => frame.includes('"turn-interrupted"'))
+
+    expect(said).toHaveLength(2)
+    expect(said[0]).toContain('goes on from there by itself when the limit renews')
+    expect(said[1]).toContain('moved to another AI and goes on from there by itself')
+    expect(said[1]).not.toContain('when the limit renews')
+    expect(rewritten).toHaveLength(1)
+    expect(rewritten[0]).toContain('moved to another AI and goes on from there by itself')
+    expect(rewritten[0]).not.toContain('when the limit renews')
+  } finally {
+    moved.mockRestore()
+    await drainPendingUserMessages('owner', SESSION)
+  }
+})
 
 test('an engine that lost the session stops, and the person is told what was run', async () => {
   sessionLost = true

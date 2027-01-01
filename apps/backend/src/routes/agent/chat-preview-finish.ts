@@ -23,6 +23,7 @@ import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
 import { sayingNext } from '@/mexerica/limit-continuation/note'
+import type { CutReply } from '@/mexerica/limit-continuation/moved'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 import { withRunTurnKey } from '@/mexerica/turn-undo/reply-key'
 import { replyMessageId } from '@/mexerica/chat-receipts/reply-id'
@@ -171,7 +172,7 @@ export async function persistInterruptedPreviewTurn(args: {
   /** What comes next for a turn a usage limit cut, in the person's language. */
   next?: string
   emit: (frame: Record<string, unknown>) => void
-}): Promise<void> {
+}): Promise<CutReply> {
   const { run, sessionId, teamId, userId } = args
   const interruption = sayingNext(
     classifyPreviewInterruption(args.error, run.abortController.signal.aborted),
@@ -200,14 +201,11 @@ export async function persistInterruptedPreviewTurn(args: {
     ),
     part as unknown as UIMessage['parts'][number],
   ]
+  const messageId = replyMessageId(run.streamId, [...args.messages, ...args.steered])
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
     ...args.steered,
-    {
-      id: replyMessageId(run.streamId, [...args.messages, ...args.steered]),
-      role: 'assistant',
-      parts,
-    },
+    { id: messageId, role: 'assistant', parts },
   ])
 
   try {
@@ -222,6 +220,8 @@ export async function persistInterruptedPreviewTurn(args: {
       reason: interruption.reason,
     })
   }
+
+  return { messageId, part }
 }
 
 /**
