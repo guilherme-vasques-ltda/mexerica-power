@@ -56,6 +56,7 @@ export async function createTemporaryGuest(signal: AbortSignal) {
         nodeIntegrationInSubFrames: false,
         webviewTag: false,
         devTools: false,
+        disableDialogs: true,
         navigateOnDragDrop: false,
         spellcheck: false,
       },

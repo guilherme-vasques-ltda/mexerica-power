@@ -129,8 +129,10 @@ export function startCornerBrowser(options: Options) {
           return ok
         }
         if (command.kind === 'fill') return (await active.control(command)) ? ok : refused
+        if (command.kind === 'check')
+          return (await active.control({ ...command, kind: 'check' })) ? ok : refused
         if (command.kind === 'link') {
-          const opened = await active.control({ kind: 'open', label: command.label })
+          const opened = await active.control({ ...command, kind: 'open' })
 
           return opened ? ok : refused
         }

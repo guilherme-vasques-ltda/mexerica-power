@@ -1,6 +1,6 @@
 type Command =
   | { kind: 'open'; url: string }
-  | { kind: 'link'; label: string }
+  | { kind: 'link' | 'check'; label: string; group?: string }
   | { kind: 'fill'; label: string; value: string }
   | { kind: 'read' | 'clear' | 'unsupported' }
 
@@ -19,9 +19,17 @@ export function cornerCommand(text: string): Command | null {
   const open = /^(?:abrir|open)\s+(https:\/\/\S+)$/iu.exec(rest)
 
   if (open?.[1]) return { kind: 'open', url: open[1] }
-  const link = /^(?:clicar|click)\s+"([^"]{1,100})"$/iu.exec(rest)
+  const target =
+    /^(clicar|click|marcar|check) {1,8}"([^"]{1,100})"(?: {1,8}(?:em|in) {1,8}"([^"]{1,100})")?$/iu.exec(
+      rest,
+    )
 
-  if (link?.[1]) return { kind: 'link', label: link[1] }
+  if (target?.[2])
+    return {
+      kind: /^(?:clicar|click)$/iu.test(target[1] ?? '') ? 'link' : 'check',
+      label: target[2],
+      ...(target[3] ? { group: target[3] } : {}),
+    }
   const fill = /^(?:preencher|fill)\s+"([^"]{1,100})"\s*=\s*"([^"]{1,300})"$/iu.exec(rest)
 
   if (fill?.[1] && fill[2]) return { kind: 'fill', label: fill[1], value: fill[2] }

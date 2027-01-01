@@ -23,6 +23,11 @@ test('the local editor accepts one named field and a literal value', () => {
     kind: 'link',
     label: 'Availability',
   })
+  assert.deepEqual(cornerCommand('Navegador no canto: marcar "Terça" em "Segundo"'), {
+    kind: 'check',
+    label: 'Terça',
+    group: 'Segundo',
+  })
   assert.deepEqual(cornerCommand('Corner browser: fill "City" = "Test City" and send'), {
     kind: 'unsupported',
   })
