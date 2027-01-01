@@ -163,9 +163,9 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs antigravity" \
 FROM common AS opencode
 # OpenCode answers on its free models with no provider connected, so it is always signed in.
 ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs opencode" \
-    OPENAB_AGENT_AUTH_COMMAND="opencode providers login" \
+    OPENAB_AGENT_AUTH_COMMAND="opencode auth login" \
     OPENAB_RUNTIME_AUTH_COMMAND="echo true" \
-    OPENAB_ADAPTER_VERSION="opencode@1.18.35+mexerica-plan-first.1" \
+    OPENAB_ADAPTER_VERSION="opencode@2.7.0+mexerica-plan-first.1" \
     NUPHOS_RUNTIME_PREINSTALL=opencode \
     MEXERICA_AI_RELAY=1
 
