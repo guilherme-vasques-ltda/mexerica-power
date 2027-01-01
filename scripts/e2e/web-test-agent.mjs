@@ -1,5 +1,8 @@
 // What the scripted agent of web-test.ts says: written a word at a time, as a model does, about an
 // invented bakery.
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
 const REPLY = `Olhei os pedidos de hoje da padaria. O resumo:
 
 - **12 pedidos** confirmados para retirada até as 11h
@@ -15,11 +18,19 @@ const call = {
   announce: true,
 }
 
+const released = async (file) => {
+  while (!existsSync(file)) await wait(100)
+}
+
 export const bakery = (text) => /padaria|fornecedor/iu.test(text)
 
 export async function answerBakery({ send, sessionId, text, ask }) {
+  // A question asked across a deploy of the API: the answer stops halfway until the test lets it go.
+  const swap = [...text.matchAll(/na troca (\d+)/gu)].at(-1)?.[1]
   const say = async (words) => {
-    for (const piece of words.match(/\S+\s*/gu)) {
+    for (const [index, piece] of words.match(/\S+\s*/gu).entries()) {
+      if (swap && index === 12)
+        await released(join(dirname(process.env.E2E_ACP_LOG), `swap-${swap}`))
       send({
         method: 'session/update',
         params: {

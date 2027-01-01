@@ -24,6 +24,8 @@ export type ListConversationsOptions = {
   /** On a list without `lifecycle`: also say where that filter puts each row (`listedLifecycle`). */
   listedLifecycle?: boolean
   desktopFocused?: boolean
+  /** Only says that the window is in use: nothing is listed. */
+  focusOnly?: boolean
   sort?: ConversationsSort
   archivedStorage?: boolean
   /** The Inbox: only conversations waiting on the owner's decision, trigger runs included. */
@@ -52,6 +54,7 @@ export async function listConversations(
   if (options?.lifecycle) params.set('lifecycle', options.lifecycle)
   if (options?.lifecycle && options.taskCompletion === true) params.set('taskCompletion', 'true')
   if (options?.desktopFocused) params.set('desktopFocused', 'true')
+  if (options?.focusOnly) params.set('focusOnly', 'true')
   if (options?.listedLifecycle) params.set('listedLifecycle', 'true')
   if (options?.sort) params.set('sort', options.sort)
   if (options?.sort === 'archived' && options.archivedStorage) params.set('archivedStorage', 'true')

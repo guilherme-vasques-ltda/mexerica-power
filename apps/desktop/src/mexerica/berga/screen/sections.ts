@@ -1,6 +1,6 @@
 import { requestDisplayStatus, requestPaused } from '../tower-model.ts'
 
-import type { BergaRequest, TowerStatus } from '../contract.ts'
+import type { BergaRequest, TowerPage, TowerStatus } from '../contract.ts'
 import type { TowerRow } from '../tower-model.ts'
 
 export const SECTIONS = ['waiting', 'progress', 'stopped', 'ready'] as const
@@ -51,4 +51,12 @@ export function towerSections(
   for (const entries of Object.values(sections)) entries.sort((a, b) => b.at.localeCompare(a.at))
 
   return sections
+}
+
+/** What waits for the person's answer: the column's first section and Berga's proposals. */
+export function waitingOf(rows: readonly TowerRow[], page: TowerPage | undefined) {
+  const entries = page ? towerSections(rows, page.requests).waiting : []
+  const proposals = page?.proposals ?? []
+
+  return { entries, proposals, count: entries.length + proposals.length }
 }
