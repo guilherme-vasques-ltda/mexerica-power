@@ -13,6 +13,7 @@ import { deliverWork } from './deliver'
 import { cloudWorkDeps } from './deps'
 import { checkLeftBehind, dropLeftKept } from './left-behind'
 import { closeSpan, markSpanReady, markSpanTold, openSpanOf, openSpans, renewSpan } from './spans'
+import { checkUndelivered } from './undelivered'
 
 import type { CloudMachine } from '../box-drivers/machines'
 import type { ListedCloudMachine } from '../box-drivers/types'
@@ -145,6 +146,7 @@ export async function sweepCloudWork(deps: CloudWorkDeps): Promise<void> {
   }
   await stopForgotten(listed, new Set(spans.map((span) => span.cloudMachineId)), deps)
   await checkLeftBehind([...rows.values()], deps)
+  await checkUndelivered([...rows.values()], deps)
   await sweepExpiredCloudMachines(deps.lifecycle, now)
 }
 
