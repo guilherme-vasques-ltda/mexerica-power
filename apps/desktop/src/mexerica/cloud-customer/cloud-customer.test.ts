@@ -78,7 +78,10 @@ test('every server answer has an explicit visibility and plain status', () => {
     )
   }
 
-  assert.equal(cloudDisplayStatus({ kind: 'subscription', status: 'renewalDue', suspended: true }), 'suspended')
+  assert.equal(
+    cloudDisplayStatus({ kind: 'subscription', status: 'renewalDue', suspended: true }),
+    'suspended',
+  )
   assert.equal(
     cloudDisplayStatus({
       kind: 'subscription',
@@ -93,13 +96,19 @@ test('every server answer has an explicit visibility and plain status', () => {
   )
   assert.equal(
     cloudDisplayStatus({
-      kind: 'subscription', status: 'blocked', purchase: { step: 'needs_support' },
+      kind: 'subscription',
+      status: 'blocked',
+      purchase: { step: 'needs_support' },
       refund: { status: 'requested', at: '2099-06-01T12:00:00.000Z' },
     }),
     'refund_requested',
   )
   assert.equal(
-    cloudDisplayStatus({ kind: 'offer', offer, refund: { status: 'refunded', at: '2099-06-01T12:00:00.000Z' } }),
+    cloudDisplayStatus({
+      kind: 'offer',
+      offer,
+      refund: { status: 'refunded', at: '2099-06-01T12:00:00.000Z' },
+    }),
     'refunded',
   )
 
@@ -214,8 +223,14 @@ test('a matching offer is reserved and follow-up polling stops when ready', asyn
 
 test('resume sends only the reviewed fields and keeps the attempt key for a same-quote retry', () => {
   const request = cloudResumeRequest(offer, 'resume-attempt')
+
   assert.deepEqual(Object.keys(request).sort(), [
-    'amountMinor', 'attemptKey', 'currency', 'returnTo', 'revision', 'units',
+    'amountMinor',
+    'attemptKey',
+    'currency',
+    'returnTo',
+    'revision',
+    'units',
   ])
   assert.deepEqual(request, {
     attemptKey: 'resume-attempt',
@@ -228,6 +243,7 @@ test('resume sends only the reviewed fields and keeps the attempt key for a same
   let count = 0
   const createKey = () => `resume-${String(++count)}`
   const first = cloudResumeAttempt(null, offer, createKey)
+
   assert.equal(cloudResumeAttempt(first, offer, createKey).key, first.key)
   assert.notEqual(
     cloudResumeAttempt(first, { ...offer, revision: 'revision-b' }, createKey).key,
@@ -243,11 +259,14 @@ test('resume rereads the offer and does not post after quote_changed', async () 
     keepUntil: '2099-06-16T12:00:00.000Z',
     resumeOffer: { ...offer, revision: 'revision-b' },
   })
+
   transport.resume = async () => {
     resumeCount++
+
     return { purchase: { step: 'waiting_payment' } }
   }
   const result = await reviewAndResumeCloudOffer(transport, 'team', offer, 'attempt')
+
   assert.equal(result.kind, 'changed')
   assert.equal(resumeCount, 0)
 })

@@ -46,6 +46,7 @@ export function BoxSection({
   onSelect,
   canCreate,
   cloudFixture,
+  openDeviceId,
 }: {
   teamId: string
   /** Only the team's administrators add computers, from the page's Add computer; the backend enforces it. */
@@ -53,6 +54,7 @@ export function BoxSection({
   instances: RuntimeInstance[]
   onSelect: (runtimeId: string) => void
   cloudFixture?: CloudFixture
+  openDeviceId?: string | null
 }) {
   const thisComputer = useThisComputer()
   const previous = useRef<AgentDevice[]>([])
@@ -95,6 +97,19 @@ export function BoxSection({
     previous.current = list.devices
   }, [list, teamId])
 
+  useEffect(() => {
+    if (!openDeviceId || !list) return
+    const row = [...document.querySelectorAll<HTMLElement>('[data-cloud-device-id]')].find(
+      (item) => item.dataset.cloudDeviceId === openDeviceId,
+    )
+
+    if (!row) return
+    row.scrollIntoView({ block: 'center' })
+    const target = row.querySelector<HTMLElement>('button') ?? row
+
+    target.focus({ preventScroll: true })
+  }, [list, openDeviceId])
+
   // Members cannot create a Box: say who can, where the button would be.
   const admin = useAdminName(teamId, !canCreate && Boolean(list?.boxAvailable))
 
@@ -121,7 +136,13 @@ export function BoxSection({
           const agents = boxAgents(device.deviceId, instances)
 
           return device.box?.provider === 'stock' ? (
-            <CloudComputerRow key={key} device={device} agents={agents} onSelect={onSelect} />
+            <CloudComputerRow
+              key={key}
+              device={device}
+              agents={agents}
+              onSelect={onSelect}
+              isOpenTarget={device.deviceId === openDeviceId}
+            />
           ) : (
             <BoxRow
               boxAvailable={list.boxAvailable === true || list.boxTeamAccountOnly === true}

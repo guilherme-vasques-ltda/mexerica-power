@@ -21,6 +21,11 @@ export function ChoosePlan({
   onIntervalChange,
   onPaidSeatsChange,
   onConfirm,
+  showPlan = true,
+  minPeople = 1,
+  maxPeople,
+  confirmLabel,
+  canConfirm = true,
 }: {
   audience: PlanAudience
   plan: PlanKind
@@ -33,6 +38,11 @@ export function ChoosePlan({
   onIntervalChange: (value: PlanInterval) => void
   onPaidSeatsChange: (value: number) => void
   onConfirm: () => void
+  showPlan?: boolean
+  minPeople?: number
+  maxPeople?: number
+  confirmLabel?: string
+  canConfirm?: boolean
 }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="billing-choose-plan-title">
@@ -60,15 +70,17 @@ export function ChoosePlan({
             value={audience}
             onChange={(value) => onAudienceChange(value as PlanAudience)}
           />
-          <RangeSwitch
-            label={t('Plan')}
-            options={[
-              { value: 'cloud', label: planName('cloud') },
-              { value: 'cloud_ai', label: planName('cloud_ai') },
-            ]}
-            value={plan}
-            onChange={(value) => onPlanChange(value as PlanKind)}
-          />
+          {showPlan && (
+            <RangeSwitch
+              label={t('Plan')}
+              options={[
+                { value: 'cloud', label: planName('cloud') },
+                { value: 'cloud_ai', label: planName('cloud_ai') },
+              ]}
+              value={plan}
+              onChange={(value) => onPlanChange(value as PlanKind)}
+            />
+          )}
           <RangeSwitch
             label={t('Billing period')}
             options={[
@@ -87,8 +99,8 @@ export function ChoosePlan({
                   variant="secondary"
                   size="icon-sm"
                   aria-label={t('Decrease people')}
-                  disabled={paidSeats <= 1}
-                  onClick={() => onPaidSeatsChange(paidSeats - 1)}
+                  disabled={paidSeats <= minPeople}
+                  onClick={() => onPaidSeatsChange(Math.max(minPeople, paidSeats - 1))}
                 >
                   −
                 </Button>
@@ -100,7 +112,8 @@ export function ChoosePlan({
                   variant="secondary"
                   size="icon-sm"
                   aria-label={t('Increase people')}
-                  onClick={() => onPaidSeatsChange(paidSeats + 1)}
+                  disabled={maxPeople !== undefined && paidSeats >= maxPeople}
+                  onClick={() => onPaidSeatsChange(Math.min(maxPeople ?? Infinity, paidSeats + 1))}
                 >
                   +
                 </Button>
@@ -127,8 +140,8 @@ export function ChoosePlan({
           )}
         </div>
         {isAdmin ? (
-          <Button type="button" disabled={!quote} onClick={onConfirm}>
-            {t('Continue')}
+          <Button type="button" disabled={!quote || !canConfirm} onClick={onConfirm}>
+            {confirmLabel ?? t('Continue')}
           </Button>
         ) : (
           <p className="text-[12px] text-tertiary">

@@ -10,16 +10,22 @@ export function CloudComputerRow({
   device,
   agents,
   onSelect,
+  isOpenTarget = false,
 }: {
   device: AgentDevice
   agents: RuntimeInstance[]
   onSelect: (runtimeId: string) => void
+  isOpenTarget?: boolean
 }) {
   const suspended = device.box?.suspended === true
   const online = !suspended && device.box?.state === 'running' && device.online === true
 
   return (
-    <li className="min-w-0 rounded-xl border border-line-control/60 bg-surface">
+    <li
+      data-cloud-device-id={device.deviceId}
+      tabIndex={-1}
+      className={`min-w-0 rounded-xl border border-line-control/60 bg-surface ${isOpenTarget ? 'ring-2 ring-primary/50' : ''}`}
+    >
       <div className="space-y-1 px-4 py-3">
         <ComputerName here={false}>{friendlyComputerName(device.label)}</ComputerName>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-secondary">

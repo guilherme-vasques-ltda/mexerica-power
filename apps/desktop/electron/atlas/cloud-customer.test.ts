@@ -38,6 +38,7 @@ test('resume posts the exact reviewed fields to the team resume route', async ()
     method = nextMethod
     route = nextRoute
     body = nextBody
+
     return { purchase: { step: 'waiting_payment' } }
   })
   const request = {
@@ -54,6 +55,11 @@ test('resume posts the exact reviewed fields to the team resume route', async ()
   assert.equal(route, '/teams/team/mexerica-cloud/resume')
   assert.deepEqual(body, request)
   assert.deepEqual(Object.keys(body as object).sort(), [
-    'amountMinor', 'attemptKey', 'currency', 'returnTo', 'revision', 'units',
+    'amountMinor',
+    'attemptKey',
+    'currency',
+    'returnTo',
+    'revision',
+    'units',
   ])
 })

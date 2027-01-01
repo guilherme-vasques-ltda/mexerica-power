@@ -29,11 +29,8 @@ export const teamChannels = {
     teamId: string,
     request: CloudCustomerReserveRequest,
   ) => atlas.reserveMexericaCloud(teamId, request),
-  'atlas:resumeMexericaCloud': (
-    _e: unknown,
-    teamId: string,
-    request: CloudCustomerResumeRequest,
-  ) => atlas.resumeMexericaCloud(teamId, request),
+  'atlas:resumeMexericaCloud': (_e: unknown, teamId: string, request: CloudCustomerResumeRequest) =>
+    atlas.resumeMexericaCloud(teamId, request),
   'atlas:notifyMeMexericaCloud': (_e: unknown, teamId: string) =>
     atlas.notifyMeMexericaCloud(teamId),
   'atlas:removeMexericaCloudNotification': (_e: unknown, teamId: string) =>

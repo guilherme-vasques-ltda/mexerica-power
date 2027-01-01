@@ -15,8 +15,14 @@ import type {
 
 export type CloudCustomerTransport = {
   read: (teamId: string, selection?: CloudCustomerSelection) => Promise<CloudCustomerAnswer>
-  reserve: (teamId: string, request: CloudCustomerReserveRequest) => Promise<CloudCustomerReserveResult>
-  resume: (teamId: string, request: CloudCustomerResumeRequest) => Promise<CloudCustomerResumeResult>
+  reserve: (
+    teamId: string,
+    request: CloudCustomerReserveRequest,
+  ) => Promise<CloudCustomerReserveResult>
+  resume: (
+    teamId: string,
+    request: CloudCustomerResumeRequest,
+  ) => Promise<CloudCustomerResumeResult>
   notifyMe: (teamId: string) => Promise<CloudCustomerNotifyResult>
   removeNotification: (teamId: string) => Promise<CloudCustomerNotifyResult>
 }
@@ -80,7 +86,9 @@ export function cloudCustomerVisible(answer: CloudCustomerAnswer | undefined): b
   return Boolean(answer && answer.kind !== 'hidden')
 }
 
-export function cloudDisplayStatus(answer: CloudCustomerAnswer | undefined): CloudDisplayStatus | null {
+export function cloudDisplayStatus(
+  answer: CloudCustomerAnswer | undefined,
+): CloudDisplayStatus | null {
   if (!answer || answer.kind === 'hidden') return null
   if (answer.refund?.status === 'requested') return 'refund_requested'
   if (answer.refund?.status === 'refunded') return 'refunded'
@@ -89,6 +97,7 @@ export function cloudDisplayStatus(answer: CloudCustomerAnswer | undefined): Clo
     return answer.suspended ? 'suspended' : 'payment_late'
 
   const step = answer.purchase?.step
+
   if (step === 'needs_support') return 'needs_support'
   if (step === 'waiting_payment' || step === 'confirming' || step === 'ready') return step
   if (step === 'preparing')
@@ -125,10 +134,13 @@ function subscriptionDisplayStatus(
 export function shouldPollCloudCustomer(answer: CloudCustomerAnswer | undefined): boolean {
   if (!answer || answer.kind === 'hidden') return false
   const step = answer.purchase?.step
+
   if (step === 'waiting_payment' || step === 'confirming' || step === 'preparing') return true
 
-  return answer.kind === 'subscription' &&
+  return (
+    answer.kind === 'subscription' &&
     ['awaitingPayment', 'confirmingPayment', 'preparing'].includes(answer.status)
+  )
 }
 
 export function sameCloudOffer(a: CloudCustomerOffer, b: CloudCustomerOffer): boolean {
@@ -152,8 +164,10 @@ export function isSelectedCloudOffer(
   )
     return false
 
-  return selection.audience === 'personal' ||
+  return (
+    selection.audience === 'personal' ||
     (Number.isSafeInteger(offer.maxPeople) && offer.maxPeople! >= selection.people)
+  )
 }
 
 export function cloudReserveRequest(
@@ -162,6 +176,7 @@ export function cloudReserveRequest(
   attemptKey: string,
 ): CloudCustomerReserveRequest {
   if (!isSelectedCloudOffer(offer, selection)) throw new Error('A selected cloud offer is required')
+
   return {
     ...selection,
     attemptKey,
@@ -177,8 +192,13 @@ export function cloudResumeRequest(
   offer: CloudCustomerOffer,
   attemptKey: string,
 ): CloudCustomerResumeRequest {
-  if (!Number.isSafeInteger(offer.amountMinor) || !Number.isSafeInteger(offer.units) || !offer.units)
+  if (
+    !Number.isSafeInteger(offer.amountMinor) ||
+    !Number.isSafeInteger(offer.units) ||
+    !offer.units
+  )
     throw new Error('A reviewed resume offer is required')
+
   return {
     attemptKey,
     returnTo: 'desktop',
@@ -203,6 +223,7 @@ export function cloudReservationAttempt(
     sameCloudOffer(previous.offer, offer)
   )
     return previous
+
   return { key: createKey(), selection, offer }
 }
 
@@ -211,9 +232,7 @@ export function cloudResumeAttempt(
   offer: CloudCustomerOffer,
   createKey: () => string,
 ): CloudResumeAttempt {
-  return previous && sameCloudOffer(previous.offer, offer)
-    ? previous
-    : { key: createKey(), offer }
+  return previous && sameCloudOffer(previous.offer, offer) ? previous : { key: createKey(), offer }
 }
 
 export type ReviewCloudOfferResult =
@@ -228,6 +247,7 @@ export async function reviewAndReserveCloudOffer(
   attemptKey: string,
 ): Promise<ReviewCloudOfferResult> {
   const answer = await transport.read(teamId, selection)
+
   if (
     answer.kind !== 'offer' ||
     answer.purchase ||
@@ -238,6 +258,7 @@ export async function reviewAndReserveCloudOffer(
     return { kind: 'changed', answer }
 
   const result = await transport.reserve(teamId, cloudReserveRequest(selection, offer, attemptKey))
+
   return { kind: 'reserved', answer, result }
 }
 
@@ -252,10 +273,12 @@ export async function reviewAndResumeCloudOffer(
   attemptKey: string,
 ): Promise<ReviewCloudResumeResult> {
   const answer = await transport.read(teamId)
+
   if (answer.kind === 'hidden' || !answer.resumeOffer || !sameCloudOffer(offer, answer.resumeOffer))
     return { kind: 'changed', answer }
 
   const result = await transport.resume(teamId, cloudResumeRequest(offer, attemptKey))
+
   return { kind: 'resumed', answer, result }
 }
 
@@ -266,9 +289,9 @@ export function cloudComputerCount(units: number | undefined): number {
 export function purchaseIsInProgress(purchase: CloudCustomerPurchase | undefined): boolean {
   return Boolean(
     purchase &&
-      (purchase.step === 'waiting_payment' ||
-        purchase.step === 'confirming' ||
-        purchase.step === 'preparing' ||
-        purchase.step === 'needs_support'),
+    (purchase.step === 'waiting_payment' ||
+      purchase.step === 'confirming' ||
+      purchase.step === 'preparing' ||
+      purchase.step === 'needs_support'),
   )
 }

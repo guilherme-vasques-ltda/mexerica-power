@@ -57,7 +57,10 @@ export type CloudCustomerSubscriptionStatus =
 
 export type CloudCustomerAnswer =
   | { kind: 'hidden' }
-  | ({ kind: 'unavailable'; reason: 'permission' | 'region' | 'ai' | 'stock' | 'offer' } & CloudCustomerExtras)
+  | ({
+      kind: 'unavailable'
+      reason: 'permission' | 'region' | 'ai' | 'stock' | 'offer'
+    } & CloudCustomerExtras)
   | ({ kind: 'offer'; offer: CloudCustomerOffer } & CloudCustomerExtras)
   | ({
       kind: 'subscription'
@@ -88,4 +91,8 @@ export type CloudCustomerResumeRequest = {
 
 export type CloudCustomerReserveResult = { purchase: CloudCustomerPurchase }
 export type CloudCustomerResumeResult = { purchase: CloudCustomerPurchase }
-export type CloudCustomerNotifyResult = { subscribed: boolean; created?: boolean; removed?: boolean }
+export type CloudCustomerNotifyResult = {
+  subscribed: boolean
+  created?: boolean
+  removed?: boolean
+}
