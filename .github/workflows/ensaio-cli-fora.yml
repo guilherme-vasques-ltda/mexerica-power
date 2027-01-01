@@ -1,0 +1,27 @@
+name: Prova de fora da CLI 0.42.0
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; só lê o que já é público.
+on:
+  push:
+    branches: [ensaio/cli-042-fora]
+permissions: {}
+env:
+  ESPELHO: https://pdf-stainless-gui-file.trycloudflare.com
+jobs:
+  fora:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ensaio
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - run: bash ensaio/fora/fora.sh
