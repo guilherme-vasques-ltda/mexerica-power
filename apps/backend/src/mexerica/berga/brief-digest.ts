@@ -43,6 +43,7 @@ export async function digestDay(
   // A cleared queue can return later with the same work. A visible card can
   // also change during the day. Neither event advances the daily cadence.
   const visible = state.lastShown === today && state.lastActed !== today
+
   if (
     record &&
     preferences.digest &&
