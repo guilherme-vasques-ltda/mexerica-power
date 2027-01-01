@@ -44,6 +44,10 @@ export type ProjectCapabilities = {
   /** Corrections a person confirms on one version (MEP-2646). */
   deliverableCorrections?: boolean
   decisionDeliveryChecks?: boolean
+  /** The project's Linear issues (MEP-2775). */
+  issues?: boolean
+  /** An issue can be split into sub-issues with the person's own AI. */
+  issueSplit?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
 }
@@ -82,6 +86,8 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(deliverables && value.deliverableShortcuts === 1 ? { deliverableShortcuts: true } : {}),
     ...(deliverables && value.deliverableCorrections === 1 ? { deliverableCorrections: true } : {}),
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
+    ...(value?.projectIssues === 1 ? { issues: true } : {}),
+    ...(value?.projectIssueSplit === 1 ? { issueSplit: true } : {}),
     workflows: value?.projectWorkflows === 1,
   }
 }
