@@ -92,6 +92,8 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
   if (
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
+    // Mexerica: it came from the embedded engine, which never left its connection on its own either.
+    (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
