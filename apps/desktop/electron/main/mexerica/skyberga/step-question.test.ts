@@ -153,19 +153,14 @@ test('in Finder only what was selected here is named, also by an earlier call', 
   assert.equal((await run('delete', no, undefined, moved)).questions[0]?.to, null)
 })
 
-test('a payment the person did not name is asked about, and one they refused is not', async () => {
-  const other = await run('pay', no, 'abre a página do livro')
+test('a payment the person did not ask for is not even asked about', async () => {
+  for (const asked of ['abre a página do livro', 'não compre o livro']) {
+    const { report, questions, happened } = await run('pay', yes, asked)
 
-  assert.deepEqual(
-    other.questions.map(({ kind, to }) => [kind, to]),
-    [CASES.pay.asks],
-  )
-  assert.equal(other.happened, 0)
-  const { report, questions, happened } = await run('pay', yes, 'não compre o livro')
-
-  assert.deepEqual(questions, [])
-  assert.equal(report?.steps.at(-1)?.reason, 'locked')
-  assert.equal(happened, 0)
+    assert.deepEqual(questions, [])
+    assert.equal(report?.steps.at(-1)?.reason, 'locked')
+    assert.equal(happened, 0)
+  }
 })
 
 test('a payment goes on after the fields of its page were filled in', async () => {

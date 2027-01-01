@@ -461,3 +461,26 @@ test('a look-up given on pause only reads once the person has pressed Continue',
   expect((await run({ work: 'w1', steps })).isError).toBe(true)
   expect(calls.map(({ op }) => op)).not.toContain('steps')
 })
+
+test('calls that did nothing tell the Agent to change its way, and then to stop', async () => {
+  const noteOf = async (more: object) => {
+    const answer = {
+      status: 'failed',
+      steps: [{ index: 0, status: 'failed' }],
+      screen: null,
+      ...more,
+    }
+    const { run } = await setup({ answers: [answer] })
+
+    const { structuredContent } = await run({ steps })
+
+    return (structuredContent as { note?: string } | undefined)?.note ?? ''
+  }
+
+  expect(await noteOf({})).toBe('')
+  expect(await noteOf({ failures: 1 })).toBe('')
+  expect(await noteOf({ failures: 1, repeated: true })).toContain('so it was not tried')
+  expect(await noteOf({ failures: 2 })).toContain('take another way')
+  expect(await noteOf({ failures: 5 })).toContain('Tell the person')
+  expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
+})

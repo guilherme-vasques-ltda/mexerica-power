@@ -1403,6 +1403,32 @@
         "ur": "جن کے پاس **Pi** پر آٹومیشنز ہیں ان کے لیے: **مکمل رسائی** کے بغیر ایجنٹ خود چلتے وقت اب دوسرے چینل میں نہ پوسٹ کرتا ہے، نہ پڑھتا ہے اور نہ ردعمل دیتا ہے۔ اب یہ OpenCode جیسا ہی ہے۔ ایسا ہونے پر گفتگو اور آٹومیشن بتاتی ہیں اور دکھاتی ہیں کہ **مکمل رسائی** کہاں آن کرنی ہے۔",
         "gn": "Umi oguerekóva automatización **Pi**-pe g̃uarã: **Ojeikepaite** ỹre, Agente nomoherakuãvéima, nomoñe'ẽvéima ha nombohováivéima ambue canal-pe omba'apo jave ha'eño. Ko'ág̃a oiko OpenCode-pe guáicha. Upéva oiko jave, ñomongeta ha automatización omombe'u ha ohechauka moõpa emyandyta **Ojeikepaite**."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On **Pi**, your Google Gemini key now makes images too. First fill in **Professional use with Google** on that connection’s page, with billing active at Google.",
+        "pt-BR": "No **Pi**, a sua chave do Google Gemini agora também faz imagens. Antes, preencha **Uso profissional com o Google** na página dessa conexão, com a cobrança ativa no Google.",
+        "pt-PT": "No **Pi**, a sua chave do Google Gemini agora também faz imagens. Antes, preencha **Uso profissional com a Google** na página dessa ligação, com a faturação ativa na Google.",
+        "es": "En **Pi**, tu clave de Google Gemini ahora también crea imágenes. Antes, completa **Uso profesional con Google** en la página de esa conexión, con la facturación activa en Google.",
+        "es-AR": "En **Pi**, tu clave de Google Gemini ahora también crea imágenes. Antes, completá **Uso profesional con Google** en la página de esa conexión, con la facturación activa en Google.",
+        "fr": "Sur **Pi**, votre clé Google Gemini crée maintenant aussi des images. Remplissez d’abord **Usage professionnel avec Google** sur la page de cette connexion, avec la facturation active chez Google.",
+        "it": "Su **Pi**, la tua chiave Google Gemini ora crea anche immagini. Prima compila **Uso professionale con Google** nella pagina di quella connessione, con la fatturazione attiva su Google.",
+        "de": "Auf **Pi** erstellt Ihr Google-Gemini-Schlüssel jetzt auch Bilder. Füllen Sie vorher **Berufliche Nutzung mit Google** auf der Seite dieser Verbindung aus, mit aktiver Abrechnung bei Google.",
+        "pl": "W **Pi** Twój klucz Google Gemini tworzy teraz także obrazy. Najpierw wypełnij **Użycie zawodowe z Google** na stronie tego połączenia, z aktywnymi płatnościami w Google.",
+        "ru": "В **Pi** ваш ключ Google Gemini теперь создаёт и изображения. Сначала заполните **Профессиональное использование с Google** на странице этого подключения; в Google должна быть включена оплата.",
+        "uk": "У **Pi** ваш ключ Google Gemini тепер створює й зображення. Спочатку заповніть **Професійне використання з Google** на сторінці цього підключення; у Google має бути увімкнена оплата.",
+        "id": "Di **Pi**, kunci Google Gemini Anda kini juga membuat gambar. Isi dulu **Penggunaan profesional dengan Google** di halaman koneksi itu, dengan penagihan aktif di Google.",
+        "ja": "**Pi** で、あなたの Google Gemini キーから画像も作れるようになりました。先に、その接続のページで **Google での業務利用** を入力してください。Google での請求が有効になっている必要があります。",
+        "ko": "**Pi**에서 이제 내 Google Gemini 키로 이미지도 만들 수 있습니다. 먼저 해당 연결 페이지에서 **Google 업무용 사용** 항목을 작성하세요. Google 결제가 활성화되어 있어야 합니다.",
+        "zh-CN": "在 **Pi** 上，你的 Google Gemini 密钥现在也能生成图片。请先在该连接的页面填写 **在 Google 上的专业用途**，并在 Google 启用结算。",
+        "zh-TW": "在 **Pi** 上，你的 Google Gemini 金鑰現在也能產生圖片。請先在該連線的頁面填寫 **在 Google 上的專業用途**，並在 Google 啟用計費。",
+        "th": "บน **Pi** คีย์ Google Gemini ของคุณสร้างรูปภาพได้แล้ว ก่อนใช้ ให้กรอก **การใช้งานเชิงวิชาชีพกับ Google** ในหน้าของการเชื่อมต่อนั้น และเปิดการเรียกเก็บเงินกับ Google ไว้",
+        "hi": "**Pi** पर आपकी Google Gemini कुंजी अब तस्वीरें भी बनाती है। पहले उस कनेक्शन के पेज पर **Google के साथ पेशेवर इस्तेमाल** भरें, और Google में बिलिंग चालू रखें।",
+        "bn": "**Pi**-তে আপনার Google Gemini কী এখন ছবিও তৈরি করে। আগে সেই সংযোগের পাতায় **Google-এর সঙ্গে পেশাগত ব্যবহার** পূরণ করুন, আর Google-এ বিলিং চালু রাখুন।",
+        "ur": "**Pi** پر آپ کی Google Gemini کلید اب تصویریں بھی بناتی ہے۔ پہلے اس کنکشن کے صفحے پر **Google کے ساتھ پیشہ ورانہ استعمال** پُر کریں، اور Google میں بلنگ فعال رکھیں۔",
+        "gn": "**Pi**-pe, nde Google Gemini clave ojapo avei ko'ág̃a ta'ãnga. Ñepyrũrã, emyenyhẽ **Puru profesional Google ndive** upe conexión kuatiaroguépe, Google-pe facturación oñemyandýva reheve."
+      }
     }
   ]
 }

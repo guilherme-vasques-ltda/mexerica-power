@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 574] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 587] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
+import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
 import {
@@ -61,8 +62,10 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Tells when the session pauses or goes on. */
   sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
-  /** False with no request of the person, one already paid or one not to pay. */
+  /** Whether the person asked to pay or pointed at the button, and nothing was paid for it yet. */
   mayPay?: () => boolean
+  /** Whether the person's own last request asked for a payment. */
+  askedToPay?: () => boolean
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -84,6 +87,7 @@ export function createStepWork(deps: Deps) {
   let aside: { turnId: string; effects: typeof effects } | null = null
   let session = ''
   const started = new Set<string>()
+  const brake = createBrake()
   let drafts = NO_DRAFTS
   let picked: string | null = null
   const names = createNameSteps(
@@ -161,6 +165,7 @@ export function createStepWork(deps: Deps) {
         return 'failed'
       }
 
+      if (await brake.holds(current, index, previous?.content, look)) return fail('target_changed')
       // What follows was meant for the document, and the panel that asks for a name is in front.
       if (!kept || current.report.steps.at(-1)?.askedName) return fail('target_changed')
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
@@ -263,7 +268,11 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const question = questionOf(step, { window: target?.window, picked })
+          const question = questionOf(step, {
+            window: target?.window,
+            picked,
+            asked: deps.askedToPay?.(),
+          })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
           const held = await deps.hold.wait(current.grant, question, signal)
@@ -300,6 +309,7 @@ export function createStepWork(deps: Deps) {
         const ending = keyThatEnds(step, at)
 
         if (ending) {
+          agreed = -1
           step = ending
           current.steps[index] = ending
           current.report.marks = startingReport(current.id, current.steps).marks
@@ -443,6 +453,7 @@ export function createStepWork(deps: Deps) {
     current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
+    report.failures = brake.over(report, current.steps, !!current.refused, sight?.content)
     deps.over?.(current)
     tell(current)
   }
@@ -516,6 +527,7 @@ export function createStepWork(deps: Deps) {
       const previous = job
 
       deps.turn?.(turnId)
+      brake.turn(turnId)
       const front: StepWindow | null = deps.here(grant)
       const read = sendsOnReturn(asSaid, drafts, front?.bundleId)
       const steps = planned ? read.map(asApproval) : read
@@ -544,6 +556,7 @@ export function createStepWork(deps: Deps) {
         messageId,
         grant,
         steps,
+        saved: !!planned,
         abort,
         lookupClosed,
         report: startingReport(id, steps),

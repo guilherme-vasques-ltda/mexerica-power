@@ -19,17 +19,23 @@ export const pickedBy = ({ step, selector }: WorkStep): string | null =>
     ? (selector?.redactedLabel ?? null)
     : null
 
-type Around = { window?: StepWindow; picked?: string | null }
+/** `asked`: the person's own last request was to pay. */
+type Around = { window?: StepWindow; picked?: string | null; asked?: boolean }
 
 /** What the question before this step says. */
-export function questionOf(step: WorkStep, { window, picked }: Around = {}): HoldFor {
+export function questionOf(step: WorkStep, { window, picked, asked = true }: Around = {}): HoldFor {
   const { ends, mark, selector, said } = step
   const what = mark?.what ?? 'other'
   const label = selector?.redactedLabel ?? ''
   const told = named(said.to as string | undefined)
 
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
-  if (ends === 'delete') {
+  const pays = paysNow(label, false)
+  const host = window?.site && new URL(window.site).hostname
+  /** What the screen itself says of a payment: the button, and the site it is on. */
+  const seen = named([amountIn(label), host].filter(Boolean).join(' · ')) ?? amountIn(label)
+
+  if (ends === 'delete' && !pays) {
     // In Finder it deletes what is selected, whatever the Bot says that is.
     const sure = !!selector || window?.bundleId !== 'com.apple.finder'
 
@@ -39,7 +45,8 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
       to: named(picked) ?? (sure ? (told ?? named(targetIn(label))) : null),
     }
   }
-  if (paysNow(label, false)) return { kind: 'pay', what, to: paidBy(label, told) }
+  // Only to who asked to pay does the Bot say how much: otherwise the button alone says it.
+  if (pays) return { kind: 'pay', what, to: (asked && paidBy(label, told)) || seen }
   const site = what === 'form' && window?.site
 
   return {
