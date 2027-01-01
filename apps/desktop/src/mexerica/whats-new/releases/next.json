@@ -2005,6 +2005,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "In a project's Vault page, add or paste keys and share one with whoever sees the project. You see who can use it before you confirm.",
+        "pt-BR": "Na página Cofre do projeto, adicione ou cole chaves e compartilhe uma delas com quem vê o projeto. Você vê quem poderá usar antes de confirmar.",
+        "pt-PT": "Na página Cofre do projeto, adicione ou cole chaves e partilhe uma delas com quem vê o projeto. Vê quem a poderá usar antes de confirmar.",
+        "es": "En la página Bóveda del proyecto, añade o pega claves y comparte una con quien ve el proyecto. Ves quién podrá usarla antes de confirmar.",
+        "es-AR": "En la página Bóveda del proyecto, agregá o pegá claves y compartí una con quien ve el proyecto. Ves quién va a poder usarla antes de confirmar.",
+        "fr": "Dans la page Coffre du projet, ajoutez ou collez des clés et partagez-en une avec les personnes qui voient le projet. Vous voyez qui pourra l’utiliser avant de confirmer.",
+        "it": "Nella pagina Volta del progetto, aggiungi o incolla chiavi e condividine una con chi vede il progetto. Vedi chi potrà usarla prima di confermare.",
+        "de": "Auf der Tresor-Seite des Projekts kannst du Schlüssel hinzufügen oder einfügen und einen mit allen teilen, die das Projekt sehen. Vor dem Bestätigen siehst du, wer ihn verwenden kann.",
+        "pl": "Na stronie Skarbiec projektu dodaj lub wklej klucze i udostępnij wybrany osobom, które widzą projekt. Przed potwierdzeniem widzisz, kto będzie mógł go używać.",
+        "ru": "На странице «Хранилище» проекта добавляйте или вставляйте ключи и делитесь ими с теми, кто видит проект. До подтверждения видно, кто сможет использовать ключ.",
+        "uk": "На сторінці «Сховище» проєкту додавайте або вставляйте ключі й діліться ними з тими, хто бачить проєкт. Перед підтвердженням видно, хто зможе використовувати ключ.",
+        "id": "Di halaman Vault proyek, tambahkan atau tempel kunci dan bagikan salah satunya dengan yang melihat proyek. Anda melihat siapa yang dapat memakainya sebelum mengonfirmasi.",
+        "ja": "プロジェクトの「ボールト」ページで、キーを追加または貼り付けし、プロジェクトを見られる人と共有できます。確定する前に、誰が使えるようになるかを確認できます。",
+        "ko": "프로젝트의 보관함 페이지에서 키를 추가하거나 붙여넣고, 프로젝트를 볼 수 있는 사람과 공유하세요. 확인하기 전에 누가 사용할 수 있는지 볼 수 있습니다.",
+        "zh-CN": "在项目的“保险库”页面添加或粘贴密钥，并与能看到项目的人共享。确认之前，您会看到谁可以使用。",
+        "zh-TW": "在專案的「保險庫」頁面新增或貼上金鑰，並與能看到專案的人分享。確認之前，您會看到誰可以使用。",
+        "th": "ในหน้าห้องนิรภัยของโปรเจกต์ เพิ่มหรือวางคีย์ แล้วแชร์กับผู้ที่เห็นโปรเจกต์ คุณเห็นว่าใครจะใช้ได้ก่อนยืนยัน",
+        "hi": "प्रोजेक्ट के तिजोरी पेज पर कुंजियाँ जोड़ें या पेस्ट करें और उन्हें प्रोजेक्ट देखने वालों के साथ साझा करें। पुष्टि से पहले दिखता है कि कौन इस्तेमाल कर सकेगा।",
+        "bn": "প্রকল্পের ভল্ট পাতায় কী যোগ বা পেস্ট করুন এবং যাঁরা প্রকল্পটি দেখেন তাঁদের সঙ্গে শেয়ার করুন। নিশ্চিত করার আগে দেখবেন কে ব্যবহার করতে পারবেন।",
+        "ur": "پروجیکٹ کے والٹ صفحے پر کلیدیں شامل یا پیسٹ کریں اور انہیں پروجیکٹ دیکھنے والوں کے ساتھ شیئر کریں۔ تصدیق سے پہلے نظر آتا ہے کہ کون استعمال کر سکے گا۔",
+        "gn": "Proyecto Bóveda roguépe, embojuaju térã emboja clave ha emoherakuã umi ohecháva ndive proyecto. Ehecha mávapa ikatúta oipuru emoneĩ mboyve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
         "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
         "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
@@ -2156,6 +2182,32 @@
         "bn": "Mac-এ **Skyberga** এখন ক্যালেন্ডারে যোগ করা ইভেন্ট সংরক্ষণ করে এবং যাচাই করার পরেই বলে যে তা সংরক্ষিত হয়েছে। ঘর পূরণের পর কোনো বিকল্প বেছে নেওয়া ফর্মও এটি পাঠায়।",
         "ur": "Mac پر **Skyberga** اب کیلنڈر میں شامل کیا گیا ایونٹ محفوظ کرتا ہے اور تصدیق کے بعد ہی کہتا ہے کہ وہ محفوظ ہو گیا۔ یہ ایسا فارم بھی بھیجتا ہے جس میں خانے بھرنے کے بعد کوئی اختیار چنا گیا ہو۔",
         "gn": "Mac-pe, **Skyberga** oñongatu koʼág̃a pe evento ombojoapýva Calendario-pe, ha heʼi oñongatu hague ohecha rire añoite. Omondo avei formulario oiporavo haguépe peteĩ opción omyenyhẽ rire umi campo."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, when Safari asks whether a site may download a file, Skyberga asks you on the bar, with the name of the site, and only then allows it.",
+        "pt-BR": "No Mac, quando o Safari pergunta se um site pode baixar um arquivo, a Skyberga pergunta a você na barra, com o nome do site, e só então permite.",
+        "pt-PT": "No Mac, quando o Safari pergunta se um site pode descarregar um ficheiro, a Skyberga pergunta-lhe na barra, com o nome do site, e só então permite.",
+        "es": "En Mac, cuando Safari pregunta si un sitio puede descargar un archivo, Skyberga te lo pregunta en la barra, con el nombre del sitio, y solo entonces lo permite.",
+        "es-AR": "En Mac, cuando Safari pregunta si un sitio puede descargar un archivo, Skyberga te lo pregunta en la barra, con el nombre del sitio, y recién ahí lo permite.",
+        "fr": "Sur Mac, quand Safari demande si un site peut télécharger un fichier, Skyberga vous le demande dans la barre, avec le nom du site, et ne l’autorise qu’ensuite.",
+        "it": "Su Mac, quando Safari chiede se un sito può scaricare un file, Skyberga lo chiede a te nella barra, con il nome del sito, e solo allora lo consente.",
+        "de": "Auf dem Mac fragt Skyberga dich in der Leiste mit dem Namen der Website, wenn Safari wissen will, ob sie eine Datei laden darf, und erlaubt es erst dann.",
+        "pl": "Na Macu, gdy Safari pyta, czy witryna może pobrać plik, Skyberga pyta Cię o to na pasku, podając nazwę witryny, i dopiero wtedy na to pozwala.",
+        "ru": "На Mac, когда Safari спрашивает, можно ли сайту загрузить файл, Skyberga спрашивает вас на панели, указывая сайт, и только потом разрешает.",
+        "uk": "На Mac, коли Safari запитує, чи може сайт завантажити файл, Skyberga запитує вас на панелі, вказуючи сайт, і лише тоді дозволяє.",
+        "id": "Di Mac, saat Safari bertanya apakah sebuah situs boleh mengunduh file, Skyberga bertanya kepada Anda di bilah, dengan nama situsnya, dan baru kemudian mengizinkannya.",
+        "ja": "Mac で、サイトによるファイルのダウンロードを許可するか Safari が確認すると、Skyberga がバーにサイト名を示してたずね、その後でのみ許可します。",
+        "ko": "Mac에서 사이트의 파일 다운로드를 허용할지 Safari가 물으면, Skyberga가 막대에 사이트 이름을 표시해 먼저 묻고 그런 다음에만 허용합니다.",
+        "zh-CN": "在 Mac 上，当 Safari 询问是否允许网站下载文件时，Skyberga 会在栏中显示网站名称并询问你，得到同意后才允许。",
+        "zh-TW": "在 Mac 上，當 Safari 詢問是否允許網站下載檔案時，Skyberga 會在列上顯示網站名稱並詢問你，得到同意後才允許。",
+        "th": "บน Mac เมื่อ Safari ถามว่าจะให้เว็บไซต์ดาวน์โหลดไฟล์หรือไม่ Skyberga จะถามคุณบนแถบพร้อมชื่อเว็บไซต์ แล้วจึงอนุญาต",
+        "hi": "Mac पर जब Safari पूछता है कि कोई साइट फ़ाइल डाउनलोड कर सकती है या नहीं, तो Skyberga बार पर साइट का नाम दिखाकर आपसे पूछती है और तभी अनुमति देती है।",
+        "bn": "Mac-এ কোনো সাইট ফাইল ডাউনলোড করতে পারবে কি না Safari জিজ্ঞাসা করলে, Skyberga বারে সাইটের নাম দেখিয়ে আপনাকে জিজ্ঞাসা করে এবং তারপরই অনুমতি দেয়।",
+        "ur": "Mac پر جب Safari پوچھتا ہے کہ کوئی سائٹ فائل ڈاؤن لوڈ کر سکتی ہے یا نہیں، تو Skyberga بار پر سائٹ کا نام دکھا کر آپ سے پوچھتی ہے اور تبھی اجازت دیتی ہے۔",
+        "gn": "Mac-pe, Safari oporandu jave peteĩ sitio ikatúpa omboguejy peteĩ marandurenda, Skyberga oporandu ndéve barra-pe, sitio réra reheve, ha upéi añoite omoneĩ."
       }
     }
   ]
