@@ -13,8 +13,8 @@ function callOf(body: Uint8Array | undefined) {
   if (!parsed || parsed.batch) return undefined
   const params = (parsed.messages[0] as Call)?.params
 
-  return typeof params?.name === 'string' && params.arguments
-    ? { name: params.name, args: params.arguments as Record<string, unknown> }
+  return typeof params?.name === 'string'
+    ? { name: params.name, args: (params.arguments ?? {}) as Record<string, unknown> }
     : undefined
 }
 

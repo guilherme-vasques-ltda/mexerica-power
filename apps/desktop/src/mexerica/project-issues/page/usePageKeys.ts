@@ -1,6 +1,8 @@
 // The keys of the page of an issue. Silent while typing or while a list or dialog is open.
 import { useEffect, useRef } from 'react'
 
+import { useOwnKeys } from '../useOwnKeys'
+
 import type { Property } from '../context'
 import type { RefObject } from 'react'
 
@@ -18,6 +20,7 @@ export type PageKeys = {
 
 export function usePageKeys(root: RefObject<HTMLElement | null>, actions: PageKeys) {
   const latest = useRef(actions)
+  const own = useOwnKeys(root)
 
   useEffect(() => {
     latest.current = actions
@@ -29,7 +32,7 @@ export function usePageKeys(root: RefObject<HTMLElement | null>, actions: PageKe
 
       if (!area || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
       // Only this area's keys: another pane of the app keeps its own.
-      if (target !== document.body && !area.contains(target)) return
+      if (!own(target)) return
       if (target.closest(BUSY) || document.querySelector('[aria-modal="true"]')) return
       const key = event.key.toLowerCase()
       const anchor = PICK[key] && area.querySelector(`aside [data-pick="${PICK[key]}"]`)
@@ -48,5 +51,5 @@ export function usePageKeys(root: RefObject<HTMLElement | null>, actions: PageKe
     document.addEventListener('keydown', onKey)
 
     return () => document.removeEventListener('keydown', onKey)
-  }, [root])
+  }, [root, own])
 }

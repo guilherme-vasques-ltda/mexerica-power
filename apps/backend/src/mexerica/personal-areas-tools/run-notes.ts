@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AUTO_TAG, classifyCapture } from '../memory-control/capture-rule'
 import { canonicalReviewText } from '../memory-control/review-policy'
-import { operation as noteOperation } from '../personal-notes/model'
+import { gone, operation as noteOperation } from '../personal-notes/model'
 
 import { noteExcerpt, notePatterns } from './note-search'
 import {
@@ -19,13 +19,42 @@ import {
 } from './run-shared'
 import { secretIn } from './secrets'
 
-import type { Change, Run } from './run-shared'
+import type { Owner } from './gate'
+import type { Change, Run, Services } from './run-shared'
 import type { Fields as NoteFields } from '../personal-notes/model'
 
 const NOTE_LIMIT = 5
+const READ_LIMIT = 20_000
+
+/** One active note of the owner with its whole text. An archived one answers like a missing one. */
+async function readWhole(owner: Owner, id: string, store: Services) {
+  const { title, category, body, archived, updatedAt } = await store.notes.read(owner, id)
+
+  if (archived) return gone()
+  if (await secretIn([title, category, body]))
+    return { note: DATA_NOTE, notes: [], more: false, incomplete: true }
+  const chars = Array.from(body)
+
+  return {
+    note: DATA_NOTE,
+    notes: [
+      {
+        id,
+        title,
+        ...(category ? { category } : {}),
+        body: chars.slice(0, READ_LIMIT).join(''),
+        ...(chars.length > READ_LIMIT ? { clipped: true } : {}),
+        updatedAt,
+      },
+    ],
+    more: false,
+  }
+}
 
 export const NOTES_RUN = {
   async personal_notes_find(owner, data, store) {
+    if (data.id) return readWhole(owner, data.id as string, store)
+
     const query = (data.query as string | undefined)?.trim() ?? ''
     const patterns = notePatterns(query)
     const found = await store.notes.search(owner, query, { patterns, limit: NOTE_LIMIT + 1 })
