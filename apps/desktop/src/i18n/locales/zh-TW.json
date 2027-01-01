@@ -9488,6 +9488,7 @@
   "Read information from one confirmed Sentry project.": "讀取一個已確認的 Sentry 專案資訊。",
   "Read insights from one confirmed PostHog project.": "讀取一個已確認的 PostHog 專案的分析結果。",
   "Read interval in hours": "讀取間隔（小時）",
+  "Read its own instructions": "讀取自己的說明",
   "Read meeting summaries and transcripts.": "閱讀會議摘要和逐字稿。",
   "Read only": "唯讀",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "「讀取」只查看。「自訂」讓你選擇操作。「全部」允許所有操作，包括新增的。",

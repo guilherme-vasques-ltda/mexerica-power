@@ -9488,6 +9488,7 @@
   "Read information from one confirmed Sentry project.": "확인된 Sentry 프로젝트 하나의 정보를 읽습니다.",
   "Read insights from one confirmed PostHog project.": "확인된 PostHog 프로젝트 하나의 인사이트를 읽습니다.",
   "Read interval in hours": "읽기 간격(시간)",
+  "Read its own instructions": "자체 지침 읽기",
   "Read meeting summaries and transcripts.": "회의 요약과 회의록을 읽습니다.",
   "Read only": "읽기 전용",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "읽기는 조회만 합니다. 사용자 지정은 작업을 직접 고릅니다. 전체는 새 작업을 포함한 모든 작업을 허용합니다.",

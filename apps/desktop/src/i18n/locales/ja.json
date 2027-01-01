@@ -9488,6 +9488,7 @@
   "Read information from one confirmed Sentry project.": "確認済みの Sentry プロジェクト 1 件の情報を読み取ります。",
   "Read insights from one confirmed PostHog project.": "確認済みの PostHog プロジェクト 1 件の分析情報を読み取ります。",
   "Read interval in hours": "読み取り間隔（時間）",
+  "Read its own instructions": "自分の指示を読む",
   "Read meeting summaries and transcripts.": "会議の要約と文字起こしを読みます。",
   "Read only": "読み取り専用",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "「読み取り」は調べるだけ。「カスタム」は操作を選べます。「すべて」は新しいものも含むすべての操作を許可します。",

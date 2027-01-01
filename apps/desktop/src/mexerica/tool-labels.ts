@@ -58,6 +58,8 @@ function known(tool: string): string | null {
       return t('Translate text')
     case 'method_propose':
       return t('Suggest a way of working')
+    case 'read_bot_package':
+      return t('Read its own instructions')
     case 'render_ui':
       return t('Show a visual block')
     default:

@@ -62,4 +62,12 @@ class PinStatusTest {
         assertNull(BotRole.title(null))
         assertTrue(ai.nuphos.android.mexerica.MexeriquinhaCatalog.names.keys.containsAll(BotRole.titles.keys))
     }
+
+    @Test fun aWrittenRoleTakesTheFacesPlaceAndABadOneCostsNothing() {
+        fun row(role: String) = ai.nuphos.android.data.Http.json.decodeFromString<ai.nuphos.android.model.AgentConversation>(
+            """{"sessionId":"bot","avatar":"berga","role":$role}""")
+        assertEquals("Contas e prazos", BotRole.label(row("""" Contas\ne prazos """")) { "face" })
+        assertEquals("face", BotRole.label(row("7")) { "face" })
+        assertEquals("face", BotRole.label(row("\"\"")) { "face" })
+    }
 }
