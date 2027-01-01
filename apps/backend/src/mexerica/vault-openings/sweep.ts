@@ -1,7 +1,10 @@
 // Keeps an opened Vault item while its turn runs, and takes it back when nothing else did (MEP-3002).
 import { agentConversations } from '@/lib/agent/db/shared'
+import { isActiveTeamMember } from '@/lib/agent/devices/store'
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { items as vaultItems } from '@/lib/vault'
+import { getVaultItemForComputer } from '@/lib/vault-computer'
 
 import { turnAsked } from '../chrome-extension/turn-asked'
 import { vaultGate } from '../projects/vault/gate'
@@ -38,15 +41,34 @@ async function atWork(sessionId: string): Promise<AtWork> {
   return state === 'idle' ? 'no' : 'unknown'
 }
 
+/** Whether its owner still shares it with that computer: the computer's own question when it opens one. */
+async function stillShared(computer: VaultOpening['computer'], owner: string, name: string) {
+  try {
+    await getVaultItemForComputer(owner, computer, name)
+
+    return true
+  } catch (error) {
+    if (error instanceof AppError) return false
+    throw error
+  }
+}
+
 /** The rule it was opened under, asked again. */
 async function stillMay(opening: VaultOpening): Promise<boolean> {
-  const { userId, teamId, sessionId, itemId } = opening
+  const { userId, teamId, sessionId, itemId, computer } = opening
   const [now, item] = await Promise.all([
     turnAsked({ userId, sessionId }),
     vaultItems().findOne({ _id: itemId }, { projection: { userId: 1, name: 1 } }),
   ])
 
   if (now.key !== opening.turnKey || !item || (opening.alone && !now.alone)) return false
+  const passes = await Promise.all([
+    stillShared(computer, item.userId, item.name),
+    isActiveTeamMember(userId, teamId),
+    isActiveTeamMember(item.userId, teamId),
+  ])
+
+  if (passes.includes(false)) return false
   const gate = await vaultGate({ userId, teamId, sessionId })
 
   return !gate || (await gate.items([{ owner: item.userId, item: item.name }]))[0] === true

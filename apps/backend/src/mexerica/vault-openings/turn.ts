@@ -113,6 +113,35 @@ export async function endVaultTurn(
   }
 }
 
+/** The same for a server that carried a turn on, unless another one took the turn over from it. */
+export async function endCarriedVaultTurn(
+  sessionId: string,
+  turnKey: string,
+  host = openingHost,
+): Promise<void> {
+  if (!openingsOnRecord()) return
+  try {
+    const goesOn = await agentConversations().findOne(
+      {
+        sessionId,
+        $or: [
+          { 'claudeCodePreviewContext.activeTurnKey': turnKey },
+          { 'claudeCodePreviewContext.handedOffTurnKey': turnKey },
+        ],
+      },
+      { projection: { _id: 1 } },
+    )
+
+    if (goesOn) return
+  } catch (error) {
+    // The sweep asks again.
+    logError('mexerica.vault_openings.turn_end_failed', error, { session_id: sessionId })
+
+    return
+  }
+  await endVaultTurn(sessionId, turnKey, host)
+}
+
 /** The conversations `sessionId` works under: what is done for it is done within their reach. */
 async function above(sessionId: string): Promise<Set<string>> {
   const found = new Set<string>()

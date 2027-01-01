@@ -9,7 +9,8 @@ import { config } from '@/config'
 import { clearConversationPreviewTurn } from '@/lib/agent/db/conversations-runtime'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
-import { items as vaultItems } from '@/lib/vault'
+import { teams } from '@/lib/identity/shared'
+import { devices, items as vaultItems } from '@/lib/vault'
 
 import { clearOrReleaseHandoffTurn, clearConversationHandedOffTurn } from '../handoff-turn-fence'
 import { VAULT_ENTRIES_TEAM_DATA } from '../team-data/vault-entries-data'
@@ -102,6 +103,20 @@ async function nextTurn(sessionId: string, turnKey: string, others: boolean) {
 const turnOf = (sessionId: string) => ({ userId: ana, teamId, sessionId })
 const open = (sessionId: string, pc: ReturnType<typeof desktop>) =>
   openForTurn(turnOf(sessionId), mac, ref, pc.get, pc.host)
+const members = (ids: string[]) =>
+  teams().updateOne(
+    { _id: new ObjectId(teamId) },
+    {
+      $set: {
+        members: ids.map((id) => ({
+          userId: new ObjectId(id),
+          role: 'EDITOR' as const,
+          joinedAt: new Date(0),
+        })),
+      },
+    },
+    { upsert: true },
+  )
 const rows = (sessionId: string) => vaultOpenings().find({ sessionId }).toArray()
 const noPause = async () => {}
 const fromUser = (id: string) => ({ sender: { type: 'user' as const, id, displayName: 'x' } })
@@ -120,13 +135,21 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
       agentConversations().deleteMany({ teamId }),
       agentMessages().deleteMany({ userId: ana }),
       vaultItems().deleteMany({ userId: ana }),
+      devices().deleteMany({ userId: ana }),
     ])
+    await members([ana, bruno])
+    await devices().insertOne({
+      _id: 'mac-key',
+      userId: ana,
+      state: 'enrolled',
+      computer: mac,
+    } as never)
     await vaultItems().insertOne({
       _id: 'item-loja',
       userId: ana,
       name: 'LOJA',
       ciphertext: 'x',
-      keys: [],
+      keys: [{ deviceId: 'mac-key', wrapped: 'x' }],
       createdAt: new Date(),
       updatedAt: new Date(),
     })
@@ -370,6 +393,78 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
     setSystemTime(new Date(Date.now() + 3 * MINUTE))
     await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
     expect(existsSync(two)).toBe(false)
+  })
+
+  test.each([
+    [
+      'its owner stops sharing it with the computer',
+      () => vaultItems().updateOne({ _id: 'item-loja' }, { $set: { keys: [] } }),
+    ],
+    [
+      'the computer leaves the Vault',
+      () => devices().updateOne({ _id: 'mac-key' }, { $set: { state: 'pending' } } as never),
+    ],
+    ['its owner leaves the team', () => members([bruno])],
+  ])('%s: it is not renewed, and goes', async (_, change) => {
+    const pc = desktop()
+    const sessionId = await talk()
+    const path = await open(sessionId, pc)
+    const sweep = async () => {
+      setSystemTime(new Date(Date.now() + 2 * MINUTE))
+      await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
+    }
+
+    await sweep()
+    expect(existsSync(path)).toBe(true)
+    await change()
+    await sweep()
+    expect(existsSync(path)).toBe(false)
+    expect(await rows(sessionId)).toEqual([])
+  })
+
+  test('a server that lost the turn to another one does not take its key', async () => {
+    const pc = desktop()
+    const sessionId = await talk()
+    const carriedOn = (by: string) =>
+      clearOrReleaseHandoffTurn(sessionId, teamId, 't1', by, {
+        clearConversationHandedOffTurn,
+        releaseConversationHandoffAdoption: async () => {},
+      })
+
+    await open(sessionId, pc)
+    await clearConversationPreviewTurn(sessionId, teamId, 't1', { preserveHandoff: true })
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { 'claudeCodePreviewContext.handoffAdoptionId': 'new' } },
+    )
+    await carriedOn('old')
+    expect((await rows(sessionId))[0]?.closing).toBeUndefined()
+    await carriedOn('new')
+    expect((await rows(sessionId))[0]?.closing).toBe(true)
+  })
+
+  test('a turn that ends once the file is written, before the answer is back, gets no path', async () => {
+    const pc = desktop()
+    const sessionId = await talk()
+    let path = ''
+
+    await expect(
+      openForTurn(
+        turnOf(sessionId),
+        mac,
+        ref,
+        async (opening) => {
+          path = await pc.get(opening)
+          await clearConversationPreviewTurn(sessionId, teamId, 't1')
+
+          return path
+        },
+        pc.host,
+      ),
+    ).rejects.toMatchObject({ code: 'vault_opening_over' })
+    expect(path).not.toBe('')
+    expect(existsSync(path)).toBe(false)
+    expect(await rows(sessionId)).toEqual([])
   })
 
   test('an answer that comes after the end leaves no file', async () => {

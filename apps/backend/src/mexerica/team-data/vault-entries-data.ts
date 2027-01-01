@@ -11,16 +11,6 @@ import type { TeamDataEntry } from './registry'
 
 export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
   {
-    collection: VAULT_OPENINGS_COLLECTION,
-    holds:
-      'The Vault items open on a computer while a turn runs (MEP-3002): ids of the conversation, turn, person, computer and item, and times; never a name, a value or a path. Each leaves once the computer says it is gone, or with its conversation',
-    exported: false,
-    why: 'It is about turns running now, on computers of this team',
-    eraseTeam: (teamId) => vaultOpenings().deleteMany({ teamId }),
-    eraseAccount: (userId) =>
-      vaultOpenings().deleteMany({ $or: [{ userId }, { 'computer.userId': userId }] }),
-  },
-  {
     collection: 'mexerica_vault_entries',
     holds:
       "A person's typed Vault entries: an opaque id, a revision, sealed summary and body, and the entry key wrapped for their devices; never a type, title or field",
@@ -69,5 +59,15 @@ export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A personal vault is not team data, and only the person’s devices can open it',
     eraseAccount: eraseVaultRecoveryWraps,
+  },
+  {
+    collection: VAULT_OPENINGS_COLLECTION,
+    holds:
+      'The Vault items open on a computer while a turn runs (MEP-3002): ids of the conversation, turn, person, computer and item, and times; never a name, a value or a path. Each leaves once the computer says it is gone, or with its conversation',
+    exported: false,
+    why: 'It is about turns running now, on computers of this team',
+    eraseTeam: (teamId) => vaultOpenings().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      vaultOpenings().deleteMany({ $or: [{ userId }, { 'computer.userId': userId }] }),
   },
 ]
