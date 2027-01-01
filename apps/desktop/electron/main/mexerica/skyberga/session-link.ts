@@ -51,6 +51,8 @@ type Options = Checks & {
   pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
   openDownload?: OpenDownload
+  /** The Bot acts outside the list of steps. */
+  outside?: () => void
   showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
@@ -104,6 +106,8 @@ export function desktopRequest(options: Options) {
         ))
     )
       return null
+    if (['run', 'prepareBrowser', 'countdown', 'open-download'].includes(String(body.op)))
+      options.outside?.()
     switch (body.op) {
       case 'live-voice-vault-claim':
       case 'live-voice-vault-status':
