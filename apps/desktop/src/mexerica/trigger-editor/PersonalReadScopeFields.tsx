@@ -106,7 +106,7 @@ export function PersonalReadScopeFields({
                 change(value, checked, date)
               }}
             />
-            <label htmlFor={`${id}-name`}>{t('Name')}</label>
+            <label htmlFor={`${id}-name`}>{t('Name|person')}</label>
           </div>
           {labels.length > 0 && (
             <div className="space-y-1">
