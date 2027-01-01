@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { UsedSavedAnswer } from '../../shared/mexerica/saved-answers'
+import type { UnsentWork } from './device-types.ts'
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
@@ -62,12 +63,6 @@ export type ConversationMoveFilesStatusView = ConversationMoveFilesSummary & {
 }
 
 /** Who would lose reply if the session moved to a runtime: they cannot use its computer. */
-/** What a computer never sent to GitHub, as counts; `unknown` when it could not be read. */
-export type UnsentWork =
-  | { state: 'clean' }
-  | { state: 'changed'; files: number; commits: number; noRemote: boolean }
-  | { state: 'unknown' }
-
 export type ConversationMoveCheck = {
   computer: { deviceId: string; label: string } | null
   losing: { id: string; name: string }[]

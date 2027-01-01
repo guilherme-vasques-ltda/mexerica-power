@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { UnsentWork } from '../../api/agent-types'
+import type { UnsentWork } from '../../api/device-types'
 
 const dom = new Window()
 

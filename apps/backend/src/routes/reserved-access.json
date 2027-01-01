@@ -271,6 +271,7 @@
     "POST /agent/devices/:deviceId/box/desktop",
     "POST /agent/devices/:deviceId/box/pause",
     "POST /agent/devices/:deviceId/box/resume",
+    "GET /agent/devices/:deviceId/box/unsent",
     "DELETE /agent/devices/:deviceId/credential",
     "GET /agent/devices/:deviceId/runtime-activity",
     "GET /agent/devices/:deviceId/runtime-tunnel",

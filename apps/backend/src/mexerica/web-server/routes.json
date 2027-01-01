@@ -15,6 +15,7 @@
     "DELETE /agent/devices/:deviceId",
     "DELETE /agent/devices/:deviceId/agents/:agent",
     "DELETE /agent/devices/:deviceId/box",
+    "GET /agent/devices/:deviceId/box/unsent",
     "DELETE /agent/memories/:memoryId",
     "DELETE /agent/mexerica-device-apps/installations/:installationId",
     "DELETE /agent/mexerica-pages/:id",
