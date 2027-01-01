@@ -159,6 +159,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Already have a project’s repository on this computer? In the project’s **Library**, choose **Locate…** and jobs work in that folder, with nothing copied. **Change folder…** and **Unlink** leave your files where they are.",
+        "pt-BR": "Já tem o repositório do projeto neste computador? Na **Biblioteca** do projeto, escolha **Localizar…** e os trabalhos usam essa pasta, sem copiar nada. **Trocar pasta…** e **Desvincular** deixam seus arquivos onde estão.",
+        "pt-PT": "Já tem o repositório do projeto neste computador? Na **Biblioteca** do projeto, escolha **Localizar…** e os trabalhos usam essa pasta, sem copiar nada. **Trocar pasta…** e **Desvincular** deixam os seus ficheiros onde estão.",
+        "es": "¿Ya tienes el repositorio del proyecto en este ordenador? En la **Biblioteca** del proyecto, elige **Buscar…** y los trabajos usan esa carpeta, sin copiar nada. **Cambiar carpeta…** y **Desvincular** dejan tus archivos donde están.",
+        "es-AR": "¿Ya tenés el repositorio del proyecto en esta computadora? En la **Biblioteca** del proyecto, elegí **Buscar…** y los trabajos usan esa carpeta, sin copiar nada. **Cambiar carpeta…** y **Desvincular** dejan tus archivos donde están.",
+        "fr": "Vous avez déjà le dépôt du projet sur cet ordinateur ? Dans la **Bibliothèque** du projet, choisissez **Localiser…** et les travaux utilisent ce dossier, sans rien copier. **Changer de dossier…** et **Dissocier** laissent vos fichiers à leur place.",
+        "it": "Hai già il repository del progetto su questo computer? Nella **Libreria** del progetto scegli **Individua…** e i lavori usano quella cartella, senza copiare nulla. **Cambia cartella…** e **Scollega** lasciano i tuoi file dove sono.",
+        "de": "Liegt das Repository des Projekts schon auf diesem Computer? Wähle in der **Bibliothek** des Projekts **Suche…**, und die Aufträge nutzen diesen Ordner, ohne etwas zu kopieren. **Ordner ändern…** und **Verknüpfung aufheben** lassen deine Dateien, wo sie sind.",
+        "pl": "Masz już repozytorium projektu na tym komputerze? W **Bibliotece** projektu wybierz **Znajdź…**, a zlecenia będą używać tego folderu bez kopiowania. **Zmień folder…** i **Odłącz** zostawiają pliki na miejscu.",
+        "ru": "Репозиторий проекта уже есть на этом компьютере? В разделе **Библиотека** проекта выберите **Найдите…**, и работы будут идти в этой папке, ничего не копируя. **Сменить папку…** и **Отсоединить** оставляют ваши файлы на месте.",
+        "uk": "Репозиторій проєкту вже є на цьому комп’ютері? У розділі **Бібліотека** проєкту виберіть **Знайдіть…**, і доручення виконуватимуться в цій папці, нічого не копіюючи. **Змінити папку…** і **Від’єднати** залишають ваші файли на місці.",
+        "id": "Sudah punya repositori proyek di komputer ini? Di **Pustaka** proyek, pilih **Cari…** dan pekerjaan akan memakai folder itu, tanpa menyalin apa pun. **Ganti folder…** dan **Lepas tautan** membiarkan berkas Anda di tempatnya.",
+        "ja": "プロジェクトのリポジトリがこのコンピューターにすでにありますか？プロジェクトの**ライブラリ**で**場所を指定…**を選ぶと、ジョブはコピーせずにそのフォルダーで作業します。**フォルダーを変更…**や**リンク解除**をしても、ファイルはそのまま残ります。",
+        "ko": "프로젝트 저장소가 이미 이 컴퓨터에 있나요? 프로젝트의 **라이브러리**에서 **찾기…**를 선택하면 작업이 복사 없이 그 폴더를 사용합니다. **폴더 변경…**과 **연결 해제**를 해도 파일은 그대로 남습니다.",
+        "zh-CN": "这台电脑上已有项目的仓库？在项目的**资料库**中选择**查找…**，工作就会直接使用该文件夹，不复制任何内容。**更换文件夹…**和**取消关联**都会让你的文件留在原处。",
+        "zh-TW": "這台電腦上已有專案的儲存庫？在專案的**資料庫**中選擇**尋找…**，工作就會直接使用該資料夾，不複製任何內容。**更換資料夾…**和**取消連結**都會讓你的檔案留在原處。",
+        "th": "มีที่เก็บโค้ดของโปรเจกต์อยู่ในคอมพิวเตอร์เครื่องนี้แล้วใช่ไหม ใน**คลัง**ของโปรเจกต์ เลือก **ระบุตำแหน่ง…** แล้วภารกิจจะใช้โฟลเดอร์นั้นโดยไม่คัดลอกอะไร **เปลี่ยนโฟลเดอร์…** และ **ยกเลิกการลิงก์** จะปล่อยไฟล์ของคุณไว้ที่เดิม",
+        "hi": "क्या प्रोजेक्ट का रिपॉज़िटरी पहले से इस कंप्यूटर पर है? प्रोजेक्ट की **लाइब्रेरी** में **पता लगाएँ...** चुनें और काम उसी फ़ोल्डर में होंगे, कुछ भी कॉपी किए बिना। **फ़ोल्डर बदलें…** और **अनलिंक करें** आपकी फ़ाइलों को उनकी जगह पर रहने देते हैं।",
+        "bn": "প্রকল্পের রিপোজিটরি কি আগে থেকেই এই কম্পিউটারে আছে? প্রকল্পের **লাইব্রেরি**-তে **সনাক্ত করুন...** বেছে নিন, জবগুলো কিছু কপি না করেই সেই ফোল্ডার ব্যবহার করবে। **ফোল্ডার বদলান…** ও **লিঙ্কমুক্ত করুন** আপনার ফাইল যেখানে আছে সেখানেই রাখে।",
+        "ur": "کیا پروجیکٹ کی ریپوزٹری پہلے سے اس کمپیوٹر پر ہے؟ پروجیکٹ کی **لائبریری** میں **تلاش کریں…** چنیں اور ٹاسک اسی فولڈر میں ہوں گے، کچھ کاپی کیے بغیر۔ **فولڈر تبدیل کریں…** اور **لنک ختم کریں** آپ کی فائلیں وہیں رہنے دیتے ہیں۔",
+        "gn": "¿Reguerekóma pe proyecto repositorio ko mohendahápe? Pe proyecto **Biblioteca**-pe eiporavo **Emohenda...** ha umi tembiapo oipurúta upe ñongatuha, ombohasa’ỹre mba’eve. **Emoambue ñongatuha…** ha **Desvinculación rehegua** oheja ne marandurenda oĩhápe."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, you can answer an Agent’s preference question once: tick **Use this answer next time** and choose where it applies. See and change them in **Memories and instructions**. These screens are on Desktop only for now.",
         "pt-BR": "No Desktop, dá para responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta nas próximas vezes** e escolha onde vale. Veja e mude em **Memórias e instruções**. Por enquanto, essas telas são só do Desktop.",
         "pt-PT": "No Desktop, pode responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta das próximas vezes** e escolha onde se aplica. Veja e altere em **Memórias e instruções**. Para já, estes ecrãs existem só no Desktop.",
