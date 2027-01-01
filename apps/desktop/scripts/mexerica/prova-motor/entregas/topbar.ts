@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { startStack } from '../stack.ts'
 import { signIn } from '../desktop-sign-in.ts'
 import { stopAll } from '../processes.ts'
+import { newTask } from '../ui.ts'
 
 import { startApp } from './app.ts'
 
@@ -18,7 +19,6 @@ const page = app.page
 
 page.setDefaultTimeout(30_000)
 await signIn(page, stack)
-const names = { en: ['New job', 'Open workspace panel', 'Close workspace panel'] }
 const results: Record<string, unknown>[] = []
 const desktop = (file: string) => {
   if (process.platform !== 'win32') return
@@ -59,8 +59,7 @@ const open = async (locale: string) => {
 
 // A conversation on screen, where the bar carries both Berga and the control tower.
 await open('en')
-await page.getByRole('button', { name: /^Jobs/ }).last().click()
-await page.getByRole('button', { name: names.en[0], exact: true }).click()
+await newTask(page)
 await page.waitForTimeout(2_000)
 for (const width of [1024, 1280, 1440, 1920]) {
   for (const locale of ['pt-BR', 'en', 'de']) {
