@@ -107,6 +107,7 @@ export const RUNTIME_SOURCES = [
     'project-instructions.mjs',
     'ask-user-question.mjs',
     'mcp-delivery.mjs',
+    'plan-first.mjs',
     'real-path.mjs',
   ].map((file) => `claude-agent-acp/${file}`),
   ...[
@@ -119,6 +120,7 @@ export const RUNTIME_SOURCES = [
     'process-death.mjs',
     'ask-user-input.mjs',
     'file-notice.mjs',
+    'plan-first.mjs',
     'ultrafast.mjs',
     'turn-usage.mjs',
     'stderr-tail.mjs',

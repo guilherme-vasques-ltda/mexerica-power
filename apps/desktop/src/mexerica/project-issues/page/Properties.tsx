@@ -47,6 +47,9 @@ const Heading = ({ children }: { children: ReactNode }) => (
   <h2 className="mb-1 px-2 text-[12px] font-semibold text-tertiary">{children}</h2>
 )
 
+/** Never seen nor focused: it only says where the calendar opens. */
+const calendarAnchor = 'pointer-events-none absolute bottom-0 start-2 h-0 w-0 opacity-0'
+
 function DueDate({ issue, onDue }: { issue: Issue; onDue: (date: string | null) => void }) {
   const { canWrite } = useBoard()
   const field = useRef<HTMLInputElement>(null)
@@ -78,7 +81,7 @@ function DueDate({ issue, onDue }: { issue: Issue; onDue: (date: string | null) 
         aria-hidden
         value={issue.dueDate ?? ''}
         onChange={(event) => onDue(event.target.value || null)}
-        className="pointer-events-none absolute bottom-0 start-2 h-0 w-0 opacity-0"
+        className={calendarAnchor}
       />
     </section>
   )

@@ -8,6 +8,7 @@ import { assertConnectorAllowed } from '../bot-packs/call-guard'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { countConnectorCall } from '../connector-usage/count'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
+import { assertPlanAllows } from '../plan-first/gate'
 
 import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
@@ -103,6 +104,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
+      if (check.calls > 0)
+        await assertPlanAllows(
+          c.get('agent').sessionId,
+          !check.writes &&
+            (!neon || neonEffects(body)?.every((effect) => effect === 'read') === true),
+        )
       if (check.calls > 0 && !check.studio)
         await enforce(
           usable.chooser,

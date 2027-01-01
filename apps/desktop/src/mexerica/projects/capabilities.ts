@@ -23,6 +23,8 @@ export type ProjectCapabilities = {
   categories: boolean
   /** A project may point to a folder of the team's Drive (MEP-1608). */
   driveFolder: boolean
+  /** The server makes a project's folder in Drive. */
+  ownFolder?: boolean
   /** Each project opens on its own Bot (MEP-1974). */
   bot: boolean
   /** A project keeps rules, in force or as drafts (MEP-1974). */
@@ -71,6 +73,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     reposForBots: value?.reposForBots === 1,
     categories: value?.projectCategories === 1,
     driveFolder: value?.projectDriveFolder === 1,
+    ...(value?.projectOwnFolder === 1 ? { ownFolder: true } : {}),
     bot: value?.projectBot === 1,
     rules: value?.projectRules === 1,
     ...(value?.projectRuleExpiry === 1 ? { ruleExpiry: true } : {}),
