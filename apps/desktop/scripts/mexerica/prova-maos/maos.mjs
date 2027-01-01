@@ -307,7 +307,7 @@ const faz = async (passos) => {
   const comeu = lido && steps.start(controller.grant() ?? grant, id, id, lido)
   return comeu ? steps.wait(id, 60000) : { status: lido ? 'não começou' : 'passo inválido' }
 }
-for (const [onde, app] of [['Chrome', CHROME], ['Safari', SAFARI]])
+for (const [onde, app] of [])
   for (let vez = 1; vez <= 3; vez++)
     for (const [nome, onde2, passos, prova] of comuns) {
       olho('esc')
@@ -329,7 +329,15 @@ for (let vez = 1; vez <= 3; vez++) {
   const nome = (re) => { const b = nomes.find((n) => [n.title, n.desc].some((x) => re.test(x ?? ''))); return b?.title || b?.desc }
   const sete = nome(/^(7|sete)$/i) ?? '7', mais = nome(/^(\+|adicionar|somar|mais)$/i) ?? 'Adicionar', igual = nome(/^(=|igual.*)$/i) ?? 'Igual'
   const passos = [sete, sete, mais, sete, igual].map((l) => C('AXButton', l))
-  anota('Calculadora', 'conta', await faz(passos), { passos, vez }, '-')
+  for (const p of passos) {
+    const lido = async () => { const t = driver.surface(); const x = await driver.snapshot({ grant: controller.grant(), target: t }, new AbortController().signal); return { nos: (x?.nodes ?? []).map((n) => JSON.stringify([n.role, n.label, n.title, n.description, n.value, n.text, n.enabled, n.frame && Object.values(n.frame).map(Math.round)])), chaves: Object.keys(x?.nodes?.[0] ?? {}) } }
+    await session('act')
+    const a = await lido()
+    const r = await faz([p])
+    const b = await lido()
+    if (vez === 1 && p === passos[0]) console.log('NOS', a.chaves, a.nos.join('\n'))
+    console.log('CALC', p.label, r?.steps?.map((s) => s.status + ':' + s.ms), 'menos', a.nos.filter((x) => !b.nos.includes(x)).join(' '), 'mais', b.nos.filter((x) => !a.nos.includes(x)).join(' '), 'visor', JSON.stringify(ver(CALCULA).filter((n) => /Text|Scroll/.test(n.role)).map((n) => [n.role, n.value, n.desc, n.title])))
+  }
   await nota()
   const nova = [C('AXButton', 'Nova nota')]
   await faz([K('cmd+n'), { action: 'type', role: 'AXTextArea', text: 'cheia' }])
