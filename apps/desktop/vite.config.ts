@@ -22,6 +22,8 @@ export const electronMainBuild = {
       'electron-updater',
       'ws',
       'archiver',
+      // Pi's adapter loads it beside itself (apps/runtime/image/pi-acp); the app only shares its module.
+      'unpdf',
       'electron-chrome-extensions',
       'electron-log',
       'electron-log/main',
