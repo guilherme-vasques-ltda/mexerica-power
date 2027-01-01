@@ -17,7 +17,7 @@ import type { Stack } from './stack.ts'
 
 const BACKEND = resolve(import.meta.dirname, '../../apps/backend')
 
-export async function startServer() {
+export async function startServer(env: Record<string, string> = {}) {
   const [mongoPort, port, storagePort] = await freePorts(3)
   const mongoUri = startMongo(mongoPort)
   const fakes = { ...(await startStorage(storagePort)), ...(await startBillingStub()) }
@@ -47,6 +47,7 @@ export async function startServer() {
         // Each request of an Agent is hundreds of kilobytes: the day's allowance must hold them all.
         MEXERICA_AI_GATEWAY_DAILY_TOKENS: '1000000000',
         MEXERICA_E2E_AI_LOG: join(artifacts, 'mexerica-ai.jsonl'),
+        ...env,
       },
     },
   )

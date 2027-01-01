@@ -1,6 +1,6 @@
-// Mexerica: prepares a disposable Mac or Windows machine of a CI run and runs pi-installed.ts on it:
+// Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
-// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build]
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-const { values } = parseArgs({ options: { out: { type: 'string' }, build: { type: 'boolean' } } })
+const { values } = parseArgs({
+  options: { out: { type: 'string' }, build: { type: 'boolean' }, move: { type: 'boolean' } },
+})
 const out = resolve(values.out)
 const windows = process.platform === 'win32'
 const desktop = resolve('apps/desktop')
@@ -155,7 +157,7 @@ if (values.build) {
   run(`pnpm exec electron-builder --mac dmg --${process.arch} --publish never`, desktop, build)
 }
 const executable = install()
-const prove = (name, more, extra) => {
+const prove = (name, more, extra, script = 'pi-installed.ts') => {
   const artifacts = join(out, name)
 
   mkdirSync(artifacts, { recursive: true })
@@ -165,7 +167,7 @@ const prove = (name, more, extra) => {
   )
   const ended = spawnSync(
     process.execPath,
-    ['--experimental-strip-types', 'scripts/e2e/pi-installed.ts', '--app', executable, ...extra],
+    ['--experimental-strip-types', `scripts/e2e/${script}`, '--app', executable, ...extra],
     {
       env: {
         ...more,
@@ -187,8 +189,10 @@ const prove = (name, more, extra) => {
 
   return ended.status === 0
 }
-const ok = [prove('complete', env, [])]
+const ok = values.move
+  ? [prove('move', env, [], 'pi-installed-move.ts')]
+  : [prove('complete', env, [])]
 
 // After the first: a downloaded Bash would stay and hide that the computer's own was used.
-if (windows) ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
+if (windows && !values.move) ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
 process.exit(ok.every(Boolean) ? 0 : 1)
