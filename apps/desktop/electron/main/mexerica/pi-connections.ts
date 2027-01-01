@@ -2,6 +2,8 @@
 // provider of its own in the agent's home, so any number can share one service. A key goes from the
 // form to Pi's file and is never read back to a window, a log or the server.
 import {
+  addModels,
+  findConnection,
   listConnections,
   MAX_MODELS,
   piAgentRoot,
@@ -18,6 +20,7 @@ import { connectAiProviderFor } from './provider-key-proof.ts'
 
 import type { PiConnection, PiModel } from '../../../../runtime/image/mexerica/pi-connections.mjs'
 import type { PiConnectionRow } from '../../../shared/mexerica/pi-connections.ts'
+import type { CopyableConnection } from './engine/catalog-pi.ts'
 import type { ModelDiscovery } from './engine/provider-discovery.ts'
 
 type EngineSetup = Parameters<typeof verifiedCard>[0]
@@ -45,6 +48,17 @@ const chats = (id: string, { details, kinds }: ModelDiscovery) => {
   )
 }
 
+const sized = (id: string, { details }: ModelDiscovery): PiModel => {
+  const { limits, inputs } = details?.[id] ?? {}
+
+  return {
+    id,
+    contextWindow: limits?.contextTokens ?? limits?.inputTokens,
+    maxTokens: limits?.outputTokens,
+    input: inputs,
+  }
+}
+
 /** The chosen model first, then every other chat model the service lists for this key. */
 async function currentModels(value: Checked, signal: AbortSignal): Promise<PiModel[]> {
   const route = { baseUrl: value.baseUrl, protocol: value.type as PiConnection['protocol'] }
@@ -53,16 +67,9 @@ async function currentModels(value: Checked, signal: AbortSignal): Promise<PiMod
     (id) => chats(id, found) && modelLimit(route, id, Date.now()) !== 'retired',
   )
 
-  return [...new Set([...value.models, ...listed])].slice(0, MAX_MODELS).map((id) => {
-    const { limits, inputs } = found.details?.[id] ?? {}
-
-    return {
-      id,
-      contextWindow: limits?.contextTokens ?? limits?.inputTokens,
-      maxTokens: limits?.outputTokens,
-      input: inputs,
-    }
-  })
+  return [...new Set([...value.models, ...listed])]
+    .slice(0, MAX_MODELS)
+    .map((id) => sized(id, found))
 }
 
 /** A server on this computer may answer any key, which nothing can prove. */
@@ -131,6 +138,32 @@ export function piConnections(home: string, restart: () => Promise<unknown>) {
       await restart()
 
       return id
+    },
+    /**
+     * The built-in AI's connection, for Pi too: the same key, address, name and models, without the
+     * ones its owner hid that no Agent uses. Copied again, it is still one. True once it changed.
+     */
+    async copy(source: CopyableConnection, used: string[], signal: AbortSignal) {
+      const { label, protocol, baseUrl, key } = source
+      const kept = used.filter((id) => source.available.includes(id))
+      const wanted = [...new Set([...source.models, ...kept])].slice(0, MAX_MODELS)
+      const id = findConnection(dir, source)
+      const missing = id ? wanted.filter((model) => !one(id).models.includes(model)) : wanted
+
+      if (id && !missing.length) return false
+      const found = await providerChecks('discover', { baseUrl, protocol, apiKey: key }, signal)
+      const models = missing.map((model) => sized(model, found))
+
+      signal.throwIfAborted()
+      if (id) addModels(dir, id, models)
+      else {
+        const names = new Set(listConnections(dir).map(({ name }) => name))
+
+        saveConnection(dir, { name: numbered(label, names), protocol, baseUrl, models, key })
+      }
+      await restart()
+
+      return true
     },
     /** A new key for one connection, proved at the address that connection already has. */
     async replaceKey(id: string, typed: unknown, signal: AbortSignal) {
