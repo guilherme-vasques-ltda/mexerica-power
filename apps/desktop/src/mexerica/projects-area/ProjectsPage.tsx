@@ -33,6 +33,7 @@ import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } f
 import { useAreaView } from './view-state'
 import { ProjectWikiScreen, useProjectWikiPagesEnabled } from './wiki'
 import { wikiPlaceOf } from './wiki/address'
+import { askInNewJob } from './wiki/ask-in-new-job'
 import '../plugins/plugins.css'
 import './projects-area.css'
 
@@ -52,7 +53,7 @@ type Props = {
   filter: string | undefined
   onFilterChange: (filter: string) => void
   onOpenConversation: (sessionId: string) => void
-  onOpenAgentChat: (prompt: string, options?: { send?: boolean }) => void
+  onOpenAgentChat: (prompt: string, options?: { send?: boolean; replace?: boolean }) => void
   /** What the chats of a project need from the workspace. */
   chatHost?: ProjectChatHost
 }
@@ -233,7 +234,7 @@ function ProjectsArea({
                   setWikiPrompt({ text: prefix, nonce: nextWikiPromptNonce() })
                   onFilterChange(project.id)
                 }
-              : undefined
+              : (prefix) => void askInNewJob(teamId, project, prefix, onOpenAgentChat)
           }
         />
         {detail}

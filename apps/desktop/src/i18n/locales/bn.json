@@ -2107,7 +2107,7 @@
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "এজেন্ট কোথায় অডিও বা ভিডিও লিখিত রূপে বদলাবে তা বেছে নিন। অনুবাদের সুবিধা থাকলে এজেন্টের টুলে তা সেট করুন। এখানে কোনো ফাইল প্রক্রিয়া করা হয় না।",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "জবে Capy প্রজেক্ট ও ক্যাপ্টেনরা কোথায় দেখাবে তা বেছে নিন। এটি শুধু আপনিই দেখেন।",
   "Choose where your AI is. You can have more than one connection to the same provider.": "আপনার AI কোথায় তা চয়ন করুন। একই প্রদানকারীর সাথে আপনার একাধিক সংযোগ থাকতে পারে।",
-  "Choose whether to add the link to the draft, replace the draft or cancel.": "লিংকটি খসড়ায় যোগ করবেন, খসড়াটি বদলাবেন, নাকি বাতিল করবেন, বেছে নিন।",
+  "Choose whether to add the text to the draft, replace the draft or cancel.": "লেখাটি খসড়ায় যোগ করবেন, খসড়াটি বদলাবেন, নাকি বাতিল করবেন, বেছে নিন।",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "কোন এজেন্ট লেখা পড়ে শোনাতে, শব্দের ইফেক্ট তৈরি করতে বা রেকর্ডিং থেকে আওয়াজ সরাতে পারবে তা বেছে নিন। এই অনুমতিগুলো এজেন্টের কথা বলার ধরন বদলায় না। এখানে শুধু ElevenLabs-এ এই সুবিধাগুলো আছে।",
   "Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.": "আপনার কোন এজেন্ট আপনার প্রতিটি কম্পিউটারের অ্যাপ ব্যবহার করতে পারবে তা বেছে নিন। এটি শুধু এজেন্টের সঙ্গে আপনার ব্যক্তিগত চ্যাটে কাজ করে।",
   "Choose which of your computers keeps your documents.": "আপনার কম্পিউটারগুলির মধ্যে কোনটি আপনার নথিগুলি রাখে তা চয়ন করুন৷",

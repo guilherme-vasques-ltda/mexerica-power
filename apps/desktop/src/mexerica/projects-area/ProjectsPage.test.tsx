@@ -158,8 +158,17 @@ mock.module('../../lib/taskProjects', () => ({
   startNextTaskIn: (...args: unknown[]) => calls.push(['startNextTaskIn', ...args]),
 }))
 mock.module('./wiki', () => ({
-  ProjectWikiScreen: (props: { place: { view: string }; project: { name: string } }) =>
-    createElement('div', { 'data-wiki-book': props.place.view }, props.project.name),
+  ProjectWikiScreen: (props: {
+    place: { view: string }
+    project: { name: string }
+    onAsk?: (prefix: string) => void
+  }) =>
+    createElement(
+      'div',
+      { 'data-wiki-book': props.place.view },
+      props.project.name,
+      createElement('button', { onClick: () => props.onAsk?.('About “Home”: ') }, 'Ask the Wiki'),
+    ),
   useProjectWikiPagesEnabled: () => wikiFeatures.includes('projectWikiPages'),
   openProjectWiki: () => {},
   WikiSettings: () => null,
@@ -407,6 +416,28 @@ test('a group: the question first with Reply, one action per task, move and ask'
     assert.deepEqual(view.opened.at(-1), ['ask', 'Fix the menu', { send: true }])
   } finally {
     await view.close()
+  }
+})
+
+test('a project without a conversation of its own asks about its Wiki in a new job there', async () => {
+  calls.length = 0
+  wikiFeatures = ['projectWikiPages']
+  const view = await render(`${P}/book`, 'someone')
+
+  try {
+    await act(() => button(view.container, 'Ask the Wiki').click())
+    await act(() => Promise.resolve())
+    assert.deepEqual(calls.at(-1), [
+      'startNextTaskIn',
+      'team',
+      '/home/me/Mexerica/mexerica',
+      'Mexerica',
+      P,
+    ])
+    assert.deepEqual(view.opened, [['ask', 'About “Home”: ', { send: false, replace: false }]])
+  } finally {
+    await view.close()
+    wikiFeatures = []
   }
 })
 

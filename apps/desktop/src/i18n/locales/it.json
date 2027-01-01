@@ -2107,7 +2107,7 @@
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Scegli dove gli Agenti trascrivono audio o video. Configura la traduzione negli strumenti dell’Agente, se disponibile. Qui non viene elaborato nulla.",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Scegli dove compaiono in Lavori i progetti e i Capitani di Capy. Lo vedi solo tu.",
   "Choose where your AI is. You can have more than one connection to the same provider.": "Scegli dove si trova la tua IA. Puoi avere più di una connessione allo stesso provider.",
-  "Choose whether to add the link to the draft, replace the draft or cancel.": "Scegli se aggiungere il link alla bozza, sostituire la bozza o annullare.",
+  "Choose whether to add the text to the draft, replace the draft or cancel.": "Scegli se aggiungere il testo alla bozza, sostituire la bozza o annullare.",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "Scegli quali Agenti possono narrare un testo, creare un effetto sonoro o rimuovere il rumore da una registrazione. Questi permessi non cambiano la voce dell’Agente. Qui questi strumenti sono disponibili solo con ElevenLabs.",
   "Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.": "Scegli quali dei tuoi Agenti possono usare le app di ciascuno dei tuoi computer. Funziona solo nella tua chat privata con l’Agente.",
   "Choose which of your computers keeps your documents.": "Scegli su quale dei tuoi computer conservare i tuoi documenti.",

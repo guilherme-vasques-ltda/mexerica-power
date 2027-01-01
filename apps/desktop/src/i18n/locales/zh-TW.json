@@ -2107,7 +2107,7 @@
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "選擇智慧體將音訊或影片轉成文字的來源。如果支援翻譯，請在智慧體的工具中設定。這裡不會處理檔案。",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "選擇 Capy 專案和隊長在「工作」中的顯示位置。只有你看得到。",
   "Choose where your AI is. You can have more than one connection to the same provider.": "選擇你的 AI 所在的位置。同一個服務商可以有多個連線。",
-  "Choose whether to add the link to the draft, replace the draft or cancel.": "選擇將連結加到草稿、取代草稿，還是取消。",
+  "Choose whether to add the text to the draft, replace the draft or cancel.": "選擇將文字加到草稿、取代草稿，還是取消。",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "選擇哪些智慧體可以朗讀文字、製作音效或去除錄音中的雜訊。這些權限不會改變智慧體的聲音。這裡只能透過 ElevenLabs 使用這些工具。",
   "Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.": "選擇你的哪些智慧體可以使用你每台電腦上的 App。僅在你與智慧體的私人聊天中有效。",
   "Choose which of your computers keeps your documents.": "請選擇由哪台電腦保存你的文件。",

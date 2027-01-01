@@ -101,18 +101,9 @@
   fill: rgb(var(--color-surface-raised)) !important;
   stroke: rgb(var(--color-line-control)) !important;
 }
-/* A table of the book is only its lines: the chat's frame and buttons stay out. */
-.wiki-md .message-response div:has(> div > table) {
-  margin: 16px 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.wiki-md .message-response div:has(> div > table) > div:not(:has(> table)) {
-  display: none;
-}
+/* A table of the book is only its lines. */
 .wiki-md .message-response table {
-  margin: 0;
+  margin: 16px 0;
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;

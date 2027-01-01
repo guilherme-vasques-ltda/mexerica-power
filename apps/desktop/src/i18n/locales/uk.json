@@ -2107,7 +2107,7 @@
   "Choose where Bots turn audio or video into text. Set up translation in the Bot’s tools when available. Nothing is processed here.": "Виберіть, де Агенти перетворюють аудіо чи відео на текст. Якщо переклад доступний, налаштуйте його в інструментах Агента. Тут файли не обробляються.",
   "Choose where Capy projects and Captains appear in Jobs. Only you see this.": "Виберіть, де в дорученнях показувати проєкти й капітанів Capy. Це бачите лише ви.",
   "Choose where your AI is. You can have more than one connection to the same provider.": "Виберіть, де ваш ШІ. Ви можете мати більше одного підключення до одного провайдера.",
-  "Choose whether to add the link to the draft, replace the draft or cancel.": "Виберіть: додати посилання до чернетки, замінити чернетку чи скасувати.",
+  "Choose whether to add the text to the draft, replace the draft or cancel.": "Виберіть: додати текст до чернетки, замінити чернетку чи скасувати.",
   "Choose which Bots can narrate a text, create a sound effect or remove noise from a recording. These permissions do not change how a Bot speaks. Only ElevenLabs is available for these tools here.": "Виберіть Агентів, які можуть озвучувати текст, створювати звукові ефекти чи прибирати шум із запису. Ці дозволи не змінюють голос Агента. Тут ці інструменти доступні лише через ElevenLabs.",
   "Choose which of your Bots can use the apps on each of your computers. It works only in your private chat with the Bot.": "Виберіть, які з ваших Агентів можуть користуватися програмами на кожному з ваших комп’ютерів. Працює лише у вашому приватному чаті з Агентом.",
   "Choose which of your computers keeps your documents.": "Виберіть, на якому комп’ютері зберігаються ваші документи.",
