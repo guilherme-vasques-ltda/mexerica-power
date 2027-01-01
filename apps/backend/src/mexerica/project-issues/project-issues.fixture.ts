@@ -67,6 +67,10 @@ function fakeData() {
       refuseParent: null as object | null,
       /** The next attachment is made, and Linear answers that it already exists. */
       attachExists: false,
+      /** Linear answers every change without an error, and does not make it. */
+      notMade: false,
+      /** What Linear answers to everything, in a shape the app does not expect. */
+      strange: null as string | null,
       /** Linear answers 503 to everything. */
       down: false,
     },
@@ -94,6 +98,12 @@ export function fakeWorkspace() {
     calls.push({ operation, token, variables })
     if (data.faults.down) return new Response('{}', { status: 503 })
     if (!person || data.refused.has(token)) return new Response('{}', { status: 401 })
+    if (data.faults.strange !== null) return new Response(data.faults.strange)
+    if (data.faults.notMade && query.trimStart().startsWith('mutation')) {
+      const field = /\{\s*(\w+)/u.exec(query.slice(query.indexOf(')')))?.[1] ?? ''
+
+      return Response.json({ data: { [field]: { success: false } } })
+    }
     const body = answerOf(data, person, operation, variables)
 
     if (data.faults.dropAnswerOnce && query.trimStart().startsWith('mutation')) {
