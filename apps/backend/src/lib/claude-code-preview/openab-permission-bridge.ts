@@ -23,6 +23,7 @@ import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import { askedPayment } from '@/mexerica/payment-card/asked'
+import { askedAlready } from '@/mexerica/payment-card/repeated'
 import { accountLanguage } from '@/mexerica/push-copy'
 import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import {
@@ -449,7 +450,14 @@ export async function handleOpenAbPermissionRequest(
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
   const cardTitle = request.cardTitle ?? call.shown.title
   const { payment, mark } = askedPayment(args.conversationId, cardTitle, call.shown)
-  const pays = payment ? { payment } : {}
+  const who = {
+    userId: args.conversationOwnerUserId ?? args.userId,
+    sessionId: args.conversationId,
+  }
+  const repeated = payment && mark && (await askedAlready(who, mark, toolCallId))
+  const pays = payment
+    ? { payment: { ...payment, ...(repeated && { notice: 'repeated' as const }) } }
+    : {}
   const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
