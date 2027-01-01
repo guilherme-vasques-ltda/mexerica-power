@@ -10,6 +10,7 @@ import { unstoreRequeuedMessages } from '@/lib/agent/db'
 import { takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { usageResetsAtOf } from '@/lib/agent/reply-failed'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { lostSendSince } from '@/lib/agent/turn-offline'
 import { bindPreviewRunFrameBridge } from '@/lib/claude-code-preview/run-frame-bridge'
 import { outOfUsageUntilReset } from '@/lib/claude-code-preview/runtime-refusal'
 import { deliverHeld } from '@/mexerica/queue-delivery/deliver'
@@ -159,6 +160,9 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
 
       return taken
     },
+    /** A send lost before its prompt waits out the redial, as other messages do. */
+    waitsOutRedial: (error: unknown) =>
+      !state.signal.aborted && lostSendSince(error, turn.queued) !== undefined,
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
       carried: PendingUserMessage[],
@@ -203,7 +207,11 @@ export async function requeueUnsent(
   // A send that never left the queue is counted where it waits, unless taken back.
   const waiting = Boolean(queued) && !turn.direct && !handedOff
 
-  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, { usage, waiting })
+  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, {
+    usage,
+    waiting,
+    offlineSince: lostSendSince(error, queued),
+  })
   steered.length = 0
   // A copy left behind still runs on the retry (turn-history), so a failed removal only shows it.
   await unstoreRequeuedMessages({

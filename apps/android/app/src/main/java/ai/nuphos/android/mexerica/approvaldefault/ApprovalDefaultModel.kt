@@ -11,11 +11,23 @@ import kotlinx.coroutines.CancellationException
 /**
  * The app's preferences; `commit` so a write reports whether it reached the disk. A `commit` that
  * fails or throws may still have changed the copy in memory, so it is put back: what is read is only
- * what was saved.
+ * what was saved. The pick is kept per account, under [accountId].
  */
-class PrefsModeStorage(private val prefs: SharedPreferences) : ModeStorage {
-    override fun read(key: String): String? = prefs.getString(key, null)
-    override fun write(key: String, value: String): Boolean {
+class PrefsModeStorage(private val prefs: SharedPreferences, private val accountId: String = "") : ModeStorage {
+    private fun scoped(key: String) =
+        if (key == ApprovalDefault.MODE_KEY && accountId.isNotEmpty()) "$key.$accountId" else key
+
+    override fun read(key: String): String? {
+        val own = scoped(key)
+        prefs.getString(own, null)?.let { return it }
+        // Earlier versions kept one pick for the whole device. The first account to open the app takes it over.
+        val device = if (own == key) return null else prefs.getString(key, null) ?: return null
+        prefs.edit().putString(own, device).remove(key).apply()
+        return device
+    }
+
+    override fun write(name: String, value: String): Boolean {
+        val key = scoped(name)
         val before = prefs.getString(key, null)
         val saved = try {
             prefs.edit().putString(key, value).commit()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.graphics.Bitmap
@@ -128,6 +129,21 @@ class TranscriptScrollFixtureDeviceTest {
         compose.runOnIdle { inset = 300 }; compose.waitForIdle()
         compose.runOnIdle { assertEquals(before, state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset) }
         compose.onNodeWithContentDescription("Scroll to latest").assertIsDisplayed()
+    }
+    @Test fun theButtonIsNeverOverTheTopBar() {
+        inset = 120
+        render(); scrollUp()
+        fun shown() = compose.onAllNodesWithContentDescription("Scroll to latest").fetchSemanticsNodes().filter { it.layoutInfo.isPlaced }.map { it.boundsInRoot }
+        // A small screen gives the list less than its 600, so the cover is worked out from the height it got.
+        val tall = with(compose.density) { listBounds.height.toDp().value.toInt() }
+        // The button is 40 high and 12 above the cover.
+        fun leave(above: Int) { compose.runOnIdle { inset = tall - 40 - 12 - above }; compose.waitForIdle() }
+        leave(8)
+        assertTrue("It fits below the top: ${shown()} list=$listBounds", shown().single().top >= listBounds.top)
+        leave(-10)
+        assertEquals("Scroll to latest does not fit above the cover", emptyList<Any>(), shown())
+        compose.runOnIdle { inset = 120 }; compose.waitForIdle()
+        compose.onNodeWithContentDescription("Scroll to latest").assertIsDisplayed().performClick(); atBottom()
     }
     @Test fun aRowAddedWhileReadingIsReachedInOnePress() {
         inset = 120

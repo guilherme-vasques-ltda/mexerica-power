@@ -171,7 +171,12 @@ test('resumes an observed session on a fresh transport when its transport closes
   await Bun.sleep(5)
 
   expect(session.client).toBe(replacement)
-  expect(replacement.loads).toEqual([['sess-1', '/workspace', [], 'context', undefined]])
+  // It held the session, so it asks for what was lost on the way.
+  const received = { 'ai.mexerica/outputReceived': {} }
+
+  expect(replacement.loads).toEqual([
+    ['sess-1', '/workspace', [], 'context', undefined, undefined, received],
+  ])
   expect(await session.reattached).toBe(true)
 })
 
@@ -582,6 +587,32 @@ test('a bookkeeping read that keeps throwing reports nothing', async () => {
   expect(await reattachAfterTransportLoss(session, session.client, [0, 0], instant)).toBe(false)
   expect(acquire).not.toHaveBeenCalled()
   expect(workLost).toBeNull()
+})
+
+test('a connection a turn moved to, dropped while the last one is still being replaced, is replaced too', async () => {
+  const dropped = fakeClient('dropped too')
+  const replacement = fakeClient('replacement')
+  let online = false
+
+  acquire = spyOn(registry, 'acquire').mockImplementation(async () => {
+    if (!online) throw new Error('the computer is offline')
+
+    return replacement
+  })
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  observeSession(session)
+  lost.close()
+  await Bun.sleep(5)
+  // The first attempt failed and waits for the next; a new turn opens its own connection.
+  session.client = dropped
+  observeSession(session)
+  online = true
+  dropped.close()
+
+  expect(await session.reattached).toBe(true)
+  expect(session.client).toBe(replacement)
+  expect(replacement.loads).toHaveLength(1)
 })
 
 test('a replacement closing during resume does not start a second reattach loop', async () => {

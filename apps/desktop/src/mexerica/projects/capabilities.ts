@@ -23,6 +23,8 @@ export type ProjectCapabilities = {
   categories: boolean
   /** A project may point to a folder of the team's Drive (MEP-1608). */
   driveFolder: boolean
+  /** The server makes a project's folder in Drive. */
+  ownFolder?: boolean
   /** Each project opens on its own Bot (MEP-1974). */
   bot: boolean
   /** A project keeps rules, in force or as drafts (MEP-1974). */
@@ -42,6 +44,10 @@ export type ProjectCapabilities = {
   /** Corrections a person confirms on one version (MEP-2646). */
   deliverableCorrections?: boolean
   decisionDeliveryChecks?: boolean
+  /** The project's Linear issues (MEP-2775). */
+  issues?: boolean
+  /** An issue can be split into sub-issues with the person's own AI. */
+  issueSplit?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
 }
@@ -67,6 +73,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     reposForBots: value?.reposForBots === 1,
     categories: value?.projectCategories === 1,
     driveFolder: value?.projectDriveFolder === 1,
+    ...(value?.projectOwnFolder === 1 ? { ownFolder: true } : {}),
     bot: value?.projectBot === 1,
     rules: value?.projectRules === 1,
     ...(value?.projectRuleExpiry === 1 ? { ruleExpiry: true } : {}),
@@ -79,6 +86,8 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(deliverables && value.deliverableShortcuts === 1 ? { deliverableShortcuts: true } : {}),
     ...(deliverables && value.deliverableCorrections === 1 ? { deliverableCorrections: true } : {}),
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
+    ...(value?.projectIssues === 1 ? { issues: true } : {}),
+    ...(value?.projectIssueSplit === 1 ? { issueSplit: true } : {}),
     workflows: value?.projectWorkflows === 1,
   }
 }
