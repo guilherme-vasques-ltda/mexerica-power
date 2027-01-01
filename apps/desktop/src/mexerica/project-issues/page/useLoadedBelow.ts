@@ -1,4 +1,5 @@
 // Every sub-issue already read under an issue, level by level. It asks the server for nothing.
+import { notifyManager } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 
 import { queryClient } from '../../../lib/query/client'
@@ -18,7 +19,9 @@ function loadedBelow(at: Where, issueId: string, seen = new Set([issueId])): Iss
   })
 }
 
-const subscribe = (changed: () => void) => queryClient.getQueryCache().subscribe(changed)
+// Told after the render: a level that starts reading adds its query while it is drawn.
+const subscribe = (changed: () => void) =>
+  queryClient.getQueryCache().subscribe(notifyManager.batchCalls(changed))
 
 export function useLoadedBelow(at: Where, issueId: string) {
   useSyncExternalStore(subscribe, () =>

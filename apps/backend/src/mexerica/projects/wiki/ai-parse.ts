@@ -8,11 +8,12 @@ import { stripContacts } from './text'
 
 export type BlockDraft = { heading?: string; text: string }
 export type PageDraft = { title?: string; about?: string; blocks: BlockDraft[] }
-export type UpdatePart = BlockDraft & { page: string; remove?: true }
+export type UpdatePart = BlockDraft & { page: string; remove?: true; reason?: string }
 export type NewPageDraft = { parent?: string; title: string; about: string; blocks: BlockDraft[] }
-export type UpdateReply = { parts: UpdatePart[]; newPages: NewPageDraft[]; reason?: string }
+export type UpdateReply = { parts: UpdatePart[]; newPages: NewPageDraft[] }
 
 const REMOVE = /^\(remove\)$/iu
+const OPENING = /^opening$/iu
 
 export const carriesSecret = async (text: string) =>
   carriesCredential(text) || (await redactSecrets(text)).matches.length > 0
@@ -114,10 +115,6 @@ export async function parseUpdateReply(
     const [first = '', second = '', third, ...rest] = fields
 
     if (first === 'none') continue
-    if (first === 'reason') {
-      result.reason = await cleanLine(body || second, 300)
-      continue
-    }
     if (first === 'new') {
       const title = await cleanLine(third, WIKI_LIMITS.pageTitle)
       const blocks = await blocksFromMarkdown(body)
@@ -132,16 +129,20 @@ export async function parseUpdateReply(
       continue
     }
     if (!known.has(first)) continue
-    const heading = await cleanLine(second.replace(/^#+\s*/u, ''), WIKI_LIMITS.heading)
+    const heading = OPENING.test(second)
+      ? undefined
+      : await cleanLine(second.replace(/^#+\s*/u, ''), WIKI_LIMITS.heading)
+    const reason = await cleanLine([third, ...rest].filter(Boolean).join(' | '), WIKI_LIMITS.reason)
+    const why = reason ? { reason } : {}
 
     if (!sent.has(first) && !heading) continue
     if (REMOVE.test(body)) {
       if (sent.has(first) && heading)
-        result.parts.push({ page: first, heading, text: '', remove: true })
+        result.parts.push({ page: first, heading, text: '', remove: true, ...why })
       continue
     }
     for (const block of await blocksFromMarkdown(heading ? `## ${heading}\n${body}` : body))
-      if (block.heading || sent.has(first)) result.parts.push({ page: first, ...block })
+      if (block.heading || sent.has(first)) result.parts.push({ page: first, ...block, ...why })
   }
 
   return result

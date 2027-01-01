@@ -43,7 +43,7 @@ export abstract class OpenAbAcpLifecycle {
     params: Record<string, unknown>,
     context?: PendingCallContext,
     timeoutMs?: number,
-    closeOnTimeout?: boolean,
+    retireOnTimeout?: boolean,
   ): Promise<Record<string, unknown>>
 
   runJob(request: RuntimeJobRequest, callTimeoutMs: number): Promise<Record<string, unknown>> {

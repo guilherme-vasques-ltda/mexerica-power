@@ -117,9 +117,14 @@ export async function answer(screen: string, op: IssuesOperation | { kind: 'capa
     case 'projectIssueUnreact':
     case 'projectIssueStart':
     case 'projectIssueBots':
+    case 'projectIssueSplit':
+    case 'projectIssueSplitCancel':
       return pageAnswer(screen, op, issues)
     case 'capabilities':
-      return ok({ projects: 1, ...(screen !== 'noserver' && { projectIssues: 1 }) })
+      return ok({
+        projects: 1,
+        ...(screen !== 'noserver' && { projectIssues: 1, projectIssueSplit: 1 }),
+      })
     case 'projectIssueLink':
       return screen === 'error' ? failure(500, 'internal', 'Internal error') : ok(linkState(screen))
     case 'projectIssueMeta':

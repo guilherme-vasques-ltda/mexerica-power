@@ -858,6 +858,7 @@
     "PUT /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId",
     "POST /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId/retry",
     "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/start",
+    "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/split",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId",
     "PATCH /teams/:teamId/mexerica-projects/:projectId/issues/:issueId",
     "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments",
