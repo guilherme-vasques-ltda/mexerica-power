@@ -7,7 +7,7 @@ import { threadReminderId } from '@/lib/agent/thread-report-notice'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { mcpHeldAgain } from '../destinations/mcp'
-import { turnPauses } from '../turn-pause/store'
+import { finishTurnPause, openTurnPause, settleTurnPause, turnPauses } from '../turn-pause/store'
 
 import { attemptBrief, retryBrief } from './dispatch-brief'
 import { reserveResume } from './dispatch-slots'
@@ -252,12 +252,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
         turnKey: 'turn',
         status,
         pausedAt: new Date(),
+        ...(status === 'paused' ? {} : { settledAt: new Date() }),
       } as never)
       await Bun.sleep(2)
       const held = await heldAgain(who, 'pay_invoice', { invoice: '1' })
 
       if (status === 'paused') expect(held).toBeUndefined()
       else expect(held).toContain('Not done')
+    }
+  })
+
+  test('what went out while the turn was paused counts too, from the Task or its thread', async () => {
+    answers('rejected')
+    for (const fromThread of [false, true]) {
+      const sessionId = await open()
+      const thread = crypto.randomUUID()
+      const pausedAt = new Date()
+
+      await agentConversations().insertOne({
+        sessionId: thread,
+        userId: USER,
+        teamId: TEAM,
+        parentSessionId: sessionId,
+      } as never)
+      const pause = await openTurnPause({
+        teamId: TEAM,
+        sessionId,
+        ownerUserId: USER,
+        turnKey: 'turn',
+        streamId: 'stream',
+        code: 'repeat',
+        count: 12,
+        tool: null,
+        summary: { steps: 12, failed: 0, tools: [] },
+        pausedAt,
+        expiresAt: new Date(pausedAt.getTime() + 60_000),
+      })
+
+      await Bun.sleep(2)
+      const first = { userId: USER, sessionId: fromThread ? thread : sessionId }
+
+      expect(await heldAgain(first, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+      await Bun.sleep(2)
+      await finishTurnPause((await settleTurnPause(pause!._id, 'resuming', { via: 'button' }))!)
+      await Bun.sleep(2)
+      expect(
+        await heldAgain({ userId: USER, sessionId }, 'pay_invoice', { invoice: '1' }),
+      ).toContain('Not done')
     }
   })
 

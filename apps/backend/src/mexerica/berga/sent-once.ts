@@ -84,14 +84,14 @@ async function askedAgainAt(
     ),
     turnPauses().findOne(
       { sessionId, status: { $in: ['resuming', 'resumed'] } },
-      { sort: { pausedAt: -1 }, projection: { pausedAt: 1 } },
+      { sort: { settledAt: -1 }, projection: { settledAt: 1 } },
     ),
   ])
 
   return Math.max(
     ...[
       resumedAt,
-      pause?.pausedAt,
+      pause?.settledAt,
       step.retriedAt,
       step.methodResumeAt,
       step.lastCrashAt,
