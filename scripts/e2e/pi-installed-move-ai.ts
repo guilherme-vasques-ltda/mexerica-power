@@ -4,7 +4,7 @@ import { appendFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
-import { nextStep } from './mexerica-ai-steps.ts'
+import { dispatched, nextStep } from './mexerica-ai-steps.ts'
 import { artifacts, freePorts } from './processes.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
@@ -22,15 +22,28 @@ const textOf = (content: unknown) => {
   return content.map((part: { text?: string }) => part.text ?? '').join('\n')
 }
 
+// The built-in AI names the app's tools bare, each on its own; Pi names them after their server and
+// reaches most of them through one dispatcher.
+function called(step: Step, offered: string[]) {
+  let { tool, args } = step as { tool?: string; args?: Record<string, unknown> }
+
+  if (!tool || offered.includes(tool)) return { name: tool, args: { ...args } }
+  if (tool === `${TOOLS}nuphos_tool`)
+    ({ tool, arguments: args } = args as { tool: string; arguments: Record<string, unknown> })
+  const bare = { ...args }
+
+  // Only the server's tools take a label; the built-in AI's refuse it.
+  delete bare.label
+
+  return { name: tool!.replace(TOOLS, ''), args: bare }
+}
+
 function acknowledge(messages: Message[], said: string, number: string, done: Set<string>): Step {
   const channelId = /channelId ([0-9a-f-]{36})/u.exec(JSON.stringify(messages))![1]
 
   done.add(said)
 
-  return {
-    tool: `${TOOLS}channel_post`,
-    args: { label: 'Reply', channelId, text: `REPLY-${number}` },
-  }
+  return dispatched('channel_post', { label: 'Reply', channelId, text: `REPLY-${number}` })
 }
 
 // The built-in AI hands earlier messages over with the new one, their steps included: only the
@@ -85,14 +98,10 @@ export async function startMoveAi(models: string[]) {
       if (tools?.length)
         requests.push({ key: String(request.headers.authorization), model, messages })
       const step = tools?.length ? newest(messages, done) : { text: 'ok' }
-      // The built-in AI names the app's tools bare; Pi names them after their server.
-      const bare = step.tool?.replace(TOOLS, '')
-      const named = tools?.some((tool) => tool.function.name === step.tool)
-      const name = named ? step.tool : bare
-      const args = { ...(step.args as Record<string, unknown>) }
-
-      // Only the server's tools take a label; the built-in AI's refuse it.
-      if (!named) delete args.label
+      const { name, args } = called(
+        step,
+        (tools ?? []).map((tool) => tool.function.name),
+      )
       const message = step.tool
         ? {
             role: 'assistant',
