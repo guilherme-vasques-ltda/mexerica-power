@@ -63,6 +63,12 @@ test('a button that signs someone up never goes out with no mark', async () => {
     for (const apart of [false, true]) assert.equal((await run(label, {}, apart))[1], 0, label)
 })
 
+test('a button that books or orders never goes out with no mark and no yes', async () => {
+  for (const label of ['Reservar', 'Reserve', 'Book', 'Encomendar', 'Order now', 'Buchen'])
+    for (const apart of [false, true]) assert.equal((await run(label, {}, apart))[1], 0, label)
+  for (const label of ['Book', 'Encomendar']) assert.deepEqual(await run(label, {}, false), [1, 0])
+})
+
 test('a button nobody knows is not pressed until the Agent says what it does', async () => {
   for (const label of ['Tô dentro', 'Garantir minha vaga', 'Count me in', 'Continuar', 'OK', '→'])
     for (const apart of [false, true]) assert.deepEqual(await run(label, {}, apart), [0, 0], label)

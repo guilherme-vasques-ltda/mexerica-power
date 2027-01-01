@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A button that the Bot says belongs to a form sends it, whatever it is called: "I want to join".
 // Only those known to do something else with the form do not.
+import { books } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 
 import type { WorkStep } from './work-step.ts'
@@ -32,6 +33,10 @@ const ELSEWHERE = new Set(
     | اگلا | واپس | تلاش کریں | محفوظ کریں | ترمیم کریں | شامل کریں | بند کریں
   `),
 )
+
+/** Whether a name books, orders or signs up, which only the form of a page does. */
+export const ofPage = (label: string) =>
+  books(label) || careOf(label.normalize('NFKC').toLowerCase()).signs
 
 /** What only shows, sorts or copies something, by how its name begins. */
 const SHOW_WORDS = list(`

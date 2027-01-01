@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What pressing a control does, told by its name: whether it sends, pays or deletes.
+import { books } from './booking-labels.ts'
 import { careOf } from './careful-labels.ts'
 import { actionOpening } from './decision-redaction.ts'
 import { paysNow } from './pay-labels.ts'
@@ -22,7 +23,7 @@ export function endingOfLabel(label: string, role = ''): EndingKind | null {
   if (care.denies || care.undoes) return null
   if (care.deletes || (/^AX(?:Button|MenuItem)$/u.test(role) && trashes(label))) return 'delete'
 
-  return care.sends || (care.signs && role !== 'AXLink') ? 'send' : null
+  return care.sends || ((care.signs || books(label)) && role !== 'AXLink') ? 'send' : null
 }
 
 const BUTTON = /^AX(?:Button|MenuItem|MenuButton|PopUpButton|Link)$/u
@@ -37,7 +38,12 @@ const opensEnding = (name: string) => {
   // A few words, as "Sign up" or "Create an account". A longer text only mentions it.
   const signs = careOf(spoken(name)).signs && name.trim().split(/\s+/u).length <= 4
 
-  return paysNow(name, true) || signs || (!!action && (!!endingOfLabel(action) || trashes(name)))
+  return (
+    paysNow(name, true) ||
+    signs ||
+    books(name) ||
+    (!!action && (!!endingOfLabel(action) || trashes(name)))
+  )
 }
 
 /**
