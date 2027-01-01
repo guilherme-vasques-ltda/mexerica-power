@@ -1,12 +1,11 @@
 // The composer picker's columns (MEP-1111): engines, the chosen engine's models, and the model's
 // effort. Another engine's models are read before the chat moves; Apply moves it.
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
 import { modelChoiceLabel } from '../../lib/configLabels'
 import { openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
-import { cardName } from '../connect-ai/cardName'
-import { useConnectAiLinks } from '../connect-ai/state'
+import { useCardNames } from '../connect-ai/useCardNames'
 
 import { ApplyModel } from './ApplyModel'
 import { ChatEffortColumn } from './ChatEffortColumn'
@@ -21,13 +20,6 @@ import type { ChatEngine } from './ChatEngineRow'
 import type { ChatEngineChoice } from './chatEngines'
 import type { ModelEngine } from './ChatModelChoices'
 import type { RefObject } from 'react'
-
-/** Runtime id to card name, for the Connect your AI cards on this computer. */
-function useCardNames(): ReadonlyMap<string, string> {
-  const links = useConnectAiLinks()
-
-  return useMemo(() => new Map(links.map((link) => [link.runtimeId, cardName(link.card)])), [links])
-}
 
 /** Engines, then the chosen engine's models, then the model's effort. */
 export function ChatPickerColumns({

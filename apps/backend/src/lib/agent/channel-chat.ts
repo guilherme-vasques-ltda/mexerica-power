@@ -235,6 +235,8 @@ export async function postAsAgent(
   replyOrigin?: ReplyOrigin,
   /** Mexerica: the kept answers its turn used, shown above the post. */
   usedAnswers: UsedAnswer[] = [],
+  /** Mexerica: what must still hold of the channel as the post is saved; it is not posted otherwise. */
+  requireConversation?: Filter<AgentConversation>,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -259,11 +261,12 @@ export async function postAsAgent(
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
-  await postChannelMessage(
+  const posted = await postChannelMessage(
     channel,
     {
       id,
       text,
+      ...(requireConversation ? { requireConversation } : {}),
       metadata: {
         version: 1,
         sender: {
@@ -289,7 +292,7 @@ export async function postAsAgent(
     replyOrigin,
   )
 
-  return id
+  return posted || !requireConversation ? id : undefined
 }
 
 /**
