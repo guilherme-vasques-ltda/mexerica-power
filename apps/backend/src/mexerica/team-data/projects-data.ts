@@ -14,7 +14,9 @@ const placements = () => db().collection('mexerica_project_placements')
 const folders = () => db().collection('mexerica_project_folders')
 const deletions = () => db().collection('mexerica_project_deletions')
 const projects = () =>
-  db().collection<{ memberIds: string[]; rules?: unknown }>('mexerica_projects')
+  db().collection<{ memberIds: string[]; rules?: unknown; personalDriveFolder?: unknown }>(
+    'mexerica_projects',
+  )
 
 /** What a project holds. An eraser of one of these may have failed just before this one runs. */
 const HELD = [
@@ -31,7 +33,7 @@ const HELD = [
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_projects',
   holds:
-    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, who sees each",
+    "The team's projects: names, GitHub repository names and branches, instructions, its maker's rules, the path of its Drive folder, who sees each",
   exported: false,
   why: 'Projects need their own ZIP part first; a team imported elsewhere makes them again',
   eraseTeam: (teamId) => projects().deleteMany({ teamId: sameTeam(teamId) }),
@@ -43,7 +45,7 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
     await projects().updateMany(
       { createdBy: userId },
-      { $set: { createdBy: '' }, $unset: { rules: '' } },
+      { $set: { createdBy: '' }, $unset: { rules: '', personalDriveFolder: '' } },
     )
   },
 }

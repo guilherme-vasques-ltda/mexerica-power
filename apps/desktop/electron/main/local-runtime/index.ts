@@ -31,7 +31,8 @@ import { leaves } from '../account-leave-core.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
-import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
@@ -265,6 +266,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
     Promise.resolve(terminalKey.probe(agentHome) ?? mexericaAi.probe(provider, agentHome)),
   ),
   providerKeys,
+  offersPi: async () => (await offeredModels(authSession.context())).length > 0,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
     const appTunnel = appUpdateTunnel(withBotData(withDeviceHosts(runtimeStatus)), agentInstances, {
@@ -615,6 +617,7 @@ export function initLocalRuntime(): void {
     }
   }
 
+  includeBundledPi(bundleRoot(), dataDir())
   enginePoints?.keepSwept(dataDir())
   authSession.subscribe(follow)
   follow(authSession.context())

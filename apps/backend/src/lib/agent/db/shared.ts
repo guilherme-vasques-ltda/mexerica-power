@@ -24,6 +24,7 @@ import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
 import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
+import type { PlanFirst } from '@/mexerica/plan-first/state'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -91,6 +92,8 @@ export type ConversationPreviewContext = {
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
   activePackageConnections?: string[]
+  /** Mexerica: that turn runs a routine its complete Agent brought, with no list of connections. */
+  activePackageTurn?: true
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
@@ -298,6 +301,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
+  /** Mexerica (MEP-2722): the person asked to approve the plan before anything changes. */
+  mexericaPlanFirst?: PlanFirst
   todoAdoptionRemindedAt?: Date
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
   checkpoint?: SessionCheckpoint
