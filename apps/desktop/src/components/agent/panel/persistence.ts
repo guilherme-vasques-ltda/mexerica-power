@@ -111,6 +111,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
         ? { authorization: value.authorization as ToolPart['authorization'] }
         : {}),
       ...outsideSignalsField(value.outsideSignals),
+      ...(value.needsFullAccess === true ? { needsFullAccess: true as const } : {}),
     }
   }
   if (

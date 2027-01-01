@@ -5,7 +5,7 @@ import { stripInlineFileData } from '@/lib/agent/inbound-files'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
 import { AppError } from '@/lib/errors'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
+import { stepMarks } from '@/mexerica/step-marks'
 import { withoutTurnParts } from '@/mexerica/turn-undo/reply-key'
 
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
@@ -175,7 +175,7 @@ function normalizeUiMessagePartForTranscript(part: unknown): unknown {
       ? { parentToolUseId: value.parentToolUseId }
       : {}),
     ...(value.subagent === true ? { subagent: true as const } : {}),
-    ...outsideSignalsField(value.outsideSignals),
+    ...stepMarks(value),
   }
 }
 

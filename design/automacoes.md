@@ -34,6 +34,10 @@ Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma autom
 
 Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome e instruções preenchidos pela sugestão ficam marcados. O horário selecionado no Calendário vale até você escolher **Aplicar** na proposta de agenda. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
 
+## Recusa em outro canal
+
+Num turno automático, o Agente que tenta postar, ler ou reagir fora do canal que o chamou é recusado quando não há quem aprove. No Desktop, a conversa mostra uma linha própria (`activity-detail/RefusedChannelLine.tsx`), fora do grupo de etapas: `surface.sunken`, `Lock` quieto, o texto do servidor e **Mudar acesso** (`secondary`, `sm`), que abre o editor do Agente em **Conexões**, onde fica o **Acesso total**. O botão só aparece para o dono. Na automação, a mesma recusa entra em **O que ficou de fora**, com o mesmo botão em `xs`. Sem cor de erro: nada quebrou.
+
 ## 5.21 Editor de automações
 
 **Duplicar no Desktop.** Em **Editar**, uma automação com horário que pode ser copiada tem a ação secundária **Duplicar**. O diálogo mostra o agendamento e o fuso originais, pede revisão das instruções e exige que a pessoa escolha uma conversa privada. **Salvar rascunho** abre a cópia nova e pausada no editor. O histórico e as permissões da original ficam de fora. O diálogo avisa que valem as conexões do novo destino.
