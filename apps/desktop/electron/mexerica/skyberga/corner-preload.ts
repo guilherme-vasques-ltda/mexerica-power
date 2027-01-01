@@ -1,13 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { exposeSkybergaAppearance } from './appearance-preload.ts'
 import { CORNER_PAGE_IPC } from '../../../shared/mexerica/skyberga-corner.ts'
 import type {
   CornerBrowserPage,
   CornerBrowserView,
 } from '../../../shared/mexerica/skyberga-corner.ts'
 
-const language = process.argv.find((arg) => arg.startsWith('--mexerica-locale='))
-
-if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
+exposeSkybergaAppearance()
 
 const page: CornerBrowserPage = {
   current: () => ipcRenderer.invoke(`${CORNER_PAGE_IPC}:current`),

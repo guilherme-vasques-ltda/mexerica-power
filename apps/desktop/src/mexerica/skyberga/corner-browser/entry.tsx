@@ -4,6 +4,7 @@ import './page.css'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from '../../../hooks/ThemeProvider'
+import { skybergaAppearance } from '../window-appearance.ts'
 import { t } from '../../../i18n/index.ts'
 import { CornerBrowserChrome } from './CornerBrowserChrome.tsx'
 import type { CornerCopy } from './CornerBrowserChrome.tsx'
@@ -95,7 +96,7 @@ const root = document.getElementById('root')
 
 if (root && page)
   createRoot(root).render(
-    <ThemeProvider isolated>
+    <ThemeProvider isolated appearance={skybergaAppearance()}>
       <CornerPage page={page} />
     </ThemeProvider>,
   )

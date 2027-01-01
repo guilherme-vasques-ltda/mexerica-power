@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { contextBridge, ipcRenderer } from 'electron'
 import { createSkybergaPreloadApi } from './preload-parts/skyberga'
+import { exposeSkybergaAppearance } from './mexerica/skyberga/appearance-preload.ts'
 
 import { COPY_TRANSFER_ARG, COPY_TRANSFER_CHANNEL } from '../shared/mexerica/copy-transfer.ts'
 import { clockPreloadApi } from './mexerica/clock-format-preload'
@@ -121,12 +122,7 @@ if (process.isMainFrame) {
 
     if (bridge) contextBridge.exposeInMainWorld('mexericaSkyberga', bridge)
   }
-  if (hud) {
-    // The panel keeps its own storage, so main tells it the language picked in the app.
-    const language = process.argv.find((arg) => arg.startsWith('--mexerica-locale='))
-
-    if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
-  }
+  if (hud) exposeSkybergaAppearance()
 } else lockSubFrame()
 
 export type API = typeof api

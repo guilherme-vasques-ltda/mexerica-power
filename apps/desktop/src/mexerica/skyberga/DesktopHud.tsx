@@ -15,6 +15,7 @@ import { SavedNames } from './saved/SavedNames'
 import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
+import { skybergaAppearance } from './window-appearance.ts'
 
 import type { NumbersAct } from './NumbersRow'
 import type { PointAct } from './PointHelp'
@@ -194,7 +195,7 @@ export function DesktopHud() {
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
-      <ThemeProvider isolated>
+      <ThemeProvider isolated appearance={skybergaAppearance()}>
         <SkybergaHudApp
           cornerStatus
           bar={bar}
