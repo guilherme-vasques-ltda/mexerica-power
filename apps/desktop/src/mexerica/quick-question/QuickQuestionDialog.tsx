@@ -50,6 +50,7 @@ export function QuickQuestionDialog({ teamId, userId, pane, onClose }: Props) {
             offer={data}
             pane={pane}
             onOpenSettings={openSettings}
+            onClose={onClose}
           />
         )}
       </div>

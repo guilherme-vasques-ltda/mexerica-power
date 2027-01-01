@@ -36,6 +36,12 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     ) ?? '',
     /Atualize o Mexerica/,
   )
+  assert.match(
+    interruptionText(
+      'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.',
+    ) ?? '',
+    /Passe este computador para o OpenCode 2/,
+  )
   assert.equal(interruptionText('Some other runtime line'), undefined)
 })
 

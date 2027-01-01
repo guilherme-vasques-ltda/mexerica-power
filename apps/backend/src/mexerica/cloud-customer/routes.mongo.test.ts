@@ -257,6 +257,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toEqual({ kind: 'unavailable', reason: 'stock' })
   })
 
+  test('a missing offer source is unavailable and never creates a checkout', async () => {
+    context = null
+
+    expect(await read()).toEqual({ kind: 'unavailable', reason: 'region' })
+    expect(queried).toEqual([teamId])
+    expect(await cloudCheckouts().countDocuments({ teamId })).toBe(0)
+  })
+
   test('pausing sales hides the offer but not the same team’s order', async () => {
     salesEnabled = false
     expect(await read()).toEqual({ kind: 'hidden' })

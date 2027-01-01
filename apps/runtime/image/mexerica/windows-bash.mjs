@@ -2,8 +2,9 @@
 // where there is none, this downloads the portable Git for Windows from its project's own release,
 // at a fixed version and digest, the first time a command runs. It is GPL software of its own,
 // downloaded to the person's folder and never shipped with Mexerica (see NOTICE).
-import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { execFile, spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -106,4 +107,78 @@ export async function windowsBash({
   env.PATH = [env.PATH, join(folder, 'cmd')].filter(Boolean).join(delimiter)
 
   return undefined
+}
+
+// Windows knows a program by the one that started it, and a program Git's Bash starts loses that
+// link: ending the Bash, as Pi does on Stop, leaves it running. Bash itself keeps both in one group,
+// which each command writes down before it begins, with its own number in Windows and its program.
+// Then it reads the file it would have read without this, the app's runtime-guard.sh.
+const NOTE_GROUP = `{ read -r group </proc/$$/pgid; read -r id </proc/$$/winpid; read -r program </proc/$$/winexename; } 2>/dev/null
+[ "$group" = "$$" ] && printf '%s\\n' "$id" "$program" >"$MEXERICA_BASH_GROUPS/$group"
+unset group id program BASH_ENV
+if [ -n "$MEXERICA_BASH_ENV" ]; then
+  export BASH_ENV="$MEXERICA_BASH_ENV"
+  [ -r "$BASH_ENV" ] && . "$BASH_ENV"
+fi
+`
+const LIST_GROUPS = `for entry in /proc/[0-9]*; do
+  read -r group <"$entry/pgid" && read -r id <"$entry/winpid" || continue
+  case " $MEXERICA_END " in *" $group "*) echo "$id" ;; esac
+done 2>/dev/null
+true`
+const END_TIMEOUT_MS = 10_000
+
+const running = (id) => {
+  try {
+    process.kill(id, 0)
+    return true
+  } catch (error) {
+    return error.code === 'EPERM'
+  }
+}
+
+/** Ends what the commands of these groups left running, and what that started in turn. */
+function endGroups(groups) {
+  if (groups.length === 0) return
+  const { BASH_ENV: _note, ...env } = process.env
+  const options = { encoding: 'utf8', timeout: END_TIMEOUT_MS, windowsHide: true }
+  const { stdout } = spawnSync(groups[0].program, ['-c', LIST_GROUPS], {
+    ...options,
+    env: { ...env, MEXERICA_END: groups.map(({ name }) => name).join(' ') },
+  })
+  const left = (stdout ?? '').split(/\s+/u).filter(Boolean)
+  if (left.length === 0) return
+  const taskkill = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe')
+  spawnSync(taskkill, ['/F', '/T', ...left.flatMap((id) => ['/PID', id])], options)
+}
+
+let notes
+
+/** Has every Bash this process starts from now on write its group down. */
+export function noteBashGroups(platform = process.platform) {
+  if (platform !== 'win32' || notes) return
+  notes = mkdtempSync(join(tmpdir(), 'mexerica-bash-'))
+  const script = join(notes, 'note.sh')
+  writeFileSync(script, NOTE_GROUP)
+  if (process.env.BASH_ENV) process.env.MEXERICA_BASH_ENV = process.env.BASH_ENV
+  process.env.BASH_ENV = script.replaceAll('\\', '/')
+  process.env.MEXERICA_BASH_GROUPS = notes.replaceAll('\\', '/')
+  process.once('exit', () => rmSync(notes, { recursive: true, force: true }))
+}
+
+/**
+ * Called on Stop (`all`), and when a command is over: one that ended by itself may leave something
+ * running on purpose, one that ran out of time (`ended`) may not.
+ */
+export function endBashGroups({ all = false, ended = all } = {}) {
+  if (!notes) return
+  const over = readdirSync(notes)
+    .filter((name) => /^\d+$/u.test(name))
+    .map((name) => {
+      const [id, program] = readFileSync(join(notes, name), 'utf8').split('\n')
+      return { name, id: Number(id), program }
+    })
+    .filter(({ id, program }) => program && (all || !running(id)))
+  for (const { name } of over) rmSync(join(notes, name), { force: true })
+  if (ended) endGroups(over)
 }

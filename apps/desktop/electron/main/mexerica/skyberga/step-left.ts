@@ -42,6 +42,7 @@ const appOf = ({ direct }: WorkStep) =>
 type Block =
   | { status: 'cancelled'; reason?: 'notice_unavailable' }
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
+  | { status: 'failed'; reason: 'target_changed' }
 
 const action = ({ step, direct, selector }: WorkStep) =>
   selector
@@ -50,7 +51,29 @@ const action = ({ step, direct, selector }: WorkStep) =>
       ? ['keys', direct.keys]
       : direct
 
-export function effectRecord(typed: Map<string, string>) {
+const nameOf = (step: WorkStep) =>
+  (step.ends === 'delete' ? step.mark?.to : step.recipient)
+    ?.normalize('NFKC')
+    .toLowerCase()
+    .replace(/^@/, '')
+
+/** What goes out, and to whom, whatever it says. */
+const outgoing = (step: WorkStep) => JSON.stringify([step.ends, nameOf(step) ?? null])
+
+/** How many times each thing goes out. */
+function tally(steps: readonly WorkStep[]) {
+  const counts = new Map<string, number>()
+
+  for (const step of steps)
+    if (step.ends) counts.set(outgoing(step), (counts.get(outgoing(step)) ?? 0) + 1)
+
+  return counts
+}
+
+/** `planned`: all that a saved request does. Nothing else goes out in its turn. */
+export function effectRecord(typed: Map<string, string>, planned?: readonly WorkStep[]) {
+  const allowed = planned && tally(planned)
+  const gone: WorkStep[] = []
   const attempts = new Map<string, Block>()
   const interrupted = new Set<string>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
@@ -66,13 +89,22 @@ export function effectRecord(typed: Map<string, string>) {
   const saveAt = (place: Place) => `save:${windowKey(place)}:${textAt(place)}`
   const terminal = (step: WorkStep) => step.ends || saves(step)
   const key = (step: WorkStep, text: string) =>
-    textFingerprint(
-      JSON.stringify([
-        step.ends ?? 'save',
-        step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
-        text,
-      ]),
+    textFingerprint(JSON.stringify([step.ends ?? 'save', nameOf(step), text]))
+
+  /** What is not in the saved request, or already went out as often as it says. */
+  function unplanned(steps: readonly WorkStep[]): Block | undefined {
+    if (!allowed) return
+    const all = tally([...gone, ...steps])
+    const extra = steps.find(
+      (step) => step.ends && all.get(outgoing(step))! > (allowed.get(outgoing(step)) ?? 0),
     )
+
+    if (!extra) return
+
+    return allowed.has(outgoing(extra))
+      ? { status: 'uncertain', reason: 'already_handled' }
+      : { status: 'failed', reason: 'target_changed' }
+  }
 
   return {
     textAt,
@@ -87,6 +119,7 @@ export function effectRecord(typed: Map<string, string>) {
       if (!cancelled && place && step.step?.action === 'type_text')
         typed.set(windowKey(place), textFingerprint(step.step.args.text))
       if (!terminal(step)) return
+      gone.push(step)
       const block: Block = cancelled
         ? {
             status: 'cancelled',
@@ -142,6 +175,9 @@ export function effectRecord(typed: Map<string, string>) {
       )
         return { status: 'uncertain', reason: 'already_handled' }
       if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
+      const extra = unplanned(index > 0 ? [current] : steps)
+
+      if (extra) return extra
       if (!attempts.size) return
       const saved = place && saves(current) && attempts.get(saveAt(place))
 

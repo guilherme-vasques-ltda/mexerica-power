@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 369] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 394] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -25,6 +25,7 @@ import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
+import { createLiveQuestion } from './live-question.ts'
 import { createLiveHandoff } from './live-handoff.ts'
 import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
@@ -59,6 +60,11 @@ export function registerDesktopLive(
   enabled = true,
   barShown?: () => boolean,
   showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
+  /** For saved requests: a list of steps is over, or something was done outside one. */
+  done?: {
+    job: NonNullable<Parameters<typeof createStepWork>[0]['over']>
+    outside: () => void
+  },
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
@@ -68,6 +74,7 @@ export function registerDesktopLive(
     ink: core.ink,
     hold: core.hold,
     openDownload: downloadOpener(electron),
+    outside: done?.outside,
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
@@ -122,10 +129,14 @@ export function registerDesktopLive(
       )
     },
   })
-  const direct = liveDirectFor(core)
+  const question = createLiveQuestion(core.hold, driver.surface, driver.focus)
+  const direct = question.guard(liveDirectFor(core))
   const steps = createStepWork({
     work: core.work,
     hold: core.hold,
+    mayPay: core.purchase.mayPay,
+    over: done?.job,
+    paid: core.purchase.settled,
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
@@ -157,7 +168,10 @@ export function registerDesktopLive(
     direct,
     askBot: handoff.ask,
     botWorking: handoff.working,
-    acted: handoff.forget,
+    acted() {
+      handoff.forget()
+      done?.outside()
+    },
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -173,6 +187,11 @@ export function registerDesktopLive(
       }
     },
     async submit(intent, turnId) {
+      if (intent.action === 'type_text') {
+        const { role, redactedLabel } = intent.target.semantic
+
+        question.typed(role, redactedLabel, intent.args.text)
+      }
       if (intent.action === 'show') pointer.forget()
       try {
         return actionOutcome(await runtime.submit(intent, turnId))
@@ -257,7 +276,11 @@ export function registerDesktopLive(
       }
     },
     tool,
-    heard: handoff.hear,
+    heard: (speaker, text) => {
+      handoff.hear(speaker, text)
+      question.hear(speaker, text)
+    },
+    asking: question.asking,
     capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
@@ -317,6 +340,7 @@ export function registerDesktopLive(
   )
 
   return {
+    steps,
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')
@@ -360,6 +384,7 @@ export function registerDesktopLive(
       offPhase()
       offSession()
       handoff.dispose()
+      question.dispose()
       pointer.dispose()
       offIpc()
       voice.dispose()

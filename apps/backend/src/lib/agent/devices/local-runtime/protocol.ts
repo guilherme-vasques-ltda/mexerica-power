@@ -335,8 +335,11 @@ export type HolderMessage =
   /** A session or token of the owner ended: check this tunnel's sign-in again. */
   | { t: 'recheck' }
   | { t: 'suspend' }
-  /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
-  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
+  /**
+   * Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's
+   * streams stay. `keepChats` also leaves the connection their conversations share.
+   */
+  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string; keepChats?: boolean }
   /** Close every stream this team has open on the computer; the holder confirms what remains. */
   | { t: 'revoke-team'; teamId: string; ackId: string }
   /** The holder's own echo, proving its subscription still delivers. */

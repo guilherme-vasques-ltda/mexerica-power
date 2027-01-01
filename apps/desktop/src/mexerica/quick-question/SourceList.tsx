@@ -1,18 +1,9 @@
 import { locale, t } from '../../i18n'
 
+import { readingLabel } from './readingLabel.ts'
 import { sourceId } from './sourceId.ts'
 
-import type {
-  QuickQuestionAnswer,
-  QuickQuestionReading,
-} from '../../../shared/mexerica/quick-question.ts'
-
-const readingLabel = (reading: QuickQuestionReading) =>
-  ({
-    found: t('Found in search'),
-    partial: t('Partial read'),
-    consulted: t('Page consulted'),
-  })[reading]
+import type { QuickQuestionAnswer } from '../../../shared/mexerica/quick-question.ts'
 
 function day(date: string | undefined) {
   const at = date ? Date.parse(date) : NaN

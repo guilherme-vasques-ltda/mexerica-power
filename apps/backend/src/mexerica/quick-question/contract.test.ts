@@ -10,8 +10,10 @@ const same: [
   Same<server.QuickQuestionOffer, app.QuickQuestionOffer>,
   Same<server.QuickQuestionRequest, app.QuickQuestionRequest>,
   Same<server.QuickQuestionAnswer, app.QuickQuestionAnswer>,
-] = [true, true, true]
+  Same<server.QuickQuestionContinueRequest, app.QuickQuestionContinueRequest>,
+  Same<server.QuickQuestionContinuation, app.QuickQuestionContinuation>,
+] = [true, true, true, true, true]
 
 test('the server answers in the shapes the app reads', () => {
-  expect(same).toHaveLength(3)
+  expect(same).toHaveLength(5)
 })

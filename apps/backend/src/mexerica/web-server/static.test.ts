@@ -20,7 +20,10 @@ beforeAll(() => {
   writeFileSync(join(root, 'app/main-abc.js.br'), brotliCompressSync(code))
   writeFileSync(join(root, 'app/main-abc.js.gz'), gzipSync(code))
   writeFileSync(join(tmpdir(), 'web-outside.txt'), 'outside')
-  const files = pageFiles(root)
+  const files = pageFiles(root, {
+    apiPublicUrl: 'https://api.example.test/base',
+    storageOrigin: 'https://storage.example.test',
+  })
 
   server = Bun.serve({ port: 0, fetch: (request) => files(request, new URL(request.url).pathname) })
   origin = `http://localhost:${String(server.port)}`
@@ -53,6 +56,21 @@ describe('the built page', () => {
     expect(answer.headers.get('x-content-type-options')).toBe('nosniff')
     expect(answer.headers.get('referrer-policy')).toBe('no-referrer')
     expect(answer.headers.get('strict-transport-security')).toBe('max-age=31536000')
+  })
+
+  test('takes pictures, video and audio from named origins only', async () => {
+    const policy = (await get('/')).headers.get('content-security-policy')!.split('; ')
+
+    expect(policy.find((rule) => rule.startsWith('img-src'))).toBe(
+      "img-src 'self' data: blob: https://api.example.test https://storage.example.test " +
+        'https://lh3.googleusercontent.com https://lh4.googleusercontent.com ' +
+        'https://lh5.googleusercontent.com https://lh6.googleusercontent.com',
+    )
+    expect(policy.find((rule) => rule.startsWith('media-src'))).toBe(
+      "media-src 'self' data: blob: https://storage.example.test",
+    )
+    for (const source of policy.flatMap((rule) => rule.split(' ').slice(1)))
+      expect(source).not.toMatch(/^https?:$|\*/u)
   })
 
   test('answers a page address with the page', async () => {

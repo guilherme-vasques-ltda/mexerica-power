@@ -17,6 +17,7 @@ import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
+import { SavedList } from './saved/SavedList'
 import { Shortcuts } from './Shortcuts'
 import { useVoiceRefresh } from './useVoiceRefresh.ts'
 
@@ -27,6 +28,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
+import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
 
@@ -80,21 +82,21 @@ const DESKTOP_SOURCES = ['byok', 'gemini', 'openai', 'openrouter'] as const
 
 type SettingsProps = {
   bridge: SkybergaSettingsBridge
+  saved?: SkybergaSavedBridge
   initial?: SkybergaSettingsState
 }
-export function SkybergaSettings({ bridge, initial }: SettingsProps) {
+export function SkybergaSettings({ bridge, saved: requests, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
   const given = initial !== undefined
   const revision = useRef(0)
+  const [part] = useState(settingsDestination)
 
   useEffect(() => {
-    const part = settings ? settingsDestination() : null
-
-    if (part === 'jev' || part === 'protectedApps' || part === 'live')
+    if (settings && (part === 'jev' || part === 'protectedApps' || part === 'live'))
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
-  }, [settings])
+  }, [settings, part])
 
   useEffect(() => {
     if (given) return
@@ -158,6 +160,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           {sky(problem)}
         </p>
       )}
+      {requests && <SavedList bridge={requests} arrived={part === 'saved'} />}
       <SettingsCard title={sky('General')}>
         {TOGGLES.filter(
           ({ key }) =>

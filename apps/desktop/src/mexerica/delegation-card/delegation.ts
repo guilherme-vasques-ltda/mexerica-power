@@ -22,8 +22,8 @@ export function readDelegation(part: CardPart): BergaRequest | null {
 
 export const isDelegationCardPart = (part: CardPart) => readDelegation(part) !== null
 
-/** The work tree's states, and the two only a part of a request has. */
-export type PartStatus = WorkStatus | 'queued' | 'skipped'
+/** The work tree's states, and the one only a part of a request has. */
+export type PartStatus = WorkStatus | 'skipped'
 
 const BY_STATUS: Record<string, PartStatus> = {
   attention: 'waiting',

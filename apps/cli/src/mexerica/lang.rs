@@ -13,6 +13,7 @@ pub const PREFS_NOT_SAVED: &str = "Could not save the choice. Try again.";
 
 const CHAT_MODEL_INCOMPATIBLE: &str = "This model does not support chat. Choose another model.";
 const LEGACY_OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.";
+const PROJECT_PLUGINS: &str = "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.";
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Agent.";
 
 #[rustfmt::skip]
@@ -962,6 +963,28 @@ static TEXTS: [(&str, [&str; 20]); 206] = [
         "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut.",
         "Nie udało się zapisać wyboru. Spróbuj ponownie.",
         "Не вдалося зберегти ваш вибір. Спробуйте ще раз.",
+    ]),
+    (PROJECT_PLUGINS, [
+        "O OpenCode 1 não abre este projeto no Mexerica, porque o projeto tem complementos próprios. Passe este computador para o OpenCode 2 e envie sua mensagem de novo, ou escolha outra IA para o Agente.",
+        "O OpenCode 1 não abre este projeto no Mexerica, porque o projeto tem complementos próprios. Passe este computador para o OpenCode 2 e envie a mensagem novamente, ou escolha outra IA para o Agente.",
+        "OpenCode 1 no abre este proyecto en Mexerica, porque el proyecto tiene complementos propios. Pasa este ordenador a OpenCode 2 y vuelve a enviar tu mensaje, o elige otra IA para el Agente.",
+        "OpenCode 1 no abre este proyecto en Mexerica, porque el proyecto tiene complementos propios. Pasá esta computadora a OpenCode 2 y volvé a enviar tu mensaje, o elegí otra IA para el Agente.",
+        "OpenCode 1 n’ouvre pas ce projet dans Mexerica, car le projet a ses propres extensions. Passez cet ordinateur à OpenCode 2 et renvoyez votre message, ou choisissez une autre IA pour l’Agent.",
+        "OpenCode 1 tidak membuka proyek ini di Mexerica, karena proyek ini punya plugin sendiri. Pindahkan komputer ini ke OpenCode 2 lalu kirim ulang pesan Anda, atau pilih AI lain untuk Agen.",
+        "このプロジェクトには独自のプラグインがあるため、OpenCode 1 は Mexerica でこのプロジェクトを開きません。このコンピュータを OpenCode 2 に切り替えてメッセージをもう一度送信するか、エージェントに別の AI を選んでください。",
+        "이 프로젝트에는 자체 플러그인이 있어 OpenCode 1은 Mexerica에서 이 프로젝트를 열지 않습니다. 이 컴퓨터를 OpenCode 2로 바꾸고 메시지를 다시 보내거나, 에이전트에 사용할 다른 AI를 선택하세요.",
+        "OpenCode 1 ไม่เปิดโปรเจกต์นี้ใน Mexerica เพราะโปรเจกต์มีปลั๊กอินของตัวเอง เปลี่ยนคอมพิวเตอร์เครื่องนี้ไปใช้ OpenCode 2 แล้วส่งข้อความอีกครั้ง หรือเลือก AI อื่นให้เอเจนต์",
+        "此项目带有自己的插件，因此 OpenCode 1 不会在 Mexerica 中打开它。请将这台电脑切换到 OpenCode 2 并重新发送消息，或为智能体选择其他 AI。",
+        "此專案帶有自己的外掛程式，因此 OpenCode 1 不會在 Mexerica 中開啟它。請將這台電腦切換到 OpenCode 2 並重新傳送訊息，或為智慧體選擇其他 AI。",
+        "OpenCode 1 इस प्रोजेक्ट को Mexerica में नहीं खोलता, क्योंकि प्रोजेक्ट के अपने प्लगइन हैं। इस कंप्यूटर को OpenCode 2 पर ले जाएँ और अपना संदेश फिर से भेजें, या एजेंट के लिए कोई दूसरा AI चुनें।",
+        "OpenCode 1 non apre questo progetto in Mexerica, perché il progetto ha plugin propri. Passa questo computer a OpenCode 2 e invia di nuovo il messaggio, oppure scegli un’altra IA per l’Agente.",
+        "এই প্রজেক্টের নিজস্ব প্লাগইন আছে, তাই OpenCode 1 এটি Mexerica-তে খোলে না। এই কম্পিউটারটি OpenCode 2-এ নিয়ে যান এবং আপনার বার্তাটি আবার পাঠান, অথবা এজেন্টের জন্য অন্য AI বেছে নিন।",
+        "OpenCode 1 не открывает этот проект в Mexerica, потому что у проекта есть собственные плагины. Переведите этот компьютер на OpenCode 2 и отправьте сообщение ещё раз или выберите для Агента другой ИИ.",
+        "OpenCode 1 اس پروجیکٹ کو Mexerica میں نہیں کھولتا، کیونکہ پروجیکٹ کے اپنے پلگ اِن ہیں۔ اس کمپیوٹر کو OpenCode 2 پر لے جائیں اور اپنا پیغام دوبارہ بھیجیں، یا ایجنٹ کے لیے کوئی اور AI منتخب کریں۔",
+        "OpenCode 1 ndoipe’ái ko proyecto Mexerica-pe, proyecto oguerekógui iplugin tee. Embohasa ko computadora OpenCode 2-pe ha emondo jey ne marandu, térã eiporavo ambue IA Agente-pe g̃uarã.",
+        "OpenCode 1 öffnet dieses Projekt in Mexerica nicht, weil das Projekt eigene Plugins hat. Stelle diesen Computer auf OpenCode 2 um und sende deine Nachricht erneut, oder wähle eine andere KI für den Agenten.",
+        "OpenCode 1 nie otwiera tego projektu w Mexerica, ponieważ projekt ma własne wtyczki. Przenieś ten komputer na OpenCode 2 i wyślij wiadomość ponownie lub wybierz dla Agenta inną AI.",
+        "OpenCode 1 не відкриває цей проєкт у Mexerica, бо проєкт має власні плагіни. Переведіть цей комп’ютер на OpenCode 2 і надішліть повідомлення ще раз або виберіть для Агента інший ШІ.",
     ]),
     (OPENCODE_START, [
         "O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Agente.",
@@ -4606,7 +4629,7 @@ pub fn chat_failure(text: &str) -> Option<String> {
     if text.contains("Standalone server exited before reporting readiness") || text == LEGACY_OPENCODE_START {
         return Some(tr(OPENCODE_START, &[]));
     }
-    (text == CHAT_MODEL_INCOMPATIBLE || text == OPENCODE_START).then(|| tr(text, &[]))
+    (text == CHAT_MODEL_INCOMPATIBLE || text == OPENCODE_START || text == PROJECT_PLUGINS).then(|| tr(text, &[]))
 }
 
 #[cfg(test)]
@@ -4629,6 +4652,7 @@ mod tests {
         assert!(chat_failure(raw).is_some_and(|text| !text.contains("Standalone")));
         for lang in LANGS {
             assert_ne!(tr_in(Some(lang), OPENCODE_START, &[]), OPENCODE_START);
+            assert_ne!(tr_in(Some(lang), PROJECT_PLUGINS, &[]), PROJECT_PLUGINS);
         }
     }
 

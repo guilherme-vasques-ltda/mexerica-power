@@ -4,7 +4,8 @@
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { careOf } from './careful-labels.ts'
+import { endingOfDrop, endingOfLabel } from './label-ending.ts'
+import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
 import { savesWith } from './step-evidence.ts'
@@ -27,7 +28,7 @@ export type WorkStep = (
   | { direct: LiveDirectStep; selector: null; step: null }
   | { direct: null; selector: Selector; step: LiveStep }
 ) & {
-  /** It cannot be taken back, so the three seconds come first. */
+  /** It cannot be taken back, so the person is asked first. */
   ends: EndingKind | null
   /** The step as the Bot wrote it. */
   said: Record<string, unknown>
@@ -84,7 +85,8 @@ export const needsPlace = (step?: WorkStep) =>
   !!step && (!!step.chooseDesktop || goesOut(step) || editsDraft(step))
 
 const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
-const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
+
+export const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
 const EDIT_TEXT = [
   ...MOVE_TO_TRASH,
   'shift+delete',
@@ -129,13 +131,11 @@ function endingOf(
   if (said === 'send' || said === 'delete') return said
   const item = direct?.action === 'menu' ? menuPath(direct.menu).at(-1) : undefined
 
-  if (step?.action !== 'click' && !item) return null
-  const care = careOf((item ?? selector.redactedLabel).normalize('NFKC').toLowerCase())
+  if (item) return endingOfLabel(item, 'AXMenuItem')
+  if (step?.action !== 'click') return null
+  if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  if (care.denies || care.undoes) return null
-  if (care.deletes) return 'delete'
-
-  return care.sends ? 'send' : null
+  return endingOfLabel(selector.redactedLabel, selector.role)
 }
 
 export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
@@ -162,8 +162,7 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
     return step
   const place = bind()
   const finder = place?.window.bundleId === 'com.apple.finder'
-  const ordinary =
-    finder && (MAIL_SEND.includes(direct.keys) || MOVE_TO_TRASH.includes(direct.keys))
+  const ordinary = finder && MAIL_SEND.includes(direct.keys)
   const draft = EDIT_TEXT.includes(direct.keys) && place?.content && place.draft
 
   if (!ordinary && !draft) return step
@@ -203,11 +202,14 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
   const ends = endingOf(call, said)
-  const recipient = to?.trim() ?? null
-  const marked = ends === 'send' && (said === 'send' || direct?.action === 'keys')
+  const pays = ends === 'send' && !!selector && paysNow(selector.redactedLabel, false)
+  // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
+  // either as the person it writes to.
+  const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
+  const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   const mark =
     ends || what
-      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: recipient ?? place }
+      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
       : null
 
   const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
@@ -278,6 +280,8 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
         : said
 
     now = afterStep(now, step)
+    // The search is done: another Return goes to whatever it opened.
+    if (returns(said.direct)) searching = false
 
     return step
   })

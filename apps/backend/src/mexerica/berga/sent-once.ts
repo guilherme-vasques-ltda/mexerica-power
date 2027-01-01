@@ -1,7 +1,7 @@
 // What leaves a delegated step's Task is written down before it goes. When the server asks the Task
 // again, by a reminder, after a stall or for another attempt, a call that would do the same outside
 // waits for the person: the Agent's own word that it did not happen is not enough to do it twice.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentMessages } from '@/lib/agent/db/shared'
@@ -14,6 +14,8 @@ import { LIMIT_NOTE_ID } from '../limit-continuation/sender'
 import { accountLanguage } from '../push-copy'
 import { turnPauses } from '../turn-pause/store'
 
+import { onceAnswered } from './answered'
+import { leftOpen, SERVER } from './left-turn'
 import { AGAIN } from './sent-copy'
 import { doesAgain, leavingOf } from './sent-kind'
 import { shownCall } from './sent-line'
@@ -23,7 +25,21 @@ import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { Leaving } from './sent-kind'
 
 /** One call that went out, or that the person refused. Neither its text nor its address is kept. */
-export type SentAction = Leaving & { at: Date; tool: string; args: string; refused?: true }
+export type SentAction = Leaving & {
+  at: Date
+  tool: string
+  args: string
+  refused?: true
+  /** The conversations it went through, from the one that made it up to the Task. */
+  line?: string[]
+  /** The turn of one of them was cut short after it. */
+  cut?: true
+  /** The server process it left through. */
+  server?: string
+  id?: string
+  /** Whether its answer got back to the Agent. */
+  told?: boolean
+}
 
 /** A Task's work may go out from a thread it started, or from one of theirs. */
 const DEPTH = 3
@@ -58,37 +74,42 @@ const hashed = (step: StoredStep, value: unknown) =>
     .digest('hex')
 
 /**
- * When the work last went on after a stop: the server asked the Task again, or a pause or a usage
- * limit ended. What went out before then may already be done. `caller` is the Task or its thread.
+ * When the work last went on after a stop: the server asked again, or a pause or a usage limit
+ * ended, in any conversation of `line`. What went out before then may already be done. `waiting`
+ * are those whose pause nobody answered yet, where what went out is as uncertain.
  */
-async function askedAgainAt(
+async function stopsOf(
   userId: string,
   { step, resumedAt }: { step: StoredStep; resumedAt?: Date },
-  caller: string,
-): Promise<number> {
-  const sessionId = { $in: [step.sessionId, caller] }
-  const [asked, pause] = await Promise.all([
+  line: string[],
+): Promise<{ since: number; waiting: Set<string> }> {
+  const sessionId = { $in: line }
+  const [asked, pauses] = await Promise.all([
     agentMessages().findOne(
       {
         sessionId,
         userId,
         $or: [
-          { messageId: { $regex: `^${threadReminderId(step.sessionId, '')}` } },
+          ...line.map((id) => ({ messageId: { $regex: `^${threadReminderId(id, '')}` } })),
           { messageId: { $regex: LIMIT_NOTE_ID } },
         ],
       },
       { sort: { createdAt: -1 }, projection: { createdAt: 1 } },
     ),
-    turnPauses().findOne(
-      { sessionId, status: { $in: ['resuming', 'resumed'] } },
-      { sort: { settledAt: -1 }, projection: { settledAt: 1 } },
-    ),
+    turnPauses()
+      .find({ sessionId }, { projection: { sessionId: 1, settledAt: 1, expiresAt: 1 } })
+      .toArray(),
   ])
+  const now = new Date()
 
-  return Math.max(
+  const waiting = new Set(
+    pauses.filter((one) => !one.settledAt && one.expiresAt > now).map((one) => one.sessionId),
+  )
+  const since = Math.max(
     ...[
       resumedAt,
-      pause?.settledAt,
+      // One nobody answered in time ends by itself and is never marked as settled.
+      ...pauses.map((one) => one.settledAt ?? (one.expiresAt <= now ? one.expiresAt : undefined)),
       step.retriedAt,
       step.methodResumeAt,
       step.lastCrashAt,
@@ -96,14 +117,19 @@ async function askedAgainAt(
       asked?.createdAt,
     ].map((at) => at?.getTime() ?? 0),
   )
+
+  return { since, waiting }
 }
 
-/** The open step this conversation works for. */
+/** The open step this conversation works for, and the conversations from it up to the Task. */
 async function stepOf(userId: string, sessionId: string) {
   let next: string | undefined = sessionId
+  const line: string[] = []
 
   for (let depth = 0; next && depth <= DEPTH; depth++) {
     const at: string = next
+
+    line.push(at)
     const doc = await requests().findOne({
       userId,
       status: 'running',
@@ -112,7 +138,7 @@ async function stepOf(userId: string, sessionId: string) {
     const step = doc?.steps.find((one) => one.sessionId === at)
 
     if (doc && step)
-      return isSettled(step) ? undefined : { id: doc._id, step, resumedAt: doc.resumedAt }
+      return isSettled(step) ? undefined : { id: doc._id, step, line, resumedAt: doc.resumedAt }
     const conversation = await getConversationBySessionId(at)
 
     next = conversation?.userId === userId ? conversation.parentSessionId : undefined
@@ -151,18 +177,36 @@ export async function heldAgain(
   const work = await stepOf(who.userId, who.sessionId)
 
   if (!work) return undefined
-  const { id, step } = work
+  const { id, step, line } = work
   const call = {
     kind: leaving.kind,
     to: leaving.to.map((place) => hashed(step, place)),
     tool: tool.slice(0, TOOL_CHARS),
     args: hashed(step, args),
   }
-  const since = await askedAgainAt(who.userId, work, who.sessionId)
   const same = (step.sent ?? []).filter((one) => doesAgain(one, call))
+  const { since, waiting } = await stopsOf(who.userId, work, [
+    ...new Set([...line, ...same.flatMap((one) => one.line ?? [])]),
+  ])
+
+  // A paused turn's own late call is still the same turn.
+  waiting.delete(who.sessionId)
+  const uncertain = async (one: SentAction) =>
+    one.cut ||
+    one.at.getTime() < since ||
+    one.line?.some((id) => waiting.has(id)) ||
+    (await leftOpen(who.userId, one, line))
   const path = `steps.${String(step.index)}`
   const write = async (refused: boolean) => {
-    const row: SentAction = { ...call, at: new Date(), ...(refused ? { refused: true } : {}) }
+    const rowId = randomUUID()
+    const row: SentAction = {
+      ...call,
+      line,
+      server: SERVER,
+      at: new Date(),
+      id: rowId,
+      ...(refused ? { refused: true } : { told: false }),
+    }
     const mine = { _id: id, [`${path}.sessionId`]: step.sessionId }
     const last = (step.sent ?? []).filter((one) => MINOR.includes(one.kind)).at(-KEPT)
 
@@ -171,10 +215,20 @@ export async function heldAgain(
         $pull: { [`${path}.sent`]: { kind: { $in: MINOR }, at: { $lte: last.at } } },
       })
     await requests().updateOne(mine, { $push: { [`${path}.sent`]: row } })
+    if (!refused)
+      onceAnswered(() =>
+        requests().updateOne(
+          { _id: id, [`${path}.sent.id`]: rowId },
+          { $set: { [`${path}.sent.$[row].told`]: true } },
+          { arrayFilters: [{ 'row.id': rowId }] },
+        ),
+      )
   }
 
   if (same.some((one) => one.refused && one.at.getTime() >= since)) return NOT_AGAIN
-  if (same.some((one) => !one.refused && one.at.getTime() < since)) {
+  const doubts = await Promise.all(same.filter((one) => !one.refused).map(uncertain))
+
+  if (doubts.some(Boolean)) {
     const question = AGAIN[await accountLanguage(who.userId)]
     const answer = await sentOnceDeps
       .card(who, `${question} · ${shownCall(tool, args)}`)

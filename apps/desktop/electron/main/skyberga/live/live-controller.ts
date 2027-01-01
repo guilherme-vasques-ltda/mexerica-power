@@ -301,7 +301,8 @@ export function createLiveController(options: LiveOptions) {
           publish()
         },
         interrupt: () => {
-          if (stream === active) void interrupt()
+          // Speaking is how the question on the bar is answered, not a reason to stop.
+          if (stream === active && !options.asking?.()) void interrupt()
         },
         pause: (reason) => {
           if (stream === active) suspend(reason)
