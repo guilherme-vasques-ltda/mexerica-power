@@ -128,7 +128,20 @@ const isPointHelp = (v: unknown) =>
   typeof v.lesson === 'boolean' &&
   (v.problem === null || POINT_PROBLEMS.some((problem) => problem === v.problem))
 
+const isSavedRun = (v: unknown) =>
+  fields(v, ['name', 'at', 'total', 'line', 'ending'], false) &&
+  line(v.name) &&
+  line(v.line) &&
+  Number.isSafeInteger(v.at) &&
+  Number.isSafeInteger(v.total) &&
+  (!Object.hasOwn(v, 'ending') || v.ending === 'done' || v.ending === 'failed')
+
 export function isBarUpdate(v: unknown): v is BarUpdate {
+  if (typeof v === 'object' && v !== null && 'saved' in v) {
+    const { saved, ...rest } = v
+
+    return isSavedRun(saved) && isBarUpdate(rest)
+  }
   if (typeof v !== 'object' || v === null || !('point' in v)) return isBarState(v)
   const { point, ...state } = v
 

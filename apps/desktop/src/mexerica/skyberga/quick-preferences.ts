@@ -18,6 +18,8 @@ export type SkybergaQuickSettings = {
   verify: boolean
   verifyRetryOnce: boolean
   flow: boolean
+  /** Saved requests, on a Mac. */
+  saved: boolean
 }
 
 export type SkybergaQuickPatch = Partial<SkybergaQuickSettings>
@@ -38,6 +40,7 @@ const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
   verify: false,
   verifyRetryOnce: false,
   flow: false,
+  saved: false,
 })
 
 export const DEFAULT_QUICK_SETTINGS = Object.freeze({
@@ -47,6 +50,7 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   instant: true,
   voiceLocal: true,
   quietMusic: true,
+  saved: true,
 })
 
 export const QUICK_CHILD_BOOLEAN_FIELDS = [
@@ -60,6 +64,7 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'verify',
   'verifyRetryOnce',
   'flow',
+  'saved',
 ] as const
 
 export const QUICK_BOOLEAN_FIELDS = ['enabled', ...QUICK_CHILD_BOOLEAN_FIELDS] as const
@@ -173,5 +178,6 @@ export function effectiveQuickSettings(state: {
     verify: raw.verify,
     verifyRetryOnce: raw.verify && raw.verifyRetryOnce,
     flow: raw.flow,
+    saved: raw.saved,
   }
 }

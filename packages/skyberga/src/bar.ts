@@ -93,4 +93,6 @@ export type BarUpdate = Activity &
     /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
     hearsStop: boolean
     point?: PointHelp
+    /** A saved request that is running, and once how it ended. */
+    saved?: { name: string; at: number; total: number; line: string; ending?: 'done' | 'failed' }
   }

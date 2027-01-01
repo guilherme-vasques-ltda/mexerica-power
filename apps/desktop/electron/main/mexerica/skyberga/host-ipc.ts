@@ -30,6 +30,8 @@ export type PanelHostHooks = {
   onLive?: (listener: (snapshot: LiveSnapshot) => void) => () => void
   /** Whether "stop" said alone would pause right now. */
   hearsStop?: () => boolean
+  /** The saved request that is running. */
+  savedRun?: () => BarUpdate['saved'] | null
   /** The Point button, and what the bar says about pointing. */
   pointing?: Pointer
   /** The panel's microphone on this Mac. False leaves it to the voice of the conversation. */
@@ -103,12 +105,14 @@ export function registerPanelHost(
   }
 
   let heard: { sessionId: string; now: BarUpdate['live'] } | null = null
+  const saved = () => hooks?.savedRun?.()
   const bar = (): BarUpdate => ({
     ...work.activity(),
     ending: hold.current(),
     halt: work.halt(),
     hearsStop: hooks?.hearsStop?.() ?? false,
     ...(hooks?.pointing && { point: hooks.pointing.help() }),
+    ...(saved() && { saved: saved()! }),
     live: heard && heard.sessionId === controller.grant()?.sessionId ? heard.now : null,
     ...(state.hud?.frame() ?? { notch: null, home: true }),
   })

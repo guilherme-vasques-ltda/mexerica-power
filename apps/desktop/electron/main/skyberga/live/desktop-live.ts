@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 369] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 376] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -45,6 +45,7 @@ import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
+import type { SkybergaRecorder } from '../../mexerica/skyberga/saved/recorder.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 /** The session is paused, over or with the person pointing. */
@@ -59,6 +60,7 @@ export function registerDesktopLive(
   enabled = true,
   barShown?: () => boolean,
   showResult?: Parameters<typeof desktopRequest>[0]['showResult'],
+  did?: Pick<SkybergaRecorder, 'job' | 'outside'>,
 ) {
   const { runtime, driver, controller, liveCapture, screenAllowed, appsAllowed, liveInput } = core
   const device = {
@@ -70,6 +72,7 @@ export function registerDesktopLive(
     openDownload: downloadOpener(electron),
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
+    outside: did?.outside,
   }
 
   if (!enabled) return { request: desktopRequest({ ...device, cloudConsent: () => false }) }
@@ -129,6 +132,7 @@ export function registerDesktopLive(
     activity: (line, hold) =>
       core.work.step(line ? liveStepText(line, activeLocaleCode()) : null, { hold }),
     sessions: controller,
+    over: did?.job,
     ...createStepHands({
       allowAct: () => core.values().allowAct,
       appsAllowed,
@@ -157,7 +161,10 @@ export function registerDesktopLive(
     direct,
     askBot: handoff.ask,
     botWorking: handoff.working,
-    acted: handoff.forget,
+    acted() {
+      handoff.forget()
+      did?.outside()
+    },
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -317,6 +324,7 @@ export function registerDesktopLive(
   )
 
   return {
+    steps,
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')

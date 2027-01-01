@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 303] -- One bridge, each part on its line. */
 import { createChatBridge } from './skyberga-chat.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
+import { createSavedBridge } from './skyberga-saved.ts'
 import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
 import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
 import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
@@ -268,6 +270,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
     },
     session,
     settings,
+    saved: createSavedBridge(ipc, listen),
     live: createSkybergaLiveBridge(ipc, isMainFrame)!,
     liveKeychain: createLiveKeychainBridge(ipc),
     point,

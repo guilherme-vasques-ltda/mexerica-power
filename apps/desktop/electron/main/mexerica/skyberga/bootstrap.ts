@@ -7,7 +7,6 @@ import { authSession } from '../../../auth-session.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { serveAppAssets } from '../../app-protocol.ts'
 import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
-import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createBarHost } from './bar-host.ts'
 import { registerAvailability } from './availability.ts'
@@ -35,6 +34,9 @@ import { ownDecisionPatch } from './byok-settings.ts'
 import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
+import { settingsTrust } from './settings-trust.ts'
+import { startSaved } from './saved/desktop.ts'
+import { heardBy } from './saved/heard.ts'
 import { desktopEngineStatus } from './engine-status.ts'
 import { toElectron } from './windows-places.ts'
 import type { PanelState } from './desktop-session.ts'
@@ -114,28 +116,17 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   }
   const availability = registerAvailability(core, appUrl)
   const offIpc = registerSkybergaIpc(ipcMain, controller, trusted)
-  const settingsFrame = (sender: WebContents) => {
-    const frame = trusted(sender)
-
-    if (!frame || sender === state.hud?.win.webContents) return frame
-
-    return {
-      ...frame,
-      owner: () => {
-        const { userId, token } = authSession.context()
-
-        if (!userId || !token) return null
-
-        return (
-          frame.owner() ?? { userId, deviceId: getLocalRuntimeState().deviceId, conversationId: '' }
-        )
-      },
-    }
-  }
+  const settingsFrame = settingsTrust(trusted, () => state.hud?.win.webContents)
 
   const sendRequest = panelSender(core)
   const results = resultDelivery(core, trusted, () => state.source?.webContents)
   const openCredentialDialog = credentialDialogs(() => controller.shutdown())
+  const requests = startSaved(core, {
+    trusted: settingsFrame,
+    engine: () => live.steps,
+    handled: () => quickHost.forget(),
+    moved: () => state.barMoved?.(),
+  })
   const live = registerDesktopLive(
     core,
     trusted,
@@ -145,6 +136,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     desktopFeatures.live,
     () => state.hud?.shown() ?? false,
     results.show,
+    requests.recorder,
   )
   const panelProtocol = session.fromPartition(partition).protocol
   const manageKey = keyDialog(core.keychain, openCredentialDialog)
@@ -176,6 +168,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
       voice.changed()
+      requests.changed()
       if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
@@ -191,6 +184,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
 
   state.cropTaken = () => quickHost.forget()
+  const hearing = heardBy(requests, quickHost, controller, sendRequest)
   const screenAway = watchScreenAway(powerMonitor, () => voice.refresh())
   const voice = createPanelVoice({
     asr: createAppleSpeechAsrEngine({ executable: join(core.root, 'skyberga-asr') }),
@@ -208,14 +202,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     },
     liveOn: () => live.on?.() ?? false,
     microphone,
-    control: (...args) => quickHost.control(...args),
-    instant: quickHost.onQuickText,
-    send(text) {
-      const grant = controller.grant()
-
-      quickHost.forget()
-      if (grant) sendRequest(grant, text)
-    },
+    ...hearing,
     show(update) {
       const panel = state.hud?.win
 
@@ -229,7 +216,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   })
   const removeHost = registerPanelHost(state, core, trusted, {
     away: screenAway.away,
-    onQuickText: quickHost.onQuickText,
+    onQuickText: hearing.instant,
+    savedRun: requests.progress,
     onVoice: (...args) => voice.request(...args),
     // A request waiting for an answer is already in view, and only the shortcut goes to it.
     onShow: () => focusPanel(false),
@@ -367,6 +355,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       voice.dispose()
       results.dispose()
       live.dispose?.()
+      requests.dispose()
       offIpc()
       availability.dispose()
       settings.dispose()
