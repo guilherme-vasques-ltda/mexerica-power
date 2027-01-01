@@ -99,7 +99,11 @@ export async function listStock(operator: Operator, now = new Date()) {
   await admit(operator, 'stock.read', now)
   const [machines, orders] = await Promise.all([
     stockMachines().find().sort({ createdAt: 1 }).limit(500).toArray(),
-    stockOrders().find().sort({ createdAt: 1 }).limit(500).toArray(),
+    stockOrders()
+      .find({ status: { $ne: 'closed' } })
+      .sort({ createdAt: 1 })
+      .limit(500)
+      .toArray(),
   ])
 
   return { machines, orders }

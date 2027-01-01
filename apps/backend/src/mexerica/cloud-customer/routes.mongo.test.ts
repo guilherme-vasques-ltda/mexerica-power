@@ -180,7 +180,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       now,
     )
   }
-  async function reserve() {
+  async function reserve(attemptKey = 'fixture-attempt') {
     await available()
     if (!('quote' in quote)) throw new Error('Fixture offer was rejected')
 
@@ -188,7 +188,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
       {
         teamId,
         userId: admin.toHexString(),
-        attemptKey: 'fixture-attempt',
+        attemptKey,
         quote: quote.quote,
         expiresAt: new Date(now.getTime() + 30 * 60_000),
       },
@@ -294,6 +294,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('read-only customer Cloud contrac
     expect(await read()).toMatchObject({ kind: 'offer' })
     await cloudCheckouts().updateOne({ _id: order._id }, { $set: { review: 'paid_after_release' } })
     salesEnabled = false
+    expect(await read()).toEqual(state('blocked'))
+  })
+
+  test('a reclaimed closed purchase is history and the team can reserve and receive again', async () => {
+    const previous = await reserve('closed-history')
+
+    await withTransaction(async (session) => {
+      expect(await releaseReservation(previous._id, session)).toBe(true)
+      await stockOrders().updateOne(
+        { _id: previous._id },
+        { $set: { status: 'closed', closedAt: now } },
+        { session },
+      )
+      await cloudCheckouts().updateOne(
+        { _id: previous._id },
+        { $set: { phase: 'closed', reclaimedAt: now } },
+        { session },
+      )
+    })
+    expect(await read()).toMatchObject({ kind: 'offer' })
+    salesEnabled = false
+    expect(await read()).toEqual({ kind: 'hidden' })
+    salesEnabled = true
+
+    const next = await reserve('new-after-reclaim')
+
+    expect(await read()).toEqual(state('awaitingPayment'))
+    await linkPaidOrder(
+      next._id,
+      async () => ({
+        paid: true,
+        granted: true,
+        quote: next.quote,
+        periodStart: now,
+        periodEnd,
+      }),
+      now,
+    )
+    const cycle = {
+      subscriptionId: 'new-subscription',
+      invoiceId: 'new-invoice',
+      periodStart: now,
+      periodEnd,
+    }
+    const session = {
+      checkoutId: 'new-checkout',
+      stripeCustomerId: 'new-customer',
+      url: 'https://example.test/new-checkout',
+      openedAt: now,
+      expiresAt: new Date(now.getTime() + 30 * 60_000),
+    }
+
+    await cloudCheckouts().updateOne(
+      { _id: next._id },
+      { $set: { phase: 'linked', cycle, session, confirmedAt: now } },
+    )
+    expect(await read()).toEqual({ ...state('active'), periodEnd: periodEnd.toISOString() })
+  })
+
+  test('a closed purchase with an open payment review still blocks the team', async () => {
+    const previous = await reserve('closed-payment-review')
+
+    await withTransaction(async (session) => {
+      expect(await releaseReservation(previous._id, session)).toBe(true)
+      await stockOrders().updateOne(
+        { _id: previous._id },
+        { $set: { status: 'closed', closedAt: now } },
+        { session },
+      )
+      await cloudCheckouts().updateOne(
+        { _id: previous._id },
+        {
+          $set: {
+            phase: 'closed',
+            reclaimedAt: now,
+            paymentReview: 'payment_after_reclaim',
+          },
+        },
+        { session },
+      )
+    })
     expect(await read()).toEqual(state('blocked'))
   })
 
