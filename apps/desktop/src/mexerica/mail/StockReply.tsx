@@ -108,14 +108,16 @@ export function StockReply({
         disabled={busy}
         onChange={(e) => edit(e.target.value)}
       />
-      {notice.canSave && <Button
-        size="sm"
-        variant="secondary"
-        disabled={busy || !text.trim()}
-        onClick={() => void save()}
-      >
-        {t('Save draft')}
-      </Button>}
+      {notice.canSave && (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || !text.trim()}
+          onClick={() => void save()}
+        >
+          {t('Save draft')}
+        </Button>
+      )}
     </div>
   )
 }

@@ -204,7 +204,9 @@ async function list(ctx: WatchContext) {
           ? {
               stockNotice: {
                 ...notice,
-                canPrepare: !!notice.proof && proofKey(version,notice.token,notice.proof) !== item.preparedProof,
+                canPrepare:
+                  !!notice.proof &&
+                  proofKey(version, notice.token, notice.proof) !== item.preparedProof,
                 canSave: row.direct?.access.includes('send') === true,
               },
             }

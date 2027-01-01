@@ -6,6 +6,8 @@ import { createDraft, dropUntouched } from './drafts'
 import { mailErrors } from './errors'
 import { allowed, canCheck, watchAccount } from './follow-up-guard'
 import { inspectThread, sourcePeer } from './follow-up-policy'
+import { unchangedRequest } from './follow-up-stock'
+import { eligibleStock } from './follow-up-stock-policy'
 import { readFollowUpThread } from './follow-up-thread'
 import { headerOf, peopleOf } from './gmail-message'
 import { noticeFor } from './stock-notice'
@@ -22,7 +24,11 @@ export type StockBinding = Pick<
 >
 
 // One editable suggestion per exact, still usable proof. A changed proof requires fresh review.
-export function proofKey(version: string, token: string | undefined, proof: Pick<StockBinding, 'episode' | 'revision'>) {
+export function proofKey(
+  version: string,
+  token: string | undefined,
+  proof: Pick<StockBinding, 'episode' | 'revision'>,
+) {
   return JSON.stringify([version, token, proof.episode, proof.revision])
 }
 
@@ -49,6 +55,7 @@ async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding)
   if (
     !source ||
     !thread ||
+    !unchangedRequest(thread, item.messageId) ||
     inspectThread(item, row.address, thread).state !== 'pending' ||
     sourcePeer(source, row.address, 'mine') !== proof.peer ||
     !(await allowed(ctx, row, item.consent)) ||
@@ -59,6 +66,7 @@ async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding)
     ))
   )
     throw mailErrors.changed()
+  if (!eligibleStock(item.stockCondition, ctx.now())) throw mailErrors.changed()
   const replyTo = peopleOf(source.payload, 'reply-to')
 
   if (
@@ -94,7 +102,7 @@ export async function prepareStockReply(ctx: WatchContext, action: Prepare) {
   const { version, sourceId, episode, revision, token, messageId } = action
   const binding = { version, sourceId, episode, revision, token, messageId }
   const { item, peer, subject, reply } = await review(ctx, row, binding)
-  const key = proofKey(version,token,binding)
+  const key = proofKey(version, token, binding)
 
   if (
     item.preparedProof === key ||
@@ -151,7 +159,8 @@ export async function guardStockReply(
 
   if (
     item.preparedDraft !== draft._id ||
-    item.preparedProof !== proofKey(draft.stockBinding.version, draft.stockBinding.token, draft.stockBinding) ||
+    item.preparedProof !==
+      proofKey(draft.stockBinding.version, draft.stockBinding.token, draft.stockBinding) ||
     content.subject !== subject ||
     content.reply?.messageId !== reply.messageId ||
     content.reply?.threadId !== reply.threadId ||
