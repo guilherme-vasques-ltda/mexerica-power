@@ -67,6 +67,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/search-asks.mjs',
   'mexerica/dsh-page-asks.mjs',
   'mexerica/opencode-config-home.mjs',
+  'mexerica/opencode-import.mjs',
   'mexerica/opencode-subagents.mjs',
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
