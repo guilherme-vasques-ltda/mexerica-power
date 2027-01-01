@@ -1,9 +1,12 @@
 // The moment a queued message leaves the queue: as its agent gets it. And what is done about one
 // whose turn never got that far.
+import { randomUUID } from 'node:crypto'
+
+import { config } from '@/config'
 import { pendingKey, QUEUED_SESSIONS_KEY, tryRedis } from '@/lib/agent/pending-messages'
 
-import { claimsKey, settleClaims } from './claims'
-import { heldFields, heldMessages, putBackHeld, retireHeld } from './holds'
+import { CLAIMED_SESSIONS_KEY, claimsKey, HOLD_MS, settleClaims } from './claims'
+import { heldFields, heldMessages, heldOver, hold, putBackHeld, retireHeld } from './holds'
 import { recordDelivered, recordReturned, takenElsewhere } from './record'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -16,6 +19,35 @@ type Turn = {
   queued?: PendingUserMessage
   /** The ids of the messages that started the turn. */
   inputs: readonly string[]
+}
+
+/**
+ * A send that runs at once never waits in the queue. Reserved like one that did, it goes there if
+ * its server dies before the agent has it (MEP-2656). However its turn ends otherwise, it is over.
+ */
+export async function reserveDirect(
+  userId: string,
+  sessionId: string,
+  message: PendingUserMessage,
+): Promise<void> {
+  if (!config.redis.enabled || message.computerWait) return
+  const field = `${randomUUID()}:1`
+  const raw = JSON.stringify(message)
+  const claim = { raw, turn: true, owner: field, steerId: field, untilMs: Date.now() + HOLD_MS }
+
+  hold(
+    { userId, sessionId, key: pendingKey(userId, sessionId), index: QUEUED_SESSIONS_KEY },
+    [field],
+    [raw],
+  )
+  heldOver(userId, sessionId, [message])
+  await tryRedis((c) =>
+    c
+      .multi()
+      .hset(claimsKey(userId, sessionId), field, JSON.stringify(claim))
+      .sadd(CLAIMED_SESSIONS_KEY, `${userId}:${sessionId}`)
+      .exec(),
+  )
 }
 
 /**

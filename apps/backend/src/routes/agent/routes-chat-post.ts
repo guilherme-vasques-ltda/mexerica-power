@@ -24,6 +24,7 @@ import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import { reserveDirect } from '@/mexerica/queue-delivery/deliver'
 import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
@@ -322,6 +323,8 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
             throw err
           })
 
+      // Files that live only in this request could not run again on another server.
+      if (queuedItem && !media) await reserveDirect(runOwnerUserId, id, queuedItem)
       const chatSpan = startTraceSpan({
         name: 'turn',
         type: 'task',
