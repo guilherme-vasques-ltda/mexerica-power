@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { STOCK_OFFER } from '../cloud-stock/store'
 
-import { createServiceCall } from './service-client'
+import { createServiceCall, ServiceError } from './service-client'
 import { createServicePorts } from './service-ports'
 import { createServiceOfferContext, createServiceSale } from './service-sale'
 
@@ -194,6 +194,14 @@ test('a page that did not open in time is closed, and a refused one is explained
     expect(await failure(refused.ports.attach(intent))).toMatchObject({ code: shown, status: 409 })
     expect(refused.asked).toHaveLength(1)
   }
+})
+
+test('a refund the bank refused is final, and any other failure is tried again', async () => {
+  const refund = (code: string, status?: number) =>
+    service({ refund: refusal(code, status) }).ports.refund('order-1', 'key', 'invoice-1')
+
+  expect(await refund('refund_failed')).toBe('refused')
+  expect(await failure(refund('provider_unavailable', 503))).toBeInstanceOf(ServiceError)
 })
 
 test('management hears the words it knows', async () => {

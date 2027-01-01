@@ -10,6 +10,7 @@ import {
   cloudRefundRequests,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
+import { closeRefund } from '../cloud-checkout/refund-finish'
 import { claimLivingTeam } from '../cloud-checkout/team-deletion'
 import { ordersInPurchase, releaseReservation } from '../cloud-stock/orders'
 import { stockOrders } from '../cloud-stock/store'
@@ -29,6 +30,7 @@ const KINDS: Record<ResolutionName, CloudHistoryKind> = {
   resolve_payment: 'payment_resolved',
   resolve_handoff: 'handoff_resolved',
   retry_refund: 'refund_retried',
+  resolve_refund: 'payment_resolved',
 }
 
 async function applyToPurchase(
@@ -76,6 +78,31 @@ async function applyToPurchase(
     await forgetOrderNotice(sale._id, `needs_person:${command.hold}`, session)
 
     return lifted.matchedCount === 1 && resolved.matchedCount === 1
+  }
+  if (command.action === 'resolve_refund') {
+    const { refunds, closes } = command
+    const byHand: Record<string, number> = {}
+
+    for (const { paymentId, amountMinor } of refunds)
+      byHand[`returnedByHand.${paymentId}`] =
+        (byHand[`returnedByHand.${paymentId}`] ?? 0) + amountMinor
+    const settled = await cloudCheckouts().updateOne(
+      {
+        ...unlocked,
+        ...(closes ? { review: 'refund_failed' } : {}),
+        failedRefunds: refunds.length ? refunds : { $exists: false },
+      },
+      {
+        $unset: { failedRefunds: '' },
+        $addToSet: { settledRefunds: { $each: refunds.map(({ id }) => id) } },
+        ...(refunds.length ? { $inc: byHand } : {}),
+      },
+      { session },
+    )
+
+    if (!settled.matchedCount) return false
+
+    return !closes || (await closeRefund(sale._id, now, session)) === 'refunded'
   }
   const stopped = {
     ...unlocked,
