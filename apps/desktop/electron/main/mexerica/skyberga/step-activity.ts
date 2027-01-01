@@ -4,10 +4,11 @@ import { aimedAt } from './aim.ts'
 import { amountIn, forBar } from './amount.ts'
 import { shownName } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
+import { books } from './booking-labels.ts'
+import { confirmReason } from './confirm-policy.ts'
 import { paysNow } from './pay-labels.ts'
 import type { LiveStepLine } from '../../skyberga/live/live-step-copy.ts'
 import type { HoldFor } from './hold.ts'
-import type { StepWindow } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 /** The item a click just selected. Null once anything else may have moved the selection. */
@@ -18,7 +19,13 @@ export const pickedBy = ({ step, selector }: WorkStep): WorkStep['selector'] =>
     ? selector
     : null
 
-type Around = { window?: StepWindow; picked?: string | null }
+export type Seen = { windowTitle?: string | null; bundleId?: string; site?: string | null }
+
+/** A button that books or orders, where a payment is made: it pays. */
+const booksAndPays = (label: string, { windowTitle, bundleId, site }: Seen = {}) =>
+  books(label) && confirmReason({ windowTitle, bundleId, url: site }) === 'payment'
+
+type Around = { window?: Seen; picked?: string | null }
 
 /**
  * What the question before this step says. Its target is read on the screen: what the Bot says is
@@ -32,7 +39,7 @@ export function questionOf(step: WorkStep, { window, picked }: Around = {}): Hol
   if (ends === 'approve') return { kind: 'approve', what, to: shownName(step) || null }
   const host = window?.site && new URL(window.site).hostname
 
-  if (paysNow(label, false)) {
+  if (ends === 'send' && (paysNow(label, false) || booksAndPays(label, window))) {
     const amount = amountIn(label) ?? aim?.beside
 
     return {
