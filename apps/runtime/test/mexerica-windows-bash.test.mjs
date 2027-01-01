@@ -102,6 +102,38 @@ test('elsewhere than on Windows nothing is noted and nothing is ended', () => {
   endBashGroups({ all: true })
 })
 
+/** A file Bash already read before each command, as the app has with runtime-guard.sh. */
+function guarded(t) {
+  const before = process.env.BASH_ENV
+  const root = mkdtempSync(join(tmpdir(), 'mexerica-guard-'))
+  process.env.BASH_ENV = join(root, 'guard.sh')
+  writeFileSync(process.env.BASH_ENV, 'export GUARDED="$GUARDED+"\n')
+  t.after(() => {
+    if (before === undefined) delete process.env.BASH_ENV
+    else process.env.BASH_ENV = before
+    rmSync(root, { recursive: true, force: true })
+  })
+  return process.env.BASH_ENV
+}
+
+test(
+  'the file Bash already read before a command is still read, once in each Bash',
+  { skip: process.platform === 'win32' && 'checked below, with the Bash of Windows' },
+  (t) => {
+    const guard = guarded(t)
+    noteBashGroups('win32')
+    assert.notEqual(process.env.BASH_ENV, guard)
+    const said = execFileSync(
+      'bash',
+      ['-c', 'echo "$GUARDED $BASH_ENV"; bash -c "echo \\$GUARDED"'],
+      {
+        encoding: 'utf8',
+      },
+    )
+    assert.equal(said, `+ ${guard}\n++\n`)
+  },
+)
+
 // Needs Git for Windows. Ends a command as Pi does, which alone leaves what Bash started running.
 test(
   'Stop ends what a command started, and a command that is over keeps what it left',
@@ -139,7 +171,9 @@ test(
     await lost.over
     t.diagnostic(`left behind without the note: ${String(alive(' 300.01'))}`)
 
+    guarded(t)
     noteBashGroups()
+    assert.equal(execFileSync(bash, ['-c', 'echo "$GUARDED"'], { encoding: 'utf8' }).trim(), '+')
     const kept = open('sleep 300.02 & disown; true')
     await kept.over
     endBashGroups()
