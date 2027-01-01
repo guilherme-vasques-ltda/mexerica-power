@@ -2193,21 +2193,21 @@
         "es": "En un panel estrecho, la barra del navegador de la app ahora cabe: los botones menos usados pasan a Más acciones.",
         "es-AR": "En un panel angosto, la barra del navegador de la app ahora entra: los botones menos usados pasan a Más acciones.",
         "fr": "Dans un panneau étroit, la barre du navigateur intégré tient désormais : les boutons les moins utilisés passent dans Plus d’actions.",
-        "it": "In un pannello stretto, la barra del browser integrato ora ci sta: i pulsanti meno usati passano in Altre azioni.",
+        "it": "In un pannello stretto, la barra del browser integrato ora ci sta: i pulsanti meno usati passano in Più azioni.",
         "de": "In einem schmalen Bereich passt die Leiste des integrierten Browsers jetzt hinein: Seltener genutzte Schaltflächen stehen unter Weitere Aktionen.",
-        "pl": "W wąskim panelu pasek wbudowanej przeglądarki teraz się mieści: rzadziej używane przyciski trafiają do Więcej działań.",
-        "ru": "В узкой панели строка встроенного браузера теперь помещается: редко используемые кнопки перенесены в «Другие действия».",
-        "uk": "У вузькій панелі рядок вбудованого браузера тепер вміщується: рідше вживані кнопки перенесено до «Інші дії».",
+        "pl": "W wąskim panelu pasek wbudowanej przeglądarki teraz się mieści: rzadziej używane przyciski trafiają do menu „Więcej akcji”.",
+        "ru": "В узкой панели строка встроенного браузера теперь помещается: редко используемые кнопки перенесены в «Дополнительные действия».",
+        "uk": "У вузькій панелі рядок вбудованого браузера тепер вміщується: рідше вживані кнопки перенесено до «Більше дій».",
         "id": "Di panel sempit, bilah browser dalam aplikasi kini muat: tombol yang jarang dipakai dipindahkan ke Tindakan lainnya.",
         "ja": "幅の狭いパネルでもアプリ内ブラウザのツールバーが収まるようになりました。使用頻度の低いボタンは「その他の操作」に移ります。",
-        "ko": "좁은 패널에서도 앱 내 브라우저 도구 모음이 들어갑니다. 덜 쓰는 버튼은 ‘추가 작업’으로 옮겨집니다.",
+        "ko": "좁은 패널에서도 앱 내 브라우저 도구 모음이 들어갑니다. 덜 쓰는 버튼은 ‘더 보기’로 옮겨집니다.",
         "zh-CN": "在较窄的面板中，应用内浏览器工具栏现在可以完整显示：不常用的按钮移到“更多操作”中。",
         "zh-TW": "在較窄的面板中，應用程式內建瀏覽器的工具列現在能完整顯示：較少使用的按鈕移至「更多動作」。",
-        "th": "ในแผงแคบ แถบเครื่องมือของเบราว์เซอร์ในแอปพอดีแล้ว โดยปุ่มที่ใช้ไม่บ่อยจะย้ายไปอยู่ในการดำเนินการเพิ่มเติม",
-        "hi": "संकरे पैनल में अब ऐप के ब्राउज़र का टूलबार पूरा आ जाता है: कम इस्तेमाल होने वाले बटन “और कार्रवाइयाँ” में चले जाते हैं।",
-        "bn": "সরু প্যানেলে অ্যাপের ব্রাউজারের টুলবার এখন ঠিকমতো ধরে: কম ব্যবহৃত বোতামগুলো “আরও কাজ” মেনুতে চলে যায়।",
+        "th": "ในแผงแคบ แถบเครื่องมือของเบราว์เซอร์ในแอปพอดีแล้ว โดยปุ่มที่ใช้ไม่บ่อยจะย้ายไปอยู่ในการทำงานเพิ่มเติม",
+        "hi": "संकरे पैनल में अब ऐप के ब्राउज़र का टूलबार पूरा आ जाता है: कम इस्तेमाल होने वाले बटन “अधिक क्रियाएं” में चले जाते हैं।",
+        "bn": "সরু প্যানেলে অ্যাপের ব্রাউজারের টুলবার এখন ঠিকমতো ধরে: কম ব্যবহৃত বোতামগুলো “আরো কর্ম” মেনুতে চলে যায়।",
         "ur": "تنگ پینل میں اب ایپ کے براؤزر کا ٹول بار پورا آ جاتا ہے: کم استعمال ہونے والے بٹن «مزید کارروائیاں» میں چلے جاتے ہیں۔",
-        "gn": "Peteĩ panel po’ípe, app navegador renda ko’ág̃a oike porã: umi botón sa’ive ojeporúva oho “Ambue tembiapo” ryepýpe."
+        "gn": "Peteĩ panel po’ípe, app navegador renda ko’ág̃a oike porã: umi botón sa’ive ojeporúva oho “Hetave tembiapo” ryepýpe."
       }
     }
   ]
