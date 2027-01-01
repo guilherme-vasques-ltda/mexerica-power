@@ -10,6 +10,18 @@ O atalho de atualização usa `RailButton` no rodapé do trilho, inclusive com a
 
 O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Conversas, Trabalhos, Pendências e o atalho de Automações. O Calendário abre na área principal sem mover nem recolher a lista; Automações fica destacado no rodapé e o conteúdo da lista permanece como estava. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
 
+Com a **tela nova do Berga** ligada (`mexerica/berga/screen/rail/` e `list/`), na lista da equipe:
+
+- **Coluna:** 76 px, com um nome de 11 px sob cada ícone (Conversas, Trabalhos, Pendências, Automações, Tarefas, Pessoas, Notas, E-mail, Drive; no rodapé, Atualizar, Catálogo, Convites e a foto). Conversas, Trabalhos e Pendências são uma só lista de abas, com contagem, ordem, arrasto e atalhos, e o rodapé da lista não aparece. Com a lista recolhida, ou em janela com menos de 700 px de altura, ficam só os ícones, em 52 px. Nome que não cabe termina em reticências e aparece inteiro na dica.
+- **Pesquisar** volta à coluna, depois do Drive, quando a lista não está na tela.
+- **Skyberga** é um item do menu da foto, com o estado em palavras; quando precisa da pessoa, a foto ganha um ponto.
+- **Lista:** Berga (40 px, 15 px em negrito) e a busca ficam fixos. Abaixo, na mesma rolagem, **Agentes**, **Canais** e **Projetos**, com o mesmo título de 14 px em negrito, recolhível. Recolhido, o título leva o ponto das não lidas que esconde.
+- **Filtro dos Agentes:** um menu só, com Ativos, Adiados, Concluídos, **Só não lidas** e Arquivado. Não muda Canais nem Projetos. Um canal adiado ou concluído aparece no filtro dele.
+- **+ dos Agentes:** o de sempre, mais **Novo grupo**; canal novo nasce no + de Canais. As opções de um grupo aparecem com o mouse no título ou pelo teclado.
+- **Linha do Agente:** 56 px e uma linha da última mensagem.
+- **Canais:** os fixados primeiro, depois por nome. O menu da linha não tem **Mover para**; o grupo salvo não é apagado.
+- As setas de não lidas ficam no canto de baixo da lista, só quando há uma fora da vista.
+
 Selecionar um Agente abre a conversa. Clicar de novo no Agente ativo abre seus Detalhes. O grupo mantém o acesso aos participantes e às permissões. A aba Principal do Agente fica fixa enquanto os outros assuntos rolam.
 
 Em **Conversas → + → Novo Agente**, o botão **Importar Agentes** abre a mesma [revisão de ZIP](bots.md#importar-agentes-no-desktop) do primeiro uso. Na tela inicial, a descrição cita OpenBot e Grok Bot. A ação de conectar um Agente externo permanece separada.

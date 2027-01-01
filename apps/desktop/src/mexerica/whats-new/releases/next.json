@@ -211,6 +211,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Write to the **project’s Agent** in a project only you see, and it uses the project’s folder on your computer without asking each time. It works with Claude Code and Codex, on a computer you don’t share.",
+        "pt-BR": "Escreva ao **Agente do projeto** num projeto que só você vê, e ele usa a pasta do projeto no seu computador sem pedir licença toda vez. Funciona com Claude Code e Codex, num computador que você não compartilha.",
+        "pt-PT": "Escreva ao **Agente do projeto** num projeto que só você vê, e ele usa a pasta do projeto no seu computador sem pedir autorização de cada vez. Funciona com Claude Code e Codex, num computador que não partilha.",
+        "es": "Escribe al **Agente del proyecto** en un proyecto que solo ves tú y usará la carpeta del proyecto en tu ordenador sin pedir permiso cada vez. Funciona con Claude Code y Codex, en un ordenador que no compartes.",
+        "es-AR": "Escribile al **Agente del proyecto** en un proyecto que solo ves vos y va a usar la carpeta del proyecto en tu computadora sin pedir permiso cada vez. Funciona con Claude Code y Codex, en una computadora que no compartís.",
+        "fr": "Écrivez à l’**Agent du projet** dans un projet que vous seul voyez : il utilise le dossier du projet sur votre ordinateur sans demander à chaque fois. Cela fonctionne avec Claude Code et Codex, sur un ordinateur que vous ne partagez pas.",
+        "it": "Scrivi all’**Agente del progetto** in un progetto che vedi solo tu: usa la cartella del progetto sul tuo computer senza chiedere ogni volta. Funziona con Claude Code e Codex, su un computer che non condividi.",
+        "de": "Schreib dem **Agent des Projekts** in einem Projekt, das nur du siehst: Er nutzt den Projektordner auf deinem Computer, ohne jedes Mal zu fragen. Das geht mit Claude Code und Codex auf einem Computer, den du nicht teilst.",
+        "pl": "Napisz do **Agenta projektu** w projekcie, który widzisz tylko Ty, a użyje folderu projektu na Twoim komputerze bez pytania za każdym razem. Działa z Claude Code i Codex na komputerze, którego nie udostępniasz.",
+        "ru": "Напишите **Агенту проекта** в проекте, который видите только вы, и он будет работать в папке проекта на вашем компьютере, не спрашивая каждый раз. Работает с Claude Code и Codex на компьютере, к которому вы не дали доступ другим.",
+        "uk": "Напишіть **Агенту проєкту** в проєкті, який бачите лише ви, і він працюватиме в папці проєкту на вашому комп’ютері, не питаючи щоразу. Працює з Claude Code і Codex на комп’ютері, до якого ви не надали доступ іншим.",
+        "id": "Tulis ke **Agen proyek** di proyek yang hanya Anda lihat, dan ia memakai folder proyek di komputer Anda tanpa bertanya setiap kali. Berlaku untuk Claude Code dan Codex, di komputer yang tidak Anda bagikan.",
+        "ja": "自分だけが見られるプロジェクトで**プロジェクトのエージェント**に書き込むと、毎回確認せずに、あなたのコンピューターにあるプロジェクトのフォルダーを使います。共有していないコンピューターの Claude Code と Codex で使えます。",
+        "ko": "나만 볼 수 있는 프로젝트에서 **프로젝트 에이전트**에게 메시지를 쓰면, 매번 묻지 않고 내 컴퓨터의 프로젝트 폴더를 사용합니다. 공유하지 않은 컴퓨터의 Claude Code와 Codex에서 작동합니다.",
+        "zh-CN": "在仅你可见的项目中给**项目的智能体**写消息，它会直接使用你电脑上的项目文件夹，不必每次询问。适用于未共享的电脑上的 Claude Code 和 Codex。",
+        "zh-TW": "在只有你看得到的專案中傳訊息給**專案的智慧體**，它會直接使用你電腦上的專案資料夾，不必每次詢問。適用於未共用的電腦上的 Claude Code 和 Codex。",
+        "th": "เขียนถึง**เอเจนต์ของโปรเจ็กต์**ในโปรเจ็กต์ที่มีแค่คุณเห็น แล้วเอเจนต์จะใช้โฟลเดอร์ของโปรเจ็กต์ในคอมพิวเตอร์ของคุณโดยไม่ต้องถามทุกครั้ง ใช้ได้กับ Claude Code และ Codex บนคอมพิวเตอร์ที่คุณไม่ได้แชร์",
+        "hi": "जिस प्रोजेक्ट को सिर्फ़ आप देखते हैं, उसमें **प्रोजेक्ट का एजेंट** को लिखें और वह हर बार पूछे बिना आपके कंप्यूटर पर प्रोजेक्ट का फ़ोल्डर इस्तेमाल करेगा। यह Claude Code और Codex के साथ, ऐसे कंप्यूटर पर चलता है जिसे आप साझा नहीं करते।",
+        "bn": "যে প্রকল্প শুধু আপনি দেখেন, সেখানে **প্রকল্পের এজেন্ট**-কে লিখুন, সে প্রতিবার না জিজ্ঞেস করেই আপনার কম্পিউটারে প্রকল্পের ফোল্ডার ব্যবহার করবে। এটি Claude Code ও Codex-এ চলে, এমন কম্পিউটারে যা আপনি শেয়ার করেন না।",
+        "ur": "جو پروجیکٹ صرف آپ دیکھتے ہیں، اس میں **پروجیکٹ کا ایجنٹ** کو لکھیں اور وہ ہر بار پوچھے بغیر آپ کے کمپیوٹر پر پروجیکٹ کا فولڈر استعمال کرے گا۔ یہ Claude Code اور Codex کے ساتھ، ایسے کمپیوٹر پر چلتا ہے جسے آپ شیئر نہیں کرتے۔",
+        "gn": "Ehai **Proyecto Agente**-pe peteĩ proyecto nde añónte rehecháva-pe, ha oipurúta proyecto ñongatuha ne mohendahápe oporandu’ỹre káda vez. Omba’apo Claude Code ha Codex ndive, mohendaha nerekomparti’ỹvape."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On Desktop, you can answer an Agent’s preference question once: tick **Use this answer next time** and choose where it applies. See and change them in **Memories and instructions**. These screens are on Desktop only for now.",
         "pt-BR": "No Desktop, dá para responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta nas próximas vezes** e escolha onde vale. Veja e mude em **Memórias e instruções**. Por enquanto, essas telas são só do Desktop.",
         "pt-PT": "No Desktop, pode responder uma vez a uma pergunta de preferência do Agente: marque **Usar esta resposta das próximas vezes** e escolha onde se aplica. Veja e altere em **Memórias e instruções**. Para já, estes ecrãs existem só no Desktop.",
@@ -627,27 +653,27 @@
     {
       "kind": "new",
       "text": {
-        "en": "When **Berga** splits a request, a card in the chat shows each part, who is doing it and what waits for you. It updates by itself, and a click opens the job.",
-        "pt-BR": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem está fazendo e o que aguarda você. Ele se atualiza sozinho, e um clique abre o Trabalho.",
-        "pt-PT": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem a está a fazer e o que aguarda por si. Atualiza-se sozinho, e um clique abre o Trabalho.",
-        "es": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
-        "es-AR": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo.",
-        "fr": "Quand **Berga** répartit une demande, une carte dans la conversation montre chaque partie, qui s’en charge et ce qui vous attend. Elle se met à jour seule, et un clic ouvre le travail.",
-        "it": "Quando **Berga** divide una richiesta, una scheda nella conversazione mostra ogni parte, chi la svolge e cosa ti aspetta. Si aggiorna da sola e un clic apre il lavoro.",
-        "de": "Wenn **Berga** eine Anfrage aufteilt, zeigt eine Karte in der Unterhaltung jeden Teil, wer daran arbeitet und was auf dich wartet. Sie aktualisiert sich selbst, und ein Klick öffnet den Auftrag.",
-        "pl": "Gdy **Berga** dzieli prośbę, karta w rozmowie pokazuje każdą część, kto ją wykonuje i co czeka na Ciebie. Odświeża się sama, a kliknięcie otwiera zlecenie.",
-        "ru": "Когда **Berga** делит запрос, карточка в разговоре показывает каждую часть, кто её выполняет и что ждёт вас. Она обновляется сама, а щелчок открывает задание.",
-        "uk": "Коли **Berga** ділить запит, картка в розмові показує кожну частину, хто її виконує і що чекає на вас. Вона оновлюється сама, а клацання відкриває завдання.",
-        "id": "Saat **Berga** membagi permintaan, kartu di percakapan menampilkan setiap bagian, siapa yang mengerjakannya, dan apa yang menunggu Anda. Kartu diperbarui sendiri, dan satu klik membuka pekerjaan.",
-        "ja": "**Berga** が依頼を分けると、会話内のカードに各部分、担当、対応待ちの内容が表示されます。自動で更新され、クリックするとジョブが開きます。",
-        "ko": "**Berga**가 요청을 나누면 대화의 카드에 각 부분과 담당, 내 응답을 기다리는 항목이 표시됩니다. 자동으로 업데이트되며 클릭하면 작업이 열립니다.",
-        "zh-CN": "**Berga** 拆分请求后，对话中的卡片会显示每个部分、由谁负责以及哪些在等你处理。卡片会自动更新，点击即可打开任务。",
-        "zh-TW": "**Berga** 拆分請求後，對話中的卡片會顯示每個部分、由誰負責以及哪些在等你處理。卡片會自動更新，點一下即可開啟工作。",
-        "th": "เมื่อ **Berga** แบ่งคำขอ การ์ดในบทสนทนาจะแสดงแต่ละส่วน ใครกำลังทำ และสิ่งที่รอคุณ การ์ดอัปเดตเอง และคลิกเพื่อเปิดงานได้",
-        "hi": "जब **Berga** किसी अनुरोध को बाँटता है, तो बातचीत में एक कार्ड हर हिस्सा, उसे कौन कर रहा है और क्या आपका इंतज़ार कर रहा है, दिखाता है। यह अपने आप अपडेट होता है और क्लिक करने पर काम खुलता है।",
-        "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে।",
-        "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔",
-        "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo."
+        "en": "When **Berga** splits a request, a card in the chat shows each part, who is doing it and what waits for you. It updates by itself, and a click opens the job. In a project’s chat, the work its Agent starts shows the same way.",
+        "pt-BR": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem está fazendo e o que aguarda você. Ele se atualiza sozinho, e um clique abre o Trabalho. Na conversa de um projeto, o que o Agente dele começa aparece do mesmo jeito.",
+        "pt-PT": "Quando o **Berga** divide um pedido, um cartão na conversa mostra cada parte, quem a está a fazer e o que aguarda por si. Atualiza-se sozinho, e um clique abre o Trabalho. Na conversa de um projeto, o que o Agente dele começa aparece da mesma forma.",
+        "es": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo. En la conversación de un proyecto, lo que empieza su Agente aparece igual.",
+        "es-AR": "Cuando **Berga** divide un pedido, una tarjeta en la conversación muestra cada parte, quién la hace y qué te espera. Se actualiza sola, y un clic abre el trabajo. En la conversación de un proyecto, lo que empieza su Agente aparece igual.",
+        "fr": "Quand **Berga** répartit une demande, une carte dans la conversation montre chaque partie, qui s’en charge et ce qui vous attend. Elle se met à jour seule, et un clic ouvre le travail. Dans la conversation d’un projet, ce que son Agent lance s’affiche de la même façon.",
+        "it": "Quando **Berga** divide una richiesta, una scheda nella conversazione mostra ogni parte, chi la svolge e cosa ti aspetta. Si aggiorna da sola e un clic apre il lavoro. Nella conversazione di un progetto, ciò che avvia il suo Agente appare allo stesso modo.",
+        "de": "Wenn **Berga** eine Anfrage aufteilt, zeigt eine Karte in der Unterhaltung jeden Teil, wer daran arbeitet und was auf dich wartet. Sie aktualisiert sich selbst, und ein Klick öffnet den Auftrag. Im Chat eines Projekts erscheint genauso, was dessen Agent startet.",
+        "pl": "Gdy **Berga** dzieli prośbę, karta w rozmowie pokazuje każdą część, kto ją wykonuje i co czeka na Ciebie. Odświeża się sama, a kliknięcie otwiera zlecenie. W rozmowie projektu tak samo widać to, co uruchamia jego Agent.",
+        "ru": "Когда **Berga** делит запрос, карточка в разговоре показывает каждую часть, кто её выполняет и что ждёт вас. Она обновляется сама, а щелчок открывает задание. В чате проекта так же видно то, что запускает его Агент.",
+        "uk": "Коли **Berga** ділить запит, картка в розмові показує кожну частину, хто її виконує і що чекає на вас. Вона оновлюється сама, а клацання відкриває завдання. У чаті проєкту так само видно те, що запускає його Агент.",
+        "id": "Saat **Berga** membagi permintaan, kartu di percakapan menampilkan setiap bagian, siapa yang mengerjakannya, dan apa yang menunggu Anda. Kartu diperbarui sendiri, dan satu klik membuka pekerjaan. Di percakapan proyek, pekerjaan yang dimulai Agennya tampil dengan cara yang sama.",
+        "ja": "**Berga** が依頼を分けると、会話内のカードに各部分、担当、対応待ちの内容が表示されます。自動で更新され、クリックするとジョブが開きます。プロジェクトの会話でも、そのエージェントが始めた作業が同じように表示されます。",
+        "ko": "**Berga**가 요청을 나누면 대화의 카드에 각 부분과 담당, 내 응답을 기다리는 항목이 표시됩니다. 자동으로 업데이트되며 클릭하면 작업이 열립니다. 프로젝트 대화에서도 그 에이전트가 시작한 작업이 같은 방식으로 표시됩니다.",
+        "zh-CN": "**Berga** 拆分请求后，对话中的卡片会显示每个部分、由谁负责以及哪些在等你处理。卡片会自动更新，点击即可打开任务。在项目的对话中，其智能体启动的工作也会这样显示。",
+        "zh-TW": "**Berga** 拆分請求後，對話中的卡片會顯示每個部分、由誰負責以及哪些在等你處理。卡片會自動更新，點一下即可開啟工作。在專案的對話中，其智慧體啟動的工作也會這樣顯示。",
+        "th": "เมื่อ **Berga** แบ่งคำขอ การ์ดในบทสนทนาจะแสดงแต่ละส่วน ใครกำลังทำ และสิ่งที่รอคุณ การ์ดอัปเดตเอง และคลิกเพื่อเปิดงานได้ ในแชทของโปรเจ็กต์ งานที่เอเจนต์ของโปรเจ็กต์เริ่มก็แสดงแบบเดียวกัน",
+        "hi": "जब **Berga** किसी अनुरोध को बाँटता है, तो बातचीत में एक कार्ड हर हिस्सा, उसे कौन कर रहा है और क्या आपका इंतज़ार कर रहा है, दिखाता है। यह अपने आप अपडेट होता है और क्लिक करने पर काम खुलता है। प्रोजेक्ट की बातचीत में उसका एजेंट जो काम शुरू करता है, वह भी इसी तरह दिखता है।",
+        "bn": "**Berga** কোনো অনুরোধ ভাগ করলে কথোপকথনের একটি কার্ড প্রতিটি অংশ, কে করছে এবং কী আপনার অপেক্ষায় আছে তা দেখায়। এটি নিজে থেকেই হালনাগাদ হয়, আর ক্লিক করলে কাজটি খোলে। প্রকল্পের কথোপকথনে তার এজেন্ট যে কাজ শুরু করে, তাও একইভাবে দেখা যায়।",
+        "ur": "جب **Berga** کسی درخواست کو تقسیم کرتا ہے تو گفتگو میں ایک کارڈ ہر حصہ، اسے کون کر رہا ہے اور کیا آپ کا منتظر ہے دکھاتا ہے۔ یہ خود اپ ڈیٹ ہوتا ہے، اور کلک کرنے سے کام کھلتا ہے۔ پروجیکٹ کی گفتگو میں اس کا ایجنٹ جو کام شروع کرتا ہے، وہ بھی اسی طرح نظر آتا ہے۔",
+        "gn": "**Berga** omboja’o jave peteĩ mba’ejerure, peteĩ tarjeta ñemongetápe ohechauka mayma vore, máva ojapo ha mba’épa nera’arõ. Oñembopyahu ijeheguiete, ha rejopývo ojepe’a tembiapo. Proyecto ñomongetápe, pe Agente omoñepyrũva ojehechauka avei upéicha."
       }
     },
     {
@@ -752,6 +778,32 @@
         "bn": "Mac-এ **ব্যাকগ্রাউন্ড** মোডে Skyberga খোলা অ্যাপটিকে সামনে না এনেই তার বোতাম চাপে। কিছু মেনু আইটেমও এভাবে কাজ করে।",
         "ur": "Mac پر **پس منظر** موڈ میں Skyberga کھلی ایپ کو سامنے لائے بغیر اس کے بٹن دباتا ہے۔ کچھ مینو آئٹمز بھی اسی طرح کام کرتے ہیں۔",
         "gn": "Mac-pe, **Tapykuépe**, Skyberga ojopy app ojepe’áva votõ ndoguerúi rehe tenondépe. Oĩ menú omba’apóva upéicha avei."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Installing **OpenCode** from Mexerica now brings OpenCode 2, also on cloud computers. If you already have OpenCode 1 on your computer, it stays as it is.",
+        "pt-BR": "Instalar o **OpenCode** pelo Mexerica agora traz o OpenCode 2, também nos computadores na nuvem. Se você já tem o OpenCode 1 no seu computador, ele fica como está.",
+        "pt-PT": "Instalar o **OpenCode** pelo Mexerica traz agora o OpenCode 2, também nos computadores na nuvem. Se já tem o OpenCode 1 no seu computador, ele fica como está.",
+        "es": "Instalar **OpenCode** desde Mexerica ahora trae OpenCode 2, también en los ordenadores en la nube. Si ya tienes OpenCode 1 en tu ordenador, se queda como está.",
+        "es-AR": "Instalar **OpenCode** desde Mexerica ahora trae OpenCode 2, también en las computadoras en la nube. Si ya tenés OpenCode 1 en tu computadora, queda como está.",
+        "fr": "Installer **OpenCode** depuis Mexerica apporte désormais OpenCode 2, y compris sur les ordinateurs dans le cloud. Si vous avez déjà OpenCode 1 sur votre ordinateur, il reste tel quel.",
+        "it": "Installando **OpenCode** da Mexerica ora si ottiene OpenCode 2, anche sui computer nel cloud. Se hai già OpenCode 1 sul tuo computer, resta com’è.",
+        "de": "Wer **OpenCode** über Mexerica installiert, erhält jetzt OpenCode 2, auch auf Cloud-Computern. Wenn du OpenCode 1 schon auf deinem Computer hast, bleibt es unverändert.",
+        "pl": "Instalacja **OpenCode** z Mexerica dostarcza teraz OpenCode 2, także na komputerach w chmurze. Jeśli masz już OpenCode 1 na swoim komputerze, pozostaje bez zmian.",
+        "ru": "При установке **OpenCode** из Mexerica теперь ставится OpenCode 2, в том числе на облачных компьютерах. Если на вашем компьютере уже есть OpenCode 1, он останется как есть.",
+        "uk": "Під час установлення **OpenCode** з Mexerica тепер ставиться OpenCode 2, зокрема на хмарних комп’ютерах. Якщо на вашому комп’ютері вже є OpenCode 1, він залишиться без змін.",
+        "id": "Memasang **OpenCode** dari Mexerica kini menghadirkan OpenCode 2, juga di komputer cloud. Jika OpenCode 1 sudah ada di komputer Anda, versinya tetap seperti semula.",
+        "ja": "Mexerica から **OpenCode** をインストールすると、クラウドのコンピュータでも OpenCode 2 が入るようになりました。お使いのコンピュータにすでに OpenCode 1 がある場合は、そのまま変わりません。",
+        "ko": "이제 Mexerica에서 **OpenCode**를 설치하면 클라우드 컴퓨터에서도 OpenCode 2가 설치됩니다. 컴퓨터에 이미 OpenCode 1이 있다면 그대로 유지됩니다.",
+        "zh-CN": "现在从 Mexerica 安装 **OpenCode** 会安装 OpenCode 2，云端电脑也是如此。如果你的电脑上已有 OpenCode 1，它会保持不变。",
+        "zh-TW": "現在從 Mexerica 安裝 **OpenCode** 會安裝 OpenCode 2，雲端電腦也是如此。如果你的電腦上已有 OpenCode 1，它會維持不變。",
+        "th": "ตอนนี้การติดตั้ง **OpenCode** จาก Mexerica จะได้ OpenCode 2 รวมถึงบนคอมพิวเตอร์บนคลาวด์ด้วย หากคอมพิวเตอร์ของคุณมี OpenCode 1 อยู่แล้ว จะยังคงเป็นเหมือนเดิม",
+        "hi": "Mexerica से **OpenCode** इंस्टॉल करने पर अब OpenCode 2 आता है, क्लाउड कंप्यूटरों पर भी। अगर आपके कंप्यूटर पर पहले से OpenCode 1 है, तो वह वैसा ही रहता है।",
+        "bn": "Mexerica থেকে **OpenCode** ইনস্টল করলে এখন OpenCode 2 আসে, ক্লাউড কম্পিউটারেও। আপনার কম্পিউটারে আগে থেকেই OpenCode 1 থাকলে সেটি যেমন আছে তেমনই থাকে।",
+        "ur": "Mexerica سے **OpenCode** انسٹال کرنے پر اب OpenCode 2 آتا ہے، کلاؤڈ کمپیوٹرز پر بھی۔ اگر آپ کے کمپیوٹر پر پہلے سے OpenCode 1 ہے تو وہ ویسا ہی رہتا ہے۔",
+        "gn": "Remohendáramo **OpenCode** Mexerica guive, koʼág̃a oúta OpenCode 2, avei umi computadora nube-pegua-pe. Oĩmaramo OpenCode 1 ne computadora-pe, opyta oĩháicha."
       }
     },
     {
@@ -965,32 +1017,6 @@
     {
       "kind": "improved",
       "text": {
-        "en": "**Skyberga asks before sending, deleting or paying.** A short question on the bar, such as “Send to Ana?” or “Delete report.txt?”, takes the place of the three-second countdown. Answer **Yes** or **No** by click, in writing or by voice. Without a yes, nothing happens. Everything else goes on without asking.",
-        "pt-BR": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, entra no lugar da contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
-        "pt-PT": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, substitui a contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
-        "es": "**Skyberga pregunta antes de enviar, borrar o pagar.** Una pregunta corta en la barra, como “¿Enviar a Ana?” o “¿Borrar informe.txt?”, reemplaza la cuenta de tres segundos. Responde **Sí** o **No** con un clic, por escrito o por voz. Sin un sí, no pasa nada. Lo demás sigue sin preguntar.",
-        "es-AR": "**Skyberga pregunta antes de enviar, borrar o pagar.** Una pregunta corta en la barra, como “¿Enviar a Ana?” o “¿Borrar informe.txt?”, reemplaza la cuenta de tres segundos. Respondé **Sí** o **No** con un clic, por escrito o por voz. Sin un sí, no pasa nada. Lo demás sigue sin preguntar.",
-        "fr": "**Skyberga demande avant d’envoyer, de supprimer ou de payer.** Une courte question dans la barre, comme « Envoyer à Ana ? » ou « Supprimer rapport.txt ? », remplace le décompte de trois secondes. Répondez **Oui** ou **Non** d’un clic, par écrit ou à la voix. Sans un oui, rien ne se passe. Le reste continue sans question.",
-        "it": "**Skyberga chiede prima di inviare, eliminare o pagare.** Una breve domanda nella barra, come “Inviare a Ana?” o “Eliminare relazione.txt?”, sostituisce il conto alla rovescia di tre secondi. Rispondi **Sì** o **No** con un clic, per iscritto o a voce. Senza un sì non succede nulla. Il resto continua senza domande.",
-        "de": "**Skyberga fragt vor dem Senden, Löschen oder Bezahlen.** Eine kurze Frage in der Leiste, etwa „An Ana senden?“ oder „bericht.txt löschen?“, ersetzt den Drei-Sekunden-Countdown. Antworten Sie mit **Ja** oder **Nein** per Klick, schriftlich oder per Stimme. Ohne ein Ja passiert nichts. Alles andere läuft ohne Rückfrage weiter.",
-        "pl": "**Skyberga pyta przed wysłaniem, usunięciem lub zapłatą.** Krótkie pytanie na pasku, na przykład „Wysłać do: Ana?” lub „Usunąć raport.txt?”, zastępuje trzysekundowe odliczanie. Odpowiedz **Tak** lub **Nie** kliknięciem, tekstem lub głosem. Bez „tak” nic się nie dzieje. Reszta działa bez pytania.",
-        "ru": "**Skyberga спрашивает, прежде чем отправить, удалить или оплатить.** Короткий вопрос на панели, например «Отправить: Ana?» или «Удалить отчёт.txt?», заменяет трёхсекундный отсчёт. Ответьте **Да** или **Нет** щелчком, текстом или голосом. Без «да» ничего не происходит. Всё остальное выполняется без вопросов.",
-        "uk": "**Skyberga питає, перш ніж надіслати, видалити чи сплатити.** Коротке запитання на панелі, як-от «Надіслати: Ana?» або «Видалити звіт.txt?», замінює трисекундний відлік. Відповідайте **Так** або **Ні** клацанням, текстом чи голосом. Без «так» нічого не відбувається. Решта виконується без запитань.",
-        "id": "**Skyberga bertanya sebelum mengirim, menghapus, atau membayar.** Pertanyaan singkat di bilah, seperti “Kirim ke Ana?” atau “Hapus laporan.txt?”, menggantikan hitung mundur tiga detik. Jawab **Ya** atau **Tidak** dengan klik, tulisan, atau suara. Tanpa “ya”, tidak ada yang terjadi. Selebihnya tetap berjalan tanpa bertanya.",
-        "ja": "**Skyberga は、送信・削除・支払いの前に確認します。** 3 秒のカウントダウンの代わりに、「Ana に送信しますか？」「報告.txt を削除しますか？」のような短い質問がバーに出ます。クリック、文字、声で **はい** か **いいえ** と答えてください。「はい」がなければ何も起こりません。それ以外は確認なしで進みます。",
-        "ko": "**Skyberga가 보내기, 삭제, 결제 전에 물어봅니다.** 3초 카운트다운 대신 “Ana에게 보낼까요?”, “보고서.txt 삭제할까요?” 같은 짧은 질문이 바에 나타납니다. 클릭, 글, 음성으로 **예** 또는 **아니요**라고 답하세요. “예”가 없으면 아무 일도 일어나지 않습니다. 나머지는 묻지 않고 진행합니다.",
-        "zh-CN": "**Skyberga 在发送、删除或付款前会先询问。** 栏上会出现简短的问题，例如“发送给 Ana 吗？”或“删除 报告.txt 吗？”，取代三秒倒计时。可以点击、输入或说出 **是** 或 **否**。没有“是”，就什么都不会发生。其他操作照常进行，不会询问。",
-        "zh-TW": "**Skyberga 在傳送、刪除或付款前會先詢問。** 列上會出現簡短的問題，例如「要傳送給 Ana 嗎？」或「要刪除 報告.txt 嗎？」，取代三秒倒數。可以點按、輸入或說出 **是** 或 **否**。沒有「是」，就什麼都不會發生。其他操作照常進行，不會詢問。",
-        "th": "**Skyberga จะถามก่อนส่ง ลบ หรือจ่ายเงิน** คำถามสั้นๆ บนแถบ เช่น “ส่งถึง Ana ไหม” หรือ “ลบ รายงาน.txt ไหม” มาแทนการนับถอยหลังสามวินาที ตอบ **ใช่** หรือ **ไม่** ด้วยการคลิก พิมพ์ หรือพูด ถ้าไม่ตอบว่าใช่ จะไม่มีอะไรเกิดขึ้น อย่างอื่นทำต่อโดยไม่ถาม",
-        "hi": "**Skyberga भेजने, मिटाने या भुगतान करने से पहले पूछता है।** बार पर एक छोटा सवाल, जैसे “Ana को भेजें?” या “रिपोर्ट.txt मिटाएँ?”, तीन सेकंड की गिनती की जगह लेता है। क्लिक करके, लिखकर या बोलकर **हाँ** या **नहीं** कहें। हाँ के बिना कुछ नहीं होता। बाकी सब बिना पूछे चलता रहता है।",
-        "bn": "**পাঠানো, মোছা বা পেমেন্টের আগে Skyberga জিজ্ঞেস করে।** বারে একটি ছোট প্রশ্ন, যেমন “Ana-কে পাঠাব?” বা “রিপোর্ট.txt মুছব?”, তিন সেকেন্ডের গণনার জায়গা নেয়। ক্লিক করে, লিখে বা বলে **হ্যাঁ** বা **না** উত্তর দিন। হ্যাঁ ছাড়া কিছুই হয় না। বাকি সব না জিজ্ঞেস করেই চলে।",
-        "ur": "**Skyberga بھیجنے، حذف کرنے یا ادائیگی سے پہلے پوچھتا ہے۔** بار پر ایک مختصر سوال، جیسے “Ana کو بھیجیں؟” یا “رپورٹ.txt حذف کریں؟”، تین سیکنڈ کی گنتی کی جگہ لیتا ہے۔ کلک، تحریر یا آواز سے **ہاں** یا **نہیں** کہیں۔ ہاں کے بغیر کچھ نہیں ہوتا۔ باقی سب بغیر پوچھے چلتا رہتا ہے۔",
-        "gn": "**Skyberga oporandu omondo, ombogue térã ohepyme’ẽ mboyve.** Peteĩ porandu mbyky barra-pe, “¿Emondo Ana-pe?” térã “¿Embogue marandu.txt?” ramigua, oike mbohapy segundo jepapa rendaguépe. Embohovái **Heẽ** térã **Nahániri** eclickeávo, ehaívo térã eñe’ẽvo. Heẽ’ỹre ndoikói mba’eve. Ambuekuéra oho oporandu’ỹre."
-      }
-    },
-    {
-      "kind": "improved",
-      "text": {
         "en": "Approval requests now say what will be done in plain words, in your language, and name the connector when the action belongs to one.",
         "pt-BR": "Os pedidos de autorização agora dizem o que será feito em palavras simples, no seu idioma, e trazem o nome do conector quando a ação é de um.",
         "pt-PT": "Os pedidos de autorização dizem agora o que será feito em palavras simples, no seu idioma, e mostram o nome do conector quando a ação é de um.",
@@ -1064,6 +1090,58 @@
         "bn": "উর্দু ভাষার Desktop-এ পাশের তালিকাগুলো আর খালি খোলে না।",
         "ur": "اردو میں Desktop پر، کنارے کی فہرستیں اب خالی نہیں کھلتیں۔",
         "gn": "Desktop urdu ñeʼẽme, umi lista ykegua ndojepeʼavéima nandi."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a project's chat, each answer shows the face and name of who wrote it, and the message box says who answers.",
+        "pt-BR": "Na conversa de um projeto, cada resposta mostra o rosto e o nome de quem escreveu, e a caixa de mensagem diz quem responde.",
+        "pt-PT": "Na conversa de um projeto, cada resposta mostra o rosto e o nome de quem a escreveu, e a caixa de mensagem diz quem responde.",
+        "es": "En el chat de un proyecto, cada respuesta muestra la cara y el nombre de quien la escribió, y el cuadro de mensaje dice quién responde.",
+        "es-AR": "En el chat de un proyecto, cada respuesta muestra la cara y el nombre de quien la escribió, y el cuadro de mensaje dice quién responde.",
+        "fr": "Dans la discussion d’un projet, chaque réponse affiche le visage et le nom de son auteur, et la zone de message indique qui répond.",
+        "it": "Nella chat di un progetto, ogni risposta mostra il volto e il nome di chi l’ha scritta, e la casella del messaggio dice chi risponde.",
+        "de": "Im Chat eines Projekts zeigt jede Antwort Gesicht und Namen dessen, der sie geschrieben hat, und das Nachrichtenfeld sagt, wer antwortet.",
+        "pl": "Na czacie projektu każda odpowiedź pokazuje twarz i nazwę autora, a pole wiadomości mówi, kto odpowiada.",
+        "ru": "В чате проекта у каждого ответа видны лицо и имя автора, а в поле сообщения указано, кто отвечает.",
+        "uk": "У чаті проєкту біля кожної відповіді видно обличчя та ім’я автора, а в полі повідомлення вказано, хто відповідає.",
+        "id": "Di chat proyek, setiap jawaban menampilkan wajah dan nama penulisnya, dan kotak pesan menyebutkan siapa yang menjawab.",
+        "ja": "プロジェクトのチャットでは、各回答に書いた相手の顔と名前が表示され、メッセージ欄に誰が答えるかが示されます。",
+        "ko": "프로젝트 채팅에서 각 답변에 작성자의 얼굴과 이름이 표시되고, 메시지 입력란에 누가 답하는지 나옵니다.",
+        "zh-CN": "在项目聊天中，每条回答都会显示作者的头像和名字，消息框也会说明由谁回答。",
+        "zh-TW": "在專案聊天中，每則回答都會顯示作者的頭像和名字，訊息框也會說明由誰回答。",
+        "th": "ในแชตของโปรเจกต์ แต่ละคำตอบจะแสดงหน้าและชื่อของผู้เขียน และช่องข้อความจะบอกว่าใครเป็นผู้ตอบ",
+        "hi": "प्रोजेक्ट की चैट में हर जवाब पर लिखने वाले का चेहरा और नाम दिखता है, और संदेश बॉक्स बताता है कि कौन जवाब देगा।",
+        "bn": "প্রজেক্টের চ্যাটে প্রতিটি উত্তরে যে লিখেছে তার মুখ ও নাম দেখা যায়, আর মেসেজ বক্স জানায় কে উত্তর দেবে।",
+        "ur": "پروجیکٹ کی چیٹ میں ہر جواب پر لکھنے والے کا چہرہ اور نام نظر آتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے گا۔",
+        "gn": "Proyecto ñomongetahápe, opa ñembohovái ohechauka ohaiva’ekue rova ha héra, ha marandu ryru he’i máva pa ombohováita."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "**Skyberga asks before sending, deleting or paying.** A short question on the bar, such as “Send to Ana?” or “Delete report.txt?”, takes the place of the three-second countdown. Answer **Yes** or **No** by click, in writing or by voice. Without a yes, nothing happens. Everything else goes on without asking.",
+        "pt-BR": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, entra no lugar da contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
+        "pt-PT": "**A Skyberga pergunta antes de enviar, apagar ou pagar.** Uma pergunta curta na barra, como “Enviar para Ana?” ou “Apagar relatório.txt?”, substitui a contagem de três segundos. Responda **Sim** ou **Não** com um clique, por escrito ou por voz. Sem um sim, nada acontece. O resto continua sem perguntar.",
+        "es": "**Skyberga pregunta antes de enviar, borrar o pagar.** Una pregunta corta en la barra, como “¿Enviar a Ana?” o “¿Borrar informe.txt?”, reemplaza la cuenta de tres segundos. Responde **Sí** o **No** con un clic, por escrito o por voz. Sin un sí, no pasa nada. Lo demás sigue sin preguntar.",
+        "es-AR": "**Skyberga pregunta antes de enviar, borrar o pagar.** Una pregunta corta en la barra, como “¿Enviar a Ana?” o “¿Borrar informe.txt?”, reemplaza la cuenta de tres segundos. Respondé **Sí** o **No** con un clic, por escrito o por voz. Sin un sí, no pasa nada. Lo demás sigue sin preguntar.",
+        "fr": "**Skyberga demande avant d’envoyer, de supprimer ou de payer.** Une courte question dans la barre, comme « Envoyer à Ana ? » ou « Supprimer rapport.txt ? », remplace le décompte de trois secondes. Répondez **Oui** ou **Non** d’un clic, par écrit ou à la voix. Sans un oui, rien ne se passe. Le reste continue sans question.",
+        "it": "**Skyberga chiede prima di inviare, eliminare o pagare.** Una breve domanda nella barra, come “Inviare a Ana?” o “Eliminare relazione.txt?”, sostituisce il conto alla rovescia di tre secondi. Rispondi **Sì** o **No** con un clic, per iscritto o a voce. Senza un sì non succede nulla. Il resto continua senza domande.",
+        "de": "**Skyberga fragt vor dem Senden, Löschen oder Bezahlen.** Eine kurze Frage in der Leiste, etwa „An Ana senden?“ oder „bericht.txt löschen?“, ersetzt den Drei-Sekunden-Countdown. Antworten Sie mit **Ja** oder **Nein** per Klick, schriftlich oder per Stimme. Ohne ein Ja passiert nichts. Alles andere läuft ohne Rückfrage weiter.",
+        "pl": "**Skyberga pyta przed wysłaniem, usunięciem lub zapłatą.** Krótkie pytanie na pasku, na przykład „Wysłać do: Ana?” lub „Usunąć raport.txt?”, zastępuje trzysekundowe odliczanie. Odpowiedz **Tak** lub **Nie** kliknięciem, tekstem lub głosem. Bez „tak” nic się nie dzieje. Reszta działa bez pytania.",
+        "ru": "**Skyberga спрашивает, прежде чем отправить, удалить или оплатить.** Короткий вопрос на панели, например «Отправить: Ana?» или «Удалить отчёт.txt?», заменяет трёхсекундный отсчёт. Ответьте **Да** или **Нет** щелчком, текстом или голосом. Без «да» ничего не происходит. Всё остальное выполняется без вопросов.",
+        "uk": "**Skyberga питає, перш ніж надіслати, видалити чи сплатити.** Коротке запитання на панелі, як-от «Надіслати: Ana?» або «Видалити звіт.txt?», замінює трисекундний відлік. Відповідайте **Так** або **Ні** клацанням, текстом чи голосом. Без «так» нічого не відбувається. Решта виконується без запитань.",
+        "id": "**Skyberga bertanya sebelum mengirim, menghapus, atau membayar.** Pertanyaan singkat di bilah, seperti “Kirim ke Ana?” atau “Hapus laporan.txt?”, menggantikan hitung mundur tiga detik. Jawab **Ya** atau **Tidak** dengan klik, tulisan, atau suara. Tanpa “ya”, tidak ada yang terjadi. Selebihnya tetap berjalan tanpa bertanya.",
+        "ja": "**Skyberga は、送信・削除・支払いの前に確認します。** 3 秒のカウントダウンの代わりに、「Ana に送信しますか？」「報告.txt を削除しますか？」のような短い質問がバーに出ます。クリック、文字、声で **はい** か **いいえ** と答えてください。「はい」がなければ何も起こりません。それ以外は確認なしで進みます。",
+        "ko": "**Skyberga가 보내기, 삭제, 결제 전에 물어봅니다.** 3초 카운트다운 대신 “Ana에게 보낼까요?”, “보고서.txt 삭제할까요?” 같은 짧은 질문이 바에 나타납니다. 클릭, 글, 음성으로 **예** 또는 **아니요**라고 답하세요. “예”가 없으면 아무 일도 일어나지 않습니다. 나머지는 묻지 않고 진행합니다.",
+        "zh-CN": "**Skyberga 在发送、删除或付款前会先询问。** 栏上会出现简短的问题，例如“发送给 Ana 吗？”或“删除 报告.txt 吗？”，取代三秒倒计时。可以点击、输入或说出 **是** 或 **否**。没有“是”，就什么都不会发生。其他操作照常进行，不会询问。",
+        "zh-TW": "**Skyberga 在傳送、刪除或付款前會先詢問。** 列上會出現簡短的問題，例如「要傳送給 Ana 嗎？」或「要刪除 報告.txt 嗎？」，取代三秒倒數。可以點按、輸入或說出 **是** 或 **否**。沒有「是」，就什麼都不會發生。其他操作照常進行，不會詢問。",
+        "th": "**Skyberga จะถามก่อนส่ง ลบ หรือจ่ายเงิน** คำถามสั้นๆ บนแถบ เช่น “ส่งถึง Ana ไหม” หรือ “ลบ รายงาน.txt ไหม” มาแทนการนับถอยหลังสามวินาที ตอบ **ใช่** หรือ **ไม่** ด้วยการคลิก พิมพ์ หรือพูด ถ้าไม่ตอบว่าใช่ จะไม่มีอะไรเกิดขึ้น อย่างอื่นทำต่อโดยไม่ถาม",
+        "hi": "**Skyberga भेजने, मिटाने या भुगतान करने से पहले पूछता है।** बार पर एक छोटा सवाल, जैसे “Ana को भेजें?” या “रिपोर्ट.txt मिटाएँ?”, तीन सेकंड की गिनती की जगह लेता है। क्लिक करके, लिखकर या बोलकर **हाँ** या **नहीं** कहें। हाँ के बिना कुछ नहीं होता। बाकी सब बिना पूछे चलता रहता है।",
+        "bn": "**পাঠানো, মোছা বা পেমেন্টের আগে Skyberga জিজ্ঞেস করে।** বারে একটি ছোট প্রশ্ন, যেমন “Ana-কে পাঠাব?” বা “রিপোর্ট.txt মুছব?”, তিন সেকেন্ডের গণনার জায়গা নেয়। ক্লিক করে, লিখে বা বলে **হ্যাঁ** বা **না** উত্তর দিন। হ্যাঁ ছাড়া কিছুই হয় না। বাকি সব না জিজ্ঞেস করেই চলে।",
+        "ur": "**Skyberga بھیجنے، حذف کرنے یا ادائیگی سے پہلے پوچھتا ہے۔** بار پر ایک مختصر سوال، جیسے “Ana کو بھیجیں؟” یا “رپورٹ.txt حذف کریں؟”، تین سیکنڈ کی گنتی کی جگہ لیتا ہے۔ کلک، تحریر یا آواز سے **ہاں** یا **نہیں** کہیں۔ ہاں کے بغیر کچھ نہیں ہوتا۔ باقی سب بغیر پوچھے چلتا رہتا ہے۔",
+        "gn": "**Skyberga oporandu omondo, ombogue térã ohepyme’ẽ mboyve.** Peteĩ porandu mbyky barra-pe, “¿Emondo Ana-pe?” térã “¿Embogue marandu.txt?” ramigua, oike mbohapy segundo jepapa rendaguépe. Embohovái **Heẽ** térã **Nahániri** eclickeávo, ehaívo térã eñe’ẽvo. Heẽ’ỹre ndoikói mba’eve. Ambuekuéra oho oporandu’ỹre."
       }
     },
     {

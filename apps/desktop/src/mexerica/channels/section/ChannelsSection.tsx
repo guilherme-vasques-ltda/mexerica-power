@@ -2,9 +2,11 @@ import clsx from 'clsx'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useId } from 'react'
 
+import { SESSION_DRAG_TYPE } from '../../../app/workspace/splitLayout'
 import { composerDraftKey } from '../../../components/agent/panel/composerDrafts'
 import { useComposerTextDraftKeys } from '../../../components/agent/panel/useComposerTextDraftKeys'
 import { ChatIcon } from '../../../components/channels/channelParts'
+import { setRowDragImage } from '../../../components/sidebar/rowDragImage'
 import { StatusDot } from '../../../components/ui/status-dot'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
@@ -41,7 +43,7 @@ function NewsDot({ news }: { news: News }) {
 }
 
 /**
- * Channels beside the Agents: by name, so a channel stays where the eye left it while its dot says
+ * Channels beside the Agents: the pinned first, then by name, so a channel stays where the eye left it while its dot says
  * there is news. Folded, the title carries the dot for the rows it hides.
  */
 export function ChannelsSection({
@@ -50,6 +52,7 @@ export function ChannelsSection({
   openId,
   onOpen,
   onMenu,
+  pinned,
   collapsed,
   onToggle,
 }: {
@@ -60,6 +63,8 @@ export function ChannelsSection({
   onOpen: (sessionId: string) => void
   /** The row's own menu, asked for with the pointer or the keyboard. */
   onMenu?: (conversation: AgentConversation, at: { x: number; y: number }) => void
+  /** The channels the person pinned, which come first. */
+  pinned?: ReadonlySet<string>
   collapsed: boolean
   onToggle: () => void
 }) {
@@ -70,7 +75,11 @@ export function ChannelsSection({
   const channels = conversations
     .filter(listsAsChannel)
     .map((channel) => ({ channel, name: nameOf(channel), news: newsOf(channel, unread) }))
-    .toSorted((a, b) => order.compare(a.name, b.name))
+    .toSorted(
+      (a, b) =>
+        Number(pinned?.has(b.channel.sessionId) ?? false) -
+          Number(pinned?.has(a.channel.sessionId) ?? false) || order.compare(a.name, b.name),
+    )
   const hidden = collapsed ? channels.map(({ news }) => news) : []
   const Chevron = collapsed ? ChevronRight : ChevronDown
 
@@ -114,6 +123,15 @@ export function ChannelsSection({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     data-unread-target={!active && news === 'unread' ? '' : undefined}
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'copyMove'
+                      event.dataTransfer.setData(
+                        SESSION_DRAG_TYPE,
+                        JSON.stringify({ sessionId: channel.sessionId, teamId }),
+                      )
+                      setRowDragImage(event, event.currentTarget, name)
+                    }}
                     onClick={() => onOpen(channel.sessionId)}
                     onContextMenu={(event) => {
                       if (!onMenu) return

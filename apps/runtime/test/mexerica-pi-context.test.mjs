@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { chmodSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -21,6 +29,7 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
   if (id === undefined) return
   const seen = {
     instructions: read('APPEND_SYSTEM.md'),
+    dir: process.env.PI_CODING_AGENT_DIR,
     providers: Object.keys(JSON.parse(read('models.json') ?? '{}').providers ?? {}),
     settings: JSON.parse(read('settings.json')),
     prompt: params?.prompt?.map((part) => part.text),
@@ -69,7 +78,7 @@ function openPi(t) {
     const reply = new Promise((resolve) => replies.set(++id, resolve))
     input.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n')
     const { result, error } = await reply
-    assert.equal(error, undefined)
+    if (error) throw Object.assign(new Error(error.message), error)
     return result.seen
   }
   const open = (method, systemPrompt, env = { NUPHOS_SESSION_ID: 'conversation' }) =>
@@ -104,6 +113,39 @@ test("Pi reads the conversation's instructions in its system prompt, and the cur
   assert.equal((await open('session/load', 'Second.')).instructions, 'Second.')
   assert.deepEqual(await prompt(), ['hi'])
   assert.equal((await open('session/load', undefined)).instructions, null)
+})
+
+test('the first prompt of a session whose file is gone goes back to a server that sends it again', async (t) => {
+  const tells = { NUPHOS_SESSION_ID: 'conversation', MEXERICA_RESENDS_HISTORY: '1' }
+  const { call, open, prompt } = openPi(t)
+  await call('initialize', { protocolVersion: 1, clientCapabilities: {} })
+
+  // A new session has no history to lose.
+  const { dir } = await open('session/new', 'Rules.', tells)
+  assert.deepEqual(await prompt(), ['hi'])
+
+  await open('session/load', 'Rules.', tells)
+  await assert.rejects(prompt(), { code: -32012 })
+  assert.deepEqual(await prompt(), ['hi'])
+
+  // An older server would only show the refusal, so it gets the empty session as before.
+  await open('session/load', 'Rules.')
+  assert.deepEqual(await prompt(), ['hi'])
+
+  const sessions = join(dir, 'sessions', 'folder')
+  const write = (role) =>
+    writeFileSync(
+      join(sessions, 'date_s.jsonl'),
+      `${JSON.stringify({ type: 'message', message: { role } })}\n`,
+    )
+  mkdirSync(sessions, { recursive: true })
+  write('system')
+  await open('session/load', 'Rules.', tells)
+  await assert.rejects(prompt(), { code: -32012 })
+
+  write('user')
+  await open('session/load', 'Rules.', tells)
+  assert.deepEqual(await prompt(), ['hi'])
 })
 
 test('a conversation opened again in the same process still has Mexerica AI', async (t) => {

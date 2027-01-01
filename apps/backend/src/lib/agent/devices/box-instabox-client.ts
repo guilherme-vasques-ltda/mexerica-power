@@ -50,9 +50,12 @@ export function oneInstallAtATime(
 export const NPM_AGENT_PACKAGES = {
   'claude-code': '@anthropic-ai/claude-code',
   codex: '@openai/codex',
-  opencode: 'opencode-ai',
+  opencode: '@opencode/cli',
   pi: '@earendil-works/pi-coding-agent',
 } as const
+
+const REPLACE_OPENCODE_1 =
+  '{ old="$HOME/.npm-global/lib/node_modules/opencode-ai"; [ ! -d "$old" ] || { npm i -g --force @opencode/cli@latest && rm -rf "$old"; }; }'
 
 /**
  * Node 22 and the agents. The npm ones are always installed at their latest, so an update brings
@@ -62,7 +65,11 @@ const AGENTS = [
   'if ! node -e "process.exit(+process.versions.node.split(\'.\')[0] >= 22 ? 0 : 1)" 2>/dev/null; then',
   '  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs',
   'fi',
-  `{ npm config set prefix "$HOME/.npm-global" && npm i -g ${Object.values(NPM_AGENT_PACKAGES)
+  // OpenCode 1.x came as another package with the same command. npm only overwrites it when forced, and
+  // uninstalling it would delete the new command, so its folder goes once 2.x is in place.
+  `{ npm config set prefix "$HOME/.npm-global" && ${REPLACE_OPENCODE_1} && npm i -g ${Object.values(
+    NPM_AGENT_PACKAGES,
+  )
     .map((name) => `${name}@latest`)
     .join(
       ' ',

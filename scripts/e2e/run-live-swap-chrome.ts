@@ -1,5 +1,5 @@
 // The Chrome extension's side panel while the server is swapped behind the local proxy (MEP-2656).
-// E2E_EXTENSION points to an unpacked build; E2E_CHROMIUM to a Chromium that loads one by flag.
+// E2E_EXTENSION points to an unpacked build; E2E_CHROMIUM to Chromium or Google Chrome.
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -35,6 +35,8 @@ try {
       headless: false,
       args: [
         '--no-sandbox',
+        // Google Chrome takes an unpacked extension by flag only without this.
+        '--disable-features=DisableLoadExtensionCommandLineSwitch',
         `--disable-extensions-except=${extension}`,
         `--load-extension=${extension}`,
       ],

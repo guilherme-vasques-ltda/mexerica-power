@@ -127,6 +127,16 @@ test('someone without access sees no names and no issues', async () => {
   assert.equal(of('projectIssues').length, 0)
 })
 
+test('a connected account without access is told so, and never asked to connect', async () => {
+  const box = await open('noaccess')
+  const text = box.textContent ?? ''
+
+  assert.match(text, /Your Linear account has no access to this Linear team/)
+  assert.match(text, /Ask whoever manages this Linear workspace/)
+  assert.doesNotMatch(text, /Connect your Linear|LOJ-|Loja/)
+  assert.equal(of('projectIssues').length, 0)
+})
+
 test('while the project creates issues, the first question says so', async () => {
   await open('consent')
   assert.match(

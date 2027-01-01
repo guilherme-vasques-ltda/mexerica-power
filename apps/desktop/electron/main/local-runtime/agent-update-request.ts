@@ -8,7 +8,7 @@
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
 import { execFile } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { realpathSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { findAgentCli } from './agent-cli-find.ts'
@@ -20,11 +20,14 @@ const UPDATE_TIMEOUT_MS = 10 * 60_000
 export const UPDATABLE_AGENTS = {
   'claude-code': '@anthropic-ai/claude-code',
   codex: '@openai/codex',
-  opencode: 'opencode-ai',
+  opencode: '@opencode/cli',
   pi: '@earendil-works/pi-coding-agent',
 } as const
 
 export type UpdatableAgent = keyof typeof UPDATABLE_AGENTS
+
+/** The npm package an agent came as before the one above; an update replaces it. */
+const REPLACED_PACKAGE: Partial<Record<UpdatableAgent, string>> = { opencode: 'opencode-ai' }
 
 export type AgentUpdateStatus = {
   updating?: UpdatableAgent
@@ -42,13 +45,20 @@ export function npmPrefix(file: string, pkg: string): string | null {
 /**
  * Installs the newest `pkg` into `prefix`, holding the install lock a Box's own install and update
  * hold (box-instabox-client.ts), so the two never install side by side. Both reach the shell as
- * arguments, never as script text.
+ * arguments, never as script text. `replaced` is the package whose command `pkg` takes over: npm
+ * only overwrites it when forced, and uninstalling it would delete the new command, so its folder goes
+ * once the new one is in place.
  */
-export function npmUpdate(prefix: string, pkg: string, env: NodeJS.ProcessEnv): Promise<void> {
+export function npmUpdate(
+  prefix: string,
+  pkg: string,
+  env: NodeJS.ProcessEnv,
+  replaced?: string,
+): Promise<void> {
   const script = [
     'if command -v flock >/dev/null; then exec 9>"$HOME/.nuphos-install.lock" && flock 9; fi',
     // npm in the shell's place, holding the lock: a timeout stops the install and frees it at once.
-    'exec npm install -g --prefix "$1" "$2@latest"',
+    `exec npm install -g ${replaced ? '--force ' : ''}--prefix "$1" "$2@latest"`,
   ].join('\n')
 
   return new Promise((resolve, reject) => {
@@ -57,7 +67,15 @@ export function npmUpdate(prefix: string, pkg: string, env: NodeJS.ProcessEnv): 
       ['-c', script, 'sh', prefix, pkg],
       { env, timeout: UPDATE_TIMEOUT_MS },
       (error, _stdout, stderr) => {
-        if (!error) return resolve()
+        if (!error) {
+          if (replaced)
+            rmSync(path.join(prefix, 'lib', 'node_modules', replaced), {
+              recursive: true,
+              force: true,
+            })
+
+          return resolve()
+        }
         const lines = stderr
           .split('\n')
           .filter((line) => line.trim() && !/^npm error\s*$|complete log of this run/u.test(line))
@@ -73,7 +91,7 @@ export type AgentUpdateDeps = {
   ownsMachine?: boolean
   /** The real path of the CLI the agent runs now, or null when there is none. */
   locate: (provider: UpdatableAgent) => Promise<string | null>
-  install: (prefix: string, pkg: string) => Promise<void>
+  install: (prefix: string, pkg: string, replaced?: string) => Promise<void>
   /** Restarts the agent and the ones added beside it on the new CLI. */
   restart: (provider: UpdatableAgent) => Promise<unknown>
   /** The status changed. */
@@ -88,13 +106,15 @@ export function agentUpdate(deps: AgentUpdateDeps) {
 
     try {
       const file = await deps.locate(provider)
-      const prefix = file && npmPrefix(file, pkg)
+      const before = REPLACED_PACKAGE[provider]
+      const current = file && npmPrefix(file, pkg)
+      const prefix = current ?? (file && before ? npmPrefix(file, before) : null)
 
       if (!prefix)
         throw new Error(
           `${LOCAL_AGENT_NAMES[provider]} here was not installed with npm. Update it where it was installed.`,
         )
-      await deps.install(prefix, pkg)
+      await (current ? deps.install(prefix, pkg) : deps.install(prefix, pkg, before))
       await deps.restart(provider)
     } catch (error) {
       state.error = { provider, message: (error as Error).message.slice(0, 500) }
@@ -158,7 +178,7 @@ export function npmAgentUpdate(
 
       return file && realpathSync(file)
     },
-    install: async (prefix, pkg) => npmUpdate(prefix, pkg, await userEnv()),
+    install: async (prefix, pkg, replaced) => npmUpdate(prefix, pkg, await userEnv(), replaced),
     restart: (provider) => agents.refresh(true, [provider]),
     changed,
   })

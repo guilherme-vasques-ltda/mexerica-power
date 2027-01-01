@@ -15,6 +15,8 @@ export const WIKI_LIMITS = {
   defaultPerDay: 6,
   /** What the updates of one day may spend; what is left waits for the next day. */
   dayTokens: 93_000,
+  /** Failures in a row after which the first writing stops until someone asks again. */
+  firstTries: 3,
   versions: 20,
   sourceChars: 30_000,
   /** What one update reads of the changes: their diffs, or half of that and the files again. */

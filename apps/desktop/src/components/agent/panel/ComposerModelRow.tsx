@@ -5,7 +5,7 @@ import { ModelSelector } from './ModelSelector'
 
 import type { ComposerProps } from './useComposer'
 import type { ModelControl } from './ModelSelector'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 /** The line under the message box: the AI picker and the conversation space used. */
 export function ComposerModelRow({
@@ -17,11 +17,14 @@ export function ComposerModelRow({
   readOnly,
   openRuntimes,
   menuAnchor,
+  children,
 }: Pick<ComposerProps, 'runtimeControl' | 'modelSession' | 'modelLocked' | 'runtimeState'> & {
   picker?: ModelControl
   readOnly: boolean
   openRuntimes: (open: boolean) => void
   menuAnchor?: RefObject<HTMLElement | null>
+  /** Controls of the box that this chat keeps out of it. */
+  children?: ReactNode
 }) {
   return (
     <div className="@container mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs text-secondary empty:hidden">
@@ -35,6 +38,7 @@ export function ComposerModelRow({
           inComposer
         />
       )}
+      {children}
       {picker && !readOnly && (
         <ComposerContext
           sessionId={modelSession?.sessionId}

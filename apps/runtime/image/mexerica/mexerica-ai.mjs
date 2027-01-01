@@ -206,6 +206,8 @@ export async function piMexericaAi(env, fetchImpl = fetch) {
   const relay = await startRelay(env, fetchImpl)
   if (!relay) return undefined
   const { baseURL, key, models, close } = relay
+  // Pi leaves an image out of a request to a model not said to take one.
+  const images = new Set(mexericaAiModels(env.MEXERICA_AI_IMAGE_MODELS))
   const modelsFile = join(env.PI_CODING_AGENT_DIR, 'models.json')
   const settingsFile = join(env.PI_CODING_AGENT_DIR, 'settings.json')
   const saved = readJson(modelsFile)
@@ -221,7 +223,11 @@ export async function piMexericaAi(env, fetchImpl = fetch) {
         baseUrl: baseURL,
         api: 'openai-completions',
         apiKey: key,
-        models: models.map((id) => ({ id, name: id })),
+        models: models.map((id) => ({
+          id,
+          name: id,
+          ...(images.has(id) ? { input: ['text', 'image'] } : {}),
+        })),
       },
     },
   })

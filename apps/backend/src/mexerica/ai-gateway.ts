@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 
 import {
+  boundedInput,
   canHostTools,
   gatewayPayload,
   nextUtcMidnight,
   overDailySpend,
   reservationFor,
-  textOnly,
   toolKind,
   utcDay,
 } from './ai-gateway-budget'
@@ -154,7 +154,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const route: MexericaAiRoute | undefined = settings.routes.find((r) => r.id === request.model)
 
   if (!route) return aiErrorResponse('unknownModel')
-  if (!textOnly(request)) return aiErrorResponse('badRequest')
+  if (!boundedInput(request, route.images)) return aiErrorResponse('badRequest')
 
   // A tool the provider runs inside the request can spend beyond this request's own tokens: it
   // goes only where the server allows it for this route, held at the worst case, and a malformed

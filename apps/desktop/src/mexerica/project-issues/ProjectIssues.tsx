@@ -158,6 +158,23 @@ function Unseen({
         {unlink}
       </Notice>
     )
+  if (state.connected)
+    return (
+      <Notice
+        title={t('Your Linear account has no access to this Linear team')}
+        text={t('Ask whoever manages this Linear workspace for access, then try again.')}
+      >
+        <Button size="sm" onClick={onRetry}>
+          {t('Try again')}
+        </Button>
+        {props.onConnectLinear && (
+          <Button variant="secondary" size="sm" onClick={props.onConnectLinear}>
+            {t('Connect another account')}
+          </Button>
+        )}
+        {unlink}
+      </Notice>
+    )
 
   return (
     <Notice

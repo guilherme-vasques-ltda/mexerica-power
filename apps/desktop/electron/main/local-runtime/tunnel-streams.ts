@@ -5,6 +5,7 @@ import type { LocalAgentProvider } from './agent-cli.ts'
 import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
 import type { LocalRuntimeTunnelStatus, StreamPurpose, TunnelPurpose } from './tunnel-protocol.ts'
+import type { ProjectFolderKeeper } from '../../mexerica/project-bot-folder/transport.ts'
 import type { DeviceMetrics } from '../../../src/api/device-types.ts'
 
 export type SocketEvent = { data?: unknown; code?: number }
@@ -51,6 +52,7 @@ export type TunnelClientDeps = {
   /** One HTML screen drawn as a PNG by this computer (`mexerica/screen-render/`). */
   connectRender?: () => SocketLike
   projectMemory?: ProjectMemoryReader
+  projectFolders?: ProjectFolderKeeper
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   /** Mexerica (MEP-997): a reply in place of a frame that would start a session on a full machine. */

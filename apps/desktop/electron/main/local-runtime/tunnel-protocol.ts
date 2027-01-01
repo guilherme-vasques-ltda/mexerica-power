@@ -74,6 +74,8 @@ export type LocalRuntimeTunnelStatus = {
   macPidInputV1?: boolean
   /** This Desktop draws HTML screens as PNGs. */
   screenRender?: boolean
+  /** Mexerica (MEP-2839): this app finds a project's folder for the project's own Bot. */
+  projectBotFolder?: boolean
   mexericaEngine?: { vps?: boolean; profiles: { instanceId: string }[] }
   agents: Partial<
     Record<

@@ -4,13 +4,11 @@
 import { must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
 import { until } from './processes.ts'
-import { agentOn, attach, pass, prove, startPi } from './run-pi-common.ts'
+import { agentOn, attach, pass, PNG, prove, startPi } from './run-pi-common.ts'
 import { startProvider } from './run-pi-provider.ts'
 
 import type { Agent, Json } from './run-pi-common.ts'
 
-const PNG =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const CONNECTIONS = [
   { format: 'openai', option: 'openai-chat', key: 'e2e-openai-first-key' },
   { format: 'openai', option: 'openai-chat', key: 'e2e-openai-second-key' },
