@@ -66,6 +66,8 @@ export const RUNTIME_SOURCES = [
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/pi-approvals.mjs',
+  'mexerica/windows-bash.mjs',
+  'mexerica/windows-bash-words.mjs',
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
