@@ -260,7 +260,7 @@ export async function openCornerSession(options: Options) {
         return null
       }
 
-      return result.kind === 'ready' ? result.lines : null
+      return result.kind === 'ready' ? result.excerpt : null
     },
     done(result: string) {
       if (state.mode !== 'working') return

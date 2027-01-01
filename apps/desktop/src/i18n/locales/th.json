@@ -12862,6 +12862,7 @@
   "The pace changed on this call, but it was not saved for the next ones.": "เปลี่ยนความเร็วในสายนี้แล้ว แต่ไม่ได้บันทึกไว้สำหรับครั้งต่อไป",
   "The pace did not change. The call goes on.": "ความเร็วไม่เปลี่ยน สายยังดำเนินต่อไป",
   "The page and all its versions in the Bot’s Drive are deleted permanently.": "หน้าและทุกเวอร์ชันใน Drive ของเอเจนต์จะถูกลบถาวร",
+  "The page shows: “{excerpt}”": "หน้าเว็บแสดงว่า “{excerpt}”",
   "The paying connection has no credit or reached its limit.": "การเชื่อมต่อที่ชำระเงินไม่มีเครดิตหรือถึงขีดจำกัดแล้ว",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "แดชบอร์ดประสิทธิภาพกำลังออกแบบโดยเน้น MongoDB ก่อน เมตริกและข้อมูลเชิงลึกของคิวรี PostgreSQL จะตามมาภายหลัง",
   "The person who turned on updates is not available right now.": "คนที่เปิดการอัปเดตไม่พร้อมในขณะนี้",

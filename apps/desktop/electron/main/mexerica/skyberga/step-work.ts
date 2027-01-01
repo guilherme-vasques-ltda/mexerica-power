@@ -521,6 +521,12 @@ export function createStepWork(deps: Deps) {
           return fail(failure)
         }
         if (step.step?.action === 'type_text') textInDoubt = true
+        if (step.step?.action === 'type_text' && step.step.args.replace) {
+          attempted.interrupted(current.steps, index, target)
+          report('uncertain', 'unconfirmed')
+
+          return 'uncertain'
+        }
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)
