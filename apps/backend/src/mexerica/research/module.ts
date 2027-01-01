@@ -50,7 +50,7 @@ const readInput = z
 const PAYS =
   "Each call spends credit on the person's own account, within a limit per turn and per day."
 
-const DEFINITIONS = [
+export const RESEARCH_TOOLS = [
   {
     name: 'research_search',
     description: `Search the web with the research service the person picked; \`days\` keeps only recent results. Returns sources (title, link, date, excerpt): cite the ones you use. Leave private data out of the query. ${PAYS}`,
@@ -100,7 +100,7 @@ export async function researchToolModuleWith(
   const managed = deps.sources ? await readManagedSource(deps.sources, owner) : null
 
   return {
-    definitions: listed ? DEFINITIONS : managed ? [DEFINITIONS[1]] : [],
+    definitions: listed ? RESEARCH_TOOLS : managed ? [RESEARCH_TOOLS[1]] : [],
     // Kept while nothing is listed, so a Bot already running reads why its next call was refused.
     handlers: (current) => {
       const sameConversation = current.teamId === bot.teamId && current.sessionId === ctx.sessionId

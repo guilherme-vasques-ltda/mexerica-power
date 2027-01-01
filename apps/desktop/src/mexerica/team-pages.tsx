@@ -123,6 +123,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         key={`${scope.teamId}:${projectPage.projectId ?? 'new'}`}
         teamId={scope.teamId}
         projectId={projectPage.projectId}
+        onNavigate={ctx.onFilterChange}
       />
     )
   const deliverablesPage = active === 'team.projects' ? deliverablesPageOf(ctx.filter) : null

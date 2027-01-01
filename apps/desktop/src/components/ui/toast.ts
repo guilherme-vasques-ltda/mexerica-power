@@ -32,7 +32,7 @@ export type ToastType = 'error' | 'success' | 'info'
 // after a download). Stored on the toast's custom `data`, rendered by
 // ToastProvider.
 export type ToastAction = { label: string; onClick: () => void }
-export type ToastData = { action?: ToastAction }
+export type ToastData = { action?: ToastAction; kind?: string }
 
 function asReportText(node: ReactNode): string | undefined {
   if (typeof node === 'string') return node
@@ -62,7 +62,7 @@ function emit(
   title: ReactNode,
   description?: ReactNode,
   action?: ToastAction,
-  opts?: { skipReport?: boolean; timeoutMs?: number; dedupe?: boolean },
+  opts?: { skipReport?: boolean; timeoutMs?: number; dedupe?: boolean; kind?: string },
 ) {
   // Every error toast is by definition a user-facing failure — count it in
   // usage data so frontend error rates are known without each call site
@@ -85,7 +85,7 @@ function emit(
     // Errors stay until dismissed; success/info auto-dismiss. A toast with an
     // action lingers a bit longer so the button is clickable.
     timeout: opts?.timeoutMs ?? (type === 'error' ? 0 : action ? 9000 : 5000),
-    ...(action ? { data: { action } satisfies ToastData } : {}),
+    ...(action || opts?.kind ? { data: { action, kind: opts?.kind } satisfies ToastData } : {}),
   })
 }
 
@@ -196,11 +196,12 @@ export const toast = {
   info: (
     title: ReactNode,
     description?: ReactNode,
-    opts?: { action?: ToastAction; timeoutMs?: number; dedupe?: boolean },
+    opts?: { action?: ToastAction; timeoutMs?: number; dedupe?: boolean; kind?: string },
   ) =>
     emit('info', title, description, opts?.action, {
       timeoutMs: opts?.timeoutMs,
       dedupe: opts?.dedupe,
+      kind: opts?.kind,
     }),
 }
 
