@@ -17,7 +17,6 @@ import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-on
 import { withoutOptionImages } from '@/mexerica/option-images/shown'
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { dropNotAsked } from '@/mexerica/not-asked'
-import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
 import { stepMarks } from '@/mexerica/step-marks'
 import { withoutImageData } from '@/mexerica/tool-images'
@@ -25,7 +24,6 @@ import { withoutImageData } from '@/mexerica/tool-images'
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolAttribution } from '@/lib/claude-code-preview/preview-transcript'
-import type { StepMarks } from '@/mexerica/step-marks'
 
 const runtimeOwners = new WeakMap<object, Set<string>>()
 
@@ -83,7 +81,7 @@ function emitToolError(
   toolCallId: string,
   toolName: string | undefined,
   errorText: unknown,
-  marks: StepMarks = {},
+  marks: ReturnType<typeof stepMarks> = {},
 ): void {
   const frame = { type: 'tool-output-error', toolCallId, errorText, ...marks }
 
@@ -138,9 +136,11 @@ export function handlePreviewToolUpdate(
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
   const displayName = classic ?? name
   // Mexerica: why what this call read may carry an order for the Bot, live and in the transcript.
-  const signals = outsideSignalsField(
-    update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
-  )
+  const signals = stepMarks({
+    outsideSignals:
+      update.outsideSignals ?? ownSearchSignals(classic, update.rawOutput ?? update.contentText),
+    needsFullAccess: update.needsFullAccess,
+  })
   // A lookup is told by the name the runtime gives the tool, not by its title alone.
   const lookup =
     classic === undefined &&
@@ -238,12 +238,8 @@ export function handlePreviewToolUpdate(
 
     const cause = log.fail(update.toolCallId, errorText)
 
-    if (update.needsFullAccess) log.attribute(update.toolCallId, { needsFullAccess: true })
-    if (!hidden)
-      emitToolError(emit, update.toolCallId, displayName, cause, {
-        ...stepMarks(update),
-        ...signals,
-      })
+    if (signals.needsFullAccess) log.attribute(update.toolCallId, signals)
+    if (!hidden) emitToolError(emit, update.toolCallId, displayName, cause, signals)
   }
 }
 
