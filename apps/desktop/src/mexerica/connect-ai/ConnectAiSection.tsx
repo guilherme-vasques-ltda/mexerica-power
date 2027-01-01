@@ -248,7 +248,15 @@ function Cards({ teamId, bare = false, onConnected, showPlans = hasComputer() }:
       )
 
     if (page === 'pi' && typeof view === 'object' && 'pi' in view)
-      return <PiConnectionPage {...pi} id={view.pi} heading={Title} onLeave={() => go('list')} />
+      return (
+        <PiConnectionPage
+          {...pi}
+          id={view.pi}
+          teamId={teamId}
+          heading={Title}
+          onLeave={() => go('list')}
+        />
+      )
 
     if (page === 'detail' && detail)
       return (

@@ -69,6 +69,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/pi-files.mjs',
   'mexerica/file-media.mjs',
   'mexerica/file-payload.mjs',
+  'mexerica/google-files.mjs',
   'mexerica/pdf-text.mjs',
   'mexerica/pi-notices.mjs',
   'mexerica/pi-usage.mjs',

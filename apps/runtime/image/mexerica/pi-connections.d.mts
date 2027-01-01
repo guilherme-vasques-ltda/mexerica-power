@@ -32,3 +32,6 @@ export function saveConnection(
 ): string
 export function renameConnection(dir: string, id: string, name: string): void
 export function removeConnection(dir: string, id: string, homesRoot?: string): void
+/** `project` and each team's answers, as google-access-record.ts writes them. */
+export type PiGoogleAccess = { project?: unknown; teams?: Record<string, unknown> }
+export function saveGoogleAccess(dir: string, id: string, change: PiGoogleAccess): void

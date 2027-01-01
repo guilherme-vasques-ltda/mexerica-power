@@ -34,6 +34,7 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, offeredModels, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { createPiVideo } from '../mexerica/pi-video.ts'
 import { createMeetingSummary } from '../mexerica/meeting-summary.ts'
 import { createVisionService } from '../mexerica/vision/service.ts'
 import { visionCards } from '../mexerica/vision/cards.ts'
@@ -207,6 +208,7 @@ imageConnections.changed = () => {
   vision.refresh()
   chatImages.refresh()
 }
+const piVideo = createPiVideo()
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
@@ -250,7 +252,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess(), mexericaAi),
+            withMexericaAi(piVideo.wrap(new OpenabProcess()), mexericaAi),
             agentCredentials.broker,
             () =>
               createHelperWrapper(

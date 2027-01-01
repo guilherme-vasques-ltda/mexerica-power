@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
+import { piAgentRoot } from '../../../runtime/image/mexerica/pi-connections.mjs'
 import { signedIn, stillCurrent } from '../account-request.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import {
@@ -11,10 +12,12 @@ import {
   restartOwnAgents,
 } from '../main/local-runtime/index.ts'
 import { piConnections } from '../main/mexerica/pi-connections.ts'
+import { piGoogleAccess } from '../main/mexerica/pi-google-access.ts'
 
 import { appWindow } from './app-window.ts'
 
 import type { PiConnections, PiSetup } from '../../shared/mexerica/pi-connections.ts'
+import type { GoogleAccessContext } from '../main/mexerica/google-access.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 let queue: Promise<unknown> = Promise.resolve()
@@ -46,10 +49,25 @@ async function open(event: IpcMainInvokeEvent) {
   return {
     account,
     connections,
+    home,
     runtimeId:
       available && cli?.installed ? `local_${userId}_${readDeviceIdentity().deviceId}_pi` : null,
   }
 }
+
+/** Google's declaration for one of these connections, in turn with the other changes to its file. */
+export const changePiGoogleAccess = (
+  event: IpcMainInvokeEvent,
+  action: 'read' | 'declare' | 'revoke',
+  context: GoogleAccessContext,
+  id: string,
+  input: unknown,
+) =>
+  inOrder(async () => {
+    const { home } = await open(event)
+
+    return piGoogleAccess(piAgentRoot(home), id, context.teamId)[action](context, id, input)
+  })
 
 export const piConnectionChannels = {
   'agent:piConnections': async (event: IpcMainInvokeEvent): Promise<PiConnections> => {
