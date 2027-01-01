@@ -273,8 +273,8 @@ export function windowView(snapshot: AxSnapshot): WindowView {
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index, index)) return []
     if (snapshot.windowsEditing?.hideLabel.has(index)) return []
-    // The driver gives a field with no name what was typed in it as its label.
-    const text = (FIELDS.has(role) ? '' : label) || title || description || ''
+    const fixedLabel = FIELDS.has(role) ? snapshot.windowsEditing?.fileNames.get(index) : label
+    const text = fixedLabel || title || description || ''
     const name = redactKeepingReceipt(text, above)
 
     above = text

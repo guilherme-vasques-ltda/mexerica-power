@@ -128,7 +128,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
                   ? { paymentUnappliedAt: '' }
                   : {}),
                 ...(operatorPlanChange ? { scheduledChange: '' } : {}),
-                ...(resumePaid ? { operatorCancellation: '' } : {}),
+                ...(resumePaid ? { operatorCancellation: '', subscriptionEndedAt: '' } : {}),
               },
             }
           : {}),
