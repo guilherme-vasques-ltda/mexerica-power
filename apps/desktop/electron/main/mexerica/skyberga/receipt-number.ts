@@ -23,13 +23,19 @@ const named = new RegExp(
     `(?<![\\p{L}\\p{M}\\p{N}])(?:${words}|${resultCaptions})|${joinedWords})(?<suffix>[\\s:#№º°.-]*)$`,
   'iu',
 )
-const secrets = [
+/** Words for a secret or an ID document. What is saved on request refuses a field named so. */
+export const SECRET_WORDS = [
   'pass|pin\\b|senha|contrase|kennwort|parol|tarjet|kart|cvv|cvc|card|cart|cpf|cnpj|secret|segredo',
-  'tel[eé]f|telefon|телефон|celular|mobile|whats|phone|fone|token|key|chave|otp|code|código|codigo',
-  '\\bt[ée]l\\b|conta[ct]to|contact|kontakt|contatto|контакт|携帯|電話|电话|手機|手机|전화|เบอร์โทร',
+  'token|key|chave|otp|code|código|codigo',
   '\\bcep\\b|postal|zip\\s?code|documento|identidade|passport',
 ]
-const secret = new RegExp(secrets.join('|'), 'iu')
+
+const contactWords = [
+  'tel[eé]f|telefon|телефон|celular|mobile|whats|phone|fone',
+  '\\bt[ée]l\\b|conta[ct]to|contact|kontakt|contatto|контакт|携帯|電話|电话|手機|手机|전화|เบอร์โทร',
+]
+
+const secret = new RegExp([...SECRET_WORDS, ...contactWords].join('|'), 'iu')
 const number = /(?<![\p{N}+])\p{Nd}[\p{Nd}./-]{5,22}\p{Nd}(?![\p{L}\p{N}])/gu
 const phoneShape = /^(?:\p{Nd}{2,3}[.-])?\p{Nd}{3,5}[.-]\p{Nd}{4}$/u
 const documentShape = /^\p{Nd}{2}\.\p{Nd}{3}\.\p{Nd}{3}\/\p{Nd}{4}-\p{Nd}{2}$/u
@@ -40,7 +46,7 @@ const personalShapes = [documentShape, postalShape, dateShape]
 const yearSequence = /^20\d{2}-(?!0000$)\d{4}$/u
 const decimal = /^\p{Nd}$/u
 
-function asciiDigits(value: string) {
+export function asciiDigits(value: string) {
   return Array.from(value.replace(/\P{Nd}/gu, ''), (digit) => {
     const point = digit.codePointAt(0)!
     let first = point
@@ -51,7 +57,7 @@ function asciiDigits(value: string) {
   }).join('')
 }
 
-function isCard(digits: string) {
+export function isCard(digits: string) {
   if (digits.length < 13 || digits.length > 19) return false
   const sum = Array.from(digits)
     .reverse()
@@ -64,7 +70,7 @@ function isCard(digits: string) {
   return sum % 10 === 0
 }
 
-function isCpf(digits: string) {
+export function isCpf(digits: string) {
   if (digits.length !== 11) return false
   const check = (length: number) => {
     const sum = Array.from(digits.slice(0, length)).reduce(
@@ -78,7 +84,7 @@ function isCpf(digits: string) {
   return check(9) && check(10)
 }
 
-function isCnpj(digits: string) {
+export function isCnpj(digits: string) {
   if (digits.length !== 14) return false
   const check = (length: number) => {
     const sum = Array.from(digits.slice(0, length)).reduce(
