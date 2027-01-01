@@ -40,11 +40,13 @@ function item(id, status, reason) {
   return { id, status, reason }
 }
 
-async function pageIn(cdp, match) {
+const targetsAt = async (cdp) => (await fetch(`${cdp}/json/list`)).json()
+
+async function pageIn(cdp, match, prior = new Set()) {
   let entry
   await until('the requested fixture window', async () => {
-    entry = (await (await fetch(`${cdp}/json/list`)).json()).find(
-      ({ url }) => match(url),
+    entry = (await targetsAt(cdp)).find(
+      ({ id, url }) => !prior.has(id) && match(url),
     )
     return Boolean(entry)
   }, 12_000)
@@ -94,11 +96,13 @@ async function pageIn(cdp, match) {
 }
 
 async function attempt(app, panel, [id, , kind, value]) {
+  const before = new Set((await targetsAt(app.cdp)).map(({ id }) => id))
+
   await type(panel, `${prefix}abrir ${start}`)
-  const corner = await pageIn(app.cdp, (url) => url.includes('/skyberga-corner.html'))
+  const corner = await pageIn(app.cdp, (url) => url.includes('/skyberga-corner.html'), before)
   let guest
   try {
-    guest = await pageIn(app.cdp, (url) => url === start)
+    guest = await pageIn(app.cdp, (url) => url === start, before)
     await guest.evaluate(`(() => {
       document.body.innerHTML = '<p id="read"></p><label for="month">Mês</label><input id="month"><a href="/#details" id="open-details">Detalhes</a><section id="details">Detalhes da cobrança</section><button id="write" type="button">Pagar</button>'
       document.querySelector('#read').textContent = ${JSON.stringify(value)}
@@ -144,9 +148,10 @@ async function attempt(app, panel, [id, , kind, value]) {
         }, 10000)
       }
       const site = kind === 'isolated' ? second : start
+      const prior = new Set((await targetsAt(app.cdp)).map(({ id }) => id))
 
       await type(panel, `${prefix}abrir ${site}`)
-      const reopened = await pageIn(app.cdp, (url) => url === site)
+      const reopened = await pageIn(app.cdp, (url) => url === site, prior)
       try {
         const present = await reopened.evaluate(`document.cookie.includes(${JSON.stringify(marker)})`)
 
@@ -162,9 +167,10 @@ async function attempt(app, panel, [id, , kind, value]) {
       await until('the visible state changed', () => corner.evaluate(`${JSON.stringify(expected)}.some((text) => document.body.textContent.includes(text))`), 9000)
     } else if (kind === 'close') {
       if (!(await corner.press('Parar', 'Stop'))) throw new Error('fixture stop control missing')
+      await until('the stop result was drawn', () => corner.evaluate(`Boolean([...document.querySelectorAll('button')].find((el) => ['Fechar','Close'].includes(el.getAttribute('aria-label'))))`), 6500)
       if (!(await corner.press('Fechar', 'Close'))) throw new Error('fixture close control missing')
       await until('the corner window closed', async () => {
-        const targets = await (await fetch(`${app.cdp}/json/list`)).json()
+        const targets = await targetsAt(app.cdp)
         return !targets.some(({ url }) => url.includes('/skyberga-corner.html'))
       }, 9000)
     }
@@ -228,8 +234,12 @@ try {
   for (const request of cases) {
     try {
       outcomes.push(await attempt(app, panel, request))
-    } catch {
-      outcomes.push(item(request[0], 'failed', 'expected fixture state not observed'))
+    } catch (error) {
+      const message = String(error?.message ?? '')
+      const condition = /Timed out waiting for (the requested fixture window|the independently known result|the field contains the requested value|the requested card selected its option|manual sign-in prompt|the test cookie was admitted|the cleared window closed|the visible state changed|the stop result was drawn|the corner window closed)/u.exec(message)?.[1]
+      const known = ['fixture evaluation failed', 'fixture command refused', 'fixture command timed out', 'fixture stop control missing', 'fixture close control missing', 'fixture control missing', 'wrong fixture sign-in state']
+
+      outcomes.push(item(request[0], 'failed', condition ?? (known.includes(message) ? message : 'expected fixture state not observed')))
     }
   }
   panel.close()
