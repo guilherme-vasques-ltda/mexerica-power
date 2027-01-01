@@ -390,6 +390,86 @@ static class Windows {
     takesExecution = execution;
     return found.Count == 0 ? null : found.ToArray();
   }
+  public static Fields Headings(int pid, long id) {
+    var window = new IntPtr(id);
+    if (pid <= 1 || PidOf(window) != pid || Front() != window) return null;
+    using (var owner = Program.Find(pid))
+      if (owner == null || FileOf(owner.Path) != "msedge") return null;
+    try {
+      var page = HeadingPage(window);
+      var address = HeadingAddress(page);
+      Uri url;
+      if (!Uri.TryCreate(address, UriKind.Absolute, out url) || (url.Scheme != "http" && url.Scheme != "https")) return null;
+      var runtime = page.GetRuntimeId();
+      var title = page.Current.Name;
+      if (runtime == null || runtime.Length == 0 || string.IsNullOrWhiteSpace(title) || title.Length > 512) return null;
+      var level = AutomationProperty.LookupById(30173);
+      if (level == null) return null;
+      var queue = new Queue<AutomationElement>();
+      var headings = new List<Fields>();
+      var fields = new List<string>();
+      var until = Tools.Now() + 350;
+      var checkedNodes = 0;
+      queue.Enqueue(page);
+      while (queue.Count > 0) {
+        if (Tools.Now() > until || ++checkedNodes > 250) return null;
+        foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
+          if (Tools.Now() > until || queue.Count > 250) return null;
+          var info = item.Current;
+          var role = info.ControlType;
+          if (info.IsOffscreen) continue;
+          if (info.IsPassword) return null;
+          object pattern;
+          var writable = item.TryGetCurrentPattern(ValuePattern.Pattern, out pattern) && !((ValuePattern)pattern).Current.IsReadOnly;
+          if (role == ControlType.Edit || writable) {
+            if (fields.Count >= 8) return null;
+            var name = info.Name;
+            fields.Add(role == ControlType.Edit && info.IsEnabled && name != null && name.Length <= 512 ? name : "");
+            continue;
+          }
+          if (role == ControlType.Document ||
+              role == ControlType.ComboBox || role == ControlType.List || role == ControlType.Tree ||
+              role == ControlType.Table || role == ControlType.DataGrid ||
+              role == ControlType.Button || role == ControlType.Hyperlink) continue;
+          if (role == ControlType.Text) {
+            var value = item.GetCurrentPropertyValue(level, true);
+            if (value != null && value.GetType().IsEnum) {
+              var number = Convert.ToInt32(value);
+              var name = info.Name;
+              if (number >= 1 && number <= 2 && !string.IsNullOrWhiteSpace(name) && name.Length <= 512) {
+                if (headings.Count >= 8) return null;
+                headings.Add(new Fields { { "level", number }, { "name", name } });
+              }
+            }
+          }
+          queue.Enqueue(item);
+        }
+      }
+      var current = HeadingPage(window);
+      if (current == null || Front() != window || PidOf(window) != pid ||
+          !runtime.SequenceEqual(current.GetRuntimeId()) || address != HeadingAddress(current) ||
+          title != current.Current.Name || headings.Count == 0) return null;
+      return new Fields { { "origin", Origin(url) }, { "title", title }, { "headings", headings }, { "fields", fields } };
+    } catch (Exception) { return null; }
+  }
+
+  static AutomationElement HeadingPage(IntPtr window) {
+    var frame = Frame(window);
+    if (frame == null) return null;
+    var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).Where(item => {
+      var info = item.Current;
+      var shown = Rect.Intersect(info.BoundingRectangle, frame.Value);
+      return info.ControlType == ControlType.Document && !info.IsOffscreen && !shown.IsEmpty &&
+          shown.Width * shown.Height > frame.Value.Width * frame.Value.Height / 2;
+    }).Take(2).ToArray();
+    return pages.Length == 1 ? pages[0] : null;
+  }
+
+  static string HeadingAddress(AutomationElement item) {
+    object value;
+    return item != null && item.TryGetCurrentPattern(ValuePattern.Pattern, out value) ? ((ValuePattern)value).Current.Value : null;
+  }
+
   static string Origin(Uri url) {
     if (url.OriginalString == "about:blank") return "about:blank";
     return url.Host == "" ? url.Scheme + ":" : url.Scheme + "://" + url.Host + (url.IsDefaultPort || url.Port < 0 ? "" : ":" + url.Port) + "/";
@@ -1462,6 +1542,12 @@ static class Skyberga {
     if (args.Length == 3) { if (!int.TryParse(args[1], out pid) || !long.TryParse(args[2], out id) || pid <= 1 || id <= 0) return 1; }
     else if (args.Length != 1) return 1;
     if (args[0] == "--focus") return Focus(pid, id);
+    if (args[0] == "--page-headings") {
+      var proof = Windows.Headings(pid, id);
+      if (proof == null) return 1;
+      Tools.Print(proof);
+      return 0;
+    }
     var result = Windows.Surface(pid, id, pageApps);
     if (result == null) return 1;
     Tools.Print(result);
@@ -1587,7 +1673,7 @@ static class Skyberga {
     var flag = Array.IndexOf(args, "--pages");
     if (flag > 0) { if (flag + 2 != args.Length) return 1; pageApps = args[flag + 1]; args = args.Take(flag).ToArray(); }
     switch (args[0]) {
-      case "--surface": case "--focus": return Done(Ask(args, pageApps));
+      case "--surface": case "--focus": case "--page-headings": return Done(Ask(args, pageApps));
       case "--watch-surface": Follow(pageApps, false); return 0;
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
