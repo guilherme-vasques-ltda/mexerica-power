@@ -1,6 +1,7 @@
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { admit } from './operator'
 import { ordersInPurchase, purchaseIdOf } from './orders'
+import { listErasedMachines } from './reclaim-erased'
 import { stockMachines, stockOrders } from './store'
 
 import type { CheckoutRecord } from '../cloud-checkout/store'
@@ -78,5 +79,10 @@ export async function listReclaimableMachines(operator: Operator, now: Date) {
     })
   }
 
-  return { machines, truncated: orders.length > 500 }
+  return {
+    machines,
+    /** Held by the order of a team that was deleted: no customer and no date are left. */
+    erased: await listErasedMachines(),
+    truncated: orders.length > 500,
+  }
 }
