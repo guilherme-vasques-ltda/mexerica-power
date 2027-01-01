@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ListOrdered } from 'lucide-react'
+import { Hash } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -14,7 +14,7 @@ export type NumbersAct = 'show' | 'hide' | 'next' | 'previous' | 'type'
 export function ShowNumbersButton({ onNumbers }: { onNumbers: (act: NumbersAct) => void }) {
   return (
     <Button data-bar-numbers size="xs" variant="secondary" onClick={() => onNumbers('show')}>
-      <ListOrdered aria-hidden size={13} />
+      <Hash aria-hidden size={13} />
       {sky('Show numbers')}
     </Button>
   )

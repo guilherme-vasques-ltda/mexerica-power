@@ -25,7 +25,8 @@ export function numbersPart(numbers: BarNumbers | null | undefined, say: Say, wa
     tone: 'brand' as const,
     // With numbers on screen the way out is theirs: Hide, Esc or Stop.
     ...(state !== 'clicking' && state !== 'clicked' && state !== 'lost' && { action: null }),
-    ...said,
+    // Once it clicked, what was said has had its answer.
+    ...(state !== 'clicked' && said),
   }
 }
 
