@@ -13,6 +13,9 @@ const execute = promisify(execFile)
 
 export function gitArgs(root: string, args: string[]) {
   return [
+    // Files of an isolated copy pass the 260 characters Windows allows by default.
+    '-c',
+    'core.longpaths=true',
     '-c',
     'core.fsmonitor=false',
     '-c',
