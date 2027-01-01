@@ -20,7 +20,7 @@ const engineFile =
 
 /** `env` is read each time the server starts, so a rehearsal can change it and start the server again. */
 export async function startMove({
-  env = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_ENGINE_PI_MOVE: 'true' },
+  env = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_PI: 'everyone' },
 }: { env?: Record<string, string> } = {}) {
   execFileSync('bun', [resolve(import.meta.dirname, 'engine-host-build.ts'), host], {
     cwd: DESKTOP_DIR,

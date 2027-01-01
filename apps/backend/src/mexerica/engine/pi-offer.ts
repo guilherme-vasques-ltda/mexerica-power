@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget } from './choice'
 import { engineTopics, picked, piTopics } from './pi-move'
-import { piMoveOn } from './removal'
+import { piOn } from './pi-switch'
 import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -66,8 +66,7 @@ async function leftOnPi(bot: AgentConversation, piId: string, deps: typeof store
 
   return topics.some(
     ({ runtimeMigration: went }) =>
-      !piMoveOn(bot.teamId) ||
-      (fromRuntimeId === piId && movedAt && went && went.movedAt < movedAt),
+      !piOn(bot.teamId) || (fromRuntimeId === piId && movedAt && went && went.movedAt < movedAt),
   )
 }
 
@@ -91,7 +90,7 @@ async function fromEngine(
       ready: passes(() => requireEmbedded(source, bot.userId)),
       unfinished: true,
     }
-  if (!piMoveOn(bot.teamId) || bot.workspace) return null
+  if (!piOn(bot.teamId) || bot.workspace) return null
   if (!passes(() => requireEmbedded(source, bot.userId))) return null
   const engine = requireEmbedded(source, bot.userId)
   const target = catalog.find(({ id }) => id === runtimeId)

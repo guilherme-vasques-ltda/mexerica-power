@@ -9,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { MEXERICA_AI_PROVIDER as PROVIDER } from '@/mexerica/pi-mexerica-ai'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget, unavailable } from './choice'
-import { piMoveOn } from './removal'
+import { piOn } from './pi-switch'
 import { ENGINE } from './report'
 
 import type { EngineSummary } from './report'
@@ -109,7 +109,7 @@ async function toPi(
   target: RuntimeInstance,
   models: PiModels,
 ) {
-  if (!piMoveOn(row.teamId)) throw unavailable()
+  if (!piOn(row.teamId)) throw unavailable()
   const engine = requireEmbedded(source, row.userId)
   const prefix = piPrefix(engine)
 

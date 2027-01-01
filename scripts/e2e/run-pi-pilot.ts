@@ -1,6 +1,6 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-pilot.ts`. The move to Pi for one team only:
-// three times over the server names the team, an Agent moves and talks, the server forgets the team, and
-// the Agent goes back with the whole conversation. Only the model provider is simulated.
+// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-pilot.ts`. The server's switch for
+// Pi: nobody, a list of teams, everyone. Three times over it opens, an Agent moves and talks, it closes,
+// and the Agent goes back by itself with the whole conversation. Only the model provider is simulated.
 import { must } from './binding-access-scenarios.ts'
 import { KEY, startMove } from './pi-move-setup.ts'
 import { until } from './processes.ts'
@@ -9,7 +9,7 @@ import { agentOn, count, pass, prove } from './run-pi-common.ts'
 import type { Json } from './run-pi-common.ts'
 
 const ROUNDS = 3
-const env: Record<string, string> = { MEXERICA_ENGINE_ENABLED: 'true' }
+const env: Record<string, string> = { MEXERICA_ENGINE_ENABLED: 'true', MEXERICA_PI: 'off' }
 
 await prove(async () => {
   const { ai, stack, as, local, runtime, instanceId, engine, botId, ...go } = await startMove({
@@ -49,8 +49,10 @@ await prove(async () => {
         must(times === 1, `${word} of the ${role} once ${when}, got ${String(times)}`)
       }
   }
-  const name = async (teams: string) => {
-    env.MEXERICA_ENGINE_PI_MOVE_TEAMS = teams
+  /** The server starts again with this position of the switch. */
+  const position = async (to: string, teams = '') => {
+    env.MEXERICA_PI = to
+    env.MEXERICA_PI_TEAMS = teams
     await stack.restartBackend()
     await until(
       'the computer to be back',
@@ -58,46 +60,58 @@ await prove(async () => {
     )
   }
   const on = async () => (await agent.read()).runtimeId
+  /** The computer heard the switch and nothing of Pi came of it. */
+  const closed = async (when: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 20_000))
+    must(!(await runtime('pi')), `no Pi on the computer ${when}`)
+    must(!(await go.offer()), `no move offered ${when}`)
+  }
 
   await talk('BEFORE')
-  must(
-    (await go.offer()) === null || !(await go.offer()),
-    'no move offered before the team is named',
-  )
-  await name('another-team')
-  must(!(await go.offer()), 'no move offered while the server names another team')
-  must(
-    (await go.move({ fromRuntimeId: engine.id, runtimeId: (await runtime('pi'))!.id })).status >=
-      400,
-    'the move to be refused to a team not named',
-  )
-  pass('a team the server does not name has no way to Pi')
+  await closed('with the switch off')
+  await position('teams', 'another-team')
+  await closed('with another team on the list')
+  pass('a team without the switch sees no Pi and is offered no move')
+
+  let born: Awaited<ReturnType<typeof agentOn>> | undefined
 
   for (let round = 1; round <= ROUNDS; round++) {
-    await took('the server names the team', () => name(`another-team,${teamId}`))
-    const { models } = (await go.offer()) as Json
+    const [to, teams] = round === 2 ? ['everyone'] : ['teams', `another-team,${teamId}`]
 
+    await took(`the switch to ${to}`, () => position(to!, teams))
+    await until('Pi on the computer', async () => (await runtime('pi'))?.local?.online, 3 * 60_000)
     if (round === 1)
-      must((await local('/copy', { instanceId, models })) === true, 'the copy of the key')
+      must((await local('/copy', { instanceId, models: ['first', 'second'] })) === true, 'the copy')
     await until('the move to be ready', async () => (await go.offer())?.ready, 3 * 60_000)
     await took('the move to Pi', () => go.moved('the move to Pi'))
-    must((await on()) === (await runtime('pi'))!.id, 'the Agent on Pi')
-    await talk(`ON-PI-${String(round)}`)
+    const pi = (await runtime('pi'))!.id as string
 
-    await took('the server forgets the team', () => name(''))
-    await talk(`STILL-ON-PI-${String(round)}`)
-    must(
-      (await on()) === (await runtime('pi'))!.id,
-      'the Agent to stay on Pi until its owner returns it',
-    )
-    must((await go.offer())?.to === 'engine', 'the way back with the team forgotten')
-    await took('the way back', () => go.moved('the way back'))
-    must((await on()) === engine.id, 'the Agent on the built-in AI')
+    must((await on()) === pi, 'the Agent on Pi')
+    await talk(`ON-PI-${String(round)}`)
+    if (!born) {
+      born = await agentOn(stack, pi, { title: 'Made on Pi' })
+      await born.send('SAY:BORN-ON')
+      await born.answered('BORN-ON')
+      await born.idle()
+    }
+
+    await took('the switch to off and the Agent back by itself', async () => {
+      await position('off')
+      await until(
+        'the Agent on the built-in AI',
+        async () => (await on()) === engine.id,
+        2 * 60_000,
+      )
+    })
     await talk(`BACK-${String(round)}`)
-    must(!(await go.offer()), 'no way to Pi with the team forgotten')
+    must(!(await go.offer()), 'no way to Pi with the switch off')
     await whole(`after round ${String(round)}`)
+    await born.send(`SAY:BORN-OFF-${String(round)}`)
+    await born.answered(`BORN-OFF-${String(round)}`)
+    await born.idle()
+    must((await born.read()).runtimeId === pi, 'the Agent made on Pi to stay there')
     pass(
-      `round ${String(round)} of ${String(ROUNDS)}: ${String(said.length)} messages, none gone and none twice`,
+      `round ${String(round)} of ${String(ROUNDS)}: ${String(said.length)} messages, none gone and none twice; an Agent made on Pi still answers`,
     )
   }
 })

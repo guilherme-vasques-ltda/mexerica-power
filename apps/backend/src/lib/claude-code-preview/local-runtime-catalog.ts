@@ -178,6 +178,7 @@ export async function listOwnLocalRuntimes(
                   refused.has(id),
                 ),
               ),
+              ...(provider === 'pi' && reported?.cli.bundled ? { carried: true as const } : {}),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
               ...(reported?.usage !== undefined

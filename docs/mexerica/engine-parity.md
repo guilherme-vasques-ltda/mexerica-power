@@ -120,10 +120,15 @@ the embedded engine is deleted (the order is in MEP-2826).
 
 ## Moving an Agent
 
-`MEXERICA_ENGINE_PI_MOVE=true` lets the owner of an idle Agent move it from the embedded engine to Pi
-on the same computer, through the existing `POST /agent/bots/:sessionId/engine`. It is off by default
-and nothing moves by itself. `MEXERICA_ENGINE_PI_MOVE_TEAMS` does the same for the teams it lists. The way back works even with the variable off, while
-`MEXERICA_ENGINE_ENABLED` is on. Turning that one off as well leaves no embedded engine to return to.
+`MEXERICA_PI` says who has the Pi the app carries: `off` (nobody, the default), `teams` (the ids in
+`MEXERICA_PI_TEAMS`) or `everyone`. The server tells each computer with the pings of its tunnel, so a
+change needs a server restart and no new app; a server that says nothing counts as `off`, and a
+dropped connection keeps the last answer. Off, the app runs only a Pi the person installed, takes no
+key for Pi and no Agent starts on it unasked. On, the owner of an idle Agent can move it from the
+embedded engine to Pi on the same computer, through the existing `POST /agent/bots/:sessionId/engine`.
+Back to `off`, an idle Agent that came from the embedded engine returns to it by itself
+(`pi-return.ts`); one made on Pi, or on a model only Pi has, keeps answering there. The way back needs
+`MEXERICA_ENGINE_ENABLED`: turning that one off as well leaves no embedded engine to return to.
 The Desktop offers it in the Agent's details, under **Where it runs**; iPhone, Android and the CLI do
 not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's owner only.
 

@@ -10,6 +10,7 @@ import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { setBotTopicModel } from '@/mexerica/bot-topics/repick'
 import { whileTopicsHeld } from '@/mexerica/bot-topics/reserve'
@@ -17,6 +18,8 @@ import { createBotTopic } from '@/mexerica/bot-topics/store'
 import { withMexericaAiModels } from '@/mexerica/pi-mexerica-ai'
 
 import { piMoveOffer } from './pi-offer'
+import { returnFromPi } from './pi-return'
+import { piOnFor } from './pi-switch'
 import { ENGINE, engineReport } from './report'
 import { engineStore, switchEngine } from './switch'
 import { useEnabledEngine } from './test-enabled'
@@ -150,7 +153,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
     })
   })
   beforeEach(async () => {
-    config.mexericaEnginePiMove = true
+    config.mexericaPi = 'everyone'
     // One server and no Redis: its own memory is what reserves a conversation.
     config.nodeEnv = 'development'
     const conn = randomUUID()
@@ -169,7 +172,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
     })
   })
   afterEach(async () => {
-    config.mexericaEnginePiMove = false
+    config.mexericaPi = 'off'
     config.nodeEnv = nodeEnv
     await agentConversations().deleteMany({ teamId })
   })
@@ -198,7 +201,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
 
         await expect(move(bot, to, { write })).rejects.toThrow('Database unavailable')
         // The way back is there whatever the switches say.
-        if (to === ENGINE) config.mexericaEnginePiMove = false
+        if (to === ENGINE) config.mexericaPi = 'off'
         const next = await offer(bot)
 
         expect(next).toMatchObject({ to: to === 'pi' ? 'pi' : 'engine', ready: true })
@@ -207,7 +210,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
         expect(await places(bot)).toEqual([to === 'pi' ? piId : engineId])
         // Nothing is left to end, and asking once more changes nothing.
         await expect(move(bot, to)).rejects.toMatchObject({ code: 'conversation_busy' })
-        config.mexericaEnginePiMove = true
+        config.mexericaPi = 'everyone'
         expect(await offer(bot)).not.toHaveProperty('unfinished')
       })
 
@@ -226,13 +229,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
         },
       }),
     ).rejects.toThrow('Database unavailable')
-    config.mexericaEnginePiMove = false
+    config.mexericaPi = 'off'
     const next = await offer(bot)
 
     expect(next).toMatchObject({ to: 'engine', unfinished: true })
     await switchEngine({ ...next!, userId, teamId, sessionId: bot }, deps)
     expect(await places(bot)).toEqual([engineId])
     expect(await offer(bot)).toBeNull()
+  })
+
+  const both = { agents: { pi: { cli: { installed: true } } }, mexericaEngine: { profiles: [{}] } }
+  const report = (over = {}) =>
+    returnFromPi(userId, deviceId, both as never, {
+      offer: ({ sessionId }) => offer(sessionId),
+      move: (request) => switchEngine(request, { ...deps, ...over }),
+      retryMs: 5,
+    })
+
+  test('a computer hears yes only for someone in a team on the list', async () => {
+    config.mexericaPi = 'teams'
+    config.mexericaPiTeams = [teamId]
+    try {
+      expect(await piOnFor(userId)).toBe(true)
+      expect(await piOnFor(new ObjectId().toHexString())).toBe(false)
+      config.mexericaPi = 'off'
+      expect(await piOnFor(userId)).toBe(false)
+    } finally {
+      config.mexericaPiTeams = []
+    }
+  })
+
+  test('switched off, an Agent and its topics go back by themselves once idle', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const born = await add({ avatar: 'codaba', agentRuntime: 'pi', runtimeId: piId })
+
+    await add({ botTopicOf: bot })
+    await move(bot, 'pi')
+    await report()
+    expect(await places(bot)).toEqual([piId])
+    config.mexericaPi = 'off'
+    let tries = 0
+    const idle: typeof engineStore.idle = async (...args) => {
+      if (++tries < 3) throw new AppError(409, 'conversation_busy', 'Busy')
+
+      return engineStore.idle(...args)
+    }
+
+    await report({ idle })
+    expect([tries, await places(bot)]).toEqual([3, [engineId]])
+    expect(await places(born)).toEqual([piId])
   })
 
   test('a topic its owner put on Pi is not one a cut return left there', async () => {
@@ -257,7 +302,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
       { $set: { agentRuntime: 'pi', runtimeId: piId } },
     )
     expect(await offer(bot)).toMatchObject({ to: 'pi' })
-    config.mexericaEnginePiMove = false
+    config.mexericaPi = 'off'
     expect(await offer(bot)).toBeNull()
   })
 

@@ -7,7 +7,7 @@ import { mexericaBotCapabilities } from '@/mexerica/default-model/apply'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 
 import { choosePi } from './pi-move'
-import { piMoveOn } from './removal'
+import { piOn, piOnFor, startsUnasked } from './pi-switch'
 import { ENGINE } from './report'
 import { useEnabledEngine } from './test-enabled'
 import { bot, deviceId, external, installation, owner } from './test-installations'
@@ -51,15 +51,37 @@ describe('the switch is off by default', () => {
   test('nothing new is announced and no move is offered by it', async () => {
     expect(config.mexericaEngineRemoval).toBe(false)
     expect(await announced()).not.toHaveProperty('mexericaEngineRemoval')
-    expect(piMoveOn()).toBe(config.mexericaEnginePiMove)
+    expect([config.mexericaPi, piOn(), await piOnFor('me')]).toEqual(['off', false, false])
   })
 
-  test('a team on the list is offered the move, and no other', () => {
-    config.mexericaEnginePiMoveTeams = ['pilot']
+  test('each position of the switch for Pi, and a word it does not know', () => {
+    const at = (position: string) => {
+      config.mexericaPi = position
+
+      return [piOn('pilot'), piOn('other'), piOn()]
+    }
+
+    config.mexericaPiTeams = ['pilot']
     try {
-      expect([piMoveOn('pilot'), piMoveOn('other'), piMoveOn()]).toEqual([true, false, false])
+      expect(at('off')).toEqual([false, false, false])
+      expect(at('teams')).toEqual([true, false, false])
+      expect(at('everyone')).toEqual([true, true, true])
+      expect(at('sim')).toEqual([false, false, false])
     } finally {
-      config.mexericaEnginePiMoveTeams = []
+      config.mexericaPi = 'off'
+      config.mexericaPiTeams = []
+    }
+  })
+
+  test('a new Agent starts unasked on a Pi the person installed, not on the app’s', () => {
+    const allowed = [pi, own('pi', 'pi', { carried: true }), own('pi', 'pi', { mexericaAi: true })]
+
+    expect(allowed.map(startsUnasked('team'))).toEqual([true, false, false])
+    config.mexericaPi = 'everyone'
+    try {
+      expect(allowed.map(startsUnasked('team'))).toEqual([true, true, true])
+    } finally {
+      config.mexericaPi = 'off'
     }
   })
 
@@ -127,8 +149,8 @@ describe('the switch on', () => {
       claudeCodePreview: undefined,
     }
 
-    expect(config.mexericaEnginePiMove).toBe(false)
-    expect(piMoveOn()).toBe(true)
+    expect(config.mexericaPi).toBe('off')
+    expect(piOn()).toBe(true)
     const moved = await choosePi(onEngine, engine, target, () =>
       Promise.resolve({ models: [{ id: 'mexerica-ai/first', name: 'first' }] }),
     )

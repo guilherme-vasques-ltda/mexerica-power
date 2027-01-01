@@ -42,6 +42,7 @@ export async function startServer(env: Record<string, string> = {}) {
           ...backendEnv(port, url, mongoUri),
           ...fakes,
           MEXERICA_AI_GATEWAY: 'true',
+          MEXERICA_PI: 'everyone',
           MEXERICA_AI_GATEWAY_URL: GATEWAY_URL,
           MEXERICA_AI_GATEWAY_TOKEN: 'e2e-gateway-token',
           MEXERICA_AI_GATEWAY_ROUTES: 'mexerica-e2e=openrouter/e2e',
