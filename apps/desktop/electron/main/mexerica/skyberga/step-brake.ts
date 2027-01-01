@@ -15,6 +15,7 @@ const LASTS = new Set<StepReport['reason']>([
   'not_found',
   'failed',
   'recipient_unknown',
+  'effect_unknown',
   'locked',
 ])
 
