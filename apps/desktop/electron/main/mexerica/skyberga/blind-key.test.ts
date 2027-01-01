@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { keyThatEnds } from './approve-step.ts'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { endingOfLabel } from './label-ending.ts'
+import { endingOfButton, endingOfLabel } from './label-ending.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -158,6 +158,25 @@ test('a part not read, or a field in a sheet, counts as one that may invite', as
   )
 
   assert.deepEqual(body.pressed, ['return'])
+})
+
+test('a key marked as a form, on a button with nothing typed before, asks as its click does', async () => {
+  for (const keys of ['space', 'return'])
+    for (const label of ['Registrar', 'Continuar']) {
+      const on = () => ({ role: 'AXButton', label })
+      const safari = { app: 'Safari', bundle: 'com.apple.Safari', more: [on()] }
+
+      assert.deepEqual((await run([[key(keys, { what: 'form' })]], on, safari)).pressed, [], label)
+    }
+})
+
+test('a button described as the one that signs up sends, whatever its name', () => {
+  for (const description of ['Cadastrar', 'Sign up', 'Create an account'])
+    assert.equal(
+      endingOfButton({ role: 'AXButton', label: 'Continuar', description })?.ends,
+      'send',
+      description,
+    )
 })
 
 test('a link that only opens the page to sign up does not ask, and its button does', () => {

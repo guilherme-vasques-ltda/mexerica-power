@@ -16,6 +16,7 @@ type Nodes = AxSnapshot['nodes']
 type Node = Nodes[number]
 type Window = Pick<AxSnapshot, 'nodes' | 'cut'>
 export type Aim = {
+  role: string
   name: string
   /** What its row or card says. */
   beside: string | null
@@ -80,6 +81,7 @@ export function aimAt(window: Window, node: Node | undefined): Aim | null {
   const name = ending?.name ?? nameOf(at)
 
   return {
+    role: at.role,
     name,
     beside: paysNow(name, false)
       ? amountIn(name)

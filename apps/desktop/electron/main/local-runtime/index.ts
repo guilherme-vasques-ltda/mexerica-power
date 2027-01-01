@@ -103,6 +103,7 @@ import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import { turnCheckpoints } from '../../mexerica/checkpoints/electron.ts'
 import { terminalKey } from '../../mexerica/terminal-key/electron.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
@@ -593,6 +594,7 @@ export const locateAgent = (provider: LocalAgentProvider, file: string) =>
 
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  removeLeftVaultFiles()
   keepBackendProxyIn(path.join(dataDir(), 'backend-proxy'))
   loadLocatedClis(dataDir())
   ;(browserStreams as { start?: () => void }).start?.()

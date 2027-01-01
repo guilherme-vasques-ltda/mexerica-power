@@ -11,6 +11,7 @@ import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
 import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
+import { beforeVaultSteer } from '@/mexerica/vault-openings/turn'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -262,6 +263,8 @@ export async function steerConversationRuntime(
   const metadata =
     steer.metadata ??
     (await createMessageMetadata(steer.userId, 'nuphos', steer.deviceId, steer.cliToken))
+
+  await beforeVaultSteer(conversation, metadata)
   const client = await OpenAbAcpClient.connect({
     ...endpoint,
     connectTimeoutMs: 3_000,

@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- What a step is, and what it does, is read in one place. */
+/* eslint max-lines: ["error", 343] -- What a step is, and what it does, is read in one place. */
 // One step of a longer job, as the Bot writes it: the same fields as a Live `act`, plus whether
 // it sends or deletes for good.
 import { readCall } from '../../skyberga/live/live-tools-schema.ts'
 import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberga/src/bar.ts'
 
-import { sendsForm } from './form-buttons.ts'
+import { ofPage, sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
@@ -234,9 +234,15 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   // either as the person it writes to.
   const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
+  // By its name it is no message, also when the Bot did not say what it is.
+  const signs = ends === 'send' && !pays && !!selector && ofPage(selector.redactedLabel)
   const mark =
     ends || what
-      ? { ends, what: (what as WorkKind | undefined) ?? 'other', to: to?.trim() ?? place }
+      ? {
+          ends,
+          what: (what as WorkKind | undefined) ?? (signs ? 'form' : 'other'),
+          to: to?.trim() ?? place,
+        }
       : null
 
   const rest = { said: value, ends, recipient, marked, mark, keepsGoing }

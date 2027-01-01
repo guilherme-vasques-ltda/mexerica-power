@@ -17,6 +17,7 @@ import { patchCodexUserInput } from './ask-user-input.mjs'
 import { patchCodexCommandPermissions } from './command-permissions.mjs'
 import { patchCodexFileNotice } from './file-notice.mjs'
 import { patchCodexPlanFirst } from './plan-first.mjs'
+import { patchCodexStopCommands } from './stop-commands.mjs'
 import { patchCodexTurnUsage } from './turn-usage.mjs'
 import { patchCodexUltrafast } from './ultrafast.mjs'
 
@@ -200,13 +201,18 @@ export function patchAdapter(source, helper, runtime) {
     '    await nuphosInjectInstructions(this.codexClient, request);\n' + turn,
   )
   // request_user_input asks through Nuphos; see native-question.mjs.
-  const asking = patchCodexFileNotice(
-    patchCodexTurnUsage(
-      patchCodexUltrafast(
-        patchCodexUserInput(patchCodexPlanFirst(patchCodexCommandPermissions(instructed))),
+  const asking = patchCodexStopCommands(
+    patchCodexFileNotice(
+      patchCodexTurnUsage(
+        patchCodexUltrafast(
+          patchCodexUserInput(patchCodexPlanFirst(patchCodexCommandPermissions(instructed))),
+        ),
       ),
     ),
   )
+  const stopCommands = readFileSync(new URL('./stop-commands.mjs', import.meta.url), 'utf8')
+    .split('const NOTIFIED')[0]
+    .replaceAll(/^export /gmu, '')
   const planFirst = readFileSync(new URL('./plan-first.mjs', import.meta.url), 'utf8')
     .split('export function patchCodexPlanFirst')[0]
     .replaceAll(/^export /gmu, '')
@@ -230,7 +236,7 @@ export function patchAdapter(source, helper, runtime) {
         )
         .replace(
           '// src/index.ts',
-          `${restoreHistory}\n${sessionHome}\n${processDeath}\n${codexDeath}\n${stderrTailModule}\n${helper}\n${planFirst}\n${steering}\n${mcpBridge}\n${nativeQuestion}\n// src/index.ts`,
+          `${restoreHistory}\n${sessionHome}\n${processDeath}\n${codexDeath}\n${stderrTailModule}\n${helper}\n${planFirst}\n${stopCommands}\n${steering}\n${mcpBridge}\n${nativeQuestion}\n// src/index.ts`,
         ),
       'Codex',
       runtime,
