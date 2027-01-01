@@ -4,6 +4,7 @@
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { answerBrowserDialog } from './agent-browser.ts'
 import { must } from './binding-access-scenarios.ts'
 import { dispatched, steps } from './mexerica-ai-steps.ts'
 import { launch, openAgent, post, reload, shot, signIn, type } from './pi-installed-app.ts'
@@ -125,6 +126,11 @@ try {
       const from = ai.requests.length
 
       await button.click()
+      await answerBrowserDialog(page, {
+        heading: 'Test tool use?',
+        detail: 'The provider may charge for it.',
+        button: 'Run test',
+      })
       await until('the test to reach the AI', async () => ai.requests.length > from, 30_000)
       await page.getByText('Test inconclusive', { exact: true }).waitFor({ timeout: 30_000 })
       await until('the button back', async () => button.isEnabled(), 30_000)
@@ -181,11 +187,13 @@ try {
     return JSON.stringify(ai.requests[from]!.messages)
   }
   const document = (title: string) =>
-    dispatched('bot_documents_create', { label: 'Save', title, content: `${title} draft` })
+    dispatched('bot_documents_create', { title, content: `${title} draft` })
 
   const agent = await newAgent('Continuity Agent')
 
   await say(page, agent, GOAL)
+  // The built-in AI only has the chat's own actions: the files are saved while on Pi.
+  await move(agent, true)
   await say(page, agent, 'save the first file', [document('Older file')])
   await say(page, agent, 'save the second file', [document('Newer file')])
   const stored = async () =>
@@ -213,7 +221,7 @@ try {
   const file: boolean[] = []
 
   for (let i = 0; i < 10; i++) {
-    const toPi = i % 2 === 0
+    const toPi = i % 2 === 1
 
     await move(agent, toPi)
     const request = await afterMove(agent)
@@ -222,7 +230,7 @@ try {
     goal.push(at >= 0 && request.slice(at, at + 2000).includes('OBJECTIVE-TANGERINE'))
     const line = /Last saved Drive document: ([0-9a-f-]{36}) \(version (\d+)\)/u.exec(request)
 
-    file.push(line?.[1] === newest && line[2] === '1')
+    file.push(!!line && line[1] === newest && line[2] === '1')
     const found = file.at(-1) ? 'yes' : `NO (${line?.[0] ?? 'no line'})`
 
     note(
@@ -251,7 +259,7 @@ try {
 
     note(`archive: ${String(archived.status)} ${archived.text.slice(0, 300)}`)
     must(archived.status === 200, 'the file to be archived')
-    await move(agent, true)
+    await move(agent, false)
     const request = await afterMove(agent)
 
     must(!request.includes('Last saved Drive document'), 'no reminder, and no older file instead')
