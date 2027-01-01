@@ -129,6 +129,9 @@ type Mutation {
   issueRemoveLabel(id: String!, labelId: String!): IssuePayload!
   issueUpdate(id: String!, input: IssueUpdateInput!): IssuePayload!
   projectUpdateCreate(input: ProjectUpdateCreateInput!): ProjectUpdatePayload!
+  commentUpdate(id: String!, input: CommentUpdateInput!): CommentPayload!
+  reactionCreate(input: ReactionCreateInput!): ReactionPayload!
+  reactionDelete(id: String!): DeletePayload!
 }
 
 scalar String
@@ -142,6 +145,7 @@ type Comment {
   user: User
   issue: Issue
   parent: Comment
+  reactions: [Reaction!]!
 }
 
 scalar DateTime
@@ -161,6 +165,7 @@ type User {
   id: ID!
   name: String!
   avatarUrl: String
+  url: String!
 }
 
 input IssueFilter {
@@ -1768,6 +1773,7 @@ type Issue {
     orderBy: PaginationOrderBy
   ): CommentConnection!
   createdAt: DateTime!
+  creator: User
   cycle: Cycle
   description: String
   dueDate: TimelessDate
@@ -1817,6 +1823,7 @@ type Issue {
     orderBy: PaginationOrderBy
   ): IssueRelationConnection!
   sortOrder: Float!
+  subIssueSortOrder: Float
 }
 
 type AttachmentConnection {
@@ -1934,8 +1941,39 @@ type WorkflowState {
   team: Team!
 }
 
+enum GitAutomationStates {
+  draft
+  merge
+  mergeable
+  review
+  start
+}
+
+type GitAutomationTargetBranch {
+  id: ID!
+}
+
+type GitAutomationState {
+  event: GitAutomationStates!
+  state: WorkflowState
+  targetBranch: GitAutomationTargetBranch
+}
+
+type GitAutomationStateConnection {
+  nodes: [GitAutomationState!]!
+  pageInfo: PageInfo!
+}
+
 type Team {
   activeCycle: Cycle
+  gitAutomationStates(
+    after: String
+    before: String
+    first: Int
+    includeArchived: Boolean
+    last: Int
+    orderBy: PaginationOrderBy
+  ): GitAutomationStateConnection!
   cycles(
     after: String
     before: String
@@ -2508,4 +2546,29 @@ type IssueHistory {
   toState: WorkflowState
   toTitle: String
   updatedDescription: Boolean
+}
+
+type Reaction {
+  emoji: String!
+  id: ID!
+  user: User
+}
+
+type ReactionPayload {
+  reaction: Reaction!
+  success: Boolean!
+}
+
+type DeletePayload {
+  success: Boolean!
+}
+
+input ReactionCreateInput {
+  commentId: String
+  emoji: String!
+  id: String
+}
+
+input CommentUpdateInput {
+  body: String
 }

@@ -13,12 +13,15 @@ import {
   OpenAbRpcError,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
 
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
+
+usePlanFirst(noPlanFirst)
 
 type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
 
@@ -260,6 +263,40 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
+test('a send to a computer that nothing accepted can be asked about later, and only a send', async () => {
+  const { buildPendingUserMessage } = await import('@/lib/agent/pending-messages')
+
+  cause = new OpenAbConnectionLostError(offline, false, 'process-1')
+  const send = async (id: string, extra: object) => {
+    const lost: unknown[] = []
+    const run = createAgentRun('user-failure', 'session-failure', id)
+    const args = turnArgs(run)
+    const outcome = await runClaudeCodePreviewChatTurn({
+      ...args,
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+      direct: true,
+      onPromptLost: (prompt) => lost.push(prompt),
+      ...extra,
+    }).catch((error: Error) => error.message)
+
+    return { outcome, lost }
+  }
+  const queued = buildPendingUserMessage({
+    renderedText: 'fix it',
+    source: 'app',
+    actorUserId: 'user-failure',
+  })
+
+  expect(await send('run-unanswered', { queued })).toEqual({
+    outcome: 'local-connection-lost',
+    lost: [expect.objectContaining({ sentTo: 'process-1' })],
+  })
+  expect((await send('run-unanswered-routine', {})).outcome).toContain(offline)
+  // An older engine cannot say whether it arrived.
+  cause = new OpenAbConnectionLostError(offline)
+  expect((await send('run-unanswered-older', { queued })).outcome).toContain(offline)
+})
+
 test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
   cause = new OpenAbConnectionLostError(offline, true)
   const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
@@ -381,6 +418,23 @@ test('an answer whose computer is offline records nothing, so it waits and is no
   ).rejects.toMatchObject({ code: 'runtime_offline' })
   expect(persisted).toHaveLength(before)
   expect(run.frames.join('')).not.toContain('turn-interrupted')
+})
+
+test.each([
+  ['before anything ran is left for the queue', true, 0],
+  ['after a tool ran is recorded', false, 1],
+])('a wake whose account lookup failed %s', async (_name, nothingRan, recorded) => {
+  cause = new OpenAbRpcError('Internal error: workspace routing discovery timed out', -32603)
+  beforeAnyTool = nothingRan
+  const before = persisted.length
+  const run = createAgentRun('user-failure', 'session-failure', `run-unchecked-${recorded}`)
+
+  // Unwrapped, so the conversation turn that queues it again still recognizes it.
+  await expect(
+    runClaudeCodePreviewChatTurn({ ...turnArgs(run), clientResendsRefusal: true }),
+  ).rejects.toBe(cause)
+  beforeAnyTool = false
+  expect(persisted).toHaveLength(before + recorded)
 })
 
 test('a queued turn whose agent is out of usage records nothing, so it waits in the queue', async () => {

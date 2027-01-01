@@ -1,219 +1,39 @@
 // A project linked to Linear (MEP-2773), through the routes. Fictitious data, simulated Linear.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { Hono } from 'hono'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { config } from '@/config'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
-import { closeDb, connectDb } from '@/lib/db'
-import { errorHandler } from '@/lib/errors'
-import { teams } from '@/lib/identity/shared'
-import { personalCredentials, teamByosBindings } from '@/models'
-import { emptyTeamByosBindings } from '@/models/team'
+import { personalCredentials } from '@/models'
 
-import { sealKey } from '../linear/seal'
-import { linearKeys, tokenContext } from '../linear/store'
+import { linearKeys } from '../linear/store'
 import { projectDataDeps } from '../projects/cleanup'
-import { createProjectRoutes } from '../projects/routes'
 import { deleteProject } from '../projects/service'
-import { mongoProjectStore, projects } from '../projects/store'
+import { mongoProjectStore } from '../projects/store'
 import { PROJECT_ISSUE_LINKS_TEAM_DATA } from '../team-data/project-issues-data'
 import { PROJECTS_TEAM_DATA } from '../team-data/projects-data'
 
-import { fakeWorkspace } from './project-issues.fixture'
+import {
+  ana,
+  at,
+  bia,
+  caio,
+  dora,
+  issueHarness,
+  team,
+} from './tests/project-issues.harness.fixture'
 import { projectIssueLinks } from './store'
 
-import type { ProjectDoc } from '../projects/schema'
-import type { NuphosTeamRole } from '@/lib/identity'
-import type { TeamAuthVariables } from '@/middleware/auth'
-
-const team = new ObjectId().toHexString()
-const [ana, bia, caio, dora] = [0, 1, 2, 3].map(() => new ObjectId().toHexString()) as [
-  string,
-  string,
-  string,
-  string,
-]
-const at = new Date('2026-12-19T18:00:00Z')
-
-type Who = { userId: string; role?: NuphosTeamRole; cli?: boolean }
+import type { fakeWorkspace } from './project-issues.fixture'
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () => {
-  const settings = { ...config.byos.linear }
-  const redis = config.redis.enabled
-  const savedSwitch = process.env.MEXERICA_LINEAR
-  const savedKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
+  const { linear: current, addKey, addTeamWorkspace, addProject, as, linked } = issueHarness()
   let linear: ReturnType<typeof fakeWorkspace>
 
-  beforeAll(async () => {
-    if (
-      config.mongoUri !== process.env.TEST_MONGODB_URI ||
-      !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
-    )
-      throw new Error('Use an isolated nuphos_test database')
-    config.redis.enabled = false
-    Object.assign(config.byos.linear, { encryptionKey: 'b'.repeat(64), encryptionKeyId: 'default' })
-    process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'b'.repeat(64)
-    await connectDb()
+  beforeEach(() => {
+    linear = current()
   })
-
-  afterAll(async () => {
-    config.redis.enabled = redis
-    Object.assign(config.byos.linear, settings)
-    if (savedSwitch === undefined) delete process.env.MEXERICA_LINEAR
-    else process.env.MEXERICA_LINEAR = savedSwitch
-    if (savedKey === undefined) delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
-    else process.env.LINEAR_TOKEN_ENCRYPTION_KEY = savedKey
-    await closeDb()
-  })
-
-  beforeEach(async () => {
-    delete process.env.MEXERICA_LINEAR
-    linear = fakeWorkspace()
-    await Promise.all([
-      projects().deleteMany({ teamId: team }),
-      projectIssueLinks().deleteMany({ teamId: team }),
-      linearKeys().deleteMany({ teamId: team }),
-      personalCredentials().deleteMany({ userId: { $in: [ana, bia, caio, dora] } }),
-      teamByosBindings().deleteMany({ _id: new ObjectId(team) }),
-      teams().deleteMany({ _id: new ObjectId(team) }),
-    ])
-    await teams().insertOne({
-      _id: new ObjectId(team),
-      name: 'Team',
-      avatarUrl: '',
-      ownerID: new ObjectId(ana),
-      contactEmails: [],
-      members: [ana, bia, caio, dora].map((userId) => ({
-        userId: new ObjectId(userId),
-        role: 'EDITOR',
-        joinedAt: at,
-      })),
-      createdAt: at,
-      updatedAt: at,
-    } as never)
-  })
-
-  async function addKey(userId: string, teamIds: string[], organization = linear.org) {
-    const _id = new ObjectId()
-    const token = `lin_api_synthetic_${_id.toHexString()}`
-
-    linear.addPerson(token, teamIds, organization)
-    await linearKeys().insertOne({
-      _id,
-      teamId: team,
-      userId,
-      membership: 0,
-      linearUser: `viewer-${_id.toHexString()}`,
-      linearName: 'Person',
-      organizationId: organization,
-      organizationName: 'Sample org',
-      organizationUrlKey: 'sample',
-      name: 'Linear',
-      token: sealKey(token, tokenContext({ _id })),
-      tokenTail: 'tail',
-      status: 'active',
-      createdAt: at,
-      updatedAt: at,
-    })
-
-    return { id: `key:${_id.toHexString()}`, _id, token }
-  }
-
-  async function addTeamWorkspace(teamIds: string[]) {
-    linear.addPerson('synthetic_workspace', teamIds)
-    await teamByosBindings().insertOne({
-      ...emptyTeamByosBindings(),
-      _id: new ObjectId(team),
-      updatedAt: at,
-      linearWorkspaces: [
-        {
-          id: new ObjectId(),
-          label: 'Team Linear',
-          workspaceId: linear.org,
-          workspaceName: 'Sample org',
-          organizationUrlKey: 'sample',
-          accountId: randomUUID(),
-          accountName: null,
-          scope: 'read,write',
-          encryptedAccessToken: encryptLinearSecret('synthetic_workspace'),
-          createdAt: at,
-        },
-      ],
-    })
-  }
-
-  async function addProject(over: Partial<ProjectDoc> = {}) {
-    const doc: ProjectDoc = {
-      _id: randomUUID(),
-      teamId: team,
-      name: 'Shop',
-      folder: `shop-${randomUUID().slice(0, 8)}`,
-      repos: [],
-      instructions: '',
-      visibility: 'team',
-      memberIds: [],
-      createdBy: ana,
-      revision: 1,
-      createdAt: at,
-      updatedAt: at,
-      ...over,
-    }
-
-    await projects().insertOne(doc)
-
-    return doc
-  }
-
-  function as({ userId, role = 'EDITOR', cli }: Who) {
-    const app = new Hono<{ Variables: TeamAuthVariables }>()
-
-    app.onError(errorHandler)
-    app.use('*', async (c, next) => {
-      c.set('teamId', team)
-      c.set('userId', userId)
-      c.set('teamRole', role)
-      c.set('sessionId', 'app-session')
-      if (cli) c.set('cliToken', { id: 't1', kind: 'personal', name: 'cli' })
-      await next()
-    })
-    app.route(
-      '/',
-      createProjectRoutes({
-        memberIds: async () => [ana, bia, caio, dora],
-        now: () => at,
-        notes: () => false,
-        area: () => false,
-        linear: { fetch: linear.fetch },
-      }),
-    )
-
-    return async (method: string, path: string, body?: unknown) => {
-      const res = await app.request(path, {
-        method,
-        ...(body === undefined
-          ? {}
-          : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
-      })
-      const text = await res.text()
-
-      return { status: res.status, body: text ? JSON.parse(text) : null }
-    }
-  }
-
-  /** Ana links a new project with a key that sees both teams. */
-  async function linked(scope: Record<string, string>, over: Partial<ProjectDoc> = {}) {
-    const project = await addProject(over)
-    const key = await addKey(ana, [linear.red, linear.blue])
-    const base = `/${project._id}/issues`
-    const put = await as({ userId: ana })('PUT', `${base}/link`, { accountId: key.id, scope })
-
-    expect(put.status).toBe(200)
-
-    return { project, base, key, put: put.body }
-  }
 
   const titles = (body: any) => body.issues.map((each: any) => each.title).sort()
 
@@ -233,10 +53,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
         access: 'ok',
         canEdit: true,
         canWrite: true,
+        consent: 'yes',
         link: {
           kind: scope.kind,
           id: 'id' in scope ? scope.id : null,
           name,
+          organization: 'Sample org',
           revision: 1,
           generation: expect.any(String),
           sync: { enabled: true, createIssue: true },
@@ -275,6 +97,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     linear.faults.ignoreFilter = true
     expect(titles((await call('GET', base)).body)).toEqual(['red launch', 'red only'])
     expect((await call('GET', `${base}/${blueIssue.id}`)).status).toBe(404)
+  })
+
+  test('the list can be narrowed to kinds of state, inside the scope', async () => {
+    const { base } = await linked({ kind: 'team', id: linear.red })
+    const call = as({ userId: ana })
+
+    linear.issues[0].stateType = 'backlog'
+    expect(titles((await call('GET', `${base}?stateType=backlog`)).body)).toEqual(['red launch'])
+    expect(titles((await call('GET', `${base}?stateType=started,completed`)).body)).toEqual([
+      'red only',
+    ])
+    expect((await call('GET', `${base}?stateType=nope`)).status).toBe(400)
   })
 
   test('an issue outside the scope is 404 to read and to change, though Linear shows it', async () => {
@@ -463,6 +297,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const { base, project } = await linked({ kind: 'all' })
 
     linear.closed.add(linear.blue)
+    for (const each of linear.issues.slice(1)) each.parentId = linear.issues[0].id
     await addTeamWorkspace([linear.red, linear.blue])
     const call = as({ userId: bia })
     const [redIssue, blueIssue] = [linear.issues[0], linear.issues[2]]
@@ -679,7 +514,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('project issues from Linear', () 
     const resaid = await call('POST', `${base}/${issue.id}/comments`, comment)
 
     expect([said.status, resaid.status]).toEqual([201, 201])
-    expect(resaid.body.comment).toEqual({ id: comment.id, body: 'hello', issueId: issue.id })
+    expect(resaid.body.comment).toMatchObject({ id: comment.id, body: 'hello', reactions: [] })
     expect(linear.comments.size).toBe(1)
     const other = await call('POST', `${base}/${linear.issues[1].id}/comments`, comment)
 

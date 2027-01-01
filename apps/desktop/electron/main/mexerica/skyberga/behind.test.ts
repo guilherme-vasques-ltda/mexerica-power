@@ -21,7 +21,13 @@ const APPS = [NOTES, EDITOR, CHROME]
 
 function rig(mode: SkybergaGrant['mode'] = 'background', platform: NodeJS.Platform = 'darwin') {
   const grant = { sessionId: 's', mode } as SkybergaGrant
-  const seen = { off: false, front: EDITOR, shown: APPS, raised: [] as string[], sent: [] as unknown[] }
+  const seen = {
+    off: false,
+    front: EDITOR,
+    shown: APPS,
+    raised: [] as string[],
+    sent: [] as unknown[],
+  }
   const windowOf = (bundleId: string) => {
     const found = seen.shown.find((one) => one.bundleId === bundleId)
 

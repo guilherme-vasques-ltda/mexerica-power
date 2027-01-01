@@ -90,8 +90,14 @@ test("a session's MCP servers become the mcp.json Pi reads", () => {
           args: ['bridge.mjs'],
           env: { OPENAB_CREDENTIALS_DIR: '/run/creds' },
           exposure: 'direct',
+          timeout: 180,
         },
-        web: { url: 'https://example.com/mcp', headers: { 'X-Key': 'v' }, exposure: 'direct' },
+        web: {
+          url: 'https://example.com/mcp',
+          headers: { 'X-Key': 'v' },
+          exposure: 'direct',
+          timeout: 180,
+        },
       },
     })
   } finally {
@@ -580,6 +586,24 @@ async function signInCustom(home, baseUrl) {
   await runPiLogin({ lines, emit: (frame) => frames.push(frame), home, run })
   return { frames, calls }
 }
+
+test('a pasted endpoint URL is kept as the base URL Pi adds its own path to', async () => {
+  for (const [pasted, kept] of [
+    ['http://localhost:11434/v1/chat/completions', 'http://localhost:11434/v1'],
+    ['https://gateway.example/openai/v1/responses/', 'https://gateway.example/openai/v1'],
+    ['https://responses/v1', 'https://responses/v1'],
+  ]) {
+    const home = mkdtempSync(join(tmpdir(), 'pi-login-'))
+    try {
+      const { calls } = await signInCustom(home, pasted)
+      const file = join(home, '.pi', 'agent', 'models.json')
+      assert.equal(calls[0].models.providers[CUSTOM].baseUrl, kept)
+      assert.equal(readJson(file).providers[CUSTOM].baseUrl, kept)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  }
+})
 
 test('Pi signs in to an OpenAI-compatible endpoint of the user’s own', async () => {
   const home = mkdtempSync(join(tmpdir(), 'pi-login-'))

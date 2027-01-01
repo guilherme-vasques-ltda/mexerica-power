@@ -27,6 +27,7 @@ import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { claimReadsDelivery, readsFireStands } from '@/mexerica/scheduled-gate/reads/delivery'
 import { recordReadsDrop } from '@/mexerica/scheduled-gate/reads/drop'
 import { heldOver } from '@/mexerica/queue-delivery/holds'
+import { keepUnrunAsk } from '@/mexerica/queue-delivery/unrun-ask'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
@@ -42,7 +43,7 @@ import { channelIdOf, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
 import { canReplyIn } from './devices/conversation-computer'
 import { systemSender } from './message-metadata'
-import { isTeammateNotice } from './pending-message-types'
+import { isTeammateNotice, usageTriesSpent, waitsForUsage } from './pending-message-types'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
@@ -52,12 +53,13 @@ import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { recordFiresStarted, reportIfRestarted } from './turn-lost-fires'
+import { recordFiresStarted, reportIfRestarted, sendAgainIfUndelivered } from './turn-lost-fires'
 import { keepUndelivered } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
 import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
+import type { LostPrompt } from './lost-prompt'
 import type { MessageMetadata } from './message-metadata'
 import type { PendingUserMessage } from './pending-messages'
 import type { UIMessage } from 'ai'
@@ -293,6 +295,7 @@ export async function runTurn(
   const given = pending
   let taken = pending
   let started = false
+  let lostPrompt: LostPrompt | undefined
   let unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined
 
   try {
@@ -420,10 +423,10 @@ export async function runTurn(
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
         clientResendsRefusal: !publicSearch,
-        // An answer keeps its own wait, with its question (#3055).
-        ...(publicSearch || fresh.some((message) => message.answers)
-          ? {}
-          : { waitsOutUsage: true }),
+        onPromptLost: (prompt) => {
+          lostPrompt = prompt
+        },
+        ...(!publicSearch && waitsForUsage(fresh) ? { waitsOutUsage: true } : {}),
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
@@ -431,7 +434,7 @@ export async function runTurn(
         if (head.gateConsent) throw error
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
-        const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
+        const limited = waitsForUsage(fresh) && outOfUsageUntilReset(error)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
         const usage = limited && {
@@ -479,7 +482,10 @@ export async function runTurn(
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
+        lost: lostPrompt,
       })
+    else if (outcome.finishReason === 'local-connection-lost')
+      void sendAgainIfUndelivered(data, fresh, unmarkRead, lostPrompt)
     else if (outcome.status === 'completed' && !botTopicQuestionIds.length)
       scheduleIdleWarmCompactionAfterTurn({
         sessionId: data.targetSessionId,
@@ -530,7 +536,8 @@ export async function reportUndelivered(
   for (const message of messages) {
     const senderId = message.metadata?.sourceSessionId
 
-    await keepUndelivered(data, message, reason, error)
+    await keepUndelivered(data, message, reason, error, messages.some(usageTriesSpent))
+    if (message.source === 'mcp') await keepUnrunAsk(data, message, reason)
     // Only an agent's message is answered. The answer is Nuphos's own notice,
     // never an agent's, so it is never reported back: threads cannot ping-pong.
     if (message.source !== 'agent.thread' || !senderId || message.metadata?.botTopicRelay) continue

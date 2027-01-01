@@ -30,6 +30,8 @@ export type InboxPendingRow = Owner & {
   _id: string
   source: InboxSource
   phase: 'authorizing' | 'exchanging' | 'approved'
+  /** The sign-in asked to write, for a source whose answer does not say what it granted. */
+  write?: true
   /** sha256 of the secret the starting app holds; completion needs it. */
   initiatorHash: string
   secret: CalendarSecret

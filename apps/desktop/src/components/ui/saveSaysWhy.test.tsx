@@ -539,7 +539,7 @@ for (const [press, run, title] of [
 for (const [place, run, title] of [
   ['an instruction', saveInstruction, 'Couldn’t save the instruction'],
   ['a webhook', saveWebhook, 'Couldn’t save the webhook'],
-  ['a group chat', createGroupChat, 'Could not create the group chat'],
+  ['a group chat', createGroupChat, 'Could not create the channel'],
   ['a name edited in place', renameInline, 'Could not rename computer'],
   ['a channel message', sendInChannel, 'Could not send the message'],
   ['a channel video', sendVideo, 'Could not send the message'],
