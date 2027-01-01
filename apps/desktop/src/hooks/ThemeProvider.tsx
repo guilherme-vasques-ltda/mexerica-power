@@ -85,7 +85,8 @@ export function ThemeProvider({
     return () => window.removeEventListener('mexerica:first-theme', syncFirstTheme)
   }, [isolated])
 
-  const resolved = appAppearance ?? (preference === 'system' ? (systemIsLight ? 'light' : 'dark') : preference)
+  const resolved =
+    appAppearance ?? (preference === 'system' ? (systemIsLight ? 'light' : 'dark') : preference)
 
   useEffect(() => {
     applyToDocument(resolved)

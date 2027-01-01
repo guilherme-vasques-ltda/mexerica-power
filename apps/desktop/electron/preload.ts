@@ -53,6 +53,7 @@ import { lockSubFrame } from './preload-parts/subframe-lock'
 import { mobileSimulatorApi } from './mexerica/mobile-simulator-preload.ts'
 
 import type { CopyTransferSource } from '../shared/mexerica/copy-transfer.ts'
+import type { AppearanceDocument } from './mexerica/skyberga/appearance-document.ts'
 
 const api = {
   metaPdf: metaPdfApi,
@@ -127,9 +128,13 @@ if (process.isMainFrame) {
 
     if (language) localStorage.setItem('nuphos.locale', language.split('=')[1])
     if (dark) {
+      const { document } = globalThis as unknown as { document: AppearanceDocument }
       let useDark = dark.endsWith('1')
       const apply = () =>
-        document.documentElement?.setAttribute('data-skyberga-app-theme', useDark ? 'dark' : 'light')
+        document.documentElement?.setAttribute(
+          'data-skyberga-app-theme',
+          useDark ? 'dark' : 'light',
+        )
 
       if (document.documentElement) apply()
       else document.addEventListener('DOMContentLoaded', apply, { once: true })
