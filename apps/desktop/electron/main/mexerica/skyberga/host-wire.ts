@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 309] -- One place checks what crosses from the panel. */
 import { isQuickErrorCode, isVoiceErrorCode } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { fields } from './settings-wire.ts'
 import { isWatchFrame, isWatchRequest } from '../../../../../../packages/skyberga/src/watch.ts'
@@ -7,10 +8,12 @@ import {
   GOAL_OUTCOMES,
   HALTS,
   LIVE_NOW,
+  NUMBER_STATES,
   POINT_PROBLEMS,
   WORK_KINDS,
   isBarDestination,
   isReceiptId,
+  isShownMessage,
 } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -73,6 +76,7 @@ export type PanelRequest =
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
+  | { type: 'numbers'; act: 'show' | 'hide' | 'next' | 'previous' | 'type' }
   | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' }
   | {
       type:
@@ -93,7 +97,10 @@ const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && 
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 const notice = (v: unknown) =>
   v === null ||
-  (fields(v, ['id', 'check', 'kind', 'what', 'to']) &&
+  ((fields(v, ['id', 'check', 'kind', 'what', 'to']) ||
+    (fields(v, ['id', 'check', 'kind', 'what', 'to', 'message']) &&
+      v.kind === 'send' &&
+      (v.message === null || isShownMessage(v.message)))) &&
     uuid(v.id) &&
     uuid(v.check) &&
     (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay' || v.kind === 'approve') &&
@@ -137,15 +144,26 @@ const isBarSaved = (v: unknown) =>
 
 export function isBarUpdate(v: unknown): v is BarUpdate {
   if (typeof v !== 'object' || v === null) return false
-  const { point, saved, watch, ...state } = v as Record<string, unknown>
+  const { point, saved, numbers, watch, ...state } = v as Record<string, unknown>
 
   return (
     (!('point' in v) || isPointHelp(point)) &&
     (!('saved' in v) || isBarSaved(saved)) &&
+    (!('numbers' in v) || numbers === null || isBarNumbers(numbers)) &&
     (!('watch' in v) || isWatchFrame(watch)) &&
     isBarState(state)
   )
 }
+
+const numberOrNone = (v: unknown) =>
+  v === undefined || (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 10_000)
+const words = (v: unknown) => v === undefined || (typeof v === 'string' && v.length <= 1000)
+const isBarNumbers = (v: unknown) =>
+  fields(v, ['state', 'from', 'to', 'total', 'asked', 'label', 'said'], false) &&
+  NUMBER_STATES.some((state) => state === v.state) &&
+  [v.from, v.to, v.total, v.asked].every(numberOrNone) &&
+  words(v.label) &&
+  words(v.said)
 
 const isBarState = (v: unknown): v is BarUpdate =>
   fields(v, [
@@ -224,6 +242,9 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
     (fields(v, ['type', 'act']) &&
       v.type === 'point' &&
       ['start', 'fix', 'seen'].some((act) => act === v.act)) ||
+    (fields(v, ['type', 'act']) &&
+      v.type === 'numbers' &&
+      ['show', 'hide', 'next', 'previous', 'type'].some((act) => act === v.act)) ||
     (fields(v, ['type', 'part']) &&
       v.type === 'settings' &&
       (v.part === 'jev' ||

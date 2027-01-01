@@ -42,8 +42,8 @@ export function projectBotFolders(): ProjectFolderKeeper {
   const bots = new Map<string, { owner: string; root: string }>()
   // Before each message, what an Agent may have written there since is undone.
   const save = (links: LinkFilter = (link) => !link.auto) => {
-    picked().restore(links)
     finds().restore()
+    picked().restore(links)
     try {
       keepFile(file, bots.size > 0 ? JSON.stringify({ bots: Object.fromEntries(bots) }) : undefined)
     } catch {

@@ -4,6 +4,7 @@
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
 import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
+import { askShowing, NOT_READ } from '../../mexerica/skyberga/message-text.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
 import {
@@ -19,6 +20,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.5
 import type { AxFacts } from '../../mexerica/skyberga/confirm-policy.ts'
 import type { SkybergaHold } from '../../mexerica/skyberga/hold.ts'
 import type { LiveDirectStep, StillThere } from '../../mexerica/skyberga/live-actions.ts'
+import type { MessageShown } from '../../mexerica/skyberga/message-text.ts'
 import type { StepWindow } from '../../mexerica/skyberga/window-view.ts'
 import type { WorkStep } from '../../mexerica/skyberga/work-step.ts'
 import type { Speaker, ToolOutcome } from './live-transport.ts'
@@ -39,6 +41,12 @@ export function createLiveQuestion(
   focus: (window: StepWindow) => AxFacts | null,
   settleMs = SETTLE_MS,
   locked = previewLocked,
+  message: (
+    window: StepWindow,
+    byKey: boolean,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<MessageShown> = async () => NOT_READ,
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -104,12 +112,15 @@ export function createLiveQuestion(
           if (!step) return outcome
         }
         if (locked()) return refused('locked')
-        const held = await hold.wait(
-          grant,
-          questionOf(step, { window: window ?? undefined }),
-          signal,
+        const at = window
+        const byKey = step.under === undefined
+        const held = await askShowing(
+          questionOf(step, { window: at ?? undefined }),
+          async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
+          (shown) => hold.wait(grant, shown, signal),
         )
 
+        if (held === 'changed') return refused('target_changed')
         if (held === null || typeof held === 'string')
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 

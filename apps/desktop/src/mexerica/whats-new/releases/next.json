@@ -27,6 +27,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, before sending a message, Skyberga shows the text that is about to go and who gets it. The buttons now say what they do, such as **Don’t send** and **Send message**.",
+        "pt-BR": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
+        "pt-PT": "No Mac, antes de enviar uma mensagem, a Skyberga mostra o texto que vai sair e para quem. Os botões agora dizem o que fazem, como **Não enviar** e **Enviar mensagem**.",
+        "es": "En el Mac, antes de enviar un mensaje, Skyberga muestra el texto que va a salir y a quién. Los botones ahora dicen lo que hacen, como **No enviar** y **Enviar mensaje**.",
+        "es-AR": "En la Mac, antes de enviar un mensaje, Skyberga muestra el texto que va a salir y a quién. Los botones ahora dicen lo que hacen, como **No enviar** y **Enviar mensaje**.",
+        "fr": "Sur Mac, avant d’envoyer un message, Skyberga montre le texte qui va partir et son destinataire. Les boutons disent maintenant ce qu’ils font, comme **Ne pas envoyer** et **Envoyer le message**.",
+        "it": "Sul Mac, prima di inviare un messaggio, Skyberga mostra il testo che sta per partire e a chi va. I pulsanti ora dicono cosa fanno, come **Non inviare** e **Invia messaggio**.",
+        "de": "Auf dem Mac zeigt Skyberga vor dem Senden einer Nachricht den Text und den Empfänger. Die Tasten sagen jetzt, was sie tun, etwa **Nicht senden** und **Nachricht senden**.",
+        "pl": "Na Macu przed wysłaniem wiadomości Skyberga pokazuje jej treść i odbiorcę. Przyciski mówią teraz, co robią, na przykład **Nie wysyłaj** i **Wyślij wiadomość**.",
+        "ru": "На Mac перед отправкой сообщения Skyberga показывает его текст и получателя. Кнопки теперь говорят, что делают: **Не отправлять** и **Отправить сообщение**.",
+        "uk": "На Mac перед надсиланням повідомлення Skyberga показує його текст і отримувача. Кнопки тепер кажуть, що роблять: **Не надсилати** і **Надіслати повідомлення**.",
+        "id": "Di Mac, sebelum mengirim pesan, Skyberga menampilkan teks yang akan dikirim dan penerimanya. Tombolnya kini menyebutkan tindakannya, seperti **Jangan kirim** dan **Kirim pesan**.",
+        "ja": "Mac では、メッセージを送る前に Skyberga が送信する文章と宛先を表示します。ボタンも **送信しない**、**メッセージを送信** のように、何をするかが分かる名前になりました。",
+        "ko": "Mac에서 메시지를 보내기 전에 Skyberga가 보낼 내용과 받는 사람을 보여 줍니다. 이제 버튼도 **보내지 않기**, **메시지 보내기**처럼 하는 일을 알려 줍니다.",
+        "zh-CN": "在 Mac 上，发送消息前，Skyberga 会显示即将发出的文字和收件人。按钮现在会写明作用，例如 **不发送** 和 **发送消息**。",
+        "zh-TW": "在 Mac 上，傳送訊息前，Skyberga 會顯示即將送出的文字和收件人。按鈕現在會寫明作用，例如 **不傳送** 和 **傳送訊息**。",
+        "th": "บน Mac ก่อนส่งข้อความ Skyberga จะแสดงข้อความที่กำลังจะส่งและผู้รับ ปุ่มต่าง ๆ บอกแล้วว่าทำอะไร เช่น **ไม่ส่ง** และ **ส่งข้อความ**",
+        "hi": "Mac पर संदेश भेजने से पहले Skyberga दिखाता है कि कौन-सा टेक्स्ट जा रहा है और किसे। बटन अब बताते हैं कि वे क्या करते हैं, जैसे **न भेजें** और **संदेश भेजें**।",
+        "bn": "Mac-এ বার্তা পাঠানোর আগে Skyberga দেখায় কোন লেখা যাচ্ছে এবং কার কাছে। বোতামগুলো এখন বলে দেয় কী করে, যেমন **পাঠাবেন না** ও **বার্তা পাঠান**।",
+        "ur": "Mac پر پیغام بھیجنے سے پہلے Skyberga دکھاتا ہے کہ کون سا متن جا رہا ہے اور کس کو۔ بٹن اب بتاتے ہیں کہ وہ کیا کرتے ہیں، جیسے **نہ بھیجیں** اور **پیغام بھیجیں**۔",
+        "gn": "Mac-pe, emondo mboyve peteĩ marandu, Skyberga ohechauka pe jehaipyre osẽtava ha mávape g̃uarã. Umi votõ he’i ko’ág̃a mba’épa ojapo, **Ani emondo** ha **Emondo marandu** ramo."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
@@ -1251,6 +1277,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "On Mac, **Skyberga** types and presses keys in about half the time.",
+        "pt-BR": "No Mac, a **Skyberga** digita e aperta teclas em cerca de metade do tempo.",
+        "pt-PT": "No Mac, a **Skyberga** escreve e carrega nas teclas em cerca de metade do tempo.",
+        "es": "En el Mac, **Skyberga** escribe y pulsa teclas en cerca de la mitad del tiempo.",
+        "es-AR": "En la Mac, **Skyberga** escribe y presiona teclas en cerca de la mitad del tiempo.",
+        "fr": "Sur Mac, **Skyberga** saisit du texte et appuie sur les touches en environ deux fois moins de temps.",
+        "it": "Sul Mac, **Skyberga** scrive e preme i tasti in circa metà del tempo.",
+        "de": "Auf dem Mac tippt **Skyberga** und drückt Tasten in etwa der halben Zeit.",
+        "pl": "Na Macu **Skyberga** wpisuje tekst i naciska klawisze mniej więcej dwa razy szybciej.",
+        "ru": "На Mac **Skyberga** печатает и нажимает клавиши примерно вдвое быстрее.",
+        "uk": "На Mac **Skyberga** друкує й натискає клавіші приблизно вдвічі швидше.",
+        "id": "Di Mac, **Skyberga** mengetik dan menekan tombol dalam kira-kira separuh waktu.",
+        "ja": "Mac で、**Skyberga** の文字入力とキー操作にかかる時間が約半分になりました。",
+        "ko": "Mac에서 **Skyberga**가 글자를 입력하고 키를 누르는 시간이 약 절반으로 줄었습니다.",
+        "zh-CN": "在 Mac 上，**Skyberga** 输入文字和按键所需的时间约为原来的一半。",
+        "zh-TW": "在 Mac 上，**Skyberga** 輸入文字和按鍵所需的時間約為原來的一半。",
+        "th": "บน Mac **Skyberga** พิมพ์และกดแป้นโดยใช้เวลาราวครึ่งหนึ่งของเดิม",
+        "hi": "Mac पर **Skyberga** अब लगभग आधे समय में टाइप करता है और कुंजियाँ दबाता है।",
+        "bn": "Mac-এ **Skyberga** এখন প্রায় অর্ধেক সময়ে টাইপ করে ও কী চাপে।",
+        "ur": "Mac پر **Skyberga** اب تقریباً آدھے وقت میں ٹائپ کرتا اور کلیدیں دباتا ہے۔",
+        "gn": "Mac-pe, **Skyberga** ohai ha ojopy teclakuéra haimete la mitad tiémpope."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Approval requests now say what will be done in plain words, in your language, and name the connector when the action belongs to one.",
         "pt-BR": "Os pedidos de autorização agora dizem o que será feito em palavras simples, no seu idioma, e trazem o nome do conector quando a ação é de um.",
         "pt-PT": "Os pedidos de autorização dizem agora o que será feito em palavras simples, no seu idioma, e mostram o nome do conector quando a ação é de um.",
@@ -2026,6 +2078,84 @@
         "bn": "এজেন্ট কম্পিউটারে ভল্টের যে কী খোলে, তা এখন ১০ মিনিট পর্যন্ত না থেকে সেই অনুরোধ শেষ হলেই মুছে যায়, অন্য কেউ লিখলে তারও আগে।",
         "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
         "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Messages to OpenCode no longer wait for minutes when its automatic update stops at a question nobody sees. A copy that another program keeps is left as it is.",
+        "pt-BR": "As mensagens para o OpenCode não ficam mais minutos esperando quando a atualização automática dele para numa pergunta que ninguém vê. Uma cópia mantida por outro programa fica como está.",
+        "pt-PT": "As mensagens para o OpenCode já não ficam minutos à espera quando a atualização automática dele para numa pergunta que ninguém vê. Uma cópia mantida por outro programa fica como está.",
+        "es": "Los mensajes a OpenCode ya no esperan minutos cuando su actualización automática se detiene en una pregunta que nadie ve. Una copia que mantiene otro programa se queda como está.",
+        "es-AR": "Los mensajes a OpenCode ya no esperan minutos cuando su actualización automática se detiene en una pregunta que nadie ve. Una copia que mantiene otro programa queda como está.",
+        "fr": "Les messages envoyés à OpenCode n’attendent plus plusieurs minutes quand sa mise à jour automatique s’arrête sur une question que personne ne voit. Une copie gérée par un autre programme reste telle quelle.",
+        "it": "I messaggi a OpenCode non aspettano più minuti quando il suo aggiornamento automatico si ferma su una domanda che nessuno vede. Una copia gestita da un altro programma resta com’è.",
+        "de": "Nachrichten an OpenCode warten nicht mehr minutenlang, wenn sein automatisches Update bei einer Frage stehen bleibt, die niemand sieht. Eine Kopie, die ein anderes Programm verwaltet, bleibt unverändert.",
+        "pl": "Wiadomości do OpenCode nie czekają już kilku minut, gdy jego automatyczna aktualizacja zatrzyma się na pytaniu, którego nikt nie widzi. Kopia utrzymywana przez inny program pozostaje bez zmian.",
+        "ru": "Сообщения для OpenCode больше не ждут по несколько минут, когда его автоматическое обновление останавливается на вопросе, которого никто не видит. Копия, которой управляет другая программа, остаётся как есть.",
+        "uk": "Повідомлення для OpenCode більше не чекають кілька хвилин, коли його автоматичне оновлення зупиняється на запитанні, якого ніхто не бачить. Копія, якою керує інша програма, лишається як є.",
+        "id": "Pesan ke OpenCode tidak lagi menunggu beberapa menit saat pembaruan otomatisnya berhenti pada pertanyaan yang tidak dilihat siapa pun. Salinan yang dikelola program lain dibiarkan apa adanya.",
+        "ja": "OpenCode の自動更新が誰にも見えない質問で止まっても、メッセージが何分も待たされることはなくなりました。別のプログラムが管理しているコピーは、そのままにします。",
+        "ko": "OpenCode의 자동 업데이트가 아무도 볼 수 없는 질문에서 멈춰도 이제 메시지가 몇 분씩 기다리지 않습니다. 다른 프로그램이 관리하는 사본은 그대로 둡니다.",
+        "zh-CN": "当 OpenCode 的自动更新停在没人看得到的提问上时，发给它的消息不再等待好几分钟。由其他程序管理的副本保持原样。",
+        "zh-TW": "當 OpenCode 的自動更新停在沒人看得到的提問上時，傳給它的訊息不再等待好幾分鐘。由其他程式管理的副本保持原樣。",
+        "th": "ข้อความถึง OpenCode จะไม่ต้องรอหลายนาทีอีกต่อไป เมื่อการอัปเดตอัตโนมัติหยุดที่คำถามที่ไม่มีใครเห็น สำเนาที่โปรแกรมอื่นดูแลจะคงไว้ตามเดิม",
+        "hi": "जब OpenCode का अपने-आप होने वाला अपडेट ऐसे सवाल पर रुकता है जो किसी को नहीं दिखता, तब उसके संदेश अब कई मिनट नहीं रुकते। जिस कॉपी को कोई दूसरा प्रोग्राम संभालता है, वह जैसी है वैसी रहती है।",
+        "bn": "OpenCode-এর স্বয়ংক্রিয় আপডেট কেউ দেখতে পায় না এমন প্রশ্নে থামলে তার বার্তাগুলো আর কয়েক মিনিট অপেক্ষা করে না। অন্য প্রোগ্রাম যে কপি রাখে, তা যেমন আছে তেমনই থাকে।",
+        "ur": "جب OpenCode کی خودکار اپ ڈیٹ ایسے سوال پر رک جائے جو کسی کو نظر نہیں آتا، تو اس کے پیغامات اب کئی منٹ انتظار نہیں کرتے۔ جس کاپی کو کوئی دوسرا پروگرام سنبھالتا ہے وہ ویسی ہی رہتی ہے۔",
+        "gn": "Umi ñe’ẽmondo OpenCode-pe ndoha’arõvéima heta minuto iñembohekopyahu ijehegui opytárõ peteĩ porandu avave ohecha’ỹvape. Kópia ambue programa oñangarekóva opyta oĩháicha."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "**Skyberga on Mac: click by number.** Say “show numbers”, or choose **Show numbers** in the bar, and every button, field and link of the window gets a number. Say or type the number and Skyberga clicks it.",
+        "pt-BR": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou toque em **Mostrar números** na barra, e cada botão, campo e link da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "pt-PT": "**Skyberga no Mac: clique pelo número.** Diga “mostre os números”, ou escolha **Mostrar números** na barra, e cada botão, campo e ligação da janela ganha um número. Diga “clique no 7” e a Skyberga clica.",
+        "es": "**Skyberga en Mac: pulsa por número.** Di “muestra los números”, o elige **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Di “pulsa 7” y Skyberga hace clic.",
+        "es-AR": "**Skyberga en Mac: clic por número.** Decí “muestra los números”, o elegí **Mostrar números** en la barra, y cada botón, campo y enlace de la ventana recibe un número. Decí “pulsa 7” y Skyberga hace clic.",
+        "fr": "**Skyberga sur Mac : cliquer par numéro.** Choisissez **Afficher les numéros** dans la barre : chaque bouton, champ et lien de la fenêtre reçoit un numéro. Dites ou saisissez le numéro et Skyberga clique.",
+        "it": "**Skyberga su Mac: clic con un numero.** Scegli **Mostra numeri** nella barra e ogni pulsante, campo e link della finestra riceve un numero. Di’ o scrivi il numero e Skyberga clicca.",
+        "de": "**Skyberga auf dem Mac: per Nummer klicken.** Wähle **Nummern zeigen** in der Leiste, und jede Schaltfläche, jedes Feld und jeder Link im Fenster bekommt eine Nummer. Sage oder tippe die Nummer, und Skyberga klickt.",
+        "pl": "**Skyberga na Macu: klikanie po numerze.** Wybierz **Pokaż numery** na pasku, a każdy przycisk, pole i link w oknie dostanie numer. Powiedz lub wpisz numer, a Skyberga kliknie.",
+        "ru": "**Skyberga на Mac: клик по номеру.** Выберите **Показать номера** на панели, и каждая кнопка, поле и ссылка в окне получит номер. Назовите или введите номер, и Skyberga нажмёт.",
+        "uk": "**Skyberga на Mac: клік за номером.** Виберіть **Показати номери** на панелі, і кожна кнопка, поле та посилання у вікні отримає номер. Назвіть або введіть номер, і Skyberga натисне.",
+        "id": "**Skyberga di Mac: klik dengan angka.** Pilih **Tampilkan angka** di bilah, dan setiap tombol, kolom, serta tautan di jendela mendapat angka. Ucapkan atau ketik angkanya dan Skyberga mengklik.",
+        "ja": "**Mac の Skyberga：番号でクリック。** バーの **番号を表示** を選ぶと、ウインドウの各ボタン、入力欄、リンクに番号が付きます。番号を言うか入力すると、Skyberga がクリックします。",
+        "ko": "**Mac의 Skyberga: 번호로 클릭.** 막대에서 **번호 표시**를 선택하면 창의 각 버튼, 입력란, 링크에 번호가 붙습니다. 번호를 말하거나 입력하면 Skyberga가 클릭합니다.",
+        "zh-CN": "**Mac 上的 Skyberga：用编号点击。** 在工具条中选择**显示编号**，窗口里的每个按钮、输入框和链接都会得到一个编号。说出或输入编号，Skyberga 就会点击。",
+        "zh-TW": "**Mac 上的 Skyberga：用編號點按。** 在工具列選擇**顯示編號**，視窗中的每個按鈕、欄位和連結都會得到一個編號。說出或輸入編號，Skyberga 就會點按。",
+        "th": "**Skyberga บน Mac: คลิกด้วยหมายเลข** เลือก **แสดงหมายเลข** ในแถบ แล้วทุกปุ่ม ช่อง และลิงก์ในหน้าต่างจะได้หมายเลข พูดหรือพิมพ์หมายเลข แล้ว Skyberga จะคลิกให้",
+        "hi": "**Mac पर Skyberga: नंबर से क्लिक।** बार में **नंबर दिखाएँ** चुनें और विंडो के हर बटन, फ़ील्ड और लिंक को एक नंबर मिलेगा। नंबर बोलें या लिखें, Skyberga क्लिक कर देगा।",
+        "bn": "**Mac-এ Skyberga: নম্বর দিয়ে ক্লিক।** বারে **নম্বর দেখান** বেছে নিন, উইন্ডোর প্রতিটি বোতাম, ঘর ও লিংক একটি নম্বর পাবে। নম্বরটি বলুন বা লিখুন, Skyberga ক্লিক করবে।",
+        "ur": "**Mac پر Skyberga: نمبر سے کلک۔** بار میں **نمبر دکھائیں** چنیں، ونڈو کے ہر بٹن، خانے اور لنک کو ایک نمبر ملے گا۔ نمبر بولیں یا لکھیں، Skyberga کلک کر دے گا۔",
+        "gn": "**Skyberga Mac-pe: ejopy papapy rupive.** Eiporavo **Ehechauka papapy** barra-pe, ha opa votõ, kora ha joajúpe ovetãme oguereko peteĩ papapy. Eʼe térã ehai pe papapy ha Skyberga ojopy."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When Mexerica is updated during an answer, the conversation no longer says that the connection to the computer dropped. The warning appears only if the computer stays away for more than 2 minutes.",
+        "pt-BR": "Quando o Mexerica é atualizado durante uma resposta, a conversa não avisa mais que a conexão com o computador caiu. O aviso só aparece se o computador ficar mais de 2 minutos sem voltar.",
+        "pt-PT": "Quando o Mexerica é atualizado durante uma resposta, a conversa já não avisa que a ligação ao computador caiu. O aviso só aparece se o computador ficar mais de 2 minutos sem voltar.",
+        "es": "Cuando Mexerica se actualiza durante una respuesta, la conversación ya no avisa de que se cortó la conexión con el ordenador. El aviso solo aparece si el ordenador tarda más de 2 minutos en volver.",
+        "es-AR": "Cuando Mexerica se actualiza durante una respuesta, la conversación ya no avisa que se cortó la conexión con la computadora. El aviso solo aparece si la computadora tarda más de 2 minutos en volver.",
+        "fr": "Quand Mexerica est mis à jour pendant une réponse, la conversation n’indique plus que la connexion à l’ordinateur a été coupée. L’avertissement n’apparaît que si l’ordinateur reste absent plus de 2 minutes.",
+        "it": "Quando Mexerica viene aggiornato durante una risposta, la conversazione non avvisa più che la connessione al computer è caduta. L’avviso compare solo se il computer resta assente per più di 2 minuti.",
+        "de": "Wird Mexerica während einer Antwort aktualisiert, meldet die Unterhaltung nicht mehr, dass die Verbindung zum Computer abgebrochen ist. Der Hinweis erscheint nur, wenn der Computer länger als 2 Minuten wegbleibt.",
+        "pl": "Gdy Mexerica jest aktualizowana w trakcie odpowiedzi, rozmowa nie informuje już, że połączenie z komputerem zostało przerwane. Ostrzeżenie pojawia się tylko wtedy, gdy komputer nie wraca przez ponad 2 minuty.",
+        "ru": "Если Mexerica обновляется во время ответа, в беседе больше не появляется сообщение о потере связи с компьютером. Предупреждение видно, только если компьютер не возвращается больше 2 минут.",
+        "uk": "Якщо Mexerica оновлюється під час відповіді, у розмові більше не з’являється повідомлення про втрату зв’язку з комп’ютером. Попередження видно, лише якщо комп’ютер не повертається понад 2 хвилини.",
+        "id": "Saat Mexerica diperbarui di tengah jawaban, percakapan tidak lagi memberi tahu bahwa koneksi ke komputer terputus. Peringatan hanya muncul jika komputer tidak kembali selama lebih dari 2 menit.",
+        "ja": "回答の途中で Mexerica が更新されても、コンピューターとの接続が切れたという警告は会話に表示されなくなりました。警告が出るのは、コンピューターが 2 分を超えて戻らない場合だけです。",
+        "ko": "답변 중에 Mexerica가 업데이트되어도 이제 대화에 컴퓨터 연결이 끊겼다는 경고가 나타나지 않습니다. 컴퓨터가 2분 넘게 돌아오지 않을 때만 경고가 나타납니다.",
+        "zh-CN": "如果 Mexerica 在回答过程中更新，对话不会再提示与电脑的连接已断开。只有电脑超过 2 分钟没有恢复时，才会显示警告。",
+        "zh-TW": "如果 Mexerica 在回答過程中更新，對話不會再提示與電腦的連線已中斷。只有電腦超過 2 分鐘沒有恢復時，才會顯示警告。",
+        "th": "เมื่อ Mexerica อัปเดตระหว่างการตอบ การสนทนาจะไม่แจ้งว่าการเชื่อมต่อกับคอมพิวเตอร์หลุดอีกต่อไป คำเตือนจะปรากฏเฉพาะเมื่อคอมพิวเตอร์ไม่กลับมานานเกิน 2 นาที",
+        "hi": "जवाब के दौरान Mexerica अपडेट होने पर बातचीत अब यह नहीं बताती कि कंप्यूटर से कनेक्शन टूट गया। चेतावनी तभी दिखती है जब कंप्यूटर 2 मिनट से ज़्यादा समय तक वापस न आए।",
+        "bn": "উত্তরের মাঝখানে Mexerica আপডেট হলে কথোপকথনে আর কম্পিউটারের সংযোগ বিচ্ছিন্ন হওয়ার কথা দেখায় না। কম্পিউটার ২ মিনিটের বেশি সময় ফিরে না এলে তবেই সতর্কতা দেখা যায়।",
+        "ur": "جواب کے دوران Mexerica اپ ڈیٹ ہو تو گفتگو اب یہ نہیں بتاتی کہ کمپیوٹر سے رابطہ ٹوٹ گیا۔ انتباہ صرف تب آتا ہے جب کمپیوٹر 2 منٹ سے زیادہ واپس نہ آئے۔",
+        "gn": "Oñembopyahu jave Mexerica ombohovái aja, ñomongeta nde’ivéima oñekytĩha joaju computadora ndive. Pe marandu osẽ computadora ndoujevýi ramo 2 aravo’i ári añoite."
       }
     },
     {

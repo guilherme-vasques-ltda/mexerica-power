@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 698] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 720] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -9,6 +9,7 @@ import { aimKey } from './aim.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
+import { withMessage } from './message-text.ts'
 import {
   aimsAt,
   asApproval,
@@ -56,7 +57,7 @@ import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { StepWindow } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -116,6 +117,8 @@ export function createStepWork(deps: Deps) {
     const attempted = effects
     /** The step the person said yes to. */
     let agreed = -1
+    /** The mark of the message that yes was for. */
+    let said: string | null = null
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -259,15 +262,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
+        let seen: Sight | null = null
         const sends =
           returnThatSends(step, target?.window, deps.cursor) ??
           // A window nobody could read may have such a button.
-          (await returnThatInvites(
-            step,
-            target?.window,
-            deps.cursor,
-            async () => (await look())?.sends?.() ?? true,
-          ))
+          (await returnThatInvites(step, target?.window, deps.cursor, async () => {
+            seen = await look()
+
+            return seen?.sends?.() ?? true
+          }))
 
         if (sends) {
           step = sends
@@ -275,6 +278,8 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const message = () =>
+          deps.message(step, current.grant, signal, target, current.steps[index - 1])
         const run = (action: WorkStep) =>
           runThroughPause(deps, action, current.grant, current.turnId, signal, target)
 
@@ -364,6 +369,21 @@ export function createStepWork(deps: Deps) {
           step = { ...step, aim }
           current.steps[index] = step
         }
+        if (step.ends === 'send' && agreed === index) {
+          const { mark } = await message()
+
+          if (mark !== said) {
+            const after = await deps.work.checkpoint(current.grant, signal)
+
+            if (!after) return 'stopped'
+            if (after.lookAgain) continue
+            if (mark === null) return fail('target_changed')
+            // The person changed it while it was asked: the question now is about the new one.
+            place.rewritten(mark)
+            agreed = -1
+            continue
+          }
+        }
         if (step.ends && agreed !== index) {
           const sending = { paused, signal, place: target }
 
@@ -385,7 +405,8 @@ export function createStepWork(deps: Deps) {
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
-          const held = await deps.hold.wait(current.grant, question, signal)
+          const shown = await message()
+          const held = await deps.hold.wait(current.grant, withMessage(question, shown), signal)
 
           if (!held) return 'stopped'
           // Continue asks again, but only after the place is looked at again.
@@ -400,6 +421,7 @@ export function createStepWork(deps: Deps) {
           }
           current.grant = held.grant
           agreed = index
+          said = shown.mark
           // Answering takes a while: the place is looked at again right before the step.
           continue
         }
@@ -426,7 +448,7 @@ export function createStepWork(deps: Deps) {
           sent && target
             ? await savesEvent(
                 step,
-                target.window,
+                seen,
                 look,
                 () => deps.cursor(target.window),
                 async () => (await run(step)).sent,
@@ -549,7 +571,7 @@ export function createStepWork(deps: Deps) {
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
-    if (sight?.editing) current.report.unsaved = true
+    if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}

@@ -77,6 +77,8 @@ export type AxFacts = {
   description?: string
   /** The field where Finder edits a name. */
   nameField?: true
+  /** The title of an event, in the editor of Calendar. */
+  eventTitle?: true
   /** Where the cursor is in a text, how much is selected and how long the text is. */
   cursor?: string
 }
@@ -92,6 +94,7 @@ const FOCUS_KEYS = new Set([
   'title',
   'description',
   'nameField',
+  'eventTitle',
   'cursor',
 ])
 
@@ -101,7 +104,7 @@ const FOCUS_KEYS = new Set([
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description, nameField, cursor } = value as Record<
+  const { focus, role, label, title, description, nameField, eventTitle, cursor } = value as Record<
     string,
     unknown
   >
@@ -113,7 +116,9 @@ export function focusFacts(value: unknown): AxFacts | null {
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
     names.includes(null) ||
-    (nameField !== undefined && (nameField !== true || role !== 'AXTextField')) ||
+    [nameField, eventTitle].some(
+      (mark) => mark !== undefined && (mark !== true || role !== 'AXTextField'),
+    ) ||
     (cursor !== undefined && !(typeof cursor === 'string' && /^\d+:\d+:\d+$/.test(cursor)))
   )
     return null
@@ -125,6 +130,7 @@ export function focusFacts(value: unknown): AxFacts | null {
     ...(t && { title: t }),
     ...(d && { description: d }),
     ...(nameField === true && { nameField }),
+    ...(eventTitle === true && { eventTitle }),
     ...(typeof cursor === 'string' && { cursor }),
   }
 }

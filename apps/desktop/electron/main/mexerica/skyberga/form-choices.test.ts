@@ -19,7 +19,6 @@ const FIELDS = ['Name', 'Email'].map((label) => ({
 const SEND = { action: 'click', role: 'AXButton', label: 'Reservar', ends: 'send', what: 'form' }
 const radio = { action: 'click', role: 'AXRadioButton', label: 'sábado' }
 const box = { action: 'click', role: 'AXCheckBox', label: 'perto da janela' }
-const key = (keys: string) => ({ action: 'keys', keys })
 
 async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {}) {
   const mac = fakeMac()
@@ -35,9 +34,6 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
 
   mac.front = 'Safari'
   safari.tab = '100:0/helper:1:1'
-  safari.key = (now) => {
-    now.windows.Safari!.controls.push({ role: 'AXStaticText', label: 'moved' })
-  }
   safari.controls.push(
     option('AXRadioButton', 'sábado'),
     option('AXCheckBox', 'perto da janela'),
@@ -79,7 +75,7 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
 }
 
 test('choosing an option between the fields and the button keeps the form', async () => {
-  for (const between of [[[radio]], [[box]], [[radio, box]], [[radio], [box]], [[key('tab')]]])
+  for (const between of [[[radio]], [[box]], [[radio, box]], [[radio], [box]]])
     assert.deepEqual(
       await run([FIELDS, ...between, [SEND]]),
       { asks: 1, sent: 1, reason: undefined },

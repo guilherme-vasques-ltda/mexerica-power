@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 340] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 348] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -261,6 +261,14 @@ export function createStepPlace({
       }
 
       return place && (feeds(index) ? place : { ...place, content: null, exact: false })
+    },
+    /** The person wrote something else there, and is asked about that. */
+    rewritten(text: string) {
+      if (!place?.draft) return
+      place.draft = { ...place.draft, text }
+      const earlier = pending.get(app(place.window))
+
+      if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
     },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
