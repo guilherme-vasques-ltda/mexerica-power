@@ -22,7 +22,7 @@ export const windows = process.platform === 'win32'
 export const realHome = process.platform === 'darwin'
 
 /** The command lines of every process on this computer. */
-const processes = () =>
+export const processes = () =>
   windows
     ? execFileSync(
         'powershell',
@@ -139,9 +139,18 @@ export async function openAgent(page: Page, title: string) {
 }
 
 export async function type(page: Page, text: string) {
-  await page.getByRole('textbox', { name: 'Message' }).click()
+  const box = page.getByRole('textbox', { name: 'Message' })
+
+  await box.click()
   await page.keyboard.insertText(text)
   await page.keyboard.press('Enter')
+  // A chat still opening can ignore Enter: as a person would, press it again while the text is there.
+  for (let i = 0; i < 10; i++) {
+    await sleep(1500)
+    if (!(await box.first().textContent())?.includes(text.slice(0, 20))) return
+    await page.keyboard.press('Enter')
+  }
+  throw new Error('the message stayed in its box')
 }
 
 /** A file dragged onto the composer, as from the Finder or Explorer. */
@@ -211,14 +220,24 @@ export const result = (request: Json) =>
 /** What an app ended by force leaves behind can hold its debugging port, so each one has its own. */
 let port = 19321
 
-export const launch = (executable: string, email: string, root: string) =>
-  openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
+export async function launch(executable: string, email: string, root: string) {
+  const app = await openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
     name: 'pi',
     email,
     root,
     port: port++,
     realHome,
   })
+  // On a small screen a notice covers the composer until it is dismissed.
+  const notice = app.page
+    .getByRole('region', { name: 'Notifications' })
+    .getByLabel('Dismiss', { exact: true })
+    .first()
+
+  await app.page.addLocatorHandler(notice, () => notice.click())
+
+  return app
+}
 
 export async function quit(app: Open, executable: string) {
   const closed = await close(app)
