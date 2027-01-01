@@ -1637,6 +1637,84 @@
         "ur": "بلٹ اِن AI پر موجود ایجنٹ اب **دستیاب نہیں** نہیں دکھاتا، جب اس کا کمپیوٹر آن ہو اور وہ جواب دے سکتا ہو۔",
         "gn": "Peteĩ Agente oĩva IA oúva ndive-pe ndojehechaukavéima **Ndojeguerekói** ramo, icomputadora hendy jave ha ikatu jave ombohovái."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a tool test gets no clear answer, Connect your AI now says the test was inconclusive instead of saying tools are unavailable.",
+        "pt-BR": "Quando o teste de ferramentas não tem resposta clara, Conecte sua IA agora diz que o teste foi inconclusivo, em vez de dizer que as ferramentas estão indisponíveis.",
+        "pt-PT": "Quando o teste de ferramentas não tem resposta clara, Ligue sua IA diz agora que o teste foi inconclusivo, em vez de dizer que as ferramentas estão indisponíveis.",
+        "es": "Cuando la prueba de herramientas no recibe una respuesta clara, Conecta tu IA ahora dice que la prueba no fue concluyente en vez de decir que las herramientas no están disponibles.",
+        "es-AR": "Cuando la prueba de herramientas no recibe una respuesta clara, Conectá tu IA ahora dice que la prueba no fue concluyente en vez de decir que las herramientas no están disponibles.",
+        "fr": "Lorsqu’un test des outils n’obtient pas de réponse claire, Connectez votre IA indique désormais que le test n’est pas concluant au lieu de dire que les outils sont indisponibles.",
+        "it": "Quando il test degli strumenti non riceve una risposta chiara, Connetti la tua intelligenza artificiale ora dice che il test non è conclusivo invece di dire che gli strumenti non sono disponibili.",
+        "de": "Wenn ein Werkzeugtest keine klare Antwort erhält, meldet „Verbinde deine KI“ jetzt, dass der Test nicht eindeutig war, statt die Werkzeuge als nicht verfügbar zu bezeichnen.",
+        "pl": "Gdy test narzędzi nie daje jasnej odpowiedzi, ekran „Połącz swoją sztuczną inteligencję” informuje teraz, że test był nierozstrzygnięty, zamiast twierdzić, że narzędzia są niedostępne.",
+        "ru": "Если проверка инструментов не даёт ясного ответа, в разделе «Подключите свой ИИ» теперь сказано, что результат неопределённый, а не что инструменты недоступны.",
+        "uk": "Якщо перевірка інструментів не дає чіткої відповіді, у розділі «Підключіть свій ШІ» тепер сказано, що результат невизначений, а не що інструменти недоступні.",
+        "id": "Jika uji alat tidak mendapat jawaban yang jelas, Hubungkan AI Anda kini menyatakan hasilnya belum pasti, bukan menyatakan alat tidak tersedia.",
+        "ja": "ツールのテストで明確な応答がない場合、「AI を接続」はツールが使えないとは表示せず、テストの結果が不確定であることを表示するようになりました。",
+        "ko": "도구 테스트에서 명확한 응답이 없으면, 이제 ‘AI 연결’은 도구를 사용할 수 없다고 하지 않고 테스트 결과가 불확실하다고 알려 줍니다.",
+        "zh-CN": "当工具测试没有得到明确答复时，“连接你的 AI”现在会说明测试结果不确定，而不是说工具不可用。",
+        "zh-TW": "當工具測試沒有得到明確回覆時，「連接你的 AI」現在會說明測試結果不確定，而不是說工具無法使用。",
+        "th": "เมื่อการทดสอบเครื่องมือไม่ได้คำตอบที่ชัดเจน หน้าเชื่อมต่อ AI ของคุณจะบอกว่าการทดสอบยังสรุปไม่ได้ แทนที่จะบอกว่าใช้เครื่องมือไม่ได้",
+        "hi": "जब टूल जाँच का साफ़ जवाब नहीं मिलता, तो अब ‘अपना AI कनेक्ट करें’ टूल को अनुपलब्ध बताने के बजाय कहता है कि जाँच अनिर्णायक रही।",
+        "bn": "টুল পরীক্ষায় স্পষ্ট উত্তর না পাওয়া গেলে, ‘আপনার AI কানেক্ট করুন’ এখন টুল অনুপলব্ধ না বলে জানায় যে পরীক্ষাটি অনিশ্চিত ছিল।",
+        "ur": "جب ٹول کی جانچ کا واضح جواب نہ ملے تو اب «اپنا AI مربوط کریں» ٹولز کو دستیاب نہ ہونے کے بجائے بتاتا ہے کہ جانچ غیر نتیجہ خیز رہی۔",
+        "gn": "Pe tembipuru ñeha’ã ndaguerekóiramo mbohovái hesakãva, Embojoaju nde AI he’i ko’ág̃a ñeha’ã ndoguerekói ha’eha, ha nde’ívéima umi tembipuru ndaiporiha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In long conversations, an Agent that changes AI keeps your first request, and your later corrections still count.",
+        "pt-BR": "Em conversas longas, o Agente que troca de IA mantém o seu primeiro pedido, e as correções feitas depois continuam valendo.",
+        "pt-PT": "Em conversas longas, o Agente que muda de IA mantém o seu primeiro pedido, e as correções feitas depois continuam a valer.",
+        "es": "En conversaciones largas, un Agente que cambia de IA conserva tu primer pedido, y tus correcciones posteriores siguen valiendo.",
+        "es-AR": "En conversaciones largas, un Agente que cambia de IA conserva tu primer pedido, y tus correcciones posteriores siguen valiendo.",
+        "fr": "Dans les longues conversations, un Agent qui change d’IA garde votre première demande, et vos corrections ultérieures restent prises en compte.",
+        "it": "Nelle conversazioni lunghe, un Agente che cambia IA conserva la tua prima richiesta, e le correzioni successive continuano a valere.",
+        "de": "In langen Unterhaltungen behält ein Agent beim Wechsel der KI deine erste Anfrage, und spätere Korrekturen gelten weiterhin.",
+        "pl": "W długich rozmowach Agent po zmianie SI pamięta Twoją pierwszą prośbę, a późniejsze poprawki nadal obowiązują.",
+        "ru": "В длинных разговорах Агент при смене ИИ сохраняет вашу первую просьбу, а более поздние исправления по-прежнему действуют.",
+        "uk": "У довгих розмовах Агент після зміни ШІ зберігає ваше перше прохання, а пізніші виправлення й далі чинні.",
+        "id": "Dalam percakapan panjang, Agen yang berganti AI tetap mengingat permintaan pertama Anda, dan koreksi setelahnya tetap berlaku.",
+        "ja": "長い会話でも、AI を切り替えたエージェントは最初の依頼を保ち、その後の訂正も引き続き反映されます。",
+        "ko": "긴 대화에서 에이전트가 AI를 바꿔도 첫 요청을 기억하며, 이후에 바로잡은 내용도 그대로 적용됩니다.",
+        "zh-CN": "在长对话中，智能体切换 AI 后仍会保留你最初的请求，之后的更正也依然有效。",
+        "zh-TW": "在長對話中，智慧體切換 AI 後仍會保留你最初的請求，之後的更正也依然有效。",
+        "th": "ในการสนทนายาว เอเจนต์ที่เปลี่ยน AI จะยังจำคำขอแรกของคุณไว้ และการแก้ไขในภายหลังยังมีผล",
+        "hi": "लंबी बातचीत में AI बदलने पर एजेंट आपका पहला अनुरोध याद रखता है, और बाद के सुधार लागू रहते हैं।",
+        "bn": "দীর্ঘ কথোপকথনে AI বদলালেও এজেন্ট আপনার প্রথম অনুরোধ মনে রাখে, আর পরের সংশোধনগুলো বহাল থাকে।",
+        "ur": "لمبی گفتگو میں AI بدلنے پر ایجنٹ آپ کی پہلی درخواست یاد رکھتا ہے، اور بعد کی تصحیحات برقرار رہتی ہیں۔",
+        "gn": "Ñomongeta pukúpe, Agente omoambuéva IA omombyta ne mba’ejerure peteĩha, ha umi ñemyatyrõ upe riregua oiko gueteri."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "When an Agent resumes a private conversation, it is reminded of the last Drive document it saved there, as long as you can still open it.",
+        "pt-BR": "Ao retomar uma conversa privada, o Agente é lembrado do último documento do Drive que salvou nela, desde que você ainda tenha acesso a ele.",
+        "pt-PT": "Ao retomar uma conversa privada, o Agente é lembrado do último documento do Drive que guardou nela, desde que ainda tenha acesso a ele.",
+        "es": "Al retomar una conversación privada, el Agente recibe un recordatorio del último documento de Drive que guardó allí, siempre que todavía tengas acceso.",
+        "es-AR": "Al retomar una conversación privada, el Agente recibe un recordatorio del último documento de Drive que guardó ahí, siempre que todavía tengas acceso.",
+        "fr": "À la reprise d’une conversation privée, l’Agent se voit rappeler le dernier document Drive qu’il y a enregistré, tant que vous y avez accès.",
+        "it": "Quando riprende una conversazione privata, l’Agente riceve un promemoria dell’ultimo documento di Drive che vi ha salvato, purché tu possa ancora aprirlo.",
+        "de": "Wenn ein Agent eine private Unterhaltung fortsetzt, wird er an das zuletzt dort gespeicherte Drive-Dokument erinnert, solange du noch Zugriff darauf hast.",
+        "pl": "Po powrocie do prywatnej rozmowy Agent otrzymuje przypomnienie o ostatnim dokumencie z Dysku, który w niej zapisał, o ile nadal masz do niego dostęp.",
+        "ru": "Возобновляя личный разговор, Агент получает напоминание о последнем документе Drive, который он там сохранил, если у вас всё ещё есть к нему доступ.",
+        "uk": "Відновлюючи приватну розмову, Агент отримує нагадування про останній документ Drive, який він там зберіг, якщо ви досі маєте до нього доступ.",
+        "id": "Saat melanjutkan percakapan pribadi, Agen diingatkan tentang dokumen Drive terakhir yang disimpannya di sana, selama Anda masih bisa membukanya.",
+        "ja": "非公開の会話を再開すると、エージェントはそこで最後に保存したドライブの文書を知らされます（あなたがまだ開ける場合）。",
+        "ko": "비공개 대화를 다시 이어 갈 때, 아직 열 수 있는 문서라면 에이전트에게 그 대화에서 마지막으로 저장한 드라이브 문서를 알려 줍니다.",
+        "zh-CN": "继续私密对话时，只要你仍能打开，智能体会收到它在该对话中最后保存的云端硬盘文档提示。",
+        "zh-TW": "繼續私人對話時，只要你仍能開啟，智慧體會收到它在該對話中最後儲存的雲端硬碟文件提示。",
+        "th": "เมื่อกลับมาคุยต่อในการสนทนาส่วนตัว เอเจนต์จะได้รับการเตือนถึงเอกสาร Drive ล่าสุดที่บันทึกไว้ที่นั่น ตราบใดที่คุณยังเปิดได้",
+        "hi": "निजी बातचीत फिर शुरू होने पर एजेंट को वहाँ सहेजा गया पिछला Drive दस्तावेज़ याद दिलाया जाता है, बशर्ते आप उसे अब भी खोल सकें।",
+        "bn": "ব্যক্তিগত কথোপকথন আবার শুরু হলে, আপনি এখনও খুলতে পারলে, সেখানে সর্বশেষ সংরক্ষিত Drive নথির কথা এজেন্টকে মনে করিয়ে দেওয়া হয়।",
+        "ur": "نجی گفتگو دوبارہ شروع ہونے پر ایجنٹ کو وہاں محفوظ کی گئی آخری Drive دستاویز یاد دلائی جاتی ہے، بشرطیکہ آپ اسے اب بھی کھول سکیں۔",
+        "gn": "Ñomongeta ñemiguápe ojevy jave, Agente-pe oñemomandu’a kuatia paha Drive-pegua oñongatuva’ekue upépe, ikatu gueteri aja rembojuruja."
+      }
     }
   ]
 }
