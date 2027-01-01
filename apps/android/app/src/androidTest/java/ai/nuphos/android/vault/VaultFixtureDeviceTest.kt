@@ -187,6 +187,8 @@ class VaultFixtureDeviceTest {
         click(str(R.string.mexerica_vault_add))
         fill(name, value)
         click(str(R.string.vault_save))
+        // The name is also in the open form, so the saved item is what says it is done.
+        compose.waitUntil(30_000) { synchronized(this) { name in items } }
         await(name)
     }
 
