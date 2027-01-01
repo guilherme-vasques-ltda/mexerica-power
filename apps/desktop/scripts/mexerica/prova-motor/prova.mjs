@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -54,6 +54,12 @@ try {
   }
   const source = join(process.env.HOME, 'src')
   const runner = join(source, 'scripts/e2e/skyberga-requests/corner-run.mjs')
+  const stack = join(source, 'scripts/e2e/stack.ts')
+  const stackCode = await readFile(stack, 'utf8')
+  const loop = '  for (const [label, name, provider] of ['
+
+  assert.ok(stackCode.includes(loop))
+  await writeFile(stack, stackCode.replace(loop, `  if (process.env.CORNER_BENCH === '1') return stack\n\n${loop}`))
 
   await copyFile(join(here, 'corner-run-bench.mjs'), runner)
   try {
@@ -65,6 +71,7 @@ try {
         PATH: `${process.env.HOME}/t/node_modules/.bin:${process.env.PATH}`,
         E2E_ARTIFACTS: fixtures,
         MONGOD: join(fixtures, 'bin/mongod'),
+        CORNER_BENCH: '1',
       },
       stdio: 'ignore',
     })
