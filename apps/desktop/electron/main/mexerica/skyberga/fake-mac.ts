@@ -63,6 +63,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   checkDraft?: (draft: DraftCheck) => boolean
   /** As a computer whose helper has no way to read a field back: it answers that none matches. */
   readsNoFields?: boolean
+  /** What a question of macOS itself says, over the window in front. */
+  systemPrompt?: string
   /** Whether the browser is closed when an address is about to open. */
   browserClosed?: boolean
   /** Called when an address was handed to the browser. */
@@ -526,6 +528,7 @@ export async function fakeSession(
     over,
     mayPay: purchase.mayPay,
     declined: purchase.declined,
+    systemPrompt: async () => mac.systemPrompt ?? null,
     paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {

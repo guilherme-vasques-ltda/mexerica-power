@@ -17,6 +17,7 @@ import {
 import { driverRecord } from './browser-attachment.ts'
 import {
   focusReader,
+  promptReader,
   lookAtSurface,
   probeSurface,
   readSurface,
@@ -256,6 +257,7 @@ export function desktopDriver(
     glance: () => watch.read(),
     focus,
     written: fileMark(executorPath),
+    systemPrompt: promptReader(executable),
     reading: { checkDraft, readsBack: readsFields(executorPath) },
     snapshot,
     locate,

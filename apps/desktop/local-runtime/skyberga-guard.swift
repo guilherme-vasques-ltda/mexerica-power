@@ -1039,6 +1039,35 @@ func windowOf(app bundle: String) -> (Int32, Int)? {
     return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
 }
 
+/// What a question of macOS itself says, such as whether an app may use a folder or a site may
+/// download. It belongs to no app in front and covers the window that waits for it. Empty when its
+/// words cannot be read. Only the words: what it offers to press is the person's.
+func systemPrompt() -> String? {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    guard let pid = windows.lazy.compactMap({ row -> pid_t? in
+        guard let layer = row[kCGWindowLayer as String] as? Int, layer > 0,
+              let pid = row[kCGWindowOwnerPID as String] as? pid_t,
+              let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+              bundle == "com.apple.UserNotificationCenter" else { return nil }
+        return pid
+    }).first else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+    }
+    var texts: [String] = []
+    var pending = read(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+    for _ in 0..<40 where !pending.isEmpty {
+        let item = pending.removeFirst()
+        if read(item, kAXRoleAttribute) as? String == kAXStaticTextRole,
+           let text = read(item, kAXValueAttribute) as? String, !text.isEmpty { texts.append(text) }
+        pending.append(contentsOf: read(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    }
+    return String(texts.joined(separator: " ").prefix(300))
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -1164,6 +1193,11 @@ if arguments.first == "--probe-surface" {
 if arguments.first == "--watch-surface" {
     guard arguments.count == 1, let pageApps else { exit(1) }
     SurfaceWatch(pageApps: pageApps).run()
+}
+if arguments == ["--system-prompt"] {
+    guard let text = systemPrompt() else { exit(1) }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: ["text": text]))
+    exit(0)
 }
 if arguments.first == "--surface" {
     let target: (Int32, Int)?
