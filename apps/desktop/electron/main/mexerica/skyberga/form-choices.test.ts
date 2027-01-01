@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { fakeMac, fakeSession } from './fake-mac.ts'
+import { textFingerprint } from './step-draft.ts'
 import { readWorkSteps } from './work-step.ts'
 
 import type { FakeMac } from './fake-mac.ts'
@@ -50,6 +51,13 @@ async function run(calls: object[][], chosen: (mac: FakeMac) => void = () => {})
       },
     },
   )
+  // As the helper does: each field still has to show what was typed in it.
+  mac.checkDraft = ({ text }) =>
+    FIELDS.every(({ label }) => {
+      const field = mac.windows.Safari!.controls.find((one) => one.label === label)
+
+      return textFingerprint(field?.value ?? '') === text
+    })
   const { steps, controller, hold } = await fakeSession(mac, { bar: false })
   let asks = 0
   let reason: string | undefined
