@@ -412,6 +412,21 @@ test('Google gets a file only by the connection, key and team the person declare
   assert.equal(await sends(), false)
 })
 
+test('Stop answers the card before it ends the turn, and no request goes on without the file', async (t) => {
+  const made = await extension(t, { model: CLAUDE })
+  const prompt = promptWith(attach(made.dir, 'deal.pdf', '%PDF-body'))
+  const stop = new AbortController()
+  made.ctx.signal = stop.signal
+  made.ctx.ui.confirm = async () => {
+    setTimeout(() => stop.abort(), 20)
+    return false
+  }
+  made.start(prompt)
+  assert.equal(await made.request(prompt), undefined)
+  assert.equal(stop.signal.aborted, true)
+  assert.deepEqual(made.notices, [])
+})
+
 test('a video is read by the app where it runs, and by ffmpeg only when the app cannot', async (t) => {
   const asked = []
   let status = 200
