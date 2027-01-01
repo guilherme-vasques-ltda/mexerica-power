@@ -8,7 +8,7 @@ import { cleanName, nameKey, nameProblem } from './names.ts'
 import { readStep, readSteps } from './read-step.ts'
 import { unsavable } from './savable.ts'
 
-import type { Locale } from '../../../../../src/i18n/languages.ts'
+import type { Locale } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import type {
   EditedStep,
   SavedCard,

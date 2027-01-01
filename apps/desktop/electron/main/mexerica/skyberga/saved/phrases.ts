@@ -7,7 +7,7 @@ import { cleanName } from './names.ts'
 import { ERASE, SAVE, WHEN } from './phrase-tables.ts'
 import { startsStep } from './read-step.ts'
 
-import type { Locale } from '../../../../../src/i18n/languages.ts'
+import type { Locale } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 
 export type SavedPhrase =
   | { kind: 'save'; name: string }

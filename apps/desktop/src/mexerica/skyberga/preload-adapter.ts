@@ -31,7 +31,7 @@ import type {
   SkybergaSettingsBridge,
 } from './bridge.ts'
 import type { SkybergaLiveFeed } from './live-bridge.ts'
-import type { SkybergaSavedBridge } from '../../../electron/preload-parts/skyberga-saved.ts'
+import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 /** What the preload exposes as `window.mexericaSkyberga`. */
 export type SkybergaPreloadApi = {

@@ -28,7 +28,7 @@ import type {
   SkybergaSettingsState,
 } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
-import type { SkybergaSavedBridge } from '../../../electron/preload-parts/skyberga-saved.ts'
+import type { SkybergaSavedBridge } from '../../../shared/mexerica/skyberga-saved/messages.ts'
 
 type Toggle = 'enabled' | 'allowAct' | 'listenWhilePointing'
 

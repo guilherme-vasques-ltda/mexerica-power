@@ -13,7 +13,7 @@ import { lineOf } from './step-line.ts'
 import { useSaved } from './useSaved.ts'
 
 import type { ReactNode } from 'react'
-import type { SkybergaSavedBridge } from '../../../../electron/preload-parts/skyberga-saved.ts'
+import type { SkybergaSavedBridge } from '../../../../shared/mexerica/skyberga-saved/messages.ts'
 import type { SavedRequest, SavedState } from '../../../../shared/mexerica/skyberga-saved/types.ts'
 
 const BOX = 'rounded-xl border border-line-control/60 bg-surface/40'

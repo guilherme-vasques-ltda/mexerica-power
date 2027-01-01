@@ -13,7 +13,7 @@ import { createSavedRecorder } from './recorder.ts'
 import { createSavedRunner } from './runner.ts'
 import { unsavable } from './savable.ts'
 
-import type { Locale } from '../../../../../src/i18n/languages.ts'
+import type { Locale } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import type {
   SavedCommand,
   SavedReply,

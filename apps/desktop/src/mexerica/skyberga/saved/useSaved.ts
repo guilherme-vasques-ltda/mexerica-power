@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
-import type { SkybergaSavedBridge } from '../../../../electron/preload-parts/skyberga-saved.ts'
+import type { SkybergaSavedBridge } from '../../../../shared/mexerica/skyberga-saved/messages.ts'
 import type {
   SavedCommand,
   SavedReply,

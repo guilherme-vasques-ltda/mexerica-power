@@ -4,6 +4,8 @@
 import type { Locale } from '../../../src/i18n/languages.ts'
 import type { SavedStep } from './types.ts'
 
+export type { Locale }
+
 const KINDS = [
   'open',
   'click',

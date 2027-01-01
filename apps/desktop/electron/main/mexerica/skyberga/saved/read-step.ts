@@ -16,7 +16,7 @@ import { ARTICLE, JOINS, OPENS_FIRST, OPENS_LAST } from './open-words.ts'
 import { instantStep } from './instant-step.ts'
 import { cleanUrl } from './secrets.ts'
 
-import type { Locale } from '../../../../../src/i18n/languages.ts'
+import type { Locale } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { StepKind } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 

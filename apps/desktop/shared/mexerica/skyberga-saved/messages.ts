@@ -14,7 +14,14 @@ import {
   words,
 } from './types.ts'
 
-import type { EditedStep, SavedCommand, SavedReply } from './types.ts'
+import type { EditedStep, SavedCommand, SavedReply, SavedState } from './types.ts'
+
+/** Saved requests as a window has them. */
+export type SkybergaSavedBridge = {
+  /** Null when main did not answer. */
+  command: (command: SavedCommand) => Promise<SavedReply | null>
+  onState: (listener: (state: SavedState) => void) => () => void
+}
 
 const isEdited = (value: unknown): value is EditedStep => {
   const kept = only(value, ['step'])
