@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { TestContext } from 'node:test'
+
 import { createWatch, WATCH_HOUR_MS, WATCH_INTERVAL_MS } from './watch.ts'
-import type { WatchRead } from './watch.ts'
+
 import type { WatchPhase } from '../../../../../../../packages/skyberga/src/watch.ts'
+import type { WatchRead } from './watch.ts'
+import type { TestContext } from 'node:test'
 
 const text = (...lines: string[]): WatchRead => ({ kind: 'text', lines, place: 'document' })
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
@@ -98,6 +100,7 @@ test('a new value is not exported when a secret label was already in the window'
     lines: ['Rede: Casa', 'Senha do Wi-Fi'],
     secret: true,
   })
+
   watch.start(1, 'rede configurada')
   await flush()
   await next({
@@ -116,6 +119,7 @@ test('another conversation cannot supply text, even when it stays in the same wi
     place: 'ana',
     lines: ['Sua encomenda está em trânsito'],
   })
+
   watch.start(1, 'Ana respondeu')
   await flush()
   await next({ kind: 'text', place: 'bruno', lines: ['Primeira mensagem'] })

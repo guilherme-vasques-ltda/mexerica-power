@@ -54,7 +54,7 @@ function comparable(
   after: ReadonlyMap<string, number>,
   fresh: readonly string[],
 ) {
-  const gone = added(after, before).length
+  const gone = [...before].filter(([line, count]) => count > (after.get(line) ?? 0)).length
 
   return gone <= 2 && gone * 2 <= Math.max(before.size, 2) && fresh.length <= 12
 }

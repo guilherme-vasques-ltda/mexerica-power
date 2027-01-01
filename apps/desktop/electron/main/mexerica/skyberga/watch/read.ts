@@ -4,6 +4,7 @@ import { ordinaryPage, ordinaryWebDestination } from '../browser-page.ts'
 import { namesSecret } from '../saved/secrets.ts'
 import { tellsSecret } from '../saved/told-secret.ts'
 import { openNames } from '../window-names.ts'
+
 import type { AxSnapshot } from '../ax-resolver.ts'
 import type { createDesktopSession } from '../desktop-session.ts'
 import type { Sample } from '../surface-look.ts'
@@ -108,6 +109,7 @@ export function watchReader(
     if (!snapshot) return { kind: 'unavailable' }
     if (snapshot.surfaceIdentity !== after.identity || before.identity !== after.identity)
       return { kind: 'unavailable' }
+
     return watchObservation(snapshot)
   }
 }
