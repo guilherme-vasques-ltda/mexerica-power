@@ -96,7 +96,16 @@ export async function processSubscriptionEnding(
   if (!request) return 'ended'
   const ended = (found: Awaited<ReturnType<SalePorts['find']>>) =>
     found !== 'absent' && found.stripe?.subscriptionActive === false
-  let problem: unknown
+  const noticeIfLate = async () => {
+    if (now.getTime() - request.requestedAt.getTime() >= SUBSCRIPTION_END_NOTICE_MS)
+      await notifyOnce(
+        purchaseId,
+        'needs_person',
+        ports,
+        'needs_person:subscription_not_ended',
+        now,
+      )
+  }
 
   try {
     let found = await ports.find(purchaseId)
@@ -123,11 +132,10 @@ export async function processSubscriptionEnding(
     }
     if (ended(found)) return 'waiting'
   } catch (error) {
-    problem = error
+    await noticeIfLate()
+    throw error
   }
-  if (now.getTime() - request.requestedAt.getTime() >= SUBSCRIPTION_END_NOTICE_MS)
-    await notifyOnce(purchaseId, 'needs_person', ports, 'needs_person:subscription_not_ended', now)
-  if (problem) throw problem
+  await noticeIfLate()
 
   return 'waiting'
 }
