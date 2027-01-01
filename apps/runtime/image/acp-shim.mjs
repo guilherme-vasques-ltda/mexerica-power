@@ -56,7 +56,12 @@ import { forgetOpenCode2Prompt, openCode2Refused } from './mexerica/opencode-for
 import { openCodeImported } from './mexerica/opencode-import.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeSubagents, subagentTitle } from './mexerica/opencode-subagents.mjs'
-import { silentMcpNotice, silentMcpServers } from './mexerica/silent-mcp.mjs'
+import {
+  openCode2LostMcp,
+  openCodeLostMcp,
+  silentMcpNotice,
+  silentMcpServers,
+} from './mexerica/silent-mcp.mjs'
 import {
   dshPagePatch,
   grokPageHook,
@@ -811,16 +816,24 @@ export function runShim({
   const piConfirmed = new Map()
   const piSettingModel = new Map()
 
+  // Mexerica: the MCP servers OpenCode 2.x gave up on since it started (mexerica/silent-mcp.mjs).
+  const lostMcp = new Set()
+
   // Only a known cause is reported when the agent exits while starting.
   const noteCause = (child, passOn) =>
     createInterface({ input: child.stderr }).on('line', (line) => {
       if (line.includes('database is locked')) child.cause = 'database is locked'
-      if (passOn) process.stderr.write(`${line}\n`)
+      // Mexerica: OpenCode 2.x's own log is read only for the servers it gave up on.
+      if (openCode2 && line.startsWith('timestamp=')) {
+        const name = openCode2LostMcp(line)
+        if (name) lostMcp.add(name)
+      } else if (passOn) process.stderr.write(`${line}\n`)
     })
   const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
     agent = undefined
+    lostMcp.clear()
     piConfirmed.clear()
     piSettingModel.clear()
     previous?.kill('SIGTERM')
@@ -873,6 +886,7 @@ export function runShim({
       configHome?.close()
     }
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
+    if (openCode2) env = { ...env, OPENCODE_PRINT_LOGS: '1', OPENCODE_LOG_LEVEL: 'WARN' }
     if (
       provider === 'grok' &&
       searchAsks(env) &&
@@ -1430,6 +1444,17 @@ export function runShim({
     })
   }
 
+  // Mexerica: the servers a session has just opened without (mexerica/silent-mcp.mjs).
+  const unconnected = async ({ cwd, mcpServers }) => {
+    if (!openCode2)
+      return agentEndpoint && mcpServers.length
+        ? openCodeLostMcp(agentEndpoint, mcpServers, cwd)
+        : []
+    // What its log said before this answer may still be on its way.
+    await new Promise((resolve) => setImmediate(resolve))
+    return mcpServers.filter(({ name }) => lostMcp.has(name))
+  }
+
   const openSession = async (message) => {
     const context = sessionContext(message.params)
     spec.checkSession?.(context?.env, message)
@@ -1509,10 +1534,7 @@ export function runShim({
         },
       })
     const silent = spec.probeMcp ? await silentMcpServers(params.mcpServers, mcpSilentMs) : []
-    if (silent.length) {
-      params.mcpServers = params.mcpServers.filter((server) => !silent.includes(server))
-      text = [text, silentMcpNotice(silent)].filter(Boolean).join('\n\n')
-    }
+    params.mcpServers = params.mcpServers.filter((server) => !silent.includes(server))
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     const instructed = spec.instruct || spec.writeInstructions?.(agentEnvironment, text)
     if (provider === 'pi' && params.sessionId) {
@@ -1530,6 +1552,11 @@ export function runShim({
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
       if (reply.error) return reply
+      const lost = [...silent, ...(spec.probeMcp ? await unconnected(params) : [])]
+      if (lost.length) {
+        log(`the session opened without ${lost.map(({ name }) => name).join(', ')}`)
+        text = [text, silentMcpNotice(lost)].filter(Boolean).join('\n\n')
+      }
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
