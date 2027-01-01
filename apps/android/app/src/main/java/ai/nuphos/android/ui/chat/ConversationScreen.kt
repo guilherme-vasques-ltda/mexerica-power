@@ -142,6 +142,7 @@ import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.model.ChatTime
 import ai.nuphos.android.model.MessageAttribution
 import ai.nuphos.android.session.ChatSession
+import ai.nuphos.android.mexerica.chatapproval.distributionReview
 import ai.nuphos.android.mexerica.moderation.LocalModeration
 import ai.nuphos.android.mexerica.moderation.ModerationDialogs
 import ai.nuphos.android.mexerica.moderation.ReportTarget
@@ -1294,6 +1295,10 @@ private fun ApprovalActions(part: ChatPart.Tool, enabled: Boolean, session: Chat
             Text(reason?.let { stringResource(R.string.chat_authorization_required_reason, it) } ?: stringResource(R.string.chat_authorization_required),
                 style = IosText.footnote, color = body)
         }
+        part.distributionReview?.let { review ->
+            Text(review, Modifier.fillMaxWidth().testTag("distribution-review"), style = IosText.caption,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = body)
+        }
         val plan = if (answer != null) answer.planStatus else session.planStatusRequest(part.toolCallId)
         if (enabled && plan != null && answer != null) {
             ai.nuphos.android.mexerica.planstatus.PlanStatusActions(plan, answer.enabled, answer.decide)
@@ -1354,7 +1359,7 @@ internal fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatS
                     color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ElapsedBadge(part)
             }
-            part.command?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
+            part.command?.takeIf { part.distributionReview == null }?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
                 Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis, style = IosText.caption,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = MaterialTheme.colorScheme.secondary)
             }

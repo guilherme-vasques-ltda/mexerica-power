@@ -2,6 +2,7 @@
 // that failed to start, so the conversation placed on it never loses its place.
 import { createHash } from 'node:crypto'
 
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { agentDevices } from '@/lib/agent/devices/store'
 
 import { mongoCloudMachineStore } from '../box-drivers/machines'
@@ -23,6 +24,10 @@ export function cloudDeviceId({ workId, teamId, userId }: CloudWorkOwner): strin
     hex.slice(16, 20),
     hex.slice(20, 32),
   ].join('-')
+}
+
+export function cloudWorkRuntime(owner: CloudWorkOwner): string {
+  return localRuntimeId({ userId: owner.userId, deviceId: cloudDeviceId(owner), provider: 'pi' })
 }
 
 /** Registers it with the agent it will report, so it is offered while still offline. */

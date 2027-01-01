@@ -12,6 +12,7 @@ import {
   adoptLocalAgent,
   engineCatalog,
   getLocalRuntimeState,
+  piSwitch,
   restartOwnAgents,
 } from '../main/local-runtime/index.ts'
 import { piConnections } from '../main/mexerica/pi-connections.ts'
@@ -63,8 +64,11 @@ async function open(event: IpcMainInvokeEvent) {
     connections,
     home,
     online,
+    // Nothing new goes to it until the server says so; what is there stays in sight.
     runtimeId:
-      available && cli?.installed ? `local_${userId}_${readDeviceIdentity().deviceId}_pi` : null,
+      piSwitch.on() && available && cli?.installed
+        ? `local_${userId}_${readDeviceIdentity().deviceId}_pi`
+        : null,
   }
 }
 

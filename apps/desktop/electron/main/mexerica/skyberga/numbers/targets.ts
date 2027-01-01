@@ -3,6 +3,8 @@
 import { createHash } from 'node:crypto'
 
 import { members as windowMembers } from '../ax-resolver.ts'
+import { endingOfLabel } from '../label-ending.ts'
+import { paysNow } from '../pay-labels.ts'
 
 import type { AxSnapshot, AxTarget } from '../ax-resolver.ts'
 
@@ -20,8 +22,8 @@ const CONTROLS = new Set(
 const SCROLLS = new Set(['AXScrollArea', 'AXWebArea'])
 const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXSearchField', 'AXComboBox'])
 
-const named = ({ node }: Member) =>
-  [node.label, node.title, node.description, node.automation_id].some(Boolean)
+/** A name a person can read. An identifier is not one: nobody knows what such a button does. */
+const named = ({ node }: Member) => [node.label, node.title, node.description].some(Boolean)
 
 /** A row of a sidebar or a list, and an icon in a folder, are pressed as a button is. */
 function item({ node, ancestors }: Member) {
@@ -112,17 +114,26 @@ const same = (a: Numbered, b: Numbered) =>
   a.role === b.role &&
   a.target.target.semantic.redactedLabel === b.target.target.semantic.redactedLabel
 
+/** It sends, deletes, approves or pays: what it does it to may be named above it. */
+const weighs = ({ role, target }: Numbered) => {
+  const label = target.target.semantic.redactedLabel
+
+  return !!label && (endingOfLabel(label, role) !== null || paysNow(label, false))
+}
+
 /**
- * The words that tell a control from the others like it: on its line, and with others like it on the
- * page also above and below, where a card has its name, as far as the next of them.
+ * The words that tell a control from the others like it: on its line, and also above and below,
+ * where a card has its name, when there are others like it (as far as the next of them) or when it
+ * sends, deletes, approves or pays.
  */
 function beside({ nodes }: AxSnapshot, one: Numbered, list: readonly Numbered[]) {
   const { y, height } = one.box
   const like = list.filter((other) => other !== one && same(other, one)).map(({ box }) => box)
   const above = like.map((box) => box.y + box.height).filter((end) => end <= y)
   const below = like.map((box) => box.y).filter((start) => start >= y + height)
-  const from = like.length ? Math.max(y - CARD_MAX, ...above) : y
-  const to = like.length ? Math.min(y + height + CARD_MAX, ...below) : y + height
+  const card = like.length > 0 || weighs(one)
+  const from = card ? Math.max(y - CARD_MAX, ...above) : y
+  const to = card ? Math.min(y + height + CARD_MAX, ...below) : y + height
 
   return nodes.flatMap(({ role, label, title, description, text, frame }) => {
     const words = label || title || description || text

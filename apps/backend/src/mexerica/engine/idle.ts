@@ -86,6 +86,19 @@ const checks = {
   approvals: listPendingPreviewWaits,
 }
 
+/**
+ * For a way out of a Pi its team no longer has: nothing new starts there, so what waits for an
+ * answer or in the queue goes along instead of keeping the Bot where it cannot answer.
+ */
+export const leavingChecks: typeof checks = {
+  ...checks,
+  tasks: async (bot) =>
+    (await tasks(bot))
+      .filter(({ runtimeId }) => runtimeId === bot.runtimeId)
+      .map((task) => ({ ...task, inputRequests: undefined, taskReport: undefined })),
+  queued: async () => false,
+}
+
 /** Reserve rather than stopping a turn. Hold the Bot and its tasks through the compare-and-set. */
 export async function whileIdle<T>(
   bot: AgentConversation,
