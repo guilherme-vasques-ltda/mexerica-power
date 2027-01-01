@@ -119,9 +119,10 @@ const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0,
 /** The call as the card shows it: no secrets, and the short fields first, so a long one never hides an amount. */
 function shown(tool: string, args: unknown) {
   const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
-  const fields = Object.entries(args ?? {}).toSorted(([, a], [, b]) => size(a) - size(b))
-  const text = JSON.stringify(Object.fromEntries(fields), (key, value: unknown) => {
+  const text = JSON.stringify(args ?? {}, (key, value: unknown) => {
     if (hides(key)) return '•••'
+    if (value && typeof value === 'object' && !Array.isArray(value))
+      return Object.fromEntries(Object.entries(value).toSorted(([, a], [, b]) => size(a) - size(b)))
     if (Array.isArray(value) && value.length > SHOWN_ITEMS)
       return [
         ...(value as unknown[]).slice(0, SHOWN_ITEMS),

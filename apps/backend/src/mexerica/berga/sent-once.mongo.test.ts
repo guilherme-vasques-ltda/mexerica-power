@@ -260,6 +260,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     expect(lines[0]!.length).toBeLessThan(1200)
   })
 
+  test('an amount inside another field is in sight too', async () => {
+    answers('rejected')
+    const who = { userId: USER, sessionId: await open() }
+    const notes = Object.fromEntries(
+      Array.from({ length: 20 }, (_, index) => [`note_${String(index)}`, 'x'.repeat(300)]),
+    )
+    const args = { payment: { notes, amount: 10, to: 'ana@acme.test' } }
+
+    await heldAgain(who, 'pay_invoice', args)
+    await stall(who.sessionId)
+    lines.length = 0
+    await heldAgain(who, 'pay_invoice', args)
+    expect(lines[0]).toContain('"amount":10')
+    expect(lines[0]).toContain('ana@acme.test')
+  })
+
   test('a service called without arguments is held as well', async () => {
     answers('rejected')
     const who = { userId: USER, sessionId: await open() }
