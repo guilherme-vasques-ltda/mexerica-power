@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBrowserApp } from '../../../../mexerica/own-desktop.ts'
 import { ordinaryPage, ordinaryWebDestination } from '../browser-page.ts'
+import { redactAxLabel } from '../decision-redaction.ts'
 import { namesSecret } from '../saved/secrets.ts'
 import { tellsSecret } from '../saved/told-secret.ts'
 import { openNames } from '../window-names.ts'
@@ -23,14 +24,21 @@ const READ_LIMIT = 96
 const LINE_LIMIT = 256
 const steady = (title: string) => title.normalize('NFKC').replace(/\p{Nd}+/gu, '#')
 
+export function confirmsWatchLines(reply: Extract<WatchRead, { kind: 'text' }>, evidence: string[]) {
+  return evidence.every(
+    (line) =>
+      reply.lines.some((raw) => redactAxLabel(raw) === line) &&
+      !reply.localOnly?.some((raw) => redactAxLabel(raw) === line),
+  )
+}
+
 export const sameWatchWindow = (a: Sample, b: Sample) =>
   a.windowId === b.windowId &&
   a.appPid === b.appPid &&
   a.startTime === b.startTime &&
   a.bundleId === b.bundleId
 
-export function displayLines({ nodes, cut }: AxSnapshot): string[] | null {
-  if (cut || nodes.some(({ role }) => /password|secure/i.test(role))) return null
+function displayLines({ nodes }: AxSnapshot): string[] | null {
   const excluded = new Set<number>()
   const lines: string[] = []
 
@@ -47,7 +55,7 @@ export function displayLines({ nodes, cut }: AxSnapshot): string[] | null {
     if (lines.length > READ_LIMIT) return null
   }
 
-  return lines.length ? lines : null
+  return lines
 }
 
 export function watchReader(
@@ -102,7 +110,7 @@ export function watchReader(
     const before = await admit()
 
     if (typeof before === 'string') return { kind: before }
-    const snapshot = await driver.snapshot({ grant, target: address }, cancel)
+    const snapshot = await driver.snapshot({ grant, target: address, readWatch: true }, cancel)
     const after = await admit()
 
     if (typeof after === 'string') return { kind: after }
@@ -115,13 +123,54 @@ export function watchReader(
 }
 
 export function watchObservation(snapshot: AxSnapshot): WatchRead {
+  if (snapshot.cut || snapshot.nodes.some(({ role }) => /password|secure/i.test(role)))
+    return { kind: 'unavailable' }
   const lines = displayLines(snapshot)
 
   if (!lines) return { kind: 'unavailable' }
-  const secret = snapshot.nodes.some(({ label, title, description }) =>
-    [label, title, description].some((word) => word && (namesSecret(word) || tellsSecret(word))),
+  const localOnly: string[] = []
+  const nodes = new Map(snapshot.nodes.map((node) => [node.index, node]))
+  const recognized = (parent: unknown, depth: unknown) => {
+    if (typeof depth !== 'number' || !Number.isInteger(depth) || depth < 1 || depth > 64)
+      return false
+    for (let level = depth - 1; level >= 0; level--) {
+      const node = typeof parent === 'number' ? nodes.get(parent) : undefined
+
+      if (!node || node.depth !== level || INPUT.test(node.role)) return false
+      if (level === 0) return node.role === 'AXWindow' && node.parent_index === null
+      parent = node.parent_index
+    }
+
+    return false
+  }
+  const secretWord = (word: unknown) =>
+    typeof word === 'string' && (namesSecret(word) || tellsSecret(word))
+  let secret = snapshot.nodes.some(({ label, title, description }) =>
+    [label, title, description].some(secretWord),
   )
+
+  for (const row of snapshot.watchObservations ?? []) {
+    if (!row || typeof row !== 'object') continue
+    const { role, label, value, parent_index, depth } = row as Record<string, unknown>
+
+    if (typeof role !== 'string') continue
+    if (/password|secure/i.test(role)) return { kind: 'unavailable' }
+    if (role === 'AXHeading' || [label, value].some(secretWord)) secret = true
+    if (!DISPLAY.has(role) || !recognized(parent_index, depth)) continue
+    const text =
+      (typeof label === 'string' && label.trim()) || (typeof value === 'string' && value.trim())
+
+    if (text && text.length <= LINE_LIMIT) localOnly.push(text)
+    if (lines.length + localOnly.length > READ_LIMIT) return { kind: 'unavailable' }
+  }
+  if (!lines.length && !localOnly.length) return { kind: 'unavailable' }
   const place = openNames(snapshot).map(steady).join('\n')
 
-  return { kind: 'text', lines, secret, place }
+  return {
+    kind: 'text',
+    lines: lines.concat(localOnly),
+    secret,
+    place,
+    ...(localOnly.length && { localOnly }),
+  }
 }

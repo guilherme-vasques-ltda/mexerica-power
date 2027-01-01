@@ -23,44 +23,11 @@ import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
 import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 
+import type { AxSnapshot, Node } from './ax-snapshot.ts'
+
+export type { AxSnapshot } from './ax-snapshot.ts'
+
 type Bounds = OverlayTarget['bounds']
-type Node = {
-  index: number
-  parent_index: number | null
-  depth: number
-  role: string
-  label?: string
-  title?: string
-  description?: string
-  text?: string
-  automation_id?: string
-  enabled?: boolean
-  frame?: Bounds
-  element_token?: string
-}
-/** Structured output from get_window_state, with display metadata supplied by the main process. */
-export type AxSnapshot = {
-  snapshot_id: string
-  pid: number
-  window_id: number
-  frontmost: boolean
-  observedAt: number
-  surfaceIdentity: string
-  windowFrame: Bounds
-  displayId: string
-  scale: number
-  appName: string
-  windowTitle: string
-  site?: string | null
-  bundleId?: string
-  /** `started/helper:number`: when the app started and the helper's number for the tab in front. */
-  tab?: string
-  /** The shape of the numbers the window only shows, with no digit. */
-  numbers?: string
-  /** The driver stopped before the end: of a whole read, or only of a short one (`start`). */
-  cut?: true | 'start'
-  nodes: readonly Node[]
-}
 export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   target: OverlayTarget
   identity: string

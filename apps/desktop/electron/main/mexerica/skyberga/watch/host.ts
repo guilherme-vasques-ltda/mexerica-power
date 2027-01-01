@@ -9,7 +9,7 @@ import { redactAxLabel } from '../decision-redaction.ts'
 import { workInCourse } from '../../../../../../../packages/skyberga/src/bar.ts'
 import { matchesProtectedApp, systemApps, isShellSurface } from '../surface-policy.ts'
 import { matches } from '../session-link.ts'
-import { watchReader } from './read.ts'
+import { confirmsWatchLines, watchReader } from './read.ts'
 import { conditionOf, localEvidence, stopWords } from './policy.ts'
 import { createWatch } from './watch.ts'
 import type { WatchFrame, WatchRequest } from '../../../../../../../packages/skyberga/src/watch.ts'
@@ -124,7 +124,7 @@ export function createWatchHost(
         confirmation.kind !== 'text' ||
         confirmation.secret ||
         confirmation.place !== place ||
-        evidence.some((line) => !confirmation.lines.some((raw) => redactAxLabel(raw) === line))
+        !confirmsWatchLines(confirmation, evidence)
       )
         return false
       const result = await callJson<{ result?: unknown }>(

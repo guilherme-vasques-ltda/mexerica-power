@@ -1,162 +1,34 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 306] -- One reading of a window, from the call to its allowlisted fields. */
 import { isPointRegion } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { ActionIntent, OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver, hasSurfaceIdentity } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 
-import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
-import { readDisplayMessage } from './step-draft.ts'
-import { documentText } from './document-text.ts'
+import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { longReads, readArgs } from './driver-read.ts'
-import { showsPage } from './recipient.ts'
-import { numbersShown } from './step-evidence.ts'
-import { otherTab, tabOf } from './step-tab.ts'
+import { otherTab } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
-type Metadata = Pick<
-  AxSnapshot,
-  | 'frontmost'
-  | 'displayId'
-  | 'scale'
-  | 'windowFrame'
-  | 'windowTitle'
-  | 'site'
-  | 'appName'
-  | 'surfaceIdentity'
-  | 'bundleId'
-> & { startTime?: string; stepTab?: string }
+import { decodeDriverAx } from './driver-ax.ts'
+import type { Metadata } from './driver-ax.ts'
+
+export { decodeDriverAx } from './driver-ax.ts'
 export { windowSelector } from './window-selector.ts'
 
-type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }
+type WindowRead = Pick<ActionIntent, 'grant'> & {
+  target: WindowAddress
+  readFields?: boolean
+  readWatch?: boolean
+}
 type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
   args: Record<string, unknown>,
   signal: AbortSignal,
 ) => Promise<unknown>
-
-const object = (value: unknown) =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
-const integer = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
-
-/** Decode the Spike's tree_format=elements. Keep only the allowlisted fields, including no observations. */
-export function decodeDriverAx(
-  value: unknown,
-  target: WindowAddress,
-  metadata: Metadata,
-  observedAt: number,
-  probe?: MessageProbe,
-  readFields = false,
-): AxSnapshot | null {
-  const payload = object(value)
-  const result = object(payload?.structuredContent) ?? payload
-
-  if (
-    !result ||
-    !metadata.frontmost ||
-    !hasSurfaceIdentity(metadata.surfaceIdentity) ||
-    result.pid !== target.appPid ||
-    result.window_id !== target.windowId ||
-    typeof result.snapshot_id !== 'string' ||
-    !/^[a-zA-Z0-9._:-]{1,128}$/.test(result.snapshot_id) ||
-    !Array.isArray(result.elements) ||
-    result.elements.length > 10_000 ||
-    result.total_element_count !== result.elements.length
-  )
-    return null
-  const snapshot = result.snapshot_id
-  const nodes: AxSnapshot['nodes'][number][] = []
-  /** Finder adds the icons of the desktop to its windows, held by nothing there. */
-  const outside = new Set<number>()
-
-  for (const value of result.elements) {
-    const node = object(value)
-
-    if (
-      !node ||
-      !integer(node.element_index) ||
-      !integer(node.depth) ||
-      typeof node.role !== 'string'
-    )
-      return null
-    const secure =
-      node.role === 'AXSecureTextField' ||
-      node.subrole === 'AXSecureTextField' ||
-      node.role.toLowerCase().includes('password')
-
-    if (integer(node.parent_index) ? outside.has(node.parent_index) : node.depth > 0) {
-      // A password whose place is unknown still refuses the window.
-      if (secure) return null
-      outside.add(node.element_index)
-      continue
-    }
-    const entry = {
-      index: node.element_index,
-      parent_index: integer(node.parent_index) ? node.parent_index : null,
-      role: secure ? 'AXSecureTextField' : node.role,
-      depth: node.depth,
-      frame: driverFrame(node.frame),
-    }
-
-    const text = readFields && !secure && documentText(node, entry, metadata)
-
-    nodes.push(
-      secure
-        ? entry
-        : {
-            ...entry,
-            ...(text && { text }),
-            // Keep the full private semantic fields for B4. Display and export apply their own limits.
-            label: str(node.label),
-            title: str(node.title),
-            description: str(node.description),
-            enabled: node.enabled !== false,
-            automation_id: str(node.automation_id),
-            element_token:
-              node.element_token === snapshot + ':' + String(node.element_index)
-                ? node.element_token
-                : undefined,
-          },
-    )
-  }
-  const { frontmost, displayId, scale, windowFrame, windowTitle, appName, surfaceIdentity } =
-    metadata
-  const tab = tabOf(metadata)
-
-  const numbers = showsPage(metadata) ? '' : numbersShown(result.observations)
-
-  const state = {
-    ...(numbers && { numbers }),
-    ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
-    ...(metadata.site && { site: metadata.site }),
-    ...(tab && { tab }),
-    frontmost,
-    observedAt,
-    surfaceIdentity,
-    displayId,
-    scale,
-    windowFrame,
-    windowTitle,
-    appName,
-    nodes,
-    pid: target.appPid,
-    window_id: target.windowId,
-    snapshot_id: snapshot,
-    ...(result.truncated === true && { cut: true as const }),
-  }
-
-  if (probe) readDisplayMessage(state, result, probe)
-
-  return state
-}
 
 async function readDriverWindow(
   read: DriverRead,
@@ -167,7 +39,7 @@ async function readDriverWindow(
   monotonicNow: () => number,
   only:
     | { expectedIdentity: string; settled?: boolean }
-    | { probe?: MessageProbe; readFields?: boolean; whole?: boolean },
+    | { probe?: MessageProbe; readFields?: boolean; readWatch?: boolean; whole?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -205,6 +77,7 @@ async function readDriverWindow(
         'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
         'readFields' in only && only.readFields,
+        'readWatch' in only && only.readWatch,
       )
     : null
 }
@@ -226,6 +99,7 @@ export function createDriverWindowObserver(
     return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
       probe,
       readFields: intent.readFields && grant.mode !== 'show',
+      readWatch: intent.readWatch && grant.mode === 'background',
       whole,
     })
   })

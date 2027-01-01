@@ -5,7 +5,13 @@ export const WATCH_INTERVAL_MS = 5_000
 export const WATCH_HOUR_MS = 60 * 60_000
 
 export type WatchRead =
-  | { kind: 'text'; lines: readonly string[]; place?: string; secret?: boolean }
+  | {
+      kind: 'text'
+      lines: readonly string[]
+      place?: string
+      secret?: boolean
+      localOnly?: readonly string[]
+    }
   | { kind: 'busy' | 'unavailable' | 'closed' }
 
 type Evidence = 'found' | 'wait' | 'uncertain'
@@ -154,7 +160,8 @@ export function createWatch<Target>({
         !assess ||
         current.checked ||
         !reply.place ||
-        !current.mayShare
+        !current.mayShare ||
+        fresh.some((line) => reply.localOnly?.includes(line))
       )
         return
       current.checked = true
@@ -170,7 +177,9 @@ export function createWatch<Target>({
         confirmation.kind === 'text' &&
         !confirmation.secret &&
         confirmation.place === reply.place &&
-        fresh.every((line) => confirmation.lines.includes(line))
+        fresh.every(
+          (line) => confirmation.lines.includes(line) && !confirmation.localOnly?.includes(line),
+        )
       )
         finish('found')
     } catch {

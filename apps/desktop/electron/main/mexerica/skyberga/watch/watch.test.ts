@@ -8,7 +8,11 @@ import type { WatchPhase } from '../../../../../../../packages/skyberga/src/watc
 import type { WatchRead } from './watch.ts'
 import type { TestContext } from 'node:test'
 
-const text = (...lines: string[]): WatchRead => ({ kind: 'text', lines, place: 'document' })
+const text = (...lines: string[]): Extract<WatchRead, { kind: 'text' }> => ({
+  kind: 'text',
+  lines,
+  place: 'document',
+})
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 function setup(t: TestContext, first: WatchRead) {
@@ -56,6 +60,17 @@ test('only one request to resolve uncertainty, even when every reading differs',
   await next(text('something else'))
   await next(text('longer'))
   assert.equal(assess.mock.callCount(), 1)
+})
+
+test('an unindexed line may match locally but can never be sent for assessment', async (t) => {
+  const { watch, next, assess, phases } = setup(t, text('begin'))
+
+  watch.start(1, 'ready')
+  await flush()
+  await next({ ...text('maybe'), localOnly: ['maybe'] })
+  await next({ ...text('ready'), localOnly: ['ready'] })
+  assert.equal(assess.mock.callCount(), 0)
+  assert.deepEqual(phases, ['watching', 'found'])
 })
 
 test('a lost window is not evidence and a replaced window ends the watch', async (t) => {
