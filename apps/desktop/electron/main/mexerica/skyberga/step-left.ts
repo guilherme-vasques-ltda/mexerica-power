@@ -69,7 +69,10 @@ export function effectRecord(typed: Map<string, string>) {
     textFingerprint(
       JSON.stringify([
         step.ends ?? 'save',
-        step.recipient?.normalize('NFKC').toLowerCase().replace(/^@/, ''),
+        (step.ends === 'delete' ? step.mark?.to : step.recipient)
+          ?.normalize('NFKC')
+          .toLowerCase()
+          .replace(/^@/, ''),
         text,
       ]),
     )

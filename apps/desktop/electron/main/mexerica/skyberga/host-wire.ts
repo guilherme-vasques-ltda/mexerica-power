@@ -90,20 +90,10 @@ const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && 
 const uuid = (v: unknown) => typeof v === 'string' && /^[a-f0-9-]{36}$/.test(v)
 const notice = (v: unknown) =>
   v === null ||
-  (fields(v, ['id', 'check', 'seconds', 'endsAt', 'kind', 'what', 'count', 'to']) &&
+  (fields(v, ['id', 'check', 'kind', 'what', 'to']) &&
     uuid(v.id) &&
     uuid(v.check) &&
-    positive(v.endsAt) &&
-    Number.isSafeInteger(v.endsAt) &&
-    typeof v.seconds === 'number' &&
-    positive(v.seconds) &&
-    Number.isSafeInteger(v.seconds) &&
-    v.seconds <= 3 &&
-    typeof v.count === 'number' &&
-    positive(v.count) &&
-    Number.isSafeInteger(v.count) &&
-    v.count <= 20 &&
-    (v.kind === 'send' || v.kind === 'delete') &&
+    (v.kind === 'send' || v.kind === 'delete' || v.kind === 'pay') &&
     WORK_KINDS.some((kind) => v.what === kind) &&
     (v.to === null || isBarDestination(v.to)))
 
@@ -196,7 +186,7 @@ const text = (v: unknown) => typeof v === 'string' && v.length <= 32768 && Boole
 export function isPanelRequest(v: unknown): v is PanelRequest {
   return (
     (fields(v, ['type', 'id']) &&
-      (v.type === 'holdCancel' || v.type === 'holdHidden') &&
+      (v.type === 'holdYes' || v.type === 'holdCancel' || v.type === 'holdHidden') &&
       uuid(v.id)) ||
     (fields(v, ['type', 'id', 'check', 'x', 'y']) &&
       v.type === 'holdShown' &&

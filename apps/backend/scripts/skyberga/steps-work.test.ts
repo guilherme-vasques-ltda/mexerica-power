@@ -217,11 +217,8 @@ test('a lost answer is asked for again, and nothing goes twice', async () => {
 
 test('a lost start waits on the same work instead of starting or reading over it', async () => {
   const { call, mac, hold } = await rig(undefined, { lose: true, bar: false })
-  let released = false
 
-  hold.subscribe((notice) => {
-    if (released && notice) hold.shown(notice.id, notice.check)
-  })
+  hold.subscribe(() => {})
   const waiting = call({ steps: form })
 
   await until(() => hold.current() !== null)
@@ -229,8 +226,8 @@ test('a lost start waits on the same work instead of starting or reading over it
 
   expect(mac.sent).toEqual([])
   expect((await call({ steps: [] })).error).toBe(true)
-  released = true
   hold.shown(notice.id, notice.check)
+  hold.accept(notice.id)
   const back = await waiting
 
   expect(back.error).toBe(false)
@@ -274,7 +271,6 @@ test('each send waits to be seen, says what and to whom, and can be cancelled', 
 
   hold.subscribe((value) => {
     if (value) seen.push(value)
-    if (value && seen.length > 1 && value.id === seen[0]?.id) hold.shown(value.id, value.check)
   })
   const first = call({ steps: form })
 
@@ -282,19 +278,22 @@ test('each send waits to be seen, says what and to whom, and can be cancelled', 
   await Bun.sleep(300)
   expect(mac.sent).toEqual([])
   hold.shown(hold.current()!.id, hold.current()!.check)
+  await Bun.sleep(300)
+  expect(mac.sent).toEqual([])
+  hold.accept(hold.current()!.id)
   expect((await first).answer.status).toBe('done')
   const going = call({ steps: [...chat('Hi'), ...note('Sent')] })
 
   await until(() => hold.current()?.what === 'message')
   expect(mac.sent).toHaveLength(1)
-  expect(hold.current()).toMatchObject({ kind: 'send', count: 1, to: 'Bia' })
+  expect(hold.current()).toMatchObject({ kind: 'send', to: 'Bia' })
   hold.cancel(hold.current()!.id)
   const { status, left } = (await going).answer
 
   expect(status).toBe('cancelled')
   expect(left).toEqual([])
   expect(mac.sent).toEqual(['form:Ana:ana at lab'])
-  expect(seen.length).toBeGreaterThanOrEqual(3)
+  expect(seen).toHaveLength(2)
 }, 30_000)
 
 test('a note the app shows no sign of saving is never told as saved', async () => {
@@ -371,7 +370,7 @@ test('an old sent item is not proof of a new one, even when the window changed',
   expect(result.steps.at(-1)?.sentItem).toBeUndefined()
 }, 30_000)
 
-test('a missing bar never counts down invisibly', async () => {
+test('a missing bar never asks invisibly', async () => {
   const { mac, call } = await rig(undefined, { bar: false })
   const result = (await call({ steps: chat('Hi') })).answer
 

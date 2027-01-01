@@ -152,6 +152,8 @@ function setup(t: { after: (done: () => void) => void }) {
       revokeOnDisconnect: () => link.told++,
     },
     connected: () => link.up,
+    hold: { current: () => null, subscribe: () => () => {} },
+    purchase: { mayPay: () => false },
     liveCapture: createLiveCapture({
       executable: '/helper',
       excludedWindows: () => [],

@@ -962,43 +962,49 @@ test('a missing bar cancels the step with its own reason and no chance to replay
   assert.equal(shown, 0)
 })
 
-test('several sends share one countdown that says how many, and cancelling sends none', async () => {
+test('each send has its own question, asked once, and nothing goes before its yes', async () => {
   const { begin, steps, hold, mac } = await rig(undefined, 150, false)
-  const seen: (Hold | null)[] = []
+  const seen: Hold[] = []
+  let answers = true
 
   hold.subscribe((value) => {
+    if (!value || !answers) return
+    assert.equal(mac.sent.length, seen.length, 'nothing goes before the yes')
     seen.push(value)
-    // The bar takes a moment to draw it.
-    if (value && seen.length === 1) setTimeout(() => hold.shown(value.id, value.check), 100)
-    else if (value && seen[0]?.id === value.id) hold.shown(value.id, value.check)
+    hold.accept(value.id)
+    assert.equal(hold.current()?.id, value.id, 'a yes to what nobody saw is no yes')
+    hold.shown(value.id, value.check)
+    queueMicrotask(() => hold.accept(value.id))
   })
   const twice = [...chat, type('Message', 'And the note'), click('Deliver', toBia)]
 
   assert.equal((await steps.wait(begin(twice).id, 20_000))?.status, 'done')
   assert.deepEqual(
-    seen.map((value) => value && [value.kind, value.count, value.what, value.to]),
-    [['send', 2, 'message', 'Bia'], ['send', 2, 'message', 'Bia'], null],
+    seen.map((value) => [value.kind, value.what, value.to]),
+    [
+      ['send', 'message', 'Bia'],
+      ['send', 'message', 'Bia'],
+    ],
   )
-  assert.ok(seen[1]!.endsAt - seen[0]!.endsAt >= 90, 'the time ran before it was on the screen')
-  assert.equal(seen[0]!.id, seen[1]!.id)
-  assert.notEqual(seen[0]!.check, seen[1]!.check)
+  assert.notEqual(seen[0]!.id, seen[1]!.id)
   assert.equal(mac.sent.length, 2)
+  answers = false
   const { id } = begin(twice, 'next')
 
   await until(() => hold.current() !== null)
   await new Promise((resolve) => setTimeout(resolve, 200))
-  assert.equal(mac.sent.length, 2, 'nothing goes while nobody saw the countdown')
+  assert.equal(mac.sent.length, 2, 'nothing goes while nobody answered')
   hold.cancel(hold.current()!.id)
   assert.equal((await steps.wait(id, 20_000))?.status, 'cancelled')
   assert.equal(mac.sent.length, 2)
 })
 
-test('pausing during the countdown holds the send, Continue counts again and Esc cancels', async () => {
+test('pausing during the question holds the send, Continue asks again and Esc cancels', async () => {
   const { begin, steps, hold, work, controller, mac } = await rig(undefined, 120)
   const { id } = begin(chat)
 
   await until(() => hold.current() !== null)
-  const first = hold.current()!.endsAt
+  const first = hold.current()!.id
 
   work.pause()
   assert.equal(hold.current(), null)
@@ -1006,7 +1012,7 @@ test('pausing during the countdown holds the send, Continue counts again and Esc
   assert.deepEqual(mac.sent, [])
   assert.equal(await work.resume(), true)
   await until(() => hold.current() !== null)
-  assert.ok(hold.current()!.endsAt > first)
+  assert.notEqual(hold.current()!.id, first)
   assert.equal((await steps.wait(id, 20_000))?.status, 'done')
   assert.deepEqual(mac.sent, ['message:Form sent'])
 
@@ -1232,7 +1238,7 @@ test('keyboard steps name their effect regardless of the order of the modifiers'
   assert.equal(readWorkSteps([key('cmd+return', 'save')]), null)
 })
 
-test('keyboard steps share the countdown by kind and respect cancellation', async () => {
+test('a keyboard step is asked about by its kind, and a no ends the list', async () => {
   for (const [kind, keys] of [
     ['send', 'shift+cmd+d'],
     ['delete', 'cmd+opt+delete'],
@@ -1259,8 +1265,8 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
     assert.deepEqual(result.left, [])
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
-      seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
-      [[kind, 2, null, 3]],
+      seen.map((n) => [n.kind, n.to]),
+      [[kind, 'Bia']],
     )
     assert.deepEqual(mac.acted, [])
   }
@@ -1281,7 +1287,7 @@ test('a send shortcut needs a recipient and a visible countdown even without a n
   assert.deepEqual(mac.acted, [])
 })
 
-test('Finder navigation and moving to Trash stay distinct from permanent deletion', async () => {
+test('Finder navigation is never asked about, and moving to the Trash is, as any deletion', async () => {
   const { all, mac, hold } = await rig((mac) => {
     mac.windows.Finder = {
       ...mac.windows.Notes!,
@@ -1301,7 +1307,7 @@ test('Finder navigation and moving to Trash stay distinct from permanent deletio
     notices.push(notice)
     hold.cancel(notice.id)
   })
-  for (const keys of ['shift+cmd+d', 'cmd+shift+d', 'cmd+delete', 'cmd+backspace']) {
+  for (const keys of ['shift+cmd+d', 'cmd+shift+d']) {
     const result = await all([key(keys)], keys)
 
     assert.equal(result?.status, 'done')
@@ -1309,6 +1315,8 @@ test('Finder navigation and moving to Trash stay distinct from permanent deletio
   }
   assert.deepEqual(notices, [])
   for (const step of [
+    key('cmd+delete'),
+    key('cmd+backspace'),
     key('opt+cmd+delete'),
     key('cmd+shift+delete'),
     { ...key('cmd+delete'), ends: 'delete' },
@@ -1316,9 +1324,9 @@ test('Finder navigation and moving to Trash stay distinct from permanent deletio
     assert.equal((await all([step], 'next-' + step.keys))?.status, 'cancelled')
   assert.deepEqual(
     notices.map(({ kind }) => kind),
-    ['delete', 'delete', 'delete'],
+    ['delete', 'delete', 'delete', 'delete', 'delete'],
   )
-  assert.equal(mac.acted.length, 4)
+  assert.equal(mac.acted.length, 2)
 })
 
 test('the window identifies a mail shortcut even if the app has a different display name', async () => {

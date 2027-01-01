@@ -21,6 +21,7 @@ import {
   setAttachCheck,
   withDebuggerScope,
 } from './background/debugger-hub'
+import { ANSWER_WAIT_MS } from './api/mexerica-client'
 import { recentDiagEvents, recordDiag } from './background/diagnostics'
 import { reportDownloads } from './background/downloads'
 import { clearNotice, maybeNotifyUser, setToolbarBadge } from './background/notices'
@@ -792,10 +793,10 @@ async function waitForUserDecision(args: {
   return decisionPromise
 }
 
-/** Longer than the server waits for the countdown on the person's computer. */
-const COUNTDOWN_MS = 25_000
+/** Longer than the server waits for the answer on the person's computer. */
+const COUNTDOWN_MS = ANSWER_WAIT_MS + 10_000
 
-/** The seconds in which the person may cancel a send, shown by Skyberga while its session is open. */
+/** The yes of the person to a send, asked by Skyberga while its session is open. */
 function waitForCountdown(
   entry: PanelEntry,
   of: string,
@@ -1029,7 +1030,7 @@ const SENSITIVE_FIELD =
   'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.'
 
 const NOT_COUNTED =
-  'Not sent: the person cancelled it during the countdown, or the countdown could not be shown to them. Do not send it again or another way unless they ask in a new message.'
+  'Not sent: the person said no, did not answer, or the question could not be shown to them. Do not send it again or another way unless they ask in a new message.'
 
 type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
 
