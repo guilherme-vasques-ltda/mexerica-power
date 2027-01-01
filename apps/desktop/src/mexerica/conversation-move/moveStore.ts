@@ -1,6 +1,11 @@
 // Mexerica (MEP-2769): where each conversation's move stands, kept outside React so a move that
 // waits goes on while the person reads another conversation.
-import type { ConversationMoveFilesSummary } from '../../api/agent-types'
+import type {
+  ConversationMoveFilesSummary,
+  ProjectChangeFile,
+  ProjectChangesPackage,
+  ProjectChangesPreview,
+} from '../../api/agent-types'
 import type { AgentDevice } from '../../api/device-types'
 import type { AgentProvider, RuntimeInstance } from '../../types/runtime'
 import type { DestinationServices } from './services.ts'
@@ -10,6 +15,7 @@ export type MoveResult = {
   runtimeLabel: string
   agentRuntime: AgentProvider
   files?: ConversationMoveFilesSummary
+  projectPackage?: ProjectChangesPackage
 }
 
 export type MoveRequest = {
@@ -39,6 +45,7 @@ export type MovePlan = {
   waits: boolean
   grant: boolean
   carryFiles: boolean
+  projectChanges: ProjectChangeFile[]
   undo?: boolean
 }
 
@@ -51,6 +58,7 @@ export type MoveState = { request: MoveRequest } & (
       /** The destination is a teammate's computer, whose sharing has a page to read. */
       docs: boolean
       withoutFiles: boolean
+      projectChanges?: ProjectChangesPreview
       services?: DestinationServices
       access: { computerDeviceId: string | null; losingIds: string[] } | null
       changed?: boolean
@@ -59,7 +67,7 @@ export type MoveState = { request: MoveRequest } & (
     }
   | { step: 'waiting'; plan: MovePlan }
   | { step: 'moving'; plan: MovePlan }
-  | { step: 'moved'; canUndo: boolean }
+  | { step: 'moved'; canUndo: boolean; projectPackage?: MoveResult['projectPackage'] }
   | { step: 'failed'; reason: string; again?: MovePlan | 'check' }
 )
 
@@ -87,4 +95,21 @@ export function subscribeMoves(listener: () => void) {
 
 export function forgetMoves() {
   for (const key of states.keys()) writeMove(key, undefined)
+}
+
+export const inState = <S extends MoveState['step']>(key: string, step: S) => {
+  const state = readMove(key)
+
+  return state?.step === step ? (state as Extract<MoveState, { step: S }>) : undefined
+}
+
+export function selectProjectChange(key: string, file: ProjectChangeFile, selected: boolean) {
+  const state = inState(key, 'asking')
+
+  if (!state || state.confirming) return
+  const projectChanges = selected
+    ? [...state.plan.projectChanges.filter((entry) => entry.path !== file.path), file]
+    : state.plan.projectChanges.filter((entry) => entry.path !== file.path)
+
+  writeMove(key, { ...state, plan: { ...state.plan, projectChanges } })
 }

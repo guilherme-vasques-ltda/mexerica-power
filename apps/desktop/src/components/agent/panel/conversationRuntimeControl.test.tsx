@@ -260,7 +260,8 @@ test('files that go along move without asking, and an old server keeps its move 
   expect(moveArgs).toHaveLength(2)
   expect(moveArgs[1]?.[4]).toBe(true)
   // A server that never said it takes them gets neither `whenIdle` nor `undo`.
-  expect(moveArgs[1]).toHaveLength(5)
+  expect(moveArgs[1]).toHaveLength(6)
+  expect(moveArgs[1]?.[5]).toBeUndefined()
 })
 
 test('files that stay behind keep the conversation moving under Move without files', async () => {

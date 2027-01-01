@@ -10,11 +10,11 @@ import { fileMoveFailure } from './files'
 import { errorCode, moveFailureReason } from './moveFailure'
 import { movePlan } from './movePlan'
 import { accessSnapshot, movePreviewChanged } from './movePreview'
-import { moveKey, readMove, writeMove } from './moveStore'
+import { moveKey, readMove, writeMove, inState } from './moveStore'
 import { answeredInTime } from './services'
 
 import type { MoveDestinationCheck } from './destination'
-import type { MovePlan, MoveRequest, MoveState } from './moveStore'
+import type { MovePlan, MoveRequest } from './moveStore'
 
 export const MOVE_RETRY_MS = 3_000
 
@@ -123,12 +123,18 @@ async function send(
       request.to.runtimeId,
       plan.grant || undefined,
       plan.carryFiles || undefined,
+      plan.projectChanges.length ? plan.projectChanges : undefined,
       ...(plan.waits || plan.undo ? ([options] as const) : ([] as const)),
     )
 
     await request.moved(result)
     if (request.surface === 'composer')
-      writeMove(key, { step: 'moved', request, canUndo: plan.waits && !plan.undo })
+      writeMove(key, {
+        step: 'moved',
+        request,
+        canUndo: plan.waits && !plan.undo,
+        ...(result.projectPackage ? { projectPackage: result.projectPackage } : {}),
+      })
     else writeMove(key, undefined)
   } catch (cause) {
     request.setMoving(false)
@@ -154,12 +160,6 @@ async function send(
   } finally {
     sending.delete(key)
   }
-}
-
-const inState = <S extends MoveState['step']>(key: string, step: S) => {
-  const state = readMove(key)
-
-  return state?.step === step ? (state as Extract<MoveState, { step: S }>) : undefined
 }
 
 /** A waiting move tries again, on its timer or once the response ends. */
@@ -235,12 +235,13 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
 
     return
   }
-  const refreshed = movePlan(request, latest)
+  const refreshed = movePlan(request, latest, plan.projectChanges)
 
   if (movePreviewChanged(held, refreshed, accessSnapshot(latest))) {
     writeMove(key, {
       ...held,
       ...refreshed,
+      plan: { ...refreshed.plan, projectChanges: [] },
       services: refreshed.services,
       access: accessSnapshot(latest),
       confirming: false,
@@ -251,6 +252,8 @@ export async function confirmMove(key: string, stillHere: () => boolean = () => 
   }
   await send(key, request, plan)
 }
+
+export { selectProjectChange } from './moveStore'
 
 export function cancelMove(key: string) {
   stopRetrying(key)
@@ -281,7 +284,7 @@ export function undoMove(key: string) {
       from: { runtimeId: request.to.runtimeId, name: request.to.name },
       to: { runtimeId: back, name: request.from.name },
     },
-    { waits: true, grant: false, carryFiles: false, undo: true },
+    { waits: true, grant: false, carryFiles: false, projectChanges: [], undo: true },
   )
 }
 
