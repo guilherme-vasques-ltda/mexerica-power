@@ -1,0 +1,95 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The saved requests of each account on this computer, in one file locked with the password vault of
+// the system. A file this app did not write, was cut or is of another account runs nothing.
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+import { isSavedList } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { record } from '../../../../../shared/mexerica/json-shape.ts'
+
+import type { SavedRequest } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+
+/** Null on a computer with no password vault: there, nothing is saved. */
+export type Vault = { seal: (text: string) => Buffer; open: (bytes: Buffer) => string } | null
+export type Saved = { vault: 'ready' | 'none' | 'unreadable'; list: SavedRequest[] }
+
+const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
+
+export function createSavedStore(root: string, vault: () => Vault) {
+  let turn: Promise<unknown> = Promise.resolve()
+  const pathOf = (account: string) => join(root, hash(account))
+  /** What is locked names the account, and carries a sum that a changed file no longer matches. */
+  const sumOf = (account: string, list: unknown) => hash(JSON.stringify([account, list]))
+
+  async function load(account: string): Promise<Saved> {
+    const lock = vault()
+
+    if (!lock) return { vault: 'none', list: [] }
+    let bytes: Buffer
+
+    try {
+      bytes = await readFile(pathOf(account))
+    } catch (error) {
+      return { vault: missing(error) ? 'ready' : 'unreadable', list: [] }
+    }
+    try {
+      const saved = record(JSON.parse(lock.open(bytes)))
+      const list = saved?.list
+
+      if (saved?.account !== account || !isSavedList(list) || saved.sum !== sumOf(account, list))
+        return { vault: 'unreadable', list: [] }
+
+      return { vault: 'ready', list }
+    } catch {
+      return { vault: 'unreadable', list: [] }
+    }
+  }
+
+  async function write(account: string, list: SavedRequest[]) {
+    const lock = vault()
+
+    if (!lock) return
+    await mkdir(root, { recursive: true, mode: 0o700 })
+    const path = pathOf(account)
+    const scratch = `${path}.${randomUUID()}`
+
+    try {
+      await writeFile(
+        scratch,
+        lock.seal(JSON.stringify({ account, list, sum: sumOf(account, list) })),
+        { mode: 0o600, flag: 'wx' },
+      )
+      await rename(scratch, path)
+    } finally {
+      await rm(scratch, { force: true })
+    }
+  }
+
+  function inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const next = turn.then(work)
+
+    turn = next.catch(() => {})
+
+    return next
+  }
+
+  return {
+    read: (account: string) => inTurn(() => load(account)),
+    /** False when the file cannot be changed: what is there is never written over. */
+    change: (account: string, edit: (list: SavedRequest[]) => SavedRequest[]) =>
+      inTurn(async () => {
+        const saved = await load(account)
+
+        if (saved.vault !== 'ready') return false
+        await write(account, edit(saved.list))
+
+        return true
+      }),
+    /** The person chose to begin again. */
+    erase: (account: string) => inTurn(() => rm(pathOf(account), { force: true })),
+  }
+}
+
+export type SkybergaSavedStore = ReturnType<typeof createSavedStore>

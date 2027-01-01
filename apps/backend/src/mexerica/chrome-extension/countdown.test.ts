@@ -35,15 +35,15 @@ function rig(answer: Answer, { open = true, knows = true, own = true, down = fal
     }),
   }
 
-  return { asked, run: () => countDown(CALL, SENDS, deps as never) }
+  return { asked, run: () => countDown(CALL, SENDS, 45_000, deps as never) }
 }
 
-describe('the countdown of a send in Chrome', () => {
-  test('goes only when the countdown ended by itself', async () => {
+describe('the question before a send in Chrome', () => {
+  test('goes only after a yes', async () => {
     const { asked, run } = rig('go')
 
     expect(await run()).toBe(true)
-    expect(asked).toEqual([{ grant: GRANT, ...SENDS }])
+    expect(asked).toEqual([{ grant: GRANT, ...SENDS, waitMs: 45_000 }])
   })
 
   test.each([

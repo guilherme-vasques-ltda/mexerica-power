@@ -9,9 +9,9 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
 import { askTask } from './approval-feedback-scenarios.ts'
-import { artifacts, freePorts, installed, spawn, until } from './processes.ts'
+import { artifacts, freePorts, installed, spawn, stop, until } from './processes.ts'
 import { startStack } from './stack.ts'
-import { replaceBackendThreeTimes } from './web-test-deploys.ts'
+import { replaceServers } from './web-test-deploys.ts'
 import { outsideImages, startOutside } from './web-test-outside.ts'
 
 import type { Browser, Page } from 'playwright-core'
@@ -78,23 +78,30 @@ spawn('web-redis', [
   ...['--bind', '127.0.0.1', '--port', String(sessionsPort), '--save', ''],
   ...['--user', 'mexerica-web', 'on', `>${password}`, ...rules.split(' ')],
 ])
-spawn('web', ['bun', 'run', 'src/web-server.ts'], {
-  cwd: join(import.meta.dirname, '../../apps/backend'),
-  env: {
-    MEXERICA_WEB: 'true',
-    MEXERICA_WEB_ORIGIN: origin,
-    MEXERICA_WEB_PORT: String(PORT),
-    MEXERICA_WEB_FILES: join(import.meta.dirname, '../../apps/desktop/dist-web'),
-    MEXERICA_WEB_API_URL: stack.apiUrl,
-    MEXERICA_WEB_REDIS_URL: `redis://mexerica-web:${password}@127.0.0.1:${String(sessionsPort)}`,
-    MEXERICA_WEB_SECRET: secret(),
-    MEXERICA_WEB_IP_KEY: ipKey,
-    MEXERICA_WEB_API_PUBLIC_URL: 'https://api.mexerica.app',
-    MEXERICA_WEB_STORAGE_ORIGIN: outside.origin,
-    NODE_TLS_REJECT_UNAUTHORIZED: '0',
-  },
-})
-await until('the page’s server', async () => (await fetch(origin)).ok)
+const webSecret = secret()
+const startWeb = async () => {
+  const child = spawn('web', ['bun', 'run', 'src/web-server.ts'], {
+    cwd: join(import.meta.dirname, '../../apps/backend'),
+    env: {
+      MEXERICA_WEB: 'true',
+      MEXERICA_WEB_ORIGIN: origin,
+      MEXERICA_WEB_PORT: String(PORT),
+      MEXERICA_WEB_FILES: join(import.meta.dirname, '../../apps/desktop/dist-web'),
+      MEXERICA_WEB_API_URL: stack.apiUrl,
+      MEXERICA_WEB_REDIS_URL: `redis://mexerica-web:${password}@127.0.0.1:${String(sessionsPort)}`,
+      MEXERICA_WEB_SECRET: webSecret,
+      MEXERICA_WEB_IP_KEY: ipKey,
+      MEXERICA_WEB_API_PUBLIC_URL: 'https://api.mexerica.app',
+      MEXERICA_WEB_STORAGE_ORIGIN: outside.origin,
+      NODE_TLS_REJECT_UNAUTHORIZED: '0',
+    },
+  })
+
+  await until('the page’s server', async () => (await fetch(origin)).ok)
+
+  return child
+}
+let web = await startWeb()
 
 async function signIn(page: Page) {
   const before = stack.signInCode(stack.email)
@@ -223,10 +230,18 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   await photo('4-reloaded')
   // Last of all: it leaves the conversation longer.
   if (phone)
-    await replaceBackendThreeTimes(stack, page, async () => {
-      await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
-      await sent.waitFor()
-    })
+    await replaceServers(
+      stack,
+      page,
+      async () => {
+        await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
+        await sent.waitFor()
+      },
+      async () => {
+        await stop(web)
+        web = await startWeb()
+      },
+    )
 
   if (phone) await page.locator('.web-back').click()
   await page.locator('[data-mexerica-top-bar]').getByText('Padaria Boa Fornada').click()

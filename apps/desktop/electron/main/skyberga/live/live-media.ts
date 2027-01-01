@@ -42,6 +42,8 @@ export type LiveOptions = {
   capture: (grant: SkybergaGrant, signal: AbortSignal) => Promise<MaskedFrame | null>
   /** Every line said, whole, before it is cut for the panel. */
   heard?: (speaker: Speaker, text: string) => void
+  /** A question is on the bar, and speaking answers it. */
+  asking?: () => boolean
   tool: (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,

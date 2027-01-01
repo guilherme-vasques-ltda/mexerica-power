@@ -944,6 +944,7 @@
     "POST /mexerica-mail/v1/:teamId/sign-in/complete",
     "POST /mexerica-outside-check/keys/:provider/test",
     "POST /mexerica-quick-question",
+    "POST /mexerica-quick-question/continue",
     "POST /mexerica-reply-suggestions",
     "POST /mexerica-research/bots/:botId/source/check",
     "POST /mexerica-research/corrections",

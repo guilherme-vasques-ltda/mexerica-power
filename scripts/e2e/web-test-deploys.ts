@@ -1,4 +1,4 @@
-// The deploys of web-test.ts: the API replaced while the page and its server stay up.
+// The deploys of web-test.ts: the API, then the page's own server, replaced while the page stays up.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { writeFileSync } from 'node:fs'
@@ -29,11 +29,13 @@ async function replaceBackend(stack: Stack, old: ChildProcess) {
   return next.child
 }
 
-/** Three deploys, each in the middle of an answer, which ends once on a page that stayed up. */
-export async function replaceBackendThreeTimes(
+/** Three deploys of the API and one of the page's server, each in the middle of an answer, which ends
+ * once on a page that stayed up. */
+export async function replaceServers(
   stack: Stack,
   page: Page,
   open: () => Promise<void>,
+  restartWeb: () => Promise<void>,
 ) {
   let serving = stack.firstBackend
 
@@ -42,7 +44,7 @@ export async function replaceBackendThreeTimes(
   const started = desk.getByText('Olhei os pedidos de hoje')
   const ended = desk.getByText('lista de compras de amanhã')
 
-  for (let roll = 1; roll <= 3; roll++) {
+  for (let roll = 1; roll <= 4; roll++) {
     const question = `Como estão os pedidos da padaria na troca ${String(roll)}?`
     const asked = desk.getByText(question)
     const answers = await ended.count()
@@ -59,7 +61,8 @@ export async function replaceBackendThreeTimes(
     await page.keyboard.type(question)
     await page.keyboard.press('Enter')
     await until('the answer to start', async () => (await started.count()) > starts)
-    serving = await replaceBackend(stack, serving)
+    if (roll <= 3) serving = await replaceBackend(stack, serving)
+    else await restartWeb()
     assert.equal(await ended.count(), answers, 'the swap met the answer unfinished')
     writeFileSync(join(dirname(stack.acpLog), `swap-${String(roll)}`), '')
     await endsOnce()
