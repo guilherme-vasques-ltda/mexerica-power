@@ -95,7 +95,7 @@ export async function applyRenewalAccess(
   const applied = await stockOrders().updateOne(
     {
       ...binding,
-      $or: [{ access: { $exists: false } }, { 'access.revision': { $lt: revision } }],
+      $or: [{ 'access.revision': { $exists: false } }, { 'access.revision': { $lt: revision } }],
     },
     {
       $set: {

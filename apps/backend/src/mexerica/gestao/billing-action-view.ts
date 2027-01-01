@@ -43,6 +43,13 @@ export async function loadBillingActionContext(
 
   if (!sale?.renewal) return failure('not_found', 404)
   if (sale.billingActionId) return failure('busy')
+  // A computer still on its way would be left held by a purchase that ended or changed again.
+  if (
+    sale.expansionDeliveryPending &&
+    (request.action === 'change_plan' ||
+      (request.action === 'cancel' && request.values.when === 'now'))
+  )
+    return failure('busy')
   if (
     sale.resumeAttempt &&
     sale.resumeAttempt.status !== 'complete' &&
@@ -67,7 +74,7 @@ export async function loadBillingActionContext(
     teamName: team.name,
     seatsInUse: seatsUsed(team.members),
   }
-  const invalid = actionStateError(request, context)
+  const invalid = actionStateError(request, context, now)
 
   return invalid ? invalid : { context }
 }
@@ -75,14 +82,24 @@ export async function loadBillingActionContext(
 export function actionStateError(
   request: BillingActionRequest,
   { sale, orders }: BillingActionContext,
+  now: Date,
 ): BillingActionError | null {
   const status = sale.renewal!.status
 
   if (request.action === 'change_plan' && status !== 'active')
     return failure('subscription_changed')
+  if (
+    request.action === 'change_plan' &&
+    orders.some((order) => order.status !== 'closed' && order.access?.operatorSuspendedAt)
+  )
+    return failure('operator_suspended')
   if (request.action === 'cancel' && !['active', 'grace', 'suspended'].includes(status))
     return failure('subscription_changed')
-  if (request.action === 'undo_cancel' && status !== 'ending') return failure('not_cancelled')
+  if (
+    request.action === 'undo_cancel' &&
+    (status !== 'ending' || sale.renewal!.cycle.periodEnd <= now)
+  )
+    return failure('not_cancelled')
   if (request.action === 'suspend' && status === 'retained') return failure('subscription_changed')
   if (
     request.action === 'resume' &&

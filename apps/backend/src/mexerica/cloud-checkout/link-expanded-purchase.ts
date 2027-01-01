@@ -1,7 +1,10 @@
 import { createCommerceReader } from '../cloud-commerce/reading'
 import { rebindRenewal } from '../cloud-commerce/renewal-state'
 import { linkPaidPurchase, ordersInPurchase } from '../cloud-stock/orders'
+import { notifyOnce } from './operator-notices'
+import { replaceUnavailableUnits } from './replace'
 import { cloudCheckouts } from './store'
+import { REFUND_AFTER_PAYMENT_MS } from './timing'
 
 import type { CheckoutRecord } from './store'
 import type { SalePorts } from './ports'
@@ -29,7 +32,27 @@ export async function linkPaidExpansion(record: CheckoutRecord, ports: SalePorts
     now,
   )
 
-  const linked = await linkPaidPurchase(record._id, read, now, rebindRenewal)
+  let linked = await linkPaidPurchase(record._id, read, now, rebindRenewal)
+  const moved = await replaceUnavailableUnits(record._id, now)
+
+  for (const unit of moved)
+    await notifyOnce(
+      record._id,
+      'moved',
+      ports,
+      `moved:${unit._id}:${unit.machineId}:${String(unit.generation)}`,
+      now,
+    )
+  if (moved.length) linked = await linkPaidPurchase(record._id, read, now, rebindRenewal)
+  if (
+    linked.some(
+      ({ status, machineUnavailableAt }) =>
+        status === 'reserved' &&
+        machineUnavailableAt &&
+        now.getTime() - machineUnavailableAt.getTime() >= REFUND_AFTER_PAYMENT_MS,
+    )
+  )
+    await notifyOnce(record._id, 'needs_person', ports, 'needs_person:expansion_waiting', now)
   const active = linked.filter((unit) => unit.status !== 'closed')
 
   if (active.length && active.every((unit) => unit.status === 'linked'))

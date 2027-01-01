@@ -538,6 +538,27 @@ async function finishPreview(
   return { preview, confirmed: actBody(body, preview) }
 }
 
+async function removeFixtures() {
+  const database = await connectDb()
+
+  for (const teamId of teamIds) {
+    await Promise.all([
+      teams().deleteOne({ _id: new ObjectId(teamId) }),
+      cloudCheckouts().deleteMany({ teamId }),
+      cloudBillingActions().deleteMany({ teamId }),
+      cloudHistory().deleteMany({ teamId }),
+      stockOrders().deleteMany({ teamId }),
+      stockMachines().deleteMany({ provider: `fixture-${teamId}` }),
+      database.collection('agent_devices').deleteMany({ 'box.teamId': teamId }),
+    ])
+  }
+  await Promise.all([
+    confirmations().deleteMany({ userId: { $in: operatorIds } }),
+    gestaoOperators().deleteMany({ userId: { $in: operatorIds } }),
+    users().deleteMany({ _id: { $in: operatorIds.map((id) => new ObjectId(id)) } }),
+  ])
+}
+
 describe.skipIf(!enabled)('protected subscription actions', () => {
   beforeAll(async () => {
     config.mexericaCloudSale.mode = 'simulated'
@@ -548,24 +569,7 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
   })
 
   afterAll(async () => {
-    const database = await connectDb()
-
-    for (const teamId of teamIds) {
-      await Promise.all([
-        teams().deleteOne({ _id: new ObjectId(teamId) }),
-        cloudCheckouts().deleteMany({ teamId }),
-        cloudBillingActions().deleteMany({ teamId }),
-        cloudHistory().deleteMany({ teamId }),
-        stockOrders().deleteMany({ teamId }),
-        stockMachines().deleteMany({ provider: `fixture-${teamId}` }),
-        database.collection('agent_devices').deleteMany({ 'box.teamId': teamId }),
-      ])
-    }
-    await Promise.all([
-      confirmations().deleteMany({ userId: { $in: operatorIds } }),
-      gestaoOperators().deleteMany({ userId: { $in: operatorIds } }),
-      users().deleteMany({ _id: { $in: operatorIds.map((id) => new ObjectId(id)) } }),
-    ])
+    await removeFixtures()
     config.mexericaCloudSale.mode = previousMode
     await closeDb()
   })
@@ -1072,5 +1076,159 @@ describe.skipIf(!enabled)('protected subscription actions', () => {
       expect(sale?.renewal?.status).toBe('active')
       expect(sale?.paymentConfirmedAt).toEqual(periodStart)
     }
+  })
+})
+
+const quietSessions = {
+  bus: { publish: async () => undefined },
+  presence: { get: async () => null },
+} as never
+
+describe.skipIf(!enabled)('actions on a computer with no renewal history yet', () => {
+  beforeAll(async () => {
+    config.mexericaCloudSale.mode = 'simulated'
+    await connectDb()
+    await ensureStockIndexes()
+    await ensureCheckoutIndexes()
+    await setUpOperators()
+  })
+
+  afterAll(async () => {
+    await removeFixtures()
+    config.mexericaCloudSale.mode = previousMode
+    await closeDb()
+  })
+
+  const fresh = async () => {
+    const fixture = await createPurchase()
+
+    await stockOrders().updateMany({ purchaseId: fixture.purchaseId }, { $unset: { access: '' } })
+
+    return fixture
+  }
+  const act = async (
+    fixture: Fixture,
+    action: ActionKind,
+    values: Record<string, unknown> = {},
+    provider = providerFor(fixture),
+  ) => {
+    const app = makeApp(provider)
+    const { confirmed } = await finishPreview(app, { ...actionBody(fixture, action), ...values })
+
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(200)
+  }
+  const payment = async (fixture: Fixture, kind: 'suspend' | 'resume', revision: number) => {
+    const order = fixture.orders[0]!
+
+    const command = {
+      id: randomUUID(),
+      kind,
+      revision,
+      orderId: order._id,
+      teamId: fixture.teamId,
+      deviceId: order.deviceId,
+      machineId: order.machineId,
+      generation: 1,
+    }
+
+    await cloudCheckouts().updateOne(
+      { _id: fixture.purchaseId },
+      {
+        $set: {
+          'renewal.status': kind === 'suspend' ? 'suspended' : 'active',
+          'renewal.revision': revision,
+          'renewal.pending': [command],
+        },
+      },
+    )
+    await applyRenewalAccess(command, NOW, quietSessions)
+  }
+  const accessOf = async (fixture: Fixture) =>
+    (await stockOrders().findOne({ _id: fixture.orders[0]!._id }))?.access
+
+  test('an operator suspension never stops a later payment suspension or return', async () => {
+    const fixture = await fresh()
+
+    await act(fixture, 'suspend')
+    await act(fixture, 'resume')
+    await payment(fixture, 'suspend', 2)
+    expect((await accessOf(fixture))?.suspendedAt).toEqual(NOW)
+    await payment(fixture, 'resume', 3)
+    expect(await accessOf(fixture)).toEqual({ revision: 3 })
+  })
+
+  test('a purchase ended now comes back when it is paid again', async () => {
+    const fixture = await fresh()
+
+    await act(fixture, 'cancel', { when: 'now' })
+    expect((await accessOf(fixture))?.suspendedAt).toEqual(NOW)
+    await payment(fixture, 'resume', 4)
+    expect(await accessOf(fixture)).toEqual({ revision: 4 })
+  })
+
+  async function expanding() {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+    const expanded = quote(4, 120, 2)
+
+    provider.previews.set(4, expanded)
+    const machineId = await addMachine(fixture.teamId, `${tag}-extra-${randomUUID()}`)
+
+    await act(fixture, 'change_plan', {}, provider)
+    await confirmExpandedPurchase(fixture, provider, expanded)
+
+    return { fixture, provider, machineId }
+  }
+  const extraOrder = (fixture: Fixture) =>
+    stockOrders().findOne({ purchaseId: fixture.purchaseId, unit: 2 })
+
+  test('a computer still being delivered is suspended with the others', async () => {
+    const { fixture, provider } = await expanding()
+
+    await act(fixture, 'suspend', {}, provider)
+    await advancePendingCheckouts(provider, NOW)
+    expect(await extraOrder(fixture)).toMatchObject({
+      status: 'linked',
+      access: { operatorSuspendedAt: NOW },
+    })
+    const refused = await previewAction(makeApp(provider), actionBody(fixture, 'change_plan'))
+
+    expect(refused.response.status).toBe(409)
+    expect(refused.body).toEqual({ error: { code: 'operator_suspended' } })
+    await act(fixture, 'resume', {}, provider)
+    expect((await extraOrder(fixture))?.access?.operatorSuspendedAt).toBeUndefined()
+  })
+
+  test('an extra computer that is not ready is replaced, calls a person, and never stops renewals', async () => {
+    const { fixture, provider, machineId } = await expanding()
+    const notices: (string | null)[] = []
+
+    provider.notifyOperator = async (kind, orderId) => {
+      if (kind === 'needs_person' && orderId === fixture.purchaseId) notices.push(orderId)
+    }
+    await stockMachines().updateOne({ _id: machineId }, { $set: { healthy: false } })
+    await advancePendingCheckouts(provider, NOW)
+    expect((await extraOrder(fixture))?.status).toBe('reserved')
+    const sale = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    expect(await readLinkedSubscription(sale!, 60_000)).not.toBeNull()
+    const ending = await previewAction(makeApp(provider), {
+      ...actionBody(fixture, 'cancel'),
+      when: 'now',
+    })
+
+    expect(ending.body).toEqual({ error: { code: 'busy' } })
+    const later = new Date(NOW.getTime() + 61 * 60_000)
+
+    await advancePendingCheckouts(provider, later)
+    expect(notices).toEqual([fixture.purchaseId])
+    const spare = await addMachine(fixture.teamId, `${tag}-spare-${randomUUID()}`)
+
+    await stockMachines().updateOne({ _id: spare }, { $set: { lastSignalAt: later } })
+    await advancePendingCheckouts(provider, later)
+    expect(await extraOrder(fixture)).toMatchObject({ status: 'linked', machineId: spare })
+    expect(
+      (await cloudCheckouts().findOne({ _id: fixture.purchaseId }))?.expansionDeliveryPending,
+    ).toBeUndefined()
   })
 })

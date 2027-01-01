@@ -1,4 +1,5 @@
 import { withTransaction } from '@/lib/db'
+import { logError } from '@/lib/observability'
 
 import {
   appendCloudHistory,
@@ -159,13 +160,13 @@ async function finishBillingAction(
       unset.operatorCancellation = ''
     } else if (command.action === 'suspend') {
       await stockOrders().updateMany(
-        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: 'linked' },
+        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: { $ne: 'closed' } },
         { $set: { 'access.operatorSuspendedAt': now } },
         { session },
       )
     } else if (command.action === 'resume') {
       await stockOrders().updateMany(
-        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: 'linked' },
+        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: { $ne: 'closed' } },
         { $unset: { 'access.operatorSuspendedAt': '' } },
         { session },
       )
@@ -242,7 +243,9 @@ export async function processBillingAction(
   }
   try {
     await finishBillingAction(action, result, now, keepMs)
-  } catch {
+  } catch (error) {
+    logError('mexerica.cloud_sale.billing_action_not_saved', error)
+
     return 'pending'
   }
 
