@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { aimFor } from './aim.ts'
 import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
-import { redactedBeside, toldApart, withBeside } from './beside.ts'
+import { calledIn, redactedBeside, toldApart, withBeside } from './beside.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
@@ -55,6 +55,8 @@ export type Sight = {
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
+  /** The name of this control itself, without what the app added to it. Null when in doubt. */
+  called?: (role: string, label: string) => string | null
   /** What a press on this control does and for whom, read whole. Never sent. */
   aim?: (role: string, label: string) => ReturnType<typeof aimFor>
   /** Whether any of its buttons sends. */
@@ -253,6 +255,7 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],
       ),
+    called: (role, label) => calledIn(snapshot, role, label),
     aim: (role, label) => aimFor(snapshot, role, label),
     // Cut, the button may be in the part that was not read.
     sends: () =>

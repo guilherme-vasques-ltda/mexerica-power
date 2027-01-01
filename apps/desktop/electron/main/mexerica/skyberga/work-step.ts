@@ -7,7 +7,7 @@ import { WORK_KINDS, isBarDestination } from '../../../../../../packages/skyberg
 
 import { ofPage, sendsForm } from './form-buttons.ts'
 import { endingOfButton, endingOfDrop, endingOfLabel } from './label-ending.ts'
-import { ownName } from './beside.ts'
+import { namesOf } from './beside.ts'
 import { paysNow } from './pay-labels.ts'
 import { readMoveFile } from './file-moves.ts'
 import { menuPath } from './live-keys.ts'
@@ -45,6 +45,8 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** The name of its control, once a window said how much of it is only what the app added. */
+  called?: string
   /** In a saved request, the name of what it approves, without its count. */
   approves?: string
   /** In a saved request, a key that presses whatever has the cursor. */
@@ -134,6 +136,7 @@ function endingOf(
   { direct, step, selector }: NonNullable<ReturnType<typeof readCall>>,
   said: unknown,
   what: unknown,
+  name: string,
 ): EndingKind | null {
   if (direct?.action === 'keys') {
     const parts = direct.keys.split('+')
@@ -150,7 +153,7 @@ function endingOf(
   const pressed = item
     ? endingOfLabel(item, 'AXMenuItem')
     : step?.action === 'click' && !step.args.to
-      ? endingOfButton({ role: selector.role, label: ownName(selector.redactedLabel) })?.ends
+      ? endingOfButton({ role: selector.role, label: name })?.ends
       : null
 
   // What the button says it does comes before what the Bot says of it.
@@ -160,7 +163,6 @@ function endingOf(
   if (step?.action !== 'click') return null
   if (step.args.to) return endingOfDrop(step.args.to.redactedLabel)
 
-  const name = ownName(selector.redactedLabel)
   const ends = endingOfLabel(name, selector.role)
   const inForm = what === 'form' && selector.role === 'AXButton' && step.args.button !== 'right'
 
@@ -199,7 +201,8 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
   return ordinaryShortcut(step, draft ? { ...direct, draft } : direct)
 }
 
-function readStep(value: unknown, place: string | null): WorkStep | null {
+/** `called`: the name of its control, when a window already said it. */
+function readStep(value: unknown, place: string | null, called?: string): WorkStep | null {
   if (!record(value)) return null
   const move = readMoveFile(value)
 
@@ -230,15 +233,19 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
   const keepsGoing = until === true
 
   if (keepsGoing && direct?.action !== 'window_scroll') return null
-  const ends = endingOf(call, said, what)
-  const name = selector && ownName(selector.redactedLabel)
-  const pays = ends === 'send' && !!name && paysNow(name, false)
+  const { name, ends, pays } = namesOf({ selector, called })
+    .map((name) => {
+      const ends = endingOf(call, said, what, name)
+
+      return { name, ends, pays: ends === 'send' && paysNow(name, false) }
+    })
+    .reduce((most, one) => (weight(one) > weight(most) ? one : most))
   // Of a payment it is how much and to whom, and of a deletion what goes: no window has to show
   // either as the person it writes to.
   const recipient = pays || ends === 'delete' ? null : (to?.trim() ?? null)
   const marked = ends === 'send' && !pays && (said === 'send' || direct?.action === 'keys')
   // By its name it is no message, also when the Bot did not say what it is.
-  const signs = ends === 'send' && !pays && !!name && ofPage(name)
+  const signs = ends === 'send' && !pays && ofPage(name)
   const mark =
     ends || what
       ? {
@@ -248,11 +255,32 @@ function readStep(value: unknown, place: string | null): WorkStep | null {
         }
       : null
 
-  const rest = { said: value, ends, recipient, marked, mark, keepsGoing }
+  const rest = {
+    said: value,
+    ends,
+    recipient,
+    marked,
+    mark,
+    keepsGoing,
+    ...(called !== undefined && { called }),
+  }
 
   if (direct) return { direct, selector: null, step: null, ...rest }
 
   return step ? { direct: null, selector, step, ...rest } : null
+}
+
+const weight = ({ ends, pays }: { ends: EndingKind | null; pays: boolean }) =>
+  pays ? 3 : ends === 'delete' ? 2 : ends ? 1 : 0
+
+/** The step by the name its control has in the window: what it does may be less than it seemed. */
+export function asCalled(step: WorkStep, called: string): WorkStep {
+  const read = readStep(step.said, step.mark?.to ?? null, called)
+
+  if (!read) return step
+  const { ends, recipient, marked, mark } = read
+
+  return { ...step, ends, recipient, marked, mark, called }
 }
 
 /** Null when any step is malformed: nothing runs from a list only half understood. */

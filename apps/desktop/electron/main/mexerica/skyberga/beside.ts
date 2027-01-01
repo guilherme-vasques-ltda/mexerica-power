@@ -207,8 +207,20 @@ const placeOf = (nodes: readonly Part[], node: Part) =>
 export const withBeside = (name: string, beside: string | null) =>
   beside ? name + BESIDE + beside : name
 
-/** The name of the control itself. */
-export const ownName = (label: string) => label.split(BESIDE)[0]!
+type Called = { selector: { redactedLabel: string } | null; called?: string }
+/**
+ * The names the control of a step may go by, as written first. An arrow may be part of a name or
+ * what the app added to it, and only a window says which (`called`): until then each one counts, and
+ * what does more wins.
+ */
+export function namesOf({ selector, called }: Called): string[] {
+  if (called !== undefined) return [called]
+  const parts = (selector?.redactedLabel ?? '').split(BESIDE)
+
+  return parts.map((_, at) => parts.slice(0, parts.length - at).join(BESIDE))
+}
+
+const shownAs = (node: Part) => norm(redactKeepingReceipt(nameOf(node), ''))
 
 /** Those with this name, told apart by what is beside them. Null when the name does not say it. */
 export function toldApart<T extends Part>(
@@ -216,21 +228,47 @@ export function toldApart<T extends Part>(
   role: string,
   label: string,
 ): T[] | null {
-  const own = ownName(label)
+  const wanted = norm(label)
+  const like = nodes.filter((node) => node.role === role)
 
   if (
-    own === label ||
-    nodes.some((node) => node.role === role && norm(nameOf(node)) === norm(label))
+    !label.includes(BESIDE) ||
+    like.some(
+      (node) =>
+        shownAs(node) === wanted ||
+        [node.label, node.title, node.description].some((name) => !!name && norm(name) === wanted),
+    )
   )
     return null
 
-  return nodes.filter(
-    (node) =>
-      node.role === role &&
+  return like.filter((node) => {
+    const own = shownAs(node)
+
+    return (
       node.enabled !== false &&
-      norm(redactKeepingReceipt(nameOf(node), '')) === norm(own) &&
-      norm(withBeside(own, redactedBeside(nodes, node))) === norm(label),
-  )
+      !!own &&
+      wanted.startsWith(own) &&
+      norm(withBeside(own, redactedBeside(nodes, node))) === wanted
+    )
+  })
+}
+
+/**
+ * The name of the control itself: whole when one is called just that, and without the rest when
+ * the app added it. Null when this window does not say, or was not read to its end.
+ */
+export function calledIn(
+  { nodes, cut }: { nodes: readonly Part[]; cut?: unknown },
+  role: string,
+  label: string,
+): string | null {
+  const told = toldApart(nodes, role, label)
+
+  if (!told)
+    return nodes.some((node) => node.role === role && shownAs(node) === norm(label)) ? label : null
+  const names = new Set(told.map((node) => redactKeepingReceipt(nameOf(node), '')))
+
+  return !cut && names.size === 1 ? [...names][0]! : null
 }
 
 export function redactedBeside(nodes: readonly Part[], node: Part) {

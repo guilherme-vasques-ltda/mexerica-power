@@ -39,6 +39,7 @@ async function run(
   controls: (press: (mac: FakeMac, at: number) => void) => FakeControl[],
   step: object,
   during?: (mac: FakeMac) => void,
+  request = 'pague a conta',
 ) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
@@ -52,7 +53,7 @@ async function run(
   const { steps, controller, hold, purchase } = await fakeSession(mac, { bar: false })
   const asks: Hold[] = []
 
-  purchase.asked('pague a conta')
+  purchase.asked(request)
   hold.subscribe((now) => {
     if (!now) return
     asks.push(now)
@@ -178,6 +179,64 @@ for (const [kind, verb] of Object.entries(VERBS))
       }),
     )
   })
+
+const PAYS = { 'Continuar › Pagar R$ 50': 'R$ 50 · lab.test', 'Loja › Comprar agora': 'lab.test' }
+
+for (const role of ['AXButton', 'AXLink'])
+  for (const [label, paid] of Object.entries(PAYS))
+    test(`an arrow in the name of a control hides no payment: ${role} ${label}`, async () => {
+      const page = (press: (mac: FakeMac, at: number) => void): FakeControl[] => [
+        { role, label, press: (mac) => press(mac, 0) },
+      ]
+      // Two of them, each in its card: what the app adds comes after the whole name.
+      const pair = (press: (mac: FakeMac, at: number) => void): FakeControl[] =>
+        ['Conta de luz', 'Conta de água'].flatMap((item, at) => [
+          { role: 'AXGroup', label: '' },
+          { role: 'AXStaticText', label: item, inside: at * 3 },
+          { role, label, inside: at * 3, press: (mac: FakeMac) => press(mac, at) },
+        ])
+      const step = { action: 'click', role, label }
+
+      for (const said of [step, { ...step, ends: 'send', what: 'message', to: 'Ana' }]) {
+        const { asks, pressed } = await run(page, said)
+
+        assert.deepEqual([asks[0], pressed], [['pay', paid], [0]])
+        for (const controls of [page, pair]) {
+          const added = controls === pair ? { label: `${label} › Conta de água` } : {}
+          const left = await run(controls, { ...said, ...added }, undefined, 'veja o meu carrinho')
+
+          assert.deepEqual([left.asks, left.pressed], [[], []])
+          assert.equal(left.report?.steps[0]?.reason, 'locked')
+        }
+      }
+      const second = await run(pair, { ...step, label: `${label} › Conta de água` })
+
+      assert.equal(second.asks[0]?.[0], 'pay')
+      assert.match(String(second.asks[0]?.[1]), /Conta de água|R\$ 50/u)
+      assert.deepEqual(second.pressed, [1])
+    })
+
+test('what the app adds after the arrow is not what the button does', async () => {
+  const shop = (press: (mac: FakeMac, at: number) => void): FakeControl[] =>
+    ['Camiseta', 'Caneca'].flatMap((item, at) => [
+      { role: 'AXGroup', label: '' },
+      { role: 'AXStaticText', label: `${item}, comprar agora ou pagar depois`, inside: at * 3 },
+      { role: 'AXButton', label: 'Detalhes', inside: at * 3, press: (mac) => press(mac, at) },
+    ])
+  const label = 'Detalhes › Caneca, comprar agora ou pagar depois'
+  const step = { action: 'click', role: 'AXButton', label }
+  const { asks, pressed } = await run(shop, step, undefined, 'veja a caneca')
+
+  assert.deepEqual([asks, pressed], [[], [1]])
+  // With a button called all of that, it is the name of a payment again.
+  const named = (press: (mac: FakeMac, at: number) => void): FakeControl[] => [
+    ...shop(press),
+    { role: 'AXButton', label, press: (mac) => press(mac, 2) },
+  ]
+  const left = await run(named, step, undefined, 'veja a caneca')
+
+  assert.deepEqual([left.asks, left.pressed], [[], []])
+})
 
 test('the yes is for the whole row, also for what the bar has no room to show', () => {
   const long = 'Camiseta azul de algodão com gola redonda, tamanho médio, comprada em abril'

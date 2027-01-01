@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
 import { aimKey } from './aim.ts'
+import { namesOf } from './beside.ts'
 import { createBrake } from './step-brake.ts'
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
@@ -42,6 +43,7 @@ import { effectRecord, reportedAs, startingReport, stepReport, stepsLeft } from 
 import { cutWork, workLookup } from './step-lookup.ts'
 import { jobOf, resultRecord } from './step-result.ts'
 import {
+  asCalled,
   editsDraft,
   moves,
   offScreen,
@@ -243,6 +245,20 @@ export function createStepWork(deps: Deps) {
           return prior.status
         }
         if (still === 'changed') return fail('target_changed')
+        if (step.step && step.ends !== 'approve' && namesOf(step).length > 1) {
+          const { role, redactedLabel } = step.selector
+          const called = (await look())?.called?.(role, redactedLabel)
+
+          if (called) {
+            const now = asCalled(step, called)
+            const same = isDeepStrictEqual({ ...step, called }, now)
+
+            step = now
+            current.steps[index] = now
+            current.report.marks = startingReport(current.id, current.steps).marks
+            if (!same) continue
+          }
+        }
         if (still === 'recipient') {
           const at = target ? deps.cursor(target.window) : null
           // Marked as a send with nobody named: what has the cursor says what the key does.
@@ -641,11 +657,7 @@ export function createStepWork(deps: Deps) {
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
     const named = report.steps.at(-2)?.askedName
     const missing =
-      ending === 'failed' &&
-      reason &&
-      !named &&
-      !asked &&
-      gaveUpWith(reason, current.refused, told)
+      ending === 'failed' && reason && !named && !asked && gaveUpWith(reason, current.refused, told)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     current.absent = missing === 'target_not_found'

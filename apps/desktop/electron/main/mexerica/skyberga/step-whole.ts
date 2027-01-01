@@ -2,7 +2,7 @@
 // A long page is read whole only where the app types on it, and any long window where it presses what
 // sends, pays or deletes: cut short, a reading does not prove that there is no other button like it.
 import { amountsIn } from './amount.ts'
-import { ownName } from './beside.ts'
+import { namesOf } from './beside.ts'
 import { books } from './booking-labels.ts'
 import { paysNow } from './pay-labels.ts'
 import { sameSurface } from './surface-policy.ts'
@@ -65,13 +65,12 @@ const sendsForm = ({ ends, mark }: WorkStep) => ends === 'send' && mark?.what ==
  * the whole window. Of the forms, only one that may pay.
  */
 function needsEnd(planned: WorkStep) {
-  const { ends, step, under, selector } = planned
-  const name = ownName(selector?.redactedLabel ?? '')
+  const { ends, step, under } = planned
 
   return (
     ends !== null &&
     (step?.action === 'click' || under !== undefined) &&
-    (!sendsForm(planned) || paysNow(name, false) || books(name))
+    (!sendsForm(planned) || namesOf(planned).some((name) => paysNow(name, false) || books(name)))
   )
 }
 
