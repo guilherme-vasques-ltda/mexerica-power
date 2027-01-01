@@ -128,6 +128,20 @@ test('with no password vault, links last while the app is open', (t) => {
   assert.deepEqual(open().read(), { folders: [pick] })
 })
 
+test('a vault that fails to seal never holds a message back', (t) => {
+  const { file, open, saved } = setup(t)
+  const refuses = () => {
+    throw new Error('locked')
+  }
+  const app = new OwnFolders(file, () => ({ ...vault, seal: refuses }))
+
+  fill(app)
+  writeFileSync(file, 'broken')
+  app.restore()
+  assert.deepEqual(saved(), { folders: [pick], repos: [link('site')] })
+  assert.deepEqual(open().read(), { folders: [pick] })
+})
+
 test('the Agent’s program gets a linked folder from the list, and not one another program added', async (t) => {
   const { home } = setup(t)
   const at = (name: string) => {

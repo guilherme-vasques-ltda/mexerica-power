@@ -1,8 +1,4 @@
-// The list of folders picked on this computer (MEP-1314), where only what the app wrote counts. An
-// Agent with full access can write the app's files, and a folder it put there would stay open to
-// every message after. So the list in use is the app's own, kept in memory and put back in the file
-// before each message, and the file says, sealed in the computer's password vault, what the app
-// wrote last. A program that runs as the person and asks the vault itself is not stopped by this.
+// The list in use is the app's own, kept in memory and put back in the file before each message.
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -124,7 +120,13 @@ export class OwnFolders {
 
   private write(data: PickedFolders) {
     const { folders, repos } = data
-    const mark = this.vault()?.seal(digest(data)).toString('base64')
+    let mark: string | undefined
+
+    try {
+      mark = this.vault()?.seal(digest(data)).toString('base64')
+    } catch {
+      // As with no vault: the links last while the app is open.
+    }
     const content = JSON.stringify({ folders, ...(repos && { repos }), ...(mark && { mark }) })
 
     replaceFile(this.file, content)
