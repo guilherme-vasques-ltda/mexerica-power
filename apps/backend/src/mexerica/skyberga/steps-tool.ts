@@ -224,6 +224,8 @@ export async function handleSkybergaSteps(params: Params) {
       return found ?? (paused && { steps: true, request: paused.request })
     })
     let lost = false
+    /** What the computer answered to the steps themselves, when they were over by then. */
+    let first: ReturnType<typeof reportOf> = null
 
     if (!link) return work ? missingReport() : noSession(shut)
     if (!link.steps)
@@ -253,16 +255,21 @@ export async function handleSkybergaSteps(params: Params) {
           work: id,
           steps,
           asked,
+          // A newer Mexerica answers when they are over, which saves asking again.
+          wait: 1,
           ...(notify && { stepResult: 1 }),
         })
         .catch(() => {
           lost = true
         })
 
-      if (!lost && !reportOf(started)) return toolError('invalid_command')
+      first = reportOf(started)
+      if (!lost && !first) return toolError('invalid_command')
+      if (first?.status === 'running' || first?.status === 'paused') first = null
     }
     for (;;) {
-      const report = reportOf(await again(() => link.request('steps-wait', { work: id, turnId })))
+      const report =
+        first ?? reportOf(await again(() => link.request('steps-wait', { work: id, turnId })))
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')

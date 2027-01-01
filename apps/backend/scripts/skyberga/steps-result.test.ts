@@ -190,7 +190,10 @@ async function run(loss: (typeof cases)[number]) {
       workId = body.work
       if (loss === 'before') throw new Error('No acknowledgement')
     }
-    const reply = await desktop(body)
+    // The answer to the steps may already have it all: there is a later one to lose only with a
+    // computer one version behind, which does not wait for them.
+    const early = loss === 'normal' || loss === 'before' || loss === 'steps'
+    const reply = await desktop(early ? body : { ...body, wait: undefined })
 
     if (body.op === 'steps-result') {
       expect(body.work).toBe(workId)
