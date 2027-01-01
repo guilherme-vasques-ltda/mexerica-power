@@ -10,7 +10,7 @@ import { BOAT_PROVIDER } from '../box-drivers/boat/driver'
 import { hostStartFor } from '../box-drivers/host-start'
 import { endCloudMachine, ref } from '../box-drivers/lifecycle'
 
-import { markCloudStart, readyCloudDevice } from './device'
+import { markCloudStart, readyCloudDevice, removeCloudDevice } from './device'
 import { closeSpan, markSpanReady, openSpan, openSpanOf } from './spans'
 
 import type { CloudMachine } from '../box-drivers/machines'
@@ -238,11 +238,14 @@ export async function abandonStart(
   await stop(row, span, deps)
 }
 
-/** Ends the computer of a piece of work, with its disk: the person deleted it. */
-export async function endCloudWork(workId: string, deps: CloudWorkDeps): Promise<void> {
-  const row = await deps.lifecycle.machines.findByWork(workId)
+/** Ends the computer of this person's work, with its disk: they deleted it, or the work. */
+export async function endCloudWork(owner: CloudWorkOwner, deps: CloudWorkDeps): Promise<void> {
+  const row = await deps.lifecycle.machines.findByWork(owner.workId)
 
-  if (row) await endCloudMachine(deps.lifecycle, row)
+  // The same id may name someone else's work by now.
+  if (row?.teamId === owner.teamId && row.userId === owner.userId)
+    await endCloudMachine(deps.lifecycle, row)
+  await removeCloudDevice(owner)
 }
 
 /** Starts it again when something has needed it since. */
