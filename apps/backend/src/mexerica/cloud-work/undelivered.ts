@@ -33,7 +33,7 @@ async function toTell(row: CloudMachine, workId: string): Promise<string[]> {
   const rank = ({ sessionId, archivedAt }: (typeof open)[0]) =>
     [row.notice?.task, row.unkept?.told].includes(sessionId) ? 0 : archivedAt ? 2 : 1
 
-  return open.sort((a, b) => rank(a) - rank(b)).map(({ sessionId }) => sessionId)
+  return open.toSorted((a, b) => rank(a) - rank(b)).map(({ sessionId }) => sessionId)
 }
 
 async function check(row: CloudMachine, workId: string, deps: CloudWorkDeps): Promise<void> {
