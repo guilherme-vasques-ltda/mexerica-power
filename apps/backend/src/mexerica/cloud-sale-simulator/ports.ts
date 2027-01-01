@@ -9,6 +9,7 @@ import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { simulatorPayments } from './payments'
 
 import { createSimulatorActions } from './actions'
+import { createSimulatorManagement } from './management'
 import { createSimulatorEventDelivery, verifySimulatorEvent } from './events'
 import { nextInvoice } from './invoice'
 import {
@@ -28,7 +29,9 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     config.agent.publicBackendUrl ??
     `http://localhost:${String(config.port)}`
   ).replace(/\/$/, '')
+  const management = createSimulatorManagement(settings, now)
   const ports: SalePorts = {
+    ...management,
     environment: 'test',
     verify: { stripe: verifySimulatorEvent, autumn: verifySimulatorEvent },
     offer: async (order) => {

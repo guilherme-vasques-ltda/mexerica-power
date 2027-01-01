@@ -48,6 +48,13 @@ export type SimulatedCheckout = {
   attachKeys: string[]
   refundKeys: string[]
   refundStatus?: 'pending' | 'refunded'
+  /** Scheduled plan changes stay separate from the active, paid quote until renewal. */
+  scheduledQuote?: StockQuote
+  managementActions?: {
+    key: string
+    kind: 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
+    result: { status: 'applied' | 'pending'; effectiveAt?: Date }
+  }[]
 }
 
 export type RenewalRecord = Pick<
