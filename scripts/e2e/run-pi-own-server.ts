@@ -1,8 +1,6 @@
-// Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-own-server.ts`. A Linux server of the
-// person's own: the published CLI with its installer and its systemd service, then an update to this
-// code, which brings Pi, a crash, a stop, and one more update. Only the model is simulated. It needs a
-// systemd user manager with no `mexerica-agent` service, and leaves none behind. FROM is the published
-// CLI it starts on, and CLI this code's, built with `cargo build --release`.
+// Mexerica: a Linux server of the person's own. The published CLI (FROM) is installed as its service,
+// then updated to this code (CLI, a release build), which brings Pi. Only the model is simulated. It
+// needs a systemd user manager with no `mexerica-agent` service, and leaves none behind.
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
   cpSync,
@@ -72,10 +70,7 @@ function install(args: string[], more: Record<string, string>) {
   must(done.status === 0, `the install to end well, got ${String(done.status)}`)
 }
 
-/**
- * What `mexerica update` does once it checked a release: the installer on the archive, then the
- * service again. Only a release is signed, so the service is told where this code's runtime is.
- */
+/** As `mexerica update` once it checked a release. Only a release is signed, so the service is told where this code's runtime is. */
 function update(name: string) {
   const runtime = join(home, name)
   const archive = join(home, `${name}.tar.gz`)
