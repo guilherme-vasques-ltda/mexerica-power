@@ -37,6 +37,32 @@ describe('the keys of the web client', () => {
     expect(webConfig).toThrow('at least 32 characters')
   })
 
+  test.each([
+    ['https://files.example.test', 'https://files.example.test'],
+    ['https://files.example.test:8443/', 'https://files.example.test:8443'],
+    ['', undefined],
+  ])('reads the storage origin %p', (value, origin) => {
+    Object.assign(process.env, server, { MEXERICA_WEB_STORAGE_ORIGIN: value })
+
+    expect(webServerConfig().storageOrigin).toBe(origin)
+  })
+
+  test.each([
+    'http://files.example.test',
+    'https:',
+    'https://*.example.test',
+    'https://files.example.test/bucket',
+    'https://user@files.example.test',
+    'https://files.example.test; script-src *',
+    'https://s3.amazonaws.com',
+    'https://s3.us-east-1.amazonaws.com',
+    'https://storage.googleapis.com',
+  ])('does not start with %p as the storage', (value) => {
+    Object.assign(process.env, server, { MEXERICA_WEB_STORAGE_ORIGIN: value })
+
+    expect(webServerConfig).toThrow('MEXERICA_WEB_STORAGE_ORIGIN')
+  })
+
   test('takes both at 32 characters', () => {
     Object.assign(process.env, server)
 
