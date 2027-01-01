@@ -2154,8 +2154,10 @@
   "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions": "member",
   "DELETE /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/comments/:commentId/reactions/:reactionId": "member",
   "PUT /teams/:teamId/mexerica-projects/:projectId/issues/consent": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/issues/bots": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/issues/tasks": "member",
   "PUT /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/issues/tasks/:sessionId/retry": "member",
-  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/start": "member"
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/start": "member",
+  "POST /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/split": "member"
 }
