@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
-import { connect, createServer } from 'node:net'
 import { join } from 'node:path'
 
 import { chromium } from 'playwright-core'
@@ -12,6 +11,7 @@ import { chromium } from 'playwright-core'
 import { askTask } from './approval-feedback-scenarios.ts'
 import { artifacts, freePorts, installed, spawn, until } from './processes.ts'
 import { startStack } from './stack.ts'
+import { replaceBackendThreeTimes } from './web-test-deploys.ts'
 
 import type { Browser, Page } from 'playwright-core'
 
@@ -22,8 +22,9 @@ const secret = () => randomBytes(32).toString('hex')
 /** Signs the visitor's address, from the page's server to the backend. */
 const ipKey = secret()
 const stack = await startStack({
-  // A backend that can be replaced while the page stays up.
+  // A backend that can be replaced while the page stays up, behind the proxy of a rolling deploy.
   redis: true,
+  proxy: true,
   backendStub: {
     preload: join(import.meta.dirname, 'cli-release-stub.ts'),
     env: { MEXERICA_WEB: 'true', MEXERICA_WEB_ORIGIN: origin, MEXERICA_WEB_IP_KEY: ipKey },
@@ -46,16 +47,7 @@ const titles = ['Resumo das vendas da padaria na semana', 'Cardápio de janeiro 
 
 for (const title of titles) await askTask(stack, randomUUID(), title)
 mkdirSync(photos, { recursive: true })
-// One address for the page's server, whichever backend is up behind it.
-let backendPort = Number(new URL(stack.apiUrl).port)
-const [frontPort, sessionsPort] = await freePorts(2)
-const front = createServer((socket) => {
-  const backend = connect(backendPort, '127.0.0.1')
-
-  socket.on('error', () => backend.destroy())
-  backend.on('error', () => socket.destroy())
-  socket.pipe(backend).pipe(socket)
-}).listen(frontPort, '127.0.0.1')
+const [sessionsPort] = await freePorts(1)
 // Its Redis, with the limited user of the recipe.
 const password = secret()
 const redisServer = process.env.REDIS_SERVER ?? 'redis-server'
@@ -76,25 +68,13 @@ spawn('web', ['bun', 'run', 'src/mexerica/web-server/index.ts'], {
     MEXERICA_WEB_ORIGIN: origin,
     MEXERICA_WEB_PORT: String(PORT),
     MEXERICA_WEB_FILES: join(import.meta.dirname, '../../apps/desktop/dist-web'),
-    MEXERICA_WEB_API_URL: `http://127.0.0.1:${String(frontPort)}`,
+    MEXERICA_WEB_API_URL: stack.apiUrl,
     MEXERICA_WEB_REDIS_URL: `redis://mexerica-web:${password}@127.0.0.1:${String(sessionsPort)}`,
     MEXERICA_WEB_SECRET: secret(),
     MEXERICA_WEB_IP_KEY: ipKey,
   },
 })
 await until('the page’s server', async () => (await fetch(origin)).ok)
-
-/** Three deploys in a row: the page stays up, and the same session reads on. */
-async function replaceBackendThreeTimes(page: Page, seen: () => Promise<void>) {
-  for (let roll = 0; roll < 3; roll++) {
-    const next = await stack.rollBackend()
-
-    backendPort = Number(new URL(next.apiUrl).port)
-    await next.exited
-    await page.reload()
-    await seen()
-  }
-}
 
 async function signIn(page: Page) {
   const before = stack.signInCode(stack.email)
@@ -221,9 +201,9 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   if (phone) await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
   await sent.waitFor()
   await photo('4-reloaded')
-  // Last of all: the computer of the suite stays with the first backend.
+  // Last of all: it leaves the conversation longer.
   if (phone)
-    await replaceBackendThreeTimes(page, async () => {
+    await replaceBackendThreeTimes(stack, page, async () => {
       await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
       await sent.waitFor()
     })
@@ -261,6 +241,5 @@ try {
   console.error(error)
 } finally {
   await browser.close()
-  front.close()
 }
 process.exit(failed ? 1 : 0)
