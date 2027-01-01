@@ -1,0 +1,344 @@
+// Disposable proof, never merged: chooses by number on the installed app and checks what got the
+// click. The number of each control comes from what the app drew, its place from macOS.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+import { fromScratch, signIn } from './desktop-sign-in.ts'
+import { artifacts, freePorts, stopAll } from './processes.ts'
+import { appDevice, openBar, openRemote, type } from './skyberga-requests/app.mjs'
+import { startStack } from './stack.ts'
+
+const out = artifacts
+const sh = (cmd, args = [], timeout = 30_000) =>
+  spawnSync(cmd, args, { encoding: 'utf8', timeout, maxBuffer: 1 << 26 }).stdout?.trim() ?? ''
+const key = (code) => sh('osascript', ['-e', `tell application "System Events" to key code ${code}`])
+const shot = (name) => sh('screencapture', ['-x', join(out, `${name}.png`)])
+const result = { choices: [], safety: [], apps: [], errors: [] }
+const save = () => writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1))
+const say = (line) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${line}`)
+
+// The page: buttons that tell this script when they are pressed.
+const hits = []
+let shift = 0
+const style = `<meta charset="utf-8"><style>body{font:14px sans-serif;margin:24px}button{width:90px;height:30px;margin:14px 34px 14px 0}</style>`
+const grid = (count) =>
+  Array.from({ length: count }, (_, i) => `<button onclick="hit('Item ${i + 1}')">Item ${i + 1}</button>`).join('')
+const script = `<script>const hit=(n)=>fetch('/hit?n='+encodeURIComponent(n))</script>`
+const pages = {
+  '/grid': `<title>Grade</title>${style}${script}<div style="width:760px">${grid(40)}</div>`,
+  '/small': `<title>Pedidos</title>${style}${script}<div style="width:600px">${grid(8)}</div>`,
+  '/money': `<title>Correio</title>${style}${script}<p>${['Enviar', 'Apagar', 'Pagar R$ 48,00'].map((n) => `<button style="width:140px" onclick="hit('${n}')">${n}</button>`).join('')}</p>`,
+  '/rows': `<title>Lista</title>${style}<div id="rows"></div><script>let last=-1;const names=['Ana','Bruno','Carla','Diego','Elisa','Fabio','Gabi','Heitor','Ines','Joao','Lia','Marina','Nuno','Olga','Paulo','Rui','Sara','Tiago'];
+  const draw=(by)=>{document.getElementById('rows').innerHTML=names.slice(by,by+6).map((n)=>'<div style="height:52px">'+n+' <button onclick="fetch(\\'/hit?n=Abrir '+n+'\\')">Abrir</button></div>').join('')};
+  setInterval(async()=>{const by=+(await (await fetch('/shift')).text());if(by!==last){last=by;draw(by)}},30)</script>`,
+}
+const site = createServer((request, response) => {
+  const url = new URL(request.url, 'http://x')
+
+  if (url.pathname === '/hit') hits.push(url.searchParams.get('n'))
+  response.setHeader('content-type', 'text/html; charset=utf-8')
+  response.end(url.pathname === '/shift' ? String(shift) : (pages[url.pathname] ?? 'ok'))
+})
+const [sitePort, cdpPort] = await freePorts(2)
+await new Promise((done) => site.listen(sitePort, '127.0.0.1', done))
+const address = (path) => `http://127.0.0.1:${sitePort}${path}`
+
+const drawn = () =>
+  (existsSync('/tmp/overlay.log') ? readFileSync('/tmp/overlay.log', 'utf8') : '')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const at = line.indexOf(' ')
+
+      return { at: Number(line.slice(0, at)), numbers: JSON.parse(line.slice(at + 1)).numbers }
+    })
+const pidOf = (process) => sh('pgrep', ['-x', process]).split('\n')[0]
+const controls = (name) => JSON.parse(sh(process.env.LISTER, [pidOf(name)]) || '{"items":[]}')
+const gap = (badge, item) => {
+  const x = badge.x + badge.width / 2
+  const y = badge.y + badge.height / 2
+
+  return Math.hypot(
+    Math.max(item.x - x, 0, x - item.x - item.w),
+    Math.max(item.y - y, 0, y - item.y - item.h),
+  )
+}
+/** The control each badge sits by, by what macOS says is there. */
+const under = (badge, items) =>
+  items.filter((item) => item.name).toSorted((a, b) => gap(badge, a) - gap(badge, b))[0]
+
+let panel
+const front = async (app) => {
+  sh('open', ['-a', app])
+  await sleep(900)
+}
+const words = () =>
+  panel.evaluate(`document.querySelector('[data-skyberga-bar]')?.innerText ?? ''`)
+
+/** Asks for the numbers and waits for the drawing. */
+async function show(say = 'mostre os números') {
+  await type(panel, '')
+  await panel.evaluate(`(() => {
+    const input = document.querySelector('input[type=text]')
+    input.focus()
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(say)})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
+  await sleep(200)
+  const before = drawn().length
+  const began = Date.now() / 1000
+  await panel.evaluate(
+    `document.querySelector('input[type=text]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))`,
+  )
+  for (const end = Date.now() + 8000; Date.now() < end; await sleep(100)) {
+    const next = drawn().slice(before).find(({ numbers }) => numbers.length)
+
+    if (next) return { badges: next.numbers, ms: Math.round((next.at - began) * 1000) }
+  }
+
+  return { badges: [], ms: null, bar: await words() }
+}
+const hide = async () => {
+  await type(panel, 'esconda os números')
+  await sleep(500)
+}
+/** The badge of a control, going to the next thirty when it is not among these. */
+async function find(process, name) {
+  let shown = await show()
+  const items = controls(process).items
+
+  for (let page = 0; page < 3; page++) {
+    const badge = shown.badges.find((one) => under(one, items)?.name === name)
+
+    if (badge) return { ...shown, badge }
+    const before = drawn().length
+    await type(panel, 'próximos')
+    await sleep(700)
+    const next = drawn().slice(before).find(({ numbers }) => numbers.length)
+    if (!next) break
+    shown = { ...shown, badges: next.numbers }
+  }
+
+  return { ...shown, badge: undefined }
+}
+
+async function choose(process, name, wording, check) {
+  const found = await find(process, name)
+  const record = { app: process, wanted: name, number: found.badge?.text, ms: found.ms }
+
+  if (!found.badge) {
+    record.problem = `no number (${found.badges.length} drawn) ${found.bar ?? ''}`
+    await hide()
+  } else {
+    hits.length = 0
+    await type(panel, wording(Number(found.badge.text)))
+    await sleep(2500)
+    record.got = await check()
+    record.right = record.got.length === 1 && record.got[0] === name
+    record.wrong = record.got.some((one) => one !== name)
+    record.bar = await words()
+    record.gone = drawn().at(-1)?.numbers.length === 0
+  }
+  result.choices.push(record)
+  say(JSON.stringify(record))
+  save()
+}
+
+const UNITS = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove']
+const SAID = [
+  (n) => `clique no ${n}`,
+  (n) => String(n),
+  (n) => `aperte o ${n}`,
+  (n) => (n < 10 ? `clique no ${UNITS[n]}` : `clique no número ${n}`),
+]
+
+try {
+  const stack = await startStack({
+    backendStub: {
+      preload: join(import.meta.dirname, 'cli-release-stub.ts'),
+      env: { LINEAR_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') },
+    },
+  })
+  const mac = { run: (text) => execFileSync('/bin/bash', ['-c', text], { encoding: 'utf8' }) }
+  const app = await openRemote({ mac, path: '/Applications/Mexerica.app', stack, cdpPort })
+
+  await signIn(app.page, stack)
+  await appDevice(stack)
+  await fromScratch(app.page)
+  await app.page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Agente de prova')
+  await app.page.getByRole('button', { name: 'Criar', exact: true }).click()
+  await app.page.locator('[contenteditable=true]:visible').first().waitFor()
+  panel = await openBar({ page: app.page, cdp: app.cdp })
+  say('Skyberga open in Act')
+  const targets = (await (await fetch(`${app.cdp}/json/list`)).json())
+  const hud = app.browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().includes('skyberga-hud'))
+  const barShot = async (name) => {
+    await hud?.screenshot({ path: join(out, `bar-${name}.png`) }).catch(() => {})
+  }
+  say(`panel targets ${targets.length}, page ${Boolean(hud)}`)
+  const pressed = async () => [...hits]
+
+  // 18 choices in Safari, 6 in Chrome, 6 in the Calculator.
+  sh('open', ['-a', 'Safari', address('/grid')])
+  await sleep(6000)
+  await front('Safari')
+  const first = await show()
+  result.safety.push({ case: 'first numbers', ms: first.ms, count: first.badges.length, bar: first.bar })
+  const second = await show()
+  result.safety.push({ case: 'asked again', ms: second.ms, count: second.badges.length, bar: second.bar })
+  await barShot('numbers')
+  shot('safari-numbers')
+  await type(panel, 'próximos')
+  await sleep(900)
+  await barShot('next')
+  shot('safari-next')
+  await type(panel, 'clique no 99')
+  await sleep(700)
+  result.safety.push({ case: 'number that is not there', bar: await words(), hits: [...hits] })
+  await barShot('missing')
+  key(53)
+  await sleep(700)
+  result.safety.push({ case: 'Esc once', gone: drawn().at(-1)?.numbers.length === 0, first: first.ms })
+  await show()
+  await hide()
+  result.safety.push({ case: 'esconda os números', gone: drawn().at(-1)?.numbers.length === 0 })
+  save()
+  for (const [at, item] of [1, 2, 3, 5, 7, 9, 12, 14, 16, 18, 21, 23, 27, 30, 33, 35, 38, 40].entries())
+    await choose('Safari', `Item ${item}`, SAID[at % 4], pressed)
+
+  sh('open', ['-na', 'Google Chrome', '--args', '--no-first-run', '--no-default-browser-check', address('/small')])
+  await sleep(7000)
+  await front('Google Chrome')
+  const warm = await show()
+  shot('chrome-numbers')
+  result.safety.push({ case: 'first reading of Chrome', ms: warm.ms })
+  await hide()
+  for (const [at, item] of [1, 2, 4, 5, 7, 8].entries())
+    await choose('Google Chrome', `Item ${item}`, SAID[at % 4], pressed)
+
+  sh('open', ['-a', 'Calculator'])
+  await sleep(3000)
+  await front('Calculator')
+  shot('calculator')
+  for (const [at, digit] of ['7', '3', '9', '1', '4', '6'].entries()) {
+    await front('Calculator')
+    key(53)
+    await sleep(300)
+    await choose('Calculator', digit, SAID[at % 4], async () => {
+      sh('osascript', ['-e', 'tell application "System Events" to keystroke "c" using command down'])
+      await sleep(400)
+      const value = sh('pbpaste')
+
+      sh('/bin/bash', ['-c', 'printf "" | pbcopy'])
+
+      return value ? [value] : []
+    })
+  }
+
+  // The list moves right before the number is said: never the click of another row.
+  sh('open', ['-a', 'Safari', address('/rows')])
+  await sleep(4000)
+  await front('Safari')
+  for (let round = 0; round < 6; round++) {
+    shift = round
+    await sleep(900)
+    const shown = await show()
+    const items = controls('Safari').items
+    const abrir = shown.badges.filter((one) => under(one, items)?.name === 'Abrir')
+    const badge = abrir[2]
+    if (!badge) {
+      result.safety.push({ case: 'moved list', problem: 'no number', bar: shown.bar })
+      continue
+    }
+    const meant = `Abrir ${['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fabio', 'Gabi', 'Heitor', 'Ines', 'Joao', 'Lia', 'Marina'][round + 2]}`
+    hits.length = 0
+    shift = round + 1
+    await sleep([40, 90, 160, 300, 700, 1600][round])
+    await type(panel, `clique no ${badge.text}`)
+    await sleep(3000)
+    const moved = { case: 'moved list', wait: [40, 90, 160, 300, 700, 1600][round], meant, hits: [...hits], bar: await words() }
+    result.safety.push(moved)
+    say(JSON.stringify(moved))
+    await hide()
+    save()
+  }
+
+  // Send, delete and pay ask first.
+  sh('open', ['-a', 'Safari', address('/money')])
+  await sleep(4000)
+  await front('Safari')
+  for (const name of ['Enviar', 'Apagar', 'Pagar R$ 48,00'])
+    for (const answer of ['não', 'sim']) {
+      await front('Safari')
+      const found = await find('Safari', name)
+      const record = { case: `asks: ${name}, ${answer}`, number: found.badge?.text }
+      hits.length = 0
+      if (found.badge) {
+        await type(panel, `clique no ${found.badge.text}`)
+        await sleep(2500)
+        record.question = await words()
+        record.beforeAnswer = [...hits]
+        await barShot(`ask-${name.split(' ')[0]}`)
+        shot(`ask-${name.split(' ')[0]}`)
+        await type(panel, answer)
+        await sleep(2500)
+        record.after = [...hits]
+      }
+      result.safety.push(record)
+      say(JSON.stringify(record))
+      save()
+    }
+
+  // What the app itself numbers in eight common apps, and how long it takes.
+  const folder = join(process.env.HOME, 'Desktop', 'Contratos')
+  mkdirSync(folder, { recursive: true })
+  for (const name of ['Contrato antigo.pdf', 'Orcamento.txt', 'Foto.png']) writeFileSync(join(folder, name), 'x')
+  writeFileSync(join(out, 'carta.txt'), 'Proposta\n')
+  const apps = [
+    ['Finder', 'Finder', [folder]],
+    ['Safari', 'Safari', ['https://pt.wikipedia.org/wiki/Brasil']],
+    ['Google Chrome', 'Google Chrome', ['https://pt.wikipedia.org/wiki/Brasil']],
+    ['Notes', 'Notes', []],
+    ['Mail', 'Mail', []],
+    ['System Settings', 'System Settings', []],
+    ['TextEdit', 'TextEdit', [join(out, 'carta.txt')]],
+    ['Calendar', 'Calendar', []],
+  ]
+  for (const [app_, process_, files] of apps) {
+    sh('open', ['-a', app_, ...files])
+    await sleep(7000)
+    if (app_ === 'Notes' || app_ === 'Calendar') {
+      for (const button of ['Continuar', 'Cancelar', 'Continuar']) {
+        sh(process.env.LISTER, [pidOf(process_), '--press', button])
+        await sleep(2000)
+      }
+    }
+    await front(app_)
+    const shown = await show()
+    const seen = controls(process_)
+    shot(`app-${app_.replace(' ', '-')}`)
+    const record = { app: app_, ms: shown.ms, badges: shown.badges, items: seen.items, window: seen.window, bar: shown.bar }
+    result.apps.push(record)
+    say(`${app_}: ${shown.badges.length} numbered in ${shown.ms} ms, lister ${seen.items?.length}`)
+    await hide()
+    // Again, now that the app has answered a reading once.
+    const again = await show()
+    record.againMs = again.ms
+    await hide()
+    save()
+  }
+} catch (error) {
+  result.errors.push(String(error?.stack ?? error))
+  say(String(error?.stack ?? error))
+  shot('error')
+} finally {
+  save()
+  site.close()
+  sh('cp', ['/tmp/app.log', '/tmp/app-errors.log', out])
+  sh('pkill', ['-f', '/Applications/Mexerica.app/Contents/MacOS'])
+  await stopAll()
+}
+process.exit()
