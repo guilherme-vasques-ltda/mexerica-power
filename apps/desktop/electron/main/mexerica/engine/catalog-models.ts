@@ -11,10 +11,10 @@ import {
 import { engineProfile } from './profile.ts'
 import { providerChecks } from './provider-checks.ts'
 
+import type { KeyStore } from '../compatible-connection.ts'
 import type { EngineCards } from './card.ts'
 import type { Identity } from './profile.ts'
 import type { ModelDiscovery } from './provider-checks.ts'
-import type { KeyStore } from '../compatible-connection.ts'
 
 type ModelEdit = { showNew: boolean; visible: string[] }
 export type ModelMenuAction = 'read' | 'refresh' | ModelEdit
@@ -49,6 +49,17 @@ export function advertisedModels(
   }
 
   return models.length === 1 && models[0] === binding.model ? undefined : models
+}
+
+/** The Mexerica AI routes the person hid, which every other engine on this computer leaves out. */
+export function hiddenModels(folder: string, binding: Binding) {
+  if (binding.kind !== 'managed') return
+  const state = preferences(folder, binding)
+  const visible = new Set(visibleModels(state))
+
+  const hidden = state.available.filter((id) => !visible.has(id))
+
+  return hidden.length ? hidden : undefined
 }
 
 export async function connectionModels({

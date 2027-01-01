@@ -66,6 +66,8 @@ export const RUNTIME_SOURCES = [
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/pi-approvals.mjs',
+  'mexerica/pi-turn-profile.mjs',
+  'mexerica/pi-tool-images.mjs',
   'mexerica/pi-files.mjs',
   'mexerica/file-media.mjs',
   'mexerica/file-payload.mjs',

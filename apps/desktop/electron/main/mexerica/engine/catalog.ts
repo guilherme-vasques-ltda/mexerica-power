@@ -1,5 +1,5 @@
 import { readBinding, unavailable } from './bindings.ts'
-import { advertisedModels, connectionModels } from './catalog-models.ts'
+import { advertisedModels, connectionModels, hiddenModels } from './catalog-models.ts'
 import {
   adoptLegacyProfile,
   availableLegacy,
@@ -11,18 +11,18 @@ import {
 } from './catalog-profile.ts'
 import { advertisedProfiles, recordPublicSearch } from './catalog-report.ts'
 import { connectedImage } from './image-cards.ts'
-import type { QuickDecision } from './quick-decision.ts'
-import { decisionModels } from './reply-decision.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+import { decisionModels } from './reply-decision.ts'
 
-import type { EngineCards } from './card.ts'
-import type { EngineHost } from './host.ts'
-import type { ModelMenuRequest } from './catalog-models.ts'
-import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
 import type { KeyStore } from '../compatible-connection.ts'
 import type { ImageConnection, ImageConnections } from '../image-connections.ts'
+import type { EngineCards } from './card.ts'
+import type { ModelMenuRequest } from './catalog-models.ts'
+import type { EngineHost } from './host.ts'
+import type { Identity } from './profile.ts'
+import type { QuickDecision } from './quick-decision.ts'
 
 type Settings = {
   quickDecision?: QuickDecision
@@ -100,9 +100,8 @@ export function selectionCatalog(settings: Settings) {
         if (cardOff?.(profile.card)) throw unavailable()
         const { account: key, folder } = engineProfile(root, account.scope, profile.instanceId)
         const binding = await readBinding(keys, key)
-        const protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
 
-        if (protocol) row.protocol = protocol
+        row.protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
         await host.probe(profile.instanceId)
         const image = connectedImage(binding, host, keys, key, profile, account.check)
         const options = { owner: account.identity.owner, legacy, list: modelList?.() }
@@ -110,6 +109,7 @@ export function selectionCatalog(settings: Settings) {
         if (image) images.push(image)
         row.ready = true
         row.models = advertisedModels(folder, binding, options)
+        row.hiddenModels = hiddenModels(folder, binding)
         const decisions = decisionModels(binding, account.identity, {
           cards: legacy,
           quickDecision: settings.quickDecision,
@@ -172,7 +172,7 @@ export function selectionCatalog(settings: Settings) {
     connections.list = (ownerId, api) => {
       const session = identity()
 
-      if (!session || session.owner !== ownerId || session.server !== api || !current()) return []
+      if (session?.owner !== ownerId || session.server !== api || !current()) return []
 
       return live?.images ?? []
     }

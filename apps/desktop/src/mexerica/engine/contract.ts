@@ -37,6 +37,8 @@ export type LocalEngine = {
     runtimeId: string
     protocol?: CompatibleProtocol
     models?: string[]
+    /** What the person took out of Mexerica AI's list, which Pi leaves out too. */
+    hiddenModels?: string[]
     decisionModels?: string[]
   })[]
 }

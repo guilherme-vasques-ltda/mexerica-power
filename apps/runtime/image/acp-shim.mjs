@@ -58,6 +58,16 @@ import {
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
 import { piFileMessage } from './mexerica/pi-files.mjs'
 import { piNotice } from './mexerica/pi-notices.mjs'
+import { piToolImages } from './mexerica/pi-tool-images.mjs'
+import {
+  checkPiToolless,
+  checkPiToollessModel,
+  closePiToolless,
+  piPlainPrompt,
+  piProfileEnv,
+  piToolless,
+  piToollessHome,
+} from './mexerica/pi-turn-profile.mjs'
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
@@ -312,10 +322,18 @@ export const PROVIDERS = {
       fileURLToPath(new URL('./node_modules/pi-acp/dist/index.js', import.meta.url)),
     ],
     // An agent directory of the session home's own: see pi-session.mjs.
-    home: (runtimeHome, sessionHome, runtimeEnv) => ({
-      PI_CODING_AGENT_DIR: piAgentDir(runtimeHome, sessionHome ?? runtimeHome),
-      PI_ACP_PI_COMMAND: runtimeEnv.NUPHOS_AGENT_EXECUTABLE || 'pi',
-    }),
+    home: (runtimeHome, sessionHome, runtimeEnv, session) => {
+      // Mexerica: a session with no tools has a home of its own, gone when it ends.
+      const toolless = piToolless(session) ? piToollessHome(runtimeHome) : undefined
+      return {
+        ...piProfileEnv(session),
+        ...(toolless ? { MEXERICA_TOOLLESS_HOME: toolless } : {}),
+        PI_CODING_AGENT_DIR: piAgentDir(runtimeHome, toolless ?? sessionHome ?? runtimeHome),
+        PI_ACP_PI_COMMAND: runtimeEnv.NUPHOS_AGENT_EXECUTABLE || 'pi',
+      }
+    },
+    checkSession: checkPiToolless,
+    closed: closePiToolless,
     // pi-acp passes a session's MCP servers nowhere; Pi reads them from its agent directory.
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
@@ -736,6 +754,7 @@ export function runShim({
         : await mexericaAi?.openCodeMexericaAi(env)
     if (ours?.env) env = ours.env
     const closeProviders = () => {
+      spec.closed?.(env)
       compatible.close?.()
       ours?.close()
       configHome?.close()
@@ -896,7 +915,7 @@ export function runShim({
     if (provider === 'pi') {
       const { sessionId } = message.params ?? {}
       // Mexerica: pi-acp's own notices are no part of the answer (mexerica/pi-notices.mjs).
-      message = piNotice(piFileMessage(piApprovalRequest(message)), () =>
+      message = piNotice(piToolImages(piFileMessage(piApprovalRequest(message))), () =>
         spec.turnError(agentEnvironment, sessionId),
       )
       if (!message) return
@@ -1257,6 +1276,7 @@ export function runShim({
 
   const openSession = async (message) => {
     const context = sessionContext(message.params)
+    spec.checkSession?.(context?.env, message)
     const { [SPAWN_ENV_META]: spawnEnv, ...openMeta } = message.params?._meta ?? {}
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
@@ -1353,6 +1373,7 @@ export function runShim({
         { ...params, sessionId },
         reply.result,
       )
+      if (provider === 'pi') checkPiToollessModel(agentEnvironment, params, result)
       // Mexerica: no Bot starts on a model nobody chose (opencode-model-choice.mjs).
       if (provider === 'opencode' && sessionId) {
         if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
@@ -1435,6 +1456,7 @@ export function runShim({
     if (['session/new', 'session/load', 'session/resume'].includes(message.method))
       return openSession(message)
     await ensureAgent()
+    if (provider === 'pi') message = piPlainPrompt(agentEnvironment, message)
     const sessionId = message.params?.sessionId
     if (spec.promptSteering && message.method === '_session/steering') {
       const prompt = message.params?.prompt

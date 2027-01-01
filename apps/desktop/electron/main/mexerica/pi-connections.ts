@@ -26,7 +26,7 @@ type Checked = NonNullable<EngineSetup['value']> & { apiKey: string }
 const refused = () => new Error('The service did not accept this key.')
 
 /** The address as the cards know it, from the one Pi's own client starts from. */
-function cardAddress({ baseUrl, protocol }: PiConnection) {
+export function cardAddress({ baseUrl, protocol }: PiConnection) {
   if (protocol === 'anthropic-messages' || baseUrl === 'https://api.mistral.ai')
     return `${baseUrl}/v1`
 

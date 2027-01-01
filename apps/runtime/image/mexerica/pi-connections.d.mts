@@ -18,6 +18,7 @@ export type PiConnection = {
 export const MAX_MODELS: number
 export function piAgentRoot(home: string): string
 export function listConnections(dir: string): PiConnection[]
+export function connectionKey(dir: string, id: string): string | null
 export function saveConnection(
   dir: string,
   connection: {

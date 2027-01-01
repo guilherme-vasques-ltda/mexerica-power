@@ -7,8 +7,10 @@ import { signedIn, stillCurrent } from '../account-request.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import {
   adoptLocalAgent,
+  chatImages,
   getLocalRuntimeState,
   restartOwnAgents,
+  vision,
 } from '../main/local-runtime/index.ts'
 import { piConnections } from '../main/mexerica/pi-connections.ts'
 
@@ -41,6 +43,8 @@ async function open(event: IpcMainInvokeEvent) {
     // Adopting lists the agent and starts it again; with no login left it only starts again.
     if (connections.list().some(({ ready }) => ready)) await adoptLocalAgent('pi')
     else await restartOwnAgents(['pi'])
+    vision.refresh()
+    chatImages.refresh()
   })
 
   return {

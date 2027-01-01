@@ -335,3 +335,8 @@ export async function connectionModels(protocol, address, key, fetchImpl = fetch
     .slice(0, MAX_MODELS)
   return models.length ? { models } : {}
 }
+
+/** One connection's key, for the process of this computer that calls its service. */
+export function connectionKey(dir, id) {
+  return (isKeyConnection(id) && savedKey(read(files(dir).auth)[id])) || null
+}

@@ -189,3 +189,18 @@ test('a native decision is never forwarded to an older chat-only Desktop', async
     },
   })
 })
+
+test('on Pi, a Mexerica AI route is asked by the server itself, paid by the person', async () => {
+  const { connect } = fixture(engine)
+  const complete = mock((..._args: unknown[]) => Promise.resolve(' Done '))
+  const onPi = { ...question, provider: 'pi' as const, model: 'mexerica-ai/fast' }
+  const ask = (more: object) => ownAiAnswerLater({ ...onPi, ...more }, connect, complete)
+
+  expect(await ask({ payerUserId: 'person' })).toBe('Done')
+  expect(complete.mock.calls[0]?.[0]).toEqual({ userId: 'person', teamId: 'team' })
+  expect(complete.mock.calls[0]?.[4]).toMatchObject({ routeId: 'fast' })
+  expect(await ask({})).toBeUndefined()
+  expect(await ask({ payerUserId: 'person', ready: async () => false })).toBeUndefined()
+  expect(complete).toHaveBeenCalledTimes(1)
+  expect(connect).not.toHaveBeenCalled()
+})

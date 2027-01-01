@@ -9,13 +9,16 @@ import {
   toollessTurnRuntime,
 } from '@/mexerica/berga/autopilot-toolless'
 
-import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
-
+import { completeViaMexericaAi } from './berga/autopilot-gateway'
 import { mayAnswerOn } from './chrome-extension/model-lock'
 import { ENGINE } from './engine/report'
+import { MEXERICA_AI_PROVIDER } from './pi-mexerica-ai'
 
-import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
 import type { OpenAbSessionRuntime } from '@/lib/claude-code-preview/openab-acp-session'
+import type {
+  TurnUsageReport,
+  PreviewAgentUpdate,
+} from '@/lib/claude-code-preview/preview-agent-update'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 
@@ -32,6 +35,8 @@ export type ToollessQuestion<Text = string> = {
   nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
+  /** Whose Mexerica AI answers when the model is one of its routes, which Pi reaches only in a turn. */
+  payerUserId?: string
   /** Another conversation the text comes from, such as the chat it sums up. */
   about?: string
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
@@ -43,9 +48,11 @@ export type ToollessQuestion<Text = string> = {
   signal: AbortSignal
 }
 
+const MEXERICA_AI = `${MEXERICA_AI_PROVIDER}/`
+
 /** The AIs that can prove a session of theirs has no tools. */
 export const answersWithoutTools = (provider: OpenAbProvider | undefined) =>
-  provider === 'claude-code' || provider === ENGINE
+  provider === 'claude-code' || provider === 'pi' || provider === ENGINE
 
 function provesToolless(provider: OpenAbProvider | undefined, init: Record<string, unknown>) {
   if (provider !== ENGINE) return toollessTurnRuntime(init)
@@ -61,15 +68,43 @@ const dial = (endpoint: TeamRuntimeEndpoint): Promise<ToollessClient> =>
 type LaterText = () => Promise<string>
 type Connect = (endpoint: TeamRuntimeEndpoint) => Promise<ToollessClient>
 
+/** The same question to a Mexerica AI route: the server asks it, with no session and no tools. */
+async function viaMexericaAi(
+  question: ToollessQuestion<string | LaterText>,
+  routeId: string,
+  complete: typeof completeViaMexericaAi,
+): Promise<string | undefined> {
+  const { scope, payerUserId: userId, system, text, maxChars, timeoutMs } = question
+
+  if (!scope || !userId || question.nativeDecision) return
+  const signal = AbortSignal.any([question.signal, AbortSignal.timeout(timeoutMs)])
+
+  if (question.ready && !(await question.ready())) return
+  const asked = typeof text === 'function' ? await text() : text
+
+  if (signal.aborted) return
+  const answer = await complete({ userId, teamId: scope.teamId }, system, asked, signal, {
+    routeId,
+    maxTokens: Math.max(64, Math.ceil(maxChars / 2)),
+  })
+
+  if (signal.aborted || !answer || answer.length > maxChars) return
+
+  return redactSignedTokens(answer.trim()) || undefined
+}
+
 /** The answer, or nothing when the AI cannot prove it has no tools, is cut short or says nothing. */
 export async function ownAiAnswerLater(
   question: ToollessQuestion<string | LaterText>,
   connect: Connect = dial,
+  complete = completeViaMexericaAi,
 ): Promise<string | undefined> {
   const { provider, endpoint, system, text, model, scope, maxChars, timeoutMs, signal } = question
 
   if (signal.aborted || !answersWithoutTools(provider)) return
   if (!(await mayAnswerOn(provider, model, [scope?.sessionId, question.about]))) return
+  if (provider === 'pi' && model?.startsWith(MEXERICA_AI))
+    return viaMexericaAi(question, model.slice(MEXERICA_AI.length), complete)
   const client = await connect(endpoint)
   let sessionId: string | undefined
   let answer = ''

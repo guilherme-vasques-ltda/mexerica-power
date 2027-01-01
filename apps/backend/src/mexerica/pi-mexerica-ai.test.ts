@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test'
 
 import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-routing'
 
-import { withMexericaAiModels } from './pi-mexerica-ai'
+import { hiddenRoutes, withMexericaAiModels } from './pi-mexerica-ai'
 
+import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
 describe('Pi through IA do Mexerica', () => {
@@ -14,6 +15,18 @@ describe('Pi through IA do Mexerica', () => {
     expect(
       withMexericaAiModels({ models: [{ id: 'openrouter/a', name: 'A' }] }, ['mexerica']).models,
     ).toHaveLength(2)
+  })
+
+  test('leaves out what the person hid from Mexerica AI, and nothing of a key', () => {
+    const profiles = [
+      { kind: 'managed', hiddenModels: ['slow'] },
+      { kind: 'card', hiddenModels: ['mexerica'] },
+      { kind: 'managed' },
+    ]
+    const status = { mexericaEngine: { profiles } } as unknown as LocalRuntimeStatus
+
+    expect(hiddenRoutes(status)).toEqual(['slow'])
+    expect(hiddenRoutes(undefined)).toEqual([])
   })
 
   const at = (provider: string, box: boolean, mexericaAi = false) =>

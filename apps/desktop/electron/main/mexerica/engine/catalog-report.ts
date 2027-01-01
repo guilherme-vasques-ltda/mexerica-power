@@ -44,6 +44,7 @@ export function advertisedProfiles(state?: LocalEngine) {
           ready,
           models,
           decisionModels,
+          hiddenModels,
         }) => ({
           instanceId,
           botTopicRelay: topicRelayVersion,
@@ -55,6 +56,7 @@ export function advertisedProfiles(state?: LocalEngine) {
           ready,
           ...(models && { models: withinBudget(models) }),
           ...(decisionModels?.length && { decisionModels: withinBudget(decisionModels) }),
+          ...(hiddenModels?.length && { hiddenModels: withinBudget(hiddenModels) }),
           ...(search?.has(instanceId) && { publicSearchRevision: search.get(instanceId) }),
         }),
       ),

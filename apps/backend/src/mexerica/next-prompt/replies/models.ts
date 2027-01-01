@@ -1,5 +1,6 @@
-import { listOwnLocalRuntimes } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { ENGINE } from '@/mexerica/engine/report'
+
+import { listOwnKeyRuntimes } from './pi-keys'
 
 import type { ReplyPick } from './preferences'
 import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
@@ -8,7 +9,7 @@ export type ReplyAi = 'ready' | 'unsupported' | 'missing'
 
 /** A key the person connected, never a teammate's, a managed profile or a subscription. */
 export const ownKey = ({ local, provider }: LocalRuntimeInstance, userId: string) =>
-  provider === ENGINE &&
+  (provider === ENGINE || provider === 'pi') &&
   local.ownerUserId === userId &&
   !local.shared &&
   local.engine?.kind === 'card'
@@ -45,7 +46,7 @@ function options(instance: LocalRuntimeInstance, quickOnDevice?: Set<string>) {
   const { agentLabel, deviceLabel, deviceId } = instance.local
   const label = [agentLabel, deviceLabel].filter(Boolean).join(' · ') || instance.label
 
-  return Array.from(names(instance, !!quickOnDevice)).flatMap((model) => {
+  return Array.from(names(instance, Boolean(quickOnDevice))).flatMap((model) => {
     // Quick decisions belongs to this account on the device, not to each of its chat profiles.
     if (quickOnDevice && model.startsWith('Skyberga · ')) {
       if (quickOnDevice.has(deviceId)) return []
@@ -56,14 +57,16 @@ function options(instance: LocalRuntimeInstance, quickOnDevice?: Set<string>) {
       ]
     }
 
-    return [{ runtimeId: instance.id, model, label: [label, model].filter(Boolean).join(' · ') }]
+    const name = instance.local.engine?.modelNames?.[model] ?? model
+
+    return [{ runtimeId: instance.id, model, label: [label, name].filter(Boolean).join(' · ') }]
   })
 }
 
 export async function replyCatalog(
   teamId: string,
   userId: string,
-  list: typeof listOwnLocalRuntimes = listOwnLocalRuntimes,
+  list: typeof listOwnKeyRuntimes = listOwnKeyRuntimes,
 ) {
   const connected = (await list(teamId, userId)).filter(
     ({ local }) => local.ownerUserId === userId && !local.shared && local.signedIn !== false,

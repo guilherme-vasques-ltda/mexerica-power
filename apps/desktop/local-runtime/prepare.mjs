@@ -79,7 +79,12 @@ export const ADAPTERS = {
   codebuddy: { shim: true, entry: 'index.mjs', version: 'codebuddy@acp-shim' },
   minimax: { shim: true, entry: 'index.mjs', version: 'minimax@acp-shim' },
   custom: { shim: true, entry: 'index.mjs', version: 'custom@acp-shim' },
-  pi: { shim: true, dir: 'pi-acp', entry: 'index.mjs', version: 'pi-acp@0.0.34' },
+  pi: {
+    shim: true,
+    dir: 'pi-acp',
+    entry: 'index.mjs',
+    version: 'pi-acp@0.0.34+mexerica-toolless-turn.1+mexerica-plan-first.1',
+  },
 }
 /** The shim and the modules it imports, as the image ships them. */
 export const SHIM_SOURCES = [
@@ -101,6 +106,8 @@ export const SHIM_SOURCES = [
   'mexerica/silent-mcp.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/pi-approvals.mjs',
+  'mexerica/pi-turn-profile.mjs',
+  'mexerica/pi-tool-images.mjs',
   'mexerica/pi-files.mjs',
   'mexerica/file-media.mjs',
   'mexerica/file-payload.mjs',
