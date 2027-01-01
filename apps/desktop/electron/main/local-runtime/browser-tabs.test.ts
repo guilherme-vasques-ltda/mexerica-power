@@ -126,6 +126,8 @@ class Page extends EventEmitter {
   }
   isLoading = () => this.loading
   executeJavaScript = () => this.script
+  previewSafe = true
+  executeJavaScriptInIsolatedWorld = () => Promise.resolve(this.previewSafe)
   getBackgroundThrottling = () => this.throttled
   setBackgroundThrottling = (throttled: boolean) => {
     this.throttled = throttled
@@ -140,6 +142,9 @@ class Page extends EventEmitter {
       getScaleFactors: () => [1],
       getSize: () => ({ width: 2, height: 1 }),
       toBitmap: () => Buffer.from([0, 0, 0, 0, 0, 0, 128, 128]),
+      resize() {
+        return this
+      },
     })
   }
   loadURL = (url: string) => {
@@ -362,8 +367,12 @@ const onScreen = (page: Page, shown: boolean) =>
   ipc.get('browser:agentTabOnScreen')?.({}, dockTabOf(page), shown)
 
 /** A tab `session` opened through `open`, loaded and idle, with its dock tab. */
-async function opened(session = 's1', url = 'https://example.com/start') {
-  const result = runBrowserCall({ action: 'open', team: 't1', session, url })
+async function opened(
+  session = 's1',
+  url = 'https://example.com/start',
+  binding?: { botId?: string; turn: string; operationId: string },
+) {
+  const result = runBrowserCall({ action: 'open', team: 't1', session, url, ...binding })
 
   await tick()
   const page = [...dockTabs.values()].at(-1)
@@ -2376,4 +2385,65 @@ test('live preview and explicit private handoff stay on the originating workspac
   assert.equal(wakes(), 1)
   assert.equal(captureHeld(), false)
   assert.equal((await liveRequest(host as never, req)).tabs.length, 0)
+})
+
+test('reply preview checks its execution, tab and window before serving images or controls', async () => {
+  const { liveRequest } = await import('../../mexerica/browser-profiles/bridge.ts')
+  const { captureHeld } = await import('../../mexerica/vault-totp/capture-guard.ts')
+  const session = 'browser-reply'
+  const binding = { turn: 'turn-a', operationId: 'nuphos-a', botId: 'bot-a' }
+  const { page } = await opened(session, 'https://example.com/start?private=yes', binding)
+  const other = await opened(session, undefined, {
+    turn: 'turn-b',
+    operationId: 'nuphos-b',
+    botId: 'bot-b',
+  })
+  const host = page.hostWebContents
+
+  assert.ok(host)
+  appWindow?.show()
+  const req = {
+    team: 't1',
+    session,
+    id: page.id,
+    action: 'frame',
+    turn: binding.turn,
+    operation: binding.operationId,
+  } as const
+  const live = (input: Parameters<typeof liveRequest>[1]) => liveRequest(host as never, input)
+  const reply = await live(req)
+
+  assert.deepEqual(
+    reply.tabs.map((item) => item.id),
+    [page.id],
+  )
+  assert.equal(reply.tabs[0].origin, 'https://example.com')
+  assert.match(reply.frame ?? '', /^data:image\/jpeg;base64,/u)
+  assert.equal((await live({ ...req, id: other.page.id })).frame, undefined)
+  assert.equal((await live({ ...req, session: 'other-conversation' })).frame, undefined)
+  assert.equal((await live({ ...req, turn: 'turn-b' })).frame, undefined)
+  await live({ ...req, id: other.page.id, action: 'pause' })
+  assert.equal(captureHeld(), false)
+  page.previewSafe = false
+  assert.equal((await live(req)).frame, undefined)
+  page.previewSafe = true
+  onScreen(page, true)
+  assert.equal((await live(req)).frame, undefined)
+  onScreen(page, false)
+  const operationId = 'nuphos-c'
+
+  await runBrowserCall({
+    ...binding,
+    turn: 'turn-c',
+    operationId,
+    team: 't1',
+    session,
+    action: 'show',
+    tab: page.id,
+  })
+  assert.equal((await live(req)).frame, undefined)
+  await live({ ...req, action: 'pause' })
+  assert.equal(captureHeld(), false)
+  page.destroy()
+  other.page.destroy()
 })

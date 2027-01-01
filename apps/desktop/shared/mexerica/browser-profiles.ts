@@ -19,6 +19,9 @@ export type BrowserLiveRequest = {
   team: string
   session: string
   id?: number
+  /** Reply activity joins the server tool call; a frame or control also requires its turn and tab. */
+  operation?: string
+  turn?: string
   action: 'list' | 'frame' | 'open' | 'pause' | 'resume' | 'stop'
 }
 export type BrowserLiveTab = {
@@ -28,7 +31,12 @@ export type BrowserLiveTab = {
   paused: boolean
   step: string
   dockTab: string
+  execution?: BrowserExecution
+  dockVisible?: boolean
+  previewAllowed?: boolean
+  captureRevision?: number
 }
+export type BrowserExecution = { turn: string; operation: string }
 export type BrowserLiveResult = { tabs: BrowserLiveTab[]; frame?: string }
 export type BrowserProfilesApi = {
   browserProfile: (request: ProfileRequest) => Promise<ProfileResult>

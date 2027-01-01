@@ -4,12 +4,14 @@ import clsx from 'clsx'
 import { AlarmClock, Loader2 } from 'lucide-react'
 import { Fragment, useContext, useMemo } from 'react'
 
+import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { useBergaCorrection } from '../../../mexerica/berga/useBergaCorrection'
-import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
+import { BrowserReply } from '../../../mexerica/browser-live/BrowserReply'
+import { browserReplyActivity } from '../../../mexerica/browser-live/replyActivity'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { ChatSlot } from '../../../mexerica/chat/ChatSlots'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
@@ -134,6 +136,16 @@ function MessageList({
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
+  const runningReply = tab.streaming ? (tab.streamId ?? undefined) : undefined
+  const browser = useMemo(
+    () => browserReplyActivity(messages, runningReply),
+    [messages, runningReply],
+  )
+  const viewer = useCurrentUser()?.id
+  const browserScope =
+    visible && viewer && teamId && !tab.foreign && !tab.readOnly && !tab.unsaved
+      ? { team: teamId, session: tab.sessionId }
+      : undefined
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
@@ -141,10 +153,42 @@ function MessageList({
   const protectedIds = new Set(
     [...downloadsByMessage].filter(([, groups]) => groups.length > 0).map(([id]) => id),
   )
+
+  for (const id of browser.byMessage.keys()) protectedIds.add(id)
   const boundaryIds = new Set(
     [...timeline.before].filter(([, events]) => events.length > 0).map(([id]) => id),
   )
   const activity = conversationActivity(messages, protectedIds, boundaryIds)
+  const renderBrowser = (m: Message) => {
+    const steps = browser.byMessage.get(m.id)
+
+    if (!steps) return null
+    const current = browser.latest === m.id
+    const lastBrowserStep = steps?.at(-1)
+    const operation =
+      current && lastBrowserStep && !browser.duplicates.has(lastBrowserStep.operation)
+        ? lastBrowserStep.operation
+        : undefined
+
+    return (
+      <BrowserReply
+        key={JSON.stringify([viewer, teamId, tab.sessionId, m.id])}
+        scope={browserScope}
+        steps={steps}
+        operation={operation}
+        active={
+          visible === true &&
+          current &&
+          !tab.error &&
+          tab.runtimeState?.state !== 'disconnected' &&
+          (runtimeIsExecuting(tab.runtimeState) ||
+            tab.streaming ||
+            lastBrowserStep?.state === 'approval')
+        }
+      />
+    )
+  }
+
   const renderAssistant = (
     m: Message,
     isLast: boolean,
@@ -195,6 +239,7 @@ function MessageList({
         onRequestFeedbackComment={onRequestFeedbackComment}
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
+      {renderBrowser(m)}
       {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
       <RewindNotice messageId={m.id} />
     </div>
@@ -323,9 +368,6 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      {visible && teamId && !tab.foreign && !tab.readOnly && !tab.unsaved && (
-        <BrowserLive team={teamId} session={tab.sessionId} onDrawn={onWaitingCardDrawn} />
-      )}
       <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       <InlineBackgroundWork
         tab={tab}

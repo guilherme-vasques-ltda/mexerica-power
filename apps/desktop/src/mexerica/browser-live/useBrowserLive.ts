@@ -2,14 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { localSwitch } from '../project-workspaces/local-switch'
 
 import type { BrowserLiveRequest, BrowserLiveTab } from '../../../shared/mexerica/browser-profiles'
 
 export type BrowserScope = Pick<BrowserLiveRequest, 'session' | 'team'>
 export type BrowserAction = 'open' | 'pause' | 'resume' | 'stop'
+export const browserPreview = localSwitch('mexerica.browserLive.preview')
 
 /** A view of this dock on this computer only. Never send tab metadata through chat. */
-export function useBrowserLive({ session, team }: BrowserScope) {
+export function useBrowserLive({
+  session,
+  team,
+  operation,
+}: BrowserScope & { operation?: string }) {
   const [tabs, setTabs] = useState<BrowserLiveTab[]>([])
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState<BrowserAction>()
@@ -19,7 +25,12 @@ export function useBrowserLive({ session, team }: BrowserScope) {
     const revision = ++serial.current
 
     try {
-      const result = await window.api.browserLive({ action: 'list', session, team })
+      const result = await window.api.browserLive({
+        action: 'list',
+        session,
+        team,
+        ...(operation ? { operation } : {}),
+      })
 
       if (revision !== serial.current) return
       setTabs(result.tabs)
@@ -30,7 +41,7 @@ export function useBrowserLive({ session, team }: BrowserScope) {
       setFailed(true)
       toast.apiError(t('Could not load the browser preview'), err, { fallback: t('Try again.') })
     }
-  }, [session, team])
+  }, [session, team, operation])
 
   useEffect(() => {
     if (!window.api?.browserLive || !window.api.onBrowserLiveChanged) return
@@ -48,14 +59,20 @@ export function useBrowserLive({ session, team }: BrowserScope) {
     }
   }, [refresh])
 
-  const run = async (id: number, action: BrowserAction) => {
+  const run = async (id: number, action: BrowserAction, turn?: string) => {
     if (pending.current) return
     pending.current = true
     setBusy(action)
     const revision = ++serial.current
 
     try {
-      const result = await window.api.browserLive({ session, team, id, action })
+      const result = await window.api.browserLive({
+        session,
+        team,
+        id,
+        action,
+        ...(operation && turn ? { operation, turn } : {}),
+      })
 
       if (revision === serial.current) setTabs(result.tabs)
     } catch (err) {

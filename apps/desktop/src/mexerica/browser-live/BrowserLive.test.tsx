@@ -27,17 +27,17 @@ const image = 'data:image/jpeg;base64,YWJj'
 function surface() {
   const calls: BrowserLiveRequest[] = []
   let tabs = [tab]
-  let change: (() => void) | undefined
+  const changes = new Set<() => void>()
   let intersect: ((value: boolean) => void) | undefined
   let wait: Promise<BrowserLiveResult> | undefined
 
   const install = async () => {
     Object.assign(window.api, {
       onBrowserLiveChanged(listener: () => void) {
-        change = listener
+        changes.add(listener)
 
         return () => {
-          change = undefined
+          changes.delete(listener)
         }
       },
       async browserLive(request: BrowserLiveRequest) {
@@ -77,12 +77,12 @@ function surface() {
     update: (next: BrowserLiveTab[]) =>
       act(async () => {
         tabs = next
-        change?.()
+        for (const change of changes) change()
       }),
     defer: (reply: Promise<BrowserLiveResult>) => {
       wait = reply
     },
-    subscribed: () => Boolean(change),
+    subscribed: () => changes.size > 0,
   }
 }
 

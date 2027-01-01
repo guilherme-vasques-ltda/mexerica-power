@@ -6,15 +6,13 @@ import { IconButton } from '../../components/ui/icon-button'
 import { AppSelect } from '../../components/ui/select'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
-import { localSwitch } from '../project-workspaces/local-switch'
 
+import { stepLabel } from './activityLabels'
 import { BrowserFrame } from './BrowserFrame'
-import { useBrowserLive } from './useBrowserLive'
+import { browserPreview as preview, useBrowserLive } from './useBrowserLive'
 
 import type { BrowserLiveTab as LiveTab } from '../../../shared/mexerica/browser-profiles'
 import type { BrowserScope } from './useBrowserLive'
-
-const preview = localSwitch('mexerica.browserLive.preview')
 
 type Props = BrowserScope & {
   dockTab?: string
@@ -44,26 +42,6 @@ export function BrowserTabControls({
   ) : null
 }
 
-function stepLabel(action: string) {
-  switch (action) {
-    case 'navigate':
-    case 'open':
-      return t('Open a web page')
-    case 'look':
-    case 'screenshot':
-      return t('Read a web page|action')
-    case 'act':
-    case 'act_batch':
-    case 'eval':
-    case 'fill':
-      return t('Interact with the page')
-    case 'verify':
-      return t('Check the result')
-    default:
-      return null
-  }
-}
-
 function TabTitle({ tab }: { tab: LiveTab }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
@@ -87,7 +65,7 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
   const tab = dockTab
     ? tabs.find((item) => item.dockTab === dockTab)
     : (tabs.find((item) => item.id === selection) ?? tabs.at(-1))
-  const show = Boolean(tab && !dockTab && !tab.paused && enabled)
+  const show = Boolean(tab && !dockTab && !tab.paused && tab.previewAllowed !== false && enabled)
   const present = Boolean(tab)
   const interactive = Boolean(tab?.paused && !failed && !busy)
 
@@ -187,7 +165,7 @@ function DockBrowser({ session, team, name, dockTab, onControl, onDrawn }: Props
         <>
           {show && busy !== 'pause' && busy !== 'stop' && (
             <BrowserFrame
-              key={JSON.stringify([tab.id, tab.origin])}
+              key={JSON.stringify([tab.id, tab.origin, tab.captureRevision])}
               session={session}
               team={team}
               tab={tab}

@@ -119,3 +119,28 @@ test('the turn that is still running has no line yet, and a turn without a list 
 
   assert.equal(noPlan.textContent?.includes('step'), false)
 })
+
+test('browser summaries remain in the replies that navigated, even when a later reply arrives', async () => {
+  const browserPart = (id: string, managed = false): Message['parts'][number] => ({
+    type: 'tool',
+    toolCallId: `nuphos-${id}`,
+    toolName: 'local_browser',
+    state: 'output-available',
+    input: { action: 'open', ...(managed ? { mode: 'managed' } : {}) },
+    output: managed ? { mode: 'managed', finished: true, domain: 'example.org' } : { ok: true },
+  })
+  const list: Message[] = [
+    messages[0],
+    { id: 'browser-a', role: 'assistant', parts: [browserPart('a')] },
+    messages[2],
+    messages[3],
+    { id: 'browser-b', role: 'assistant', parts: [browserPart('b', true)] },
+    messages[4],
+  ]
+  const container = await render(false, list)
+  const summaries = [...container.querySelectorAll('[data-message-id]')]
+    .filter((node) => node.textContent?.includes('Agent browserCompleted'))
+    .map((node) => node.getAttribute('data-message-id'))
+
+  assert.deepEqual(summaries, ['browser-a', 'browser-b'])
+})
