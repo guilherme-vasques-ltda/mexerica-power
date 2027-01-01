@@ -81,7 +81,7 @@ type Options = {
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
-  look?: (signal: AbortSignal) => Promise<Front | null>
+  look?: (signal: AbortSignal, target?: ActionIntent['target']) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -181,7 +181,10 @@ export function createActionRunner(options: Options) {
           return stillThere(state, front) && !(another && moved?.(tab))
         }
 
-        return options.look ? options.look(signal).then(same) : same(options.front?.())
+        // In the background the window of the step may be covered by another one.
+        const own = intent.grant.mode === 'background' ? intent.target : undefined
+
+        return options.look ? options.look(signal, own).then(same) : same(options.front?.())
       },
       geometryExpiresAt: ax.geometryExpiresAt,
       lock:

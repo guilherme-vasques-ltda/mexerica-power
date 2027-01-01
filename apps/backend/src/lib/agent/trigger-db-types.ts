@@ -95,6 +95,8 @@ export type AgentTrigger = {
    */
   executionCredentialAccess?: AgentCredentialAccess
   packageConnections?: string[]
+  /** Mexerica: the private chat that opened with the Agent whose package brought this routine. */
+  packageChatId?: string
   executionAuthorizationStatus?: TriggerExecutionAuthorizationStatus
   executionAuthorizationCheckedAt?: Date
   executionAuthorizationError?: string

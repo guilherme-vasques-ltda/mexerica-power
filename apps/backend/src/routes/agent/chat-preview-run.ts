@@ -28,6 +28,7 @@ import { turnInputMessages } from './turn-start-frame'
 import type { AgentChatBody, AgentRun } from './types'
 import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { LostPrompt } from '@/lib/agent/lost-prompt'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-update'
@@ -105,12 +106,16 @@ export type PreviewChatTurnArgs = {
   clientResendsRefusal?: boolean
   /** A headless caller that puts its messages back while its agent is out of usage. */
   waitsOutUsage?: boolean
+  /** The queued message a headless turn runs, for the one that goes on if a limit cuts it. */
+  startedBy?: PendingUserMessage
   /** The message this turn runs: a refusal puts it at the head of the session queue. */
   queued?: PendingUserMessage
   /** `queued` was sent just now and never waited there, so a Stop is aimed at it. */
   direct?: boolean
   onComputerWaitAccepted?: () => Promise<void>
   onRunHandoff?: (next: AgentRun) => void
+  /** The connection dropped with the turn left to the runtime. */
+  onPromptLost?: (prompt: LostPrompt) => void
   /** The usage the runtime reported for this turn, for per-turn accounting. */
   onTurnUsage?: (report: TurnUsageReport) => void
 }

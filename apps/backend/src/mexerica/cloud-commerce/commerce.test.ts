@@ -5,6 +5,7 @@ import { covers } from '../cloud-stock/commerce'
 import { prepareCloudCheckout } from './checkout'
 import { resolveCloudOffer } from './offer'
 import { createCommerceReader } from './reading'
+import { cloudAllocation, reconcileCloudSubscription } from './renewal'
 
 import type { StockQuote } from '../cloud-stock/commerce'
 import type { StockOrder } from '../cloud-stock/store'
@@ -313,5 +314,61 @@ describe('payment and plan on one reconciled snapshot', () => {
       { periodStart: at(1) },
     ])
       expect(await eligible({ ...snapshot, autumn: { ...autumn, ...change } })).toBe(false)
+  })
+})
+
+describe('retained subscription renewal', () => {
+  test('uses the payment time, not the read time, to decide whether a late renewal resumes', () => {
+    const linked = { ...order, status: 'linked' as const, deviceId: 'sample-device' }
+    const previousCycle = {
+      subscriptionId: 'retained-subscription',
+      invoiceId: 'old-invoice',
+      periodStart: at(0),
+      periodEnd: at(10),
+    }
+    const current = {
+      allocation: cloudAllocation(linked)!,
+      stripeCustomerId: 'sample-customer',
+      cycle: previousCycle,
+      graceUntil: at(40),
+      status: 'retained' as const,
+      review: false,
+      keepUntil: at(20),
+    }
+    const cycle = {
+      subscriptionId: previousCycle.subscriptionId,
+      invoiceId: 'new-invoice',
+      periodStart: at(10),
+      periodEnd: at(5000),
+    }
+    const snapshotFor = (paidAt: Date) => ({
+      cycle,
+      stripe: {
+        ...cycle,
+        orderId: linked._id,
+        customerId: current.stripeCustomerId,
+        quote: linked.quote,
+        amountPaidMinor: linked.quote.amountMinor,
+        paidAt,
+        settlement: 'paid' as const,
+        subscriptionActive: true,
+      },
+      autumn: {
+        ...cycle,
+        customerId: linked.teamId,
+        planId: linked.quote.planId,
+        version: linked.quote.version,
+        granted: true,
+      },
+    })
+
+    expect(
+      reconcileCloudSubscription(current, linked, snapshotFor(at(19)), at(3620), 1000)?.subscription
+        .status,
+    ).toBe('active')
+    expect(
+      reconcileCloudSubscription(current, linked, snapshotFor(at(21)), at(3620), 1000)?.subscription
+        .status,
+    ).toBe('retained')
   })
 })

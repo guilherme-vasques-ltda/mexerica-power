@@ -7,6 +7,7 @@ import { cloudOperatorNotices, cloudStockNoticeState } from './store'
 
 import type { ClientSession } from 'mongodb'
 import type { OperatorNoticeKind, SalePorts } from './ports'
+import type { RetainedPaymentPort } from './ports'
 import type { CloudStockNoticeState } from './store'
 
 const STOCK_LEVEL_ID = 'stock-level'
@@ -41,7 +42,7 @@ async function markNoticeSent(id: string, lease: Date, now: Date) {
   )
 }
 
-async function dispatchNotice(id: string, ports: SalePorts, now: Date) {
+async function dispatchNotice(id: string, ports: Pick<SalePorts, 'notifyOperator'>, now: Date) {
   const lease = new Date(now.getTime() + NOTICE_LEASE_MS)
   const claim = await cloudOperatorNotices().findOneAndUpdate(
     {
@@ -56,17 +57,18 @@ async function dispatchNotice(id: string, ports: SalePorts, now: Date) {
   )
 
   if (!claim) return
-  void Promise.resolve()
-    .then(() => ports.notifyOperator(claim.kind, claim.orderId))
-    .then(() => markNoticeSent(id, lease, new Date()))
-    .catch(() => releaseNotice(id, lease, now))
-    .catch(() => undefined)
+  try {
+    await ports.notifyOperator(claim.kind, claim.orderId)
+    await markNoticeSent(id, lease, new Date())
+  } catch {
+    await releaseNotice(id, lease, now).catch(() => undefined)
+  }
 }
 
 export async function notifyOnce(
   orderId: string,
   kind: OperatorNoticeKind,
-  ports: SalePorts,
+  ports: RetainedPaymentPort,
   eventKey: string = kind,
   now = new Date(),
 ): Promise<void> {

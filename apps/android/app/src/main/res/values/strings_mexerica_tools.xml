@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">Read conversation</string>
     <string name="mx_tool_update_self">Update this Agent</string>
     <string name="mx_tool_create_bot">Create an Agent</string>
+    <string name="mx_tool_send_attachments">Send attachments</string>
     <string name="mx_tool_transcribe_media">Transcribe audio or video</string>
     <string name="mx_tool_translate_text">Translate text</string>
     <string name="mx_tool_method_propose">Suggest a way of working</string>

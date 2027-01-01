@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">گفتگو پڑھیں</string>
     <string name="mx_tool_update_self">اس ایجنٹ کو اپ ڈیٹ کریں</string>
     <string name="mx_tool_create_bot">ایک ایجنٹ بنائیں</string>
+    <string name="mx_tool_send_attachments">منسلکات بھیجیں</string>
     <string name="mx_tool_transcribe_media">آڈیو یا ویڈیو کو نقل کریں</string>
     <string name="mx_tool_translate_text">متن کا ترجمہ کریں</string>
     <string name="mx_tool_render_ui">ایک بصری بلاک دکھائیں</string>

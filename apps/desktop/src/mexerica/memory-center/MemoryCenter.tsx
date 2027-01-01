@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MemoryMethods } from '../methods/MemoryMethods'
 import { SharedProjects } from '../project-memory/SharedProjects'
+import { SavedAnswers } from '../saved-answers/SavedAnswers'
 
 import { Notebooks } from './Notebooks'
 import { MemoryPreferences } from './Preferences'
@@ -31,6 +32,7 @@ export function MemoryCenter({ tab, owner, filter, onCount, children }: Props) {
         {tab === 'notebooks' && <Notebooks owner={owner} filter={filter} onCount={onCount} />}
         {tab === 'projects' && <SharedProjects teamId={owner.teamId} />}
         {tab === 'methods' && <MemoryMethods teamId={owner.teamId} />}
+        {tab === 'saved-answers' && <SavedAnswers teamId={owner.teamId} />}
       </div>
     </div>
   )

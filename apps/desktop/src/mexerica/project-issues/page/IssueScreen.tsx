@@ -31,7 +31,6 @@ export function IssueScreen({
             readOnly={readOnly}
             tasks={[]}
             issues={[]}
-            askConsent={false}
             viewer={null}
             saving={false}
             onConsent={() => {}}

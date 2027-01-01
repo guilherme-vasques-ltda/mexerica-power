@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">কথোপকথন পড়ুন</string>
     <string name="mx_tool_update_self">এই এজেন্ট আপডেট করুন</string>
     <string name="mx_tool_create_bot">একটি এজেন্ট তৈরি করুন</string>
+    <string name="mx_tool_send_attachments">সংযুক্তি পাঠান</string>
     <string name="mx_tool_transcribe_media">অডিও বা ভিডিও প্রতিলিপি</string>
     <string name="mx_tool_translate_text">পাঠ্য অনুবাদ করুন</string>
     <string name="mx_tool_render_ui">একটি ভিজ্যুয়াল ব্লক দেখান</string>

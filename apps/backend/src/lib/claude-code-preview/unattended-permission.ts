@@ -21,6 +21,8 @@ export const ALWAYS_ASK_TOOLS: ReadonlySet<string> = new Set([
   // Mexerica: publishing or scheduling a post on the person's social networks (MEP-1289).
   'otto_publish_now',
   'otto_schedule',
+  // Mexerica: the PDF, audio or video a person attached, to the AI's provider (pi-files.mjs).
+  'send_attachments',
 ])
 
 export function isAlwaysAskTool(toolName: string | null | undefined): boolean {

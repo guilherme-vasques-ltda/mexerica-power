@@ -7,13 +7,29 @@ const listed = (text: string) => new Set(text.split(' '))
 const READS = listed(
   'get list search find fetch read query lookup check validate describe download delete remove cancel',
 )
-const BUYS = listed('purchase buy checkout refund refunds')
-const PUBLISHES = listed('publish publishes post posts tweet release deploy launch')
+const BUYS = listed(
+  'purchase buy sell trade checkout refund refunds donate donation recharge topup',
+)
+const ORDERS = listed('order orders')
+const SUBSCRIBES = listed('subscribe subscription subscriptions')
+/** A subscription to news costs nothing. */
+const NEWS = listed('webhook webhooks event events topic topics channel channels newsletter')
+/** The state of an order is only read. */
+const LOOKS = listed('status history track tracking')
+const BOOKS = listed('book reserve booking reservation')
+/** Time in a calendar costs nothing. */
+const MEETS = listed('meeting meetings event events appointment appointments call slot calendar')
+/** What turns a draft into the real thing. */
+const ENDS = listed(
+  'send finalize complete submit confirm approve place execute process convert activate deliver dispatch publish launch release charge capture',
+)
+const PUBLISHES = listed('publish publishes tweet release deploy launch')
+const POSTS = listed('post posts')
 const MESSAGES = listed('send message messages mail email emails reply')
 const CHANGES = listed('update edit patch modify rename')
 /** What makes something new: the very same call again makes it twice. */
 const MAKES = listed(
-  'create add insert append submit upload comment trigger dispatch order book reserve schedule sign write save',
+  'create add insert append submit upload comment trigger dispatch book reserve schedule sign write save',
 )
 
 export type SentKind = 'pay' | 'publish' | 'event' | 'draft' | 'made' | ReturnType<typeof handingOf>
@@ -43,12 +59,19 @@ function kindOf(tool: string, args: unknown): SentKind | undefined {
   const sends = sendsOut(tool)
 
   if (!sends && parts.slice(0, 3).some((word) => READS.has(word))) return undefined
-  if (has(CHANGES)) return 'made'
-  if (parts.includes('draft') && !parts.includes('send')) return 'draft'
   const handing = sends ? handingOf(tool, args) : undefined
 
-  if (has(BUYS) || handing === 'pay') return 'pay'
+  const after = (first: string, next: string) =>
+    parts.some((word, index) => word === first && parts[index + 1] === next)
+
+  if (has(BUYS) || after('top', 'up') || handing === 'pay') return 'pay'
   if (has(PUBLISHES) && !has(MESSAGES)) return 'publish'
+  // `post_draft` puts it out; `create_draft_post` does not.
+  if (parts.includes('draft') && !has(ENDS) && !after('post', 'draft')) return 'draft'
+  if (has(CHANGES) && !parts.includes('send')) return 'made'
+  if ((has(ORDERS) || (has(SUBSCRIBES) && !has(NEWS))) && !has(LOOKS)) return 'pay'
+  if (has(BOOKS) && !has(MEETS)) return 'pay'
+  if (has(POSTS) && !has(MESSAGES)) return 'publish'
   if (parts.some((word) => /^(?:events?|meetings?)$/u.test(word))) return 'event'
 
   return handing ?? (has(MAKES) ? 'made' : undefined)

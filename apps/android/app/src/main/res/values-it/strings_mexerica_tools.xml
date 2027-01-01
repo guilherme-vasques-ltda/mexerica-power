@@ -5,6 +5,7 @@
     <string name="mx_tool_read_conversation">Leggi la conversazione</string>
     <string name="mx_tool_update_self">Aggiorna questo Agente</string>
     <string name="mx_tool_create_bot">Crea un Agente</string>
+    <string name="mx_tool_send_attachments">Invia allegati</string>
     <string name="mx_tool_transcribe_media">Trascrivi audio o video</string>
     <string name="mx_tool_translate_text">Traduci il testo</string>
     <string name="mx_tool_render_ui">Mostra un blocco visivo</string>

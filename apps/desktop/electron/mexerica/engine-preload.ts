@@ -21,6 +21,13 @@ export const enginePreload = {
   mexericaConnectAiUnlink: (instanceId: string) =>
     ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
   mexericaModelCheck: (input: unknown) => ipcRenderer.invoke('agent:mexericaModelCheck', input),
+  piConnections: () => ipcRenderer.invoke('agent:piConnections'),
+  piConnect: (setup: unknown) => ipcRenderer.invoke('agent:piConnect', setup),
+  piConnectionRename: (id: string, name: string) =>
+    ipcRenderer.invoke('agent:piConnectionRename', id, name),
+  piConnectionKey: (id: string, key: string) =>
+    ipcRenderer.invoke('agent:piConnectionKey', id, key),
+  piConnectionRemove: (id: string) => ipcRenderer.invoke('agent:piConnectionRemove', id),
   engineDefault: (team: string, source: string, model?: string) =>
     ipcRenderer.invoke('agent:engineDefault', team, source, model),
   engineOffer: () => ipcRenderer.invoke('agent:engineOffer'),
@@ -33,6 +40,8 @@ export const enginePreload = {
     ipcRenderer.invoke('agent:engineAdoptLegacy', team, instance),
   engineModels: (instance: string, action: unknown) =>
     ipcRenderer.invoke('agent:engineModels', instance, action),
+  engineMove: (request: unknown) => ipcRenderer.invoke('agent:engineMove', request),
+  engineMoveStart: (request: unknown) => ipcRenderer.invoke('agent:engineMoveStart', request),
   engineChange: (input: unknown) => ipcRenderer.invoke('agent:engineChange', input),
   ...googleAccess,
 }
