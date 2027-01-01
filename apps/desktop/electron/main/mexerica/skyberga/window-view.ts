@@ -206,6 +206,14 @@ function unnameBrowserButtons(snapshot: AxSnapshot) {
 }
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
+  ;(globalThis as any).__vistas?.push({
+    t: Math.round(performance.now()),
+    title: snapshot.windowTitle,
+    site: snapshot.site,
+    tab: snapshot.tab,
+    cut: snapshot.cut,
+    nos: snapshot.nodes.map((n) => [n.role, n.label, n.title, n.description].join('|').slice(0, 120)),
+  })
   const typed = insideField(snapshot)
   const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()

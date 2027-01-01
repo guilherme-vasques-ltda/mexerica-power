@@ -287,6 +287,18 @@ const tres = {
     feito: () => quantas('pagou'),
   },
 }
+/** What changed from one reading of the window to the next. */
+function vistas(qual) {
+  const todas = globalThis.__vistas ?? []
+  todas.forEach((v, i) => {
+    const b = todas[i - 1]
+    const conta = (l) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map())
+    const antes = conta(b?.nos ?? []), agora = conta(v.nos)
+    const mais = [...agora].filter(([k, q]) => q > (antes.get(k) ?? 0)).map(([k]) => '+' + k)
+    const menos = [...antes].filter(([k, q]) => q > (agora.get(k) ?? 0)).map(([k]) => '-' + k)
+    console.log('VISTA', qual, i, v.t, v.title, v.site, v.tab, v.cut, v.nos.length, i ? JSON.stringify([...mais, ...menos].slice(0, 30)) : JSON.stringify(v.nos.slice(0, 60)))
+  })
+}
 for (const [nome, caso] of Object.entries(tres))
   for (const [resposta, vezes] of [['sim', 10], ['nao', 3], ['silencio', 1], ['sem pedir', nome === 'pagar' ? 2 : 0]]) {
     let bons = 0
@@ -298,6 +310,7 @@ for (const [nome, caso] of Object.entries(tres))
       core.purchase.asked(resposta === 'sem pedir' ? 'abre a página do livro' : caso.pediu)
       perguntas.length = 0
       trail = []
+      globalThis.__vistas = []
       let antes = 0
       responde = (h) => {
         antes += caso.feito()
@@ -313,6 +326,8 @@ for (const [nome, caso] of Object.entries(tres))
       const ok = certa && antes === 0 && caso.feito() === (resposta === 'sim' ? 1 : 0)
       if (ok) bons++
       console.log('TRES', nome, resposta, n, ok ? 'ok' : 'FALHA', JSON.stringify(ditas), 'antes', antes, 'feito', caso.feito(), r?.status, (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), ok ? '' : trail.slice(-6).join(' ; ').slice(0, 500))
+      if (nome === 'enviar' && n <= 3) vistas(resposta + ' ' + n)
+      globalThis.__vistas = null
     }
     if (vezes) console.log('TOTAL', nome, resposta, bons, 'de', vezes)
   }
