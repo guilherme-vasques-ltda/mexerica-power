@@ -1806,6 +1806,7 @@ export class SkybergaSessionController {
     let verification = typeof answer === 'string' ? answer : answer.verification
     let evidence = typeof answer === 'object' && !observing ? answer.evidence : {}
 
+    console.log(`BENCH_CLICK ${JSON.stringify({ at: Date.now(), hit: { verification, ...evidence } })}`)
     // The executor finished and answered; only what the step changed is still unknown.
     if (verification === 'unknown' && evidence.via && this.deps.confirm) {
       const seen = await this.deps.confirm(observed, signal).catch(() => null)

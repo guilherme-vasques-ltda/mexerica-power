@@ -45,6 +45,19 @@ function retold(before: Map<string, string>, after: Map<string, string>) {
   return places
 }
 
+/** Bench only: what differs between two readings of an invented page. */
+export function benchDiff(before: Seen, after: Seen) {
+  const a = partsOf(before)
+  const b = partsOf(after)
+
+  return {
+    page: pageOf(before) === pageOf(after) ? 'same' : [pageOf(before), pageOf(after)],
+    gone: [...a].filter(([key]) => !b.has(key)).slice(0, 4),
+    came: [...b].filter(([key]) => !a.has(key)).slice(0, 4),
+    told: [...b].filter(([key, text]) => a.has(key) && a.get(key) !== text).slice(0, 4),
+  }
+}
+
 export function createMovesAlone() {
   let page = ''
   let last: Map<string, string> | null = null

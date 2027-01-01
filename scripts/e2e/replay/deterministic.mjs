@@ -25,6 +25,18 @@ export async function deterministic(row, step) {
   const open = (url) => step([{ action: 'open_url', url }])
   const form = { ends: 'send', what: 'form' }
   let receipt
+  if (row.kind === 'clicks') {
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    for (const [every, label] of row.rounds) {
+      await open(delivery.replace(/\/\?.*/, `/vitrine?${every}`))
+      await pause(2500)
+      for (let n = 0; n < 10; n++) {
+        await step([click({ role: 'AXButton', label })])
+        await pause(300 + ((n * 737) % 1900))
+      }
+    }
+    return
+  }
   if (row.kind === 'finder') {
     await step([{ action: 'switch_app', app: 'Finder' }])
     for (let n = 0; n < 2; n++) await step([click({ role: 'AXImage', label: 'rascunho 1.txt' })])

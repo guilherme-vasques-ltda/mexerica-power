@@ -42,6 +42,18 @@ export async function destinations(onEvent = () => {}) {
     if (service < 0) return res.writeHead(404).end()
     const url = new URL(req.url, 'http://fixture.test')
     if (url.pathname === '/favicon.ico') return res.writeHead(404).end()
+    if (url.pathname === '/vitrine') {
+      const every = Number(url.search.slice(1)) || 0
+      return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page('Vitrine', `<p id="ad">Oferta: tênis de corrida</p><button type="button" id="dead">Reservar</button> <button type="button" id="live">Contar</button><p id="count">Nenhuma vez</p><script>
+const ads=['Oferta: mochila escolar','Oferta: panela de ferro','Oferta: tênis de corrida'];let n=0,c=0
+${every ? `setInterval(()=>{ad.textContent=ads[n++%3]},${every})` : ''}
+const tell=(what)=>fetch('/pressed?'+what,{method:'POST'})
+dead.onclick=()=>tell('dead');live.onclick=()=>{count.textContent=++c%2?'Uma vez':'De novo';tell('live')}</script>`))
+    }
+    if (url.pathname === '/pressed') {
+      ledger.push({ service, values: { button: url.search.slice(1) }, at: Date.now() })
+      return res.writeHead(204).end()
+    }
     const contactMatch = /^\/c\/(Bia|Caio|Teo)$/.exec(url.pathname)
     const contact = contactMatch?.[1]
     const batch = url.searchParams.get('lote') ?? url.pathname.slice(1)

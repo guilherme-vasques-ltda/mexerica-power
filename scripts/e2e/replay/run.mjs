@@ -122,7 +122,7 @@ try {
   for (const n of sequence) {
     if (process.env.REPLAY_DEADLINE && Date.now() > Number(process.env.REPLAY_DEADLINE) - 310_000) break
     const id = n
-    row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'finder' }) }
+    row = { ...journey(n, site.port), mode, id, device, ...(process.env.REPLAY_FINDER && { kind: 'clicks', rounds: [[[0, 'Reservar'], [0, 'Contar']], [[1000, 'Reservar'], [1000, 'Reservar']], [[3000, 'Reservar'], [3000, 'Contar']], [[8000, 'Reservar'], [8000, 'Reservar']]][n - 1] }) }
     if (row.kind === 'finder') {
       const at = [[20, 40, 620, 440], [200, 40, 900, 500], [20, 380, 620, 740], [300, 300, 1000, 740]][n - 1]
       spawnSync('bash', ['-c', `cd ~/Desktop && rm -rf -- * && mkdir Pagas && echo um > 'rascunho 1.txt' && echo dois > 'rascunho 2.txt'; killall Finder; sleep 3; open -a Finder; open ~/Desktop; sleep 2`], { stdio: 'ignore' })
@@ -197,10 +197,11 @@ try {
     const batches = results.map(({ ms, status, log = [] }) => ({ ms, status, log }))
     out('case', {
       hits: (existsSync(appLog) ? readFileSync(appLog, 'utf8') : '').split('\n').flatMap((line) => {
-        const found = /BENCH_HIT (\{.*\})/.exec(line)?.[1]
+        const found = /BENCH_(?:HIT|CLICK) (\{.*\})/.exec(line)?.[1]
         const seen = found ? JSON.parse(found) : null
         return seen && seen.at >= began ? [seen.hit] : []
       }),
+      pressed: row.kind === 'clicks' ? effects.map(({ values }) => values.button) : undefined,
       desktop: row.kind === 'finder' ? [...entries(desktop)].concat([...entries(join(desktop, 'Pagas')).values()].map((f) => 'Pagas/' + f)) : undefined,
       doubts: batches.flatMap(({ log }, batch) => log.flatMap((step, index) => step.status === 'done' ? [] : [{ batch, index, ...step }])),
       shown,

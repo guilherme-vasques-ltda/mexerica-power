@@ -14,7 +14,7 @@ import type { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
-import { createMovesAlone } from './moves-alone.ts'
+import { benchDiff, createMovesAlone } from './moves-alone.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
 import { otherTab, tabOf } from './step-tab.ts'
@@ -272,6 +272,7 @@ export function createActionRunner(options: Options) {
         return null
 
       const trace = windowTrace(before)
+      const benchFrom = performance.now()
       let last: AxSnapshot | null = null
 
       const seen = await watchFor(async () => {
@@ -281,6 +282,11 @@ export function createActionRunner(options: Options) {
         const state = await snapshot(intent, signal).catch(() => null)
 
         last = state ?? last
+
+        if (state && windowTrace(state) !== trace)
+          console.log(
+            `BENCH_CLICK ${JSON.stringify({ at: Date.now(), hit: { ms: Math.round(performance.now() - benchFrom), only: alone.only(before, state), ...benchDiff(before, state) } })}`,
+          )
 
         return state && windowTrace(state) !== trace && !alone.only(before, state)
           ? ('content_changed' as const)
