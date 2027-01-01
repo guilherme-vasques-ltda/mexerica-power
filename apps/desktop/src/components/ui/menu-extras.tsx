@@ -51,14 +51,20 @@ export const MenuCheckboxItem = React.forwardRef<HTMLDivElement, MenuCheckboxIte
 /** A single choice among the rows of a MenuRadioGroup: shows a check when chosen. */
 export const MenuRadioItem = React.forwardRef<
   HTMLDivElement,
-  { children: React.ReactNode; value: string; disabled?: boolean; className?: string }
->(function MenuRadioItem({ children, value, disabled, className }, ref) {
+  {
+    children: React.ReactNode
+    value: string
+    disabled?: boolean
+    closeOnClick?: boolean
+    className?: string
+  }
+>(function MenuRadioItem({ children, value, disabled, closeOnClick = false, className }, ref) {
   return (
     <MenuPrimitive.RadioItem
       ref={ref}
       value={value}
       disabled={disabled}
-      closeOnClick={false}
+      closeOnClick={closeOnClick}
       className={(state) =>
         clsx(
           'flex min-h-8 cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-main outline-none transition-colors',
