@@ -131,7 +131,7 @@ async function stopsOf(
 }
 
 /** The open step this conversation works for, and the conversations from it up to the Task. */
-async function stepOf(userId: string, sessionId: string) {
+export async function stepOf(userId: string, sessionId: string) {
   let next: string | undefined = sessionId
   const line: string[] = []
 

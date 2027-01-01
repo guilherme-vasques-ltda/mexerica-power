@@ -59,6 +59,7 @@ export type SimulatedCheckout = {
   managementActions?: {
     key: string
     kind: Exclude<BillingActionName, ResolutionName>
+    credits?: number
     result: {
       status: 'applied' | 'pending' | 'refused'
       effectiveAt?: Date

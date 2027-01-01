@@ -132,6 +132,8 @@ export const localRuntimeStatusSchema = z.object({
   /** Its own agents it lists, each removable for good; only these are reported. Without it, every CLI's default (#6501). */
   agentInventory: z.array(z.string()).optional(),
   agentReset: z.boolean().optional(),
+  /** Mexerica (MEP-3002): this computer takes back a Vault item opened for a turn. */
+  vaultOpenings: z.boolean().optional(),
   instances: z
     .array(localAgentInstanceStatusSchema)
     .max(100)

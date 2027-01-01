@@ -324,7 +324,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('work sent to the cloud', () => {
 
     await wake(runtimeId)
     await settled(runtimeId)
-    await endCloudWork(own.workId, bench.deps)
+    for (const other of [
+      { ...own, teamId: 'other' },
+      { ...own, userId: 'other' },
+    ])
+      await endCloudWork(other, bench.deps)
+    expect(bench.on()).toBe(1)
+    await endCloudWork(own, bench.deps)
+    expect(await agentDevices().countDocuments({ userId })).toBe(0)
     expect(bench.api.sandboxes.size).toBe(0)
     expect(await cloudMachines().countDocuments()).toBe(0)
   })

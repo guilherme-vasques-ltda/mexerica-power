@@ -17,6 +17,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { botStorageHost } from '../../mexerica/bot-storage-host.ts'
 import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
@@ -294,6 +295,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
 }
 // The operator's own model provider, from this process's environment (host-provider.ts).
 const controller = new LocalRuntimeController(withHostProvider(process.env, deps))
+
+removeLeftVaultFiles()
 const sendStatus = () => tunnel?.sendStatus()
 
 // A desktop appearing or going changes the status; the pool directory says when.
