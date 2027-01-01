@@ -77,7 +77,7 @@ try {
   const api = async (method, path, body) => { const r = await fetch(url + path, { method, headers: { 'content-type': 'application/json', ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) }); const t = await r.text(); if (!r.ok) throw new Error(path + ' ' + r.status + ' ' + t.slice(0, 300)); return JSON.parse(t) }
   await api('POST', '/auth/email/request-code', { email }); await ate('o codigo', codigo)
   token = (await api('POST', '/auth/email/verify-code', { email, code: codigo() })).token
-  await api('POST', '/teams', { name: 'Loja Piloto' })
+  const equipe = (await api('POST', '/teams', { name: 'Loja Piloto' })).team.id
 
   // The throwaway profile the installed app accepts for a smoke test.
   const perfil = win ? 'C:\\mexerica-smoke-abcdefghijklmnopqrs' : join(realpathSync.native(process.env.TMPDIR ?? '/tmp'), 'mexerica-smoke-pacote'), lar = join(perfil, 'home')
@@ -173,7 +173,7 @@ try {
 
   const ligaCodex = async () => { for (let i = 0; i < 12; i++) { const x = await a.evaluate(() => window.api.localRuntimeAdopt('codex').catch(() => {}).then(() => window.api.localRuntimeSetCustomProvider('codex', { baseUrl: 'http://127.0.0.1:31950/v1', models: ['modelo-de-teste'], apiKey: 'chave-falsa-123456' })).then(() => window.api.localRuntimeAdopt('codex')).then(() => 'ok').catch((e) => 'E ' + e.message)); if (x === 'ok') return say('codex ligado'); say('codex:', x.slice(0, 200)); await pausa(5000) } throw new Error('o Codex não ligou') }
   await ligaCodex()
-  await ate('o computador aparecer no servidor', async () => { const t = (await api('GET', '/teams')).teams[0].id; return (await api('GET', `/teams/${t}/agent-runtimes`)).runtimes.find((r) => r.provider === 'codex' && r.local?.online) }, 120_000); say('o servidor vê o Codex deste computador'); await pausa(5000)
+  await ate('o computador aparecer no servidor', async () => { return (await api('GET', `/teams/${equipe}/agent-runtimes`)).runtimes.find((r) => r.provider === 'codex' && r.local?.online) }, 120_000); say('o servidor vê o Codex deste computador'); await pausa(5000)
   for (const n of ['Não usar', 'Dispensar']) await a.getByRole('button', { name: n, exact: true }).first().click({ timeout: 2000 }).catch(() => {})
   const ve = (nome) => a.getByRole('button', { name: nome, exact: true }).last().isVisible().catch(() => false)
   const autoriza = async () => { for (const q of nav.contexts().flatMap((c) => c.pages())) { const b = q.getByRole('button', { name: /^(Autorizar|Authorize)$/ }).first(); if (q !== a && (await b.isVisible().catch(() => false))) { await b.click().catch(() => {}); say('pasta autorizada pela janela'); return } } }
