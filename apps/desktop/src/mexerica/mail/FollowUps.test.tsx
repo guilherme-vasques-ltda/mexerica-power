@@ -1037,6 +1037,7 @@ test('a stock suggestion is private until saved once and never sends from the re
       stockNotice: {
         enabled: true,
         canPrepare: true,
+        canSave: true,
         token: 'token',
         proof: {
           peer: 'ana@example.org',

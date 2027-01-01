@@ -59,7 +59,7 @@ export function StockReply({
     )
   if (!notice.canPrepare) return null
   const save = async () => {
-    if (pending.current || !text.trim()) return
+    if (!notice.canSave || pending.current || !text.trim()) return
     pending.current = true
     setBusy(true)
     try {
@@ -108,14 +108,14 @@ export function StockReply({
         disabled={busy}
         onChange={(e) => edit(e.target.value)}
       />
-      <Button
+      {notice.canSave && <Button
         size="sm"
         variant="secondary"
         disabled={busy || !text.trim()}
         onClick={() => void save()}
       >
         {t('Save draft')}
-      </Button>
+      </Button>}
     </div>
   )
 }

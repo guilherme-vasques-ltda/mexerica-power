@@ -12,7 +12,7 @@ import { readWatch } from './follow-up-inspect'
 import { gmailId, sourcePeer } from './follow-up-policy'
 import { saveStockCondition, stockAction, viewStockCondition } from './follow-up-stock'
 import { headerOf } from './gmail-message'
-import { prepareStockReply } from './stock-reply'
+import { prepareStockReply, proofKey } from './stock-reply'
 import { noticeAction, noticeFor } from './stock-notice'
 import { runMail } from './plugin'
 
@@ -139,7 +139,7 @@ async function change(
       current.consent === schedule.consent
         ? {
             noticeChoice: current.noticeChoice,
-            preparedEpisode: current.preparedEpisode,
+            preparedProof: current.preparedProof,
             preparedDraft: current.preparedDraft,
           }
         : {}),
@@ -204,7 +204,8 @@ async function list(ctx: WatchContext) {
           ? {
               stockNotice: {
                 ...notice,
-                canPrepare: !!notice.proof && notice.proof.episode !== item.preparedEpisode,
+                canPrepare: !!notice.proof && proofKey(version,notice.token,notice.proof) !== item.preparedProof,
+                canSave: row.direct?.access.includes('send') === true,
               },
             }
           : {}),

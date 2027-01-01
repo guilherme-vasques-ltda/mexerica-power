@@ -1255,6 +1255,11 @@ test('a restock draft binds the exact request, balance and recipient without sen
       text: 'Available again.',
     }
 
+    expect(notice.canSave).toBe(false)
+    await expect(run(request)).rejects.toThrow()
+    expect(await listDrafts(scope)).toHaveLength(0)
+    await mailAccounts().updateOne({_id:accountId},{$set:{'direct.access':['read','send']}})
+    expect((await list())[0]?.stockNotice?.canSave).toBe(true)
     await expect(run({ ...request, peer: owner })).rejects.toThrow()
     await expect(run({ ...request, revision: 1 })).rejects.toThrow()
     await expect(run({ ...request, subject: 'Not reviewed' })).rejects.toThrow()
@@ -1291,7 +1296,14 @@ test('a restock draft binds the exact request, balance and recipient without sen
     await guard()
     await expect(guard({ ...content, cc: content.to })).rejects.toThrow()
     await expect(guard({ ...content, to: [{ address: owner, name: '' }] })).rejects.toThrow()
-    await run({ ...key, action: 'recordStock', revision: 2, available: 0 })
+    await run({ ...key, action: 'recordStock', revision: 2, available: 2 })
+    await expect(guard()).rejects.toThrow()
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(true)
+    await expect(run(request)).rejects.toThrow()
+    await run({...request,revision:3,text:'Reviewed again.'})
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(false)
+    expect(await listDrafts(scope)).toHaveLength(2)
+    await run({ ...key, action: 'recordStock', revision: 3, available: 0 })
     await expect(guard()).rejects.toThrow()
     expect((await listDrafts(scope))[0]?.state).toBe('draft')
   } finally {

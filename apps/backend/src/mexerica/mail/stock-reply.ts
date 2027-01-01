@@ -21,8 +21,13 @@ export type StockBinding = Pick<
   'messageId' | 'version' | 'episode' | 'revision' | 'token' | 'sourceId'
 >
 
+// One editable suggestion per exact, still usable proof. A changed proof requires fresh review.
+export function proofKey(version: string, token: string | undefined, proof: Pick<StockBinding, 'episode' | 'revision'>) {
+  return JSON.stringify([version, token, proof.episode, proof.revision])
+}
+
 async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding) {
-  if (row.provider !== 'gmail') throw mailErrors.changed()
+  if (row.provider !== 'gmail' || !row.direct?.access.includes('send')) throw mailErrors.changed()
   const item = row.followUps?.find(
     (w) => w.messageId === binding.messageId && w.version === binding.version,
   )
@@ -85,13 +90,14 @@ async function review(ctx: WatchContext, row: AccountRow, binding: StockBinding)
 export async function prepareStockReply(ctx: WatchContext, action: Prepare) {
   const row = await getAccount(ctx.scope, action.accountId)
 
-  if (row.provider !== 'gmail') throw mailErrors.changed()
+  if (row.provider !== 'gmail' || !row.direct?.access.includes('send')) throw mailErrors.changed()
   const { version, sourceId, episode, revision, token, messageId } = action
   const binding = { version, sourceId, episode, revision, token, messageId }
   const { item, peer, subject, reply } = await review(ctx, row, binding)
+  const key = proofKey(version,token,binding)
 
   if (
-    item.preparedEpisode === episode ||
+    item.preparedProof === key ||
     peer !== action.peer ||
     subject !== action.subject ||
     row.address !== action.from
@@ -115,11 +121,11 @@ export async function prepareStockReply(ctx: WatchContext, action: Prepare) {
     {
       ...watchAccount(ctx.scope, row),
       followUpVersion: row.followUpVersion,
-      followUps: { $elemMatch: { version, messageId, preparedEpisode: { $ne: episode } } },
+      followUps: { $elemMatch: { version, messageId, preparedProof: { $ne: key } } },
     },
     {
       $set: {
-        'followUps.$.preparedEpisode': episode,
+        'followUps.$.preparedProof': key,
         'followUps.$.preparedDraft': draft._id,
         followUpVersion: crypto.randomUUID(),
       },
@@ -145,7 +151,7 @@ export async function guardStockReply(
 
   if (
     item.preparedDraft !== draft._id ||
-    item.preparedEpisode !== draft.stockBinding.episode ||
+    item.preparedProof !== proofKey(draft.stockBinding.version, draft.stockBinding.token, draft.stockBinding) ||
     content.subject !== subject ||
     content.reply?.messageId !== reply.messageId ||
     content.reply?.threadId !== reply.threadId ||

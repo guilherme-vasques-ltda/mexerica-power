@@ -61,6 +61,7 @@ export type FollowUpCard = Current &
   Schedule & {
     stockNotice?: {
       canPrepare?: boolean
+      canSave?: boolean
       enabled: boolean
       token?: string
       proof?: {

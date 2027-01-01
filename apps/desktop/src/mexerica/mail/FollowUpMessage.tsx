@@ -61,7 +61,7 @@ export function FollowUpMessage({
           </p>
         </div>
         {item.stockNotice?.proof && (
-          <StockReply key={item.stockNotice.token} item={item} scope={scope} source={source} />
+          <StockReply key={JSON.stringify([item.version, item.stockNotice.token, item.stockNotice.proof.episode, item.stockNotice.proof.revision])} item={item} scope={scope} source={source} />
         )}
         {draft !== undefined && (
           <div className="space-y-1">

@@ -94,7 +94,7 @@ export const followUpBody = z.union([
 export type FollowUpAction = z.infer<typeof followUpBody>
 export type FollowUpState = { followUps?: FollowUp[]; followUpVersion?: string }
 export type FollowUp = {
-  preparedEpisode?: string
+  preparedProof?: string
   preparedDraft?: string
   noticeChoice?: NoticeChoice
   messageId: string
