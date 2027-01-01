@@ -7,10 +7,11 @@ const foldChar = (char: string) =>
 
 export const fold = (text: string) => Array.from(text, foldChar).join('')
 
-/** A template is a regex source with `{name}` groups. A space in it is any run of spaces. */
+/** A template is a regex source with `{name}` groups. A space is a run of spaces, ` ?` maybe none. */
 export const template = (source: string) =>
   new RegExp(
     `^(?:${fold(source)
+      .replaceAll(' ?', '\\s*')
       .replaceAll(' ', '\\s+')
       .replace(/\{(\w+)\}/g, '(?<$1>.+?)')})$`,
     'du',

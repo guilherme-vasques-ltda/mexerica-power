@@ -77,9 +77,12 @@ const QUOTES = '[“”„"«»「」『』]'
 function pattern(template: string) {
   const source = template
     .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
-    .replace(/« |[“„"「]/g, `${QUOTES}\\s*`)
-    .replace(/ »|[”"」]/g, `\\s*${QUOTES}`)
-    .replace(/['’]/g, "['’]")
+    // One pass, so a class just written is not read as a quote again.
+    .replace(/« | »|[“”„"「」'’]/g, (mark) => {
+      if (mark === "'" || mark === '’') return "['’]"
+
+      return `\\s*${QUOTES}\\s*`
+    })
     .replace('{x}', '(?<x>.+?)')
     .replace('{text}', '(?<text>[\\s\\S]+)')
 

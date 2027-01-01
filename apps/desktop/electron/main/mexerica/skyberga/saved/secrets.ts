@@ -10,7 +10,7 @@ import { CUE_SCRIPTS, CUE_WORDS } from './secret-words.ts'
 
 import type { SavedStep } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 
-const cues = fold(`(?<![\\p{L}\\p{N}])(?:${CUE_WORDS})(?:s|es)?(?![\\p{L}\\p{N}])|${CUE_SCRIPTS}`)
+const cues = `(?<![\\p{L}\\p{N}])(?:${fold(CUE_WORDS)})(?:s|es)?(?![\\p{L}\\p{N}])|${fold(CUE_SCRIPTS)}`
 const cue = new RegExp(cues, 'u')
 // "código 482913", "Passwort: x", "mot de passe : x".
 const cueWithValue = new RegExp(`(?:${cues})\\s*(?:[:=]\\s*\\S|\\P{N}{0,10}?\\p{N}{3,})`, 'u')
