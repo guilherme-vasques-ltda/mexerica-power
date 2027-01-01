@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { expect, mock, spyOn, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 
 import * as runtime from '@/lib/claude-code-preview/runtime-file'
 import { RUNTIME_FILE_PROGRAM } from '@/lib/claude-code-preview/runtime-file-program'
@@ -50,26 +50,34 @@ test('a selected project file arrives intact beside a deletion note, failures do
     targetRuntimeId: 'local_owner_dest',
     selectedFiles: [file, removed],
   }
+  const spies: { mockRestore: () => void }[] = []
+
+  function track<T extends { mockRestore: () => void }>(spy: T) {
+    spies.push(spy)
+
+    return spy
+  }
+
   let damaged = false
 
   try {
     await writeFile(join(root, file.path), 'original')
-    const access = spyOn(mongoProjectStore, 'get').mockResolvedValue({
+    const access = track(spyOn(mongoProjectStore, 'get')).mockResolvedValue({
       createdBy: userId,
       folder: 'store',
     } as never)
     const url = (name: string) => new URL(name, server.url).href
 
-    spyOn(transfers, 'createTransfer').mockImplementation(async () => {
+    track(spyOn(transfers, 'createTransfer')).mockImplementation(async () => {
       const groupId = crypto.randomUUID()
 
       return { groupId, files: [{ uploadUrl: url(groupId) }] } as never
     })
-    spyOn(transfers, 'finalizeTransfer').mockResolvedValue({ status: 'ready' } as never)
-    spyOn(transfers, 'resolveDownloads').mockImplementation(
+    track(spyOn(transfers, 'finalizeTransfer')).mockResolvedValue({ status: 'ready' } as never)
+    track(spyOn(transfers, 'resolveDownloads')).mockImplementation(
       async (_scope, id) => ({ files: [{ downloadUrl: url(id) }] }) as never,
     )
-    spyOn(runtime, 'readLocalFile').mockImplementation(async (_team, actor, source, raw) => {
+    track(spyOn(runtime, 'readLocalFile')).mockImplementation(async (_team, actor, source, raw) => {
       expect(actor).toBe(userId)
       expect(source).toBe(runtimeId)
       const request = JSON.parse(raw)
@@ -85,7 +93,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
 
       return JSON.stringify(file)
     })
-    spyOn(runtime, 'importProjectPackageFile').mockImplementation(async (entry) => {
+    track(spyOn(runtime, 'importProjectPackageFile')).mockImplementation(async (entry) => {
       expect(entry.runtimeId).toBe(input.targetRuntimeId)
       const params = {
         ...entry,
@@ -127,7 +135,7 @@ test('a selected project file arrives intact beside a deletion note, failures do
     await expect(carryProjectChanges(input)).rejects.toThrow()
     expect(await readFile(join(root, file.path), 'utf8')).toBe('original')
   } finally {
-    mock.restore()
+    for (const spy of spies) spy.mockRestore()
     await server.stop(true)
     await rm(root, { recursive: true, force: true })
   }
