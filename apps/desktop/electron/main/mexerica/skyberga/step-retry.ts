@@ -247,8 +247,6 @@ async function fieldRefusal(
     : reason
 }
 
-const STEADY: ReadonlySet<ToolRefusal> = new Set(['target_changed', 'not_found'])
-
 type Check = {
   place: Place | null
   look: () => Promise<Sight | null>
@@ -269,7 +267,6 @@ export function refusalCheck(
   const comes = untilStill(signal)
 
   return async (reason: ToolRefusal, { place, look, appears }: Check) => {
-
     if (!MAY_BE_LATE.has(reason) || (step.ends && reason === 'person_busy')) return reason
     const failure = () => fieldRefusal(reason, step, place, look)
 
@@ -290,7 +287,9 @@ export function refusalCheck(
     if (
       !signal.aborted &&
       performance.now() < until &&
-      (await (cold || !STEADY.has(reason) ? appears(step) : comes((over) => appears(step, over), look, until))) &&
+      (await (!cold && (reason === 'target_changed' || reason === 'not_found')
+        ? comes((over) => appears(step, over), look, until)
+        : appears(step))) &&
       performance.now() < until
     )
       return null

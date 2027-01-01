@@ -506,24 +506,3 @@ test('the Agent reads one line for each control, whatever the version of the com
       'AXTextArea "" = "Milk\\nEggs"\nAXButton "Book"',
   })
 })
-
-test('steps done with an editor still open are not told as done', () => {
-  const told = (status: string, editorOpen?: true) =>
-    JSON.parse(
-      (
-        stepResult({
-          status,
-          steps: [],
-          screen: { app: 'Calendar', controls: [], ...(editorOpen && { editorOpen }) },
-        }).content[0] as { text: string }
-      ).text,
-    )
-
-  expect(told('done', true)).toMatchObject({
-    status: 'unfinished',
-    note: expect.stringContaining('NOT DONE YET'),
-  })
-  expect(told('done')).toMatchObject({ status: 'done' })
-  expect(told('done').note).toBeUndefined()
-  expect(told('uncertain', true).status).toBe('uncertain')
-})

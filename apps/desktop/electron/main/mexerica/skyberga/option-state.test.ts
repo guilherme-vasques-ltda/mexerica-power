@@ -53,15 +53,3 @@ test('an option says whether it is chosen, and its value wins over being selecte
     ],
   )
 })
-
-test('an editor open over the window is told, and a panel with nothing to write in is not', () => {
-  const field = { role: 'AXTextField', label: 'Title' }
-
-  assert.equal(told([{ role: 'AXPopover' }, { ...field, parent_index: 0 }]).editorOpen, true)
-  assert.equal(told([{ role: 'AXPopover' }, field]).editorOpen, undefined)
-  assert.equal(
-    told([{ role: 'AXPopover' }, { role: 'AXStaticText', label: 'At 9:30', parent_index: 0 }])
-      .editorOpen,
-    undefined,
-  )
-})

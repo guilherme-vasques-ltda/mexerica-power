@@ -81,9 +81,7 @@ function needsEnd(planned: WorkStep) {
  */
 export const unproven = (step: WorkStep, { cut, name, row }: Aim, pays: boolean) =>
   !!cut &&
-  (!sendsForm(step) ||
-    pays ||
-    [name, row].some((text) => !!text && amountsIn(text).length > 0))
+  (!sendsForm(step) || pays || [name, row].some((text) => !!text && amountsIn(text).length > 0))
 
 /** `readOn` for a step about to type on a long page or to press such a button. Any other goes by the reading it has. */
 export const wholeFor = async (
