@@ -1,8 +1,9 @@
 // Mexerica: `node --experimental-strip-types scripts/e2e/run-pi-pilot.ts`. The server's switch for Pi,
-// opened and closed three times: an Agent moves and talks, then goes back by itself with the whole
-// conversation. Only the model provider is simulated.
+// opened and closed three times: Agents go back by themselves with the whole conversation, and one on a
+// model only Pi has keeps what it is sent until its owner chooses. Only the provider is simulated.
 import { must } from './binding-access-scenarios.ts'
 import { KEY, startMove } from './pi-move-setup.ts'
+import { keyModels, signInPi } from './pi-sign-in.ts'
 import { until } from './processes.ts'
 import { agentOn, count, pass, prove } from './run-pi-common.ts'
 
@@ -73,7 +74,27 @@ await prove(async () => {
   await closed('with another team on the list')
   pass('a team without the switch sees no Pi and is offered no move')
 
-  let born: Awaited<ReturnType<typeof agentOn>> | undefined
+  const ONLY_PI_KEY = 'e2e-only-in-pi'
+  let shared = ''
+  let onlyPi = ''
+  /** An Agent made on Pi, on this model, that already answered there. */
+  const madeOnPi = async (title: string, model: string, word: string) => {
+    const made = await agentOn(stack, (await runtime('pi'))!.id as string, { title })
+    const chosen = await as(
+      'PATCH',
+      `/agent/conversations/${made.sessionId}/model-config?${made.team}`,
+      { configId: 'model', value: model },
+    )
+
+    must(chosen.status === 200, `the model to be chosen, got ${chosen.text}`)
+    await made.send(`SAY:${word}`)
+    await made.answered(word)
+    await made.idle()
+
+    return made
+  }
+  const answers = async (made: Awaited<ReturnType<typeof agentOn>>, word: string) =>
+    (await made.messages()).filter((m) => m.role === 'assistant' && count(m.parts, word) > 0).length
 
   for (let round = 1; round <= ROUNDS; round++) {
     const [to, teams] = round === 2 ? ['everyone'] : ['teams', `another-team,${teamId}`]
@@ -89,12 +110,20 @@ await prove(async () => {
 
     must((await on()) === pi, 'the Agent on Pi')
     await talk(`ON-PI-${String(round)}`)
-    if (!born) {
-      born = await agentOn(stack, pi, { title: 'Made on Pi' })
-      await born.send('SAY:BORN-ON')
-      await born.answered('BORN-ON')
-      await born.idle()
+    const before = await keyModels(as, teamId, pi)
+
+    if (!onlyPi) {
+      shared = before.find((id) => id.endsWith('/first'))!
+      await signInPi(as, teamId, pi, ['mexerica-new:openai-chat', ai.baseUrl, ONLY_PI_KEY, 'first'])
+      onlyPi = await until(
+        'the model only Pi has',
+        async () => (await keyModels(as, teamId, pi)).find((id) => !before.includes(id)),
+        3 * 60_000,
+      )
     }
+    const n = String(round)
+    const born = await madeOnPi(`Made on Pi ${n}`, shared, `BORN-ON-${n}`)
+    const only = await madeOnPi(`Only on Pi ${n}`, onlyPi, `ONLY-ON-${n}`)
 
     await took('the switch to off and the Agent back by itself', async () => {
       await position('off')
@@ -107,12 +136,51 @@ await prove(async () => {
     await talk(`BACK-${String(round)}`)
     must(!(await go.offer()), 'no way to Pi with the switch off')
     await whole(`after round ${String(round)}`)
-    await born.send(`SAY:BORN-OFF-${String(round)}`)
-    await born.answered(`BORN-OFF-${String(round)}`)
+    await until(
+      'the Agent made on Pi on the built-in AI',
+      async () => (await born.read()).runtimeId === engine.id,
+      60_000,
+    )
+    await born.send(`SAY:BORN-OFF-${n}`)
+    await born.answered(`BORN-OFF-${n}`)
     await born.idle()
-    must((await born.read()).runtimeId === pi, 'the Agent made on Pi to stay there')
+    must(ai.requests.at(-1)!.key === `Bearer ${KEY}`, 'the Agent made on Pi on the same key')
+
+    const asked = ai.requests.length
+    const held = `HELD-${n}`
+
+    await only.send(`SAY:${held}`)
+    await new Promise((resolve) => setTimeout(resolve, 45_000))
+    const waiting = await only.read()
+
+    must(ai.requests.length === asked, 'nothing asked of any AI while the message waits')
+    must(waiting.runtimeId === pi, 'nothing chosen for the person')
+    must((waiting.runtimeState as Json).modelOff === true, 'the conversation to say why it waits')
+    must((await answers(only, held)) === 0, 'no answer while it waits')
+    await took('the message kept, from the choice to its answer', async () => {
+      const choose = () =>
+        as('POST', `/agent/bots/${only.sessionId}/engine?${only.team}`, {
+          teamId,
+          fromRuntimeId: pi,
+          runtimeId: engine.id,
+          model: 'second',
+        })
+      const both = await Promise.all([choose(), choose()])
+
+      must(
+        both.filter(({ status }) => status === 200).length === 1,
+        `one of two clicks to count, got ${both.map(({ text }) => text).join()}`,
+      )
+      await only.answered(held)
+    })
+    await only.idle()
+    const last = ai.requests.at(-1)!
+
+    must(last.model === 'second' && last.key === `Bearer ${KEY}`, 'the answer on the model chosen')
+    must(last.text.includes(`ONLY-ON-${n}`), 'what was said before to go along')
+    must((await answers(only, held)) === 1, 'one answer to the message kept')
     pass(
-      `round ${String(round)} of ${String(ROUNDS)}: ${String(said.length)} messages, none gone and none twice; an Agent made on Pi still answers`,
+      `round ${String(round)} of ${String(ROUNDS)}: ${String(said.length)} messages, none gone and none twice; the Agent made on Pi is back, and the one on a model only Pi has went on after the choice`,
     )
   }
 })

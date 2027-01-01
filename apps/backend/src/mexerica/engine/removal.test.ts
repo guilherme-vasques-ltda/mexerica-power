@@ -74,7 +74,7 @@ describe('the switch is off by default', () => {
   })
 
   test('a new Agent starts unasked on a Pi the person installed, not on the app’s', () => {
-    const allowed = [pi, own('pi', 'pi', { carried: true }), own('pi', 'pi', { mexericaAi: true })]
+    const allowed = [pi, own('pi', 'pi', { modelOff: true }), own('pi', 'pi', { mexericaAi: true })]
 
     expect(allowed.map(startsUnasked('team'))).toEqual([true, false, false])
     config.mexericaPi = 'everyone'

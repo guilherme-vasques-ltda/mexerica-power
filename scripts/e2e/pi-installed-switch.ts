@@ -10,6 +10,7 @@ import { launch, openAgent, reload, shot, signIn } from './pi-installed-app.ts'
 import { startMoveAi } from './pi-installed-move-ai.ts'
 import { checkScreen, connect, pressMove, say } from './pi-installed-move-app.ts'
 import { KEY } from './pi-installed-move-checks.ts'
+import { chooseOther, keepWaiting, onlyOnPi } from './pi-installed-held.ts'
 import { report } from './pi-installed-report.ts'
 import { endStores, startServer } from './pi-installed-server.ts'
 import { stopAll } from './processes.ts'
@@ -186,6 +187,13 @@ try {
   must((await where()) === pi.id, 'the Agent to stay on Pi with everyone')
   passed('everyone: the open conversation goes on')
 
+  const held = await onlyOnPi(stack, as, String(pi.id), ai.baseUrl)
+
+  await openAgent(page, held.title)
+  await say(page, held.agent, 51, { long: false })
+  await openAgent(page, 'Shop Agent')
+  passed('an Agent made on Pi, on a model only Pi has, answers')
+
   await position({ MEXERICA_PI: 'off' })
   await until('the Agent back by itself', async () => (await where()) === engine.id, 2 * 60_000)
   await until('no key to go to Pi', async () => (await piConnections()).runtimeId === null)
@@ -195,6 +203,17 @@ try {
   passed(
     'nobody again: the Agent is back by itself, the open screen says so and the conversation goes on',
   )
+
+  await keepWaiting(page, held, 52, ai.requests)
+  passed('a model only Pi has: the message waits, the screen says why and nothing was chosen')
+  await chooseOther(page, held, 52)
+  must(
+    String((await held.agent.read()).runtimeId) === engine.id,
+    'the Agent on the built-in AI its owner chose',
+  )
+  await say(page, held.agent, 53, { long: false })
+  passed(`the owner chose another: ${await checkScreen(page, [51, 52, 53], [51, 52, 53])}`)
+  await openAgent(page, 'Shop Agent')
 
   await position({}, old)
   await until('no key to go to Pi', async () => (await piConnections()).runtimeId === null)

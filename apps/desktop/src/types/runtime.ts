@@ -59,6 +59,8 @@ export function agentProvider(provider: string): (typeof AGENT_PROVIDER)[AgentPr
 export type LocalRuntimeSummary = {
   engine?: import('../mexerica/engine/contract').EngineOrigin
   ownerUserId: string
+  /** The Pi the app carries, in a team that does not have it: it takes no new message. */
+  modelOff?: true
   deviceId: string
   deviceLabel: string
   /** The agent's own name; absent while it has its provider's. */

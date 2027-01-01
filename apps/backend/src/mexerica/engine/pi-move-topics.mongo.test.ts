@@ -9,6 +9,11 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices } from '@/lib/agent/devices/store'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
@@ -241,7 +246,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
   const both = { agents: { pi: { cli: { installed: true } } }, mexericaEngine: { profiles: [{}] } }
   const report = (over = {}) =>
     returnFromPi(userId, deviceId, both as never, {
-      offer: ({ sessionId }) => offer(sessionId),
+      catalog,
       move: (request) => switchEngine(request, { ...deps, ...over }),
       retryMs: 5,
     })
@@ -304,7 +309,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
       expect((await row(bot)).initialSessionConfig?.model).toBe('second')
     })
 
-  test('switched off, a topic on a model only Pi has keeps its Agent on Pi too', async () => {
+  test('switched off, a topic on a model only Pi has waits there while its Agent goes back', async () => {
     const bot = await add({ avatar: 'codaba' })
     const topic = await add({ botTopicOf: bot })
 
@@ -316,7 +321,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('an Agent and its topics change t
     config.mexericaPi = 'off'
     await report()
 
-    expect(await places(bot)).toEqual([piId])
+    expect((await row(bot)).runtimeId).toBe(engineId)
+    expect((await row(topic)).runtimeId).toBe(piId)
+    expect((await row(topic)).initialSessionConfig?.model).toBe('anthropic/claude-opus')
+  })
+
+  test('a topic that waits takes the model its owner chooses, with what was said in it', async () => {
+    const bot = await add({ avatar: 'codaba' })
+    const topic = await add({
+      botTopicOf: bot,
+      agentRuntime: 'pi',
+      runtimeId: piId,
+      messageCount: 2,
+      botTopicModel: { runtimeId: piId, modelId: 'anthropic/claude-opus' },
+    })
+    const pick = { runtimeId: engineId, modelId: 'first' }
+
+    await agentDevices().updateOne({ deviceId }, { $set: { carriedPi: true } })
+    await enqueuePendingUserMessage(
+      userId,
+      topic,
+      buildPendingUserMessage({ renderedText: 'hello', source: 'app', actorUserId: userId }),
+    )
+    await runtimePresenceStore().claim(userId, deviceId, 'held', {
+      conn: 'held',
+      seenAt: Date.now(),
+      status: {
+        ...(await runtimePresenceStore().get(userId, deviceId))!.status!,
+        agents: { pi: { cli: { installed: true, loggedIn: true, bundled: true } } } as never,
+      },
+    })
+    await expect(setBotTopicModel(await row(bot), topic, pick)).rejects.toMatchObject({
+      code: 'topic_started',
+    })
+    config.mexericaPi = 'off'
+    await setBotTopicModel(await row(bot), topic, pick)
+    await clearPendingUserMessages(userId, topic)
+
+    expect(await row(topic)).toMatchObject({
+      runtimeId: engineId,
+      messageCount: 2,
+      botTopicModel: pick,
+      initialSessionConfig: { model: 'first' },
+    })
   })
 
   test('a topic its owner put on Pi is not one a cut return left there', async () => {

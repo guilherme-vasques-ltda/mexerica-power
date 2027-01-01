@@ -2,6 +2,7 @@
 // place that says what may go on meanwhile; every way a turn starts or takes work off the queue
 // asks here.
 import { SLACK_CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
+import { piHeldConversation } from '@/mexerica/engine/pi-switch'
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError } from '@/lib/observability'
 
@@ -34,7 +35,8 @@ export const outsideThePause = ({ source, metadata }: Omit<Queued, 'id'>) =>
     metadata.sender.id.startsWith(SLACK_CHANNEL_SENDER_PREFIX))
 
 export type PauseGate = {
-  status: TurnPauseStatus
+  /** `model_off`: no pause, but the model is gone until somebody chooses another (pi-switch). */
+  status: TurnPauseStatus | 'model_off'
   /** Whether this message may run, or join a turn, while the pause lasts. */
   admits: (message: Queued) => boolean
   /** The sources a channel's turn may take off the queue with it. */
@@ -49,6 +51,8 @@ const isItsEffect = (pause: TurnPause, message: Queued) =>
 
 /** What holds this session back, or null when nothing does. */
 export async function pauseGate(sessionId: string): Promise<PauseGate | null> {
+  if (await piHeldConversation(sessionId))
+    return { status: 'model_off', admits: outsideThePause, sources: CHANNEL_SOURCES }
   const pause = turnPauseActive() ? await currentPause(sessionId) : null
 
   return (

@@ -3,8 +3,15 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { getAgentDevice } from '@/lib/agent/devices/store'
+import { AppError } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
 const everyone = () => config.mexericaEngineRemoval || config.mexericaPi === 'everyone'
@@ -32,10 +39,51 @@ export async function piOnFor(userId: string): Promise<boolean> {
   )
 }
 
+/** Whether this agent is the Pi the app carries, not one the person installed. */
+export const carriedPi = (
+  status: Pick<LocalRuntimeStatus, 'agents' | 'instances'> | undefined,
+  { provider, instanceId }: { provider: string; instanceId?: string },
+) =>
+  provider === 'pi' &&
+  (instanceId ? status?.instances?.find((row) => row.instanceId === instanceId) : status?.agents.pi)
+    ?.cli.bundled === true
+
+/**
+ * Whether this conversation is on the Pi the app carries in a team that no longer has it: no turn
+ * starts there, and its messages wait in the queue until somebody who may move it chooses another
+ * model. With the computer away, its last report says which Pi it runs.
+ */
+export async function heldOnPi(
+  conversation: Pick<AgentConversation, 'teamId' | 'runtimeId'> | null | undefined,
+): Promise<boolean> {
+  const agent = parseLocalRuntimeId(conversation?.runtimeId ?? '')
+
+  if (agent?.provider !== 'pi' || piOn(conversation?.teamId)) return false
+  const { userId, deviceId } = agent
+  const status = (await runtimePresenceStore().get(userId, deviceId))?.status
+
+  if (status) return carriedPi(status, agent)
+
+  return (await getAgentDevice(userId, deviceId))?.carriedPi === true
+}
+
+export const piHeldConversation = async (sessionId: string) =>
+  heldOnPi(await getConversationBySessionId(sessionId))
+
+/** The last word before a prompt leaves, for what never waited in the queue (a chat channel's post). */
+export async function assertPiOn(teamId: string, runtimeId: string | undefined): Promise<void> {
+  if (await heldOnPi({ teamId, runtimeId }))
+    throw new AppError(
+      409,
+      'model_unavailable',
+      'This model is not available right now. Choose another one to continue.',
+    )
+}
+
 /** What a team without Pi may start an Agent on unasked; a Pi the person installed is theirs. */
 export const startsUnasked = (teamId: string) => {
   const on = piOn(teamId)
 
   return ({ provider, local }: Pick<RuntimeInstance, 'provider' | 'local'>) =>
-    on || provider !== 'pi' || !(local?.carried || local?.mexericaAi)
+    on || provider !== 'pi' || !(local?.modelOff || local?.mexericaAi)
 }

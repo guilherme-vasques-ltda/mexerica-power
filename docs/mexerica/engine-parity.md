@@ -126,9 +126,24 @@ change needs a server restart and no new app; a server that says nothing counts 
 dropped connection keeps the last answer. Off, the app runs only a Pi the person installed, takes no
 key for Pi and no Agent starts on it unasked. On, the owner of an idle Agent can move it from the
 embedded engine to Pi on the same computer, through the existing `POST /agent/bots/:sessionId/engine`.
-Back to `off`, an idle Agent that came from the embedded engine returns to it by itself
-(`pi-return.ts`); one made on Pi, or on a model only Pi has, keeps answering there. The way back needs
-`MEXERICA_ENGINE_ENABLED`: turning that one off as well leaves no embedded engine to return to.
+The way back needs `MEXERICA_ENGINE_ENABLED`: turning that one off as well leaves no embedded engine
+to return to.
+
+Back to `off`, the Pi the app carries finishes the answer under way and starts no other:
+
+- A conversation whose model the embedded engine has on the same connection and account returns to it
+  by itself once idle (`pi-return.ts`), also one that started on Pi. Where that is not certain, it waits.
+- One that waits keeps its messages and routines in its queue (`heldOnPi` in `pi-switch.ts`, asked by
+  the same gate as a paused turn). Everyone in it sees why; only its owner may choose another model,
+  and then the queue goes on. No default, fallback or earlier model is chosen for them.
+- Each conversation decides for itself: an Agent may return while a topic of it waits. While the Agent
+  itself waits, so do its topics, unless their owner gives them another connection.
+- A post from a chat channel (Slack, Lark, Discord, WhatsApp) is refused instead: nothing keeps it.
+- A Task opened on Pi cannot go to the embedded engine: its owner chooses another agent.
+- A Pi the person installed is theirs: nothing is held and nothing leaves it unasked, but an Agent the
+  owner had moved there. The computer's report says which one runs (`cli.bundled`); one that says
+  nothing counts as the person's own, as no published app or CLI carried Pi before saying so.
+
 The Desktop offers it in the Agent's details, under **Where it runs**; iPhone, Android and the CLI do
 not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's owner only.
 
@@ -201,4 +216,5 @@ The embedded engine offers these only on a key of the person's own:
   longer offers any model the Agent used, the return is refused and the Agent stays on Pi.
 - An Agent moved on to another computer or engine has to return to Pi on the original computer first.
 - A topic whose connection was changed while on Pi stays on the one chosen.
-- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there.
+- A topic opened while the Agent was on Pi stays on Pi, and goes on answering there while the team has
+  Pi.

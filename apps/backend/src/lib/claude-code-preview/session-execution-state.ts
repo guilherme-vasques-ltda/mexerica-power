@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 import { ownSteer } from '@/mexerica/own-request/own-request'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { sharedSessionState } from '@/mexerica/shared-control/session-state'
 import { withZipContents } from '@/mexerica/zip/attached-zips'
 
@@ -66,7 +67,9 @@ export async function conversationExecutionState(
       : ({ state: code === -32601 ? 'unsupported' : 'disconnected' } as const)
   })
 
-  return withSessionDesktops(state, conversation)
+  const shown = await withSessionDesktops(state, conversation)
+
+  return (await heldOnPi(conversation)) ? { ...shown, modelOff: true } : shown
 }
 
 /**

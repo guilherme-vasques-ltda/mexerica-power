@@ -9,8 +9,8 @@ export type LocalRuntimeSummary = MexericaAiSignIn & {
   engine?: EngineSummary
   /** Who owns the computer; its address names the transport owner, which a handover keeps. */
   ownerUserId: string
-  /** The app carries this agent's own program; the person did not install it. */
-  carried?: true
+  /** The Pi the app carries, in a team that does not have it: it takes no new message. */
+  modelOff?: true
   deviceId: string
   deviceLabel: string
   /** The agent's own name; absent while it has its provider's. */

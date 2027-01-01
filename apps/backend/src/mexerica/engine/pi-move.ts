@@ -64,6 +64,19 @@ export const piTopics = (bot: AgentConversation, piId: string, engineId: string)
     })
     .toArray()
 
+/** Every private topic of the Agent still on this Pi, wherever it came from. */
+export const allPiTopics = (bot: AgentConversation, piId: string) =>
+  agentConversations()
+    .find({
+      teamId: bot.teamId,
+      userId: bot.userId,
+      botTopicOf: bot.sessionId,
+      agentRuntime: 'pi',
+      runtimeId: piId,
+      archivedAt: { $exists: false },
+    })
+    .toArray()
+
 const notOffered = () =>
   new AppError(409, 'model_not_offered', 'The destination does not offer this Agent’s model.')
 
@@ -135,24 +148,42 @@ async function toPi(
   return { config: kept, workspace: saved?.workspace }
 }
 
-function toEngine(row: AgentConversation, target: RuntimeInstance, sameModel?: boolean) {
-  const saved = row.mexericaPiMove
+/** How the engine's model is found: `keep` only on the AI the Agent is on, `model` the one picked. */
+export type EnginePick = { keep?: boolean; model?: string }
 
-  if (saved?.runtimeId !== target.id) throw unavailable()
+function toEngine(
+  row: AgentConversation,
+  target: RuntimeInstance,
+  { keep, model: asked }: EnginePick = {},
+) {
+  const saved = row.mexericaPiMove?.runtimeId === target.id ? row.mexericaPiMove : undefined
+
+  if (!saved && !keep && !asked) throw unavailable()
   const engine = requireEmbedded(target, row.userId)
   const prefix = piPrefix(engine)
   const offered = [...(engine.models ?? [engine.model]), ...(engine.hiddenModels ?? [])]
   const current = picked(row).model
+  const same = prefix && current?.startsWith(prefix) ? current.slice(prefix.length) : undefined
   // A model only Pi has cannot go back: the engine continues on the one it had, if its owner asked
   // to go. Nobody asked for another AI when the Agent returns by itself.
-  const model = [
-    prefix && current?.startsWith(prefix) ? current.slice(prefix.length) : undefined,
-    sameModel ? undefined : (saved.config?.model ?? engineDefaultModel(engine)),
-  ].find((id) => id && offered.includes(id))
+  const model = (
+    asked
+      ? [asked]
+      : [same, keep ? undefined : (saved?.config?.model ?? engineDefaultModel(engine))]
+  ).find((id) => id && offered.includes(id))
 
   if (!model) throw notOffered()
 
-  return { config: { ...saved.config, model }, workspace: undefined }
+  return { config: { ...saved?.config, model }, workspace: undefined }
+}
+
+/** Whether this engine has the very AI the conversation is on. */
+export function keepsModel(row: AgentConversation, target: RuntimeInstance) {
+  try {
+    return Boolean(toEngine(row, target, { keep: true }))
+  } catch {
+    return false
+  }
 }
 
 /** Where the conversation goes, on which settings, and what it needs to come back. */
@@ -161,15 +192,15 @@ export async function choosePi(
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   models: PiModels,
-  sameModel?: boolean,
+  pick?: EnginePick,
 ) {
   requireSameComputer(row, source, target)
   if (!source) throw unavailable()
   const entering = target.provider === ENGINE
   const { config: next, workspace } = entering
-    ? toEngine(row, target, sameModel)
+    ? toEngine(row, target, pick)
     : await toPi(row, source, target, models)
-  const pick = picked(row)
+  const config = picked(row)
 
   return {
     selection: {
@@ -182,7 +213,7 @@ export async function choosePi(
     workspace,
     back: {
       runtimeId: source.id,
-      config: pick,
+      config,
       ...(entering && row.workspace ? { workspace: row.workspace } : {}),
     },
   }

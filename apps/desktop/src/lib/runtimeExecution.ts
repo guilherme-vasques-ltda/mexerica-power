@@ -51,6 +51,8 @@ export type RuntimeExecution = {
   actions?: { send: boolean; cancel: boolean; steer: boolean; reply?: boolean }
   /** Its Box runs a desktop pool: the owner can open this session's desktop by hand. */
   canOpenDesktop?: boolean
+  /** Its model is gone: messages wait until its owner chooses another. */
+  modelOff?: true
   /** The agent's own slash commands, as the runtime last saw them. */
   commands?: AgentCommand[]
   contextUsage?: {

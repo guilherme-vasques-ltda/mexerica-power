@@ -51,7 +51,8 @@ export function ChatPickerColumns({
     key: `provider:${control.value?.provider ?? ''}`,
     label: control.value?.label ?? '',
   }
-  const [view, setView] = useState(current.key)
+  const gone = control.options?.some(({ id, local }) => id === control.value?.id && local?.modelOff)
+  const [view, setView] = useState((gone && engines[0]?.key) || current.key)
   const shown: ChatEngineChoice | undefined =
     view === current.key || view === FAVORITES_VIEW
       ? undefined

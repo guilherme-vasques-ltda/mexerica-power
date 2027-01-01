@@ -33,6 +33,7 @@ import {
   localAgentReachability,
   localOfflineError,
 } from '@/mexerica/computer-wait/agent-reachability'
+import { carriedPi, piOn } from '@/mexerica/engine/pi-switch'
 import { answersByMexericaAi, mexericaAiListing, offersMexericaAi } from '@/mexerica/pi-mexerica-ai'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { signInRefusedRuntimes } from './runtime-auth-refusal'
@@ -178,7 +179,9 @@ export async function listOwnLocalRuntimes(
                   refused.has(id),
                 ),
               ),
-              ...(provider === 'pi' && reported?.cli.bundled ? { carried: true as const } : {}),
+              ...(!piOn(teamId) && carriedPi(presence?.status, agent)
+                ? { modelOff: true as const }
+                : {}),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
               ...(reported?.usage !== undefined
