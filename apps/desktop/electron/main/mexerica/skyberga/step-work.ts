@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 546] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 550] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -275,8 +275,12 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
-        const under = target ? namesUnder(step, () => deps.cursor(target.window)) : []
+        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
+        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
+        const under = await watchFor(named, signal)
 
+        if (signal.aborted) return 'stopped'
+        if (!under) return fail('locked')
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 

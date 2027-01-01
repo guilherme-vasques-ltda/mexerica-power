@@ -129,12 +129,17 @@ export function effectRecord(typed: Map<string, string>, planned?: readonly Work
     },
     /** Whether this presses one of those again, also by a key with the cursor on it. */
     pressedAgain(step: WorkStep, place: Place | null, focus: () => AxFacts | null | undefined) {
-      if (!unseen.size || !place) return false
+      const before = place && unseen.get(windowKey(place))
+
+      if (!before) return false
       const name = pressedName(step)
+      const names = name ? [name] : namesUnder(step, focus)
 
       // A button is also found by part of its name, so either one may be the other cut short.
-      return (name ? [name] : namesUnder(step, focus)).some((one) =>
-        unseen.get(windowKey(place))?.some((past) => past.includes(one) || one.includes(past)),
+      // With no answer about the cursor, it may still be on that same button.
+      return (
+        !names ||
+        names.some((one) => before.some((past) => past.includes(one) || one.includes(past)))
       )
     },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
