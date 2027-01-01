@@ -288,6 +288,8 @@ export type AgentConversation = ConversationTaskState & {
   initialSessionConfig?: RuntimeDefaults
   /** The project: a folder on this runtime's computer, picked when the task starts and never changed. */
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
+  /** Mexerica (MEP-2961): a cited Agent's side conversation for a project, and work it opened. */
+  projectVisit?: { projectId: string; visitId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
   /** Mexerica (MEP-2387): first private request and the rule revisions that reached it. */
@@ -298,6 +300,8 @@ export type AgentConversation = ConversationTaskState & {
   projectFolder?: { runtimeId: string; turnKey: string; at: Date }
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
   projectBotId?: string
+  /** Mexerica (MEP-2945): the project the conversation above it was in when it was opened. Set on insert. */
+  bornInProject?: string
   /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
   projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */

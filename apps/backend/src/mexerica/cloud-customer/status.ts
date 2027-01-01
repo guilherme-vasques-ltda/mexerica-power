@@ -1,6 +1,6 @@
 import { cloudCheckouts } from '../cloud-checkout/store'
 import { readLinkedSubscription } from '../cloud-commerce/renewal-state'
-import { teamOrder } from '../cloud-stock/orders'
+import { ordersInPurchase, teamOrder, purchaseIdOf } from '../cloud-stock/orders'
 
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import type { CloudSubscription } from '../cloud-commerce/renewal'
@@ -66,7 +66,7 @@ export async function customerSubscription(teamId: string, graceMs: number, now:
   const order = await teamOrder(teamId)
   const sales = cloudCheckouts()
   const sale = order
-    ? await sales.findOne({ teamId, _id: order._id })
+    ? await sales.findOne({ teamId, _id: purchaseIdOf(order) })
     : await sales.findOne(
         {
           teamId,
@@ -82,6 +82,9 @@ export async function customerSubscription(teamId: string, graceMs: number, now:
   if (!order && !sale) return null
   if (!order) return status('blocked')
   if (!sale || sale.phase !== 'linked') return payment(sale)
+  const units = await ordersInPurchase(sale._id)
+
+  if (units.some((unit) => unit.access?.operatorSuspendedAt)) return status('blocked')
 
   const linked = await readLinkedSubscription(sale, graceMs)
 

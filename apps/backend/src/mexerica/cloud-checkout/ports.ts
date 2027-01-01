@@ -5,6 +5,8 @@ import type { CheckoutPreview, prepareCloudCheckout } from '../cloud-commerce/ch
 import type { RegionalOffer } from '../cloud-commerce/offer'
 import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { StockOrder } from '../cloud-stock/store'
+import type { StockQuote } from '../cloud-stock/commerce'
+import type { PlanSelection } from '../plans'
 import type { BillingCycle, CheckoutSession, SaleSource } from './store'
 
 export type AttachIntent = NonNullable<ReturnType<typeof prepareCloudCheckout>>
@@ -41,6 +43,10 @@ export type OperatorNoticeKind =
   'moved' | 'refund_requested' | 'refunded' | 'needs_person' | 'low_stock' | 'out_of_stock'
 
 export type SalePayment = {
+  /** `paymentIdOf` its invoice: the provider's own number never leaves the server. */
+  id: string
+  /** Returned so far, refunds under way included. */
+  refundedMinor?: number
   date: Date
   description: string
   amountMinor: number
@@ -51,6 +57,20 @@ export type SalePayment = {
 }
 
 export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
+
+export type PlanChangePreview = {
+  quote: StockQuote
+  amountMinor: number
+  effectiveAt: Date
+  direction: 'up' | 'down' | 'same'
+}
+
+export type ProviderActionResult = {
+  /** `refused` is final: nothing was done and repeating the same request cannot change that. */
+  status: 'applied' | 'pending' | 'refused'
+  effectiveAt?: Date
+  amountMinor?: number
+}
 
 export type SalePorts = {
   environment: SaleEvent['environment']
@@ -79,6 +99,47 @@ export type SalePorts = {
     idempotencyKey: string,
     invoiceId?: string,
   ) => Promise<'pending' | 'refunded'>
+  /** Preview from the approved offer and the provider's proration calculation. */
+  previewPlanChange?: (
+    order: StockOrder,
+    selection: PlanSelection & { interval: StockQuote['interval'] },
+    now: Date,
+  ) => Promise<PlanChangePreview>
+  changePlan?: (
+    orderId: string,
+    quote: StockQuote,
+    effectiveAt: Date,
+    amountMinor: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  cancel?: (
+    orderId: string,
+    when: 'period_end' | 'now',
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  undoCancel?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  suspend?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  resume?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  /** One payment of this purchase, as the provider has it now. */
+  payment?: (orderId: string, paymentId: string) => Promise<SalePayment | null>
+  /**
+   * Returns part or all of one payment and touches neither the subscription nor the plan. An
+   * amount above what is left is `refused`, whatever was checked before. A payment returned in part
+   * still reads as `paid`.
+   */
+  refundPayment?: (
+    orderId: string,
+    paymentId: string,
+    amountMinor: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  /** Adds credits to the team's balance, once for each key. */
+  grantCredits?: (
+    teamId: string,
+    orderId: string,
+    credits: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
   /** Only the event kind and, when relevant, purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }

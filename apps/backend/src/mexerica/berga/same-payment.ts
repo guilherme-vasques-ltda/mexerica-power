@@ -43,17 +43,18 @@ const REFERENCE =
 const OTHER_NUMBER = new Set(listed('uuid transferid payoutid paymentid transactionid'))
 const WHEN = /(?:(?:created|requested|submitted|placed)(?:at|on)|date|time)$/u
 const inDoubt = (name: string) => REFERENCE.test(name) || OTHER_NUMBER.has(name) || WHEN.test(name)
+
 /** Besides the places the card shows. Read before the amounts: "custo" is in "customer". */
-const BUYER = new Set(
+export const BUYER = new Set(
   joined('customer cliente shopper', 'id uuid email phone account').concat(
     'customer',
     'cliente',
     'shopper',
   ),
 )
-const ACCOUNT = /(?:^(?:conta(?!c?t)|chave|clave|towallet))|agencia|cuenta|walletaddress/u
+export const ACCOUNT = /(?:^(?:conta(?!c?t)|chave|clave|towallet))|agencia|cuenta|walletaddress/u
 /** Where the money comes from. It is not where it goes, though it may be an account or an address. */
-const FROM = /(?:^(?:from|source|payer|debit|sender|card))|paymentmethod|^wallet(?:id)?$/u
+export const FROM = /(?:^(?:from|source|payer|debit|sender|card))|paymentmethod|^wallet(?:id)?$/u
 /** What is being paid, in the person's words or the bill's own number, in which currency and how many. */
 const WHAT = listed(
   'description descricao descripcion memo subject title reason purpose concept invoice bill boleto barcode order sku product ticker symbol currency moeda quant qty',
@@ -72,7 +73,7 @@ const KINDS = ['money', 'place', 'what'] as const
 type Kind = (typeof KINDS)[number]
 
 /** A field that only tells one request from another. */
-const marksRequest = (name: string) =>
+export const marksRequest = (name: string) =>
   AGAINST_REPETITION.test(name) ||
   name === 'clienttoken' ||
   OWN_NUMBER.has(name) ||

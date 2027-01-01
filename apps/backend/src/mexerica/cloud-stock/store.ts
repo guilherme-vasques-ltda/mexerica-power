@@ -88,7 +88,7 @@ export type StockOrder = {
   expiresAt?: Date
   linkedAt?: Date
   /** The last renewal action applied to the linked computer, and whether its use is suspended. */
-  access?: { revision: number; suspendedAt?: Date }
+  access?: { revision: number; suspendedAt?: Date; operatorSuspendedAt?: Date }
   /** A move or reinstall under way: neither install is served while it is set. */
   relocation?: {
     target: { machineId: string; generation: number }

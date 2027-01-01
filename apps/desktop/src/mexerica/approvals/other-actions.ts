@@ -45,7 +45,8 @@ function connectorCall(title: string, input: unknown): Call | undefined {
     return { tool: title }
 }
 
-const asName = (connector: string) =>
+/** A connector as its card names it. */
+export const connectorName = (connector: string) =>
   connector.toLowerCase().includes('composio')
     ? PLUGINS_BRAND_NAME
     : connector
@@ -69,7 +70,7 @@ export function connectorAction(title: string, input?: unknown): string | null {
   const tool = asWords(call.tool)
 
   return call.connector
-    ? t('Use the {name} connector: {tool}', { name: asName(call.connector), tool })
+    ? t('Use the {name} connector: {tool}', { name: connectorName(call.connector), tool })
     : t('Use a connected app: {tool}', { tool })
 }
 

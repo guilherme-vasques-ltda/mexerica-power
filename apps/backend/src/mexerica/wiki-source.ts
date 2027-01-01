@@ -41,7 +41,8 @@ function unavailable(): never {
 }
 
 export function covers(room: AgentConversation, project?: ProjectDoc) {
-  if (project && (room.kind || room.mexericaProjectId !== project._id)) return false
+  if (project && (room.kind || room.projectVisit || room.mexericaProjectId !== project._id))
+    return false
   if (generalAccessOf(room) !== 'none') return true
   if (!project || project.visibility === 'team') return false
   const readers =

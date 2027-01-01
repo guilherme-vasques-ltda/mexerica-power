@@ -62,7 +62,9 @@ export async function readLinkedSubscription(
 
   if (
     !linkedUnits.length ||
-    (sale.phase === 'linked' && linkedUnits.length !== activeUnits.length) ||
+    (sale.phase === 'linked' &&
+      !sale.expansionDeliveryPending &&
+      linkedUnits.length !== activeUnits.length) ||
     (sale.phase === 'open' && linkedUnits.length === activeUnits.length) ||
     (activeUnits.length === 1 && activeUnits[0]!.relocation)
   )

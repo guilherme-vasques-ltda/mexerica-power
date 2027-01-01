@@ -19,6 +19,7 @@ import type { useToolApproval } from '../../channels/useToolApproval'
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
+import type { Payment } from '../../../mexerica/payment-card/payment-field'
 import type { ReactNode } from 'react'
 
 export function AuthorizationApprovalActions({
@@ -30,6 +31,8 @@ export function AuthorizationApprovalActions({
   action: label,
   risk,
   automation,
+  payment,
+  sent,
   known = true,
   onAskAgain,
   details,
@@ -46,6 +49,9 @@ export function AuthorizationApprovalActions({
   action?: string
   risk?: ToolRisk
   automation?: AutomationOffer
+  payment?: Payment
+  /** What the service receives for it. */
+  sent?: unknown
   /** False when nothing on the card says what would be done: it then offers no Approve. */
   known?: boolean
   onAskAgain?: () => void
@@ -108,6 +114,8 @@ export function AuthorizationApprovalActions({
       className="mt-2"
       name={botName}
       action={approvalAction(label, Infinity)}
+      payment={payment}
+      sent={sent}
       // Mexerica: asked because the Bot read plugin data in this turn (MEP-593).
       reason={
         reason === 'after_external_read'

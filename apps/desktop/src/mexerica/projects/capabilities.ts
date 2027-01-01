@@ -27,6 +27,8 @@ export type ProjectCapabilities = {
   ownFolder?: boolean
   /** Each project opens on its own Bot (MEP-1974). */
   bot: boolean
+  /** Other Agents answer in a project's conversation when cited (MEP-2961). */
+  agents?: boolean
   /** A project keeps rules, in force or as drafts (MEP-1974). */
   rules: boolean
   ruleExpiry?: boolean
@@ -48,6 +50,8 @@ export type ProjectCapabilities = {
   issues?: boolean
   /** An issue can be split into sub-issues with the person's own AI. */
   issueSplit?: boolean
+  /** Each person says which of their Vault items a project may use (MEP-2945). */
+  vault?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
   /** The project Wiki as a book (MEP-2771). */
@@ -77,6 +81,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     driveFolder: value?.projectDriveFolder === 1,
     ...(value?.projectOwnFolder === 1 ? { ownFolder: true } : {}),
     bot: value?.projectBot === 1,
+    ...(value?.projectAgents === 1 ? { agents: true } : {}),
     rules: value?.projectRules === 1,
     ...(value?.projectRuleExpiry === 1 ? { ruleExpiry: true } : {}),
     ...(value?.projectRuleReceipt === 1 ? { ruleReceipt: true } : {}),
@@ -90,6 +95,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     ...(value?.projectIssues === 1 ? { issues: true } : {}),
     ...(value?.projectIssueSplit === 1 ? { issueSplit: true } : {}),
+    ...(value?.projectVault === 1 ? { vault: true } : {}),
     workflows: value?.projectWorkflows === 1,
     projectWikiPages: value?.projectWikiPages === 1,
   }

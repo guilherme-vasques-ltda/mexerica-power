@@ -85,7 +85,18 @@ export async function billingCustomer(input: {
   const ends = state === 'ending' || state === 'retained' || state === 'ended'
   const safePayments =
     payments?.payments.map(
-      ({ date, description, amountMinor, currency, methodKind, lastFour, status }) => ({
+      ({
+        id,
+        date,
+        description,
+        amountMinor,
+        refundedMinor,
+        currency,
+        methodKind,
+        lastFour,
+        status,
+      }) => ({
+        id,
         date: date.toISOString(),
         description,
         amountMinor,
@@ -93,6 +104,7 @@ export async function billingCustomer(input: {
         methodKind,
         ...(lastFour && /^\d{4}$/.test(lastFour) ? { lastFour } : {}),
         status,
+        ...(refundedMinor ? { refundedMinor } : {}),
       }),
     ) ?? null
 
@@ -131,11 +143,14 @@ export async function billingCustomer(input: {
     computers,
     payments: safePayments,
     paymentsCursor: payments?.nextCursor ?? null,
-    history: history.map(({ kind, actor, paymentQuote, ...entry }) => ({
+    history: history.map(({ kind, actor, paymentQuote, actionQuote, ...entry }) => ({
       kind,
       actor,
       ...(paymentQuote ? { paymentQuote } : {}),
+      ...(actionQuote ? { actionQuote } : {}),
       time: entry.time.toISOString(),
+      ...(entry.refund ? { refund: entry.refund } : {}),
+      ...(entry.credits ? { credits: entry.credits } : {}),
       ...(entry.keepUntil ? { keepUntil: entry.keepUntil.toISOString() } : {}),
     })),
   }

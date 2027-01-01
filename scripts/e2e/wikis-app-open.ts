@@ -78,6 +78,9 @@ export async function openApp(
   ).catch((error: unknown) => {
     const how = child.exitCode === null ? 'still runs' : `ended with ${String(child.exitCode)}`
 
+    // Left open, it would refuse every later one of the same profile.
+    child.kill('SIGKILL')
+
     throw new Error(`${String(error)}; the app ${how}`)
   })
   const page = await until('the app window', async () =>

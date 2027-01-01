@@ -105,7 +105,8 @@ export async function startSecondComputer(
       (line) => line.includes('tunnel_opened') && line.includes(`"device_id":"${deviceId}"`),
     ).length
 
-  await until(`${label} to connect`, async () => opened() > 0)
+  if (stack.outside) await agentOnline(stack, token, deviceId)
+  else await until(`${label} to connect`, async () => opened() > 0)
 
   return {
     deviceId,

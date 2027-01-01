@@ -28,6 +28,8 @@ export type SavedStep =
   | { action: (typeof CLICKS)[number]; role: string; label: string }
   | { action: 'type'; role: string; label?: string; text: string }
   | { action: 'volume'; change: (typeof VOLUMES)[number] }
+  /** A password or a code: the person types it, and nothing about it is kept. */
+  | { action: 'yours' }
   | (Send & { role: string; label: string })
   | (Send & { keys: string })
 export type SavedRequest = { id: string; name: string; steps: SavedStep[] }
@@ -180,6 +182,7 @@ const STEPS: Record<SavedStep['action'], (value: unknown) => boolean> = {
       words(step.text, 2000, step.role === 'AXTextArea')
     )
   },
+  yours: (value) => !!only(value, ['action']),
   volume: (value) => oneOf(only(value, ['action', 'change'])?.change, VOLUMES),
   send: (value) => {
     const click = only(value, ['action', 'what', 'role', 'label'], ['to'])

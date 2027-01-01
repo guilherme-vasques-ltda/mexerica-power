@@ -149,7 +149,8 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
 const { leaveStorageAccount } = await import('../../app/accountStorage')
-const { claimUnsavedText } = await import('../unsaved-text/kept')
+const { claimUnsavedText, clearUnsavedText } = await import('../unsaved-text/kept')
+const { clearLeftDrafts } = await import('./leftDrafts')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -449,6 +450,18 @@ test('closing the window is refused, and says why, only while the text is kept n
   assert.equal(close(), false)
   dom.sessionStorage.clear()
   assert.equal(close(), true)
+})
+
+test('a page whose person signed out closes without asking about the text', async () => {
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('not saved')
+  clearUnsavedText()
+  clearLeftDrafts()
+  const event = new dom.Event('beforeunload', { cancelable: true })
+
+  dom.dispatchEvent(event)
+  assert.equal(event.defaultPrevented, false)
 })
 
 test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {

@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 import { agentLog } from './agent-log.ts'
 import { artifacts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
+import { OUTSIDE, outsideStack, untilTold } from './swap-outside.ts'
 import { PLAN, runPlan } from './swap-plan.ts'
 import { linger, sleep } from './swap-steps.ts'
 import { openStreams } from './swap-streams.ts'
@@ -36,17 +37,19 @@ let failed: boolean
 try {
   console.log(`Artifacts: ${artifacts}`)
   const claims = join(artifacts, 'claims.jsonl')
-  const stack = await startStack({
-    redis: true,
-    proxy: true,
-    backendStub: {
-      preload: resolve(import.meta.dirname, 'claim-log.ts'),
-      env: { E2E_CLAIM_LOG: claims },
-    },
-  })
+  const stack = OUTSIDE
+    ? await outsideStack(OUTSIDE)
+    : await startStack({
+        redis: true,
+        proxy: true,
+        backendStub: {
+          preload: resolve(import.meta.dirname, 'claim-log.ts'),
+          env: { E2E_CLAIM_LOG: claims },
+        },
+      })
   const headers = { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' }
   const mongo = await new MongoClient(stack.mongoUri).connect()
-  const db = mongo.db('nuphos_e2e')
+  const db = mongo.db(OUTSIDE?.db ?? 'nuphos_e2e')
   const conversations = db.collection('agent_conversations')
   const messages = db.collection('agent_messages')
 
@@ -190,7 +193,8 @@ try {
   const people = Array.from({ length: CHATS }, (_, index) => person(index))
 
   await sleep(10_000)
-  const ran = await runPlan(stack, () => streams.state.open)
+  const open = () => streams.state.open
+  const ran = OUTSIDE ? await untilTold(stack, open) : await runPlan(stack, open)
 
   streams.state.stopped = true
   await Promise.all(people)
@@ -241,7 +245,7 @@ try {
   for (const line of wrong) console.log(`WRONG ${line}`)
   console.log(
     `RESULT ${JSON.stringify({
-      plan: PLAN.join(','),
+      plan: OUTSIDE ? 'outside' : PLAN.join(','),
       streams: STREAMS,
       chats: CHATS,
       messages: sent.length,

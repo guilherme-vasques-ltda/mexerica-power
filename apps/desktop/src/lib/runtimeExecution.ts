@@ -12,6 +12,7 @@ export type RuntimeRequest = {
     risk?: unknown
     planStatus?: unknown
     automation?: unknown
+    payment?: unknown
   }
   createdAt: number
 }

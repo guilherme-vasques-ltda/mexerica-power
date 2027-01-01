@@ -242,6 +242,15 @@ test('of the searches a routine could not make, only the newest shows its card i
     assert.deepEqual(cards(), ['card-second'])
   }))
 
+test('a search refused for its words does not hide that the same run had no key', () =>
+  botChat(async ({ deliver, cards }) => {
+    const refused = unsearched('refused', 'private_data_refused: Nothing was sent.')
+    const run = unsearched('public', missing)
+
+    await deliver([{ ...run, parts: [...run.parts, ...refused.parts] }])
+    assert.deepEqual(cards(), ['card-public'])
+  }))
+
 test('after a search that had a key, the chat no longer asks for one', () =>
   botChat(async ({ deliver, cards }) => {
     await deliver([

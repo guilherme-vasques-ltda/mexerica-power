@@ -23,6 +23,8 @@ const swaps = new Map(
     ['electron/api-endpoint', 'api-endpoint.ts'],
     ['electron/main/account-leave', 'account-leave.ts'],
     ['electron/mexerica/app-channels', 'app-channels.ts'],
+    ['electron/mexerica/offline-announced', 'offline-announced.ts'],
+    ['electron/mexerica/offline-outbox-store', 'offline-outbox-store.ts'],
     ['../../brand/protected-paths', 'protected-paths.ts'],
     ['src/mexerica/skyberga/copy', 'skyberga-copy.ts'],
     ['src/mexerica/outside-images/where', 'outside-images.ts'],

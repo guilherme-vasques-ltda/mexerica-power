@@ -203,7 +203,11 @@ try {
   const stopped = await as('POST', `/agent/conversations/${botId}/cancel-runtime?teamId=${teamId}`)
 
   must(stopped.status === 200, `Stop to be taken, got ${stopped.text}`)
-  await until('the turn to end', async () => !(await conversation()).activeStreamId, 30_000)
+  await until(
+    'the turn to end',
+    async () => (await conversation()).runtimeState?.state !== 'active',
+    30_000,
+  )
   await until('the command to end', async () => !sleeping(), 15_000)
   must(!(await texts()).some((text) => text.includes('PI-NEVER')), 'nothing after Stop')
   console.log('PASS Stop ends the turn')

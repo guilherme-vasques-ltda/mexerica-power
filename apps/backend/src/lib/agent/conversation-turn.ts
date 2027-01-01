@@ -21,6 +21,7 @@ import {
 } from '@/mexerica/bot-dispatch/deferred-requeue'
 import { topicModelRuntime, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 import { mayDeliverBotTopicRelay } from '@/mexerica/bot-topics/relay-authorization'
+import { isCitedDelivery } from '@/mexerica/projects/agents/delivery'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { standingEmptyReplyNotes } from '@/mexerica/empty-reply/standing'
 import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
@@ -269,6 +270,8 @@ async function permitsTopicDelivery(
       item.source === 'agent.thread' &&
       (await mayDeliverBotTopicRelay(target, item.metadata, item.id, item.renderedText))
     )
+  // Mexerica (MEP-2961): the person's message that cited this Agent in a project.
+  if (target.projectVisit && (await isCitedDelivery(target, item))) return true
   if (!target.botTopicOf || continuesTopicPause(target, item)) return true
   // What goes on with its owner's own turn in the topic.
   if (isLimitNote(item.id) && item.metadata?.sender.id === LIMIT_SENDER && !item.speaksIn)

@@ -278,8 +278,11 @@ export function createPreviewRunState(args: {
       return frameConsumer?.(frame) || args.observeFrame?.(frame) || current.done
     },
   )
+  // A finished run is kept for an hour: still followed, it would keep its whole turn with it.
+  const following = new AbortController()
   const unbind = () => {
     over = true
+    following.abort()
     unbindFrames()
   }
   const turnAbort = new AbortController()
@@ -294,7 +297,7 @@ export function createPreviewRunState(args: {
         () => {
           turnAbort.abort(signal.reason)
         },
-        { once: true },
+        { once: true, signal: following.signal },
       )
   }
 

@@ -10,15 +10,11 @@ import { users } from '@/lib/identity/shared'
 import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth/core'
 
 import { issueEnrollment, redeemEnrollment } from '@/mexerica/cloud-agent/enrollment'
-import {
-  cloudCheckouts,
-  cloudOperatorNotices,
-  ensureCheckoutIndexes,
-} from '@/mexerica/cloud-checkout/store'
+import { cloudCheckouts, ensureCheckoutIndexes } from '@/mexerica/cloud-checkout/store'
 import { advancePendingCheckouts } from '@/mexerica/cloud-checkout/worker'
 import { receiveSignal, registerMachine } from '@/mexerica/cloud-stock/machines'
 import { reclaimStockMachine } from '@/mexerica/cloud-stock/reclaim'
-import { ensureStockIndexes, stockMachines, stockOrders } from '@/mexerica/cloud-stock/store'
+import { ensureStockIndexes, stockMachines } from '@/mexerica/cloud-stock/store'
 import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
 
 import { createSimulatorActions } from '@/mexerica/cloud-sale-simulator/actions'
@@ -29,6 +25,8 @@ import {
   simulatorOfferFor,
 } from '@/mexerica/cloud-sale-simulator/offer'
 import { createCloudSaleSimulator } from '@/mexerica/cloud-sale-simulator/ports'
+import { answerBillingProviderThenCrash, recoverBillingActions } from './cloud-sale-crash-billing'
+import { crashFixtureState } from './cloud-sale-crash-state'
 
 import type { SessionDeps } from '@/mexerica/cloud-binding/sessions'
 import type { SimulatedAction } from '@/mexerica/cloud-sale-simulator/types'
@@ -242,38 +240,6 @@ async function passes(rounds = 1) {
   }
 }
 
-async function state() {
-  const [sale, order, machine, checkouts, orders, notices] = await Promise.all([
-    cloudCheckouts().findOne({}),
-    stockOrders().findOne({}),
-    stockMachines().findOne({}),
-    cloudCheckouts().countDocuments(),
-    stockOrders().countDocuments(),
-    cloudOperatorNotices().countDocuments(),
-  ])
-
-  return {
-    phase: sale?.phase,
-    attached: sale?.simulated?.attachKeys.length,
-    invoices: sale?.simulated?.invoices.length,
-    refunded: sale?.simulated?.refundKeys.length,
-    review: sale?.review ?? sale?.manualReview ?? sale?.paymentReview ?? null,
-    renewal: sale?.renewal?.status ?? null,
-    pending: sale?.renewal?.pending.length ?? null,
-    order: order?.status,
-    suspended: Boolean(order?.access?.suspendedAt),
-    held: Boolean(machine?.orderId),
-    reentry: machine?.reentryRequired ?? false,
-    checkouts,
-    orders,
-    notices,
-    resume: sale?.resumeAttempt?.status ?? null,
-    versions: [sale?.quote, order?.quote, sale?.renewal?.allocation.quote].map(
-      (quote) => quote?.version ?? null,
-    ),
-  }
-}
-
 await connectDb()
 await Promise.all([ensureStockIndexes(), ensureCheckoutIndexes()])
 if (Number(killAfter) !== 0) dieAfterSaved(Number(killAfter))
@@ -283,6 +249,8 @@ else if (stage === 'resume') await resumeHttp()
 else if (stage === 'signal') await signal()
 else if (stage === 'passes') await passes()
 else if (stage === 'recover') await passes(6)
+else if (stage === 'billing-answer-crash') await answerBillingProviderThenCrash(simulator, at)
+else if (stage === 'billing-recover') await recoverBillingActions(simulator, at, settings.keepMs)
 else if (stage === 'reclaim')
   await reclaimStockMachine(
     OPERATOR,
@@ -294,6 +262,6 @@ else if (stage === 'reclaim')
   )
 else if (stage === 'drop') await db().dropDatabase()
 else if (stage !== 'state') await provider(stage as SimulatedAction)
-if (stage === 'state') console.log(`STATE ${JSON.stringify(await state())}`)
+if (stage === 'state') console.log(`STATE ${JSON.stringify(await crashFixtureState(TEAM))}`)
 await closeDb()
 process.exit(0)

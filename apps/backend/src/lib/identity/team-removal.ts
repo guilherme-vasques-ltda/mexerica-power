@@ -9,6 +9,7 @@ import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 import { revokeSharedTaskMembership } from '@/mexerica/shared-tasks/departure'
 import { protectTeamBoxes } from '@/mexerica/vault-readers'
 import { requestUndeliveredTeamRefunds } from '@/mexerica/cloud-checkout/refund-state'
+import { requestSubscriptionEndings } from '@/mexerica/cloud-checkout/subscription-end'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -127,6 +128,7 @@ export async function markTeamDeleted(
     )
 
     deleted = result.modifiedCount > 0
+    if (deleted) await requestSubscriptionEndings(teamId, new Date(), session)
   })
   if (deleted)
     await Promise.all([

@@ -174,6 +174,10 @@ export function isNetworkError(e: unknown): boolean {
     raw.includes('backend request failed') ||
     raw.includes('failed to fetch') ||
     raw.includes('networkerror when attempting to fetch resource') ||
+    // Safari, where the web page runs: one wording for every request that got no answer.
+    /(?:^|typeerror: )load failed/u.test(raw) ||
+    raw.includes('the network connection was lost') ||
+    raw.includes('the internet connection appears to be offline') ||
     raw.includes('enotfound') ||
     raw.includes('econnrefused') ||
     raw.includes('econnreset') ||

@@ -50,6 +50,7 @@ export type PromptTurnArgs = {
   /** Session-scoped environment and native skills materialized before discovery. */
   runtime?: OpenAbSessionRuntime
   /** History preamble, resolved lazily when creating a fresh inner session. */
+  freshDriveEdit?: () => Promise<string | null>
   freshSessionMessage?: (uncertain?: boolean) => string
   signal: AbortSignal
   triggerTimeoutMs?: number

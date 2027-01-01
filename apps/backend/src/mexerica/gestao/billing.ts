@@ -1,18 +1,16 @@
 import { config } from '@/config'
 
 import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
+import { billingActionOperations } from './billing-act'
 import { isRecordId } from './profiles'
 import { billingCustomer } from './billing-detail'
 import { BILLING_STATES, billingCustomers, billingSummary } from './billing-data'
 
 import type { Operation, OperationResult } from './operations'
 import type { SalePorts } from '../cloud-checkout/ports'
+import type { BillingActionDeps } from './billing-act'
 
-export type BillingDeps = {
-  enabled?: () => boolean
-  ports?: () => SalePorts
-  termHmac?: (term: string) => string
-}
+export type BillingDeps = BillingActionDeps & { termHmac?: (term: string) => string }
 
 const invalid = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
 const missing: OperationResult = { status: 404, body: { error: { code: 'not_found' } } }
@@ -27,6 +25,13 @@ function ports(deps?: BillingDeps) {
 
 export function billingOperations(deps?: BillingDeps): Record<string, Operation> {
   return {
+    ...billingActionOperations({
+      enabled: () => enabled(deps),
+      ports: () => ports(deps),
+      keepMs: () => deps?.keepMs?.() ?? cloudSaleWiring().simulator.keepMs,
+      ask: deps?.ask,
+      take: deps?.take,
+    }),
     'POST /v1/billing/summary': {
       action: 'billing.summary.read',
       capability: 'billing.read',

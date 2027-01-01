@@ -50,10 +50,10 @@ try {
     await until(
       `the answer ${word}`,
       async () => {
-        const { messages, activeStreamId } = await conversation()
+        const { messages, runtimeState } = await conversation()
 
         return (
-          !activeStreamId &&
+          runtimeState?.state !== 'active' &&
           (messages as Json[]).some(
             ({ role, parts }) =>
               role === 'assistant' &&

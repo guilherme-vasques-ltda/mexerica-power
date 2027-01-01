@@ -34,6 +34,10 @@ export type WorkReport = {
   screen: WindowView | null
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
+  /** Calls in a row of this request that did nothing, this one too. */
+  failures?: number
+  /** The same step had already failed on this same screen, so it was not tried. */
+  repeated?: true
   /** A form button was held back: fields it would send were typed before a pause. */
   fieldsBeforePause?: true
 }

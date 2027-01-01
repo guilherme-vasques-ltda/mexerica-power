@@ -4,6 +4,8 @@
 import type { IssuesOperation } from './project-issues/request.ts'
 import type { ProjectHttpRequest, ProjectOperation } from '../../src/mexerica/projects/contract.ts'
 import type { ProjectFilesOperation } from './project-files.ts'
+import type { FoundOperation } from './project-found.ts'
+import type { VaultOperation } from './project-vault.ts'
 import type { WikiOperation } from './project-wiki.ts'
 
 export type FolderState = 'default' | 'chosen' | 'moved'
@@ -34,6 +36,7 @@ type Local = { projectId: string; folder: string; repos: string[] }
 
 export type FolderOperation =
   | ProjectFilesOperation
+  | FoundOperation
   | { kind: 'folders'; projectId: string }
   | { kind: 'forgetComputer'; projectId: string; device: string }
   | ({ kind: 'thisComputer' } & Local)
@@ -69,7 +72,7 @@ export type FolderOperation =
 
 /** Everything the renderer may ask main about projects. */
 export type AnyProjectOperation =
-  ProjectOperation | FolderOperation | IssuesOperation | WikiOperation
+  ProjectOperation | FolderOperation | IssuesOperation | VaultOperation | WikiOperation
 
 const LOCAL_FOLDER_KINDS = new Set([
   'thisComputer',
@@ -78,6 +81,9 @@ const LOCAL_FOLDER_KINDS = new Set([
   'localFolder',
   'locateRepo',
   'unlinkRepo',
+  'findFolders',
+  'useFound',
+  'declineFound',
   'cloneRepo',
   'clones',
   'cancelClone',

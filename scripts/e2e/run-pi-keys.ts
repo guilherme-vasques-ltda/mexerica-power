@@ -3,6 +3,7 @@
 // own key, the same work with approval on each, and an image on a model that takes one.
 import { must } from './binding-access-scenarios.ts'
 import { mongo } from './database.ts'
+import { keyModels, signInPi } from './pi-sign-in.ts'
 import { until } from './processes.ts'
 import { agentOn, attach, pass, PNG, prove, startPi } from './run-pi-common.ts'
 import { startProvider } from './run-pi-provider.ts'
@@ -34,49 +35,17 @@ await prove(async () => {
 
   must(added.status === 201, `Pi to be added, got ${added.text}`)
   const runtimeId = String((added.body as Json).runtimeId)
-  const login = `/teams/${stack.teamId}/agent-runtimes/${runtimeId}/login`
-
-  /** Answers the sign-in's questions in order, as a person does in its dialog. */
-  async function signIn(answers: string[]) {
-    const started = await as('POST', login)
-
-    must(started.status === 202, `the sign-in to start, got ${started.text}`)
-    const { attemptId } = started.body as Json
-    let last = ''
-    let given = 0
-
-    await until(
-      'the sign-in to connect',
-      async () => {
-        const doc = (await as('GET', login)).body as Json
-
-        if (doc.state === 'failed') throw new Error(`failed: ${JSON.stringify(doc)}`)
-        if (doc.state === 'connected') return true
-        const step = JSON.stringify(doc.step ?? null)
-
-        if (!doc.step || doc.codeSubmitted || step === last) return false
-        last = step
-        const sent = await as('POST', `${login}/code`, { attemptId, code: answers[given++] })
-
-        must(sent.status === 200, `the answer to be taken, got ${sent.text} for ${step}`)
-
-        return false
-      },
-      120_000,
-    )
-  }
   const MODELS = { openai: 'e2e-open', claude: 'e2e-claude', gemini: 'e2e-gemini' }
-  const listed = async () =>
-    (
-      ((await as('GET', `/teams/${stack.teamId}/agent-runtimes/${runtimeId}/models`)).body as Json)
-        .models as Json[]
-    )
-      .map((model) => String(model.id))
-      .filter((id) => id.startsWith('key-'))
+  const listed = () => keyModels(as, stack.teamId, runtimeId)
   const ids: string[] = []
 
   for (const { format, option, key } of CONNECTIONS) {
-    await signIn([`mexerica-new:${option}`, provider.address[format], key, MODELS[format]])
+    await signInPi(as, stack.teamId, runtimeId, [
+      `mexerica-new:${option}`,
+      provider.address[format],
+      key,
+      MODELS[format],
+    ])
     await until(
       `the ${format} connection’s model to be listed`,
       async () => (await listed()).length === ids.length + 1,

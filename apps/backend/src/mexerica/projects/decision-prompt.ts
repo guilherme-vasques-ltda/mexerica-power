@@ -51,14 +51,20 @@ export function decisionGuidance(decisions: string[], rules: PublishedGuidance[]
 async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
 
+  // A cited Agent's side conversation (MEP-2961): only the server's mark, in its owner's own project.
+  const visit =
+    live?.projectVisit?.projectId === project._id &&
+    project.visibility === 'private' &&
+    project.createdBy === userId
+
   if (
     !live ||
-    !live.avatar ||
+    !(live.avatar || visit) ||
     live.mexericaProjectId !== project._id ||
     live.external ||
     live.public ||
     live.kind === 'channel' ||
-    live.botTopicOf ||
+    (live.botTopicOf && !visit) ||
     live.projectBotId ||
     isDelegatedTask(live) ||
     generalAccessOf(live) !== 'none' ||
@@ -88,13 +94,17 @@ async function authorized(project: ProjectDoc, sessionId: string, userId: string
 export async function confirmedDecisionLines(
   project: ProjectDoc,
   conversation: Pick<AgentConversation, 'userId'> &
-    Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider'>>,
+    Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider' | 'projectVisit'>>,
   trusted: (writers: string[]) => Promise<Set<string>>,
 ): Promise<{ lines: string[]; withheld: number }> {
   const { sessionId, userId } = conversation
   const none = { lines: [], withheld: 0 }
 
-  if (!conversation.avatar || !sessionId || !(await authorized(project, sessionId, userId)))
+  if (
+    !(conversation.avatar || conversation.projectVisit) ||
+    !sessionId ||
+    !(await authorized(project, sessionId, userId))
+  )
     return none
   const scope = decisionScope(project.teamId, project._id)
   const rows = await entries()

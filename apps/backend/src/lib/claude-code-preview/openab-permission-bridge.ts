@@ -22,6 +22,7 @@ import { refusedChannel, refusedChannelText } from '@/mexerica/dispatched-tool/r
 import { runsUnasked } from '@/mexerica/dispatched-tool/unasked'
 import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
+import { askedPayment } from '@/mexerica/payment-card/asked'
 import { accountLanguage } from '@/mexerica/push-copy'
 import { refuseReservedExecution } from '@/mexerica/reserved-bots/tools'
 import {
@@ -447,6 +448,8 @@ export async function handleOpenAbPermissionRequest(
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
   const cardTitle = request.cardTitle ?? call.shown.title
+  const { payment, mark } = askedPayment(args.conversationId, cardTitle, call.shown)
+  const pays = payment ? { payment } : {}
   const asking = {
     userId: args.userId,
     sessionId: args.conversationId,
@@ -455,11 +458,12 @@ export async function handleOpenAbPermissionRequest(
     toolCall: {
       ...previewToolCall(cardTitle, shownInput),
       ...risk,
+      ...pays,
       ...read?.shown,
       ...(offer ? { automation: offer } : {}),
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),
-    approvalCard,
+    approvalCard: { ...approvalCard, ...(mark ? { payment: mark } : {}) },
   }
   const wait =
     (args.handedOff && !read ? await (deps.resumeWait ?? resumedApprovalWait)(asking) : null) ??
@@ -506,6 +510,7 @@ export async function handleOpenAbPermissionRequest(
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
     ...risk,
+    ...pays,
     ...(offer ? { automation: offer } : {}),
     options: shownOptions,
   })

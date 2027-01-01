@@ -10,6 +10,7 @@ import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
 import { ACTIONS_ON_HOVER, BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { SavePersonalMessage } from '../../../mexerica/memory-center/PersonalMessageMemory'
+import { CitedReply } from '../../../mexerica/project-agents/CitedReply'
 import { voiceMarkOf } from '../../../mexerica/voice/voice-mark'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
@@ -91,6 +92,9 @@ export const UserMessage = memo(
     const canEdit =
       Boolean(onEdit && copyableText) && !images.length && !files.length && !uploads.length
     const source = message.metadata?.source
+
+    if (message.metadata?.projectCited)
+      return <CitedReply metadata={message.metadata} text={copyableText} />
 
     if (message.metadata && (source === 'agent.thread' || source === 'agent.resource'))
       return (

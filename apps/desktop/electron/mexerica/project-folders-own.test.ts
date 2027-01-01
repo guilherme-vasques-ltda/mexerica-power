@@ -185,3 +185,19 @@ test('what each project’s Agent was given is put back too, and gone when there
   keepFile(file, undefined)
   assert.throws(() => readFileSync(file), { code: 'ENOENT' })
 })
+
+test('a link held for a message is out of the file, and back with the next one that may use it', (t) => {
+  const { open, saved } = setup(t)
+  const app = open()
+
+  fill(app)
+  app.update((data) => {
+    data.repos = [link('site'), { ...link('notas'), auto: true }]
+  })
+  app.restore((item) => !item.auto)
+  assert.deepEqual(saved().repos, [link('site')])
+  assert.equal(app.read().repos?.length, 2)
+  app.restore()
+  assert.equal(saved().repos?.length, 2)
+  assert.equal(open().read().repos?.[1]?.auto, true)
+})

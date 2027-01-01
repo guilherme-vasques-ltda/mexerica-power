@@ -24,13 +24,20 @@ export function createSimulatorActions(
     const previous = simulation?.invoices.at(-1)
 
     if (!record || !simulation || !previous) throw new Error('Simulated checkout not found')
-    const quote = action === 'renew' ? record.quote : (previous.quote ?? record.quote)
+    const quote =
+      action === 'renew'
+        ? (simulation.scheduledQuote ?? record.quote)
+        : (previous.quote ?? record.quote)
 
     if (action === 'refund') {
       await ports.refund(record._id, `sim-refund:${token}`)
     } else if (action === 'renew') {
       const invoice = nextInvoice(record, simulation, now())
 
+      if (simulation.scheduledQuote) {
+        invoice.quote = quote
+        delete simulation.scheduledQuote
+      }
       invoice.payment = 'pending'
       invoice.stripe = {
         ...invoice.cycle,

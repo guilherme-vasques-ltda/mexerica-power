@@ -5,12 +5,12 @@ import { authSession } from '../../auth-session.ts'
 import { folderIdentity } from '../../project-workspaces/paths.ts'
 import { holdsAppData, ownerRef, tooBroad } from '../project-folders-core.ts'
 import { keepFile } from '../project-folders-own.ts'
-import { appData, picked, projectIdOf } from '../project-folders-store.ts'
-import { projectFolderHere } from '../project-folders.ts'
+import { appData, finds, picked, projectIdOf } from '../project-folders-store.ts'
+import { linksFor, projectFolderHere } from '../project-folders.ts'
 
 import { standsApart } from './apart.ts'
 
-import type { ProjectFolderGrant, ProjectFolderKeeper } from './transport.ts'
+import type { LinkFilter, ProjectFolderGrant, ProjectFolderKeeper } from './transport.ts'
 
 const signedIn = () => {
   const { api, userId } = authSession.context()
@@ -41,8 +41,9 @@ export function projectBotFolders(): ProjectFolderKeeper {
   const file = path.join(appData(), 'mexerica-project-bots.json')
   const bots = new Map<string, { owner: string; root: string }>()
   // Before each message, what an Agent may have written there since is undone.
-  const save = () => {
-    picked().restore()
+  const save = (links: LinkFilter = (link) => !link.auto) => {
+    picked().restore(links)
+    finds().restore()
     try {
       keepFile(file, bots.size > 0 ? JSON.stringify({ bots: Object.fromEntries(bots) }) : undefined)
     } catch {
@@ -55,13 +56,18 @@ export function projectBotFolders(): ProjectFolderKeeper {
 
   return {
     find,
-    keep: (conversation, root) => {
+    links: () => {
+      const { api, userId } = authSession.context()
+
+      return linksFor(userId ? { api, userId } : undefined)
+    },
+    keep: (conversation, root, links) => {
       const owner = signedIn()?.owner
 
       if (conversation && root && owner) bots.set(conversation, { owner, root })
       else if (conversation) bots.delete(conversation)
       else bots.clear()
-      save()
+      save(links)
     },
   }
 }

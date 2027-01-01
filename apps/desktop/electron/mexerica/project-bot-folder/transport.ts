@@ -1,6 +1,8 @@
 // The project's folder for the project's own Bot (MEP-2839). The server says, with each message its
 // person typed, that the conversation may work in it; the app finds the folder and leaves it where the
 // Agent's adapter reads it as the message arrives. A message with no such word takes it back first.
+import type { LinkedRepo } from '../project-repos/linked.ts'
+
 const META = 'ai.mexerica/projectFolder'
 const SESSION = 'dev.openab/sessionMeta'
 const MAX_WAIT_MS = 1_500
@@ -18,9 +20,16 @@ export type ProjectFolderGrant = {
 export type ProjectFolderKeeper = {
   /** The folder on this computer, or nothing when the Bot may not have it. */
   find: (grant: ProjectFolderGrant) => Promise<string | undefined>
-  /** Gives a conversation its folder, or takes it back; with no conversation, every one's. */
-  keep: (conversation: string | undefined, root?: string) => void
+  /** Which linked folders a message may use, when that has to be asked first. */
+  links?: () => (() => Promise<LinkFilter>) | undefined
+  /**
+   * Gives a conversation its folder, or takes it back; with no conversation, every one's. Without
+   * `links`, none the app linked by itself is given.
+   */
+  keep: (conversation: string | undefined, root?: string, links?: LinkFilter) => void
 }
+
+export type LinkFilter = (link: LinkedRepo) => boolean
 
 type Prompt = {
   method?: unknown
@@ -110,10 +119,15 @@ export function projectFolderTransport(
   keeper: ProjectFolderKeeper,
   close: () => void,
 ) {
-  let waiting: ((root?: string) => void) | undefined
-  const deliver = (data: string, conversation: string | undefined, root?: string) => {
+  let waiting: (() => void) | undefined
+  const deliver = (
+    data: string,
+    conversation: string | undefined,
+    root?: string,
+    links?: LinkFilter,
+  ) => {
     try {
-      keeper.keep(conversation, root)
+      keeper.keep(conversation, root, links)
     } catch {
       return close()
     }
@@ -127,18 +141,31 @@ export function projectFolderTransport(
     if (!prompt) return send(data)
     const { conversation, given, plain } = prompt
 
-    if (!given) return deliver(plain, conversation)
-    const { frame, ...grant } = given
-    const finish = (root?: string) => {
+    const ask = keeper.links?.()
+
+    if (!given && !ask) return deliver(plain, conversation)
+    let root: string | undefined
+    let links: LinkFilter | undefined
+    const finish = () => {
       if (waiting !== finish) return
       waiting = undefined
       clearTimeout(timer)
-      if (root && Date.now() < grant.expiresAt) deliver(withFolder(frame, root), conversation, root)
-      else deliver(plain, conversation)
+      if (given && root && Date.now() < given.expiresAt)
+        deliver(withFolder(given.frame, root), conversation, root, links)
+      else deliver(plain, conversation, undefined, links)
     }
     const timer = setTimeout(finish, MAX_WAIT_MS)
+    const found = async () => {
+      if (!given) return
+      const { frame: _, ...grant } = given
+
+      root = await keeper.find(grant)
+    }
+    const asked = async () => {
+      links = await ask?.()
+    }
 
     waiting = finish
-    keeper.find(grant).then(finish, () => finish())
+    void Promise.allSettled([found(), asked()]).then(finish)
   }
 }

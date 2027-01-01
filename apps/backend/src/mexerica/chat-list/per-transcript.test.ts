@@ -64,6 +64,23 @@ test('reading does not extend the expiry of the same timestamp', async () => {
   }
 })
 
+test('a transcript still for a minute is reused by a list read every 30 s, and read again in time', async () => {
+  const clock = spyOn(Date, 'now')
+  const { list, batches } = counted()
+
+  try {
+    for (const time of [60_001, 90_001, 360_000, 360_001]) {
+      clock.mockReturnValue(time)
+      await list([row])
+    }
+    expect(batches).toHaveLength(2)
+    await list([{ ...row, transcriptUpdatedAt: new Date(360_001) }])
+    expect(batches).toHaveLength(3)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
 test('missing results and failed reads are retried', async () => {
   let calls = 0
   const list = perTranscript(async () => {

@@ -1,13 +1,12 @@
 // Mexerica: an Agent of before on the installed Desktop: built-in AI, Pi, built-in AI, Pi, by the
 // buttons a person presses, on a key of their own. Only the model provider is simulated.
 // On a disposable computer: node scripts/e2e/pi-installed-move.ts --app <executable>.
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { must } from './binding-access-scenarios.ts'
-import { launch, openAgent, reload, shot, signIn, windows } from './pi-installed-app.ts'
+import { launch, openAgent, reload, shot, signIn } from './pi-installed-app.ts'
 import { startMoveAi } from './pi-installed-move-ai.ts'
 import {
   answer,
@@ -31,8 +30,9 @@ import {
   sameAi,
   unanswered,
 } from './pi-installed-move-checks.ts'
+import { listWith, watch } from './pi-installed-move-twice.ts'
 import { report } from './pi-installed-report.ts'
-import { startServer } from './pi-installed-server.ts'
+import { endStores, startServer } from './pi-installed-server.ts'
 import { stopAll } from './processes.ts'
 import { agentOn } from './run-pi-common.ts'
 import { close, profile, until } from './wikis-app-open.ts'
@@ -95,6 +95,7 @@ try {
 
   must(told.status === 200, `the instructions to be saved, got ${told.text}`)
   await agent.fullAccess(false)
+  listWith(async () => (await agent.read()).messages)
   await reload(page)
   await openAgent(page, 'Old Agent')
 
@@ -152,6 +153,7 @@ try {
     must((await cards(page, question)) === 1, 'the question still once after the refusal')
     passed('the way back is refused while a question is open, which stays, once')
     const from = ai.requests.length
+    const watched = watch(page, [question, option], note)
 
     await answer(page, question, option)
     await until('the answer to reach the AI', async () => ai.requests.length > from, 2 * 60_000)
@@ -171,6 +173,7 @@ try {
       .getByText(`REPLY-${number(i)}`, { exact: true })
       .first()
       .waitFor()
+    await watched()
     replies.push(i)
     passed('the answer to the question reaches the AI once')
     const inChat = await kept(page, question, option)
@@ -288,12 +291,6 @@ try {
 } finally {
   if (app) await close(app).catch(() => {})
   await stopAll()
-  if (windows)
-    for (const name of ['mongod.exe', 'rustfs.exe', 'bun.exe'])
-      try {
-        execFileSync('taskkill', ['/F', '/T', '/IM', name], { stdio: 'ignore' })
-      } catch {
-        // None of that name is left.
-      }
+  endStores()
 }
 process.exit(failed() ? 1 : 0)

@@ -1,4 +1,4 @@
-import { sameQuote } from '../cloud-stock/commerce'
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 import { resolveCloudOffer } from './offer'
 
 import type { StockQuote } from '../cloud-stock/commerce'
@@ -56,8 +56,8 @@ function attachIntent(
       currency: result.quote.currency,
       redirectMode: 'always' as const,
       checkoutSessionParams: {
-        clientReferenceId: order._id,
-        subscriptionData: { metadata: { orderId: order._id } },
+        clientReferenceId: purchaseIdOf(order),
+        subscriptionData: { metadata: { orderId: purchaseIdOf(order) } },
       },
     },
   }
@@ -72,7 +72,7 @@ export function prepareCloudCheckout(
 ) {
   if (!canStartCheckout(order, now)) return null
 
-  return attachIntent(order, offer, preview, `cloud:attach:${order._id}`, returnUrl)
+  return attachIntent(order, offer, preview, `cloud:attach:${purchaseIdOf(order)}`, returnUrl)
 }
 
 export function prepareCloudResumeCheckout(
@@ -97,7 +97,7 @@ export function prepareCloudResumeCheckout(
     order,
     offer,
     preview,
-    `cloud:resume:${order._id}:${keepUntil.getTime()}:${attemptKey}`,
+    `cloud:resume:${purchaseIdOf(order)}:${keepUntil.getTime()}:${attemptKey}`,
     returnUrl,
     { attemptKey, payBefore: keepUntil },
   )

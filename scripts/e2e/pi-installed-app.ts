@@ -71,7 +71,7 @@ const ofTheApp = (executable: string) => {
 
   return processes()
     .split(/\r?\n/)
-    .filter((line) => line.includes(folder) && !line.includes('pi-installed'))
+    .filter((line) => line.includes(folder) && !line.includes('-installed.ts'))
 }
 
 let shots = 0
@@ -208,12 +208,15 @@ export async function turn(
 export const result = (request: Json) =>
   JSON.stringify((request.messages as Json[]).filter((m) => m.role === 'tool'))
 
+/** What an app ended by force leaves behind can hold its debugging port, so each one has its own. */
+let port = 19321
+
 export const launch = (executable: string, email: string, root: string) =>
   openApp(executable, process.env.MEXERICA_API_URL!, artifacts, {
     name: 'pi',
     email,
     root,
-    port: 19321,
+    port: port++,
     realHome,
   })
 

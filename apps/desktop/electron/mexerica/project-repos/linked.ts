@@ -13,7 +13,14 @@ import { parseGithubRemote } from '../github-git/remote.ts'
 export type RepoKey = { owner: string; teamId: string; projectId: string; fullName: string }
 
 /** The folder picked for one repository, what it was when picked, and where its link is: `root/name`. */
-export type LinkedRepo = RepoKey & { path: string; identity: string; root: string; name: string }
+export type LinkedRepo = RepoKey & {
+  path: string
+  identity: string
+  root: string
+  name: string
+  /** The app found it: it stands only while the project is its person's alone. */
+  auto?: true
+}
 
 const isText = (value: unknown) => typeof value === 'string'
 
@@ -119,6 +126,15 @@ export async function placeLink(
     await removeLink({ ...placed, root: before, name })
 
   return placed
+}
+
+/** The link to this folder that is already there under the repository's own name, left from before. */
+export async function adoptedLink<T extends RepoKey & { path: string }>(root: string, linked: T) {
+  const name = folderName(linked.fullName)
+
+  return (await pointsTo(path.join(root, name), linked.path))
+    ? { ...linked, root, name }
+    : undefined
 }
 
 /** Takes the link out of the project's folder; the folder it leads to stays as it is. */

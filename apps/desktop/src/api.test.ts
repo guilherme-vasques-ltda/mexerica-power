@@ -13,6 +13,10 @@ const NETWORK_ERRORS = [
   'fetch failed',
   'Failed to fetch',
   'NetworkError when attempting to fetch resource',
+  'Load failed',
+  'TypeError: Load failed (web.example.com)',
+  'The network connection was lost.',
+  'The Internet connection appears to be offline.',
   'getaddrinfo ENOTFOUND api.nuphos.ai',
   'connect ECONNREFUSED 127.0.0.1:443',
   'read ECONNRESET',
@@ -57,6 +61,7 @@ const NON_NETWORK_ERRORS = [
   // so these stay non-network.
   'Idle session timeout',
   'Query exceeded statement timeout of 30s',
+  'Dashboard load failed',
 ]
 
 test('isNetworkError classifies transient connectivity failures as network errors', () => {

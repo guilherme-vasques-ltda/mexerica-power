@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { matchesOrder, matchesPlan, settledInvoice } from './reading'
-import { sameQuote } from '../cloud-stock/commerce'
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 
 import type { StockOrder } from '../cloud-stock/store'
 import type { BillingCycle, CloudBillingSnapshot } from './reading'
@@ -106,7 +106,7 @@ function advanceCycle(
     Boolean(current.keepUntil && stripe?.paidAt && stripe.paidAt < current.keepUntil)
   const link = {
     ...cycle,
-    orderId: order._id,
+    orderId: purchaseIdOf(order),
     teamId: order.teamId,
     generation: order.generation,
     stripeCustomerId: current.stripeCustomerId,
@@ -176,7 +176,7 @@ function endedForGood(current: CloudSubscription, order: StockOrder, { stripe }:
     current.status === 'suspended' &&
     stripe?.subscriptionActive === false &&
     (stripe.settlement === 'failed' || stripe.invoiceId === current.cycle.invoiceId) &&
-    stripe.orderId === order._id &&
+    stripe.orderId === purchaseIdOf(order) &&
     stripe.customerId === current.stripeCustomerId &&
     stripe.subscriptionId === current.cycle.subscriptionId
   )

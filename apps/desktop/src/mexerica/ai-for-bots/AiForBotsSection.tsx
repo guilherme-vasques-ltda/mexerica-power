@@ -19,6 +19,7 @@ import { usePiConnections } from '../connect-ai/usePiConnections'
 import { DelegationGuidePage } from '../delegation-guide/DelegationGuidePage'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
+import { OpenCode2Row } from '../opencode-2/MoveToOpenCode2'
 
 import { AutoUpdatesRow } from './AutoUpdatesRow'
 import { AiSettingsPart as Part } from './AiSettingsPart'
@@ -181,6 +182,7 @@ export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
             )}
           </p>
           <PlanRuntimeCards teamId={teamId} />
+          <OpenCode2Row />
           <AutoUpdatesRow />
         </Part>
         {teamId && userId && <EquivalentModelsSection teamId={teamId} userId={userId} />}

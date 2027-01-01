@@ -13,6 +13,7 @@ import {
   cloudCheckouts,
   cloudOperatorNotices,
   cloudRefundRequests,
+  cloudSubscriptionEndings,
   ensureCheckoutIndexes,
 } from './store'
 import { advancePendingCheckouts } from './worker'
@@ -43,6 +44,7 @@ const orderIds: string[] = []
 async function clean() {
   await Promise.all([
     cloudRefundRequests().deleteMany({ _id: { $in: orderIds } }),
+    cloudSubscriptionEndings().deleteMany({ _id: { $in: orderIds } }),
     cloudOperatorNotices().deleteMany({ orderId: { $in: orderIds } }),
     cloudCheckouts().deleteMany({ _id: { $in: orderIds } }),
     stockOrders().deleteMany({ _id: { $in: orderIds } }),

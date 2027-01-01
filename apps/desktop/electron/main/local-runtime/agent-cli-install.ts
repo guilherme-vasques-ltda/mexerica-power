@@ -108,7 +108,7 @@ const SCRIPT: Partial<Record<Installable, [string, string?]>> = {
 /** Whether the agent installs from npm, and so lands in ~/.local/bin on macOS and Linux. */
 export const installsFromNpm = (provider: string): boolean => provider in NPM_PACKAGE
 
-function onPath(name: string, env: NodeJS.ProcessEnv): string | null {
+export function onPath(name: string, env: NodeJS.ProcessEnv): string | null {
   const names = process.platform === 'win32' ? [`${name}.cmd`, `${name}.exe`] : [name]
 
   for (const dir of (envValue(env, 'PATH') ?? '').split(path.delimiter).filter(Boolean))

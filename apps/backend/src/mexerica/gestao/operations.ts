@@ -33,7 +33,7 @@ import type { StockDeps } from './stock'
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400 | 404 | 409 | 503
+  status?: 200 | 202 | 400 | 404 | 409 | 503
   body: unknown
   target?: GestaoAuditTarget
   termHmac?: string

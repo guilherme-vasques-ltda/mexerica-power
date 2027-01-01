@@ -15,6 +15,7 @@ import { PocketCode } from '../../../mexerica/pocket/PocketCode'
 import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
+import { heldPayment } from '../../../mexerica/payment-card/payment-field'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost, ottoPostSaysAll } from '../../../mexerica/otto/tool-labels'
 import { serverApprovalQuestion } from '../../../mexerica/todoist/tool-labels'
@@ -75,7 +76,8 @@ export function ToolPartView({
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
   const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
   const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
-  const label = getToolLabel(part)
+  const payment = part.approval?.payment ?? heldPayment(part)
+  const label = payment ? t('Make a payment') : getToolLabel(part)
   // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
@@ -90,7 +92,7 @@ export function ToolPartView({
   const told = postSaysAll || (!question && part.approval?.hasNativeCuaSummary)
   const folded = input === undefined ? undefined : told ? (asks.input ?? asks.rest) : asks.rest
   // Nothing to read, nothing to approve.
-  const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
+  const known = Boolean(payment ?? question ?? part.approval?.hasNativeCuaSummary) || asks.known
   const conversation = useContext(CardConversationContext)
   const reply = useToolApproval(
     conversation?.sessionId ?? '',
@@ -259,6 +261,8 @@ export function ToolPartView({
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}
+          payment={payment}
+          sent={part.input}
           known={known}
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
@@ -270,7 +274,7 @@ export function ToolPartView({
           {question && (
             <p className="whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
           )}
-          {(question ?? !part.approval?.hasNativeCuaSummary) && (
+          {!payment && (question ?? !part.approval?.hasNativeCuaSummary) && (
             <>
               {asks.line && !question && (
                 <p className="whitespace-pre-wrap break-words text-[13px] text-main">{asks.line}</p>

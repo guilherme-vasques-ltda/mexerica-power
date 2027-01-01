@@ -7,6 +7,8 @@ import {
   ensureCloudHistoryIndexes,
   paymentQuoteOf,
 } from '../cloud-history/store'
+import { paymentIdOf } from '../cloud-checkout/payment-id'
+import { settledByHand } from '../cloud-checkout/retained-payment'
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
 import { ordersInPurchase } from '../cloud-stock/orders'
@@ -44,6 +46,30 @@ function canAdvance(sale: CheckoutRecord, now: Date) {
   )
 }
 
+/** An invoice settled by hand pays for nothing here: what is left of it is an ended subscription. */
+function afterManagement(
+  sale: CheckoutRecord,
+  cycle: BillingCycle,
+  snapshot: RenewalSnapshot | null,
+): RenewalSnapshot | null {
+  const stripe = snapshot?.stripe
+
+  if (!stripe) return snapshot
+  if (!settledByHand(sale, stripe))
+    // Management returned this money on purpose, and a refund changes nothing else.
+    return stripe.settlement === 'refunded' &&
+      sale.operatorRefunds?.includes(paymentIdOf(stripe.invoiceId))
+      ? { ...snapshot, stripe: { ...stripe, settlement: 'paid' } }
+      : snapshot
+
+  return {
+    ...snapshot,
+    cycle,
+    stripe: { ...stripe, ...cycle, settlement: 'paid' },
+    autumn: null,
+  }
+}
+
 async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?: string) {
   const before = await cloudCheckouts().findOne({ _id: orderId })
 
@@ -51,12 +77,13 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
   const linked = await readLinkedSubscription(before, ports.graceMs)
 
   if (!linked) return false
-  const snapshot = await ports.read({
+  const read = await ports.read({
     orderId,
     teamId: before.teamId,
     stripeCustomerId: linked.subscription.stripeCustomerId,
     current: structuredClone(linked.subscription.cycle),
   })
+  const snapshot = afterManagement(before, linked.subscription.cycle, read)
 
   let applied = false
 
@@ -100,12 +127,13 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       sale.renewal?.status === 'retained' &&
       sale.resumeAttempt.keepUntil.getTime() === sale.renewal.keepUntil?.getTime() &&
       result.subscription.status === 'active'
+    const operatorPlanChange = Boolean(newQuote && sale.scheduledChange && quote)
 
     if (newQuote) {
       const units = await ordersInPurchase(orderId, session)
 
       await stockOrders().updateMany(
-        { _id: { $in: units.filter((unit) => unit.status === 'linked').map(({ _id }) => _id) } },
+        { _id: { $in: units.filter((unit) => unit.status !== 'closed').map(({ _id }) => _id) } },
         { $set: { quote: newQuote } },
         { session },
       )
@@ -118,8 +146,18 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
           ...(newQuote ? { quote: newQuote } : {}),
           ...(resumePaid ? { 'resumeAttempt.status': 'complete' } : {}),
         },
-        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
-          ? { $unset: { paymentUnappliedAt: '' } }
+        ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId ||
+        operatorPlanChange ||
+        resumePaid
+          ? {
+              $unset: {
+                ...(renewal.cycle.invoiceId !== fresh.subscription.cycle.invoiceId
+                  ? { paymentUnappliedAt: '' }
+                  : {}),
+                ...(operatorPlanChange ? { scheduledChange: '' } : {}),
+                ...(resumePaid ? { operatorCancellation: '', subscriptionEndedAt: '' } : {}),
+              },
+            }
           : {}),
       },
       { session },
@@ -166,7 +204,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         },
         session,
       )
-    if (newQuote)
+    if (newQuote && !operatorPlanChange)
       await appendCloudHistory(
         {
           ...history,
@@ -203,7 +241,7 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
         },
         session,
       )
-    if (cancelled)
+    if (cancelled && !sale.operatorCancellation)
       await appendCloudHistory(
         {
           ...history,

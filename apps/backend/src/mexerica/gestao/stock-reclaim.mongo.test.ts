@@ -21,6 +21,7 @@ import { verifyMachineRequest } from '../cloud-agent/signal'
 import {
   cloudCheckouts,
   cloudOperatorNotices,
+  cloudSubscriptionEndings,
   ensureCheckoutIndexes,
 } from '../cloud-checkout/store'
 import { advancePendingCheckouts } from '../cloud-checkout/worker'
@@ -347,6 +348,7 @@ async function clean() {
   await Promise.all([
     cloudCheckouts().deleteMany({ _id: { $in: orderIds } }),
     cloudOperatorNotices().deleteMany({ orderId: { $in: orderIds } }),
+    cloudSubscriptionEndings().deleteMany({ _id: { $in: orderIds } }),
     stockOrders().deleteMany({ _id: { $in: orderIds } }),
     stockMachines().deleteMany({ _id: { $in: machineIds } }),
     agentMachines().deleteMany({ _id: { $in: machineIds } }),

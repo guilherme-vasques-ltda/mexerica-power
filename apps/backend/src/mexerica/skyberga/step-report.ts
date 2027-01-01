@@ -54,9 +54,34 @@ const BEFORE_PAUSE =
   'the button again. Look at screen, then ask the person, in their language, to check the fields ' +
   'and press the button themselves.'
 
+/** Calls in a row that did nothing, before the computer runs nothing else in this request. */
+const GIVES_UP = 5
+
+/** What the Agent is told when calls in a row failed: to change its way, and then to stop. */
+function inRow({ status, failures, repeated }: Record<string, unknown>) {
+  if (status !== 'failed' || typeof failures !== 'number') return
+  if (failures >= GIVES_UP)
+    return (
+      `${String(failures)} calls in a row did nothing, so no other step runs in this request. Stop. ` +
+      'Tell the person, in their language, what you tried, what is in the way and what is left to do. ' +
+      'Never say it was done.'
+    )
+  if (failures < 2 && repeated !== true) return
+
+  return (
+    (repeated === true
+      ? 'This same step had already failed on this same screen, so it was not tried. '
+      : '') +
+    'Do not repeat it. Work out from screen what is in the way, such as a greeting, a panel or ' +
+    'another window, then take another way: a menu, a key, opening the app or the address directly, ' +
+    'or move_file for a file. Never repeat a send, a payment or a deletion another way.'
+  )
+}
+
 export function stepResult(report: Record<string, unknown>) {
   if (!Array.isArray(report.steps)) return toolResult(report)
-  const note = report.fieldsBeforePause === true ? BEFORE_PAUSE : afterPause(report)
+  const note =
+    report.fieldsBeforePause === true ? BEFORE_PAUSE : (afterPause(report) ?? inRow(report))
   const steps = report.steps.map((step) => {
     if (step?.status !== 'uncertain' || step.reason !== 'cancelled') return step
     const { reason: _interruption, ...result } = step

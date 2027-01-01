@@ -71,6 +71,8 @@ export type Stack = {
   backendEnv: Record<string, string> // The backend's environment, for a replica; needs `redis`.
   cloudflareState: () => string // State of the newest Cloudflare authorization.
   cloudflareShare: () => unknown
+  /** A server this run did not start, whose log it cannot read. */
+  outside?: true
 }
 
 /** Only named in the commands a Box is sent: nothing here downloads it. */
