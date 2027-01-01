@@ -102,6 +102,8 @@ export function createBehind(core: Core, deps: Deps) {
       signal: AbortSignal,
       still?: StillThere,
     ) {
+      // It works on the disk, so the app it is about stays where it is.
+      if (step.action === 'move_file') return front(step, grant, signal, still)
       const opens = step.action === 'open_app' || step.action === 'switch_app'
 
       if (opens || step.action === 'open_url') held = null

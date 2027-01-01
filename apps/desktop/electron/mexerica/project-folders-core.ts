@@ -1,18 +1,30 @@
 // Where a project lives on this computer (MEP-1314), with no Electron in it so it is tested alone:
 // the folder picked for it, checked to still be the same folder, or the default under the home.
 import { createHash } from 'node:crypto'
-import { lstat } from 'node:fs/promises'
+import { lstat, realpath } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import { PROJECT_FOLDER, isRepoName } from '../../src/mexerica/projects/contract.ts'
-import { folderIdentity } from '../project-workspaces/paths.ts'
+import { folderIdentity, isInside } from '../project-workspaces/paths.ts'
+
+import {
+  folderName,
+  isLinkedRepos,
+  linkedFolder,
+  placeLink,
+  removeLink,
+} from './project-repos/linked.ts'
 
 import type {
   FolderState,
   RepoFolder,
   ThisComputer,
 } from '../../shared/mexerica/project-folders.ts'
+import type { LinkedRepo } from './project-repos/linked.ts'
+
+/** In the app's own data, never in a project. */
+export const PROJECT_FOLDERS_FILE = 'mexerica-project-folders.json'
 
 /** A folder picked by one account for one project of one team, and what it was when picked. */
 export type PickedFolder = {
@@ -22,7 +34,8 @@ export type PickedFolder = {
   path: string
   identity: string
 }
-export type PickedFolders = { folders: PickedFolder[] }
+/** `repos`, absent until the first one, is beside `folders` so that an older app leaves it alone. */
+export type PickedFolders = { folders: PickedFolder[]; repos?: LinkedRepo[] }
 
 export const isPickedFolders = (value: unknown): value is PickedFolders =>
   Array.isArray((value as PickedFolders | null)?.folders) &&
@@ -33,7 +46,8 @@ export const isPickedFolders = (value: unknown): value is PickedFolders =>
       typeof item.projectId === 'string' &&
       typeof item.path === 'string' &&
       typeof item.identity === 'string',
-  )
+  ) &&
+  ((value as PickedFolders).repos === undefined || isLinkedRepos((value as PickedFolders).repos))
 
 /** The default: the project's folder under the home, never anywhere else. */
 export function defaultProjectFolder(folder: unknown, home = os.homedir()): string {
@@ -79,6 +93,10 @@ export function tooBroad(folder: string, home = os.homedir()): boolean {
   return resolved === path.resolve(home) || resolved === path.parse(resolved).root
 }
 
+/** A folder that holds the app's own data, from where an Agent could write the list of picked ones. */
+export const holdsAppData = async (folder: string, data: string) =>
+  isInside(folder, await realpath(data).catch(() => data))
+
 /** The picked folder checked again: still the same one, or moved. */
 export async function pickedState(picked: PickedFolder | undefined) {
   if (!picked) return { folder: 'default' as FolderState }
@@ -104,22 +122,65 @@ async function isGitFolder(folder: string) {
   }
 }
 
-/** Each repository's folder inside the project's: ready once cloned there. */
-export async function repoStates(root: string | undefined, repos: unknown): Promise<RepoFolder[]> {
+/** The links of one project, each in the folder the project has now; one whose folder is gone is taken out. */
+export async function settleLinks(root: string, linked: LinkedRepo[]): Promise<LinkedRepo[]> {
+  const settled: LinkedRepo[] = []
+
+  for (const item of linked) {
+    const here = (await linkedFolder(item)) !== null
+
+    if (!here) await removeLink(item)
+    settled.push(
+      here
+        ? await placeLink(
+            root,
+            item,
+            linked.map((one) => one.name),
+          )
+        : item,
+    )
+  }
+
+  return settled
+}
+
+/** Each repository's folder: the one linked to it, or the one inside the project's once cloned there. */
+export async function repoStates(
+  root: string | undefined,
+  repos: unknown,
+  linked: LinkedRepo[] = [],
+): Promise<RepoFolder[]> {
   const names = (Array.isArray(repos) ? repos : []).filter(
     (name): name is string => typeof name === 'string' && isRepoName(name),
   )
 
   return Promise.all(
-    names.slice(0, 20).map(async (fullName) => ({
-      fullName,
-      state:
-        root && (await isGitFolder(path.join(root, fullName.split('/')[1] ?? fullName)))
-          ? ('ready' as const)
-          : ('missing' as const),
-    })),
+    names.slice(0, 20).map(async (fullName) => {
+      const link = linked.find((item) => item.fullName.toLowerCase() === fullName.toLowerCase())
+      const moved = link !== undefined && (await linkedFolder(link)) === null
+      const place = link && !moved ? link.path : root && path.join(root, folderName(fullName))
+
+      return {
+        fullName,
+        state: place && (await isGitFolder(place)) ? ('ready' as const) : ('missing' as const),
+        ...(link ? { linked: { path: link.path, name: link.name, moved } } : {}),
+      }
+    }),
   )
 }
+
+/**
+ * What the server hears of the repositories. Where a linked folder is stays on this computer; its name
+ * in the project's folder goes along when it is not the repository's own, for the Agent to be told.
+ */
+export const reportedRepos = (repos: RepoFolder[], named: boolean) =>
+  repos.map(({ fullName, state, linked }) => ({
+    fullName,
+    state,
+    ...(named && linked && !linked.moved && linked.name !== folderName(fullName)
+      ? { name: linked.name }
+      : {}),
+  }))
 
 /** This computer's view of a project: where it is here and how each repository stands. */
 export async function thisComputer(
@@ -128,6 +189,7 @@ export async function thisComputer(
   repos: unknown,
   device: { ref: string; label: string },
   home = os.homedir(),
+  linked: LinkedRepo[] = [],
 ): Promise<ThisComputer> {
   const state = await pickedState(picked)
   const root =
@@ -138,6 +200,6 @@ export async function thisComputer(
     label: device.label,
     folder: state.folder,
     path: root ?? null,
-    repos: await repoStates(root, repos),
+    repos: await repoStates(root, repos, linked),
   }
 }
