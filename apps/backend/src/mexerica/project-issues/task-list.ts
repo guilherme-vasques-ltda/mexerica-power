@@ -145,11 +145,21 @@ export async function listTasks(
     return {
       sessionId: row.sessionId,
       title: row.title,
+      own: row.userId === owner.userId,
       status: row.taskReport?.status ?? 'open',
       bot: botOf(row),
-      pulls: pullsOf(row).map(({ key, title, url, state }) => ({ key, title, url, state })),
+      pulls: pullsOf(row).map(({ key, title, url, state, linkedAt }) => ({
+        key,
+        title,
+        url,
+        state,
+        linkedAt,
+      })),
       issueId,
       sync,
+      ...(row.taskReport?.status === 'done' && row.taskReport.summary
+        ? { report: { summary: row.taskReport.summary, at: row.taskReport.at } }
+        : {}),
       ...((sync === 'pending' || sync === 'failed') && task?.lastError
         ? { errorCode: task.lastError }
         : {}),
