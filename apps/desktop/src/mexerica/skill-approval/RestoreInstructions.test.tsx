@@ -19,11 +19,13 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 const calls: unknown[][] = []
 const decision = { name: 'report', revision: 'abc' }
+
 mock.module('../../components/ui/toast', () => ({ toast: { success: () => {} } }))
 Object.assign(dom, {
   api: {
     mexericaSkillRestore: async (...args: unknown[]) => {
       calls.push(args)
+
       return decision
     },
   },
@@ -46,10 +48,12 @@ const click = async (label: string) => {
 
 test('compares old text and submits only compatible version numbers to review', async () => {
   const host = dom.document.createElement('div')
+
   dom.document.body.append(host)
   const root = createRoot(host as unknown as HTMLElement)
   const client = new QueryClient()
   const opened: unknown[] = []
+
   dom.addEventListener(SKILL_APPROVAL_ASKED, () => opened.push(askedSkillApproval()))
   const preview = {
     base: 3,
@@ -60,6 +64,7 @@ test('compares old text and submits only compatible version numbers to review', 
       { revision: 1, text: 'Other', compatible: false },
     ],
   }
+
   await act(async () =>
     root.render(
       createElement(
