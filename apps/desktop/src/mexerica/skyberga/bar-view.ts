@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 303] -- One place says what the bar shows. */
+/* eslint max-lines: ["error", 304] -- One place says what the bar shows. */
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
 import { workInCourse } from '../../../../../packages/skyberga/src/bar.ts'
 import { jobEnd, jobLeft } from './bar-job.ts'
