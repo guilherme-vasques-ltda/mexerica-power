@@ -49,6 +49,10 @@ const unusedModuleFiles = [
   '!**/node_modules/node-pty/build/Makefile',
   '!**/node_modules/node-pty/prebuilds/!(${platform}-${arch}){,/**}',
   '!**/node_modules/@napi-rs/keyring-!(${platform}-${arch}*){,/**}',
+  // Dictation on this computer is off: its engine ships only in a build made with the switch.
+  process.env.MEXERICA_LOCAL_DICTATION === '1'
+    ? '!**/node_modules/sherpa-onnx-!(node|*-${arch}){,/**}'
+    : '!**/node_modules/sherpa-onnx-*{,/**}',
 ]
 
 const engineResource = {

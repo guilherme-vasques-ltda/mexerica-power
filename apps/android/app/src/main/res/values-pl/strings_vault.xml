@@ -30,7 +30,7 @@
     <string name="vault_delete">Usuń</string>
     <string name="vault_delete_title">Usunąć %1$s?</string>
     <string name="vault_delete_body">Każde urządzenie to gubi. Tego nie można cofnąć.</string>
-    <string name="vault_name">Imię</string>
+    <string name="vault_name">Nazwa</string>
     <string name="vault_name_rules">Litery, cyfry, „.”, „_” lub „-”, do 128.</string>
     <string name="vault_value">Wartość</string>
     <string name="vault_too_large">Do 64 KiB.</string>

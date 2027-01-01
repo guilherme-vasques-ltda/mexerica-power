@@ -3,7 +3,8 @@ import { ObjectId } from 'mongodb'
 import { users, teams } from '@/lib/identity/shared'
 
 import { paysForMore, waitingFor } from '../cloud-commerce/billing-waiting'
-import { cloudCheckouts } from '../cloud-checkout/store'
+import { cloudBillingActions, cloudCheckouts } from '../cloud-checkout/store'
+import { ACTION_UNANSWERED_MS } from '../cloud-checkout/timing'
 import { stockOrders } from '../cloud-stock/store'
 import { purchaseIdOf } from '../cloud-stock/orders'
 
@@ -85,7 +86,7 @@ export function billingState(sale: CheckoutRecord): BillingState {
 const WAITING_LIMIT = 100
 
 /** Left out of lists, where nothing reads them. */
-const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
+export const LIGHT = { simulated: 0, session: 0, retentionEmails: 0 }
 
 function cursorFrom(value: string | undefined) {
   if (!value) return null
@@ -129,7 +130,7 @@ function planRow(
   }
 }
 
-async function labelsFor(sales: CheckoutRecord[]) {
+export async function labelsFor(sales: CheckoutRecord[]) {
   if (!sales.length) return { teams: new Map<string, string>(), people: new Map() }
 
   const teamsById = [...new Set(sales.map((sale) => sale.teamId))]
@@ -245,12 +246,19 @@ export async function billingSummary(now = new Date()) {
   >
   let customers = 0
   const waiting: CheckoutRecord[] = []
+  const unanswered = new Set(
+    await cloudBillingActions().distinct('purchaseId', {
+      status: 'pending',
+      createdAt: { $lte: new Date(now.getTime() - ACTION_UNANSWERED_MS) },
+    }),
+  )
 
   for (const sale of sales) {
     if (!hasPlan(sale)) continue
     customers += 1
     counts[billingState(sale)] += 1
-    if (!sale.refundedAt && (needsPerson(sale) || paysForMore(sale))) waiting.push(sale)
+    if (unanswered.has(sale._id) || (!sale.refundedAt && (needsPerson(sale) || paysForMore(sale))))
+      waiting.push(sale)
   }
   waiting.sort((one, other) => one.createdAt.getTime() - other.createdAt.getTime())
   const shown = waiting.slice(0, WAITING_LIMIT)
@@ -265,7 +273,9 @@ export async function billingSummary(now = new Date()) {
       purchaseId: sale._id,
       team: { id: sale.teamId, name: labels.teams.get(sale.teamId) ?? '' },
       boughtAt: sale.createdAt.toISOString(),
-      ...(waitingFor(sale) ?? { reason: sale.review ?? 'renewal_review', actions: [] }),
+      ...(unanswered.has(sale._id)
+        ? { reason: 'action_unanswered', actions: [] }
+        : (waitingFor(sale) ?? { reason: sale.review ?? 'renewal_review', actions: [] })),
     })),
   }
 }

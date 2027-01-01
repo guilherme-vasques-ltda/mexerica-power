@@ -151,7 +151,7 @@ test('what needs the person comes first, with pending decisions, then the other 
 
   assert.ok(needs.querySelector('[data-proposal="Agenda"]'), 'the proposal waits on the person')
   assert.ok(needs.querySelector('[data-feed-row="a1"]'))
-  assert.equal(needs.querySelector('button[aria-expanded]')?.textContent, 'Needs you2')
+  assert.equal(needs.querySelector('button[aria-expanded]')?.textContent, 'Waiting for you2')
   await view.unmount()
 })
 
@@ -187,7 +187,7 @@ test('a row opens its chat, and only a question offers Reply, which goes to the 
 
 test('the state chips, the search and a Bot filter the list', async () => {
   const view = await render()
-  const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Needs you1')
+  const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Waiting for you1')
 
   await click(chip)
   await click(view.q('ul[aria-label="Agents"] button')[0])

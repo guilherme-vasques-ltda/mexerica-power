@@ -1,5 +1,3 @@
-import { config } from '@/config'
-
 import { billingConfirmationContent } from '../cloud-commerce/billing-action-state'
 import {
   billingActionDocumentId,
@@ -8,7 +6,7 @@ import {
 import { applyResolution } from '../cloud-commerce/billing-resolution'
 import { processBillingAction } from '../cloud-commerce/billing-action-processing'
 import { cloudBillingActions } from '../cloud-checkout/store'
-import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
+import { cloudSaleEnabled, cloudSaleRuntime } from '../cloud-sale/runtime'
 
 import { askChange, CONFIRMATION_TTL_MS, takeChange } from './confirmations'
 import { billingIntent, parseBillingActionRequest } from './billing-action-input'
@@ -38,10 +36,9 @@ const refused = (code: string, status: 400 | 404 | 409 | 503 = 409): OperationRe
   body: { error: { code } },
 })
 
-const enabled = (deps: BillingActionDeps) =>
-  deps.enabled?.() ?? config.mexericaCloudSale.mode === 'simulated'
-const ports = (deps: BillingActionDeps) => deps.ports?.() ?? cloudSaleWiring().simulator.ports
-const keepMs = (deps: BillingActionDeps) => deps.keepMs?.() ?? cloudSaleWiring().simulator.keepMs
+const enabled = (deps: BillingActionDeps) => deps.enabled?.() ?? cloudSaleEnabled()
+const ports = (deps: BillingActionDeps) => deps.ports?.() ?? cloudSaleRuntime().ports
+const keepMs = (deps: BillingActionDeps) => deps.keepMs?.() ?? cloudSaleRuntime().keepMs
 const targetId = (teamId: string, purchaseId: string) => JSON.stringify([teamId, purchaseId])
 const askerOf = (input: Parameters<Operation['run']>[0]): Asker => ({
   userId: input.decision.operator.userId,
@@ -204,6 +201,7 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
             amount: { minor: view.amountMinor, currency: view.currency },
             ...(view.plan ? { plan: { ...view.plan, currency: view.currency } } : {}),
             ...(view.refund ? { refund: view.refund } : {}),
+            ...(view.credits ? { credits: view.credits } : {}),
             ...(view.paymentSuspended !== undefined
               ? { paymentSuspended: view.paymentSuspended }
               : {}),

@@ -72,6 +72,8 @@ export type BergaCeiling = {
 
 export type BergaStep = {
   index?: number
+  /** It can be stopped by itself now; an older server never says so. */
+  canStop?: true
   blockedBy?: number[]
   sessionId?: string
   botId: string

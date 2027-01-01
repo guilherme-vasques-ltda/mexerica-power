@@ -23,6 +23,7 @@ const unanswered = () => new Promise(noop)
 let changeVoiceKey: (action: string, provider: string, secret?: string) => Promise<unknown> =
   unanswered
 let readVoiceKeys: () => Promise<unknown> = unanswered
+let localDictation: () => Promise<unknown> = unanswered
 
 Object.assign(dom, {
   api: new Proxy(
@@ -34,6 +35,7 @@ Object.assign(dom, {
       mexericaSaveVoiceKey: (provider: string, secret: string) =>
         changeVoiceKey('save', provider, secret),
       mexericaRemoveVoiceKey: (provider: string) => changeVoiceKey('remove', provider),
+      mexericaLocalDictation: () => localDictation(),
       onMexericaStopReading: () => noop,
       mexericaSpeak: (_request: string, ...args: unknown[]) => {
         speechPreviews.push(args)
@@ -82,7 +84,9 @@ for (const [key, value] of Object.entries({
 }
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
-const { voiceKey } = await import('../use-voice')
+const { useVoiceSettingsNav, voiceKey } = await import('../use-voice')
+const { LOCAL_DICTATION_KEY } = await import('../use-local-dictation')
+const { settingsNavGroups } = await import('../../../views/settings/settingsNav')
 const { VoiceSettingsSection } = await import('../VoiceSettingsSection')
 const { stopReading } = await import('../read-aloud')
 const { applyBotArea, undoBotArea, useBotArea } = await import('../use-bot-voice-areas')
@@ -786,3 +790,47 @@ for (const single of [true, false]) {
     }
   })
 }
+
+test('dictation on this computer shows with no voice on the server, and only where the app has it', async () => {
+  const listed = async () => {
+    const groups: string[] = []
+    const Nav = () => {
+      const items = useVoiceSettingsNav(settingsNavGroups('user'), USER)
+
+      groups.splice(
+        0,
+        groups.length,
+        ...items.flatMap((group) => group.items.map(({ key }) => key)),
+      )
+
+      return null
+    }
+    const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+
+    await act(async () => root.render(createElement(Nav)))
+    await updateQueries(() => {})
+    await act(() => root.unmount())
+
+    return groups.includes('account.voice')
+  }
+
+  for (const [state, shown] of [
+    ['off', false],
+    ['missing', true],
+  ] as const) {
+    localDictation = async () => ({ state, bytes: 200e6 })
+    queryClient.removeQueries({ queryKey: LOCAL_DICTATION_KEY })
+    for (const voice of [null, { ...offer, stt: [] }]) {
+      const screen = await mount(voice)
+
+      await updateQueries(() => {})
+      assert.equal(screen.textContent?.includes('On this computer'), shown)
+      await act(() => mounted?.unmount())
+      mounted = undefined
+    }
+    seed(null)
+    assert.equal(await listed(), shown)
+  }
+  localDictation = unanswered
+  queryClient.removeQueries({ queryKey: LOCAL_DICTATION_KEY })
+})

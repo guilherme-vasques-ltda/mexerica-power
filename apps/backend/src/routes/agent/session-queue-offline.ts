@@ -40,7 +40,9 @@ export async function queueForOfflineComputer(
 
   if (!placement) throw error
   const first = args.teamId && freshSend(args) ? args.clientView.at(-1) : undefined
-  const waking = Boolean(args.conversation ?? first) && (await wakeOfflineBox(placement.runtimeId))
+  const waking =
+    Boolean(args.conversation ?? first) &&
+    (await wakeOfflineBox(placement.runtimeId, undefined, new Date()))
 
   // Mexerica (MEP-796): a capable client is asked first, before anything is queued; a first
   // message can then open its conversation by waiting (computer-wait/admission.ts).

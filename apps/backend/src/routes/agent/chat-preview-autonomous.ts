@@ -18,6 +18,7 @@ import { savingOutput } from '@/mexerica/calm-shutdown/saving-output'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
+import { endVaultTurn } from '@/mexerica/vault-openings/turn'
 
 import { settleHandedOnTurn } from './chat-preview-empty-reply'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -125,6 +126,7 @@ async function finishTurn(
     }
   }
 
+  if (!handedOffTurnKey) void trackAgentProducer(() => endVaultTurn(conversationId, null))
   // Runtime termination ends the stream and its lease immediately. Database
   // persistence must not keep an idle runtime displayed as Thinking. A queued message waits for it.
   turn.finish()

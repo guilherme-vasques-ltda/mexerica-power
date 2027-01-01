@@ -163,6 +163,9 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
   }
 }
 
+const requestAction = (base: string, id: string, action: string, body: object) =>
+  ({ method: 'POST', path: `${base}/requests/${segment(id)}/${action}`, body }) as const
+
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
@@ -231,16 +234,10 @@ const HANDLERS: {
   },
   pause: pauseRequest,
   resume: pauseRequest,
-  startStep: (base, op) => ({
-    method: 'POST',
-    path: `${base}/requests/${segment(op.id)}/start`,
-    body: { index: op.index, receipt: op.receipt },
-  }),
-  stop: (base, op) => ({
-    method: 'POST',
-    path: `${base}/requests/${segment(op.id)}/stop`,
-    body: {},
-  }),
+  startStep: (base, op) =>
+    requestAction(base, op.id, 'start', { index: op.index, receipt: op.receipt }),
+  stopStep: (base, op) => requestAction(base, op.id, 'steps/stop', { index: op.index }),
+  stop: (base, op) => requestAction(base, op.id, 'stop', {}),
   answer: answerRequest,
   autonomy: autonomyRequest,
   dismiss: briefWrite,

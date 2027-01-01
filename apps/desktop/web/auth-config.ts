@@ -2,6 +2,8 @@
 // which holds the token.
 import { setAccountSession } from './api-endpoint.ts'
 import { API_ORIGIN, NO_TOKEN } from './api-origin.ts'
+import { finishSignOut, noteSignOut, onSignOutElsewhere, signedOut } from './left-session.ts'
+import { eraseOutbox } from './offline-outbox-store.ts'
 
 import type { AccountSummary } from '../electron/auth/accounts.ts'
 import type { UserInfo } from '../electron/auth-status.ts'
@@ -11,6 +13,12 @@ let user: UserInfo | null | undefined
 
 async function current(): Promise<UserInfo | null> {
   if (user !== undefined) return user
+  if (signedOut()) {
+    user = null
+    finishSignOut()
+
+    return null
+  }
   const response = await fetch(`${API_ORIGIN}/auth/me`)
 
   user = response.ok ? ((await response.json()) as UserInfo) : null
@@ -28,6 +36,7 @@ export function writeConfig(config: Config): Promise<void> {
   const previous = user
 
   user = config.token ? (config.userInfo ?? null) : null
+  if (user) eraseOutbox(user.id)
   if (previous?.id !== user?.id) dispatchEvent(new Event('mexerica:account-changed'))
   setAccountSession(API_ORIGIN, user ? NO_TOKEN : null, user?.id ?? null)
 
@@ -39,9 +48,16 @@ export const commitConfigIf = async <T>(
   task: (save: (config: Config) => Promise<void>) => Promise<T>,
 ): Promise<T | null> => (isCurrent() ? task(writeConfig) : null)
 
+onSignOutElsewhere(() => void writeConfig({}))
+
 export async function signOutConfig() {
   const was = await current()
 
+  // A session the server already ended was forgotten before this: its person may come back.
+  if (was) {
+    eraseOutbox()
+    noteSignOut()
+  }
   await writeConfig({})
 
   return was ? { api: API_ORIGIN, token: NO_TOKEN } : null

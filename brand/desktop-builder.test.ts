@@ -128,6 +128,37 @@ test("Chromium's own strings ship in the languages the app offers, with English 
   assert.deepEqual([...desktop.electronLanguages].sort(), offered.sort())
 })
 
+test('the speech engine ships only in a build made with its switch', async () => {
+  const excludes = async (on: string) => {
+    process.env.MEXERICA_LOCAL_DICTATION = on
+    const builder = await import(`./desktop-builder.mjs?speech=${on}`)
+
+    return (builder.default.files as string[])
+      .filter((pattern) => pattern.includes('sherpa-onnx'))
+      .map((pattern) => pattern.slice(1).replaceAll('${arch}', 'arm64'))
+  }
+  const before = process.env.MEXERICA_LOCAL_DICTATION
+  const packages = ['node', 'darwin-arm64', 'win-x64']
+  const left = async (on: string) => {
+    const patterns = await excludes(on)
+
+    return packages.filter(
+      (name) =>
+        !patterns.some((pattern) =>
+          matchesGlob(`node_modules/sherpa-onnx-${name}/index.js`, pattern),
+        ),
+    )
+  }
+
+  try {
+    assert.deepEqual(await left(''), [])
+    assert.deepEqual(await left('1'), ['node', 'darwin-arm64'])
+  } finally {
+    if (before === undefined) delete process.env.MEXERICA_LOCAL_DICTATION
+    else process.env.MEXERICA_LOCAL_DICTATION = before
+  }
+})
+
 test('the app leaves out of its node_modules only files it never loads', () => {
   const targets = {
     'darwin-arm64': 'keyring-darwin-arm64',

@@ -180,6 +180,13 @@ export function voiceToTextFailure(
     voice_personal_key: t(
       'To dictate in a personal chat, use your own voice key in Settings > Voice.',
     ),
+    voice_local_unavailable: t(
+      'Dictation on this computer is not in this version of the app. Turn it off in Settings > Voice to use another service.',
+    ),
+    voice_local_missing: t(
+      'The speech model is not on this computer. Download it again in Settings > Voice.',
+    ),
+    voice_local_failed: t('Dictation on this computer stopped. Try again.'),
     voice_insecure_server: t(
       'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
     ),
@@ -201,6 +208,8 @@ const NOT_AGAIN = new Set([
   'voice_key_invalid',
   'voice_key_lost',
   'voice_key_missing',
+  'voice_local_missing',
+  'voice_local_unavailable',
   'voice_muse_terms_required',
   'voice_personal_key',
   'voice_provider_refused',

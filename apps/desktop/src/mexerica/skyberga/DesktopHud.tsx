@@ -16,6 +16,7 @@ import { useSaved } from './saved/useSaved.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 import { useResultLease } from './useStepResult.ts'
 
+import type { NumbersAct } from './NumbersRow'
 import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
@@ -120,6 +121,8 @@ export function DesktopHud() {
     () => ({
       update,
       onProof,
+      onWatch: (request: import('../../../../../packages/skyberga/src/watch.ts').WatchRequest) =>
+        bridge?.host.request(request),
       onCarryOn: () => bridge?.host.request({ type: 'carryOn' }),
       above: saved && <SavedNames state={saved} send={sendSaved} offer={!answered} />,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
@@ -127,6 +130,13 @@ export function DesktopHud() {
         pcPanel && !(isWindows && update.point)
           ? undefined
           : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onNumbers: pcPanel
+        ? undefined
+        : (act: NumbersAct) => bridge?.host.request({ type: 'numbers', act }),
+      onNumberText: (text: string) =>
+        bridge?.host.sendText
+          ? void bridge.host.sendText(text)
+          : bridge?.host.request({ type: 'send', text }),
     }),
     [bridge, update, onProof, saved, sendSaved, answered],
   )

@@ -1,12 +1,12 @@
 // The pages of a project's settings, in order. One with nothing to show yet stays out.
-import { BookOpen, FileText, Folder, SlidersHorizontal, Users } from 'lucide-react'
+import { BookOpen, FileText, Folder, KeyRound, SlidersHorizontal, Users } from 'lucide-react'
 
 import { t } from '../../../i18n'
 
 import type { SettingsPlace } from './address'
 import type { LucideIcon } from 'lucide-react'
 
-export type SectionId = 'general' | 'context' | 'library' | 'members' | 'wiki'
+export type SectionId = 'general' | 'context' | 'library' | 'vault' | 'members' | 'wiki'
 
 export const SECTIONS: {
   id: SectionId
@@ -27,6 +27,7 @@ export const SECTIONS: {
     place: { screen: 'context', tab: 'overview' },
   },
   { id: 'library', Icon: Folder, label: () => t('Library|project'), place: { screen: 'library' } },
+  { id: 'vault', Icon: KeyRound, label: () => t('Vault'), place: { screen: 'vault' } },
   { id: 'members', Icon: Users, label: () => t('Members'), place: { screen: 'members' } },
   {
     id: 'wiki',

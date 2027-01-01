@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
+import { withoutToolOutputs } from '@/lib/agent/db/transcript-tool-output'
 import { historyLine } from '@/lib/claude-code-preview/preview-history-preamble'
 
 import { lastEdit } from './last-edit'
@@ -43,4 +44,15 @@ test('an unverifiable successful edit never falls back to a different document',
 
     expect(lastEdit([message(save, latest)])).toBeUndefined()
   }
+})
+
+test('a stored transcript keeps which document a save made, and nothing of what is in it', () => {
+  const { type: _, ...rest } = save
+  // As Pi reports it.
+  const output = { content: [{ type: 'text', text: JSON.stringify(save.output) }] }
+  const reported = { ...rest, type: 'tool', toolName: 'bot_documents_create', output }
+  const [stored] = withoutToolOutputs([reported]) as [typeof reported]
+
+  expect(stored.output as unknown).toEqual({ document: { id, version: 1 } })
+  expect(lastEdit([message(stored)])).toEqual({ id, version: 1 })
 })

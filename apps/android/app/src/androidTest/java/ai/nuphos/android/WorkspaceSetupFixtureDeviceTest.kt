@@ -232,8 +232,8 @@ class WorkspaceSetupFixtureDeviceTest {
         create(); waitText("Team selected: Fixture Alpha")
         compose.onNodeWithText("Accept").performScrollTo().performClick()
         compose.waitUntil(5_000) { requests.any { it.method == "POST" && it.url.encodedPath == "/invitations/inv1/accept" } }
+        compose.waitUntil(5_000) { selected == c }
         assertEquals(2, posts())
-        assertEquals(c, selected)
     }
     @Test fun createAndJoinWaitWhileAnInvitationIsBeingAnswered() {
         release = CountDownLatch(1); renderSheet(withInvitation = true); waitText("Fixture Gamma")

@@ -22,6 +22,7 @@ const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = 
   target_changed: 'missing',
   screen_unavailable: 'missing',
   locked: 'yours',
+  effect_unknown: 'yours',
   protected_app: 'yours',
   show_mode: 'mode',
   act_only: 'mode',

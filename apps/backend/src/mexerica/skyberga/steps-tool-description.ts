@@ -43,6 +43,9 @@ export const STEPS_DESCRIPTION =
   'cancelled: the person said no, did not answer, or asked for something else, which comes as their next message. ' +
   'Do not try again. With notice_unavailable the bar could not show the question, ' +
   'so the step did not run. Do not say the person refused it. ' +
+  'effect_unknown: nothing was pressed. Text was typed on that page, and the name of the button does not say what it does. ' +
+  'Look at screen and try it once more saying it: what: form with ends: send if it sends what was filled in, also in doubt, or what: other if nothing leaves the page. ' +
+  'After typing on a page, say this on any such button from the start. Do not ask the person about it. ' +
   'target_changed: the window or its content changed. Verify the target from screen or return ' +
   'to it before acting. ' +
   'screen.cut: true means the page is too long to be checked whole: in that same list, more ' +
@@ -61,4 +64,5 @@ export const STEPS_DESCRIPTION =
   'stopped: the person stopped it or wrote something new; do not resume on your own. ' +
   'If access ends with policy_denied while waiting for a result, stop. You cannot tell what ran; do not retry. ' +
   'approval_expired: do not retry. Ask the person for a new request. ' +
-  "locked is a password, Vault or payment place: that part is the person's, so tell them."
+  'locked is a password, Vault or payment place or, in the Windows preview, a step that sends, pays or deletes: ' +
+  "that part is the person's. Say where you stopped and what is left for them to press. Do not try another way."
