@@ -7,8 +7,9 @@ import { forEngine } from './savable.ts'
 
 import type { SavedStep, StopReason } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { StepReport, WorkReport } from '../step-left.ts'
+import type { WorkStep } from '../work-step.ts'
 
-export const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = {
+const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReason>> = {
   not_found: 'missing',
   recipient_unknown: 'missing',
   app_unsure: 'missing',
@@ -25,7 +26,7 @@ export const REASONS: Partial<Record<NonNullable<StepReport['reason']>, StopReas
   already_handled: 'unsure',
 }
 
-export const ENDINGS: Partial<Record<WorkReport['status'], StopReason>> = {
+const ENDINGS: Partial<Record<WorkReport['status'], StopReason>> = {
   uncertain: 'unsure',
   cancelled: 'refused',
 }
@@ -65,4 +66,38 @@ export function listsOf(steps: readonly SavedStep[], from: number) {
   }
 
   return lists
+}
+
+/** A page on its way gets this long to take the place of the one before it. */
+const ARRIVE_MS = 1500
+
+/** The page came up with the cursor already in its password field: there the person goes on. */
+export function arrivalOf(steps: readonly WorkStep[], locked: () => boolean) {
+  let arrive = () => {}
+  const arrived = new Promise<'arrived'>((done) => {
+    arrive = () => done('arrived')
+  })
+
+  return {
+    arrived,
+    told({ status, steps: over }: WorkReport) {
+      const last = over.length >= steps.length - 1 && !steps.at(-1)?.ends
+
+      if (last && status === 'paused' && locked()) setTimeout(arrive, ARRIVE_MS)
+    },
+  }
+}
+
+/** Where the engine stopped in the saved request, and why. */
+export function stoppedAt({ status, steps, screen }: WorkReport, first: number) {
+  const last = steps.at(-1)
+  const reason: StopReason = ENDINGS[status] ?? (last?.reason && REASONS[last.reason]) ?? 'failed'
+
+  return {
+    how: 'stopped' as const,
+    at: first + (last?.index ?? 0),
+    reason,
+    screen,
+    absent: last?.reason === 'not_found',
+  }
 }

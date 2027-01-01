@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { asksToApprove } from '../../../../../shared/mexerica/skyberga-saved/approves.ts'
 
 import { mayHelp } from './help.ts'
-import { ENDINGS, REASONS, listsOf, recounted } from './runner-parts.ts'
+import { arrivalOf, listsOf, recounted, stoppedAt } from './runner-parts.ts'
 import { engineSteps } from './savable.ts'
 
 import type {
@@ -57,7 +57,7 @@ type Deps = {
   /** Asks the AI for a step that was not found. Null when it cannot be asked. */
   help?: () => SkybergaSavedHelp['find'] | null
   /** Waits for the person to type a password. */
-  yours?: Pick<SkybergaYours, 'pass' | 'back' | 'left'>
+  yours?: Pick<SkybergaYours, 'pass' | 'back' | 'left' | 'locked'>
   /** How long the end of a request stays on the bar. */
   shownMs?: number
 }
@@ -93,7 +93,10 @@ export function createSavedRunner(deps: Deps) {
 
     if (!grant || signal.aborted) return { how: 'cut' }
     if (!work) return { how: 'stopped', at: list.first, reason: 'failed' }
+    const waits = request.steps[list.first + list.steps.length]?.action === 'yours'
+    const arrival = arrivalOf(work, () => waits && deps.yours?.locked() === true)
     const tell = (report: WorkReport) => {
+      if (report.work === id) arrival.told(report)
       if (report.work !== id || report.status !== 'running') return
       const at = list.first + Math.min(report.steps.length, list.steps.length - 1)
 
@@ -107,23 +110,22 @@ export function createSavedRunner(deps: Deps) {
       if (!deps.steps.start(grant, turnId, id, work, asked, undefined, planned))
         return { how: 'stopped', at: list.first, reason: 'failed' }
       for (;;) {
-        const report = await deps.steps.wait(id, WAIT_MS)
+        const report = await Promise.race([deps.steps.wait(id, WAIT_MS), arrival.arrived])
+
+        if (report === 'arrived') {
+          deps.steps.drop({ at: asked })
+
+          return { how: 'done' }
+        }
 
         // Another request took its place.
         if (!report) return { how: 'cut' }
         if (report.status === 'running' || report.status === 'paused') continue
         if (report.status === 'done') return { how: 'done' }
         if (report.status === 'stopped') return { how: 'cut' }
-        const last = report.steps.at(-1)
-        const reason = ENDINGS[report.status] ?? (last?.reason && REASONS[last.reason])
+        const ended = stoppedAt(report, list.first)
 
-        return {
-          how: 'stopped',
-          at: list.first + (last?.index ?? 0),
-          reason: reason ?? 'failed',
-          screen: report.screen,
-          absent: last?.reason === 'not_found' || absent.delete(id),
-        }
+        return { ...ended, absent: ended.absent || absent.delete(id) }
       }
     } finally {
       off()

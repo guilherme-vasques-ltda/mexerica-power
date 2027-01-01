@@ -4,6 +4,7 @@
 // Mexerica takes a key or moves, and nobody moves the cursor out of the field.
 import { spawn } from 'node:child_process'
 
+import { ordinaryOrigin } from '../browser-page.ts'
 import { watchFor } from '../step-evidence.ts'
 import { nativeHelper } from '../windows.ts'
 
@@ -14,7 +15,7 @@ import type { YoursDeps } from './yours.ts'
 
 type Core = Pick<
   NonNullable<ReturnType<typeof createDesktopSession>>,
-  'controller' | 'runtime' | 'work' | 'root'
+  'controller' | 'runtime' | 'work' | 'root' | 'driver' | 'visible'
 >
 type Hands = NonNullable<ReturnType<typeof registerDesktopLive>['password']>
 type Mode = SkybergaGrant['mode']
@@ -44,7 +45,7 @@ function takeKeys(helper: string) {
 }
 
 export function yoursOnDesktop(
-  { controller, runtime, work, root }: Core,
+  { controller, runtime, work, root, driver, visible }: Core,
   hands: Hands,
   keysOf = () => takeKeys(nativeHelper(root, 'guard')),
 ): YoursDeps {
@@ -66,7 +67,23 @@ export function yoursOnDesktop(
 
       return grant && hands.sees(grant, signal)
     },
+    where() {
+      const front = visible(driver.glance())
+
+      return (
+        front && {
+          ...front,
+          site: ordinaryOrigin(front.pages),
+        }
+      )
+    },
     secure,
+    locked() {
+      const grant = controller.grant()
+      const snapshot = grant && controller.snapshot(grant)
+
+      return snapshot?.state === 'paused_human' && snapshot.pauseReason === 'secureInput'
+    },
     paused: work.paused,
     resume: () => work.resume(),
     async behind({ bundleId }, turnId) {

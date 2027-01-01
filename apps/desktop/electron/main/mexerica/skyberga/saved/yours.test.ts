@@ -30,7 +30,7 @@ const click = (label: string): SavedStep => ({ action: 'click', role: 'AXButton'
 const SHEET = [open, yours, click('Entrar'), click('Registrar')]
 
 /** A page with a password, and what comes after it. `right`: whether the password is accepted. */
-async function rig(steps = SHEET, right = true) {
+async function rig(steps = SHEET, right = true, arrives = false) {
   const mac = fakeMac()
   const safari = mac.windows.Safari!
   const pressed: string[] = []
@@ -54,7 +54,32 @@ async function rig(steps = SHEET, right = true) {
   }
 
   login()
-  const session = await fakeSession(mac)
+  const session = await fakeSession(mac, {
+    blockingReason: () => (at.secure ? 'secureInput' : null),
+  })
+  const where = () => {
+    const front = session.surface()
+
+    return front && { ...front, site: safari.site }
+  }
+  const locked = () => session.controller.snapshot(session.owner)?.state === 'paused_human'
+  /** As the guard does when a password field gets the cursor. */
+  const focus = () => {
+    at.secure = true
+    const { sessionId, generation } = session.controller.grant()!
+
+    session.controller.handleGuardEvent({
+      sessionId,
+      generation,
+      type: 'secureInput',
+      source: 'secureInput',
+      timestamp: Date.now(),
+    })
+  }
+  const letGo = () => {
+    at.secure = false
+    session.controller.refreshResumeAvailability()
+  }
   const passwords = createYours({
     look: async (signal) => {
       const grant = session.controller.grant()!
@@ -62,14 +87,16 @@ async function rig(steps = SHEET, right = true) {
 
       return sight
     },
+    where,
     secure: () => at.secure,
+    locked,
     paused: session.work.paused,
     resume: session.work.resume,
     async behind() {
       at.behind++
-      if (at.lets) at.secure = false
+      if (at.lets) letGo()
 
-      return at.lets
+      return at.lets && session.work.resume()
     },
     async back() {
       at.back++
@@ -90,11 +117,29 @@ async function rig(steps = SHEET, right = true) {
   }
   const ended = runner.run(request)
 
+  if (arrives) {
+    await until(() => mac.front === 'Safari')
+    focus()
+  }
+
   await until(() => runner.progress()?.yours)
   // Long enough for the page to be looked at.
   await new Promise((done) => setTimeout(done, 2000))
 
-  return { ...session, mac, safari, pressed, at, login, inside, passwords, runner, ended, until }
+  return {
+    ...session,
+    mac,
+    safari,
+    pressed,
+    at,
+    focus,
+    login,
+    inside,
+    passwords,
+    runner,
+    ended,
+    until,
+  }
 }
 
 test('the person types the password, and Continue presses the button after it once', async () => {
@@ -106,6 +151,15 @@ test('the person types the password, and Continue presses the button after it on
   assert.deepEqual(await ended, { how: 'done' })
   assert.deepEqual([pressed, at.behind, at.back], [['Entrar', 'Registrar'], 1, 1])
   assert.equal(passwords.carryOn(), false)
+})
+
+test('a page that opens with the cursor in its password field is where the person goes on', async () => {
+  const { at, ended, passwords, pressed, runner } = await rig(SHEET, true, true)
+
+  assert.deepEqual([runner.progress()?.at, runner.progress()?.yours, pressed], [1, 'type', []])
+  passwords.carryOn()
+  assert.deepEqual(await ended, { how: 'done' })
+  assert.deepEqual([pressed, at.behind], [['Entrar', 'Registrar'], 1])
 })
 
 test('a lock that stays on leaves everything to the person, and lets go at the next try', async () => {
@@ -122,13 +176,13 @@ test('a lock that stays on leaves everything to the person, and lets go at the n
 })
 
 test('what is no button waits for the cursor to leave the field', async () => {
-  const { at, passwords, pressed, runner, until } = await rig([
+  const { at, focus, passwords, pressed, runner, until } = await rig([
     open,
     yours,
     { ...click('Entrar'), role: 'AXLink' } as SavedStep,
   ])
 
-  at.secure = true
+  focus()
   passwords.carryOn()
   await until(() => runner.progress()?.yours === 'leave')
   assert.deepEqual([at.behind, pressed], [0, []])
@@ -161,13 +215,13 @@ test('a wrong password is not tried again', async () => {
 
 test('two buttons of that name, or another name, get no press', async () => {
   for (const labels of [['Entrar', 'Entrar'], ['Não entrar'], ['Entrar e excluir conta']]) {
-    const { at, ended, passwords, pressed, safari } = await rig()
+    const { ended, focus, passwords, pressed, safari } = await rig()
 
     safari.controls = [
       safari.controls[0]!,
       ...labels.map((label) => ({ role: 'AXButton', label, press: () => pressed.push(label) })),
     ] as typeof safari.controls
-    at.secure = true
+    focus()
     passwords.carryOn()
     assert.equal((await ended).how, 'stopped')
     assert.deepEqual(pressed, [])
@@ -185,12 +239,12 @@ test('the person who entered by themselves is not asked to enter again', async (
 
 test('a button that approves keeps its question, and is never skipped', async () => {
   const steps = [open, yours, click('Aprovar (3)')]
-  const { at, ended, hold, login, passwords, pressed } = await rig(steps)
+  const { ended, focus, hold, login, passwords, pressed } = await rig(steps)
   const asked: unknown[] = []
 
   hold.subscribe((notice) => notice && asked.push(notice.to))
   login('Aprovar (8)')
-  at.secure = true
+  focus()
   passwords.carryOn()
   assert.equal((await ended).how, 'done')
   assert.deepEqual([asked, pressed], [['Aprovar (8)'], ['Aprovar (8)']])
@@ -223,6 +277,8 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
     work,
     root: '',
     runtime: { guard: { health: () => ({ secureInput: lock.on }) } },
+    driver: { glance: () => ({ ...session.surface()!, pages: ['https://lab.test/login'] }) },
+    visible: <T>(seen: T) => seen,
   }
   const made = yoursOnDesktop(core as never, hands as never, () => {
     did.push('keys')
@@ -234,6 +290,8 @@ test('the keys go to a helper, one window is pressed behind it, and all is as it
   mac.front = 'Safari'
   const window = { ...session.surface()!, bundleId: 'com.apple.Safari' }
 
+  assert.equal(made.where()?.site, 'https://lab.test')
+  assert.equal(made.locked(), false)
   assert.equal(await made.behind(window, 'turn'), true)
   assert.equal(mode(), 'background')
   await made.back()

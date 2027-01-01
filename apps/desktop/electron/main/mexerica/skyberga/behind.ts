@@ -33,7 +33,7 @@ export function createBehind(core: Core, deps: Deps) {
   const { driver, runtime } = core
   const front = liveDirectTool(deps)
   /** The app this request works in, and the session and request that chose it. */
-  let held: { bundleId: string; sessionId: string } | null = null
+  let held: { bundleId: string; sessionId: string; pinned?: true } | null = null
   let turnId = ''
 
   const works = (grant: SkybergaGrant | null) =>
@@ -43,7 +43,9 @@ export function createBehind(core: Core, deps: Deps) {
   function look(grant: SkybergaGrant | null) {
     if (!held || !works(grant) || held.sessionId !== grant?.sessionId) return undefined
     const window =
-      core.screenAllowed() && core.appsAllowed() ? driver.windowOf(held.bundleId) : null
+      core.screenAllowed() && core.appsAllowed()
+        ? driver.windowOf(held.bundleId, held.pinned)
+        : null
 
     return window?.focused ? undefined : window
   }
@@ -97,7 +99,7 @@ export function createBehind(core: Core, deps: Deps) {
     },
     /** Keeps this window as the place while it is covered: a browser too, for one press. */
     pin(this: void, bundleId: string, sessionId: string, turn: string) {
-      held = { bundleId, sessionId }
+      held = { bundleId, sessionId, pinned: true }
       turnId = turn
     },
     unpin(this: void) {

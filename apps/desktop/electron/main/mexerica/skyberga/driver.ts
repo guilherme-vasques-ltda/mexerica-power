@@ -249,7 +249,7 @@ export function desktopDriver(
   return {
     surface,
     /** The window of an open app, also when another app is in front. */
-    windowOf: (bundleId: string) => readSurface(executable, bundleId),
+    windowOf: (bundleId: string, pages = false) => readSurface(executable, bundleId, pages),
     probe: probe.read,
     holdProbe: probe.hold,
     look: () => lookAtSurface(executable),

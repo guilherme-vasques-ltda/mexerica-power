@@ -19,9 +19,13 @@ const LEFT = { watchMs: 10_000, pollMs: 250 }
 export type YoursDeps = {
   /** The window in front, or null while nothing may be read, as with the cursor in the field. */
   look: (signal: AbortSignal) => Promise<Sight | null>
+  /** The window in front by its name and site alone, also while nothing may be read. */
+  where: () => StepWindow | null
   /** A password field has the cursor. */
   secure: () => boolean
   paused: () => boolean
+  /** The session is paused by a password field and by nothing else. */
+  locked: () => boolean
   /** Goes on after a pause. False while something still holds it. */
   resume: () => Promise<boolean>
   /** That window behind, with no lock, ready for one press. False when it did not work. */
@@ -39,13 +43,14 @@ export type Passed =
 const pressed = (step: SavedStep | undefined) =>
   step?.action === 'click' && step.role === 'AXButton'
 
-const landingOf = ({ window }: Sight): Landing => ({
+type Place = Pick<Sight, 'window' | 'secure'>
+const landingOf = ({ window }: Place): Landing => ({
   appPid: window.appPid,
   windowId: window.windowId,
   site: window.site ?? undefined,
 })
 
-const sameLanding = (a: Sight, b: Sight) => isDeepStrictEqual(landingOf(a), landingOf(b))
+const sameLanding = (a: Place, b: Place) => isDeepStrictEqual(landingOf(a), landingOf(b))
 
 export function createYours(deps: YoursDeps) {
   let go: (() => void) | null = null
@@ -82,14 +87,22 @@ export function createYours(deps: YoursDeps) {
     ): Promise<Passed | null> {
       const over = new AbortController()
       const watching = AbortSignal.any([signal, over.signal])
-      let seen: Sight | null = null
+      let seen: Place | null = null
 
-      // The place is the one with the field, and the first one until there is such a field.
+      // The place is the one with the field, and the first one until there is such a field. While
+      // the field holds the session nothing is read: only which window and site are in front.
       const watch = async () => {
         while (!watching.aborted && !seen?.secure) {
-          const sight = deps.paused() ? null : await deps.look(watching).catch(() => null)
+          const closed = deps.secure() || deps.paused()
+          const window = closed ? deps.where() : null
+          const now: Place | null = window
+            ? { window, secure: deps.secure() }
+            : closed
+              ? null
+              : await deps.look(watching).catch(() => null)
+          const same = !seen || now?.window.windowId === seen.window.windowId
 
-          if (sight && !watching.aborted && (!seen || sight.secure)) seen = sight
+          if (now && !watching.aborted && (closed ? same : !seen || now.secure)) seen = now
           await pauseFor(LOOK_MS, watching)
         }
       }
@@ -97,7 +110,7 @@ export function createYours(deps: YoursDeps) {
       void watch()
       try {
         while (await asked(signal)) {
-          const place = seen as Sight | null
+          const place = seen as Place | null
 
           if (!deps.secure() && (!deps.paused() || (await deps.resume()))) {
             const now = await deps.look(signal).catch(() => null)
@@ -121,6 +134,7 @@ export function createYours(deps: YoursDeps) {
       }
     },
     back: deps.back,
+    locked: deps.locked,
     /** Whether the page went on, in the same window. The button is never pressed a second time. */
     async left({ appPid, windowId }: Landing, signal: AbortSignal): Promise<boolean> {
       const gone = await watchFor(
