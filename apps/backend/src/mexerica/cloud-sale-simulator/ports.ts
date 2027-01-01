@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { validateCloudRetentionReminders } from '../cloud-commerce/retention'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
 
 import { createSimulatorActions } from './actions'
 import { createSimulatorEventDelivery, verifySimulatorEvent } from './events'
@@ -200,11 +201,15 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
     renewal,
     keepMs: settings.keepMs,
     remindBeforeMs,
-    ensureIndexes: () =>
-      cloudCheckouts().createIndex(
-        { 'simulated.session.checkoutId': 1 },
-        { unique: true, sparse: true },
-      ),
+    ensureIndexes: async () => {
+      await Promise.all([
+        cloudCheckouts().createIndex(
+          { 'simulated.session.checkoutId': 1 },
+          { unique: true, sparse: true },
+        ),
+        ensureCloudHistoryIndexes(),
+      ])
+    },
     ...actions,
     ...passes,
     deliverRenewal,
