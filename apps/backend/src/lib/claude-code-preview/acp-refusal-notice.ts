@@ -112,8 +112,10 @@ const isBalanceExhaustedNotice = (notice: string) =>
 /** Whether a spent allowance comes back by itself, so waiting for it helps. */
 export const usageNoticeResets = (notice: string) =>
   !NEVER_RESETS.test(notice) && !isBalanceExhaustedNotice(notice)
-const isProductStateNotice = (n: string) =>
-  CLAUDE_USAGE_LIMIT.test(n) || isAuthNotice(n) || isBalanceExhaustedNotice(n)
+/** A provider's words for usage that ran out, whether it comes back by itself or not. */
+export const isUsageNotice = (n: string) =>
+  CLAUDE_USAGE_LIMIT.test(n) || isBalanceExhaustedNotice(n)
+const isProductStateNotice = (n: string) => isUsageNotice(n) || isAuthNotice(n)
 
 /**
  * Provider workspace and key management links embedded in upstream error text (such as
