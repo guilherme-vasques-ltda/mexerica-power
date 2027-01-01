@@ -11,6 +11,7 @@ import { keptProjectCited } from '@/mexerica/projects/agents/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptSavedHelp, savedHelpBody } from '@/mexerica/skyberga/saved-help'
+import { keptAgentWritten } from '@/mexerica/own-request/agent-written'
 import {
   keptAskedBy,
   keptAskedByOthers,
@@ -97,6 +98,7 @@ export type MessageMetadata = MessageHintMetadata & {
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   askedByOthers?: true // Mexerica: work a Bot hands over that not only its owner asked for (own-request/mark.ts)
   askedFrom?: { sessionId: string; at: string } // Mexerica: the turn the work comes from (own-request/mark.ts)
+  agentWritten?: true // Mexerica: written with an Agent's access (own-request/agent-written.ts)
   groupPauseVersion?: string
   postsFrom?: number // Mexerica: the first post a channel's wake notice brings (own-request/mark.ts)
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
@@ -254,6 +256,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...keptDecisionId(m),
     ...keptUndeliveredMark(m),
     ...keptAskedByOthers(m),
+    ...keptAgentWritten(m),
     ...(m.source === 'nuphos' ? {} : keptAskedFrom(m)),
     ...keptPostsFrom(m),
     ...keptOutsideSpans(m),
@@ -300,6 +303,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     decisionId: _decisionId,
     askedByOthers: _askedByOthers,
     askedFrom: _askedFrom,
+    agentWritten: _agentWritten,
     groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,
