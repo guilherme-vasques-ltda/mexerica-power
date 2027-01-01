@@ -130,6 +130,26 @@ test('it leaves the point of a click it covers, and comes back after it', () => 
   assert.deepEqual(state.bounds, dragged)
 })
 
+test('it covers neither end of a drag', () => {
+  const { place, state } = rig([screen(0, 1024, 768)])
+  const covers = (x: number, y: number) =>
+    x >= state.bounds.x &&
+    x < state.bounds.x + state.bounds.width &&
+    y >= state.bounds.y &&
+    y < state.bounds.y + state.bounds.height
+  const from = { x: 657, y: 128, width: 20, height: 20 }
+
+  place.resize({ width: 440, height: 330 })
+  place.follow(from)
+  place.dropsAt({ x: 433, y: 128, width: 20, height: 20 })
+  assert.ok(!covers(667, 138) && !covers(443, 138))
+  // The target is told again right before the click.
+  place.follow(from)
+  assert.ok(!covers(667, 138) && !covers(443, 138))
+  place.follow(null)
+  assert.equal(state.bounds.x, 292)
+})
+
 test('a dragged bar keeps its place on each monitor, and a double click sends it home', () => {
   const { place, state, drag } = rig()
 
