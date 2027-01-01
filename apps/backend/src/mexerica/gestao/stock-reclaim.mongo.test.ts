@@ -28,6 +28,7 @@ import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { linkPaidOrder, reserveMachine, teamOrder } from '../cloud-stock/orders'
 import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { setStockMachine } from '../cloud-stock/operator'
+import { confirmReentryWipe } from '../cloud-stock/reentry'
 import type { VerifyReentryWipe } from '../cloud-stock/reentry'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
 
@@ -877,6 +878,129 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     expect(notifications.filter((event) => event.startsWith('notify:needs_person:'))).toEqual([
       `notify:needs_person:${order._id}`,
     ])
+  })
+
+  test('a payment made in time but not yet applied keeps the computer held', async () => {
+    const machine = await preparedMachine()
+    const { order, renewal } = await paidOrder(machine.machineId)
+    const readAt = new Date(renewal.keepUntil!.getTime() + 3_600_000)
+    const base = paymentProvider(new Date(renewal.keepUntil!.getTime() - 1_000))
+    const withInvoice = (payment: ProviderCheckout['payment']): RetainedPaymentPort => ({
+      ...base,
+      find: async (orderId) => {
+        const found = await base.find(orderId)
+
+        if (found === 'absent') return found
+        const cycle = { ...found.cycle!, invoiceId: 'invoice-new' }
+
+        return { ...found, payment, cycle, stripe: { ...found.stripe!, ...cycle } }
+      },
+    })
+    const body = {
+      id: machine.machineId,
+      reference: (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef,
+      passkey: 'fictitious-passkey',
+    }
+
+    for (const payment of ['paid', 'pending'] as const) {
+      const manager = management('owner', true, undefined, withInvoice(payment))
+
+      manager.setNow(readAt)
+      const response = await manager.app.fetch(request('/v1/stock/reclaim', 'POST', readAt, body))
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toEqual({ error: { code: 'payment_not_applied' } })
+    }
+    expect(await stockMachines().findOne({ _id: machine.machineId })).toMatchObject({
+      orderId: order._id,
+      generation: order.generation,
+    })
+    expect((await cloudCheckouts().findOne({ _id: order._id }))?.paymentReview).toBeUndefined()
+  })
+
+  test('a payment made in time but first seen after reclaim calls a person', async () => {
+    const machine = await preparedMachine()
+    const { order, renewal } = await paidOrder(machine.machineId)
+    const after = new Date(renewal.keepUntil!.getTime() + 1_000)
+    const notifications: string[] = []
+    const paid = paymentProvider(new Date(renewal.keepUntil!.getTime() - 1_000), notifications)
+    const reference = (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef
+
+    await reclaimStockMachine(
+      { id: OPERATOR_ID, role: 'owner' },
+      machine.machineId,
+      reference,
+      after,
+      NO_SESSIONS,
+      paymentProvider(START),
+    )
+    const ports = {
+      notifyOperator: paid.notifyOperator,
+      find: async (orderId: string) => {
+        const found = await paid.find(orderId)
+
+        return found === 'absent'
+          ? found
+          : { ...found, stripe: { ...found.stripe!, invoiceId: 'invoice-new' } }
+      },
+    } as SalePorts
+
+    await advancePendingCheckouts(ports, after)
+    expect((await cloudCheckouts().findOne({ _id: order._id }))?.paymentReview).toBe(
+      'payment_after_reclaim',
+    )
+    expect(notifications).toContain(`notify:needs_person:${order._id}`)
+  })
+
+  test('the same computer can be reclaimed and wiped again after its second sale', async () => {
+    const machine = await preparedMachine()
+    const operator = { id: OPERATOR_ID, role: 'owner' as const }
+    const reference = (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef
+
+    for (const wipe of ['wipe-first', 'wipe-second']) {
+      const { renewal } = await paidOrder(machine.machineId)
+      const after = new Date(renewal.keepUntil!.getTime() + 1_000)
+
+      await reclaimStockMachine(
+        operator,
+        machine.machineId,
+        reference,
+        after,
+        NO_SESSIONS,
+        paymentProvider(START),
+      )
+      const held = await stockMachines().findOne({ _id: machine.machineId })
+
+      await confirmReentryWipe(
+        operator,
+        machine.machineId,
+        {
+          machineId: machine.machineId,
+          generation: held!.reentryGeneration!,
+          method: 'wiped',
+          reference: wipe,
+        },
+        async () => true,
+        after,
+      )
+      const { code } = await issueEnrollment(machine.machineId, NOW)
+      const enrolled = await redeemEnrollment({ code, publicKey: keyPair().publicKey }, NOW)
+
+      await receiveSignal(
+        {
+          machineId: machine.machineId,
+          generation: enrolled!.generation,
+          healthy: true,
+          size: SIZE,
+        },
+        NOW,
+      )
+      await setStockMachine(operator, machine.machineId, { verified: true }, NOW)
+    }
+    const ready = await stockMachines().findOne({ _id: machine.machineId })
+
+    expect(ready?.verified).toBe(true)
+    expect(ready?.reentryRequired).toBeUndefined()
   })
 
   test('viewer, missing proof, and an unwired verifier cannot reclaim', async () => {

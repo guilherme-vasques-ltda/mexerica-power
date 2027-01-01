@@ -67,6 +67,7 @@ export async function reclaimStockMachine(
     )
 
     if (paymentResult === 'unknown') throw denied('provider_unavailable')
+    if (paymentResult === 'unapplied') throw denied('payment_not_applied')
     if (paymentResult === 'late') {
       await markRetainedPaymentReview(previousSale, 'payment_after_keep_until', paymentPort, now)
       throw denied('payment_requires_review')
@@ -239,7 +240,7 @@ export async function reclaimStockMachine(
           reentryRequired: true,
           reentryGeneration: machine.generation,
         },
-        $unset: { orderId: '', size: '', lastSignalAt: '' },
+        $unset: { orderId: '', size: '', lastSignalAt: '', reentryIsolation: '' },
       },
       { session },
     )

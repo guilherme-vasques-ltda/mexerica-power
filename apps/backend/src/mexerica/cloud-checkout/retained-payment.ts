@@ -5,10 +5,10 @@ import { sameQuote } from '../cloud-stock/commerce'
 import type { ProviderCheckout, RetainedPaymentPort } from './ports'
 import type { CheckoutRecord } from './store'
 
-export type RetainedPaymentResult = 'clear' | 'late' | 'unknown'
+export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
 export function retainedPaymentResult(
-  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote'>,
+  sale: Pick<CheckoutRecord, '_id' | 'session' | 'quote' | 'renewal'>,
   found: ProviderCheckout | 'absent',
   keepUntil: Date,
   now: Date,
@@ -42,7 +42,11 @@ export function retainedPaymentResult(
   )
     return 'unknown'
 
-  return paymentAt < keepUntil ? 'clear' : 'late'
+  if (paymentAt >= keepUntil) return 'late'
+  const applied = sale.renewal?.cycle.invoiceId
+  const invoiceId = found.stripe?.invoiceId ?? found.cycle?.invoiceId
+
+  return found.payment === 'paid' && invoiceId && invoiceId === applied ? 'clear' : 'unapplied'
 }
 
 export async function markRetainedPaymentReview(
@@ -69,6 +73,8 @@ export async function watchRetainedPayment(
   if (sale.paymentReview || !sale.renewal?.keepUntil) return
   const found = await ports.find(sale._id)
 
-  if (retainedPaymentResult(sale, found, sale.renewal.keepUntil, now) === 'late')
+  const result = retainedPaymentResult(sale, found, sale.renewal.keepUntil, now)
+
+  if (result === 'late' || (result === 'unapplied' && reason === 'payment_after_reclaim'))
     await markRetainedPaymentReview(sale, reason, ports, now)
 }
