@@ -29,6 +29,8 @@ async function setup(
     away?: number
     /** What `status` answers in place of a session. */
     held?: unknown
+    /** What a newer Mexerica answers to the steps, having waited for them. */
+    first?: unknown
   } = {},
 ) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
@@ -41,7 +43,7 @@ async function setup(
     if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
       return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
-    if (op === 'steps') return { status: 'running', steps: [] }
+    if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
 
     const answer = answers.shift() ?? null
@@ -66,6 +68,19 @@ async function setup(
 
   return { calls, run: module.handlers(ctx).skyberga_steps!, module }
 }
+
+test('steps that are over in the first answer are not asked for again', async () => {
+  const first = { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const over = await setup({ first })
+
+  expect((await over.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(over.calls.map(({ op }) => op)).toEqual(['mark', 'steps'])
+  expect(over.calls[1]!.fields).toMatchObject({ wait: 1 })
+  const paused = await setup({ first: { status: 'paused', steps: [] } })
+
+  expect((await paused.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(paused.calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
 
 test('starts the steps once with the session grant and waits until they end', async () => {
   const { run, calls } = await setup({
