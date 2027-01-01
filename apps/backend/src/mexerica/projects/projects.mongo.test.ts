@@ -397,7 +397,15 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     const own = project({ visibility: 'private', createdBy: person })
     const rules = [{ id: randomUUID(), text: 'Regra da pessoa.', active: true }]
     const teamWide = project({ createdBy: person, rules })
-    const listed = project({ visibility: 'members', memberIds: [person, bia] })
+    const at = new Date('2026-12-01T00:00:00Z')
+    const listed = project({
+      visibility: 'members',
+      memberIds: [person, bia],
+      talkJoined: [
+        { userId: person, at },
+        { userId: bia, at },
+      ],
+    })
 
     for (const doc of [own, teamWide, listed]) await store.insert(doc)
     await PROJECTS_TEAM_DATA.eraseAccount?.(person)
@@ -406,6 +414,7 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect((await store.get(team, teamWide._id))?.createdBy).toBe('')
     expect(await store.get(team, teamWide._id)).not.toHaveProperty('rules')
     expect((await store.get(team, listed._id))?.memberIds).toEqual([bia])
+    expect((await store.get(team, listed._id))?.talkJoined).toEqual([{ userId: bia, at }])
   })
 
   test('erasing the team drops all its projects', async () => {
