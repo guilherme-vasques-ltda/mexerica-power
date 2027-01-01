@@ -1,0 +1,177 @@
+// Mexerica: prepares a disposable Mac or Windows machine of a CI run and runs pi-installed.ts on it:
+// the two stores, the dependencies, the installer (built here with --build) installed as a person
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build]
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+
+const { values } = parseArgs({ options: { out: { type: 'string' }, build: { type: 'boolean' } } })
+const out = resolve(values.out)
+const windows = process.platform === 'win32'
+const desktop = resolve('apps/desktop')
+const work = join(tmpdir(), 'pi-installed-ci')
+
+mkdirSync(out, { recursive: true })
+mkdirSync(work, { recursive: true })
+
+/** npm, pnpm and the like are .cmd files on Windows, which only a shell starts. */
+function run(command, cwd = process.cwd(), env = process.env) {
+  console.log(`$ ${command}`)
+  execFileSync(command, { cwd, env, shell: true, stdio: 'inherit' })
+}
+
+const STORES = {
+  darwin: {
+    mongod: [
+      'https://fastdl.mongodb.org/osx/mongodb-macos-arm64-8.0.32.tgz',
+      'f81cb258434d548dca7244d599c82eb339043d8dedd0b1b807870c9d263117f2',
+    ],
+    rustfs: [
+      'https://github.com/rustfs/rustfs/releases/download/1.0.0/rustfs-macos-aarch64-v1.0.0.zip',
+      '06e32a681c16930fb5414df64c96151fe3370321fab0403a83a83a015874c39a',
+    ],
+  },
+  win32: {
+    mongod: [
+      'https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-8.0.32.zip',
+      '5a0675fdec49b544cd5d374ad50a9a594cf5b3278b5ace658aa51cbb4df17177',
+    ],
+    rustfs: [
+      'https://github.com/rustfs/rustfs/releases/download/1.0.0/rustfs-windows-x86_64-v1.0.0.zip',
+      '4ccf5858ce8e6f70f01af2394c8cc0e0878ee77faa6c20d3179153476554b7d8',
+    ],
+  },
+}
+
+const find = (folder, name) =>
+  readdirSync(folder, { recursive: true })
+    .map((file) => join(folder, file))
+    .find((file) => file.endsWith(name))
+
+async function store(program) {
+  const [url, sha256] = STORES[process.platform][program]
+  const folder = join(work, program)
+  const archive = join(work, url.split('/').at(-1))
+  const response = await fetch(url)
+
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`)
+  const bytes = Buffer.from(await response.arrayBuffer())
+
+  if (createHash('sha256').update(bytes).digest('hex') !== sha256)
+    throw new Error(`${program}: wrong digest`)
+  writeFileSync(archive, bytes)
+  mkdirSync(folder, { recursive: true })
+  // Windows' own tar opens a zip; Git's, first on PATH in its shell, does not.
+  const tar = windows ? join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar'
+
+  execFileSync(tar, ['-xf', archive, '-C', folder], { stdio: 'inherit' })
+  const file = find(folder, windows ? `${program}.exe` : program)
+
+  if (!windows) execFileSync('chmod', ['+x', file])
+
+  return file
+}
+
+function install() {
+  const release = join(desktop, 'release')
+  const installer = join(
+    release,
+    readdirSync(release).find(
+      (file) => file.endsWith(windows ? '.exe' : '.dmg') && file.startsWith('Mexerica'),
+    ),
+  )
+
+  console.log(`Installing ${installer}`)
+  if (windows) {
+    execFileSync(installer, ['/S'], { stdio: 'inherit' })
+
+    return join(process.env.LOCALAPPDATA, 'Programs', 'Mexerica', 'Mexerica.exe')
+  }
+  const volume = join(work, 'volume')
+
+  run(`hdiutil attach -readonly -nobrowse -mountpoint "${volume}" "${installer}"`)
+  run(`ditto "${volume}/Mexerica.app" /Applications/Mexerica.app`)
+  run(`hdiutil detach "${volume}"`)
+
+  return '/Applications/Mexerica.app/Contents/MacOS/Mexerica'
+}
+
+/** The environment of a computer where Git was never installed, as the app would read it. */
+function withoutGit() {
+  const empty = join(work, 'no-program-files')
+
+  mkdirSync(empty, { recursive: true })
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) =>
+        !['path', 'programfiles', 'programfiles(x86)', 'programw6432'].includes(name.toLowerCase()),
+    ),
+  )
+  const path = (process.env.PATH ?? process.env.Path ?? '')
+    .split(delimiter)
+    .filter((dir) => dir && !/git|msys|mingw|cygwin/iu.test(dir))
+    .filter((dir) => /system32/iu.test(dir) || !existsSync(join(dir, 'bash.exe')))
+    .join(delimiter)
+
+  return {
+    ...env,
+    PATH: path,
+    ProgramFiles: empty,
+    'ProgramFiles(x86)': empty,
+    ProgramW6432: empty,
+  }
+}
+
+run('npm install --global bun@1.4.5 pnpm@10')
+run('bun install --frozen-lockfile')
+run('bun install --frozen-lockfile', resolve('apps/backend'))
+const env = { ...process.env, MONGOD: await store('mongod'), RUSTFS: await store('rustfs') }
+
+if (values.build) {
+  const target = `darwin-${process.arch}`
+  const build = {
+    ...process.env,
+    CSC_IDENTITY_AUTO_DISCOVERY: 'false',
+    ELECTRON_BUILDER_COMPRESSION_LEVEL: '1',
+    // openab without the release's whole-program optimisation, which alone takes 20 minutes here.
+    CARGO_PROFILE_RELEASE_LTO: 'false',
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
+  }
+
+  run('pnpm install --frozen-lockfile', desktop)
+  run(`node local-runtime/prepare.mjs --targets ${target} --require`, desktop, build)
+  run('pnpm exec vite build', desktop, build)
+  run(`pnpm exec electron-builder --mac dmg --${process.arch} --publish never`, desktop, build)
+}
+const executable = install()
+const prove = (name, more, extra) => {
+  const artifacts = join(out, name)
+
+  mkdirSync(artifacts, { recursive: true })
+  console.log(`== ${name}`)
+  const ended = spawnSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/e2e/pi-installed.ts', '--app', executable, ...extra],
+    {
+      env: { ...more, MONGOD: env.MONGOD, RUSTFS: env.RUSTFS, E2E_ARTIFACTS: artifacts },
+      stdio: 'inherit',
+      timeout: 20 * 60_000,
+    },
+  )
+
+  console.log(`== ${name}: exit ${ended.status}`)
+  // The stores' data is large and says nothing the logs do not.
+  for (const folder of ['mongo', 'storage'])
+    rmSync(join(artifacts, folder), { recursive: true, force: true, maxRetries: 5 })
+  console.log(readFileSync(join(artifacts, 'passos.log'), 'utf8'))
+
+  return ended.status === 0
+}
+const ok = [prove('complete', env, [])]
+
+// After the first: a downloaded Bash would stay and hide that the computer's own was used.
+if (windows) ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
+process.exit(ok.every(Boolean) ? 0 : 1)

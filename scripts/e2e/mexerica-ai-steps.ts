@@ -41,7 +41,9 @@ export function nextStep(
   const list = /E2E_STEPS(\[.*\])E2E_END/su.exec(textOf(messages[asked]?.content))?.[1]
 
   if (!list) return { text: 'ok' }
-  const step = (JSON.parse(list) as Step[])[messages.slice(asked).filter(isResult).length]
+  // A channel hands the message over inside a JSON string, so its quotes arrive escaped.
+  const source = list.startsWith('[{\\') ? (JSON.parse(`"${list}"`) as string) : list
+  const step = (JSON.parse(source) as Step[])[messages.slice(asked).filter(isResult).length]
 
   if (!step) return { text: 'ok' }
   if (step.status) {
