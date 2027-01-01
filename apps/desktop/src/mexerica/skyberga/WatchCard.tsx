@@ -14,16 +14,18 @@ const TIMERS = ['15', '30', '60']
 const watchRunning = ({ phase }: WatchFrame) =>
   phase === 'watching' || phase === 'paused' || phase === 'unavailable'
 
-export function WatchStop({ stop }: { stop: () => void }) {
+export function WatchStop({ stop, status }: { stop: () => void; status?: string }) {
   return (
     <Button
-      size="icon-sm"
+      size={status ? 'sm' : 'icon-sm'}
       variant="secondary"
-      aria-label={sky('Stop')}
+      data-watch-stop
+      aria-label={status ? `${sky('Stop')}: ${status}` : sky('Stop')}
       title={sky('Stop')}
       onClick={stop}
     >
       <Square aria-hidden size={13} />
+      {status && <span aria-hidden>{status}</span>}
     </Button>
   )
 }
@@ -50,7 +52,10 @@ export function WatchCard({ frame, background, send }: Props) {
       aria-label={words[frame.phase]}
       className="mx-3 space-y-2 border-t border-line-control py-2.5 text-[13px]"
     >
-      <p dir="auto" className="break-words font-semibold">
+      <p role="status" className="font-semibold text-main">
+        {words[frame.phase]}
+      </p>
+      <p dir="auto" className="break-words text-secondary">
         {frame.condition}
       </p>
       {frame.phase === 'choose' ? (
@@ -108,6 +113,7 @@ export function WatchCard({ frame, background, send }: Props) {
             <Button
               size="sm"
               variant="secondary"
+              data-watch-stop={watchRunning(frame) || undefined}
               onClick={() =>
                 send(watchRunning(frame) ? { type: 'watchStop' } : { type: 'watchAgain' })
               }

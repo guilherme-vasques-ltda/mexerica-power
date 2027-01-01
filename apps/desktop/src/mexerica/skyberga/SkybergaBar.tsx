@@ -76,6 +76,7 @@ export type SkybergaBarProps = {
   /** Starts pointing, from the small bar. In full, the line below has it. */
   onPoint?: () => void
   onWatchStop?: () => void
+  watchStatus?: string
   /** The conversation, or what the person has to answer. */
   children?: ReactNode
 }
@@ -274,7 +275,7 @@ export function SkybergaBar(props: SkybergaBarProps) {
           {!notch && face}
           <Words view={view} small={small} />
           {small && onPoint && <PointButton onPoint={onPoint} />}
-          {onWatchStop && <WatchStop stop={onWatchStop} />}
+          {onWatchStop && <WatchStop stop={onWatchStop} status={props.watchStatus} />}
           {!(notch && small) && action}
           {!notch && buttons}
         </div>
