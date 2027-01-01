@@ -163,6 +163,7 @@ apps/desktop/electron/main/channels-agent.ts
 apps/desktop/electron/main/channels-box.ts
 apps/desktop/electron/main/channels-device.ts
 apps/desktop/electron/main/deep-links.ts
+apps/desktop/electron/main/device-controller.ts
 apps/desktop/electron/main/env.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.test.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.ts
@@ -1387,6 +1388,11 @@ pipes to the device tunnel, keeping its session and inbox sealed on that compute
 The server and the rest of this repository stay under the Apache License,
 Version 2.0 and never import the bridge; the bridge's source is this folder.
 
+FFmpeg is not part of Mexerica and is not shipped with it. When a person approves it, on a
+computer that has none, apps/runtime/image/mexerica/ffmpeg.mjs downloads a build of it, under the
+GNU General Public License, version 3, from who publishes that build: Gyan Doshi (gyan.dev) for
+Windows, Martin Riedl (ffmpeg.martin-riedl.de) for macOS and Linux. It runs as a separate program.
+
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
 
@@ -2121,6 +2127,32 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+Mexerica Skyberga adapts the names of buttons that book or order something, in
+booking-labels.ts, from opensky (https://github.com/saadkamal/opensky).
+https://github.com/saadkamal/opensky/blob/main/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Saad Kamal and Opensky contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 Inherited files modified for OAuth refresh-token revocation handling (MEP-907):
 
 - apps/backend/src/lib/byos/cloudflare-oauth.test.ts
@@ -2243,6 +2275,17 @@ the other pion/* modules, MIT License, Copyright (c) The Pion community) and
 modules under the MIT or BSD licenses (google/uuid, wlynxg/anet, golang.org/x,
 and the Go standard library). Their license texts ship beside the binary as
 rtc-host-LICENSES.txt.
+
+Mexerica Desktop and the Mexerica CLI bundle Pi (@earendil-works/pi-coding-agent
+1.12.0, https://github.com/earendil-works/pi), under the MIT License. Its
+license and those of the packages it is built from ship beside it as
+adapters/pi/pi/THIRD_PARTY_NOTICES.txt.
+
+On Windows, when the computer has no Bash, Mexerica downloads Git for Windows
+2.56.1.2 from its project's own release the first time Pi runs a command. It is
+separate software, mostly under the GNU General Public License version 2, and is
+neither part of Mexerica nor distributed with it. Its source and licenses are at
+https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2.
 
 Mexerica Desktop bundles a modified copy of noVNC 1.7.0
 (https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its

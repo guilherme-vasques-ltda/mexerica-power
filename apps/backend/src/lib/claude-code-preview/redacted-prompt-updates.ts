@@ -1,12 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { logEvent } from '@/lib/observability'
-
 import { lastTextChunkTracker } from './codex-turn-settle'
 import { isAdapterWarning } from './openab-acp-timers'
 import { previewTextMetadata } from './preview-text-metadata'
 import { redactStreamedUpdates } from './streamed-token-redaction'
 
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
+
+import { logEvent } from '@/lib/observability'
 
 type PromptTarget = { conversationId: string; provider: string; runtimeId?: string }
 
@@ -15,13 +15,16 @@ export function redactedPromptUpdates(
   onText: (text: string, metadata?: PreviewTextMetadata) => void,
   onAgent?: (update: PreviewAgentUpdate) => void,
   target?: PromptTarget,
+  onFirstOutput?: () => void,
 ) {
   // How long the model takes to start answering, per agent (#4859).
   const sentAt = Date.now()
   let answered = false
   const firstOutput = () => {
-    if (answered || !target) return
+    if (answered) return
     answered = true
+    onFirstOutput?.()
+    if (!target) return
     logEvent('info', 'agent.chat.first_output', {
       session_id: target.conversationId,
       provider: target.provider,
@@ -39,7 +42,7 @@ export function redactedPromptUpdates(
     last: text.last,
     flush: live.flush,
     onTextDelta: (delta: string, metadata?: PreviewTextMetadata) => {
-      if (!isAdapterWarning(delta, metadata?.messageId)) firstOutput()
+      if (delta.trim() && !isAdapterWarning(delta, metadata?.messageId)) firstOutput()
       live.deliver({ kind: 'text', text: delta, ...metadata })
     },
     onAgentUpdate: (update: PreviewAgentUpdate) => {

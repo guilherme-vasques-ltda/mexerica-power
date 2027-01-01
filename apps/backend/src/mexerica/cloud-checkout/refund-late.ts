@@ -1,6 +1,9 @@
 import { withTransaction } from '@/lib/db'
 
+import { ensureCloudHistoryIndexes } from '../cloud-history/store'
+
 import { cloudCheckouts, cloudRefundRequests } from './store'
+import { recordRefundRequested } from './refund-history'
 import { minimalRequest, saveMinimalRequest } from './refund-state'
 
 import type { ProviderCheckout } from './ports'
@@ -12,6 +15,7 @@ export async function recordLatePaymentRequest(
 ) {
   let requested = false
 
+  await ensureCloudHistoryIndexes()
   await withTransaction(async (session) => {
     const sale = await cloudCheckouts().findOne(
       { _id: orderId, phase: 'released', refundedAt: { $exists: false } },
@@ -51,6 +55,7 @@ export async function recordLatePaymentRequest(
       session,
       found,
     )
+    await recordRefundRequested(sale, now, session)
     requested = true
   })
 

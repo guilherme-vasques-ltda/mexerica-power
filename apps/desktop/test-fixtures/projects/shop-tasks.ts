@@ -24,11 +24,18 @@ const RUNTIMES: Partial<Record<PartStatus, object>> = {
   stopped: { state: 'idle', phase: 'cancelled' },
 }
 
+/** The two the project's chat started: a card needs the id a server gives. */
+export const SHOP_LAUNCH = '33333333-3333-4333-8333-333333333333'
+export const SHOP_RETURNS = '44444444-4444-4444-8444-444444444444'
+
+const STARTED: Record<string, string> = { lanc: SHOP_LAUNCH, trocas: SHOP_RETURNS }
+const idOf = (id: string) => STARTED[id] ?? `demo-${id}`
+
 /** A conversation has no sign of being in a queue, so that work stays out. */
 export const shopTasks = (projectId: string) =>
   SAMPLES.filter(([, , , state]) => state !== 'queued').map(
     ([id, parent, title, state, agent, minutes, more]) => ({
-      sessionId: `demo-${id}`,
+      sessionId: idOf(id),
       userId: 'demo',
       title,
       firstMessage: title,
@@ -38,7 +45,7 @@ export const shopTasks = (projectId: string) =>
       isOwner: true,
       canArchive: true,
       credentialSource: { sessionId: botIds[agent] },
-      ...(parent && { parentSessionId: `demo-${parent}` }),
+      ...(parent && { parentSessionId: idOf(parent) }),
       ...(state === 'done' && { taskReport: { status: 'done', at: minutesAgo(minutes) } }),
       ...(RUNTIMES[state] && { runtimeState: RUNTIMES[state] }),
       ...(more?.question && {

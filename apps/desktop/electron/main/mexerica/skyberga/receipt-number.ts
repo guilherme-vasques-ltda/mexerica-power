@@ -40,7 +40,7 @@ const personalShapes = [documentShape, postalShape, dateShape]
 const yearSequence = /^20\d{2}-(?!0000$)\d{4}$/u
 const decimal = /^\p{Nd}$/u
 
-function asciiDigits(value: string) {
+export function asciiDigits(value: string) {
   return Array.from(value.replace(/\P{Nd}/gu, ''), (digit) => {
     const point = digit.codePointAt(0)!
     let first = point
@@ -51,7 +51,7 @@ function asciiDigits(value: string) {
   }).join('')
 }
 
-function isCard(digits: string) {
+export function isCard(digits: string) {
   if (digits.length < 13 || digits.length > 19) return false
   const sum = Array.from(digits)
     .reverse()
@@ -64,7 +64,7 @@ function isCard(digits: string) {
   return sum % 10 === 0
 }
 
-function isCpf(digits: string) {
+export function isCpf(digits: string) {
   if (digits.length !== 11) return false
   const check = (length: number) => {
     const sum = Array.from(digits.slice(0, length)).reduce(
@@ -78,7 +78,7 @@ function isCpf(digits: string) {
   return check(9) && check(10)
 }
 
-function isCnpj(digits: string) {
+export function isCnpj(digits: string) {
   if (digits.length !== 14) return false
   const check = (length: number) => {
     const sum = Array.from(digits.slice(0, length)).reduce(

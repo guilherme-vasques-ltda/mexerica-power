@@ -26,6 +26,7 @@ export function setup(
     browsesPer10Minutes?: number
     perMinute?: number
     signInPerAddress?: number
+    pastSharedLimit?: NonNullable<Parameters<typeof createGestaoApp>[0]['pastSharedLimit']>
     searchesPer10Minutes?: number
     readsPer10Minutes?: number
     data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
@@ -69,6 +70,7 @@ export function setup(
       },
     },
     signInPerAddress: options.signInPerAddress,
+    pastSharedLimit: options.pastSharedLimit,
     settings: () => (options.settings === undefined ? SETTINGS : options.settings),
     moderationOperator: () => options.moderationOperator,
     publicationReview: () => options.publicationReview === true,

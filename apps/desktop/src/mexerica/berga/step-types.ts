@@ -72,7 +72,12 @@ export type BergaCeiling = {
 
 export type BergaStep = {
   index?: number
+  /** It can be stopped by itself now; an older server never says so. */
+  canStop?: true
   blockedBy?: number[]
+  /** Recovery was claimed; a task restart is not confirmed. */
+  recoveryAttempted?: true
+  recoveryResponded?: true
   sessionId?: string
   botId: string
   title: string
@@ -93,4 +98,6 @@ export type BergaStep = {
   /** A different report arrived after the outcome and was held for the owner to review. */
   held?: boolean
   usageHeld?: true
+  /** The project the step works in; an older server sends none. */
+  project?: { id: string; name: string }
 }

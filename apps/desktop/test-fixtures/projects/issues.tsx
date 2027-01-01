@@ -1,5 +1,5 @@
 // The Issues screen with fictional data: no account, no service, nothing is sent.
-// ?screen= list, board, unlinked, noaccount, reconnect, unavailable, off, consent, readonly,
+// ?screen= list, board, unlinked, noaccount, reconnect, unavailable, off, consent, askcreate, readonly,
 // fail, choose, empty, loading, error, offline, noserver, refuse, link, settings, create, keys
 // The page of one issue: the names are at the top of issues-page-server.ts.
 // &theme=light|dark &lang=pt-BR

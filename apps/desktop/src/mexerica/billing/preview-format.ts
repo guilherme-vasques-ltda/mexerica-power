@@ -22,8 +22,14 @@ export function formatRenewalDate(value: string | Date): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(date)
 }
 
+export function formatLocalDateTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(date)
+}
+
 export function planName(plan: PlanKind): string {
-  return plan === 'cloud_ai' ? t('Cloud with AI') : t('Cloud')
+  return plan === 'cloud_ai' ? 'Cloud with AI' : 'Cloud'
 }
 
 export function paymentStateLabel(state: PaymentState): string {

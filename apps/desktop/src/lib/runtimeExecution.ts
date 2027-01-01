@@ -12,6 +12,7 @@ export type RuntimeRequest = {
     risk?: unknown
     planStatus?: unknown
     automation?: unknown
+    payment?: unknown
   }
   createdAt: number
 }
@@ -50,6 +51,8 @@ export type RuntimeExecution = {
   actions?: { send: boolean; cancel: boolean; steer: boolean; reply?: boolean }
   /** Its Box runs a desktop pool: the owner can open this session's desktop by hand. */
   canOpenDesktop?: boolean
+  /** Its model is gone: messages wait until its owner chooses another. */
+  modelOff?: true
   /** The agent's own slash commands, as the runtime last saw them. */
   commands?: AgentCommand[]
   contextUsage?: {
@@ -68,6 +71,8 @@ export type RuntimeExecution = {
   lastOutcome?: unknown
   epoch?: string
   revision?: number
+  /** When the running work last changed, from the session list of a newer server. */
+  changedAt?: string
 }
 
 /** Which failed request a snapshot reports; the runtime gives its outcome no id of its own. */
@@ -142,12 +147,18 @@ export function acceptRuntimeSnapshot(
   current: RuntimeExecution | undefined,
   next: RuntimeExecution,
 ): RuntimeExecution {
-  return current?.epoch &&
-    current.epoch === next.epoch &&
-    typeof current.revision === 'number' &&
-    typeof next.revision === 'number' &&
-    next.revision < current.revision
-    ? current
+  if (
+    !current?.epoch ||
+    current.epoch !== next.epoch ||
+    typeof current.revision !== 'number' ||
+    typeof next.revision !== 'number'
+  )
+    return next
+  if (next.revision < current.revision) return current
+
+  // Only the list says when it changed; the same state read elsewhere does not undo that.
+  return next.revision === current.revision && current.changedAt && !next.changedAt
+    ? { ...next, changedAt: current.changedAt }
     : next
 }
 

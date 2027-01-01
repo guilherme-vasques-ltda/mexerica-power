@@ -8,11 +8,14 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalFooter } from '../dialog/ModalLayout'
+import { dropUnsavedText, readUnsavedText } from '../unsaved-text/kept.ts'
+import { useKeepsUnsaved } from '../unsaved-text/useKeepsUnsaved.ts'
 
 import { decideWikiSuggestion, suggestWiki } from './client'
 
 import type { WikiSuggestion } from './contract'
 
+type Kept = { requestId: string; title: string; text: string }
 type Props = {
   teamId: string
   existing?: WikiSuggestion
@@ -20,10 +23,19 @@ type Props = {
   onSaved: () => void
 }
 
-export function WikiSuggestionForm({ teamId, existing, onBack, onSaved }: Props) {
-  const [requestId] = useState(() => crypto.randomUUID())
-  const [title, setTitle] = useState(existing?.title ?? '')
-  const [text, setText] = useState(existing?.text ?? '')
+export function WikiSuggestionForm({ teamId, existing, onBack: leave, onSaved }: Props) {
+  const key = JSON.stringify(['suggestion', teamId, existing?.id ?? null])
+  const [kept] = useState(() => readUnsavedText(key) as Kept | undefined)
+  const [requestId] = useState(() => kept?.requestId ?? crypto.randomUUID())
+  const [title, setTitle] = useState(kept?.title ?? existing?.title ?? '')
+  const [text, setText] = useState(kept?.text ?? existing?.text ?? '')
+  const changed = title !== (existing?.title ?? '') || text !== (existing?.text ?? '')
+
+  useKeepsUnsaved(key, changed ? { requestId, title, text } : null)
+  const onBack = () => {
+    dropUnsavedText(key)
+    leave()
+  }
   const [preview, setPreview] = useState(false)
   const form = useId()
   const saving = useRef(false)
@@ -39,7 +51,10 @@ export function WikiSuggestionForm({ teamId, existing, onBack, onSaved }: Props)
           action === 'decline' ? { action: 'decline' } : { action: 'publish', ...draft },
         )
       },
-      onSuccess: onSaved,
+      onSuccess: () => {
+        dropUnsavedText(key)
+        onSaved()
+      },
       onError: (error) =>
         toast.apiError(t('Could not save'), error, {
           fallback: t('Check your connection and try again.'),

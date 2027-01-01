@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { t } from '../../../i18n'
+import { agentTier } from '../../../lib/agentName'
 import { managesRuntime } from '../../../views/settings/agentPresentation'
 import {
   editsRuntime,
@@ -39,7 +40,9 @@ export function useTurnFailureActions(c: PanelViewCtx, control: RuntimeControl |
     enabled: failed && Boolean(runtime?.local),
   }).list?.devices.find((entry) => entry.deviceId === runtime?.local?.deviceId)
   const { fallbacks, save } = useRuntimeFallback(teamId, runtime?.id, failed)
-  const reinstall = reinstallProvider(failure?.cause, runtime, useThisComputer())
+  const thisComputer = useThisComputer()
+  const reinstall = reinstallProvider(failure?.cause, runtime, thisComputer)
+  const onThisComputer = Boolean(runtime && agentTier(runtime, thisComputer) === 'local')
   const [open, setOpen] = useOpenIn(c.activeTab?.sessionId)
   const move = control?.onSelect
   const offered = offersFallbackSetup({
@@ -108,9 +111,10 @@ export function useTurnFailureActions(c: PanelViewCtx, control: RuntimeControl |
             setUpFallback,
             fallbackDialog,
             reinstall,
+            onThisComputer,
           }
         : null,
-    [canSwitch, failureId, openAgentMenu, setUpFallback, fallbackDialog, reinstall],
+    [canSwitch, failureId, openAgentMenu, setUpFallback, fallbackDialog, reinstall, onThisComputer],
   )
 
   return { agentMenu, turnSwitch }

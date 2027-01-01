@@ -1,3 +1,4 @@
+import { PI_TURN_PROFILE } from '../image/mexerica/pi-turn-profile.mjs'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -13,6 +14,9 @@ import approvals, {
   piAsks,
   piToolName,
 } from '../image/mexerica/pi-approvals.mjs'
+import { PI_FILES } from '../image/mexerica/pi-files.mjs'
+import { PI_NOTICES } from '../image/mexerica/pi-notices.mjs'
+import { PI_KNOWN_MODELS } from '../image/mexerica/pi-known-models.mjs'
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
@@ -52,6 +56,30 @@ test('Pi reads the folder without asking, and asks outside it, through a link an
   ])
     assert.equal(asks(path), true, path)
   for (const path of ['.env', '.env.local']) assert.equal(asks(path), true, path)
+})
+
+test('Pi reads the skills in its own home without asking, and nothing else there', (t) => {
+  const home = folder(t)
+  const bundle = join(folder(t), 'report')
+  const team = join(home, '.agents', 'skills')
+  const own = join(home, 'personal-skills', '.claude', 'skills', 'mine')
+  for (const dir of [bundle, team, own]) mkdirSync(dir, { recursive: true })
+  symlinkSync(bundle, join(team, 'report'))
+  const previous = process.env.HOME
+  process.env.HOME = home
+  t.after(() => (process.env.HOME = previous))
+  const asks = (path, tool = 'read') => piAsks(tool, { path }, folder(t))
+
+  assert.equal(asks(join(team, 'report', 'SKILL.md')), false)
+  assert.equal(asks(join(own, 'SKILL.md')), false)
+  for (const path of [
+    join(team, 'report', '..', '..', '..', 'secret.txt'),
+    join(team, 'report', '.env'),
+    join(home, '.pi', 'agent', 'auth.json'),
+    bundle,
+  ])
+    assert.equal(asks(path), true, path)
+  assert.equal(asks(join(own, 'SKILL.md'), 'edit'), true)
 })
 
 test('a call runs only after a yes', async () => {
@@ -108,6 +136,7 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
     PI_CODING_AGENT_DIR: piAgentDir(home, join(home, session)),
     MEXERICA_AI_RELAY: '1',
     MEXERICA_AI_MODELS: 'mexerica-model,mexerica-fast',
+    MEXERICA_AI_IMAGE_MODELS: 'mexerica-fast',
     NUPHOS_BACKEND_URL: `http://127.0.0.1:${server.address().port}`,
     OPENAB_CREDENTIALS_DIR: credentials,
   })
@@ -118,12 +147,21 @@ test('every conversation loads the approvals and starts on Mexerica AI unless a 
   const { baseUrl, apiKey, models } = readJson(join(first.PI_CODING_AGENT_DIR, 'models.json'))
     .providers['mexerica-ai']
 
-  assert.deepEqual(settings.extensions, [PI_APPROVALS])
+  assert.deepEqual(settings.extensions, [
+    PI_TURN_PROFILE,
+    PI_APPROVALS,
+    PI_KNOWN_MODELS,
+    PI_FILES,
+    PI_NOTICES,
+  ])
   assert.equal(settings.defaultProvider, 'mexerica-ai')
   assert.equal(settings.defaultModel, 'mexerica-model')
   assert.deepEqual(
-    models.map(({ id }) => id),
-    ['mexerica-model', 'mexerica-fast'],
+    models.map(({ id, input }) => [id, input]),
+    [
+      ['mexerica-model', undefined],
+      ['mexerica-fast', ['text', 'image']],
+    ],
   )
   // Each request carries the turn's current permission, which the configuration never holds.
   for (const token of ['turn-1', 'turn-2']) {

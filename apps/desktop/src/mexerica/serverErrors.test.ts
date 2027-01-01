@@ -110,3 +110,22 @@ test('the IPC wrapper never reaches a form, with or without a readable payload',
     'Something went wrong',
   )
 })
+
+test('a Linear failure reads in the app language, and a reason Linear gives stays as it came', () => {
+  for (const [code, message, shown] of [
+    ['linear_failed', 'Linear did not answer', 'Try again in a moment.'],
+    [
+      'linear_rate_limited',
+      'Linear asked to slow down; try later',
+      'Linear is busy right now. Try again in a moment.',
+    ],
+    [
+      'linear_not_found',
+      'Linear issue not found',
+      'This Linear account can no longer see this issue.',
+    ],
+    ['linear_not_found', 'Linear account not found', 'Linear account not found'],
+    ['linear_refused', 'Not allowed by the team.', 'Not allowed by the team.'],
+  ] as const)
+    assert.equal(localizedServerError(code, message), shown)
+})

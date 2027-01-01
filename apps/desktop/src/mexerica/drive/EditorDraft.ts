@@ -136,6 +136,8 @@ export function backedUp(key: string) {
   }
 }
 
+export const keptOnDisk = (key: string) => readUnsavedText(key) !== undefined
+
 // Only replace the buffer when it still matches what was sent. Typing (even
 // reverting to the old head) while a request is running belongs to the next save.
 export function receive(work: Work, head: DriveDoc, sent?: Draft): Work {

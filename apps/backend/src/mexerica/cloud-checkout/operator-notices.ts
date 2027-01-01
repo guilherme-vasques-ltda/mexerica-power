@@ -7,11 +7,14 @@ import { cloudOperatorNotices, cloudStockNoticeState } from './store'
 
 import type { ClientSession } from 'mongodb'
 import type { OperatorNoticeKind, SalePorts } from './ports'
+import type { RetainedPaymentPort } from './ports'
 import type { CloudStockNoticeState } from './store'
 
 const STOCK_LEVEL_ID = 'stock-level'
 const NOTICE_LEASE_MS = 60_000
 const STOCK_SEVERITY = { normal: 0, low_stock: 1, out_of_stock: 2 } as const
+
+const orderNoticeId = (orderId: string, eventKey: string) => `order:${orderId}:${eventKey}`
 
 async function queueNotice(
   id: string,
@@ -41,7 +44,7 @@ async function markNoticeSent(id: string, lease: Date, now: Date) {
   )
 }
 
-async function dispatchNotice(id: string, ports: SalePorts, now: Date) {
+async function dispatchNotice(id: string, ports: Pick<SalePorts, 'notifyOperator'>, now: Date) {
   const lease = new Date(now.getTime() + NOTICE_LEASE_MS)
   const claim = await cloudOperatorNotices().findOneAndUpdate(
     {
@@ -56,21 +59,35 @@ async function dispatchNotice(id: string, ports: SalePorts, now: Date) {
   )
 
   if (!claim) return
-  void Promise.resolve()
-    .then(() => ports.notifyOperator(claim.kind, claim.orderId))
-    .then(() => markNoticeSent(id, lease, new Date()))
-    .catch(() => releaseNotice(id, lease, now))
-    .catch(() => undefined)
+  try {
+    await ports.notifyOperator(claim.kind, claim.orderId)
+    await markNoticeSent(id, lease, new Date())
+  } catch {
+    await releaseNotice(id, lease, now).catch(() => undefined)
+  }
 }
+
+/** Written with the change that needs it, so a notice is never lost; the sale pass sends it. */
+export const queueOrderNotice = (
+  orderId: string,
+  kind: OperatorNoticeKind,
+  eventKey: string,
+  now: Date,
+  session: ClientSession,
+) => queueNotice(orderNoticeId(orderId, eventKey), kind, orderId, now, session)
+
+/** Lets the same event call a person again, should it come back after being settled. */
+export const forgetOrderNotice = (orderId: string, eventKey: string, session: ClientSession) =>
+  cloudOperatorNotices().deleteOne({ _id: orderNoticeId(orderId, eventKey) }, { session })
 
 export async function notifyOnce(
   orderId: string,
   kind: OperatorNoticeKind,
-  ports: SalePorts,
+  ports: RetainedPaymentPort,
   eventKey: string = kind,
   now = new Date(),
 ): Promise<void> {
-  const id = `order:${orderId}:${eventKey}`
+  const id = orderNoticeId(orderId, eventKey)
 
   try {
     await queueNotice(id, kind, orderId, now)

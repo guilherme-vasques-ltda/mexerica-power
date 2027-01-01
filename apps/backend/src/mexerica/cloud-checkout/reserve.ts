@@ -2,22 +2,28 @@
 
 import { AppError } from '@/lib/errors'
 
+import { appendCloudHistory, ensureCloudHistoryIndexes } from '../cloud-history/store'
 import { reserveMachine, unitOf } from '../cloud-stock/orders'
 
 import { cloudCheckouts, ensureCheckoutIndexes } from './store'
 
 export async function reserveForCheckout(
-  input: Parameters<typeof reserveMachine>[0],
+  input: Parameters<typeof reserveMachine>[0] & {
+    returnTo?: 'web' | 'desktop'
+    returnUrl?: string
+  },
   now = new Date(),
 ) {
-  const { teamId, attemptKey } = input
+  const { teamId, attemptKey, returnTo, returnUrl } = input
 
-  await ensureCheckoutIndexes()
-  if (await cloudCheckouts().findOne({ teamId, attemptKey, phase: 'released' }))
+  await Promise.all([ensureCheckoutIndexes(), ensureCloudHistoryIndexes()])
+  if (
+    await cloudCheckouts().findOne({ teamId, attemptKey, phase: { $in: ['released', 'closed'] } })
+  )
     throw new AppError(409, 'order_released', 'This attempt has ended; start a new one')
 
-  return reserveMachine(input, now, (order, session, units) =>
-    cloudCheckouts().insertOne(
+  return reserveMachine(input, now, async (order, session, units) => {
+    await cloudCheckouts().insertOne(
       {
         _id: order._id,
         teamId,
@@ -25,6 +31,8 @@ export async function reserveForCheckout(
         machineId: order.machineId,
         generation: order.generation,
         quote: order.quote,
+        ...(returnTo ? { returnTo } : {}),
+        ...(returnUrl ? { returnUrl } : {}),
         units: units.map((unit) => ({
           orderId: unit._id,
           unit: unitOf(unit),
@@ -36,6 +44,17 @@ export async function reserveForCheckout(
         createdAt: now,
       },
       { session },
-    ),
-  )
+    )
+    await appendCloudHistory(
+      {
+        purchase: order._id,
+        team: teamId,
+        kind: 'reserved',
+        time: now,
+        actor: 'customer',
+        idempotencyKey: `reserved:${attemptKey}`,
+      },
+      session,
+    )
+  })
 }

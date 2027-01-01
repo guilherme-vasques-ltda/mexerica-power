@@ -16,6 +16,7 @@ import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { isSmall } from '@/lib/agent/conversation-changes'
 import { lastMessagesOf } from '@/lib/agent/last-message'
+import { sessionsWithQueue } from '@/lib/agent/pending-messages'
 import { runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
@@ -25,6 +26,8 @@ import { sessionDesktops, withDesktops } from '@/lib/claude-code-preview/session
 import { READY_FOR_NEXT_MESSAGE } from '@/lib/claude-code-preview/session-execution-state'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadsBySessionIds } from '@/lib/slack/agent-bot'
+import { changedInRun, lastChanges } from '@/mexerica/quiet-work/last-change'
+import { listedBotRoleField } from '@/mexerica/channels/role'
 import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { markableUnread } from '@/mexerica/mark-unread/service'
 
@@ -111,6 +114,8 @@ export async function serializeConversationList<T extends ListedConversation>(
   /** Also say where the lifecycle filter puts each row, `lifecycle` itself unchanged: a client that
    *  lists every row takes a filter's rows from it, without a second listing. */
   listedLifecycle = false,
+  /** An Agent's role is for people: only a signed-in app is told it. */
+  signedInApp = false,
 ): Promise<Record<string, unknown>[]> {
   const sessionIds = conversations.map((conversation) => conversation.sessionId)
   const slackThreadsPromise: Promise<SlackAgentThreadSummary[]> = getSlackAgentThreadsBySessionIds(
@@ -124,15 +129,13 @@ export async function serializeConversationList<T extends ListedConversation>(
     return []
   })
   // What the runtime last pushed for each session; the list never asks it.
+  const openabIds = conversations.map(
+    (conversation) =>
+      liveAttachment(conversation as unknown as Pick<AgentConversation, 'claudeCodePreview'>)
+        ?.openabSessionId,
+  )
   const runtimeStatesPromise = teamId
-    ? readRuntimeStates(
-        teamId,
-        conversations.map(
-          (conversation) =>
-            liveAttachment(conversation as unknown as Pick<AgentConversation, 'claudeCodePreview'>)
-              ?.openabSessionId,
-        ),
-      )
+    ? readRuntimeStates(teamId, openabIds)
     : Promise.resolve(conversations.map(() => null))
   // A stored idle or dormant snapshot already says no run is live.
   const activeRunsPromise = runtimeStatesPromise.then(async (states) => {
@@ -180,7 +183,7 @@ export async function serializeConversationList<T extends ListedConversation>(
           ),
         )
       : undefined
-  const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
+  const [desktops, faces, answering, lastMessages, runtimes, holds, queued] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
     channelFacesFields(conversations as unknown as AgentConversation[], viewer.id, ownerById),
     // A question a queued message answers no longer waits on anyone.
@@ -201,9 +204,11 @@ export async function serializeConversationList<T extends ListedConversation>(
       : undefined,
     // A spent usage limit, so a Bot's row says Out of usage as its chat does.
     teamId ? usageHolds(bots) : [],
+    sessionsWithQueue(conversations),
   ])
 
   const lifecycles = await lifecycleByIndex
+  const changes = teamId ? await lastChanges(teamId, openabIds) : []
   const markable = await markableUnread(conversations, viewer.id)
 
   return conversations.map((conversation, index) => {
@@ -228,8 +233,10 @@ export async function serializeConversationList<T extends ListedConversation>(
           answering[index],
         ),
       ),
+      ...(signedInApp ? listedBotRoleField(conversation, viewer.id) : {}),
       ...(lifecycles && taskCompletion ? { lifecycle: lifecycles[index] } : {}),
       ...(lifecycles && listedLifecycle ? { listedLifecycle: lifecycles[index] } : {}),
+      ...(queued.has(conversation.sessionId) && { queued: true }),
       ...(markable.has(conversation.sessionId) && { canMarkUnread: true }),
       // A client may rest its poll only while each row's new activity is pushed to it.
       activityPushed: isSmall(conversation as Partial<AgentConversation>),
@@ -241,7 +248,10 @@ export async function serializeConversationList<T extends ListedConversation>(
         runtimeState.state === 'active' && run
           ? { streamId: run.streamId, startedAt: run.startedAt }
           : null,
-      runtimeState,
+      runtimeState:
+        runtimeState.state === 'active' && run
+          ? { ...runtimeState, ...changedInRun(changes[index], run.startedAt) }
+          : runtimeState,
       ...faces[index],
       ...(lastMessages[index] ? { lastMessage: lastMessages[index] } : {}),
       ...(runtimes && bot >= 0

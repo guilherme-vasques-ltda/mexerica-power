@@ -375,6 +375,21 @@ describe.skipIf(!enabled)('multi-unit cloud purchases', () => {
     await closeDb()
   })
 
+  test('starting the server again never drops an index that protects a sale', async () => {
+    const built = async () =>
+      new Map(
+        (
+          await stockOrders()
+            .aggregate([{ $indexStats: {} }])
+            .toArray()
+        ).map((index) => [index.name, index.accesses.since]),
+      )
+    const before = await built()
+
+    await migrateStockOrders()
+    expect(await built()).toEqual(before)
+  })
+
   test('the old unique team index and one-unit row migrate without collisions', () => {
     expect(hasOnlyCompoundTeamIndex).toBe(true)
     expect(migratedLegacy).toMatchObject({

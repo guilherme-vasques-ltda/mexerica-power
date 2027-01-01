@@ -13,6 +13,7 @@ import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { selectedConversationMcpServers } from '@/mexerica/mcp-discovery/selected-servers'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 import { planFirstEnv } from '@/mexerica/plan-first/runtime'
+import { RESENDS_HISTORY_ENV } from '@/mexerica/session-history'
 
 import { listSelectedCredentials } from './credential-listing'
 import { hiddenSkills } from './hidden-skills'
@@ -321,6 +322,7 @@ export async function previewSessionAccess(
       ...connectorEnv(selected.map((entry) => entry.provider)),
       // Mexerica: this server answers for the AI's own web search (chrome-extension/web-lock.ts).
       MEXERICA_WEB_SEARCH_ASKS: '1',
+      ...RESENDS_HISTORY_ENV,
       NUPHOS_HIDDEN_SKILLS: [
         ...hiddenSkills(selected, coding),
         ...(packs?.hiddenSkills ?? []),

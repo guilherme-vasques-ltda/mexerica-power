@@ -23,6 +23,12 @@ export const PAGES: Record<string, string> = {
   issuereadonly: numbered(30).id,
   conflict: numbered(30).id,
   start: numbered(49).id,
+  split: numbered(30).id,
+  splitloading: numbered(30).id,
+  splitempty: numbered(30).id,
+  splitunsupported: numbered(30).id,
+  splitfail: numbered(30).id,
+  splitlimit: numbered(30).id,
   issueloading: numbered(30).id,
   notfound: '80000000-0000-4000-8000-000000009999',
   commentfail: numbered(30).id,
@@ -154,6 +160,21 @@ const failure = (status: number, code: string, message: string) => ({
 })
 const ok = (value: unknown) => ({ ok: true, value })
 
+async function splitAnswer(screen: string) {
+  if (screen === 'splitloading') return new Promise(() => undefined)
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  if (screen === 'splitunsupported') return failure(409, 'issue_split_unsupported', 'No AI')
+  if (screen === 'splitfail') return failure(503, 'issue_split_failed', 'No suggestion')
+  if (screen === 'splitlimit') return failure(429, 'issue_split_limit', 'No more today')
+  const titles = [
+    'Descobrir em quais telas acontece',
+    'Corrigir',
+    'Conferir no iPhone e no Android',
+  ]
+
+  return ok({ titles: screen === 'splitempty' ? [] : titles })
+}
+
 export async function pageAnswer(screen: string, op: IssuePageOperation, issues: Issue[]) {
   switch (op.kind) {
     case 'projectIssue': {
@@ -203,5 +224,9 @@ export async function pageAnswer(screen: string, op: IssuePageOperation, issues:
       return ok({ bots: BOTS.map((bot) => ({ id: bot.sessionId, name: bot.title })) })
     case 'projectIssueStart':
       return ok({ sessionId: 'started', existing: false })
+    case 'projectIssueSplitCancel':
+      return ok(null)
+    case 'projectIssueSplit':
+      return splitAnswer(screen)
   }
 }

@@ -33,6 +33,7 @@ export const AGENT_PACKAGES = new Set([
   '@github/copilot',
   '@google/gemini-cli',
   '@openai/codex',
+  '@opencode/cli',
   '@qwen-code/qwen-code',
   '@sourcegraph/amp',
   'aider-chat',

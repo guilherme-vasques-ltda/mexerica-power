@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { distinct, fontWarnings, layoutWarnings } from './checks.ts'
 
-import type { Snapshot } from './checks.ts'
+import type { Snapshot } from './layout.ts'
 
 const screen = { width: 1000, height: 1000 }
 

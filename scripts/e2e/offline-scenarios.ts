@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about a conversation whose computer is offline, almost out of disk, or out of date.
+import { aiListOpener } from './ai-list.ts'
 import { join } from 'node:path'
 
 import { joinTeam } from './dashboard-scenarios.ts'
@@ -23,7 +24,7 @@ export const offlineScenarios: Scenario[] = [
       await newTask(page)
       await send(page, 'Before the laptop E2E_DELIVERY:before-offline')
       await page.getByText('ACK E2E_DELIVERY:before-offline').waitFor()
-      await page.getByRole('button', { name: /^AI:/ }).click()
+      await (await aiListOpener(page)).click()
       await pickInRow(page, LAPTOP, /Claude Code/)
       await page
         .getByText(`moved this job from Claude Code · E2E fixture agent to`)
@@ -62,7 +63,7 @@ export const offlineScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-outdated')
         await page.getByText('ACK E2E_DELIVERY:before-outdated').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
           .getByText(`moved this job from Claude Code · E2E fixture agent to`)
@@ -135,7 +136,7 @@ export const offlineScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-shared-disk')
         await page.getByText('ACK E2E_DELIVERY:before-shared-disk').waitFor()
-        await page.getByRole('button', { name: /^AI:/ }).click()
+        await (await aiListOpener(page)).click()
         const disk = page.getByRole('menu').getByRole('meter', { name: 'DISK usage' })
         // The teammate joined after this app loaded its members, so it may name them, or fall
         // back to "the computer's owner" as the picker's "Shared by a teammate" line does.

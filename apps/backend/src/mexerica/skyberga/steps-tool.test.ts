@@ -21,6 +21,7 @@ const held = () => setSystemTime(new Date(Date.now() + 15_000))
 async function setup(
   options: {
     recipients?: boolean
+    replaceText?: boolean
     steps?: boolean
     answers?: unknown[]
     lost?: boolean
@@ -29,6 +30,8 @@ async function setup(
     away?: number
     /** What `status` answers in place of a session. */
     held?: unknown
+    /** What a newer Mexerica answers to the steps, having waited for them. */
+    first?: unknown
   } = {},
 ) {
   const calls: { op: string; fields?: Record<string, unknown> }[] = []
@@ -40,8 +43,13 @@ async function setup(
     if (op === drops.op && drops.times-- > 0) throw new Error('dropped')
     if (op === 'status' && options.held !== undefined) return options.held
     if (op === 'status')
-      return { grant, steps: options.steps ?? true, recipients: options.recipients ?? true }
-    if (op === 'steps') return { status: 'running', steps: [] }
+      return {
+        grant,
+        steps: options.steps ?? true,
+        recipients: options.recipients ?? true,
+        replaceText: options.replaceText,
+      }
+    if (op === 'steps') return options.first ?? { status: 'running', steps: [] }
     if (options.lost) throw new Error('lost')
 
     const answer = answers.shift() ?? null
@@ -66,6 +74,41 @@ async function setup(
 
   return { calls, run: module.handlers(ctx).skyberga_steps!, module }
 }
+
+test('steps that are over in the first answer are not asked for again', async () => {
+  const first = { status: 'done', steps: [{ index: 0, status: 'done' }], screen: null }
+  const over = await setup({ first })
+
+  expect((await over.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(over.calls.map(({ op }) => op)).toEqual(['mark', 'steps'])
+  expect(over.calls[1]!.fields).toMatchObject({ wait: 1 })
+  const paused = await setup({ first: { status: 'paused', steps: [] } })
+
+  expect((await paused.run({ steps })).structuredContent).toMatchObject({ status: 'done' })
+  expect(paused.calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
+})
+
+test('only a computer that advertises replacement gets a replacement list', async () => {
+  const steps = [
+    { action: 'type', role: 'AXTextField', label: 'Address', text: 'New', replace: true },
+  ]
+  const old = await setup()
+
+  expect((await old.run({ steps })).isError).toBe(true)
+  expect(old.calls).toEqual([])
+
+  const ready = await setup({ replaceText: true })
+
+  await ready.run({ steps })
+  expect(ready.calls[1]?.fields?.steps).toEqual(steps)
+
+  const wrongAction = await setup({ replaceText: true })
+
+  expect((await wrongAction.run({ steps: [{ action: 'click', replace: true }] })).isError).toBe(
+    true,
+  )
+  expect(wrongAction.calls).toEqual([])
+})
 
 test('starts the steps once with the session grant and waits until they end', async () => {
   const { run, calls } = await setup({
@@ -445,4 +488,27 @@ test('a look-up given on pause only reads once the person has pressed Continue',
   expect(JSON.stringify((await run({ work: 'gone' })).content)).toContain('may have run')
   expect((await run({ work: 'w1', steps })).isError).toBe(true)
   expect(calls.map(({ op }) => op)).not.toContain('steps')
+})
+
+test('calls that did nothing tell the Agent to change its way, and then to stop', async () => {
+  const noteOf = async (more: object) => {
+    const answer = {
+      status: 'failed',
+      steps: [{ index: 0, status: 'failed' }],
+      screen: null,
+      ...more,
+    }
+    const { run } = await setup({ answers: [answer] })
+
+    const { structuredContent } = await run({ steps })
+
+    return (structuredContent as { note?: string } | undefined)?.note ?? ''
+  }
+
+  expect(await noteOf({})).toBe('')
+  expect(await noteOf({ failures: 1 })).toBe('')
+  expect(await noteOf({ failures: 1, repeated: true })).toContain('so it was not tried')
+  expect(await noteOf({ failures: 2 })).toContain('take another way')
+  expect(await noteOf({ failures: 5 })).toContain('Tell the person')
+  expect(await noteOf({ failures: 5, fieldsBeforePause: true })).not.toContain('in a row')
 })

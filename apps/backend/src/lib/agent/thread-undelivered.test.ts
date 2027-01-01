@@ -3,7 +3,7 @@ import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
-import { resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
+import { markTurnProduced, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useBoxWake } from '@/lib/test/doubles/box-wake'
@@ -509,6 +509,157 @@ test('an answer that can never run reopens the question with one plain line', as
     '> Your earlier answer did not run: Internal error: something broke while reading the answer\n\nPick one.',
   )
 })
+
+test.each([
+  ['a limit that renews', "You've hit your session limit · resets 8am (UTC)"],
+  ['credits that ran out', 'Your workspace is out of credits'],
+])(
+  'an answer its agent acted on before %s stopped it stays answered, and is not kept to run again',
+  async (_what, notice) => {
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+      runAgentForTrigger: async () => {
+        const error = new OpenAbRpcError(
+          `**Internal Error** (code: -32603)\nInternal error: ${notice}`,
+          -32603,
+        )
+
+        markTurnProduced(error)
+        throw error
+      },
+    })
+
+    const { run } = await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q3',
+          category: 'approval',
+          question: 'Send the email?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...base, sessionId: 'target' },
+      'Your question (requestId q3) was answered from the Inbox.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+
+    await expect(run).rejects.toThrow(notice)
+    expect(reopened).toHaveLength(0)
+    expect(waiting).toHaveLength(0)
+  },
+)
+
+const offline = () => new AppError(409, 'runtime_offline', 'The computer is offline.')
+
+/** The target's turn fails with `error` after doing, or not, something a second run would repeat. */
+function failsAfter(acted: boolean, error: () => Error) {
+  installTurnRunner({
+    claimAgentRunForSession: async () => () => {},
+    hasActiveAgentRunForSession: async () => false,
+    claimAgentRunOrEnqueue: async () => ({ mode: 'run', carried: [], release: () => {} }),
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+      if (args.sessionId !== 'target') return { status: 'completed' }
+      const failure = error()
+
+      resentAfter(failure, args, { text: '', reasoning: '', tools: 1, acted })
+      throw failure
+    },
+  })
+}
+
+test('another agent’s message whose turn acted and then failed is not run again, and its sender is told', async () => {
+  failsAfter(true, () => new Error('crashed'))
+
+  await (await startThreadTurn(data)).run.catch(() => {})
+  await settle()
+
+  expect(await listPendingUserMessages('owner', 'target')).toEqual([])
+  expect(runs.map((run) => run.sessionId)).toEqual(['target', 'source'])
+  expect(noticeText()).toContain('could not finish')
+  expect(noticeText()).toContain('Check that thread before resending anything')
+})
+
+test('another agent’s message that reached nothing because its computer was away waits to run', async () => {
+  failsAfter(false, offline)
+
+  await (await startThreadTurn(data)).run.catch(() => {})
+  await settle()
+
+  expect(await listPendingUserMessages('owner', 'target')).toHaveLength(1)
+  expect(notices()).toHaveLength(0)
+})
+
+test.each(['approval', 'preference'] as const)(
+  'an answered %s whose agent acted before a common failure stays answered and is not run again',
+  async (category) => {
+    for (const failure of [
+      () => new Error('something broke'),
+      () => new AppError(409, 'runtime_login_required', 'Sign in first.'),
+    ]) {
+      failsAfter(true, failure)
+      const { run } = await startConversationTurn(
+        {
+          ...data,
+          messageId: `answer-${String(runs.length)}`,
+          answers: {
+            id: 'q4',
+            category,
+            question: 'Send the email?',
+            status: 'open',
+            askedAt: new Date(),
+          },
+        },
+        { ...base, sessionId: 'target' },
+        'Your question (requestId q4) was answered from the Inbox.',
+        'agent.resource',
+        systemSender('nuphos:decision', 'Nuphos'),
+      )
+
+      await run.catch(() => {})
+    }
+
+    expect(runs).toHaveLength(2)
+    expect(reopened).toHaveLength(0)
+    expect(waiting).toHaveLength(0)
+    expect(await listPendingUserMessages('owner', 'target')).toEqual([])
+  },
+)
+
+test.each([
+  ['a common failure', () => new Error('something broke'), 1, 0],
+  ['a sign-in', () => new AppError(409, 'runtime_login_required', 'Sign in first.'), 0, 1],
+])(
+  'an answered approval its agent did nothing with before %s is still delivered once',
+  async (_what, failure, opened, kept) => {
+    failsAfter(false, failure)
+    const { run } = await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q5',
+          category: 'approval',
+          question: 'Send the email?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...base, sessionId: 'target' },
+      'Your question (requestId q5) was answered from the Inbox.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+
+    await run.catch(() => {})
+    expect(reopened).toHaveLength(opened)
+    expect(waiting).toHaveLength(kept)
+  },
+)
 
 test('a notice whose stream closed before its prompt was sent waits for the computer', async () => {
   // A computer's stream, which refuses a send once it is closed.

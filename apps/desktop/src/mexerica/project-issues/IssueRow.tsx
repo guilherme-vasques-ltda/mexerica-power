@@ -52,19 +52,24 @@ export function IssueRow({ issue, depth = 0 }: { issue: Issue; depth?: number })
           type="button"
           data-open={issue.id}
           onClick={() => open(issue.id)}
-          className="flex min-h-[42px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-start outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
+          className="flex min-h-[42px] min-w-0 flex-1 cursor-pointer items-center gap-x-2.5 text-start [@container_issues_(max-width:520px)]:flex-wrap [@container_issues_(max-width:520px)]:py-1.5 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
         >
           <span className="w-[58px] shrink-0 text-[12.5px] tabular-nums text-tertiary" dir="ltr">
             {issue.identifier}
           </span>
-          <span className="min-w-[80px] truncate text-[13px] font-medium text-main" dir="auto">
+          <span
+            className="min-w-[80px] truncate text-[13px] font-medium text-main [@container_issues_(max-width:520px)]:w-[calc(100%-68px)]"
+            dir="auto"
+          >
             {issue.title}
           </span>
-          <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-[12px] text-secondary">
+          <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-[12px] text-secondary [@container_issues_(max-width:520px)]:me-auto [@container_issues_(max-width:520px)]:ms-[68px] [@container_issues_(max-width:520px)]:ps-0">
             <TaskBadge issueId={issue.id} />
-            {issue.labels.map((label) => (
-              <LabelPill key={label.id} label={label} />
-            ))}
+            <span className="flex items-center gap-2 empty:hidden [@container_issues_(max-width:680px)]:hidden">
+              {issue.labels.map((label) => (
+                <LabelPill key={label.id} label={label} />
+              ))}
+            </span>
             <DueDate issue={issue} />
           </span>
         </button>

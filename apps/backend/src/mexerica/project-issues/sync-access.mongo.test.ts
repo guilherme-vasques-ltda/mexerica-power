@@ -21,10 +21,11 @@ import { removeLinearOnDeparture } from '../linear/departures'
 import { setAccountBot } from '../linear/grants'
 import { linearKeys } from '../linear/store'
 import { currentEntry } from '../official-mcp/membership'
+import { nestInProject } from '../projects/nesting'
 
 import { ana, bia, issueHarness, team } from './tests/project-issues.harness.fixture'
 import { issueConsents } from './sync-store'
-import { syncHarness } from './sync.harness.fixture'
+import { pull, syncHarness } from './sync.harness.fixture'
 
 const h = issueHarness()
 const s = syncHarness(h)
@@ -106,12 +107,104 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a Bot could not do', () => 
 
   test('stays undone when the Bot itself becomes a plain conversation', async () => {
     const botId = await addBot()
-    const { key } = await started({ parentSessionId: botId })
+    const { project, key } = await h.linked({ kind: 'team', id: h.linear().red })
+    const issue = h.linear().issues[1]!
+    const followed = {
+      id: 'linear',
+      key: `linear/${h.linear().org}/${issue.id}`,
+      provider: 'linear',
+      integrationId: h.linear().org,
+      resourceId: issue.id,
+      title: 'X-1',
+      url: 'https://linear.app/sample/issue/X-1',
+      state: 'unstarted',
+      linkedAt: new Date().toISOString(),
+    }
 
+    await s.addTask(project._id, ana, {
+      parentSessionId: botId,
+      linkedResources: [followed, pull(1, 'merged')],
+    })
+    s.landed.add('github/1/2/1')
     await allow(key.id, botId, ['read'])
-    expect(await setConversationAvatar(botId, null, ana)).toBeTruthy()
+    await s.sweep()
     await s.tick()
+    expect(await setConversationAvatar(botId, null, ana)).toBeTruthy()
+    await s.tick(24 * 60 * 60_000)
+    await s.tick(24 * 60 * 60_000)
     expect(s.writes()).toEqual([])
+  })
+
+  test('nor does a Bot that was a project’s own, until the person chooses it by name', async () => {
+    const { project, key } = await started()
+    const botId = await addBot()
+
+    await agentConversations().updateOne({ sessionId: botId }, { $set: { projectBotId: botId } })
+    const sessionId = await s.addTask(project._id, ana, { parentSessionId: botId })
+
+    await s.sweep()
+    expect(await s.ledger(sessionId)).toMatchObject({
+      issueId: null,
+      lastError: 'linear_bot_not_allowed',
+    })
+    await allow(key.id, botId, ['read', 'create', 'edit'])
+    await s.tick()
+    expect((await s.ledger(sessionId))!.issueId).toBeString()
+  })
+
+  for (const verbs of [null, ['read']] as const)
+    test(`nor does its Task once an agent moves it under another Bot, ${verbs ? 'chosen to read' : 'never chosen'}`, async () => {
+      const { project, key } = await started()
+      const [former, other] = [await addBot(), await addBot()]
+
+      await agentConversations().updateOne(
+        { sessionId: former },
+        { $set: { projectBotId: former } },
+      )
+      if (verbs) await allow(key.id, former, [...verbs])
+      const sessionId = await s.addTask(project._id, ana, { parentSessionId: former })
+      const move = nestInProject({ userId: ana, teamId: team }, sessionId, other)
+
+      await expect(move).rejects.toMatchObject({ code: 'thread_gains_access' })
+      await s.sweep()
+      expect((await s.ledger(sessionId))?.issueId ?? null).toBeNull()
+    })
+
+  test('nor does its Task in two moves, nor under a chat of no Bot', async () => {
+    const { project, key } = await started()
+    const [reader, other] = [await addBot(), await addBot()]
+    const move = (sessionId: string, to: string | null) =>
+      nestInProject({ userId: ana, teamId: team }, sessionId, to)
+    const refused = { code: 'thread_gains_access' }
+
+    await allow(key.id, reader, ['read'])
+    const sessionId = await s.addTask(project._id, ana, { parentSessionId: reader })
+    const plain = await s.addTask(project._id, ana)
+
+    await expect(move(sessionId, plain)).rejects.toMatchObject(refused)
+    await move(sessionId, null)
+    await expect(move(sessionId, other)).rejects.toMatchObject(refused)
+    await expect(move(sessionId, plain)).rejects.toMatchObject(refused)
+    await move(sessionId, reader)
+    await move(sessionId, null)
+    await agentConversations().deleteOne({ sessionId: reader })
+    await expect(move(sessionId, other)).rejects.toMatchObject(refused)
+    await s.sweep()
+    expect((await s.ledger(sessionId))?.issueId ?? null).toBeNull()
+  })
+
+  test('without any Linear of the person, such a Task still moves', async () => {
+    const { project } = await started()
+    const [former, other] = [await addBot(), await addBot()]
+
+    await agentConversations().updateOne({ sessionId: former }, { $set: { projectBotId: former } })
+    await linearKeys().deleteMany({ teamId: team, userId: ana })
+    const sessionId = await s.addTask(project._id, ana, { parentSessionId: former })
+
+    await nestInProject({ userId: ana, teamId: team }, sessionId, other)
+    expect(await agentConversations().findOne({ sessionId })).toMatchObject({
+      parentSessionId: other,
+    })
   })
 
   test('nor does a chat whose connections leave Linear out', async () => {
@@ -186,7 +279,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a yes', () => {
       await h.addKey(bia, [h.linear().red])
       const { generation } = (await call('GET', `${base}/link`)).body.link
 
-      await call('PUT', `${base}/consent`, { allowed: true, generation })
+      await call('PUT', `${base}/consent`, { allowed: true, creating: true, generation })
       expect((await call('GET', `${base}/link`)).body.consent).toBe('yes')
       const doc = (await teams().findOne(at))!
       const back = doc.members.find((member) => member.userId.toHexString() === bia)!

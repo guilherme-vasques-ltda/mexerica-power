@@ -17,6 +17,8 @@ Desktop groups settings by what they are for. A page opens its options, and some
 - **Team**, with the team's name: People (name and icon, chat options, Members), Plan and usage (Billing, Files and storage).
 - **Help**, and **Advanced** in the Complete mode (Sync my setup, Webhooks, Audit log, and server administration for server operators).
 
+**Mexerica Cloud in Desktop Billing:** members can see the team plan and who can buy; only administrators can act on an offer. The section appears only when the server returns a visible customer answer, so older servers can omit it. Purchase, resume and payment status follow GET from the server: returning from the payment page does not mean payment succeeded. A delivered computer opens only when its `deviceId` is in the current person's `computers` list. iOS, Android, CLI and the extension do not have this purchase UI yet.
+
 **Simple and Complete (Desktop, iPhone and Android):** the switch is at the foot of the Settings list and is saved on that device. **Simple**, the default, shows what most people use; each page has **Show more options** for the rest. **Complete** shows everything. Nothing changes place between the two, and the search finds every setting in both. If someone cannot find an option, suggest the search first, then **Complete**.
 
 **No longer in the Settings list (Desktop):** the Team Wiki and My pages (open them from Drive), Projects (sidebar), Skills (Plugins → Skills) and Archived (the box icon above the **Conversations** and **Jobs** lists, once something is archived). The Settings search still opens them. An older Desktop app keeps the previous groups.

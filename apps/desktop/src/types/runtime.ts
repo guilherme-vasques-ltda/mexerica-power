@@ -59,6 +59,8 @@ export function agentProvider(provider: string): (typeof AGENT_PROVIDER)[AgentPr
 export type LocalRuntimeSummary = {
   engine?: import('../mexerica/engine/contract').EngineOrigin
   ownerUserId: string
+  /** The Pi the app carries, in a team that does not have it: it takes no new message. */
+  modelOff?: true
   deviceId: string
   deviceLabel: string
   /** The agent's own name; absent while it has its provider's. */
@@ -84,6 +86,8 @@ export type LocalRuntimeSummary = {
   signInEnded?: true
   /** Connected computer reporting its inventory without this agent. */
   agentUnavailable?: boolean
+  /** The provider refused its last turn's sign-in: read as signed out, though a message can try it. */
+  signInRefused?: true
   /** Why the runtime CLI failed its existing startup probe. */
   probeError?: string
   /** Who signed it in through Nuphos, and when, while it is signed in. */

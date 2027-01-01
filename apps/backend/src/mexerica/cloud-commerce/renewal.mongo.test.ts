@@ -57,6 +57,7 @@ const next = {
 const customer = randomUUID()
 const paid: RenewalPorts = {
   graceMs: 10_000,
+  keepMs: 10_000,
   read: () =>
     Promise.resolve({
       cycle: next,

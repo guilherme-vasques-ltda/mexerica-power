@@ -60,6 +60,7 @@ private struct Request: Decodable {
     let button, text, direction, keys, menu: String?
     let drop: Bounds?
     let amount: Double?
+    let hold: Bool?
 }
 
 private struct Bounds: Decodable {
@@ -76,27 +77,50 @@ private struct DraftCheck: Decodable {
     let identity: ControlIdentity
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
+        guard let field = place(app, window, request), let value = written(field) else { return false }
+        return fingerprint(value) == text
+    }
+
+    /// The very field this was written in, whatever it holds now.
+    func place(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> AXUIElement? {
         guard request.action == "click" || request.action == "live_keys",
               bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
-              let area = frame(window), area.contains(bounds.rect) else { return false }
+              let area = frame(window), area.contains(bounds.rect) else { return nil }
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
         guard let field = candidate, !secure(field), let enclosing = container(field),
-              CFEqual(enclosing, window) else { return false }
+              CFEqual(enclosing, window) else { return nil }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
                   key == "return" || key == "enter" || LiveKeys.draftShortcuts.contains(keys),
                   let focused = element(attr(app, kAXFocusedUIElementAttribute)), CFEqual(field, focused)
-            else { return false }
+            else { return nil }
         }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
-              identity.matches(field), let value = written(field),
-              fingerprint(value) == text else { return false }
-        return true
+              identity.matches(field) else { return nil }
+        return field
     }
+}
+
+/// The window with the focus of the app in front, when it is the one asked about. In the background it
+/// may be covered, and then it is the only one of its app in that place. `read` runs in between: what
+/// it answers counts only if nothing of that changed meanwhile.
+private func inPlace<T>(_ request: Request, deadline: UInt64,
+                        _ read: (AXUIElement, AXUIElement) -> T?) -> T? {
+    let behind = request.mode == "background"
+    let ahead = { behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid }
+    guard allowedProcess(request), let area = windowFrame(request), ahead() else { return nil }
+    let app = AXUIElementCreateApplication(request.pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    let open = behind ? attr(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        : [element(attr(app, kAXFocusedWindowAttribute))].compactMap { $0 }
+    let found = open.filter { frame($0).map { near($0, area) } ?? false }
+    guard found.count == 1, let answer = read(app, found[0]) else { return nil }
+    return allowedProcess(request) && windowFrame(request) == area && ahead() &&
+        DispatchTime.now().uptimeNanoseconds < deadline ? answer : nil
 }
 
 private struct DraftProbe: Decodable {
@@ -112,17 +136,45 @@ private struct DraftProbe: Decodable {
                               action: keys == nil ? "click" : "live_keys", role: draft.role,
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
-                              keys: keys, menu: nil, drop: nil, amount: nil)
-        guard allowedProcess(request), let area = windowFrame(request),
-              NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.15)
-        guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-              let bounds = frame(window), near(bounds, area), draft.matches(app, window, request)
-        else { return false }
-        return allowedProcess(request) && windowFrame(request) == area &&
-            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid &&
-            DispatchTime.now().uptimeNanoseconds < deadline
+                              keys: keys, menu: nil, drop: nil, amount: nil, hold: nil)
+        return inPlace(request, deadline: deadline) { draft.matches($0, $1, request) ? true : nil } == true
+    }
+}
+
+/// The text of the message about to go, for the question on the bar. It is the field that was
+/// written in or, when that is not known, the one with the cursor. A field of one line may be the
+/// subject, so it only counts when a key sends it or the message was just written there. Never a
+/// password.
+private struct MessageProbe: Decodable {
+    let pid: Int32
+    let startTime: String
+    let windowId: CGWindowID
+    let behind: Bool
+    let draft: DraftCheck?
+    let byCursor: Bool
+
+    func read() -> String? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + 500_000_000
+        let request = Request(pid: pid, startTime: startTime, windowId: windowId, mode: behind ? "background" : "act",
+                              action: "click", role: draft?.role ?? "AXTextArea",
+                              deadlineNs: String(deadline),
+                              bounds: draft?.bounds ?? Bounds(x: 0, y: 0, width: 1, height: 1),
+                              controlIdentity: nil, draft: draft, eventTag: 0, button: nil, text: nil,
+                              direction: nil, keys: nil, menu: nil, drop: nil, amount: nil, hold: nil)
+        return inPlace(request, deadline: deadline) { app, window in
+            guard !IsSecureEventInputEnabled(),
+                  let field = draft?.place(app, window, request) ?? focused(app, window)
+            else { return nil }
+            return written(field)
+        }
+    }
+
+    private func focused(_ app: AXUIElement, _ window: AXUIElement) -> AXUIElement? {
+        guard let field = element(attr(app, kAXFocusedUIElementAttribute)), !secure(field),
+              let role = attr(field, kAXRoleAttribute) as? String,
+              byCursor ? textRoles.contains(role) : role == "AXTextArea",
+              let enclosing = container(field), CFEqual(enclosing, window) else { return nil }
+        return field
     }
 }
 
@@ -255,7 +307,9 @@ private struct State {
         } else { range = nil }
     }
 
-    func effect(_ after: State, text: Bool) -> String? {
+    /// `field`: the control takes text. Any other control gets the focus from the press itself, also
+    /// when the press did nothing.
+    func effect(_ after: State, text: Bool, field: Bool) -> String? {
         if let value, let next = after.value, next != value {
             return text ? "value_changed" : "state_changed"
         }
@@ -264,7 +318,7 @@ private struct State {
         if let selected, let next = after.selected, selected != next { return "selection_changed" }
         if let range, let next = after.range,
            range.location != next.location || range.length != next.length { return "selection_changed" }
-        if let focused, focused == false, after.focused == true { return "focus_changed" }
+        if field, let focused, focused == false, after.focused == true { return "focus_changed" }
         return nil
     }
 }
@@ -807,10 +861,14 @@ private func performNameField(_ request: Request, _ app: AXUIElement, _ window: 
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    // The menu bar of an app answers without the app being in front. Keys and scrolling do not.
+    let inPlace = {
+        (request.action == "menu" && request.mode == "background") ||
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid
+    }
     guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
-          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+          allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect), inPlace() else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     if let field = nameField(app, request, window) {
@@ -819,8 +877,7 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     guard request.action != "name_text", let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
           let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
     if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
-    guard allowedProcess(request), windowFrame(request) == window,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+    guard allowedProcess(request), windowFrame(request) == window, inPlace(),
           request.draft?.matches(app, focusedWindow, request) ?? true,
           DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
     if request.action == "menu" {
@@ -1020,6 +1077,12 @@ private func perform(_ request: Request) -> Evidence {
 
     // Refuse the replacement before reading editable values or issuing any mutation.
     guard controlMatches() else { return refused }
+    // With the control in hand, main looks at the tab once more. From here on it is this control, in
+    // the tab it was found in, or none.
+    if request.hold == true {
+        FileHandle.standardOutput.write(Data("held\n".utf8))
+        guard readLine() == "go" else { return refused }
+    }
     let isText = request.action == "type_text" || request.action == "paste"
     if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
@@ -1032,6 +1095,12 @@ private func perform(_ request: Request) -> Evidence {
         else { return refused }
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
+    }
+    // A value can be set with the cursor left in another field, where the next key would go. Only in an
+    // empty one: taking the cursor may select what is there, and writing would then replace it.
+    if isText && !webText && !hasFocus() && written(hit) == "" && permitsWrite() {
+        AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
     }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
@@ -1112,6 +1181,7 @@ private func perform(_ request: Request) -> Evidence {
     // An app can say it does not support what it was asked and do it anyway, so this route is only
     // for a control that was not asked anything yet. A refusal always means nothing was tried.
     if via == nil, result == .actionUnsupported {
+        guard request.hold != true else { return refused }
         // The PID route targets coordinates, so check the live element at the same binding too.
         if request.action != "paste" {
             var current: AXUIElement?
@@ -1133,7 +1203,7 @@ private func perform(_ request: Request) -> Evidence {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
         }
         let next = State(hit, request)
-        if let effect = prior.effect(next, text: isText), !isText || next.value == expected {
+        if let effect = prior.effect(next, text: isText, field: textRoles.contains(role)), !isText || next.value == expected {
             return Evidence(verified: true, via: via, observedSummary: effect)
         }
         if draft?.left == true {
@@ -1214,6 +1284,14 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
           let probe = try? JSONDecoder().decode(DraftProbe.self, from: Data(input.utf8)),
           probe.matches() else { exit(1) }
     print("match")
+    exit(0)
+}
+if CommandLine.arguments.dropFirst() == ["--read-message"] {
+    guard let input = readLine(), input.utf8.count <= 4096,
+          let probe = try? JSONDecoder().decode(MessageProbe.self, from: Data(input.utf8)),
+          let text = probe.read(), text.utf16.count <= 20_000,
+          let answer = try? JSONEncoder().encode(["text": text]) else { exit(1) }
+    FileHandle.standardOutput.write(answer)
     exit(0)
 }
 if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",

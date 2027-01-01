@@ -203,19 +203,6 @@ export function setSessionResumeFence(
   else sessionResumeFences.set(session, fence)
 }
 
-/** Reads the fencing metadata associated with a TeamSession (without aborted signals). */
-export function getSessionResumeFence(session: object): SessionResumeFence | undefined {
-  const stored = sessionResumeFences.get(session)
-
-  if (!stored) return undefined
-
-  return {
-    ...(stored.generation !== undefined ? { generation: stored.generation } : {}),
-    ...(stored.handoffEpoch !== undefined ? { handoffEpoch: stored.handoffEpoch } : {}),
-    ...(stored.reservationToken ? { reservationToken: stored.reservationToken } : {}),
-  }
-}
-
 /**
  * Merges the latest DB `(generation, handoffEpoch)` with any cached same-generation state.
  * When the generation advances, uses the new generation's DB epoch (defaulting to `0` when absent)
@@ -248,12 +235,17 @@ export async function loadRefreshResumeFence(
   conversationId: string,
   teamId: string,
 ): Promise<SessionResumeFence | undefined> {
-  const doc = await agentConversations()
-    .findOne(
-      { sessionId: conversationId, teamId },
-      {
-        projection: { claudeCodePreviewGeneration: 1, 'claudeCodePreviewContext.handoffEpoch': 1 },
-      },
+  const doc = await Promise.resolve()
+    .then(() =>
+      agentConversations().findOne(
+        { sessionId: conversationId, teamId },
+        {
+          projection: {
+            claudeCodePreviewGeneration: 1,
+            'claudeCodePreviewContext.handoffEpoch': 1,
+          },
+        },
+      ),
     )
     .catch(() => null)
 
@@ -262,4 +254,19 @@ export async function loadRefreshResumeFence(
     doc?.claudeCodePreviewGeneration,
     doc?.claudeCodePreviewContext?.handoffEpoch,
   )
+}
+
+/**
+ * The rank to come back on a dropped connection with. Every turn raises it, and another server may
+ * have resumed the session with a newer one since this server opened it.
+ */
+export async function currentResumeFence(session: {
+  conversationId: string
+  teamId: string
+}): Promise<SessionResumeFence | undefined> {
+  const fence = await loadRefreshResumeFence(session, session.conversationId, session.teamId)
+
+  setSessionResumeFence(session, fence)
+
+  return fence
 }

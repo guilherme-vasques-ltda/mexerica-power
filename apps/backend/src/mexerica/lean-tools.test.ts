@@ -108,6 +108,9 @@ describe('lean tools on OpenCode', () => {
     expect(await dispatch({ tool: 'probe', arguments: { word: 'pong' } })).toMatchObject({
       structuredContent: { echoed: 'pong' },
     })
+    expect(await dispatch({ tool: 'probe', arguments: { text: 'pong' } })).toMatchObject({
+      isError: true,
+    })
     expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
     expect(typeof handlers.request_user_decision).toBe('function')
     expect(typeof handlers.todos).toBe('function')
@@ -207,6 +210,11 @@ const leanHash = (runtime: string | undefined, epoch?: number) =>
   toolsHash(
     nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch), runtime).toolDefinitions,
   )
+
+test('Pi declares what OpenCode declares', () => {
+  expect(declared('pi')).toEqual(declared('opencode'))
+  expect(leanHash('pi')).not.toBe(toolsHash(declared()))
+})
 
 describe('lean tools on Codex', () => {
   const codex = config.mexericaLeanToolsCodex

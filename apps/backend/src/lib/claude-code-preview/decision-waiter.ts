@@ -13,7 +13,7 @@ import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
-import type { CardExtras } from '@/mexerica/plan-status-approval/card'
+import type { CardExtras, CardRecord } from '@/mexerica/plan-status-approval/card'
 
 export type PreviewWaitKind =
   | 'permission-grant'
@@ -36,7 +36,7 @@ export type PreviewWait = {
   nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
   /** Server-owned metadata. Never contains the command or its inputs. */
-  approvalCard?: { toolName: string; chatClosable: boolean }
+  approvalCard?: CardRecord
   deadlineAt?: number
 }
 

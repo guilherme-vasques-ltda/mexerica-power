@@ -74,7 +74,7 @@ export function Working({
   onOpenTask?: (sessionId: string) => void
   onOpen: (issueId: string) => void
 }) {
-  const { tasks, running, canWrite } = useBoard()
+  const { at, bots, tasks, running, canWrite } = useBoard()
   const [starting, setStarting] = useState(false)
   const mine = tasks.get(issue.id) ?? []
   const busy = below.filter((each) =>
@@ -115,6 +115,8 @@ export function Working({
         {under}
         {starting && (
           <StartDialog
+            at={at}
+            faces={bots}
             issue={issue}
             onClose={() => setStarting(false)}
             onStarted={(sessionId) => {

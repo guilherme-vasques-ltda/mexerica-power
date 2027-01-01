@@ -13,6 +13,7 @@ import { PocketError } from '../../../mexerica/pocket/PocketFacts'
 import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { PocketMore } from '../../../mexerica/pocket/PocketMore'
 import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
+import { KeepAnswerSlot } from '../../../mexerica/saved-answers/KeepAnswer'
 import { PushedFiles } from '../../channels/ChannelFiles'
 import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
@@ -78,7 +79,7 @@ export function ChoiceCard({
   const teamId = conversation?.teamId
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
   const card = { toolCallId, ...(requestId && { requestId }), question, options }
-  const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
+  const { chosen, delivered, failed, submit } = useSubmit(ctx, card, recorded)
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   // Dismiss asks for its optional reason first, in a field under the options.
   const [asking, setAsking] = useState(false)
@@ -153,6 +154,16 @@ export function ChoiceCard({
             <DecisionBody text={said} full />
             <ClosedOptions questions={form} chosen={recorded} />
           </PocketMore>
+        )}
+        {dismissed !== 'yes' && (
+          <KeepAnswerSlot
+            category={category}
+            several={Boolean(questions)}
+            requestId={requestId}
+            options={options}
+            sent={delivered}
+            recorded={recorded}
+          />
         )}
       </div>
     )

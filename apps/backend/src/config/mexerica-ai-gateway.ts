@@ -83,7 +83,7 @@ export function gatewayUrl(
 }
 
 /** One name the app shows and asks for, and the gateway route it stands for. */
-export type MexericaAiRoute = { id: string; route: string }
+export type MexericaAiRoute = { id: string; route: string; images?: true }
 
 /** A route named `memoria` (or `memoria-…`) only shortens memory searches, never a chat. */
 export const chatRoutes = (routes: readonly MexericaAiRoute[]) =>
@@ -99,6 +99,7 @@ export const MEXERICA_AI_ROUTE_NAME = /^[\w.:@-]{1,100}$/u
  * The cost estimate is required too: without it the server cannot hold the daily spending cap.
  */
 export function mexericaAiGatewayConfig() {
+  const withImages = new Set(optionalList('MEXERICA_AI_GATEWAY_IMAGE_ROUTES'))
   const routes = optionalList('MEXERICA_AI_GATEWAY_ROUTES').flatMap((entry): MexericaAiRoute[] => {
     const [id, route = id] = entry.split('=').map((part) => part.trim())
 
@@ -109,7 +110,7 @@ export function mexericaAiGatewayConfig() {
       )
     }
 
-    return [{ id, route }]
+    return [{ id, route, ...(withImages.has(id) ? { images: true as const } : {}) }]
   })
   const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'), {
     hosts: MEXERICA_AI_GATEWAY_URL_HOSTS,
@@ -140,6 +141,8 @@ export function mexericaAiGatewayConfig() {
       min: 256,
       max: 1_000_000,
     }),
+    /** The most input tokens one image may use on any route that takes them, held for each. */
+    imageTokens: boundedInt('MEXERICA_AI_GATEWAY_IMAGE_TOKENS', 10_000, { min: 1, max: 1_000_000 }),
     /** Estimated USD the whole server may spend per UTC day; at it, the offer is withdrawn. */
     dailyUsd: boundedFloat('MEXERICA_AI_GATEWAY_DAILY_USD', 20, { min: 0.01, max: 1_000_000 }),
     /** USD per million input and output tokens, for the usage record's estimate and the cap. */

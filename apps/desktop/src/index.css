@@ -2191,6 +2191,12 @@
   right: calc(0.75rem + var(--sheet-inset));
 }
 
+/* Berga's new screen opens the closed dock from its header's menu. */
+[data-workspace-split-pane]:has([data-berga-dock-in-menu])
+  .workspace-dock-toggle[aria-pressed='false'] {
+  display: none;
+}
+
 /* Inactive headers receive clicks to select their pane. The active pane keeps
    native window dragging; tab buttons retain their existing no-drag regions. */
 [data-split-multiple='true'][data-pane-active='false'] .titlebar-drag {

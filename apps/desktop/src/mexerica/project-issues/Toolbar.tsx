@@ -42,7 +42,7 @@ export function Toolbar({
   onDisplay: (anchor: Element) => void
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3.5 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-[var(--issues-edge,0.875rem)] py-2">
       <div role="group" aria-label={t('Views')} className="flex gap-1">
         {tabs().map(([key, name]) => (
           <Button
@@ -88,7 +88,7 @@ export function Toolbar({
         </Button>
       )}
       <span className="flex-1" />
-      <InputGroup className="flex h-8 w-[190px] items-center gap-1.5 rounded-md bg-surface-sunken px-2">
+      <InputGroup className="flex h-8 min-w-[132px] max-w-[190px] flex-[1000] items-center gap-1.5 rounded-md bg-surface-sunken px-2">
         <Search className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden />
         <input
           ref={searchRef}

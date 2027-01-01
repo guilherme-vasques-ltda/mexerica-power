@@ -27,12 +27,14 @@ import {
   optionsQuery,
   patchBody,
   reactionBody,
+  splitBody,
   syncBody,
 } from './input'
 import { readLink, saveLink, saveSync } from './link'
 import { readMeta } from './meta'
 import { linkOptions } from './options'
 import { listIssues, readIssue } from './read'
+import { splitIssue } from './split'
 import { removeProjectIssueLink } from './store'
 import { createTaskRoutes } from './task-routes'
 import { createIssue, updateIssue } from './write'
@@ -125,7 +127,7 @@ export function createIssueRoutes(live: ProjectDeps, deps: LinearDeps = {}) {
     const { owner, place } = await editor(c, c.req.valid('param').projectId)
     const { sync, expectedRevision } = c.req.valid('json')
 
-    await saveSync(place, sync, expectedRevision)
+    await saveSync(owner.userId, place, sync, expectedRevision)
 
     return c.json(await readLink(owner, place, true, deps.fetch))
   })
@@ -173,6 +175,14 @@ export function createIssueRoutes(live: ProjectDeps, deps: LinearDeps = {}) {
     const { owner, place } = await writer(c, projectId)
 
     return c.json(await createComment(owner, place, issueId, c.req.valid('json'), deps.fetch), 201)
+  })
+
+  app.post(`${base}/:issueId/split`, issue, zv('json', splitBody), async (c) => {
+    const { projectId, issueId } = c.req.valid('param')
+    const { owner, place } = await writer(c, projectId)
+    const input = c.req.valid('json')
+
+    return c.json(await splitIssue(owner, place, issueId, input, c.req.raw.signal, deps.fetch))
   })
 
   app.get(`${base}/:issueId/children`, issue, zv('query', childrenQuery), async (c) => {

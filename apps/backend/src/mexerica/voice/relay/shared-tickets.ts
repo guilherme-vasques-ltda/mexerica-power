@@ -1,6 +1,8 @@
+import { AppError } from '@/lib/errors'
 import { keepShared, readShared, takeShared } from '@/mexerica/shared-memory'
 
 import { TICKET_MS } from './limits'
+import { claimPlace } from './shared-places'
 
 import type { CallTicket, RelaySlots } from './limits'
 
@@ -8,8 +10,18 @@ import type { CallTicket, RelaySlots } from './limits'
 // server (MEP-2656): the ticket waits where all of them see it. Who speaks is looked up again there.
 const name = (userId: string, id: string) => `voice-call:${userId}:${id}`
 
-export const shareTicket = ({ who: _who, ...ticket }: CallTicket) =>
-  keepShared(name(ticket.userId, ticket.id), ticket, TICKET_MS)
+/** Shows the call to every server, or refuses it when the person is already on one elsewhere. */
+export async function shareTicket(
+  slots: RelaySlots,
+  { who: _who, ...ticket }: CallTicket,
+  limit: number,
+) {
+  if (!(await claimPlace(ticket.userId, ticket.id, limit))) {
+    slots.release(ticket.id)
+    throw new AppError(409, 'voice_call_active', 'A live call is already open for this person')
+  }
+  await keepShared(name(ticket.userId, ticket.id), ticket, TICKET_MS)
+}
 
 /** The ticket, once, from this server or the one that opened it. */
 export async function takeTicket(slots: RelaySlots, id: string, userId: string) {

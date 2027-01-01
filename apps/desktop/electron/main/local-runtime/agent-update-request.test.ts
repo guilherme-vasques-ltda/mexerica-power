@@ -30,7 +30,7 @@ function host(
   over: { file?: string | null; install?: () => Promise<void>; ownsMachine?: boolean } = {},
 ) {
   const calls = {
-    installs: [] as [string, string][],
+    installs: [] as string[][],
     restarts: [] as string[],
     changes: 0,
     passed: [] as unknown[],
@@ -39,8 +39,8 @@ function host(
   const updates = agentUpdate({
     ownsMachine: over.ownsMachine ?? true,
     locate: async () => (over.file === undefined ? CODEX : over.file),
-    install: async (prefix, pkg) => {
-      calls.installs.push([prefix, pkg])
+    install: async (prefix, pkg, replaced) => {
+      calls.installs.push(replaced ? [prefix, pkg, replaced] : [prefix, pkg])
       await over.install?.()
     },
     restart: async (provider) => calls.restarts.push(provider),
@@ -75,6 +75,48 @@ test('npmPrefix finds where npm installed a CLI, and nothing when npm did not', 
   // Another package's directory whose name only starts the same.
   assert.equal(npmPrefix('/p/lib/node_modules/@openai/codex-extra/bin/x', '@openai/codex'), null)
 })
+
+test('moves OpenCode from the 1.x package to the one 2.x ships as, and keeps to it afterwards', async () => {
+  const old = host({ file: '/p/lib/node_modules/opencode-ai/bin/opencode.exe' })
+
+  await old.handle({ method: 'agentUpdate', provider: 'opencode' })
+  await old.done
+  assert.deepEqual(old.calls.installs, [['/p', '@opencode/cli', 'opencode-ai']])
+  const now = host({ file: '/p/lib/node_modules/@opencode/cli/bin/opencode.exe' })
+
+  await now.handle({ method: 'agentUpdate', provider: 'opencode' })
+  await now.done
+  assert.deepEqual(now.calls.installs, [['/p', '@opencode/cli']])
+})
+
+test(
+  'npmUpdate drops the replaced package only once the new one is installed',
+  { skip: process.platform === 'win32' },
+  async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'npm-replace-'))
+    const old = path.join(dir, 'lib', 'node_modules', 'opencode-ai')
+
+    try {
+      mkdirSync(old, { recursive: true })
+      writeFileSync(
+        path.join(dir, 'npm'),
+        '#!/bin/sh\necho "$@" >> "$HOME/log"\nexit "$NPM_EXIT"\n',
+      )
+      chmodSync(path.join(dir, 'npm'), 0o755)
+      const env = { PATH: `${dir}:/usr/bin:/bin`, HOME: dir }
+      const update = (exit: string) =>
+        npmUpdate(dir, '@opencode/cli', { ...env, NPM_EXIT: exit }, 'opencode-ai')
+
+      await assert.rejects(update('1'))
+      assert.equal(existsSync(old), true)
+      await update('0')
+      assert.equal(existsSync(old), false)
+      assert.match(readFileSync(path.join(dir, 'log'), 'utf8'), /^install -g --force --prefix/mu)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  },
+)
 
 test('updates the named CLI where npm installed it, then restarts only that agent', async () => {
   const { status, handle, calls, done } = host()

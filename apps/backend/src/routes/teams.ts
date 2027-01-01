@@ -61,8 +61,12 @@ import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { githubAccountRulesRoutes } from '@/mexerica/github-account-rules/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { createUsageSpikeRoutes } from '@/mexerica/usage-spike/routes'
+import { createCloudCustomerRoutes } from '@/mexerica/cloud-customer/routes'
+import { createCloudSaleSimulatorTeamRoutes } from '@/mexerica/cloud-sale-simulator/routes'
+import { createCloudWorkRoutes } from '@/mexerica/cloud-work/routes'
+import { cloudSaleEnabled, cloudSaleRuntime } from '@/mexerica/cloud-sale/runtime'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
-import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
+import { requireAuth, requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { aliyunAccountsRoutes } from '@/routes/aliyun-accounts'
@@ -189,6 +193,21 @@ const teamScoped = new Hono<{
 
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', dispatchConversationTeamApi)
+
+if (cloudSaleEnabled())
+  teamScoped.route(
+    '/mexerica-cloud',
+    createCloudCustomerRoutes(cloudSaleRuntime().customerReadSettings, {
+      requireAuth,
+      requireTeamMember: requireTeamMember(),
+      requireAdministrator: requireTeamRole('ADMINISTRATOR'),
+    }),
+  )
+if (config.mexericaCloudSale.mode === 'simulated')
+  teamScoped.route(
+    '/mexerica-cloud-simulator',
+    createCloudSaleSimulatorTeamRoutes(requireTeamRole('ADMINISTRATOR')),
+  )
 
 registerSkybergaRoutes(teamScoped)
 registerTeamManagementRoutes(teamScoped)
@@ -392,6 +411,7 @@ teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
 teamScoped.route('/agent-exchanges', createAgentExchangeRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-cloud-work', createCloudWorkRoutes())
 teamScoped.route('/mexerica-saved-answers', createSavedAnswerRoutes())
 teamScoped.route('/mexerica-project-deliverables', createDeliverableRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())

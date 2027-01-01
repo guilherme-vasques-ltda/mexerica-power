@@ -16,6 +16,8 @@ import { runtimeConfirmedStop, stopAnnouncement } from '../../../mexerica/chat/s
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
+import { useSpeakerBox } from '../../../mexerica/chat/useSpeakerBox'
+import { useCastComposer } from '../../../mexerica/project-agents/useCastComposer'
 import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
@@ -46,6 +48,9 @@ import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
+
+import { useScrollbarInset } from '../../../mexerica/berga/screen/useScrollbarInset'
+import { useWaitingLine } from '../../../mexerica/berga/screen/useWaitingLine'
 
 import { ChatColumn } from './ChatColumn'
 import { Composer } from './Composer'
@@ -357,15 +362,24 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     questions,
     box: composer,
   })
+  const waitingLine = useWaitingLine(
+    teamId ?? '',
+    currentUserId ?? '',
+    Boolean(shown?.berga && !shown.foreign && !shown.readOnly),
+    (sessionId) => void c.openConversation(sessionId),
+  )
+
+  useScrollbarInset(composer, shown?.sessionId, Boolean(shown?.berga))
   // Only when there is something to show: a node here also silences the prompt suggestion.
   const aboveStatus =
-    plan || quote.activeQuote || leftOff ? (
+    plan || quote.activeQuote || leftOff || waitingLine ? (
       <>
         {leftOff}
         {plan && <PlanStrip {...plan} />}
         {quote.activeQuote && (
           <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
         )}
+        {waitingLine}
       </>
     ) : undefined
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
@@ -421,6 +435,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       : undefined,
     shown?.sessionId,
   )
+  const speakerBox = useSpeakerBox()
   const composerProps = shown && {
     outbox: localDelivery,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
@@ -466,7 +481,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         }
       : undefined,
     imageScope,
+    ...speakerBox,
   }
+  const castBox = useCastComposer(composerProps)
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -606,6 +623,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   <DelayedPanelReveal>
                     <Composer
                       {...composerProps}
+                      {...castBox}
                       executing={runtimeIsExecuting(shown.runtimeState)}
                       recall={{ retract: retractLatest, history: [] }}
                     />
@@ -613,6 +631,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                 ) : (
                   <Composer
                     {...composerProps}
+                    {...castBox}
                     promptSuggestion={
                       shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
                         ? null

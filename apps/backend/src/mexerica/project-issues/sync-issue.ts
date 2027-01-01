@@ -6,7 +6,7 @@ import { teamsOfProject } from './meta'
 import { CREATE_ISSUE_MUTATION, ISSUE_QUERY, TEAM_NAME_QUERY } from './queries'
 import { inScope } from './scope'
 import { withSession } from './session'
-import { authorize, SyncStop } from './sync-gate'
+import { authorize, mayCreate, SyncStop } from './sync-gate'
 import { syncText } from './sync-copy'
 import { taskLinks } from './sync-store'
 import { chosenTitle, issueOfRow, trabalhoFilter } from './sync-trabalho'
@@ -113,7 +113,7 @@ export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
 
   if (task.issueId) return { issueId: task.issueId, wait: IDLE }
   if (task.unlinked) return none(IDLE)
-  const { row, link, consentAt } = ready
+  const { row, link } = ready
   const carried = issueOfRow(row, link.orgId)
 
   if (carried) {
@@ -121,11 +121,7 @@ export async function issueFor({ task, ready, language, now, fetch }: Wanted) {
 
     return { issueId: carried, wait: IDLE }
   }
-  const older =
-    row.createdAt <= consentAt || (link.createSince && row.createdAt <= link.createSince)
-
-  if (!link.sync.createIssue || older || automated(ready) || (await delegated(row)))
-    return none(IDLE)
+  if (!mayCreate(ready) || automated(ready) || (await delegated(row))) return none(IDLE)
   const chosen = chosenTitle(row)
 
   if (!chosen && now.getTime() - row.createdAt.getTime() < TITLE_WAIT_MS) return none(60_000)

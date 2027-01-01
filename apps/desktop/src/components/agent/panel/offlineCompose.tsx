@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CloudOff } from 'lucide-react'
-import { useId } from 'react'
+import { CloudOff, LogIn } from 'lucide-react'
+import { useId, useSyncExternalStore } from 'react'
 
+import { pageAccess } from '../../../../shared/mexerica/page-access'
 import { t } from '../../../i18n'
+import { ComposerNotice } from '../../../mexerica/composer-notice/ComposerNotice'
 import { ComputerWaitOfferCard } from '../../../mexerica/computer-wait/ComputerWaitOfferCard'
 import { Button } from '../../ui/button'
 
@@ -21,10 +23,11 @@ export type OfflineComposer = KeptComposer & {
 }
 
 /**
- * What the composer offers when a message cannot go now. With this device offline (MEP-725) Send
- * itself keeps the message here, so nothing is offered. This device online but the agent's
- * computer offline (MEP-796): only when the person asks, the server holds it up to 24 hours and
- * sends it when the computer comes back. The two never merge: one is not consent to the other.
+ * What the composer says when a message cannot go now. With this device offline (MEP-725) it says
+ * so, as a reply on its way stops growing too, and offers nothing: Send itself keeps the message
+ * where the device can. This device online but the agent's computer offline (MEP-796): only when
+ * the person asks, the server holds it up to 24 hours and sends it when the computer comes back.
+ * The two never merge: one is not consent to the other.
  */
 export function OfflineComposeActions({
   outbox,
@@ -44,16 +47,35 @@ export function OfflineComposeActions({
   hasPendingPaste?: boolean
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit'>
 }) {
+  const accessEnded = useSyncExternalStore(pageAccess.subscribe, pageAccess.ended, pageAccess.ended)
+
+  if (outbox?.isOffline)
+    return (
+      <ComposerNotice icon={CloudOff} tone="warning" title={t('No connection.')} announce="status">
+        {t('You are seeing what was already loaded.')}
+      </ComposerNotice>
+    )
+  if (accessEnded)
+    return (
+      <ComposerNotice
+        icon={LogIn}
+        tone="warning"
+        title={t('Sign in again to continue')}
+        announce="status"
+        actions={
+          <Button size="sm" variant="secondary" onClick={() => location.reload()}>
+            {t('Sign in again')}
+          </Button>
+        }
+      >
+        {t('What you send now stays in this browser and goes out after you sign in.')}
+      </ComposerNotice>
+    )
   if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />
   const hasFiles = filePaths.length > 0 || hasPendingPaste
 
   if (isEmpty && !hasFiles) return null
-  if (
-    outbox?.isOffline ||
-    waitBlocked ||
-    !outbox?.computerWait ||
-    selectedAgentReachability(control) !== 'offline'
-  )
+  if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')
     return null
 
   return <ComputerWaitOffer submit={() => actions.submit('computerWait')} />

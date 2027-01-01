@@ -18,7 +18,7 @@ flowchart LR
 
 - Redis ligado (`ATLAS_REDIS_ENABLED=true`). Sem ele, duas APIs não se enxergam.
 - As APIs e o proxy na mesma rede de contêiner, cada API com a própria porta e sem porta publicada.
-- Memória para duas APIs durante a troca.
+- Memória para uma API a mais durante a troca.
 - `CLIENT_IP_SOURCE` diferente de `socket`: atrás do proxy, a conexão vem sempre dele.
 
 ## Configuração
@@ -37,6 +37,7 @@ Copie só o que muda para `troca.json`, ao lado do comando (ou aponte `TROCA_CON
 | `observaSegundos`                    | `10`                      | quanto a nova é observada depois da troca                              |
 | `memoriaLivreMb`                     | `3584`                    | mínimo livre para começar                                              |
 | `estado`                             | `/var/lib/mexerica-troca` | trava e versão anterior                                                |
+| `opcoesPodman`                       | `[]`                      | opções logo depois de `podman`, como `["--root", "/pasta"]`            |
 
 ## Ligar (há uma última pausa)
 
@@ -54,12 +55,28 @@ O túnel não muda: ele continua falando com a porta 3000.
 trocar.py estado
 trocar.py trocar <imagem já baixada>
 trocar.py voltar
+trocar.py copias 4
 trocar.py direto
 ```
 
 - A nova não ficou pronta: ela é retirada, e a atual nem recebe o aviso.
 - A nova caiu depois da troca: a anterior volta sozinha.
 - A API que saiu fica parada até a troca seguinte, para conferência.
+- O comando foi interrompido no meio: ficam duas versões no ar, atendendo. `trocar` com a nova termina; `trocar`
+  com a anterior desfaz.
+
+## Mais de uma API
+
+`trocar.py copias 4` sobe APIs iguais, uma de cada vez, e `trocar.py copias 1` volta a uma. Não há
+pausa. Ponha em `portas` uma porta por API e mais uma, a livre da troca: para 4 APIs, 5 portas. O
+Caddyfile e o proxy já precisam conhecer todas elas.
+
+- `trocar` e `voltar` passam por todas, uma por vez, e só uma a mais fica no ar.
+- Os pedidos se revezam entre elas. Mandar cada um a quem tem menos conexões abertas encheria a API que
+  acabou de subir, porque as telas abertas ficam onde estavam.
+- Dê também um limite de memória ao proxy.
+- Se a memória não der para mais uma, o comando recusa antes de mexer em qualquer coisa.
+- Crie a API com `--memory`: as cópias repetem o comando dela, com o mesmo limite.
 
 ## Desligar
 
@@ -74,4 +91,5 @@ Para ligar de novo, siga "Ligar".
 ## Ensaiar
 
 `sh ensaio.sh` usa Podman e APIs de mentira. Troca, volta, tenta uma versão que não sobe e uma que
-cai depois de pronta, com pedidos correndo, e falha se algum pedido for recusado. No fim, tira o proxy.
+cai depois de pronta, interrompe a troca em três momentos, com pedidos correndo, e falha se algum pedido
+for recusado. No fim, tira o proxy.

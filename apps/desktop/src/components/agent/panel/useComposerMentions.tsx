@@ -118,8 +118,9 @@ export function useComposerMentions(
           ...matchDevices(credentials?.options.devices ?? [], query).map(
             (device): MentionOption => ({ kind: 'device', device }),
           ),
-          ...matchSessions(sessions, query, scope?.sessionId).flatMap((session) =>
-            botOptions(session, only?.agents, team.data),
+          // Mexerica (MEP-2961): a project's chat is also its Agent's, which can be cited there.
+          ...matchSessions(sessions, query, only ? undefined : scope?.sessionId).flatMap(
+            (session) => botOptions(session, only?.agents, team.data),
           ),
           ...extras.options,
           ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),

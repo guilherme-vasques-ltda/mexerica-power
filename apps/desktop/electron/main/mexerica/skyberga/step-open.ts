@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isDeepStrictEqual } from 'node:util'
+
 import { watchFor } from './step-evidence.ts'
+import { sameWindow } from './window-view.ts'
 
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createStepHands } from './step-hands.ts'
@@ -40,7 +43,7 @@ export async function openedLate(
  * An item just chosen leaves with its menu, a moment after the click is confirmed. The screen given
  * back is the one without it: the next step would take what the menu still showed for its place.
  */
-export const menuGone =
+const menuGone =
   (
     { steps, report }: { steps: readonly WorkStep[]; report: WorkReport },
     look: () => Promise<Sight | null>,
@@ -66,3 +69,64 @@ export const menuGone =
 
     return latest
   }
+
+/** A page that takes longer than this to change after its link is told as it is. */
+const PAGE_MS = 3000
+
+/**
+ * A page from the internet may take longer to come than the click is watched for, and the old one
+ * stays there meanwhile. The screen given back is the one of the new page, once two readings of it
+ * are the same: with the old one the Agent would have to ask again.
+ */
+const pageCame =
+  (
+    {
+      steps,
+      report,
+      before,
+    }: {
+      steps: readonly WorkStep[]
+      report: WorkReport
+      before?: Pick<Sight, 'window' | 'pageTexts'>
+    },
+    look: () => Promise<Sight | null>,
+    signal: AbortSignal,
+  ) =>
+  async (seen: Sight | null) => {
+    const [link] = steps
+    const old = before?.pageTexts
+    const followed =
+      steps.length === 1 &&
+      /^(?:done|unconfirmed)$/u.test(report.steps.at(-1)?.status ?? '') &&
+      link?.selector?.role === 'AXLink' &&
+      link.step?.action === 'click' &&
+      link.step.args.button === 'left' &&
+      !link.step.args.to
+
+    if (!followed || !old || !seen?.page || !sameWindow(before.window, seen.window)) return seen
+    const waits = ({ pageTexts }: Sight) => isDeepStrictEqual(pageTexts, old)
+
+    if (!waits(seen)) return seen
+    let latest = seen
+
+    await watchFor(
+      async () => {
+        const next = await look()
+        const settled = next?.content === latest.content
+
+        latest = next ?? latest
+
+        return settled && !waits(latest) ? true : null
+      },
+      signal,
+      { watchMs: PAGE_MS },
+    )
+
+    return latest
+  }
+
+/** The screen to give back: what the last step closes is gone, and what it opens is there. */
+export const settledScreen =
+  (...[current, look, signal]: Parameters<typeof pageCame>) =>
+  (seen: Sight | null) =>
+    menuGone(current, look, signal)(seen).then(pageCame(current, look, signal))

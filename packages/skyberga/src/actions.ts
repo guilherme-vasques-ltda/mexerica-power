@@ -231,7 +231,7 @@ const actions = {
     { button: literal('left', 'right', 'double') },
     { to: record({ role: id, redactedLabel: displayText }) },
   ),
-  type_text: record({ text }),
+  type_text: record({ text }, { replace: literal(true) }),
   scroll: record({
     direction: literal('up', 'down'),
     amount: refine(counter, (n) => n > 0 && n <= 10),

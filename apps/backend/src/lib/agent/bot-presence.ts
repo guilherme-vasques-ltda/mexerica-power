@@ -18,6 +18,7 @@ import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape
 export type BotOfflineReason =
   | 'owner_removed'
   | 'runtime_deleted'
+  | 'runtime_disabled'
   | 'computer_offline'
   | 'agent_unavailable'
   | 'sign_in_required'
@@ -53,6 +54,8 @@ export function botPresence(signals: {
   if (instance?.local && !instance.local.online)
     return offline(instance.local.agentUnavailable ? 'agent_unavailable' : 'computer_offline')
   if (instance?.local?.signedIn === false) return offline('sign_in_required')
+  // The answer under way on it still ends.
+  if (instance?.local?.modelOff && !signals.busy) return offline('runtime_disabled')
   const spent = usedUp(quota, model)
 
   if (spent) return offline('usage_limit', spent.resetsAt)
@@ -87,7 +90,7 @@ export async function botRuntimes(
 ): Promise<(BotRuntime | null)[]> {
   const byOwner = new Map<string, Promise<RuntimeInstance[]>>()
   const instancesOf = (userId: string) => {
-    const read = byOwner.get(userId) ?? list(teamId, userId)
+    const read = byOwner.get(userId) ?? list(teamId, userId, true)
 
     byOwner.set(userId, read)
 

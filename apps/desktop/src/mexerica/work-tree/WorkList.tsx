@@ -1,6 +1,6 @@
 import { clsx } from 'clsx'
 import { ChevronsDownUp, ChevronsUpDown, Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 
 import { focusRingClass } from '../../components/agent/summary/ChatSummaryRows'
 import { Button } from '../../components/ui/button'
@@ -17,6 +17,7 @@ import { WorkTree } from './WorkTree'
 
 import type { WorkTreeScope, WorkTreeView } from './memory'
 import type { WorkNode, WorkSubject } from './tree'
+import type { Ref } from 'react'
 
 /** From here on the list is long enough to be searched and filtered. */
 const LONG = 10
@@ -31,6 +32,9 @@ type Status = keyof typeof FILTERS
 
 const STATUSES = Object.keys(FILTERS) as Status[]
 
+/** Lets the screen around the list take the person to one of its rows. */
+export type WorkListHandle = { show: (sessionId: string) => void }
+
 /**
  * All the work of one place as a tree: folded down to what asks for the person or failed, with what
  * is done kept behind a count, and search and filters once it is long.
@@ -42,6 +46,7 @@ export function WorkList({
   settled = true,
   selectedId,
   onOpen,
+  handle,
 }: {
   /** Parents before children, siblings as they are to be read (`byImportance`). */
   nodes: readonly WorkNode<WorkSubject>[]
@@ -52,6 +57,7 @@ export function WorkList({
   selectedId?: string
   /** The person opened this work: the screen decides where it shows. */
   onOpen: (sessionId: string) => void
+  handle?: Ref<WorkListHandle>
 }) {
   const [view, setView] = useState(() => readWorkTreeView(scope))
   const [search, setSearch] = useState('')
@@ -99,6 +105,32 @@ export function WorkList({
     ({ inside, ends }) => inside !== undefined || (ends?.length ?? 0) > 1,
   )
   const anyOpen = rows.some((row) => row.expanded)
+  const list = useRef<HTMLDivElement>(null)
+  const sought = useRef<string>(undefined)
+  const show = (sessionId: string) => {
+    const collapsed = new Set(view.collapsed)
+
+    collapsed.delete(sessionId)
+    sought.current = sessionId
+    setSearch('')
+    setFilter('all')
+    change({ collapsed, expanded: new Set([...expanded, ...above(quiet, sessionId), sessionId]) })
+  }
+  const latest = useRef(show)
+
+  useLayoutEffect(() => {
+    latest.current = show
+    // Its row is there only once the branches above it are open.
+    const row = [...(list.current?.querySelectorAll<HTMLElement>('[data-work]') ?? [])].find(
+      ({ dataset }) => dataset.work === sought.current,
+    )
+
+    if (!row) return
+    sought.current = undefined
+    row.focus()
+  })
+  useImperativeHandle(handle, () => ({ show: (sessionId) => latest.current(sessionId) }), [])
+
   const clear = () => {
     setSearch('')
     setFilter('all')
@@ -106,7 +138,7 @@ export function WorkList({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={list} className="flex min-h-0 flex-1 flex-col">
       {long && (
         <div className="flex-none px-3 pb-2 pt-3">
           <div className="flex items-center gap-1.5">

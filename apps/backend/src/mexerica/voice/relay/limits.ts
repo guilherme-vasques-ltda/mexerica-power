@@ -45,13 +45,14 @@ export type CallTicket = {
   who?: Promise<string[]>
 }
 
-type Place = CallTicket & { connected: boolean; expiresAt: number }
+type Place = CallTicket & { connected: boolean; expiresAt: number; free?: () => void }
 
 export type RelayLimits = { maxCalls: number; maxCallsPerPerson: number }
 
 /**
  * The calls of this process: at most `maxCalls` in all and `maxCallsPerPerson` per person, counting
- * calls asked for and not yet connected until their ticket lapses. In memory: one process, one map.
+ * calls asked for and not yet connected until their ticket lapses. `hold` tells the other servers of
+ * a call connected here until the function it returns runs.
  */
 export class RelaySlots {
   private readonly places = new Map<string, Place>()
@@ -59,6 +60,7 @@ export class RelaySlots {
   constructor(
     private readonly limits: () => RelayLimits,
     private readonly now: () => number = Date.now,
+    private readonly hold?: (userId: string, id: string) => () => void,
   ) {}
 
   /** Keeps a place for a new call, or refuses: the server is full or the person is already on one. */
@@ -85,7 +87,9 @@ export class RelaySlots {
 
     if (!place || place.connected || place.userId !== userId) return undefined
     place.connected = true
-    const { connected: _connected, expiresAt: _expiresAt, ...ticket } = place
+    const { connected: _connected, expiresAt: _expiresAt, free: _free, ...ticket } = place
+
+    place.free = this.hold?.(userId, id)
 
     return ticket
   }
@@ -105,6 +109,7 @@ export class RelaySlots {
   }
 
   release(id: string) {
+    this.places.get(id)?.free?.()
     this.places.delete(id)
   }
 

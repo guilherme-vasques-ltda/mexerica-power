@@ -27,6 +27,7 @@ export function WorkspaceDialogs({
   change,
   meta,
   onConsent,
+  onCreateConsent,
 }: {
   at: Where
   state: Extract<LinkState, { access: 'ok' }>
@@ -38,6 +39,7 @@ export function WorkspaceDialogs({
   change: ReturnType<typeof useIssueChange>
   meta: IssueMeta | undefined
   onConsent: (allowed: boolean) => void
+  onCreateConsent: (allowed: boolean) => void
 }) {
   return (
     <>
@@ -62,6 +64,7 @@ export function WorkspaceDialogs({
             })
           }
           onConsent={onConsent}
+          onCreateConsent={onCreateConsent}
           onChange={() => setDialog('link')}
           onUnlink={() =>
             change.mutate(

@@ -18,10 +18,11 @@ import { withheldDecisions } from '../projects/withheld'
 import { actorFor } from './access'
 import { listFor } from './catalog'
 import { readFor } from './service'
-import { projectWikiNote, wikiReadInfo, wikiSearchNote } from './tool-copy'
+import { projectWikiNote, wikiReadInfo, coverageNote } from './tool-copy'
 import { wikiMatcher } from './wiki-search'
 
 import type { copy } from './tool-copy'
+import type { Coverage } from './wiki-search'
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -158,14 +159,14 @@ export async function taskWikis(
 
       return {
         wiki_search: run(list, async ({ query }) => {
-          const coverage = { unread: 0 }
+          const coverage: Coverage = { unread: 0 }
           const rows = await listFor(storageContext(), await actor(), true, query, coverage)
 
           return toolResult(
             {
               ...(query ? coverage : {}),
               documents: rows.map(({ id, title, version }) => ({ id, title, version })),
-              note: wikiSearchNote(t, query, rows.length, coverage.unread, current.lookupLimit),
+              note: coverageNote(t, query, rows.length, coverage, current.lookupLimit),
             },
             'compact',
           )

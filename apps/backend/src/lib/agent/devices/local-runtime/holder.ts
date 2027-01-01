@@ -33,6 +33,12 @@ export const TUNNEL_CLOSE_SUPERSEDED = 4000
 export const TUNNEL_CLOSE_IDLE = 4001
 export const TUNNEL_CLOSE_REVOKED = 4003
 
+type RevokeActor = Extract<HolderMessage, { t: 'revoke-actor' }>
+type Opened = Pick<Extract<HolderMessage, { t: 'open' }>, 'actorId' | 'teamId' | 'purpose'>
+
+/** What conversations talk to their Agents through, one connection for all of a person's. */
+const CHAT_PURPOSES: ReadonlySet<Opened['purpose']> = new Set(['transport', 'control'])
+
 /**
  * Holds one desktop's reverse tunnel on this replica. Streams opened from any
  * replica arrive on the device's holder channel; frames for a stream go back on
@@ -48,16 +54,15 @@ export async function attachRuntimeTunnel(
   client?: string,
 ): Promise<RuntimeTunnel> {
   const conn = randomUUID()
-  const streams = new Map<string, { actorId: string; teamId: string; purpose: string }>() // who opened it, in which team, for what
+  const streams = new Map<string, Opened>() // who opened it, in which team, for what
   // Opens whose permission check is still running: a revocation must close these too,
   // not only the streams already registered.
-  const openingStreams = new Map<string, { actorId: string; teamId: string }>()
-  const matches = (who: { actorId: string; teamId: string }, actorId: string, teamId?: string) =>
-    who.actorId === actorId && (teamId ?? who.teamId) === who.teamId
-  const revokeStreams = (
-    revoked: (who: { actorId: string; teamId: string }) => boolean,
-    ackId?: string,
-  ) => {
+  const openingStreams = new Map<string, Opened>()
+  const matches = (who: Opened, { actorId, teamId, keepChats }: RevokeActor) =>
+    who.actorId === actorId &&
+    (teamId ?? who.teamId) === who.teamId &&
+    !(keepChats && CHAT_PURPOSES.has(who.purpose))
+  const revokeStreams = (revoked: (who: Opened) => boolean, ackId?: string) => {
     const close = {
       t: 'close',
       code: 4003,
@@ -112,7 +117,10 @@ export async function attachRuntimeTunnel(
   })
   // The computer moves here on this tunnel's first frame; until then the old one serves (#3366).
   let claimed: Promise<unknown> | undefined
+  const ping = () => connection.send({ t: 'ping', every: heartbeatMs, pi: deps.pi === true })
   const claim = () => {
+    // At once: what the computer may run does not wait for the next heartbeat.
+    ping()
     claimed = deps.presence.claim(userId, deviceId, conn, current()).then(async (previous) => {
       if (previous)
         await deps.bus.publish(
@@ -176,7 +184,7 @@ export async function attachRuntimeTunnel(
     // the owner's membership is irrelevant. Both fail closed: an open already authorized
     // cannot outlive a removal that lands while it is being registered. The opening stays
     // registered until the check settles, so a revocation landing meanwhile closes it.
-    openingStreams.set(message.s, { actorId: message.actorId, teamId: message.teamId })
+    openingStreams.set(message.s, message)
     const member = await deps.isMember(message.actorId, message.teamId).catch(() => false)
     const permitted = deps.canOpen
       ? await deps.canOpen(userId, deviceId, message.actorId, message.teamId).catch(() => false)
@@ -216,7 +224,7 @@ export async function attachRuntimeTunnel(
       case 'recheck':
         return signIn.check()
       case 'revoke-actor':
-        return revokeStreams((who) => matches(who, message.actorId, message.teamId), message.ackId)
+        return revokeStreams((who) => matches(who, message), message.ackId)
       case 'revoke-team':
         return revokeStreams((who) => who.teamId === message.teamId, message.ackId)
       case 'ping':
@@ -264,7 +272,7 @@ export async function attachRuntimeTunnel(
     }
     signIn.due()
     // Saying how often lets the computer time out a silent tunnel in step with these pings.
-    connection.send({ t: 'ping', every: heartbeatMs })
+    ping()
     void deps.bus
       .publish(channel, JSON.stringify({ t: 'ping', conn } satisfies HolderMessage))
       .catch(() => {})

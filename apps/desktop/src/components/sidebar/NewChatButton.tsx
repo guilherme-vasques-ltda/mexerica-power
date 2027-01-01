@@ -41,6 +41,7 @@ import {
 } from './NewChatLazyDialogs'
 
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
+import type { ReactNode } from 'react'
 
 /** "+" on Bots: a new Bot, with the face and name picked here, or a new group chat with its members. */
 export function NewChatButton({
@@ -49,7 +50,10 @@ export function NewChatButton({
   empty = false,
   visible = true,
   firstBot = false,
+  agentsMenu,
 }: {
+  /** Berga's new screen: this "+" is the Agents', so channels have their own. */
+  agentsMenu?: ReactNode
   teamId: string
   empty?: boolean
   visible?: boolean
@@ -123,18 +127,28 @@ export function NewChatButton({
             title={t('New')}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => event.stopPropagation()}
-            className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded text-tertiary hover:bg-[var(--sidebar-overlay-hover)] hover:text-secondary"
+            className={
+              agentsMenu === undefined
+                ? 'ml-auto inline-flex h-5 w-5 items-center justify-center rounded text-tertiary hover:bg-[var(--sidebar-overlay-hover)] hover:text-secondary'
+                : 'inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-tertiary outline-none hover:bg-state-hover hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus'
+            }
           >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+            <Plus
+              className={agentsMenu === undefined ? 'h-3.5 w-3.5' : 'size-4'}
+              strokeWidth={agentsMenu === undefined ? 2 : 1.8}
+            />
           </MenuTrigger>
           <MenuContent>
             <MenuItem icon={<Bot className="size-3.5" />} onClick={() => setOpen(true)}>
               {t('New Bot')}
             </MenuItem>
-            <MenuItem icon={<ChannelMark size={16} />} onClick={() => setGroupOpen(true)}>
-              {t('New Group Chat')}
-            </MenuItem>
-            {openChannels.available && (
+            {agentsMenu}
+            {agentsMenu === undefined && (
+              <MenuItem icon={<ChannelMark size={16} />} onClick={() => setGroupOpen(true)}>
+                {t('New Group Chat')}
+              </MenuItem>
+            )}
+            {agentsMenu === undefined && openChannels.available && (
               <MenuItem icon={<Search className="size-3.5" />} onClick={() => setFinding(true)}>
                 {t('Find a channel')}
               </MenuItem>

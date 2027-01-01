@@ -54,10 +54,10 @@ export async function startProxy(port: number, servers: number[]) {
   admin off
   auto_https off
 }
-http://127.0.0.1:${String(port)} {
+http://:${String(port)} {
   bind 127.0.0.1
   reverse_proxy ${servers.map((server) => `127.0.0.1:${String(server)}`).join(' ')} {
-    lb_policy ${process.env.E2E_PROXY_POLICY ?? 'least_conn'}
+    lb_policy ${process.env.E2E_PROXY_POLICY ?? 'round_robin'}
     lb_try_duration 10s
     lb_try_interval 100ms
     health_uri /health/ready

@@ -1,17 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 
-import { useSyncExternalStore } from 'react'
+import { CircleDashed } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Tooltip } from '../../components/ui/tooltip'
 import { locale, t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 
 import { contextUsageIsPartial, contextUsageRows, currentContextUsage } from './contextUsage'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 import type { ContextControl, ContextUsageReading, ContextUsageRow } from './contextUsage'
+import type { RefObject } from 'react'
 
 export type ChatContextUsage = ContextUsageReading
 
@@ -19,18 +22,23 @@ export function ComposerContext({
   runtimeState,
   sessionId,
   modelControl,
+  menuAnchor,
 }: {
   sessionId?: string
   runtimeState?: RuntimeExecution
   modelControl: ContextControl
+  /** Berga's new screen: a row of the AI menu, and nothing while there is no number. */
+  menuAnchor?: RefObject<HTMLElement | null>
 }) {
   // Direct Bot chats publish readings separately from the composer's send state.
   const current = () => runtimeState ?? runtimeStateOf(sessionId)
   const reading = useSyncExternalStore(subscribeRuntimeStates, current, current)
   const usage = currentContextUsage(reading, modelControl)
 
+  if (menuAnchor && !usage) return null
+
   return usage ? (
-    <ChatContextStatus usage={usage} />
+    <ChatContextStatus usage={usage} menuAnchor={menuAnchor} />
   ) : (
     <span
       title={t('Conversation usage')}
@@ -57,7 +65,12 @@ function rowLabel(id: ContextUsageRow['id']) {
   }
 }
 
-export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null } = {}) {
+export function ChatContextStatus({
+  usage,
+  menuAnchor,
+}: { usage?: ChatContextUsage | null; menuAnchor?: RefObject<HTMLElement | null> } = {}) {
+  const [open, setOpen] = useState(false)
+
   if (
     !usage ||
     !Number.isFinite(usage.usedTokens) ||
@@ -80,39 +93,52 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
     limit,
   })
 
+  const chip = menuAnchor ? (
+    <BergaMenuEntry
+      id="context"
+      label={used}
+      hint={remaining}
+      icon={<CircleDashed aria-hidden className="size-3.5" />}
+      onSelect={() => setOpen(true)}
+    />
+  ) : null
+
   return (
-    <Popover.Root>
-      <Tooltip
-        content={summary}
-        trigger={
-          <Popover.Trigger
-            render={
-              <Button
-                variant="ghost"
-                size="xs"
-                aria-label={summary}
-                className="ms-auto h-7 shrink-0 @[380px]:text-[13px] gap-1 rounded-md px-1 tabular-nums aria-expanded:bg-state-selected"
-              />
-            }
-          />
-        }
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          className="size-3.5 -rotate-90"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      {chip ?? (
+        <Tooltip
+          content={summary}
+          trigger={
+            <Popover.Trigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  aria-label={summary}
+                  className="ms-auto h-7 shrink-0 @[380px]:text-[13px] gap-1 rounded-md px-1 tabular-nums aria-expanded:bg-state-selected"
+                />
+              }
+            />
+          }
         >
-          <circle cx="8" cy="8" r="6" opacity="0.22" />
-          <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${String(share)} 100`} />
-        </svg>
-        <span className="hidden @[380px]:inline">{t('Context')}</span>
-        {new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100)}
-      </Tooltip>
+          <svg
+            aria-hidden
+            viewBox="0 0 16 16"
+            className="size-3.5 -rotate-90"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="8" cy="8" r="6" opacity="0.22" />
+            <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${String(share)} 100`} />
+          </svg>
+          <span className="hidden @[380px]:inline">{t('Context')}</span>
+          {new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100)}
+        </Tooltip>
+      )}
       <Popover.Portal>
         <Popover.Positioner
+          anchor={menuAnchor}
           side="top"
           align="end"
           sideOffset={6}
@@ -120,6 +146,7 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
           className="z-floating"
         >
           <Popover.Popup
+            finalFocus={menuAnchor}
             aria-label={t('Conversation usage')}
             style={{ transformOrigin: 'var(--transform-origin)' }}
             className="t-dropdown is-open w-72 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none"

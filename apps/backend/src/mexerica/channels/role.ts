@@ -50,6 +50,16 @@ export function botRoleField(conversation: AgentConversation, viewerId: string) 
     : {}
 }
 
+/** On a list row, the viewer's own Bot says its role when it has one. */
+export function listedBotRoleField(
+  conversation: { userId: string; kind?: string; avatar?: string; mexericaBotRole?: string },
+  viewerId: string,
+) {
+  return conversation.userId === viewerId && isBot(conversation) && conversation.mexericaBotRole
+    ? { role: conversation.mexericaBotRole }
+    : {}
+}
+
 async function rolesOf(sessionIds: string[]): Promise<Map<string, string | undefined>> {
   if (sessionIds.length === 0) return new Map()
   const rows = await agentConversations()

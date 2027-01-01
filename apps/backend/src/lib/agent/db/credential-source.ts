@@ -24,6 +24,8 @@ export type CredentialSource = Link &
     | 'teammatesMcp'
     | 'heldFromBot'
     | 'wasBot'
+    | 'projectBotOf'
+    | 'projectBotId'
   >
 
 const projection = {
@@ -43,6 +45,8 @@ const projection = {
   teammatesMcp: 1,
   heldFromBot: 1,
   wasBot: 1,
+  projectBotOf: 1,
+  projectBotId: 1,
 }
 
 /**

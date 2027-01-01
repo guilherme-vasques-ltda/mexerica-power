@@ -8,11 +8,13 @@ import { logEvent } from '@/lib/observability'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
+import { renderVisitBlock } from './agents/block'
 import { canEditProject, canSeeProject } from './access'
 import { inert } from './inert'
-import { othersTalkTo } from './conversation'
 import { confirmedDecisionLines } from './decision-prompt'
+import { repoNamesOn } from './folders'
 import { noteTarget } from './notes'
+import { projectInReach } from './reach'
 import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
@@ -29,12 +31,14 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
     Pick<
       AgentConversation,
       | 'sessionId'
+      | 'runtimeId'
       | 'avatar'
       | 'kind'
       | 'participantIds'
       | 'generalAccess'
       | 'public'
       | 'projectBotId'
+      | 'projectVisit'
       | 'projectBotOf'
     >
   > & {
@@ -58,13 +62,18 @@ export function renderProjectBlock(
     config.mexericaBotStorage.enabled &&
     config.mexericaBotStorage.shared,
   wiki = '',
+  names: ReadonlyMap<string, string> = new Map(),
 ): string {
   const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
   const where = workspacePath ? 'your working directory' : `\`${root}\``
-  const repos = reposForBots(project.repos).map(
-    (repo) =>
-      `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
-  )
+  const repos = reposForBots(project.repos).map((repo) => {
+    const own = `\`${root}/${repoFolder(repo.fullName)}\``
+    const name = names.get(repo.fullName.toLowerCase())
+    // An isolated copy of the project's folder leaves the linked ones out, and is not told apart here.
+    const folder = name ? `\`${root}/${name}\`, or ${own} when that one is not there` : own
+
+    return `- ${repo.fullName}, branch \`${repo.branch}\` → ${folder}`
+  })
   const instructions = project.instructions.trim()
 
   return [
@@ -135,7 +144,7 @@ export function notesReachEveryReader(
   if (conversation.avatar || conversation.kind === 'channel' || conversation.external || linked)
     return false
   // Work the project's Bot opened reports back to it, and that Bot gets no notes either (MEP-1974).
-  if (conversation.projectBotId) return false
+  if (conversation.projectBotId || conversation.projectVisit) return false
   if (project.visibility === 'team') return true
   if (generalAccessOf(conversation) !== 'none') return false
 
@@ -217,11 +226,9 @@ export async function projectPrompt(
 
   if (!conversation?.teamId || !id) return null
   try {
-    const project = await store.get(conversation.teamId, id)
+    const project = await projectInReach(conversation, store)
 
-    if (!project || !canSeeProject(project, conversation.userId)) return null
-    // A project that stopped being the team's no longer reaches a chat others talk in.
-    if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
+    if (!project) return null
 
     const { notes } = await readNotes(conversation, project).catch(() => ({ notes: [] }))
     const wiki = config.projectWiki
@@ -233,8 +240,13 @@ export async function projectPrompt(
         ? []
         : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
+    const names = await repoNamesOn(
+      project,
+      conversation.workspace?.runtimeId ?? conversation.runtimeId,
+    ).catch(() => undefined)
+
     return {
-      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules, undefined, wiki)}`,
+      text: `\n\n${(conversation.projectVisit ? renderVisitBlock : renderProjectBlock)(project, conversation.workspace?.path, notes, rules, undefined, wiki, names)}`,
       project,
       rules,
     }
@@ -258,7 +270,7 @@ export async function projectDecisionContext(teamId: string, userId: string, ses
   const conversation = await getConversation(sessionId, userId, teamId)
   const id = conversation?.mexericaProjectId
 
-  if (!conversation?.avatar || !id) return ''
+  if (!(conversation?.avatar || conversation?.projectVisit) || !id) return ''
   const project = await mongoProjectStore.get(teamId, id)
 
   if (!project || !canSeeProject(project, userId)) return ''

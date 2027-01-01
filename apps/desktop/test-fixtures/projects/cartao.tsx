@@ -13,6 +13,8 @@ document.documentElement.classList.add(theme)
 Object.assign(window, { api: { appSetNativeTheme: () => Promise.resolve() } })
 
 const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
+const { publishRuntimeStates } = await import('../../src/lib/agentRuntimeStates')
+const { useRequestStops } = await import('../../src/mexerica/berga/useRequestStops')
 const { DelegationCard } = await import('../../src/mexerica/delegation-card/DelegationCard')
 
 await import('../../src/index.css')
@@ -45,25 +47,46 @@ const requests: Record<string, BergaStep[]> = {
 }
 const none = () => undefined
 
+publishRuntimeStates([
+  [plan.title, { state: 'active', changedAt: new Date(Date.now() - 12 * 60_000).toISOString() }],
+])
+
+const OPEN = new Set(['running', 'pending', 'attention'])
+
+export function Card({ id, steps }: { id: string; steps: BergaStep[] }) {
+  const going = steps.some(({ status }) => OPEN.has(status))
+  const request = {
+    id,
+    title: 'Organizar a mudança do escritório',
+    status: 'running',
+    createdAt: '2026-12-31T12:00:00.000Z',
+    originSessionId: 'berga',
+    canStop: going,
+    steps: steps.map((one, index) => ({
+      ...one,
+      index,
+      ...(OPEN.has(one.status) && { canStop: true as const }),
+      ...(one.status === 'pending' && { blockedBy: [1] }),
+    })),
+  }
+
+  return (
+    <DelegationCard
+      request={request}
+      botName={(botId) => names[botId]}
+      onOpenWork={none}
+      onOpenTower={none}
+      stops={useRequestStops(request, 'team', () => Promise.resolve())}
+    />
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
   <ThemeProvider isolated>
     <main className="flex min-h-screen flex-col gap-4 bg-appBg p-4 text-main">
       {Object.entries(requests).map(([id, steps]) => (
         <div key={id} id={id} className="w-full max-w-[640px]">
-          <DelegationCard
-            request={{
-              id,
-              title: 'Organizar a mudança do escritório',
-              status: 'running',
-              createdAt: '2026-12-31T12:00:00.000Z',
-              originSessionId: 'berga',
-              canStop: true,
-              steps,
-            }}
-            botName={(botId) => names[botId]}
-            onOpenWork={none}
-            onOpenTower={none}
-          />
+          <Card id={id} steps={steps} />
         </div>
       ))}
     </main>

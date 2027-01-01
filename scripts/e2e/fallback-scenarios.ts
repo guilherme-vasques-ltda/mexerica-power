@@ -150,10 +150,11 @@ export const fallbackScenarios: Scenario[] = [
     'a session limit hit mid-turn ends the turn at once and moves down the fallback list',
     'Mid-turn limit E2E_SESSION_LIMIT E2E_DELIVERY:session-limit',
     /hit your session limit/,
+    /moved to another AI and goes on from there by itself/,
   ),
 ]
 
-function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
+function movesDown(name: string, prompt: string, expected?: RegExp, says?: RegExp): Scenario {
   return {
     name,
     ...(expected && { expected }),
@@ -183,8 +184,14 @@ function movesDown(name: string, prompt: string, expected?: RegExp): Scenario {
 
         if (move?.reason !== 'failure' || move.to?.label !== 'Claude Code in E2E second agent')
           throw new Error(`The move does not say a failed turn moved it: ${JSON.stringify(move)}`)
-        // The owner's interrupted turn goes on by itself on the agent it moved to.
+        // The owner's interrupted turn goes on by itself on the agent it moved to, once: also one
+        // cut after it had answered, whose request to go on must not wait for the first agent.
         await until('the turn to go on on E2E second agent', async () => onSecond() > before)
+        const after = await settled()
+
+        if (onSecond() > before + 1) throw new Error('The agent it moved to was asked twice')
+        if (says && !says.test(JSON.stringify(after.messages)))
+          throw new Error('The cut reply does not say the agent moved on to another AI')
       } finally {
         await fallBackTo(null)
       }

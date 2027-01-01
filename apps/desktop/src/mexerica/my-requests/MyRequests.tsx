@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { announce } from '../a11y/announce'
 import { t } from '../../i18n'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 
 import { matchRequest, ownRequests } from './requests'
 
@@ -18,12 +19,15 @@ export function MyRequests({
   foreign,
   hasEarlier,
   jumpTo,
+  inMenu,
 }: {
   messages: Message[]
   userId?: string
   foreign?: boolean
   hasEarlier?: boolean
   jumpTo: (id: string) => void
+  /** Berga's new screen: a row of the header's menu instead of a button. */
+  inMenu?: boolean
 }) {
   const rows = useMemo(() => ownRequests(messages, userId, foreign), [messages, userId, foreign])
   const [open, setOpen] = useState(false)
@@ -48,16 +52,25 @@ export function MyRequests({
 
   return (
     <>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className="size-8"
-        title={t('My requests')}
-        aria-label={t('My requests')}
-        onClick={() => setOpen(true)}
-      >
-        <List size={15} aria-hidden />
-      </Button>
+      {inMenu ? (
+        <BergaMenuEntry
+          id="requests"
+          label={t('Go to a message')}
+          icon={<List size={14} aria-hidden />}
+          onSelect={() => setOpen(true)}
+        />
+      ) : (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="size-8"
+          title={t('My requests')}
+          aria-label={t('My requests')}
+          onClick={() => setOpen(true)}
+        >
+          <List size={15} aria-hidden />
+        </Button>
+      )}
       <Modal
         open={open}
         title={t('My requests')}

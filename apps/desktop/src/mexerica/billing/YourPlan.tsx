@@ -6,6 +6,7 @@ import { CARD, Pill } from '../../views/settings/BillingParts'
 
 import {
   formatCount,
+  formatLocalDateTime,
   formatRenewalDate,
   paymentStateLabel,
   paymentStateTone,
@@ -37,7 +38,7 @@ export function YourPlan({
         </h2>
         <p className="mt-1 text-[13px] text-secondary">
           {t('{audience} · {plan}', {
-            audience: plan.audience === 'business' ? t('Business') : t('Personal'),
+            audience: plan.audience === 'business' ? t('Business|cloud audience') : t('Personal'),
             plan: planName(plan.plan),
           })}
         </p>
@@ -52,13 +53,25 @@ export function YourPlan({
         </div>
         <dl className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
           <div>
-            <dt className="text-[12px] text-tertiary">{t('Renewal date')}</dt>
+            <dt className="text-[12px] text-tertiary">
+              {plan.paymentState === 'ending' ? t('Ends on|billing') : t('Renewal date')}
+            </dt>
             <dd className="mt-0.5 text-main">
               <time dateTime={new Date(plan.periodEnd).toISOString()}>
                 {formatRenewalDate(plan.periodEnd)}
               </time>
             </dd>
           </div>
+          {plan.paymentState === 'suspended' && plan.keepUntil && (
+            <div>
+              <dt className="text-[12px] text-tertiary">{t('Data kept until')}</dt>
+              <dd className="mt-0.5 text-main">
+                <time dateTime={new Date(plan.keepUntil).toISOString()}>
+                  {formatLocalDateTime(plan.keepUntil)}
+                </time>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-[12px] text-tertiary">{t('People used and paid for')}</dt>
             <dd className="mt-0.5 tabular-nums text-main">

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 321] -- Every request of the server to this computer is checked here. */
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import {
@@ -23,6 +24,7 @@ import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import { afterHeld, isHeld } from './step-held.ts'
 import type { Checks } from './step-held.ts'
+import type { WorkStep } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
 export function matches(owner: SessionOwner, other: SessionOwner | null) {
@@ -38,6 +40,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 const STEPS_WAIT_MS = 15_000
 /** Shorter than the server waits for the quickest answers. */
 const BACK_MS = 2000
+/** The answer to new steps waits for them no longer than this: the server gives up on it sooner. */
+const FIRST_WAIT_MS = 6000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
 const isMoment = (value: unknown): value is number =>
@@ -51,6 +55,10 @@ type Options = Checks & {
   pointer?: boolean
   hold?: Pick<SkybergaHold, 'wait'>
   openDownload?: OpenDownload
+  /** All a turn may send, when it is one that helps a saved request. */
+  planned?: (turnId: string, messageId?: string) => readonly WorkStep[] | undefined
+  /** The Bot acts outside the list of steps. */
+  outside?: () => void
   showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
@@ -81,6 +89,15 @@ export function desktopRequest(options: Options) {
       throw new Error('Skyberga is reconnecting')
   }
 
+  const waited = async (body: Record<string, unknown>, sessionId: string, until: number) =>
+    (await options.steps?.lookup(body, sessionId, until, async (ms) => {
+      const end = performance.now() + ms
+
+      await back(ms)
+
+      return afterHeld(runtime.controller, sessionId, end, options)
+    })) ?? null
+
   return async (body: Record<string, unknown>) => {
     const until = performance.now() + STEPS_WAIT_MS
 
@@ -104,6 +121,8 @@ export function desktopRequest(options: Options) {
         ))
     )
       return null
+    if (['run', 'prepareBrowser', 'countdown', 'open-download'].includes(String(body.op)))
+      options.outside?.()
     switch (body.op) {
       case 'live-voice-vault-claim':
       case 'live-voice-vault-status':
@@ -138,7 +157,21 @@ export function desktopRequest(options: Options) {
         const messageId =
           body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
 
-        return options.steps.start(grant, body.turnId, body.work, steps, body.asked, messageId)
+        const begun = options.steps.start(
+          grant,
+          body.turnId,
+          body.work,
+          steps,
+          body.asked,
+          messageId,
+          options.planned?.(body.turnId, messageId),
+        )
+
+        if (!begun || body.wait !== 1) return begun
+        const over = performance.now() + FIRST_WAIT_MS
+
+        // They did start: whatever goes wrong while waiting, the server asks for them by their id.
+        return (await waited(body, grant.sessionId, over).catch(() => null)) ?? begun
       }
       case 'steps-result': {
         const { turnId, messageId, work } = body
@@ -163,15 +196,7 @@ export function desktopRequest(options: Options) {
       }
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait':
-        return (
-          options.steps?.lookup(body, grant.sessionId, until, async (ms) => {
-            const end = performance.now() + ms
-
-            await back(ms)
-
-            return afterHeld(runtime.controller, grant.sessionId, end, options)
-          }) ?? null
-        )
+        return waited(body, grant.sessionId, until)
       case 'steps-stop':
         options.steps?.drop({
           ...(isMoment(body.at) && { at: body.at }),

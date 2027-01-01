@@ -64,7 +64,7 @@ async function saveFacts(batch: ImportBatch, item: ImportItem, memories: string[
 
 export async function importedRoutines(
   batch: Pick<ImportBatch, 'id' | 'userId' | 'teamId' | 'manifest'>,
-  item: Pick<ImportItem, 'kind' | 'key' | 'sessionId'>,
+  item: Pick<ImportItem, 'kind' | 'key' | 'sessionId' | 'privateChatId'>,
   source: ImportedBot | ImportedChat,
   enabled: boolean,
 ) {
@@ -94,7 +94,7 @@ export async function importedRoutines(
           messageTemplate,
           enabled: !shipsRoutinesOff(batch.manifest) && enabled && routine.requestedEnabled,
           ...(isPackage(batch.manifest) && routine.connections
-            ? { packageConnections: routine.connections }
+            ? { packageConnections: routine.connections, packageChatId: item.privateChatId }
             : {}),
           dedupeKey: `bot-import:${batch.id}:${item.kind}:${item.key}:${routine.key}`,
         },

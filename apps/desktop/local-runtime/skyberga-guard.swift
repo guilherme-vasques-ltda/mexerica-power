@@ -1016,6 +1016,29 @@ func keyWindow(_ windows: [[String: Any]], bounded: Bool = false) -> [String: An
     }
 }
 
+/// The window that an open app would use, without the app being in front. Nil unless one copy of the
+/// app runs and macOS shows the window it says has the focus.
+func windowOf(app bundle: String) -> (Int32, Int)? {
+    let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
+    guard copies.count == 1, !copies[0].isHidden, AXIsProcessTrusted(),
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+              kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let pid = copies[0].processIdentifier
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.1)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
+          let value, CFGetTypeID(value) == AXUIElementGetTypeID(),
+          let focused = axFrame(unsafeBitCast(value, to: AXUIElement.self)) else { return nil }
+    let row = windows.first { row in
+        guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let frame = CGRect(dictionaryRepresentation: info as CFDictionary) else { return false }
+        return sameFrame(frame, focused)
+    }
+    return (row?[kCGWindowNumber as String] as? Int).map { (pid, $0) }
+}
+
 // Native metadata only. An explicit background window is sampled by both PID and CGWindowID.
 // `pageApps` also reports the pages of an app whose bundle or name matches it.
 func surface(_ target: (Int32, Int)?, _ pageApps: String?) -> [String: Any]? {
@@ -1096,10 +1119,14 @@ private final class SurfaceWatch {
     func probe() {
         tabTrack = TabTrack()
         DispatchQueue.global(qos: .userInitiated).async { [self] in
-            while let line = readLine(), let id = Int(line), id > 0 {
+            while let line = readLine() {
+                let asked = line.split(separator: " ").compactMap { Int($0) }
+                guard asked.count == 1 || asked.count == 3, asked.allSatisfy({ $0 > 0 }) else { break }
+                let target = asked.count == 3 ? Int32(exactly: asked[1]).map { ($0, asked[2]) } : nil
+                guard asked.count == 1 || target != nil else { break }
                 DispatchQueue.main.sync {
                     guard getppid() == self.owner else { exit(0) }
-                    self.send(id, surface(nil, self.pageApps))
+                    self.send(asked[0], surface(target, self.pageApps))
                 }
             }
             exit(0)
@@ -1120,8 +1147,63 @@ private final class SurfaceWatch {
     }
 }
 
+private func retiredWatchWindow(_ row: [String: Any], _ pid: pid_t) -> Bool {
+    guard row[kCGWindowIsOnscreen as String] as? Bool != true,
+          let app = NSRunningApplication(processIdentifier: pid),
+          app.isActive, !app.isHidden, AXIsProcessTrusted(),
+          let info = row[kCGWindowBounds as String] as? NSDictionary,
+          let frame = CGRect(dictionaryRepresentation: info) else { return false }
+    let ax = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(ax, 0.1)
+    var value: AnyObject?
+    guard AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &value) == .success,
+          let windows = value as? [AXUIElement], windows.count <= 16 else { return false }
+    for window in windows {
+        AXUIElementSetMessagingTimeout(window, 0.04)
+        guard let other = axFrame(window), !sameFrame(frame, other) else { return false }
+        var minimized: AnyObject?
+        let status = AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized)
+        guard status == .success, minimized as? Bool == false else { return false }
+    }
+    return true
+}
+
 // "--pages <pattern>" at the end of either names the apps whose pages are reported too.
 var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.count == 4, arguments[0] == "--watch-window",
+   let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 0, id > 0 {
+    let process = ProcessIdentity.find(pid)?.identity
+    let started = process.map { "\($0.startSeconds):\($0.startMicroseconds)" }
+    let windows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements],
+                                             kCGNullWindowID) as? [[String: Any]]
+    guard let windows else { exit(1) }
+    let row = windows.first { row in
+        row[kCGWindowNumber as String] as? Int == id &&
+        row[kCGWindowOwnerPID as String] as? Int32 == pid
+    }
+    let present = started == arguments[3] && row.map { !retiredWatchWindow($0, pid) } == true
+    print(present ? "present" : "closed")
+    exit(0)
+}
+if arguments == ["--watch-windows"] {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                             kCGNullWindowID) as? [[String: Any]] ?? []
+    let choices = windows.compactMap { row -> [String: Any]? in
+        guard row[kCGWindowLayer as String] as? Int == 0,
+              let pid = row[kCGWindowOwnerPID as String] as? Int32,
+              let id = row[kCGWindowNumber as String] as? Int,
+              let app = NSRunningApplication(processIdentifier: pid),
+              let bundle = app.bundleIdentifier, let name = app.localizedName,
+              let process = ProcessIdentity.find(pid)?.identity,
+              let title = row[kCGWindowName as String] as? String, !title.isEmpty
+        else { return nil }
+        return ["appPid": pid, "windowId": id, "bundleId": bundle, "appName": name,
+                "windowTitle": String(title.prefix(160)), "focused": app.isActive,
+                "startTime": "\(process.startSeconds):\(process.startMicroseconds)"]
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: Array(choices.prefix(32))))
+    exit(0)
+}
 var pageApps: String?
 if let mode = arguments.first, ["--surface", "--watch-surface", "--probe-surface"].contains(mode),
    let flag = arguments.firstIndex(of: "--pages") {
@@ -1142,6 +1224,9 @@ if arguments.first == "--surface" {
     let target: (Int32, Int)?
     if arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0 {
         target = (pid, id)
+    } else if arguments.count == 3, arguments[1] == "--app" {
+        guard let window = windowOf(app: arguments[2]) else { exit(1) }
+        target = window
     } else if arguments.count == 1 { target = nil }
     else { exit(1) }
     guard let result = surface(target, pageApps) else { exit(1) }
@@ -1210,8 +1295,10 @@ if arguments.first == "--focus" {
     func failed(_ status: AXError) throws -> Never {
         try answer(["focus": "error", "code": Int(status.rawValue)])
     }
-    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+    let behind = arguments.count == 4 && arguments[3] == "--behind"
+    guard arguments.count == 3 || behind,
+          let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          behind || NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
           let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
           row[kCGWindowOwnerPID as String] as? Int32 == pid,
@@ -1271,11 +1358,52 @@ if arguments.first == "--focus" {
             .compactMap { $0 }.joined(separator: " ")
         result = ["focus": kind, "role": role]
         if named != nil { result["nameField"] = true }
+        // Where the cursor is, how much is selected and how long the text is. Never the text.
+        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+           let selected = read(item, kAXSelectedTextRangeAttribute), CFGetTypeID(selected) == AXValueGetTypeID() {
+            var range = CFRange()
+            if AXValueGetValue(unsafeBitCast(selected, to: AXValue.self), .cfRange, &range),
+               range.location >= 0, range.length >= 0 {
+                let length = read(item, kAXNumberOfCharactersAttribute) as? Int ?? 0
+                result["cursor"] = "\(range.location):\(range.length):\(max(0, length))"
+            }
+        }
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
     }
     try answer(result)
+}
+
+final class NoKeys: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func keyDown(with event: NSEvent) {}
+    override func performKeyEquivalent(with event: NSEvent) -> Bool { true }
+}
+
+/// The app in front for a moment, with nowhere to write: a password field lets go, and the keys of a
+/// person still typing go nowhere. No window of Mexerica moves. It ends with its standard input.
+func takeKeys() -> Never {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    app.finishLaunching()
+    let panel = NoKeys(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+                       styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    panel.level = .floating
+    panel.hidesOnDeactivate = false
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        panel.makeKeyAndOrderFront(nil)
+        FileHandle.standardOutput.write(Data("front\n".utf8))
+    }
+    FileHandle.standardInput.readabilityHandler = { if $0.availableData.isEmpty { exit(0) } }
+    // macOS lets the app with the keyboard come to the front, so the panel takes it first.
+    panel.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    app.run()
+    exit(0)
 }
 
 if CommandLine.arguments.dropFirst().first == "--self-test" {
@@ -1447,6 +1575,7 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     exit(0)
 }
 
+if CommandLine.arguments.dropFirst() == ["--take-keys"] { takeKeys() }
 guard CommandLine.arguments.count == 2, CommandLine.arguments[1].hasPrefix("/") else { exit(64) }
 _ = signal(SIGPIPE, SIG_IGN)
 _ = fcntl(STDOUT_FILENO, F_SETFL, O_NONBLOCK)

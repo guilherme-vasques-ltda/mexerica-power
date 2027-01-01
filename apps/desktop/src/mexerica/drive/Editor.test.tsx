@@ -149,7 +149,8 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const { createRoot } = await import('react-dom/client')
 const { Editor } = await import('./Editor')
 const { leaveStorageAccount } = await import('../../app/accountStorage')
-const { claimUnsavedText } = await import('../unsaved-text/kept')
+const { claimUnsavedText, clearUnsavedText } = await import('../unsaved-text/kept')
+const { clearLeftDrafts } = await import('./leftDrafts')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
 
@@ -418,7 +419,7 @@ test('text left when the app closed is a conflict if the document changed since'
   assert.match(container.textContent, /theirs/)
 })
 
-test('closing the window with an unsaved document is refused and says why', async () => {
+test('closing the window is refused, and says why, only while the text is kept nowhere', async () => {
   const close = () => {
     const event = new dom.Event('beforeunload', { cancelable: true })
 
@@ -428,6 +429,15 @@ test('closing the window with an unsaved document is refused and says why', asyn
   }
 
   infos.length = 0
+  claimUnsavedText('owner')
+  await open()
+  await type('kept on this computer')
+  assert.equal(close(), false)
+  assert.deepEqual(infos, [])
+  await act(async () => root.unmount())
+  dom.sessionStorage.clear()
+  // With nowhere to keep it, closing would lose it.
+  dom.localStorage.clear()
   await open()
   assert.equal(close(), false)
   await type('unsaved')
@@ -440,6 +450,18 @@ test('closing the window with an unsaved document is refused and says why', asyn
   assert.equal(close(), false)
   dom.sessionStorage.clear()
   assert.equal(close(), true)
+})
+
+test('a page whose person signed out closes without asking about the text', async () => {
+  claimUnsavedText('owner')
+  await open({ ...doc, scope: 'team' })
+  await type('not saved')
+  clearUnsavedText()
+  clearLeftDrafts()
+  const event = new dom.Event('beforeunload', { cancelable: true })
+
+  dom.dispatchEvent(event)
+  assert.equal(event.defaultPrevented, false)
 })
 
 test('edit rejects backend-invalid folders and accepts normalized valid ones', async () => {

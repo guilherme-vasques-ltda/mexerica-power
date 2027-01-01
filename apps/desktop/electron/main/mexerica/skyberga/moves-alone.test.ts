@@ -55,3 +55,14 @@ test('another page starts from nothing', () => {
     false,
   )
 })
+
+test('one text that only changed in its place is told apart from anything that came or went', () => {
+  const alone = createMovesAlone()
+
+  assert.equal(alone.oneText(page('Shoes'), page('Bag')), true)
+  assert.equal(alone.oneText(page('Shoes'), page('Shoes')), false)
+  assert.equal(alone.oneText(page('Shoes'), page('Bag', 'None', ['Done'])), false)
+  assert.equal(alone.oneText(page('Shoes'), page('Shoes', 'None', [], 'Cart')), false)
+  assert.equal(alone.oneText(page('7'), page('77')), true, 'a number that got longer')
+  assert.equal(alone.oneText(page('10:41'), page('10:42')), false, 'a clock')
+})

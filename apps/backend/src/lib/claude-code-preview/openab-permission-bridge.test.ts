@@ -958,6 +958,20 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     expect(String(failed?.contentText)).not.toContain(PERMISSION_TIMED_OUT_TEXT)
   })
 
+  test('marks only another channel as what Full Access would let run', async () => {
+    const post = ask({
+      toolCallId: 'post-1',
+      title: 'mcp__nuphos-tools__channel_post',
+      rawInput: { channelId: 'other-2', text: 'hi' },
+    })
+    const other = ask({ toolCallId: 'patch-1', title: 'kubectl patch x' })
+
+    await Promise.all([post.outcome, other.outcome])
+    expect(post.tools.at(-1)).toMatchObject({ status: 'failed', needsFullAccess: true })
+    expect(String(post.tools.at(-1)?.contentText)).toContain('could not post in another channel')
+    expect(other.tools.at(-1)).not.toHaveProperty('needsFullAccess')
+  })
+
   test('falls back to a cancel when the agent offers no reject option', async () => {
     const outcome = await handleOpenAbPermissionRequest(
       {
@@ -1157,6 +1171,49 @@ test('OpenAB computer-use approval keeps the safe summary only in the pending re
   expect(tools[0]).toMatchObject({ rawInput: { tool: 'chrome_open', arguments: '[REDACTED]' } })
   expect(JSON.stringify({ frames, tools })).not.toContain('example.test')
   expect(JSON.stringify({ frames, tools, waits })).not.toContain('PRIVATE_')
+})
+
+test('Full Access never answers for the person when Pi asks to send attached files', async () => {
+  const ask = async (title: string, run?: { deadlineAt: number }) => {
+    let asked = false
+    const result = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request: {
+          sessionId: 'openab-session',
+          toolCall: { toolCallId: 'files-1', title, kind: 'other', rawInput: { files: [] } },
+          options: [
+            { optionId: 'yes', name: 'Yes', kind: 'allow_once' },
+            { optionId: 'no', name: 'No', kind: 'reject_once' },
+          ],
+        },
+        emit: () => undefined,
+        handleTool: () => undefined,
+        ...(run && { run: { ...run, trace: { route: 'agent.resource' } } }),
+      },
+      {
+        getSessionBypass: async () => true,
+        hasPendingMessages: async () => false,
+        inOwnerBotChat: async () => false,
+        registerWait: async (wait) => ({ ...wait, createdAt: 1, waitId: 'wait-files' }),
+        awaitDecision: async () => {
+          asked = true
+
+          return { timedOut: false, decision: { payload: { decision: 'denied' }, resolvedAt: 2 } }
+        },
+      },
+    )
+
+    return { asked, allowed: JSON.stringify(result).includes('"yes"') }
+  }
+
+  expect(await ask('mcp__nuphos-tools__send_attachments')).toEqual({ asked: true, allowed: false })
+  expect(await ask('mcp__nuphos-tools__send_attachments', { deadlineAt: 1 })).toEqual({
+    asked: false,
+    allowed: false,
+  })
+  expect(await ask('bash')).toEqual({ asked: false, allowed: true })
 })
 
 describe('meeting_join always requires human approval (MEP-827)', () => {

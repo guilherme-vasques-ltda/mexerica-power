@@ -16,6 +16,7 @@ export function quickQuestionProblem(code: string | undefined): string {
     research_refused: t('The research service refused this request.'),
     research_unavailable: t('Could not reach the service. Try again.'),
     research_secret: t('The question seems to hold a password or key. Remove it and try again.'),
+    research_continuation_unavailable: t('This part is no longer available.'),
   }
 
   return said[code ?? ''] ?? t('Something went wrong')

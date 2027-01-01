@@ -23,9 +23,11 @@ import { coordinationPreferences } from '@/mexerica/agent-prompt/mexerica-role'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
+import { searchLockLine } from '@/mexerica/chrome-extension/web-lock'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
 import { clientTimeBlockFor } from '@/mexerica/language-prompt'
+import { whilePreparing } from '@/mexerica/request-reads/reads'
 import { skybergaTurnLine } from '@/mexerica/skyberga/session-permission'
 import { visualContext, visualWorkGuide } from '@/mexerica/visual-work'
 import {
@@ -258,6 +260,7 @@ export async function withPageContext(
     !args.coordinationOnly &&
       args.provider !== 'mexerica-engine' &&
       (await chromeExtTurnLine(args)),
+    await searchLockLine(args),
     !args.coordinationOnly && args.provider !== 'mexerica-engine' && (await skybergaTurnLine(args)),
     args.teamId && args.sessionId && (await turnPending(args.teamId, args.sessionId)),
   ]
@@ -268,7 +271,10 @@ export async function withPageContext(
 }
 
 /** The text appended to Claude Code's system prompt for one conversation. */
-export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
+export const buildPreviewSystemPrompt = (args: PreviewPromptArgs): Promise<string> =>
+  whilePreparing(() => systemPrompt(args))
+
+async function systemPrompt(args: PreviewPromptArgs): Promise<string> {
   if (args.provider === 'mexerica-engine') return enginePrompt(args)
   if (args.coordinationOnly) {
     const [preferences, clientTime, coordinator] = await Promise.all([

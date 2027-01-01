@@ -1,6 +1,6 @@
 import { bindingOf, stillNeeded } from './renewal-state'
 
-import type { RenewalRecord } from '../cloud-checkout/store'
+import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
 import type { CloudSubscription, RenewalAction } from './renewal'
 
 export function renewalRecord(
@@ -8,7 +8,21 @@ export function renewalRecord(
   state: CloudSubscription,
   actions: RenewalAction[],
   now: Date,
+  keepMs: number,
 ): RenewalRecord {
+  const keepUntil =
+    state.status === 'retained'
+      ? previous?.status === 'retained' && previous.keepUntil
+        ? previous.keepUntil
+        : new Date(now.getTime() + keepMs)
+      : undefined
+
+  if (
+    state.status === 'retained' &&
+    (!Number.isSafeInteger(keepMs) || keepMs <= 0 || !Number.isFinite(keepUntil?.getTime()))
+  )
+    throw new RangeError('Invalid keep period')
+
   const revision = (previous?.revision ?? 0) + 1
   const pending = previous?.pending.filter(({ kind }) => stillNeeded(kind, state)) ?? []
   const allocations = state.allocations ?? [state.allocation]
@@ -56,11 +70,39 @@ export function renewalRecord(
     cycle: state.cycle,
     status: state.status,
     graceUntil: state.graceUntil,
+    ...(keepUntil ? { keepUntil } : {}),
     review: state.review,
     checkedAt: now,
     revision,
     pending,
     // The next delivery starts after the last one tried, so a new pass keeps every unit's turn.
     ...(previous?.delivery ? { delivery: previous.delivery } : {}),
+  }
+}
+
+/** The subscription ended now: the files stay kept, and every computer is asked to close. */
+export function retainedRenewal(sale: CheckoutRecord, now: Date, keepMs: number) {
+  const previous = sale.renewal
+
+  if (!previous) throw new Error('Subscription renewal state is missing')
+  const revision = previous.revision + 1
+  const pending = previous.pending.filter(({ kind }) => kind !== 'retain')
+
+  for (const allocation of previous.allocations) {
+    pending.push({
+      id: `${allocation._id}:${String(revision)}:retain`,
+      kind: 'retain',
+      revision,
+      orderId: allocation._id,
+    })
+  }
+
+  return {
+    ...previous,
+    status: 'retained' as const,
+    keepUntil: new Date(now.getTime() + keepMs),
+    revision,
+    checkedAt: now,
+    pending,
   }
 }

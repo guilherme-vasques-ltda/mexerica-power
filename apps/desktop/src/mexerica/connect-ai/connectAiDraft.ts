@@ -7,7 +7,7 @@ export type CardId = ConnectAiProvider['id'] | 'mexerica' | 'other'
 
 export type CardsDraft = { selected: CardId | null; url: string; model: string }
 
-const EMPTY: CardsDraft = { selected: null, url: '', model: '' }
+export const EMPTY: CardsDraft = { selected: null, url: '', model: '' }
 let left: CardsDraft = EMPTY
 
 export const leftDraft = () => left

@@ -26,6 +26,9 @@ const DAY_FIRST = /(?<!\d)\d{1,2}[/.-]\d{1,2}[/.-](?:19|20)\d{2}(?!\d)/gu
 const YEAR_FIRST = /(?<!\d)(?:19|20)\d{2}[/-]\d{2}[/-]\d{2}(?!\d)/gu
 const JOINED_NUMBER = /(?<!\d)\d+[.,][\d.,]*\d/gu
 const YEAR = /^(?:19|20)\d{2}$/u
+const ANY_YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/gu
+// A longer run of years can spell a document or an amount.
+const YEARS_KEPT = 4
 const SHORT_NUMBER = /^\d{1,3}$/u
 const LOOSE_DIGITS = 7
 const MONEY = /[$€£]|\b(?:reais|brl|usd|mil|milhao|milhoes|bilhao|bilhoes)\b/u
@@ -95,6 +98,7 @@ export async function isPublicText(
   const sent = tokens(known)
   const company = tokens(teamName)
 
+  if ((plain(text).match(ANY_YEAR)?.length ?? 0) > YEARS_KEPT) return false
   if (MONEY.test(plain(text)) || (await groupRisk(text))) return false
   if (company.length > 1 && ` ${sent.join(' ')} `.includes(` ${company.join(' ')} `)) return false
 
@@ -118,7 +122,7 @@ function addressText(url: string): string | null {
 const refused = () =>
   new WebSearchError(
     'private_data_refused',
-    'Nothing was sent. Leave out company and personal names, CPF, CNPJ, amounts, passwords and keys. Try again with general terms only, such as the tax, the rule or the agency.',
+    'Nothing was sent. Leave out company and personal names, CPF, CNPJ, amounts, passwords and keys, and use at most four years. Try again with general terms only, such as the tax, the rule or the agency.',
   )
 
 export type PublicWords = () => Promise<{ words: ReadonlySet<string>; teamName?: string }>

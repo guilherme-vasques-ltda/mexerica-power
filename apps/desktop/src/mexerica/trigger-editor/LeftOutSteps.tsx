@@ -2,6 +2,7 @@ import { useId } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { openBotEditor } from '../bot-settings/openBotEditor'
 import { clockLabel } from '../clock-format/preference'
 
 import { kindLabel } from './kindLabel'
@@ -15,11 +16,14 @@ const dateTime = { dateStyle: 'medium', timeStyle: 'short' } as const
 export function LeftOutSteps({
   runs,
   disabled,
+  botId,
   onAllow,
 }: {
   runs: LeftOutRun[]
   /** Nothing new is allowed now: unsaved changes, or a Bot the list does not hold for. */
   disabled: boolean
+  /** The Bot whose access the owner can open from here. */
+  botId?: string
   onAllow: (action: AutomationAction) => void
 }) {
   const heading = useId()
@@ -41,8 +45,9 @@ export function LeftOutSteps({
             <ul className="space-y-2">
               {run.steps.map((step) => (
                 <Step
-                  key={`${step.kind ?? ''} ${step.target ?? ''} ${String(step.unanswered)}`}
+                  key={`${step.kind ?? ''} ${step.target ?? ''} ${step.otherChannel ?? ''} ${String(step.unanswered)}`}
                   step={step}
+                  botId={botId}
                   disabled={disabled}
                   onAllow={onAllow}
                 />
@@ -60,13 +65,23 @@ export function LeftOutSteps({
   )
 }
 
+function stepLabel(kind: LeftOutStep['kind'], otherChannel: LeftOutStep['otherChannel']) {
+  if (kind) return kindLabel(kind)
+  if (otherChannel === 'post') return t('Post in another channel')
+  if (otherChannel === 'use') return t('Read or react in another channel')
+
+  return t('An action that always needs you')
+}
+
 function Step({
-  step: { kind, target, unanswered, allowed },
+  step: { kind, target, unanswered, allowed, otherChannel },
   disabled,
+  botId,
   onAllow,
 }: {
   step: LeftOutStep
   disabled: boolean
+  botId?: string
   onAllow: (action: AutomationAction) => void
 }) {
   const what = useId()
@@ -74,9 +89,14 @@ function Step({
   return (
     <li className="flex items-start gap-2">
       <div id={what} className="min-w-0 flex-1 space-y-1">
-        <p className="text-xs text-secondary">
-          {kind ? kindLabel(kind) : t('An action that always needs you')}
-        </p>
+        <p className="text-xs text-secondary">{stepLabel(kind, otherChannel)}</p>
+        {otherChannel && (
+          <p className="text-xs leading-5 text-main">
+            {t(
+              'Nobody was here to approve it. To let it happen on its own, turn on “Full Access” for this Bot.',
+            )}
+          </p>
+        )}
         {target && (
           <p className="break-all text-main">
             <bdi dir="ltr">{target}</bdi>
@@ -87,6 +107,17 @@ function Step({
         )}
         {unanswered && <p className="text-xs text-secondary">{t('Nobody answered in time.')}</p>}
       </div>
+      {otherChannel && botId && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="xs"
+          aria-describedby={what}
+          onClick={(event) => openBotEditor(botId, 'connections', event.currentTarget)}
+        >
+          {t('Change access')}
+        </Button>
+      )}
       {kind &&
         target &&
         (allowed ? (

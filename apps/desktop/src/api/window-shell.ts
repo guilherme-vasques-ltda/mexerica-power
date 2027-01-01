@@ -147,6 +147,7 @@ export type WindowShellApi = {
       sessionId: string | null
       connected?: boolean
       groupPhotoChanged?: boolean
+      runtimeMoved?: boolean
       listedRow?: 'changed' | 'restored' | 'activity'
     }) => void,
   ): () => void

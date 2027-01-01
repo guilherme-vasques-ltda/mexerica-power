@@ -40,8 +40,9 @@ export type BackendFrame =
   | OpenFrame
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
-  /** `every`: how often the backend pings, which older backends leave out. */
-  | { t: 'ping'; every?: number }
+  /** `every`: how often the backend pings. `pi`: whether this computer has the Pi its app carries.
+   *  Older backends leave them out. */
+  | { t: 'ping'; every?: number; pi?: boolean }
 
 /** Why this computer gave up its last tunnel; the backend never sees that close itself. */
 export type TunnelDrop = {
@@ -74,6 +75,8 @@ export type LocalRuntimeTunnelStatus = {
   macPidInputV1?: boolean
   /** This Desktop draws HTML screens as PNGs. */
   screenRender?: boolean
+  /** Mexerica (MEP-2839): this app finds a project's folder for the project's own Bot. */
+  projectBotFolder?: boolean
   mexericaEngine?: { vps?: boolean; profiles: { instanceId: string }[] }
   agents: Partial<
     Record<
@@ -83,6 +86,8 @@ export type LocalRuntimeTunnelStatus = {
           installed: boolean
           loggedIn: boolean | null
           apiKey?: true
+          /** It came with this app or CLI, and updates with it. */
+          bundled?: true
           /** An added agent's CLI being installed, or why that failed. */
           installing?: true
           installError?: string

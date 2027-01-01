@@ -6,6 +6,10 @@ export type SkybergaQuickSettings = {
   ink: boolean
   instant: boolean
   instantInShow: boolean
+  /** A number on each control, to choose by. */
+  numbers: boolean
+  /** Requests kept under a name, done again when the person says it. */
+  saved: boolean
   /** Blocks Live. The voice on this Mac is `voiceLocal`. */
   voiceLocalOnly: boolean
   voiceLocal: boolean
@@ -29,6 +33,8 @@ const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
   ink: false,
   instant: false,
   instantInShow: false,
+  numbers: false,
+  saved: false,
   voiceLocalOnly: false,
   voiceLocal: false,
   voiceContinuous: false,
@@ -45,6 +51,8 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   enabled: true,
   ink: true,
   instant: true,
+  numbers: true,
+  saved: true,
   voiceLocal: true,
   quietMusic: true,
 })
@@ -53,6 +61,8 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
   'ink',
   'instant',
   'instantInShow',
+  'numbers',
+  'saved',
   'voiceLocalOnly',
   'voiceLocal',
   'voiceContinuous',
@@ -164,6 +174,8 @@ export function effectiveQuickSettings(state: {
     ink: raw.ink,
     instant: raw.instant,
     instantInShow: raw.instant && raw.instantInShow,
+    numbers: raw.instant && raw.numbers,
+    saved: raw.saved,
     voiceLocalOnly: raw.voiceLocalOnly,
     voiceLocal: raw.voiceLocal,
     voiceContinuous: raw.voiceLocal && raw.voiceContinuous,

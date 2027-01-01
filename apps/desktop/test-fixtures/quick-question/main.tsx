@@ -1,5 +1,6 @@
 // The quick question dialog with invented answers: ?theme=light|dark, ?locale=pt-BR|ur and
-// ?state=empty|answering|sources|partial|no-service|limit|unsupported|error.
+// ?state=empty|answering|sources|partial|further|no-service|limit|unsupported|error.
+// `further` opens the preview: a public source, a partial page, and a private link.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
@@ -30,13 +31,19 @@ const refusals: Record<string, string> = {
   limit: 'research_daily_limit',
   error: 'quick_question_unavailable',
 }
-const page = (id: number, title: string, reading: string) => ({
+const page = (
+  id: number,
+  title: string,
+  reading: string,
+  extra: { url?: string; domain?: string; next?: string } = {},
+) => ({
   id,
   title,
-  url: `https://example.com/${String(id)}`,
-  domain: 'example.com',
+  url: extra.url ?? `https://example.com/${String(id)}`,
+  domain: extra.domain ?? 'example.com',
   date: '2026-03-12',
   reading,
+  ...(extra.next ? { next: extra.next } : {}),
 })
 
 window.api = {
@@ -48,20 +55,58 @@ window.api = {
         new Error(`x __ATLAS_API_ERROR__{"message":"x","code":"${refusals[state]}"}`),
       )
 
+    const further = state === 'further'
+
     return Promise.resolve({
       version: 1,
       id,
       service: 'Exa',
-      research: state === 'partial' ? 'partial' : 'done',
-      text: 'A feira de exemplo acontece aos sábados, das 8h às 13h [1].\n\nEm dias de chuva ela vai para o galpão ao lado da praça [2]. A inscrição de novos feirantes abre em março [3].',
-      sources: [
-        page(1, 'Calendário da feira de exemplo', 'consulted'),
-        page(2, 'Aviso sobre dias de chuva', state === 'partial' ? 'found' : 'partial'),
-        page(3, 'Inscrições para feirantes', 'found'),
-      ],
+      research: state === 'partial' || further ? 'partial' : 'done',
+      text: further
+        ? 'A feira de exemplo acontece aos sábados, das 8h às 13h [1].\n\nO aviso interno fica no galpão [3].'
+        : 'A feira de exemplo acontece aos sábados, das 8h às 13h [1].\n\nEm dias de chuva ela vai para o galpão ao lado da praça [2]. A inscrição de novos feirantes abre em março [3].',
+      sources: further
+        ? [
+            page(1, 'Calendário da feira de exemplo', 'consulted'),
+            page(2, 'Aviso sobre dias de chuva', 'partial', {
+              next: '11111111-1111-4111-8111-111111111111:1',
+            }),
+            page(3, 'Quadro interno do galpão', 'found', {
+              url: 'http://galpao.local/notes',
+              domain: 'galpao.local',
+            }),
+          ]
+        : [
+            page(1, 'Calendário da feira de exemplo', 'consulted'),
+            page(2, 'Aviso sobre dias de chuva', state === 'partial' ? 'found' : 'partial'),
+            page(3, 'Inscrições para feirantes', 'found'),
+          ],
     })
   },
   mexericaCancelQuickQuestion: () => Promise.resolve(),
+  mexericaContinueQuickQuestion: () =>
+    Promise.resolve({ version: 1, text: 'O galpão abre às 7h.', reading: 'consulted' }),
+  agentListConversations: () =>
+    Promise.resolve({
+      conversations: [
+        {
+          sessionId: 'agent-1',
+          title: 'Feira',
+          isOwner: true,
+          avatar: 'capybara',
+          kind: 'bot',
+        },
+      ],
+    }),
+  mexericaDrive: (_teamId: string, op: { kind: string }) => {
+    if (op.kind === 'hosts')
+      return Promise.resolve({
+        ok: true,
+        value: { hosts: [{ id: 'desk', label: 'Este computador', state: 'ready' }] },
+      })
+
+    return Promise.resolve({ ok: true, value: { driveCopyKey: true } })
+  },
 } as unknown as typeof window.api
 
 const [{ ToastProvider }, { CurrentUserContext }, { QuickQuestionDialog }, store] =
@@ -82,6 +127,17 @@ createRoot(document.querySelector('#root')!).render(
     </CurrentUserContext.Provider>
   </ToastProvider>,
 )
+
+if (state === 'further') {
+  const open = () => {
+    const button = document.querySelector('[data-take-further]')
+
+    if (button instanceof HTMLButtonElement) button.click()
+    else requestAnimationFrame(open)
+  }
+
+  setTimeout(open, 200)
+}
 
 if (!['empty', 'no-service', 'unsupported'].includes(state)) {
   const scope = store.quickQuestionScope('team', 'sample')

@@ -7,8 +7,10 @@ import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types
 import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptUsedAnswers } from '@/mexerica/saved-answers/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
+import { keptProjectCited } from '@/mexerica/projects/agents/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
+import { keptSavedHelp, savedHelpBody } from '@/mexerica/skyberga/saved-help'
 import {
   keptAskedBy,
   keptAskedByOthers,
@@ -75,6 +77,7 @@ export type MessageMetadata = MessageHintMetadata & {
   }
   /** A Discord or Slack author with no verified Nuphos identity: the body is fenced for the model. */
   unattested?: true
+  savedHelp?: true // Mexerica: written by the app for a saved request (skyberga/saved-help.ts)
   /** The stored CLI or agent token that sent it, for audit. */
   cliTokenId?: string
   /** Mexerica: the agent message a notice says never ran. */
@@ -87,6 +90,7 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
   guest?: true // Mexerica: posted by a public Bot's guest turn, for people to see
+  projectCited?: true // Mexerica: a cited Agent's reply, copied into a project's conversation
   decisionId?: string // Mexerica: the question a decision notice closes (stop-points/decision-id.ts)
   usedAnswers?: UsedAnswer[] // Mexerica: the kept answers its turn used (saved-answers/posted.ts)
   initiative?: InitiativeMark // Mexerica: the Bot started this on its own (bot-initiative/mark.ts)
@@ -240,8 +244,10 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...keptSavedHelp(m),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
+    ...keptProjectCited(m),
     ...keptInitiativeMark(m),
     ...keptUsedAnswers(m),
     ...keptAskedBy(m),
@@ -257,17 +263,19 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
 /** Called only at the model boundary; never store this prefix in message parts. */
 export function renderAttributedMessage(id: string, text: string, metadata: unknown): string {
   const attribution = parseMessageMetadata(metadata)
-  const body = attribution?.unattested
-    ? fenceUntrusted(
-        'unattested-message',
-        `${attribution.sender.displayName}: ${text}`,
-        UNATTESTED_NOTE,
-      )
-    : attribution?.botTopicRelay
-      ? relayBody(text)
-      : attribution?.sender.id.startsWith('reminder:')
-        ? fenceUntrusted('reminder', text, REMINDER_NOTE)
-        : outsideSpansBody(attribution, text)
+  const body = attribution?.savedHelp
+    ? savedHelpBody(text)
+    : attribution?.unattested
+      ? fenceUntrusted(
+          'unattested-message',
+          `${attribution.sender.displayName}: ${text}`,
+          UNATTESTED_NOTE,
+        )
+      : attribution?.botTopicRelay
+        ? relayBody(text)
+        : attribution?.sender.id.startsWith('reminder:')
+          ? fenceUntrusted('reminder', text, REMINDER_NOTE)
+          : outsideSpansBody(attribution, text)
 
   return [attributionHeader(id, metadata), body].filter(Boolean).join('\n\n')
 }

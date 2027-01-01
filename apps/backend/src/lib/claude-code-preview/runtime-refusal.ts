@@ -5,7 +5,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { CodexTurnFailedError, withoutFailureNotice } from './codex-turn-failure'
+import { withoutFailureNotice } from './codex-turn-failure'
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
 import {
@@ -31,21 +31,30 @@ export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
 
 /**
- * Out of usage that the allowance resetting ends. Codex streams its spend limit in the middle of a
- * turn: one that had answered or run a tool by then is recorded, as sending it again would run its
- * tools a second time.
+ * Out of usage that the allowance resetting ends. A limit can arrive in the middle of a turn: one
+ * that had answered or run a tool by then is recorded, as sending it again would run its tools a
+ * second time.
  */
 export const outOfUsageUntilReset = (error: unknown): boolean =>
   Boolean(runtimeUsageExhaustedMessage(error)) &&
   usageNoticeResets(providerNotice(error) ?? '') &&
-  !(error instanceof CodexTurnFailedError && turnProduced(error))
+  !turnProduced(error)
+
+/** Usage that ran out once the turn had acted, back by itself or not: what started it never runs again. */
+export const usageCutTurn = (error: unknown): boolean =>
+  turnProduced(error) && Boolean(runtimeUsageExhaustedMessage(error))
+
+/** The same, for an allowance that resets: the turn goes on from there. */
+export const limitCutTurn = (error: unknown): boolean =>
+  usageCutTurn(error) && usageNoticeResets(providerNotice(error) ?? '')
 
 /**
  * The provider's own 429, in the form each adapter reports it: Claude Code's `API Error: <status>`
  * and Codex's last retry status. Anchored, because a notice that merely quotes a 429 — an MCP
  * server's upstream failure, a count — is a failure of the turn's work, not a refusal to run it.
  */
-const PROVIDER_RATE_LIMIT = /^(?:API Error: 429\b|exceeded retry limit, last status: 429\b)/u
+const PROVIDER_RATE_LIMIT =
+  /^(?:API Error: 429\b|The model provider refused the request: 429: |exceeded retry limit, last status: 429\b)/u
 
 /**
  * The errors of turns that answered, thought or ran a tool before they failed. The queues above a
@@ -57,8 +66,23 @@ const produced = new WeakSet<object>()
 const turnProduced = (error: unknown) =>
   error !== null && typeof error === 'object' && produced.has(error)
 
-/** What a turn made before it failed: its answer, its thinking, and how many tools it ran. */
-type TurnOutput = { text: string; reasoning: string; tools: number }
+/** The errors of turns that wrote, sent, published or ran something before they failed. */
+const acted = new WeakSet<object>()
+
+export const turnActed = (error: unknown) =>
+  error !== null && typeof error === 'object' && acted.has(error)
+
+/**
+ * What started such a turn never runs again by itself: the agent acted, or its usage ran out once
+ * it had made something.
+ */
+export const mustNotRunAgain = (error: unknown) => turnActed(error) || usageCutTurn(error)
+
+/**
+ * What a turn made before it failed: its answer, its thinking, how many tools it ran, and whether
+ * any of them did more than read (mexerica/acted-turn).
+ */
+type TurnOutput = { text: string; reasoning: string; tools: number; acted?: boolean }
 
 /**
  * Whether it made anything at all. The adapters stream their own failure notice as the turn's
@@ -70,6 +94,11 @@ const turnMade = (error: unknown, made: TurnOutput) =>
 /** Exported for the tests that stand in for a turn; a turn says so through `resentAfter`. */
 export const markTurnProduced = (error: unknown) => {
   if (error !== null && typeof error === 'object') produced.add(error)
+}
+
+export const markTurnActed = (error: unknown) => {
+  markTurnProduced(error)
+  if (error !== null && typeof error === 'object') acted.add(error)
 }
 
 /**
@@ -111,6 +140,7 @@ export const resentAfter = (
   made?: TurnOutput,
 ) => {
   if (made && turnMade(error, made)) markTurnProduced(error)
+  if (made?.acted) markTurnActed(error)
 
   return (
     ((turn.clientResendsRefusal || Boolean(turn.queued)) && isRuntimeRefusal(error)) ||

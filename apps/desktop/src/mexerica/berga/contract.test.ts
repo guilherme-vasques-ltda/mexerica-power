@@ -118,9 +118,9 @@ test('a step outcome and held flag are optional: absent falls back to status, ma
   assert.equal(full?.held, true)
   assert.equal(stepLabel(full!), 'Incomplete')
   assert.equal(old?.outcome, undefined)
-  assert.equal(stepLabel(old!), 'Delivered')
+  assert.equal(stepLabel(old!), 'Done')
   assert.equal(broken?.outcome, undefined)
-  assert.equal(stepLabel(broken!), 'Delivered')
+  assert.equal(stepLabel(broken!), 'Done')
   assert.equal(missing?.reasonCode, 'missing_outcome')
   assert.equal(stepReason(missing!), 'It finished without evidence.')
 })
@@ -1259,6 +1259,29 @@ test('only a running step may report a current usage hold', () => {
   assert.equal(
     stopped!.steps.some((step) => step.usageHeld),
     false,
+  )
+})
+
+test("a step's project is read only with its id and name", () => {
+  const [request] = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'one',
+        status: 'running',
+        steps: [
+          { project: { id: 'p1', name: 'Loja Aurora' } },
+          { project: { id: 'p1', name: '  ' } },
+          { project: 'Loja Aurora' },
+          {},
+        ],
+      },
+    ],
+  }).requests
+
+  assert.deepEqual(
+    request!.steps.map((step) => step.project),
+    [{ id: 'p1', name: 'Loja Aurora' }, undefined, undefined, undefined],
   )
 })
 

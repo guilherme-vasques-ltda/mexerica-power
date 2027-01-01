@@ -2,14 +2,17 @@
 // It keeps to one version, checked by its hash; lets that program read and write only the folder the
 // person named and this skill's own cache; and never lets it replace a file.
 // The work goes on by itself while the command that asked for it comes and goes: a computer's commands are
-// stopped after 30 seconds, and an edit takes minutes.
+// stopped after 30 seconds, and an edit takes minutes. It lives only as long as the agent's answer, which
+// Mexerica marks with a file: Stop takes the file away, and the work ends and cleans up after itself.
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  appendFileSync,
   closeSync,
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -20,13 +23,13 @@ import {
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve, sep } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 
 const VERSION = '5.6.11'
 const PACKAGE = {
   url: `https://registry.npmjs.org/ffmpeg-skill/-/ffmpeg-skill-${VERSION}.tgz`,
-  hash: 'sha512-xkAwtD60bUhSjsbvKB50wVPoCaoOkwdugsWUzwhvOW5+V2/extn6NvNp4zfuXFsNSGwx43vVQ1UyEtKDm852fQ==',
+  sha256: '1de05ebf8a26eaf8cea8107cc915f6c0cbbd55210b612b5c97ec8313cb5b5177',
 }
 // OpenAI's Whisper small, converted by Xenova; both publish it under Apache 2.0.
 const SPEECH =
@@ -59,20 +62,42 @@ function stop(message) {
   process.exit(1)
 }
 
-function ownFolder() {
-  const base = windows
-    ? process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
-    : process.platform === 'darwin'
-      ? join(homedir(), 'Library', 'Caches')
-      : process.env.XDG_CACHE_HOME || join(homedir(), '.cache')
+const TURN_FILE = '.mexerica-turn.json'
 
-  return join(base, 'mexerica-video')
+/** The file that is there while the agent's answer runs, in a folder above this one. */
+function findTurn() {
+  const folders = [process.env.NUPHOS_SESSION_HOME]
+
+  for (let at = dirname(fileURLToPath(import.meta.url)); at !== dirname(at); at = dirname(at))
+    folders.push(at)
+
+  return folders
+    .filter(Boolean)
+    .map((folder) => join(folder, TURN_FILE))
+    .find(existsSync)
 }
 
-const own = ownFolder()
+const turnFile = ['launch', 'job'].includes(process.argv[2]) ? process.argv[3] : findTurn()
+
+if (!turnFile)
+  stop(
+    'there is no answer of the agent running, so Stop could not reach this work. If you are answering the person right now, their Mexerica is too old for this skill: ask them to update the app.',
+  )
+let turn
+
+try {
+  turn = JSON.parse(readFileSync(turnFile, 'utf8'))
+} catch {
+  stop('the person stopped this')
+}
+const own = join(turn.programs, 'video')
 const program = join(own, 'program', VERSION, windows ? 'ffmpeg-skill.exe' : 'ffmpeg-skill')
 const models = join(own, 'models')
 const speech = join(models, 'whisper-small')
+const { fetchFfmpeg, ffmpegFolder, hasFetchedFfmpeg } = await import(
+  pathToFileURL(turn.ffmpeg).href
+)
+const { download } = await import(new URL('./fetched-program.mjs', pathToFileURL(turn.ffmpeg)).href)
 
 /** Whole or not at all, also when two runs start at once. */
 function save(file, bytes, mode) {
@@ -81,21 +106,6 @@ function save(file, bytes, mode) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(part, bytes, { mode })
   renameSync(part, file)
-}
-
-async function download(url, kind, expected) {
-  const response = await fetch(url).catch((error) =>
-    stop(`no answer from ${url}: ${error.message}`),
-  )
-
-  if (!response.ok) stop(`${url} answered ${response.status}`)
-  const bytes = Buffer.from(await response.arrayBuffer())
-  const [algorithm, encoding] = kind
-  const found = createHash(algorithm).update(bytes).digest(encoding)
-
-  if (found !== expected) stop(`${url} is not the file that was reviewed; nothing was installed`)
-
-  return bytes
 }
 
 /** One file of an npm package, from its tar. */
@@ -112,25 +122,52 @@ function entry(tar, name) {
   return stop(`there is no ffmpeg-skill for this computer (${process.platform}-${process.arch})`)
 }
 
-async function installProgram() {
-  if (existsSync(program)) return
-  console.error('Downloading the video editor once (42 MB)…')
-  const [algorithm, hash] = [PACKAGE.hash.slice(0, 6), PACKAGE.hash.slice(7)]
-  const tar = gunzipSync(await download(PACKAGE.url, [algorithm, 'base64'], hash))
-  const system = `${process.platform}-${windows ? 'x64' : process.arch}`
+/** Downloads one file whole, or leaves nothing. */
+async function fetched(file, source, signal) {
+  const part = `${file}.${process.pid}`
 
-  save(program, brotliDecompressSync(entry(tar, `package/programs/${system}.br`)), 0o755)
+  mkdirSync(dirname(file), { recursive: true })
+  try {
+    await download(source, part, signal)
+    renameSync(part, file)
+  } finally {
+    rmSync(part, { force: true, maxRetries: 5 })
+  }
 }
 
-async function installSpeech() {
-  console.error('Downloading the speech model once (250 MB)…')
-  for (const [name, hash] of Object.entries(SPEECH_FILES)) {
+async function installProgram(signal) {
+  if (existsSync(program)) return
+  console.error('Downloading the video editor once (42 MB)…')
+  const packed = `${program}.tgz`
+
+  await fetched(packed, PACKAGE, signal)
+  const system = `${process.platform}-${windows ? 'x64' : process.arch}`
+  const tar = gunzipSync(readFileSync(packed))
+
+  save(program, brotliDecompressSync(entry(tar, `package/programs/${system}.br`)), 0o755)
+  rmSync(packed, { force: true, maxRetries: 5 })
+}
+
+async function installSpeech(signal) {
+  for (const [name, sha256] of Object.entries(SPEECH_FILES)) {
     const file = join(speech, name.split('/').at(-1))
 
-    if (existsSync(file) && createHash('sha256').update(readFileSync(file)).digest('hex') === hash)
-      continue
-    save(file, await download(SPEECH + name, ['sha256', 'hex'], hash))
+    if (existsSync(file)) continue
+    console.error(`Downloading the speech model once (250 MB): ${name}…`)
+    await fetched(file, { url: SPEECH + name, sha256 }, signal)
   }
+}
+
+async function prepare(withSpeech, signal) {
+  if (!hasFfmpeg()) {
+    console.error('Downloading FFmpeg once…')
+    await fetchFfmpeg({ signal, base: turn.programs })
+  }
+  await installProgram(signal)
+  if (withSpeech) await installSpeech(signal)
+  console.log(`Ready: FFmpeg, the video editor${withSpeech ? ' and the speech model' : ''}.`)
+
+  return 0
 }
 
 /** Apps opened from the desktop often miss the folders where package managers put FFmpeg. */
@@ -142,12 +179,14 @@ function searchPath() {
     ...(windows
       ? [local && join(local, 'Microsoft', 'WinGet', 'Links')]
       : ['/opt/homebrew/bin', '/usr/local/bin']),
+    // Last: what the person has comes first.
+    hasFetchedFfmpeg(turn.programs) && ffmpegFolder(turn.programs),
   ]
     .filter(Boolean)
     .join(delimiter)
 }
 
-function environment(folder) {
+function environment(folder, temporary) {
   const env = {}
 
   // Nothing else the Agent holds, such as a key, reaches the program.
@@ -161,9 +200,6 @@ function environment(folder) {
     'LC_ALL',
   ])
     if (process.env[name]) env[name] = process.env[name]
-  const temporary = join(own, 'tmp')
-
-  mkdirSync(temporary, { recursive: true })
 
   return {
     ...env,
@@ -192,7 +228,11 @@ function videosFolder(given) {
 
 function hasFfmpeg() {
   const run = (name) =>
-    spawnSync(name, ['-version'], { env: { ...process.env, PATH: searchPath() }, stdio: 'ignore' })
+    spawnSync(name, ['-version'], {
+      env: { ...process.env, PATH: searchPath() },
+      stdio: 'ignore',
+      windowsHide: true,
+    })
 
   return ['ffmpeg', 'ffprobe'].every((name) => run(name).status === 0)
 }
@@ -204,25 +244,93 @@ function allowed(args) {
     stop('this skill never replaces a file; give the output a new name')
 }
 
-async function work(folder, args) {
-  if (!folder) {
-    await installSpeech()
-    console.log('The speech model is ready.')
+/** Ends the editor and everything it started, at once. */
+function kill(child) {
+  if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true })
+  else
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {
+      // It had ended.
+    }
+}
 
-    return 0
+/** What an editor that was ended leaves beside the videos: hidden files with its process number. */
+function clean(folder, pid) {
+  const its = new RegExp(`\\.ffskill-[^.]*(?<!\\d)${pid}(?!\\d)`, 'u')
+
+  for (const name of readdirSync(folder, { recursive: true }).map(String)) {
+    const file = join(folder, name)
+
+    if (!name.includes('.ffskill-')) continue
+    if (its.test(name) || (name.endsWith('.ffskill-lock') && holder(file) === String(pid)))
+      rmSync(file, { force: true, maxRetries: 10, retryDelay: 100 })
   }
+}
+
+function holder(lock) {
+  try {
+    return readFileSync(lock, 'utf8').trim()
+  } catch {
+    return undefined
+  }
+}
+
+async function edit(folder, args, job, signal) {
   allowed(args)
-  await installProgram()
-  const { status, error } = spawnSync(program, args, {
-    cwd: videosFolder(folder),
-    env: environment(videosFolder(folder)),
-    stdio: 'inherit',
+  const videos = videosFolder(folder)
+  const temporary = join(job, 'tmp')
+
+  await installProgram(signal)
+  signal.throwIfAborted()
+  mkdirSync(temporary)
+  const output = ['out', 'err'].map((name) => openSync(join(job, name), 'a'))
+  const child = spawn(program, args, {
+    cwd: videos,
+    env: environment(videos, temporary),
+    stdio: ['ignore', ...output],
+    // A group of its own, so that it can be ended with what it started.
+    detached: !windows,
     windowsHide: true,
   })
 
-  if (error) stop(`the editor did not start: ${error.message}`)
+  for (const file of output) closeSync(file)
+  const ended = new Promise((resolve, reject) => {
+    child.once('error', (error) => reject(new Error(`the editor did not start: ${error.message}`)))
+    child.once('exit', (code) => resolve(code ?? 1))
+  })
+  const end = () => kill(child)
 
-  return status ?? 1
+  signal.addEventListener('abort', end, { once: true })
+  try {
+    const code = await ended
+
+    if (signal.aborted) clean(videos, child.pid)
+    signal.throwIfAborted()
+
+    return code
+  } finally {
+    signal.removeEventListener('abort', end)
+  }
+}
+
+/** Removes the work's own folder, or leaves it: the end of the work does not wait for it. */
+function discard(folder) {
+  try {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch {
+    // The same command removes it before it starts again.
+  }
+}
+
+/** Whether the agent's answer still runs. One that cannot be read now is being written. */
+function answering() {
+  if (!existsSync(turnFile)) return false
+  try {
+    return alive(JSON.parse(readFileSync(turnFile, 'utf8')).pid)
+  } catch {
+    return true
+  }
 }
 
 function alive(pid) {
@@ -235,17 +343,25 @@ function alive(pid) {
   }
 }
 
-/** Starts this script again on its own, out of reach of whoever stops the command that asked. */
+const again = (...args) => [fileURLToPath(import.meta.url), ...args]
+
+/**
+ * Starts this script again on its own, out of reach of whoever stops the command that asked. Windows
+ * ends a command with every process whose parent it was, so the one that starts the work leaves at
+ * once: the work is then nobody's child, and lives to remove its unfinished files.
+ */
 function start(job, call) {
-  const [out, err] = ['out', 'err'].map((name) => openSync(join(job, name), 'w'))
-  const worker = spawn(process.execPath, [fileURLToPath(import.meta.url), 'job', job, ...call], {
+  spawnSync(process.execPath, again('launch', turnFile, job, ...call), { windowsHide: true })
+}
+
+function launch(job, call) {
+  for (const name of ['out', 'err']) writeFileSync(join(job, name), '')
+  const worker = spawn(process.execPath, again('job', turnFile, job, ...call), {
     detached: true,
     windowsHide: true,
-    stdio: ['ignore', out, err],
+    stdio: 'ignore',
   })
 
-  closeSync(out)
-  closeSync(err)
   if (!worker.pid) stop('the work could not be started')
   save(join(job, 'pid'), String(worker.pid))
   worker.unref()
@@ -260,7 +376,13 @@ async function ask(...call) {
   const forget = () =>
     rmSync(job, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
 
-  if (existsSync(exit) && Date.now() - statSync(exit).mtimeMs > KEPT_FOR) forget()
+  const age = (file) => Date.now() - statSync(file).mtimeMs
+  const unfinished = () =>
+    existsSync(pid) ? !alive(Number(readFileSync(pid, 'utf8'))) : existsSync(job) && age(job) > 5000
+
+  const over = existsSync(exit) ? age(exit) > KEPT_FOR : unfinished()
+
+  if (over) forget()
   mkdirSync(dirname(job), { recursive: true })
   try {
     mkdirSync(job)
@@ -270,6 +392,8 @@ async function ask(...call) {
   }
 
   while (Date.now() < until) {
+    if (!answering())
+      stop('the person stopped this; the work ended and its unfinished files are gone')
     // Asked before the answer is looked for: work that ends in between has left one.
     const gone = existsSync(pid) && !alive(Number(readFileSync(pid, 'utf8')))
 
@@ -307,21 +431,55 @@ if (first === 'status') {
       ffmpeg: hasFfmpeg(),
       editor: existsSync(program),
       speech: Object.keys(SPEECH_FILES).every((n) => existsSync(join(speech, n.split('/').at(-1)))),
-      cache: own,
     }),
   )
-} else if (first === 'speech') {
-  process.exitCode = await ask()
+} else if (
+  first === 'prepare' &&
+  (rest.length === 0 || (rest.length === 1 && rest[0] === 'speech'))
+) {
+  process.exitCode = await ask('prepare', ...rest)
 } else if (first === '--folder') {
   const folder = videosFolder(rest[0])
   const args = rest.slice(1)
 
   allowed(args)
-  if (!hasFfmpeg()) stop('FFmpeg is not installed on this computer; see "Before the first edit"')
-  process.exitCode = await ask(folder, ...args)
-} else if (first === 'job' && dirname(rest[0] ?? '') === join(own, 'jobs')) {
-  const [job, folder, ...args] = rest
+  if (!hasFfmpeg()) stop('FFmpeg is not on this computer; see "Before the first edit"')
+  process.exitCode = await ask('edit', folder, ...args)
+} else if (first === 'launch' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
+  launch(rest[1], rest.slice(2))
+} else if (first === 'job' && dirname(rest[1] ?? '') === join(own, 'jobs')) {
+  const [, job, kind, ...args] = rest
 
-  process.on('exit', (code) => save(join(job, 'exit'), String(code)))
-  process.exitCode = await work(folder, args)
-} else stop('use: run.mjs status | speech | --folder "/path/to/videos" edit ...')
+  // Kept by name, not held open: Windows does not remove a folder while a file in it is open.
+  for (const [say, file] of [
+    ['log', 'out'],
+    ['error', 'err'],
+  ]) {
+    const print = console[say]
+
+    console[say] = (text) => {
+      print(text)
+      appendFileSync(join(job, file), `${text}\n`)
+    }
+  }
+  const ended = new AbortController()
+  const watch = setInterval(() => {
+    if (!answering()) ended.abort(new Error('the person stopped this'))
+  }, 250)
+  let code = 1
+
+  try {
+    code =
+      kind === 'prepare'
+        ? await prepare(args[0] === 'speech', ended.signal)
+        : await edit(args[0], args.slice(1), job, ended.signal)
+  } catch (error) {
+    console.error(`error: ${error.message}${error.cause?.code ? ` (${error.cause.code})` : ''}`)
+  }
+  clearInterval(watch)
+  discard(join(job, 'tmp'))
+  // Nobody asks for stopped work again: the next answer starts it anew.
+  if (ended.signal.aborted) discard(job)
+  else save(join(job, 'exit'), String(code))
+  process.exit(code)
+} else stop('use: run.mjs status | prepare [speech] | --folder "/path/to/videos" edit ...')

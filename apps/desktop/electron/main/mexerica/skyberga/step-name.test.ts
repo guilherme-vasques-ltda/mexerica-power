@@ -176,7 +176,7 @@ test('erasing again after a name field closed in the middle is refused too', asy
 })
 
 test('after the refusal, a click on the file gives the erasing back to Finder', async () => {
-  const r = await finder({ opens: false })
+  const r = await finder({ opens: false, cancels: false })
 
   r.mac.windows.Finder!.controls.push({ role: 'AXButton', label: 'File' })
   await r.run([key('return'), key('cmd+delete')])
@@ -185,7 +185,7 @@ test('after the refusal, a click on the file gives the erasing back to Finder', 
   assert.equal(click.status, 'done')
   assert.equal((await r.run([key('cmd+delete')])).status, 'done')
   assert.equal(r.files.at(-1), 'cmd+delete')
-  assert.deepEqual(r.notices, [])
+  assert.deepEqual(new Set(r.notices.map(({ kind }) => kind)), new Set(['delete']))
 })
 
 test('after the refusal, a name field that does open takes the typing', async () => {
@@ -203,7 +203,7 @@ test('after the refusal, a name field that does open takes the typing', async ()
 })
 
 test('a new request is not held by an earlier refusal', async () => {
-  const r = await finder({ opens: false })
+  const r = await finder({ opens: false, cancels: false })
 
   await r.run([key('return'), key('cmd+delete')])
   const report = await r.run([key('cmd+delete')], 'next')
@@ -224,7 +224,7 @@ test('going to a folder, selecting all and copying is not held by the Return', a
 
 test('a Return asked for in an earlier request does not hold a later one', async () => {
   for (const before of [['return'], ['return', 'cmd+a']]) {
-    const r = await finder({ opens: false })
+    const r = await finder({ opens: false, cancels: false })
 
     await r.run(before.map(key))
     const report = await r.run([key('cmd+delete')], 'next')
@@ -335,7 +335,7 @@ test('a name left open does not keep a later request from writing and sending', 
 })
 
 test('a name field that closed between two calls refuses the key once', async () => {
-  const r = await finder()
+  const r = await finder({ cancels: false })
 
   await r.run([key('return'), key('left')])
   r.mac.front = 'Finder'
@@ -343,10 +343,13 @@ test('a name field that closed between two calls refuses the key once', async ()
 
   assert.deepEqual(reasons(report), ['target_changed'])
   assert.deepEqual(r.files, ['return'])
-  // Asked again after looking, it is the Finder's own key once more: to the Trash, uncounted.
+  // Asked again after looking, it is the Finder's own key once more: to the Trash, after a yes.
   assert.equal((await r.run([key('cmd+delete')], 'again'))?.status, 'done')
   assert.deepEqual(r.files, ['return', 'cmd+delete'])
-  assert.deepEqual(r.notices, [])
+  assert.deepEqual(
+    r.notices.map(({ kind }) => kind),
+    ['delete'],
+  )
 })
 
 test('deleting a selected file for good still counts, and other keys stay locked in a name field', async () => {

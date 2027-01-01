@@ -26,6 +26,7 @@ import { UpdatesDialogHost } from './mexerica/desktop-updates/UpdatesDialogHost'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import { showLocalLanguageNotice } from './mexerica/settings/language'
+import { announceSignIn, followSignIn } from './mexerica/sign-in/otherWindows'
 import { WhatsNewHost } from './mexerica/whats-new/WhatsNewHost'
 import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
@@ -125,11 +126,12 @@ function SignedInApp() {
   }, [signedIn])
 
   useEffect(followLeftAccount, [])
+  useEffect(() => (signedIn ? undefined : followSignIn()), [signedIn])
   useEffect(showLocalLanguageNotice, [])
 
   async function logout(rejected = false) {
     if (!rejected && !(await api.authMayLeave())) return
-    const undo = signOutLocally()
+    const undo = signOutLocally(false, rejected)
 
     try {
       await api.authLogout()
@@ -164,7 +166,9 @@ function SignedInApp() {
       onLogin={(user) => {
         cancelAddAccount()
         // Signed in over another account: every window reloads as this one.
-        if (!signedIn) void enterAs(user).then(setAuth)
+        if (signedIn) return
+        announceSignIn()
+        void enterAs(user).then(setAuth)
       }}
     />
   )

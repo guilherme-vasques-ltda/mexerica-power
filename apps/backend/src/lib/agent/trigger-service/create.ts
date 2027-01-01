@@ -144,7 +144,8 @@ export async function createTrigger(
     resolved: ComposioTriggerBinding | undefined,
   ): Promise<{ doc: AgentTrigger & { _id: ObjectId } } | { existing: AgentTrigger }> {
     const credentials = await resolveTriggerCredentialSelection(ctx)
-    const packageConnections = ctx.via === 'bot_import' ? input.packageConnections : undefined
+    const { packageConnections, packageChatId } =
+      ctx.via === 'bot_import' ? input : ({} as Partial<CreateTriggerInput>)
 
     // The instance exists before the row that routes its events, so an enabled
     // Trigger never sits in MongoDB with nothing watching for it.
@@ -160,6 +161,7 @@ export async function createTrigger(
       userId: ctx.userId,
       ...credentials,
       ...(packageConnections ? { packageConnections } : {}),
+      ...(packageChatId ? { packageChatId } : {}),
       executionAuthorizationStatus: 'unchecked',
       ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
       name,

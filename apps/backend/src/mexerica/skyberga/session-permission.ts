@@ -9,7 +9,8 @@ import type { Closed } from './session-status'
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
 import { pausedByPerson } from './session-status'
-import { onlyAsksForWork, stepActions } from './steps-tool'
+import { onlyAsksForWork } from './steps-request'
+import { stepActions } from './steps-tool'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -73,7 +74,13 @@ async function openMode(turn: Turn, device?: string) {
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
-type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean }
+type StepSession = {
+  grant: { mode: string }
+  steps: boolean
+  pointer: boolean
+  files?: boolean
+  replaceText?: boolean
+}
 
 /** Nothing was called yet, and the request may have nothing to do with the screen. */
 const PAUSED_TURN =
@@ -121,7 +128,14 @@ export async function skybergaTurnLine(
     '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
     'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
-    `Only these actions: ${stepActions(live.pointer).join(', ')}.`
+    `Only these actions: ${stepActions(live.pointer, live.files).join(', ')}.` +
+    (live.replaceText
+      ? ' Use type with replace:true only to replace the whole value as requested, not to add text. ' +
+        'In a Windows file dialog, fill File name before clicking Open or Save. ' +
+        'If the filename is not confirmed, do not click Open or Save. ' +
+        'The to value on a save identifies the file to check; it does not fill File name. ' +
+        'Do not send a selection shortcut first.'
+      : '')
   )
 }
 

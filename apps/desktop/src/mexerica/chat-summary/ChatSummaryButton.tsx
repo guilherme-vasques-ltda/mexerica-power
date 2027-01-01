@@ -10,6 +10,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { t } from '../../i18n'
+import { BergaMenuEntry } from '../berga/screen/menuEntries'
 import { dispatchMessageSearchReveal } from '../search/useSearchMessageReveal'
 
 import { useChatSummary, useChatSummaryAvailable } from './useChatSummary'
@@ -20,7 +21,7 @@ import type {
   ChatSummarySource,
 } from '../../../shared/mexerica/chat-summary'
 import type { SummaryCheck, SummaryProblem } from './useChatSummary'
-import type { ClipboardEvent } from 'react'
+import type { ClipboardEvent, RefObject } from 'react'
 
 type Conversation = {
   teamId: string
@@ -28,6 +29,8 @@ type Conversation = {
   kind: 'channel' | 'agent'
   /** False while the conversation stays mounted behind another view. */
   visible: boolean
+  /** Berga's new screen: no button of its own; a menu row opens it, anchored to that menu. */
+  menuAnchor?: RefObject<HTMLElement | null>
 }
 
 const KINDS: ChatSummaryKind[] = ['asked', 'happened', 'pending']
@@ -105,7 +108,7 @@ function Entries({
   })
 }
 
-function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
+function SummaryPopover({ teamId, sessionId, kind, visible, menuAnchor }: Conversation) {
   const [open, setOpen] = useState(false)
 
   if (open && !visible) setOpen(false)
@@ -163,19 +166,35 @@ function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
 
   return (
     <Popover.Root open={open} onOpenChange={change}>
-      <Popover.Trigger
-        render={
-          <IconButton
-            label={t('Summarize conversation')}
-            data-chat-summary-button=""
-            icon={<ScrollText strokeWidth={1.8} aria-hidden />}
-            className="titlebar-no-drag ms-0.5 text-secondary hover:text-main aria-expanded:bg-state-selected aria-expanded:text-main"
-          />
-        }
-      />
+      {menuAnchor ? (
+        <BergaMenuEntry
+          id="summary"
+          label={t('Summarize conversation')}
+          icon={<ScrollText className="size-3.5" strokeWidth={1.8} aria-hidden />}
+          onSelect={() => change(true)}
+        />
+      ) : (
+        <Popover.Trigger
+          render={
+            <IconButton
+              label={t('Summarize conversation')}
+              data-chat-summary-button=""
+              icon={<ScrollText strokeWidth={1.8} aria-hidden />}
+              className="titlebar-no-drag ms-0.5 text-secondary hover:text-main aria-expanded:bg-state-selected aria-expanded:text-main"
+            />
+          }
+        />
+      )}
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-floating">
+        <Popover.Positioner
+          anchor={menuAnchor}
+          side="bottom"
+          align="end"
+          sideOffset={6}
+          className="z-floating"
+        >
           <Popover.Popup
+            finalFocus={menuAnchor}
             style={{ transformOrigin: 'var(--transform-origin)' }}
             className={(state) =>
               clsx(

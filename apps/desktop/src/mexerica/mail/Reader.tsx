@@ -29,6 +29,7 @@ import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
 import { isGmail, useMailMessage } from './queries'
 import { noteRefusal } from './refusals'
+import { RemoteImagesNotice } from './RemoteImagesNotice'
 
 import type { Answers } from './answers'
 import type { MailScope } from './client'
@@ -249,16 +250,7 @@ export function Reader({
         </p>
       </header>
       {message.attachments.length > 0 && <Attachments scope={scope} message={message} />}
-      {message.blockedImages > 0 && !open.images && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg bg-surface-muted px-3 py-2">
-          <p className="min-w-0 flex-1 text-[12.5px] text-secondary">
-            {t('Remote images are hidden to protect your privacy.')}
-          </p>
-          <Button size="xs" variant="secondary" onClick={onShowImages}>
-            {t('Show images')}
-          </Button>
-        </div>
-      )}
+      {message.blockedImages > 0 && !open.images && <RemoteImagesNotice onShow={onShowImages} />}
       {message.truncated && (
         <p className="shrink-0 text-[12.5px] text-status-warning" role="status">
           {t('This message is longer than what is shown here.')}

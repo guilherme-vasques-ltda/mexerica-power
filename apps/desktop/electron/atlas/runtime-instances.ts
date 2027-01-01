@@ -22,13 +22,22 @@ function path(teamId: string, runtimeId?: string): string {
   return runtimeId ? `${base}/${encodeURIComponent(runtimeId)}` : base
 }
 
+/** A refused sign-in reads signed out here. The backend leaves `signedIn` as the computer
+ *  reports it, so that nothing there stops the turn that would clear the refusal. */
+export function refusedAsSignedOut(instance: RuntimeInstance): RuntimeInstance {
+  return instance.local?.signInRefused
+    ? { ...instance, local: { ...instance.local, signedIn: false } }
+    : instance
+}
+
 export async function listRuntimeInstances(teamId: string): Promise<RuntimeInstance[]> {
   const query = MEXERICA_ENGINE_ENABLED ? '?mexericaEngine=1' : ''
   const { runtimes } = await call<{ runtimes: RuntimeInstance[] }>('GET', path(teamId) + query)
-
-  return MEXERICA_ENGINE_ENABLED
+  const shown = MEXERICA_ENGINE_ENABLED
     ? runtimes
     : runtimes.filter((row) => row.provider !== 'mexerica-engine')
+
+  return shown.map(refusedAsSignedOut)
 }
 export function updateRuntimeInstance(
   teamId: string,

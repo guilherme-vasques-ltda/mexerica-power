@@ -36,12 +36,24 @@ async function setup(returned?: (ms: number) => Promise<boolean>, start = true) 
   } as unknown as Parameters<typeof desktopRequest>[0])
   const wait = (fields: Record<string, unknown> = {}) =>
     request({ owner, teamId, op: 'steps-wait', work: id, ...fields })
+  const begin = (fields: Record<string, unknown>) =>
+    request({
+      owner,
+      teamId,
+      op: 'steps',
+      grant,
+      turnId: turn,
+      work: id,
+      asked: 10,
+      steps: [],
+      ...fields,
+    })
   const stop = (fields: Record<string, unknown>) =>
     request({ owner, teamId, op: 'steps-stop', ...fields })
 
   if (start) assert.ok(steps.start(grant, turn, id, [], 10))
 
-  return { ...session, grant, wait, stop }
+  return { ...session, grant, wait, stop, begin }
 }
 
 const statusOf = (answer: unknown) => (answer as { status?: string } | null)?.status
@@ -175,3 +187,20 @@ for (const [shape, fields] of [
     },
   )
 }
+
+test('new steps are answered when they are over only for a server that asks for it', async () => {
+  const first = async (wait?: number, returned?: () => Promise<boolean>) => {
+    const { begin, steps } = await setup(returned, false)
+    const answer = statusOf(await begin({ ...(wait !== undefined && { wait }) }))
+
+    await steps.wait(id, 5000)
+
+    return answer
+  }
+  let asked = 0
+
+  assert.equal(await first(), 'running')
+  assert.equal(await first(1), 'done')
+  // They started before the connection was lost: that is never told as a refusal.
+  assert.equal(await first(1, async () => ++asked === 1), 'running')
+})

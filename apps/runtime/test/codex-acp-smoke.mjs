@@ -217,8 +217,12 @@ try {
     .filter((at) => at >= 0)
 
   assert.equal(resumes.length, 2)
-  for (const call of [start, ...resumes])
+  for (const call of [start, ...resumes]) {
     assert.equal(call.params.config.features.sleep_tool, false)
+    // Codex uses no servers, hooks or rules defined inside the project.
+    assert.equal(call.params.config.projects, undefined)
+    assert.equal(call.params.config.sandbox_mode, 'read-only')
+  }
   assert.equal(releases.length, 1)
   assert.equal(calls[releases[0]].params.threadId, created.sessionId)
   assert.ok(releases[0] > calls.indexOf(resumes[0]) && releases[0] < calls.indexOf(resumes[1]))
@@ -349,6 +353,28 @@ try {
   assert.equal(defaultTurn.params.model, 'gpt-6-astra')
   assert.equal(defaultTurn.params.effort, 'ultra')
   assert.equal(defaultTurn.params.serviceTier, 'fast')
+  // A goal or a review brings no permissions of its own: the ones chosen come right before it.
+  for (const [modeId, sandbox] of [
+    ['agent-full-access', 'dangerFullAccess'],
+    ['read-only', 'readOnly'],
+  ]) {
+    await rpc('session/set_mode', { sessionId: created.sessionId, modeId })
+    for (const [text, method] of [
+      ['/goal Fixture goal', 'thread/goal/set'],
+      ['/goal resume', 'thread/goal/set'],
+      ['/review', 'review/start'],
+    ]) {
+      await rpc('session/prompt', {
+        sessionId: created.sessionId,
+        prompt: [{ type: 'text', text }],
+      })
+      const sent = readFileSync(`${base}/requests.jsonl`, 'utf8').trim().split('\n').map(JSON.parse)
+      const at = sent.findLastIndex((call) => call.method === method)
+
+      assert.equal(sent[at - 1].method, 'thread/settings/update', text)
+      assert.equal(sent[at - 1].params.sandboxPolicy.type, sandbox, text)
+    }
+  }
   // Discover models against the real pinned adapter. Only the executable shim
   // supplies the offline App Server fixture; no live account.
   const modelCalls = join(base, 'model-discovery.jsonl')

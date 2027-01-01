@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1970] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 2008] -- Keep generation changes, approval, and dispatch in one state machine. */
+import { aimKey } from './aim.ts'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -161,16 +162,23 @@ export type SessionDependencies = {
   decisionSettings?: () => DecisionConfig
   /** The mode a new session opens in: the last one the person chose. Show me without it. */
   startMode?: () => Mode
+  /** What to ask before a step nobody asked about yet, when it sends or deletes. */
+  question?: (
+    intent: ActionIntent,
+    aim?: Observation['aim'],
+    agreed?: StepBinding['agreed'],
+  ) => ((signal: AbortSignal) => Promise<boolean | 'changed'>) | null
   /**
    * What happens at the fixed lock, with no card: the step is left to the person, or it is a
-   * purchase they asked for and did not cancel.
+   * purchase they asked for and said yes to.
    */
   atLock?: (
     lock: ApprovalChallenge['lock'] | null,
     intent: ActionIntent,
     signal: AbortSignal,
-    counted: boolean,
-  ) => Promise<'go' | 'left' | 'cancelled'>
+    agreed?: StepBinding['agreed'],
+    aim?: Observation['aim'],
+  ) => Promise<'go' | 'left' | 'cancelled' | 'changed'>
   /** The person chose this mode. */
   modeChosen?: (mode: Mode) => void
   now?: () => number
@@ -967,7 +975,8 @@ export class SkybergaSessionController {
       place,
       moved,
       draft,
-      counted,
+      agreed,
+      held,
       goesOn,
       retried,
       onLocked,
@@ -1010,7 +1019,8 @@ export class SkybergaSessionController {
         ...(place !== undefined && { place }),
         ...(moved && { moved }),
         ...(draft && { draft }),
-        ...(counted && { counted }),
+        ...(agreed && { agreed }),
+        ...(held && { held }),
         ...(goesOn && { goesOn }),
         ...(retried && { retried }),
         ...(onLocked && { onLocked }),
@@ -1635,18 +1645,44 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
-    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    if (initial.leaves) {
+      job.onLocked?.()
+      this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
+      this.publish('idle', 'none')
+
+      return
+    }
+    if (initial.lock === null) {
+      const question = this.deps.question?.(initial.intent, initial.aim, job.agreed)
+
+      if (!question) return this.dispatch(job, observed, signal)
+      // The bar only asks while nothing else is shown on it.
+      this.publish('idle', 'none')
+      const yes = await question(AbortSignal.any([signal, job.over.signal]))
+
+      if (job.done || signal.aborted) return
+      if (yes === 'changed') return this.failJob(job, 'target_changed')
+      if (yes) return this.reobserved(job, initial, signal)
+      this.finishInterrupted(job)
+      this.publish('idle', 'none')
+
+      return
+    }
     if (this.deps.atLock) {
       const either = AbortSignal.any([signal, job.over.signal])
+
+      this.publish('idle', 'none')
       const how = await this.deps.atLock(
         initial.lock ?? null,
         initial.intent,
         either,
-        job.counted === true,
+        job.agreed,
+        initial.aim,
       )
 
       if (job.done || signal.aborted) return
       if (how === 'go') return this.reobserved(job, initial, signal)
+      if (how === 'changed') return this.failJob(job, 'target_changed')
       if (how === 'left') job.onLocked?.()
       if (how === 'cancelled') this.finishInterrupted(job)
       else this.complete(job, this.actionFailure(job.intent, 'policy_denied', false))
@@ -1713,6 +1749,7 @@ export class SkybergaSessionController {
       job.moved?.(fresh.tab?.()) ||
       !sameIntent(initial.intent, fresh.intent) ||
       fresh.identity !== initial.identity ||
+      aimKey(fresh.aim) !== aimKey(initial.aim) ||
       (initial.intent.browser === null &&
         (!fresh.elementToken || fresh.elementToken === initial.elementToken))
     )
@@ -1743,7 +1780,8 @@ export class SkybergaSessionController {
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
-    const bound = job.draft ? { ...observed, draft: job.draft } : observed
+    const { draft, held } = job
+    const bound = { ...observed, ...(draft && { draft }), ...(held && { held }) }
     const stopped = () => signal.aborted || job.done || job.dispatched || rejection !== undefined
     const allowed = (checked?: CuaGateResult) => {
       if (stopped()) return false

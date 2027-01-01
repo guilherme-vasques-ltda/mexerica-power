@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 390] -- Reading, choosing and writing share the same freshness rules. */
+/* eslint max-lines: ["error", 429] -- Reading, choosing and writing share the same freshness rules. */
+import { clickEnds, previewLocked } from './preview-lock.ts'
+import { aimAt } from './aim.ts'
 import { isActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -15,9 +17,10 @@ import type { VisualConfirmation } from './overlay-host.ts'
 
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { createMovesAlone } from './moves-alone.ts'
+import { showsPage } from './recipient.ts'
 import { watchFor, windowTrace } from './step-evidence.ts'
 import { isProbed } from './surface-probe.ts'
-import { otherTab, tabOf } from './step-tab.ts'
+import { otherTab, sameTab, tabOf } from './step-tab.ts'
 import { placeOf, stillThere } from './window-view.ts'
 
 /** What is left for the executor to start and write. With less, the control is read again. */
@@ -81,7 +84,7 @@ type Options = {
   /** The window in front, never one of ours. Tells a step that opened another window. */
   front?: () => Front | null
   /** The same window from the helper already running, for the look right before the write. */
-  look?: (signal: AbortSignal) => Promise<Front | null>
+  look?: (signal: AbortSignal, target?: ActionIntent['target']) => Promise<Front | null>
   resolver: ReturnType<typeof createAxResolver>
   browser: ReturnType<typeof createBrowserSupervisor>
   /** Prepare locally. It cannot write the driver call before the supervisor and ticket permit it. */
@@ -93,6 +96,7 @@ type Options = {
     controlIdentity: ControlIdentity | undefined,
     draft?: Observation['draft'],
     drop?: AxTarget['target']['bounds'],
+    held?: boolean,
   ) => Promise<Prepared | null>
   /** DOM refs stay inside the supervised executor and are resolved at dispatch. */
   prepareBrowserAction?: (
@@ -108,6 +112,8 @@ type Options = {
     geometryExpiresAt: number,
   ) => Promise<VisualConfirmation | null>
   monotonicNow?: () => number
+  /** Whether sending, paying and deleting are left to the person here. */
+  locked?: () => boolean
   /** Only the effect of typing can be described. The formatter never sees the text. */
   describeSensitiveAction?: (effect: TextEffect) => string | undefined
 }
@@ -181,9 +187,20 @@ export function createActionRunner(options: Options) {
           return stillThere(state, front) && !(another && moved?.(tab))
         }
 
-        return options.look ? options.look(signal).then(same) : same(options.front?.())
+        // In the background the window of the step may be covered by another one.
+        const own = intent.grant.mode === 'background' ? intent.target : undefined
+
+        return options.look ? options.look(signal, own).then(same) : same(options.front?.())
       },
       geometryExpiresAt: ax.geometryExpiresAt,
+      leaves: (options.locked ?? previewLocked)() && clickEnds(intent, state, ax.token),
+      aim:
+        intent.action === 'click'
+          ? aimAt(
+              state,
+              state.nodes.find(({ element_token: token }) => token === ax.token),
+            )
+          : null,
       lock:
         ax.lock ??
         (intent.action === 'click' ? ax.clickLock : null) ??
@@ -194,6 +211,10 @@ export function createActionRunner(options: Options) {
   }
 
   return {
+    /** The window read with no action of ours since the reading before it. */
+    seen: (state: AxSnapshot) => alone.idle(state),
+    /** Something went out by another way, such as a key. */
+    acted: () => alone.acted(),
     async resolve(
       intent: ActionIntent,
       signal: AbortSignal,
@@ -272,6 +293,13 @@ export function createActionRunner(options: Options) {
         return null
 
       const trace = windowTrace(before)
+      const { role, redactedLabel } = intent.target.semantic
+      const named = ({ nodes }: AxSnapshot) =>
+        nodes.filter(
+          (node) =>
+            node.role === role &&
+            [node.label, node.title, node.description].includes(redactedLabel),
+        ).length
       let last: AxSnapshot | null = null
 
       const seen = await watchFor(async () => {
@@ -282,9 +310,13 @@ export function createActionRunner(options: Options) {
 
         last = state ?? last
 
-        return state && windowTrace(state) !== trace && !alone.only(before, state)
-          ? ('content_changed' as const)
-          : null
+        if (!state || windowTrace(state) === trace || alone.only(before, state)) return null
+        // On a page an advert taking its turn looks the same as one new text, unless what changed is
+        // the very control that was pressed.
+        const advert =
+          showsPage(state) && alone.oneText(before, state) && named(before) === named(state)
+
+        return advert ? null : ('content_changed' as const)
       }, signal)
 
       if (last) alone.idle(last)
@@ -338,6 +370,7 @@ export function createActionRunner(options: Options) {
           ax?.controlIdentity,
           observed.draft,
           ax?.drop?.target.bounds,
+          observed.held,
         )
       }
       const verifiedIntent =
@@ -346,6 +379,18 @@ export function createActionRunner(options: Options) {
           : intent
 
       if (!prepared) return null
+      const readIn = traces.get(intent)?.tab
+
+      // Nobody sees what is in front of a window behind: its tab has to be known to be the same.
+      if (
+        (intent.grant.mode === 'background' || observed.held) &&
+        readIn &&
+        !sameTab(readIn, prepared.tab)
+      ) {
+        prepared.discard()
+
+        return null
+      }
       if (prepared.tab) preparedIn.set(intent, prepared.tab)
       const canWrite = () => fresh() && marked && (!visual || visual())
 

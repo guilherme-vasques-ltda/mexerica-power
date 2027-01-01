@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_deletion_project_notes">प्रोजेक्ट में लिखे आपके नोट्स और निर्णय आपके खाते के साथ हट जाएँगे, जिनमें टीम द्वारा उपयोग किए गए नोट्स भी शामिल हैं।</string>
+    <string name="mexerica_deletion_full_when">आपके अनुरोध के 30 दिनों के भीतर आपका खाता बंद कर दिया जाता है और हम आपका डेटा हमेशा के लिए हटाना शुरू करते हैं। अगर कोई दूसरी सेवा यह पुष्टि नहीं करती कि आपका कनेक्शन खत्म हो गया है, तो काम पूरा करने से पहले हम कोशिश जारी रखते हैं।</string>
+    <string name="mexerica_deletion_full_now">आपके अनुरोध करते ही, दूसरी सेवाओं से आपके कनेक्शन, आपकी सहेजी हुई सेवा कुंजियाँ और आपकी फ़ोटो हटा दी जाती हैं।</string>
+    <string name="mexerica_deletion_full_shared_team">अगर आप ऐसी टीम के मालिक हैं जिसमें और लोग हैं, तो पहले उन्हें सदस्य में जाकर हटाएँ, या कंप्यूटर पर सेटिंग्स → सामान्य में टीम हटाएँ।</string>
+    <string name="mexerica_deletion_goes">क्या हटाया जाता है</string>
+    <string name="mexerica_deletion_goes_profile">आपका ईमेल पता, नाम, फ़ोटो, फ़ोन नंबर, साइन इन के तरीके, पासवर्ड वॉल्ट, निजी यादें, निर्देश और Skills।</string>
+    <string name="mexerica_deletion_goes_chats">वे बातचीत जिन्हें सिर्फ़ आप खोल सकते थे, उनकी फ़ाइलों, रिमाइंडर और ऑटोमेशन के साथ।</string>
+    <string name="mexerica_deletion_goes_text">उन बातचीत में आपका लिखा टेक्स्ट जिन्हें दूसरे लोग अब भी इस्तेमाल करते हैं। उसकी जगह संदेश हटाए जाने की सूचना दिखती है।</string>
+    <string name="mexerica_deletion_goes_computers">Mexerica में आपके अपने कंप्यूटरों का पंजीकरण। उन्हें डिस्कनेक्ट कर दिया जाता है।</string>
+    <string name="mexerica_deletion_goes_teams">आपकी वे टीमें जिनमें और कोई सदस्य नहीं है। उनका कुछ डेटा 30 दिन बाद मिटाया जाता है।</string>
+    <string name="mexerica_deletion_stays">क्या रह सकता है</string>
+    <string name="mexerica_deletion_stays_history">किसी और के कंप्यूटर पर आपने जो किया, वह उसके इतिहास में 90 दिनों तक “हटाया गया व्यक्ति” के रूप में रहता है। वहाँ चलाई गई कमांड जैसी लिखी गई थी, वैसी ही रहती है।</string>
+    <string name="mexerica_deletion_stays_files">आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो Mexerica कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।</string>
+    <string name="mexerica_deletion_stays_team">टीम के लिए आपकी सहेजी हुई फ़ाइलें, दस्तावेज़ और Skills टीम के पास रहते हैं।</string>
+    <string name="mexerica_deletion_stays_records">आपकी टीमों के लिए ज़रूरी रिकॉर्ड, जैसे AI का उपयोग, डेटाबेस अनुरोध और योजनाएँ, आपके नाम के बिना रहते हैं। किसी योजना के टेक्स्ट या किसी और के संदेश में अब भी आपका ज़िक्र हो सकता है।</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica के बैकअप में आपका डेटा हटाए जाने के बाद 30 दिनों तक रह सकता है। अगर आपने Mexerica Plugins इस्तेमाल किया है, तो ये कनेक्शन देने वाली कंपनी उस उपयोग के रिकॉर्ड एक साल तक रख सकती है।</string>
+    <string name="mexerica_deletion_apple">अपने Apple खाते में Mexerica का ऐक्सेस खत्म करें</string>
+    <string name="mexerica_deletion_apple_how">खाता हटाने से यह अपने आप नहीं होता। अपने iPhone या iPad पर सेटिंग्स खोलें, अपने नाम पर टैप करें, फिर Apple से साइन इन पर, Mexerica चुनें और उसे हटाएँ। यह तब करें जब आपको यहाँ साइन इन करने की ज़रूरत न रहे।</string>
+    <string name="mexerica_deletion_apple_steps">Apple के चरण देखें</string>
 </resources>

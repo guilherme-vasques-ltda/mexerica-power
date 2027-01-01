@@ -14,6 +14,7 @@ import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-reg
 import { runClaudeCodePreviewPrompt } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { bridgeDeps } from '@/lib/claude-code-preview/openab-permission-bridge'
+import { withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -376,6 +377,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(await asked(call)).toEqual({ answer: 'no', cards: 0 })
       }
       expect(await asked(page('https://a.example/'))).toEqual({ answer: 'once', cards: 1 })
+      // OpenCode gives its model no reason, so the turn does.
+      const told = await withPageContext('ctx', { provider: 'opencode', sessionId: chat })
+
+      expect(told).toContain(REFUSED_FREE_SEARCH)
+      expect(await withPageContext('ctx', { provider: 'hermes', sessionId: chat })).toBe('ctx')
       // No AI is refused for it, also where the app is from before it asked.
       for (const provider of ['opencode', 'hermes', 'grok', 'minimax'] as const) {
         state.model = 'anthropic/claude-opus-5-6'

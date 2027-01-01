@@ -22,6 +22,13 @@ const resting = new Set<string>()
 
 export const isResting = (teamId: string) => resting.has(teamId)
 
+/**
+ * How long until what shows beside the lists is read again: every `everyMs`, and half as often or
+ * less while the lists rest. The change that wakes them has it read at once too.
+ */
+export const sidePollMs = (teamId: string, everyMs: number) =>
+  isResting(teamId) ? Math.max(REST_POLL_MS, 2 * everyMs) : everyMs
+
 /** Whether the server pushes the team's changes now. */
 export const hearsChanges = (teamId: string) => heard.has(teamId)
 

@@ -16,7 +16,7 @@ import { LinkScopeList } from './LinkScopeList'
 import { readOptions } from './options'
 import { issueKeys } from './queries'
 
-import type { ScopeKind } from '../../../shared/mexerica/project-issues/model'
+import type { IssueSync, ScopeKind } from '../../../shared/mexerica/project-issues/model'
 import type { Where } from './queries'
 
 const kinds = (): [ScopeKind, string, string][] => [
@@ -33,7 +33,7 @@ export function LinkDialog({
 }: {
   at: Where
   /** The link being changed; none for a new one. */
-  current?: { kind: ScopeKind; id: string | null; revision: number }
+  current?: { kind: ScopeKind; id: string | null; revision: number; sync: IssueSync }
   onClose: () => void
   onConnect?: () => void
 }) {
@@ -156,7 +156,11 @@ export function LinkDialog({
             <p className="text-[12px] text-secondary">
               {t(
                 'When you link, your Tasks update Linear in your name: the issue gets its status, short comments, the Task title and the PR address.',
-              )}
+              )}{' '}
+              {(!current || (current.sync.enabled && current.sync.createIssue)) &&
+                t(
+                  'New Tasks without an issue will get one in Linear, in your name, with the Task title.',
+                )}
             </p>
           </div>
         )}

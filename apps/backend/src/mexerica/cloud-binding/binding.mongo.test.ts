@@ -461,9 +461,10 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
       periodStart: a.cycle.periodEnd,
       periodEnd: at(1_000),
     }
-    const unconfirmed: RenewalPorts = { graceMs: 10_000, read: async () => null }
+    const unconfirmed: RenewalPorts = { graceMs: 10_000, keepMs: 60_000, read: async () => null }
     const paid: RenewalPorts = {
       graceMs: 10_000,
+      keepMs: 60_000,
       read: async () => ({
         cycle: next,
         stripe: {
@@ -575,7 +576,7 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     expect(await join(claim.body.token!)).not.toBeNull()
 
     const at = (seconds: number) => new Date(c.cycle.periodEnd.getTime() + seconds * 1000)
-    const unconfirmed: RenewalPorts = { graceMs: 10_000, read: async () => null }
+    const unconfirmed: RenewalPorts = { graceMs: 10_000, keepMs: 60_000, read: async () => null }
     const apply = (command: RenewalCommand) => applyRenewalAccess(command, now())
 
     clock = at(11).getTime()
@@ -591,6 +592,7 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     }
     const paid: RenewalPorts = {
       graceMs: 10_000,
+      keepMs: 60_000,
       read: async () => ({
         cycle: next,
         stripe: {
@@ -638,7 +640,11 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     }
     const move = { teamId: c.teamId, orderId: c.order._id, target, restoreId: 'restore-1' }
 
-    await advanceCloudRenewal(c.order._id, { graceMs: 0, read: async () => null }, now())
+    await advanceCloudRenewal(
+      c.order._id,
+      { graceMs: 0, keepMs: 60_000, read: async () => null },
+      now(),
+    )
     await expect(
       startRelocation({ ...operator, role: 'viewer' }, move, now()),
     ).rejects.toMatchObject({ code: 'forbidden' })
@@ -714,7 +720,11 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     const next = await connect(c.userId, joined.deviceId)
 
     expect(
-      await advanceCloudRenewal(c.order._id, { graceMs: 0, read: async () => null }, now()),
+      await advanceCloudRenewal(
+        c.order._id,
+        { graceMs: 0, keepMs: 60_000, read: async () => null },
+        now(),
+      ),
     ).toBe(true)
     expect(
       await deliverRenewalAction(

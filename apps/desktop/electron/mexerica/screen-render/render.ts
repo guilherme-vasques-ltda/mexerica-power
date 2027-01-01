@@ -5,14 +5,19 @@ import { randomUUID } from 'node:crypto'
 
 import { BrowserWindow, nativeImage, session } from 'electron'
 
-import { distinct, fontWarnings, layoutWarnings, SNAPSHOT_STYLES } from './checks.ts'
+import { distinct, fontWarnings, layoutWarnings, placeWarnings } from './checks.ts'
+import { measure, SNAPSHOT_STYLES, styleReader } from './layout.ts'
+import { looseDashes, roomForAccents } from './polish.ts'
 
-import type { Snapshot, UsedFont } from './checks.ts'
+import type { ScreenWarning, UsedFont } from './checks.ts'
+import type { Snapshot } from './layout.ts'
 import type { DrawnScreen, Screen } from './stream.ts'
 
 const SCHEME = 'mexerica-screen'
 const TIMEOUT_MS = 30_000
 const MAX_TEXT_NODES = 400
+/** Moving one line can bring the next one closer, so it is measured again. */
+const POLISH_ROUNDS = 4
 /** The copy the Agent looks at: enough to see what sits on what, small in the answer. */
 const PREVIEW_SIDE = 720
 const PREVIEW_QUALITY = 80
@@ -88,9 +93,76 @@ function previewOf(png: Buffer) {
   return image.resize({ ...side, quality: 'good' }).toJPEG(PREVIEW_QUALITY)
 }
 
+type Send = <T>(method: string, params?: object) => Promise<T>
+
+const snapshotOf = (send: Send) =>
+  send<Snapshot>('DOMSnapshot.captureSnapshot', { computedStyles: SNAPSHOT_STYLES })
+
+/** Takes out a dash drawn by `::before` or `::after`, which has no style of its own to change. */
+const NO_PSEUDO = ['before', 'after']
+  .map((name) => `[data-sem-${name}]::${name}{display:none!important}`)
+  .join('')
+
+/** Sets an attribute, which needs no script in the page; a style is added to the one there is. */
+async function change(send: Send, backendNodeId: number, name: string, value: string) {
+  const { nodeIds } = await send<{ nodeIds: number[] }>('DOM.pushNodesByBackendIdsToFrontend', {
+    backendNodeIds: [backendNodeId],
+  })
+  const [nodeId] = nodeIds
+  const { attributes } = await send<{ attributes: string[] }>('DOM.getAttributes', { nodeId })
+  const at = attributes.findIndex((each, place) => place % 2 === 0 && each === name)
+  const before = at < 0 || name !== 'style' ? '' : `${attributes[at + 1] ?? ''};`
+
+  await send('DOM.setAttributeValue', { nodeId, name, value: before + value })
+}
+
+/** Gives accents their room and takes loose dashes out, then hands over the screen as it is now. */
+async function polish(send: Send, screen: Screen) {
+  const warnings: ScreenWarning[] = []
+  let snapshot = await snapshotOf(send)
+
+  for (let round = 0; round < POLISH_ROUNDS; round++) {
+    const { lines, shapes } = measure(snapshot)
+    const { nodes, layout } = snapshot.documents[0]!
+    const idOf = (node: number) => nodes.backendNodeId?.[node]
+    const nameOf = (node: number) => snapshot.strings[nodes.nodeName[node] ?? -1] ?? ''
+    const style = styleReader(snapshot, snapshot.documents[0]!)
+    const dashes = looseDashes(shapes, screen.width)
+    const changes = [
+      ...dashes.map(({ node }) => {
+        const pseudo = /^::(before|after)$/u.exec(nameOf(node))?.[1]
+
+        return pseudo
+          ? { node: nodes.parentIndex[node]!, name: `data-sem-${pseudo}`, value: '' }
+          : { node, name: 'style', value: 'display:none!important' }
+      }),
+      ...roomForAccents(lines).map(({ block, kind, value }) => {
+        const now =
+          kind === 'padding-top'
+            ? Number.parseFloat(style(layout.nodeIndex.indexOf(block), kind)) || 0
+            : 0
+
+        return { node: block, name: 'style', value: `${kind}:${String(now + value)}px!important` }
+      }),
+    ]
+
+    if (!changes.length) break
+    for (const { node, name, value } of changes) {
+      const id = idOf(node)
+
+      if (id !== undefined) await change(send, id, name, value)
+    }
+    if (dashes.length)
+      warnings.push({ tipo: 'traco_retirado', trecho: `${String(dashes.length)} de enfeite` })
+    snapshot = await snapshotOf(send)
+  }
+
+  return { snapshot, warnings }
+}
+
 async function capture(page: Electron.WebContents, screen: Screen): Promise<DrawnScreen> {
   page.debugger.attach('1.3')
-  const send = <T>(method: string, params?: object) =>
+  const send: Send = <T>(method: string, params?: object) =>
     page.debugger.sendCommand(method, params) as Promise<T>
   const { width, height } = screen
 
@@ -100,13 +172,15 @@ async function capture(page: Electron.WebContents, screen: Screen): Promise<Draw
     deviceScaleFactor: 1,
     mobile: false,
   })
+  await send('DOM.enable')
+  await send('CSS.enable')
+  await send('DOM.getDocument', { depth: 0 })
+  const { snapshot, warnings } = await polish(send, screen)
   const { data } = await send<{ data: string }>('Page.captureScreenshot', {
     format: 'png',
     clip: { x: 0, y: 0, width, height, scale: 1 },
   })
-
-  await send('DOM.enable')
-  await send('CSS.enable')
+  // Read after the changes: a dash taken out is no longer a node.
   const { root } = await send<{ root: Node }>('DOM.getDocument', { depth: -1 })
   const used: { text: string; fonts: UsedFont[] }[] = []
 
@@ -115,16 +189,17 @@ async function capture(page: Electron.WebContents, screen: Screen): Promise<Draw
 
     used.push({ text, fonts })
   }
-  const snapshot = await send<Snapshot>('DOMSnapshot.captureSnapshot', {
-    computedStyles: SNAPSHOT_STYLES,
-  })
-
   const png = Buffer.from(data, 'base64')
 
   return {
     png,
     preview: previewOf(png),
-    warnings: distinct([...layoutWarnings(snapshot, screen), ...fontWarnings(used)]),
+    warnings: distinct([
+      ...layoutWarnings(snapshot, screen),
+      ...placeWarnings(snapshot),
+      ...warnings,
+      ...fontWarnings(used),
+    ]),
   }
 }
 
@@ -153,7 +228,7 @@ export async function renderScreen(screen: Screen, fonts: string): Promise<Drawn
   documents.set(
     url,
     `<!doctype html><meta charset="utf-8"><style>${fonts}
-html,body{margin:0}::-webkit-scrollbar{display:none}</style>${screen.html}`,
+html,body{margin:0}${NO_PSEUDO}::-webkit-scrollbar{display:none}</style>${screen.html}`,
   )
   try {
     page.setWindowOpenHandler(() => ({ action: 'deny' }))

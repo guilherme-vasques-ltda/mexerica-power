@@ -88,7 +88,13 @@ const ICONS: Partial<Record<string, SettingsNavItem['icon']>> = { 'account.authe
 /** What the search also finds a section by: the options inside it and where it used to be. */
 const KEYWORDS: Partial<Record<string, string[]>> = {
   'account.authentication': [t('Authentication'), t('Passkeys'), t('Recovery codes')],
-  'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
+  'account.profile': [
+    t('Name|person'),
+    t('Username'),
+    t('Email'),
+    t('Log out'),
+    t('User settings'),
+  ],
   'device.appearance': [
     t('Theme'),
     t('Language'),

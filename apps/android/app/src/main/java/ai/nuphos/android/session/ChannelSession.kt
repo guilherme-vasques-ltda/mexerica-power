@@ -49,7 +49,7 @@ class ChannelSession(
     /** False for a read ahead of the chat being opened, which only replaces what the device keeps. */
     openKept: Boolean = true,
 ) {
-    interface Transport : OpenQuestions.Source {
+    interface Transport : OpenQuestions.Source, ai.nuphos.android.mexerica.chatapproval.ChatApprovals.Source {
         suspend fun detail(tail: Int): AgentConversationDetail
         suspend fun agents(): List<ChannelAgent>
         suspend fun attachment(groupId: String): TransferDownloadGroup
@@ -148,6 +148,12 @@ class ChannelSession(
             val data = AgentChatApi.send("POST", "teams/${android.net.Uri.encode(teamId)}/entity-refs/resolve", token, body = body, encodedPath = true)
             return JsonValue.parse(data)?.get("refs")?.arrayValue.orEmpty().mapNotNull(ResolvedEntity::from)
         }
+        private val approvals = ai.nuphos.android.mexerica.chatapproval.ChatApprovalApi(token, teamId)
+        override suspend fun waiting(agentId: String) = approvals.waiting(agentId)
+        override suspend fun call(agentId: String, waitId: String) = approvals.call(agentId, waitId)
+        override suspend fun decide(agentId: String, approval: ai.nuphos.android.mexerica.chatapproval.ChatApproval,
+                                    answer: ai.nuphos.android.mexerica.planstatus.PlanStatusAnswer, resolutionId: String) =
+            approvals.decide(agentId, approval, answer, resolutionId)
         private val questions = OpenQuestions.Api(token, teamId)
         override suspend fun pending() = questions.pending()
         override suspend fun answer(sessionId: String, requestId: String, answer: JsonValue) =
@@ -268,6 +274,18 @@ class ChannelSession(
     val open = OpenQuestions(transport)
     /** In a Bot's chat: the open questions of the Bot and of every agent under it. */
     val questions: List<BotQuestion> get() = open.list
+
+    /** In a Bot's chat: the tool calls its own turn waits on. */
+    val approvals = ai.nuphos.android.mexerica.chatapproval.ChatApprovals(transport)
+    private var approvalsRead = false
+
+    /** A turn waits only while it runs, so an idle Bot's chat asks nothing after its first read. */
+    private suspend fun refreshApprovals() {
+        val bot = botId ?: return
+        if (!botWorking && approvals.list.isEmpty() && approvalsRead) return
+        approvalsRead = true
+        approvals.refresh(bot)
+    }
 
     /** The chat the backend asks a Bot's questions in reads the pending listing, as Desktop's does; any other has none. */
     suspend fun refreshQuestions() {
@@ -556,7 +574,7 @@ class ChannelSession(
                     Wake.DOWN -> pushed = false
                     Wake.CHANGED -> { changePending.set(false); pushes++; if (refresh(force = true)) returning = false }
                     // A pushed chat's posts are read only when it changes; who is here still is.
-                    Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); resolveEntities() }
+                    Wake.TICK -> { if (refresh(force = !loaded, probe = !pushed) && !pushed) returning = false; refreshQuestions(); refreshApprovals(); resolveEntities() }
                 }
             }
         } finally {

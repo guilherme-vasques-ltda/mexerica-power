@@ -32,6 +32,7 @@ import {
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
 import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
+import { notesAnswer } from '@/mexerica/berga/answered'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -225,7 +226,7 @@ teamScoped.post('/mcp', async (c) => {
 
 // Nuphos's native tools (memory, dashboards, diagrams, triggers, …) as a second MCP
 // server, rendered as cards via the run-frame bridge. Agents await initialize, so it skips the tools.
-teamScoped.post('/mcp-tools', (c) =>
+teamScoped.post('/mcp-tools', notesAnswer, (c) =>
   serveMcp(
     c,
     async (payload) => {
@@ -301,7 +302,7 @@ teamScoped.get('/mcp-tools', sseUnsupported)
 
 const teamMcpProxy = createTeamMcpProxyHandler({ discovery: runtimeMcpCatalog.open })
 
-teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', teamMcpProxy)
+teamScoped.on(['POST', 'GET', 'DELETE'], '/mcp-servers/:serverId', notesAnswer, teamMcpProxy)
 
 // Mounted under `/agent-sessions/:sessionId/teams/:teamId/...` for cloud/connector credentials and kubeconfigs.
 teamScoped.route('/aws-accounts/:accountId', accountScoped)

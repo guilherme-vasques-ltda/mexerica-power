@@ -322,6 +322,29 @@ export async function hasPendingUserMessages(
   return typeof length === 'number' && length > 0
 }
 
+/** Which of these sessions have a message waiting, asked once for a whole page. */
+export async function sessionsWithQueue(
+  sessions: readonly { userId: string; sessionId: string }[],
+): Promise<Set<string>> {
+  const indexed = sessions.length
+    ? await tryRedis((c) =>
+        c.smismember(
+          QUEUED_SESSIONS_KEY,
+          ...sessions.map(({ userId, sessionId }) => queuedSession(userId, sessionId)),
+        ),
+      )
+    : null
+
+  return new Set(
+    sessions
+      .filter(
+        ({ userId, sessionId }, i) =>
+          indexed?.[i] === 1 || (localQueues.get(pendingKey(userId, sessionId))?.length ?? 0) > 0,
+      )
+      .map(({ sessionId }) => sessionId),
+  )
+}
+
 /** Whether one acknowledged message is still waiting for a turn to consume it. */
 export async function hasPendingUserMessage(
   userId: string,

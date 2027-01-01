@@ -216,6 +216,9 @@ test('only the person signed in to the app opens it, and only on a computer of t
   expect((await post({ sessionId: 'login', agentRun: 'run' })).status).toBe(403)
   expect((await post({ sessionId: 'login' }, false)).ok).toBe(false)
   expect(opened).toEqual([])
-  expect(await (await post({ sessionId: 'login' })).json()).toEqual({ conversationId: 'skyberga' })
+  expect(await (await post({ sessionId: 'login' })).json()).toEqual({
+    conversationId: 'skyberga',
+    savedHelp: 1,
+  })
   expect(opened).toEqual([scope])
 })

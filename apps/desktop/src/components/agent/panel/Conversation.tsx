@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
@@ -10,6 +10,7 @@ import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposa
 import { SkillProposals } from '../../../mexerica/skill-approval/SkillProposals'
 import { CouncilConversation } from '../../../mexerica/berga/council/CouncilConversation'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
+import { BergaScreenContext } from '../../../mexerica/berga/screen/context'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
@@ -144,6 +145,8 @@ export function Conversation({
   }, [hasRunningTool])
 
   const hasHeaderOverlay = Boolean(onDockToSidebar)
+  // Berga's new screen: a chat shorter than the pane sits by the box, not at the top.
+  const byTheBox = useContext(BergaScreenContext) && tab.messages.length > 0
   const responseRevision = `${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`
   const showAddons = visible && !tab.foreign && !tab.readOnly && !tab.unsaved
   const berga =
@@ -182,7 +185,7 @@ export function Conversation({
             composer,
           }}
         >
-          <ChatColumn>
+          <ChatColumn className={byTheBox ? 'flex min-h-full flex-col justify-end' : undefined}>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
             {history && (
               <HistoryExcerpt

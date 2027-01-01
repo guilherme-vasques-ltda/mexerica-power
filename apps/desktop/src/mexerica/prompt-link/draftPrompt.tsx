@@ -22,7 +22,7 @@ export function PromptLinkDraftPromptHost() {
     >
       <div className="space-y-4 p-5 text-sm">
         <p className="text-secondary">
-          {t('Choose whether to add the link to the draft, replace the draft or cancel.')}
+          {t('Choose whether to add the text to the draft, replace the draft or cancel.')}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={() => answerDraftChoice('cancel')}>

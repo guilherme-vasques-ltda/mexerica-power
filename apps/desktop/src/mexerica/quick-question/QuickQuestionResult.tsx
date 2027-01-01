@@ -1,11 +1,13 @@
 import { Copy } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import { AnswerText } from './AnswerText'
+import { excerptFromSelection } from './carry.ts'
 import { SourceList } from './SourceList'
 
 import type { QuickQuestionState } from './store.ts'
@@ -26,8 +28,12 @@ async function copy({ text, sources }: QuickQuestionAnswer) {
 export function QuickQuestionResult({
   turn,
   pending,
-}: Pick<QuickQuestionState, 'turn' | 'pending'>) {
+  onFurther,
+}: Pick<QuickQuestionState, 'turn' | 'pending'> & {
+  onFurther?: (excerpt: string) => void
+}) {
   const listId = useId()
+  const answerRef = useRef<HTMLDivElement>(null)
 
   return (
     <div role="status" className="flex flex-col gap-3 empty:hidden">
@@ -36,7 +42,9 @@ export function QuickQuestionResult({
           <p dir="auto" className="whitespace-pre-wrap font-medium text-main">
             {turn.question}
           </p>
-          <AnswerText answer={turn.answer} listId={listId} />
+          <div ref={answerRef}>
+            <AnswerText answer={turn.answer} listId={listId} />
+          </div>
           {turn.answer.research === 'off' && (
             <p className="text-xs text-secondary">{t('Answered without searching the web.')}</p>
           )}
@@ -47,13 +55,27 @@ export function QuickQuestionResult({
             <p className="text-xs text-secondary">{t('The search found no pages.')}</p>
           )}
           <SourceList answer={turn.answer} listId={listId} />
-          <IconButton
-            type="button"
-            size="sm"
-            label={t('Copy answer')}
-            icon={<Copy aria-hidden />}
-            onClick={() => void copy(turn.answer)}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <IconButton
+              type="button"
+              size="sm"
+              label={t('Copy answer')}
+              icon={<Copy aria-hidden />}
+              onClick={() => void copy(turn.answer)}
+            />
+            {onFurther && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-take-further
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onFurther(excerptFromSelection(answerRef.current, turn.answer.text))}
+              >
+                {t('Take it further')}
+              </Button>
+            )}
+          </div>
         </section>
       )}
       {pending && (

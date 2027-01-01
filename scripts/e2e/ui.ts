@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
 import { aiListOpener } from './ai-list.ts'
+import { showMoreOptions } from './show-more.ts'
 import { artifacts, until } from './processes.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -242,6 +243,7 @@ export async function openFromSearch(page: Page, name: string) {
     .getByRole('option')
     .filter({ has: page.getByText(name, { exact: true }) })
     .click()
+  if (name === 'Team settings') await showMoreOptions(page)
 }
 
 export const openComputers = (page: Page) => openFromSearch(page, 'Computers')
@@ -276,6 +278,7 @@ export async function pickCatalogConnector(
 
 export async function openStats(page: Page, email: string) {
   await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Usage', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Stats', exact: true }).click()
 }
 

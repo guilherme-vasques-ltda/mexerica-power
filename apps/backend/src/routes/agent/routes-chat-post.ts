@@ -24,8 +24,13 @@ import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import { reserveDirect } from '@/mexerica/queue-delivery/deliver'
 import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { cloudWorkDeps } from '@/mexerica/cloud-work/deps'
+import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
+import { placeInCloud } from '@/mexerica/cloud-work/place'
+import { assertCloudChatProject } from '@/mexerica/cloud-work/chat-project'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost, askRuntime } from './chat-post-admission'
@@ -58,12 +63,29 @@ import type { AgentRunTrace, InternalChatCtx } from './types'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
-const chatReceipt = sendOnce((c, teamId) =>
-  resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
-)
+const receiptTeam = (c: Context<{ Variables: AuthVariables }>, teamId?: string) =>
+  resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))
 
-agent.use('/chat', chatReceipt)
+agent.use('/chat', sendOnce(receiptTeam))
 agent.post('/chat', (c) => withRequestReads(() => postChat(c)))
+// A versioned destination: a server without this route cannot accept the work on another computer.
+agent.post(
+  '/cloud-work/chat',
+  async (c, next) => {
+    if (!fromSignedInApp(c)) throw new AppError(403, 'forbidden', 'Sign in to use Mexerica Cloud')
+    const input = await c.req
+      .json<{ place?: unknown; sendOnce?: unknown; expectedUserId?: unknown }>()
+      .catch(() => null)
+
+    if (input?.place !== 'cloud' || input.sendOnce !== true)
+      throw new AppError(400, 'invalid_request', 'Choose Mexerica Cloud for a new message')
+    if (input.expectedUserId !== c.get('userId'))
+      throw new AppError(403, 'forbidden', 'This draft belongs to another account')
+    await next()
+  },
+  sendOnce(receiptTeam, { enabled: () => true }),
+  (c) => withRequestReads(() => postChat(c, false, true)),
+)
 agent.post('/review/chat', (c) => {
   if (!fromSignedInApp(c))
     throw new AppError(403, 'berga_sign_in_required', 'Sign in to open Berga.')
@@ -71,13 +93,21 @@ agent.post('/review/chat', (c) => {
   return withRequestReads(() => postChat(c, true))
 })
 
-async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview = false) {
+async function postChat(
+  c: Context<{ Variables: AuthVariables }>,
+  requiredReview = false,
+  cloudOnly = false,
+) {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
-  const locale = c.req.header('X-Atlas-Locale') ?? 'en-US'
-  const input = await c.req.json<IncomingChatBody>().catch(() => {
+  const input = await c.req.json<IncomingChatBody & { locale?: unknown }>().catch(() => {
     throw new AppError(400, 'invalid_request', 'The request body is not valid JSON')
   })
+  const cloudLocale =
+    cloudOnly && typeof input.locale === 'string' && /^[a-z0-9-]{1,48}$/iu.test(input.locale)
+      ? input.locale
+      : undefined
+  const locale = c.req.header('X-Atlas-Locale') ?? cloudLocale ?? 'en-US'
   const body = normalizeIncomingChat(c, input)
   const { id } = body
 
@@ -90,8 +120,17 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   validateChatBody(body)
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
-  const conversationForResume = await resolveChatConversation(body, userId, teamId)
+  const conversationForResume = await resolveChatConversation(body, userId, teamId, cloudOnly)
 
+  if (cloudOnly) await assertCloudChatProject(teamId, userId, body.mexericaProjectId)
+  if (cloudOnly && conversationForResume?.runtimeId) {
+    if (
+      !teamId ||
+      conversationForResume.userId !== userId ||
+      conversationForResume.runtimeId !== cloudWorkRuntime({ workId: id, teamId, userId })
+    )
+      throw new AppError(409, 'cloud_place_unavailable', 'This work already has another computer')
+  }
   // A reconnection only reads the turn that is already running, which holds its own lock.
   if (body.resume) delete body.planFirst
   const planned = body.planFirst !== undefined
@@ -113,6 +152,14 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
+  // Sent again, its conversation already has its place.
+  if (body.place && !body.resume && !conversationForResume?.runtimeId) {
+    const own = (conversationForResume?.userId ?? userId) === userId
+
+    if (!(own && fromSignedInApp(c) && teamId && isFirstTurn(body, conversationForResume)))
+      throw new AppError(409, 'cloud_place_unavailable', 'Only a new task can run in the cloud')
+    Object.assign(body, await placeInCloud({ workId: id, teamId, userId }, cloudWorkDeps()))
+  }
   if (!body.resume)
     await assertConversationModel(
       c,
@@ -322,6 +369,8 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
             throw err
           })
 
+      // Files that live only in this request could not run again on another server.
+      if (queuedItem && !media) await reserveDirect(runOwnerUserId, id, queuedItem)
       const chatSpan = startTraceSpan({
         name: 'turn',
         type: 'task',

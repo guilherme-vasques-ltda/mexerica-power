@@ -42,6 +42,7 @@ useIdentity({
 const { agent } = await import('@/routes/agent')
 const { botRoleField } = await import('./role')
 const { viewerActionFields } = await import('../conversation-detail')
+const { serializeConversationList } = await import('@/routes/agent/conversations-list-view')
 const { instructionsUpdate } = await import('@/lib/instructions/prompt')
 const { projects } = await import('@/mexerica/projects/store')
 const { channelInviteToolModule } =
@@ -355,6 +356,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('channels and Agent roles', () =>
       expect(bots.find((found) => found.sessionId === 'plain')).not.toHaveProperty('role')
       expect(bots.some((found) => found.sessionId === 'guest')).toBe(false)
       expect(await stored('room')).not.toHaveProperty('mexericaBotRole')
+    })
+
+    test("is on a signed-in app's list rows, for the viewer's own Bot alone", async () => {
+      await bot('agent-a', { mexericaBotRole: 'Bills' })
+      await bot('plain')
+      await bot('theirs', { userId: VIEWER, mexericaBotRole: 'Sales', generalAccess: 'view' })
+      const rows = async (query: string, caller: Caller = {}) => {
+        const response = await send(
+          'GET',
+          `/conversations?teamId=${TEAM}${query}`,
+          undefined,
+          caller,
+        )
+
+        expect(response.status).toBe(200)
+
+        return (
+          (await response.json()) as { conversations: { sessionId: string; role?: string }[] }
+        ).conversations
+      }
+
+      for (const query of ['', '&bots=true']) {
+        const own = await rows(query)
+
+        expect(own.find((row) => row.sessionId === 'agent-a')?.role).toBe('Bills')
+        expect(own.find((row) => row.sessionId === 'plain')).not.toHaveProperty('role')
+        for (const key of [AGENT_TOKEN, CLI_TOKEN, { agentRun: true as const }])
+          for (const row of await rows(query, key)) expect(row).not.toHaveProperty('role')
+      }
+      // No list reaches another person's Bot today; the row itself still keeps its role back.
+      const [theirs] = await serializeConversationList(
+        [(await stored('theirs'))!],
+        { id: OWNER } as never,
+        TEAM,
+        false,
+        false,
+        true,
+      )
+
+      expect(theirs).toMatchObject({ sessionId: 'theirs' })
+      expect(theirs).not.toHaveProperty('role')
     })
 
     test('is in no answer to a key, nor in the directory an Agent reads', async () => {

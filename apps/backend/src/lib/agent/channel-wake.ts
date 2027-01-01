@@ -176,6 +176,7 @@ export async function withChannelPosts<
   M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
+  const shown = new Set<string>()
   const room = POSTS_BYTES / messages.filter(channelIdOf).length
   const read: {
     channel: AgentConversation
@@ -209,9 +210,12 @@ export async function withChannelPosts<
     }
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
+    // A requeued notice and a newer one of its chat show the same posts: once is enough (MEP-2856).
+    if (shown.has(channelId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
 
     if (page.messages.length === 0) continue
+    shown.add(channelId)
     if (page.upTo !== undefined)
       read.push({
         channel,
@@ -247,7 +251,7 @@ export async function withChannelPosts<
       for (const { channel, upTo } of read)
         await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
-      return async (cutOff: M[] = []) => {
+      return async (cutOff: M[] = [], keepRead = false) => {
         const answered = new Set<string>()
 
         for (const { channel, from, upTo, count, hasUploads } of read)
@@ -257,7 +261,7 @@ export async function withChannelPosts<
             (await answeredSince(channel, agentSessionId, count))
           )
             answered.add(channel.sessionId)
-          else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+          else if (!keepRead) await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }

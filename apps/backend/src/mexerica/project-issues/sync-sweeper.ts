@@ -19,8 +19,11 @@ import type { AgentConversation } from '@/lib/agent/db'
 export const ISSUE_SYNC_SWEEP_MS = 30_000
 const BATCH = 200
 
-/** Without creation, only a Task that carries an issue has anything to follow. */
-const carrying = [
+/**
+ * A Task that carries no issue has something to follow only when it may get one, which takes having
+ * started after `creatingSince`.
+ */
+const following = (creatingSince: Date | null) => [
   {
     $lookup: {
       from: 'agent_resource_links',
@@ -32,13 +35,17 @@ const carrying = [
   },
   {
     $match: {
-      $or: [{ 'linkedResources.provider': 'linear' }, { 'issueLinks.0': { $exists: true } }],
+      $or: [
+        { 'linkedResources.provider': 'linear' },
+        { 'issueLinks.0': { $exists: true } },
+        ...(creatingSince ? [{ createdAt: { $gt: creatingSince } }] : []),
+      ],
     },
   },
 ]
 
 /** Tasks that could need a ledger and have none, so what is already kept never crowds them out. */
-function candidates({ teamId, projectId, userId, at }: IssueConsent, creating: boolean) {
+function candidates({ teamId, projectId, userId, at }: IssueConsent, creatingSince: Date | null) {
   const mine = {
     ...trabalhoFilter,
     teamId,
@@ -61,7 +68,7 @@ function candidates({ teamId, projectId, userId, at }: IssueConsent, creating: b
         },
       },
       { $match: { ledger: { $size: 0 } } },
-      ...(creating ? [] : carrying),
+      ...following(creatingSince),
       { $limit: BATCH },
       { $unset: ['ledger', 'issueLinks'] },
     ])
@@ -74,13 +81,18 @@ async function discover(consent: IssueConsent) {
   const link = await findIssueLink(teamId, projectId)
 
   if (!link?.sync.enabled || link.generation !== generation) return
-  const rows = await candidates(consent, link.sync.createIssue)
+  const { create } = consent
+  const creatingSince =
+    link.sync.createIssue && create?.allowed
+      ? new Date(Math.max(create.at.getTime(), link.createSince?.getTime() ?? 0))
+      : null
+  const rows = await candidates(consent, creatingSince)
 
   await loadLinks(rows)
   for (const row of rows) {
     const carried = issueOfRow(row, link.orgId)
 
-    if (!carried && !link.sync.createIssue) continue
+    if (!carried && !(creatingSince && row.createdAt > creatingSince)) continue
     await ensureTaskLink({
       teamId,
       projectId,

@@ -1,8 +1,6 @@
 // `read_bot_package` (MEP-1935): the Bot reads a skill or a command its own package brought, on any
 // AI, since only some of them load skills by themselves. It reads text and grants nothing. The
 // starting notes are for the owner to read, so they are not given here.
-import { z } from 'zod'
-
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -15,6 +13,7 @@ import { CONTAR_POST, SOCIAL_PACKAGES } from './contar-post'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
 import { contarComOrigem } from './origem-fonte'
+import { packageItem, READ_BOT_PACKAGE } from './own-read'
 
 import type { PackageDeps } from './context'
 import type {
@@ -23,24 +22,17 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
-const input = z
-  .object({
-    name: z.string().trim().min(1).max(65),
-    file: z.string().trim().min(1).max(512).optional(),
-  })
-  .strict()
-
 const READ = {
-  name: 'read_bot_package',
+  name: READ_BOT_PACKAGE,
   description:
     'Read one of the skills or commands listed under "Your package" in your instructions. Pass its name; for a skill, pass file to read another of its files.',
-  inputSchema: toolInputJsonSchema(input),
+  inputSchema: toolInputJsonSchema(packageItem),
 }
 
 const EMPTY: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
 async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps: PackageDeps) {
-  const parsed = input.safeParse(args)
+  const parsed = packageItem.safeParse(args)
 
   if (!parsed.success) return toolError('package_name_required: pass a name from your package')
   const context = await readPackage(ctx.sessionId, ctx.teamId, deps)

@@ -10,6 +10,7 @@ import { DelegationPart } from './DelegationPart'
 import { ProgressWheel } from './ProgressWheel'
 
 import type { BergaRequest } from '../berga/contract'
+import type { RequestStops } from '../berga/useRequestStops'
 import type { PartStatus } from './delegation'
 
 function progress(done: number, total: number): string {
@@ -68,11 +69,14 @@ export function DelegationCard({
   botName,
   onOpenWork,
   onOpenTower,
+  stops,
 }: {
   request: BergaRequest
   botName: (botId: string) => string | undefined
   onOpenWork?: (sessionId: string) => void
   onOpenTower?: () => void
+  /** Only while the Control tower still lists the request. */
+  stops?: RequestStops
 }) {
   const titleId = useId()
   const statuses = request.steps.map(partStatusOf)
@@ -89,18 +93,25 @@ export function DelegationCard({
           {request.title || t('Untitled')}
         </h3>
       </div>
-      <ul>
+      <ol>
         {request.steps.map((step, index) => (
           <DelegationPart
             key={`${String(index)}-${step.title}`}
             step={step}
+            steps={request.steps}
             botName={botName(step.botId)}
             onOpen={onOpenWork}
+            stops={stops}
           />
         ))}
-      </ul>
+      </ol>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-2 pb-1">
         <Summary request={request} statuses={statuses} />
+        {stops?.onStopAll && (
+          <Button size="sm" variant="ghost" onClick={stops.onStopAll}>
+            {t('Stop all|tasks')}
+          </Button>
+        )}
         {onOpenTower && (
           <Button size="sm" variant="secondary" onClick={onOpenTower}>
             {t('Open Control tower')}
@@ -108,6 +119,7 @@ export function DelegationCard({
           </Button>
         )}
       </div>
+      {stops?.all && <div className="mt-1">{stops.all}</div>}
     </section>
   )
 }

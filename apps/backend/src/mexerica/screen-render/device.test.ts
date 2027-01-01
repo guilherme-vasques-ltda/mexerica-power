@@ -43,6 +43,14 @@ describe('one screen on a computer', () => {
     expect(result).toEqual({ png: Buffer.from('png'), warnings: warnings as never })
   })
 
+  test('keeps the PNG when the app names a kind of warning this server does not know', async () => {
+    const result = await draw(
+      JSON.stringify({ t: 'result', png: 'cG5n', warnings: [{ tipo: 'novidade', trecho: 'oi' }] }),
+    )
+
+    expect(result).toHaveProperty('png')
+  })
+
   test('reads a hang-up, silence, a refusal and nonsense as failures', async () => {
     expect(await draw(null)).toEqual({ error: 'offline' })
     expect(await draw(undefined, 5)).toEqual({ error: 'timeout' })

@@ -22,8 +22,8 @@ export function readDelegation(part: CardPart): BergaRequest | null {
 
 export const isDelegationCardPart = (part: CardPart) => readDelegation(part) !== null
 
-/** The work tree's states, and the two only a part of a request has. */
-export type PartStatus = WorkStatus | 'queued' | 'skipped'
+/** The work tree's states, and the one only a part of a request has. */
+export type PartStatus = WorkStatus | 'skipped'
 
 const BY_STATUS: Record<string, PartStatus> = {
   attention: 'waiting',
@@ -53,6 +53,8 @@ export function partStatusOf(step: BergaStep): PartStatus {
   if (isConcludedStep(step) && step.status !== 'skipped' && step.status !== 'cancelled')
     return 'done'
 
+  if (step.status === 'running' && step.recoveryAttempted) return 'unconfirmed'
+
   return BY_STATUS[step.status] ?? 'unconfirmed'
 }
 
@@ -73,8 +75,15 @@ export function followedRequest(handed: BergaRequest, page: TowerPage | undefine
   return {
     ...handed,
     steps: handed.steps.map((step) =>
-      MOVING.has(partStatusOf(step))
-        ? { ...step, status: 'unknown', ceiling: undefined, usageHeld: undefined }
+      step.recoveryAttempted || MOVING.has(partStatusOf(step))
+        ? {
+            ...step,
+            status: 'unknown',
+            ceiling: undefined,
+            usageHeld: undefined,
+            blockedBy: undefined,
+            recoveryAttempted: undefined,
+          }
         : step,
     ),
   }

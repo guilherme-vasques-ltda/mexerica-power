@@ -27,6 +27,35 @@ describe('what a call puts outside', () => {
     ['pay_invoice', 'pay'],
     ['create_refund', 'pay'],
     ['create_draft', 'draft'],
+    ['create_draft_order', 'draft'],
+    ['publish_draft', 'publish'],
+    ['update_post_and_publish', 'publish'],
+    ['finalize_draft_invoice', 'send'],
+    ['complete_draft_order', 'pay'],
+    ['place_order', 'pay'],
+    ['create_subscription', 'pay'],
+    ['draft_email', 'draft'],
+    ['draft_reply', 'draft'],
+    ['order_pizza', 'pay'],
+    ['IFOOD_ORDER_FOOD', 'pay'],
+    ['uber_eats_order', 'pay'],
+    ['new_order', 'pay'],
+    ['process_order', 'pay'],
+    ['create_event_ticket_order', 'pay'],
+    ['place_draft_order', 'pay'],
+    ['subscribe_to_plan', 'pay'],
+    ['top_up_balance', 'pay'],
+    ['book_flight', 'pay'],
+    ['reserve_hotel', 'pay'],
+    ['book_meeting', 'event'],
+    ['post_draft', 'publish'],
+    ['post_draft_message', 'send'],
+    ['publish_draft_email', 'send'],
+    ['create_draft_post', 'draft'],
+    ['execute_trade', 'pay'],
+    ['topup_balance', 'pay'],
+    ['edit_and_send_email', 'send'],
+    ['create_webhook_subscription', 'made'],
     ['calendar_create_event', 'event'],
     ['create_issue', 'made'],
     ['update_post', 'made'],
@@ -34,12 +63,18 @@ describe('what a call puts outside', () => {
     expect(leavingOf(tool, {})?.kind).toBe(kind as never)
   })
 
-  test.each(['get_customer', 'list_posts', 'search_messages', 'whoami', 'otto_delete_draft'])(
-    '%s puts nothing outside',
-    (tool) => {
-      expect(leavingOf(tool, {})).toBeUndefined()
-    },
-  )
+  test.each([
+    'get_customer',
+    'list_posts',
+    'search_messages',
+    'whoami',
+    'otto_delete_draft',
+    'order_status',
+    'track_order',
+    'subscribe_channel',
+  ])('%s puts nothing outside', (tool) => {
+    expect(leavingOf(tool, {})).toBeUndefined()
+  })
 })
 
 describe('whether two calls do the same outside', () => {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { commitLocalAgentInstance } from '@/lib/agent/devices/local-runtime/instances'
 import { requireAgentSignInAccess } from '@/lib/agent/devices/manage-access'
@@ -41,7 +42,7 @@ export type RuntimeLoginDeps<Target> = SignerDeps & {
 }
 
 /** Only those who manage a computer sign its agents in or out. */
-async function requireLocalLoginAccess(teamId: string, runtimeId: string, userId: string) {
+export async function requireLocalLoginAccess(teamId: string, runtimeId: string, userId: string) {
   const ref = parseLocalRuntimeId(runtimeId)
 
   if (ref) {

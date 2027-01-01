@@ -6,7 +6,7 @@
     <string name="mexerica_chat_connect_mcp_blocked">Этот сервер нельзя включить для Агентов из чата.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Все действия этого сервера, включая новые</string>
     <string name="mexerica_chat_connect_mcp_new">Новый сервер MCP</string>
-    <string name="mexerica_chat_connect_mcp_name">Имя</string>
+    <string name="mexerica_chat_connect_mcp_name">Название</string>
     <string name="mexerica_chat_connect_mcp_url">URL</string>
     <string name="mexerica_chat_connect_mcp_headers">Заголовки</string>
     <string name="mexerica_chat_connect_mcp_headers_hint">Отправляется с каждым запросом, например. Авторизация: носитель &lt;key&gt;. Значения хранятся в зашифрованном виде и никогда больше не отображаются.</string>

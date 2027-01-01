@@ -32,6 +32,8 @@ export type OpenAbPermissionRequest = {
     /** Mexerica: codex-acp also asks for every later write under this folder. */
     grantRoot?: true
   }
+  /** Mexerica: the card's title, where the runtime's own joins a connector to its tool. No rule reads it. */
+  cardTitle?: string
   rootTool?: boolean
   /** Mexerica: codex-acp asks about an MCP call it named earlier, by the call's id alone. */
   mcpApproval?: true

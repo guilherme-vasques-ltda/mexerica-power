@@ -5,6 +5,7 @@ import { atlasError } from '../../api/errors.ts'
 
 import { parseVoiceCapabilities } from './contract.ts'
 import { sendTake, TakeDiscarded } from './dictation-take.ts'
+import { saveLocalDictation } from './local-dictation.ts'
 import { saveModelSelection } from './model-selection.ts'
 import {
   dictationMayWorkAgain,
@@ -61,6 +62,7 @@ function harness(server: string, storage = memory()) {
     nuphosAs: async (as) => void sent.push(`nuphos as ${as}`),
     provider: async (_as, provider) => void sent.push(provider),
     server: async () => void sent.push('server'),
+    local: async (wav) => void sent.push(`local ${wav.filename}`),
     toWav: async (take) => {
       sent.push(`wav ${take.filename}`)
 
@@ -414,4 +416,43 @@ test('a failed take says whether the same recording may still work', async () =>
 
   assert.equal(await again(new Error('not reached'), { signed: Promise.resolve(other) }), false)
   assert.equal(await again(new Error('not reached'), { signed: Promise.resolve(null) }), false)
+})
+
+test('dictation on this computer asks nothing of a server, whatever else was picked', async () => {
+  const { deps, sent, storage } = harness('http://a.example')
+  const account = voiceToTextAccount('u1', 'http://a.example')
+
+  saveVoiceToText(account, 'google', storage)
+  saveLocalDictation(account, true, storage)
+  deps.signed = Promise.resolve({ account: account!, safe: false })
+  deps.offer = async () => assert.fail('the offer was read')
+  await sendTake(deps, 'team', file, undefined, () => false)
+  await sendTake(deps, undefined, file, undefined, () => false)
+  assert.deepEqual(sent, ['wav take.webm', 'local take.wav', 'wav take.webm', 'local take.wav'])
+
+  await assert.rejects(
+    sendTake(deps, 'team', file, undefined, () => true),
+    TakeDiscarded,
+  )
+  assert.equal(sent.filter((route) => route.startsWith('local')).length, 2)
+})
+
+test('a failure on this computer never sends the recording to a service', async () => {
+  const { deps, sent, release, storage } = harness('https://a.example')
+  const account = voiceToTextAccount('u1', 'https://a.example')
+
+  release()
+  saveLocalDictation(account, true, storage)
+  deps.local = async () => {
+    throw new Error('__ATLAS_API_ERROR__{"message":"","code":"voice_local_missing"}')
+  }
+  await assert.rejects(
+    sendTake(deps, 'team', file, undefined, () => false),
+    /Download it again/,
+  )
+  assert.deepEqual(sent, ['wav take.webm'])
+
+  saveLocalDictation(account, false, storage)
+  await sendTake(deps, 'team', file, undefined, () => false)
+  assert.equal(sent.at(-1), 'google')
 })

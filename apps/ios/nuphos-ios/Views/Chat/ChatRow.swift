@@ -302,7 +302,7 @@ extension ChatRow {
         if p.isCut {
             return p.continueWith.map { (interruptedId(reply.id, p.id), $0, true) }
         }
-        guard p.reason != .cancelled, asked.role == .user, asked.event == nil,
+        guard p.reason != .cancelled, !p.goesOnAlone, asked.role == .user, asked.event == nil,
               MexericaVoiceRefusal.text(code: p.code) == nil else { return nil }
         if let senderId = asked.metadata?["sender"]?["id"]?.stringValue {
             guard senderId == userId else { return nil }

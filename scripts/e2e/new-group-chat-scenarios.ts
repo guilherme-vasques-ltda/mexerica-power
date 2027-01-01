@@ -73,13 +73,13 @@ export const newGroupChatScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/new-group-chat-created.png` })
 
       // The owner renames it in place: the header's name opens the rename dialog.
-      const title = page.getByRole('button', { name: `Rename chat: ${NAME}` })
+      const title = page.getByRole('button', { name: `Rename channel: ${NAME}` })
 
       await title.hover()
-      await page.getByText('Rename chat', { exact: true }).waitFor()
+      await page.getByText('Rename channel', { exact: true }).waitFor()
       await page.screenshot({ path: `${artifacts}/group-chat-rename-hover.png` })
       await title.click()
-      const renaming = page.getByRole('dialog', { name: 'Rename chat' })
+      const renaming = page.getByRole('dialog', { name: 'Rename channel' })
 
       await renaming.getByRole('textbox', { name: 'Name' }).fill(RENAMED)
       // The dialog fades in; shoot it once it has settled.
@@ -87,7 +87,7 @@ export const newGroupChatScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/group-chat-rename-dialog.png` })
       await renaming.getByRole('button', { name: 'Save' }).click()
       await renaming.waitFor({ state: 'detached' })
-      await page.getByRole('button', { name: `Rename chat: ${RENAMED}` }).waitFor()
+      await page.getByRole('button', { name: `Rename channel: ${RENAMED}` }).waitFor()
       await rowOf(page, RENAMED).waitFor({ timeout: 30_000 })
       await until('the teammate to see the new name', async () => {
         const shared = await rest(stack, mate.token)<{

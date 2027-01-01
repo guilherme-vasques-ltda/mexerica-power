@@ -483,6 +483,9 @@ cd "$root"
 expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"
 expect 0 "release-draft: fluxo so cria rascunho, com permissoes minimas" node --test "$root/scripts/mexerica/release-draft-workflow.test.mjs"
 
+# ---- End-to-end chains -------------------------------------------------------
+expect 0 "e2e: every chain finds what it imports" node --test "$root/scripts/e2e-chains-load.test.mjs"
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1

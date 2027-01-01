@@ -215,6 +215,22 @@ describe('OpenAbAcpClient', () => {
     expect(h.socket().closeCalls).toBe(1)
   })
 
+  test('only a cancel that asks for it ends background work', async () => {
+    const h = harness()
+    const client = await OpenAbAcpClient.connect({
+      url: 'wss://openab.example/acp',
+      authKey: 'transport-key',
+      socketFactory: h.connect,
+    })
+
+    client.cancel('sess-1', true)
+    client.cancel('sess-1', true, true)
+    expect(h.socket().sent.map((frame) => JSON.parse(frame).params)).toEqual([
+      { sessionId: 'sess-1' },
+      { sessionId: 'sess-1', _meta: { 'dev.openab/stopBackground': true } },
+    ])
+  })
+
   test('the automation deadline begins at admission, cancels once and leaves the transport usable', async () => {
     const h = harness()
     const client = await OpenAbAcpClient.connect({
@@ -2032,6 +2048,15 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
     authKey: 'key',
     socketFactory: h.connect,
   })
+  const initialized = client.initialize()
+
+  await nextSent(h.socket(), 0)
+  h.socket().receive({
+    jsonrpc: '2.0',
+    id: 1,
+    result: { agentCapabilities: { _meta: { 'ai.mexerica/promptInstance': 'process-1' } } },
+  })
+  await initialized
   const prompt = (sessionId: string) =>
     client
       .prompt(
@@ -2045,9 +2070,9 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
       .catch((error: unknown) => error)
   const accepted = prompt('a')
   const pending = prompt('b')
-  const acceptedRequest = await nextSent(h.socket(), 0)
+  const acceptedRequest = await nextSent(h.socket(), 1)
 
-  await nextSent(h.socket(), 1)
+  await nextSent(h.socket(), 2)
   h.socket().receive({
     jsonrpc: '2.0',
     method: '_openab/session/prompt_accepted',
@@ -2056,7 +2081,7 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
   h.socket().reject(1006, 'offline')
 
   expect(await accepted).toMatchObject({ admitted: true })
-  expect(await pending).toMatchObject({ admitted: false })
+  expect(await pending).toMatchObject({ admitted: false, sentTo: 'process-1' })
 })
 
 test('session/resume refuses aborted reservation signals and superseded generations with 0 wire frames', async () => {

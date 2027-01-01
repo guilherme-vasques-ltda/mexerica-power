@@ -189,6 +189,9 @@ async function run(loss: (typeof cases)[number]) {
       expect(body.messageId).toBe('question')
       workId = body.work
       if (loss === 'before') throw new Error('No acknowledgement')
+      // The answer to the steps may already have it all: there is a later one to lose only with a
+      // computer one version behind, which does not wait for them.
+      if (loss !== 'normal' && loss !== 'steps') delete body.wait
     }
     const reply = await desktop(body)
 

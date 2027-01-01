@@ -895,3 +895,34 @@ test('a Live key is refused for another window, another grant or without the wat
   f.setHealth({ tapActive: false })
   assert.deepEqual(f.gate.key(grant, 'a', window), { kind: 'comm_error' })
 })
+
+test('a covered window passes only in the background, by every rule of the one in front', () => {
+  const own: SkybergaGrant = { ...grant, mode: 'background' }
+  const covered = { ...ordinary, focused: false }
+  const check = (given: Partial<Surface>, health: Partial<GuardHealth> = {}, asked = own) => {
+    const f = fixture()
+
+    f.setGrant(asked)
+    f.setHealth({ tapActive: true, secureInput: false, human: false, ...health })
+    const seen = { ...covered, ...given }
+    const kinds = [
+      f.gate.capture(asked, seen, true).kind,
+      f.gate.key(asked, 'cmd+v', window, seen, true).kind,
+    ]
+
+    return [...new Set(kinds)].join()
+  }
+
+  assert.equal(check({}), 'allowed')
+  assert.equal(check({}, {}, grant), 'policy_denied')
+  assert.equal(check({ bundleId: 'com.apple.Passwords', appName: 'Passwords' }), 'policy_denied')
+  assert.equal(check({ category: 'credentials' }), 'policy_denied')
+  assert.equal(check({}, { secureInput: true }), 'comm_error')
+  assert.equal(check({}, { human: true }), 'busy_human')
+  const f = fixture()
+
+  f.setGrant(own)
+  assert.equal(f.gate.capture(own, covered).kind, 'policy_denied')
+  assert.equal(f.gate.key(own, 'cmd+v', window, covered).kind, 'policy_denied')
+  assert.equal(f.gate.capture(own, null, true).kind, 'comm_error')
+})

@@ -77,13 +77,23 @@ export type AxFacts = {
   description?: string
   /** The field where Finder edits a name. */
   nameField?: true
+  /** Where the cursor is in a text, how much is selected and how long the text is. */
+  cursor?: string
 }
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
 
 const axText = (value: unknown) =>
   typeof value === 'string' && value.length <= 1024 ? value : value === undefined ? '' : null
 
-const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description', 'nameField'])
+const FOCUS_KEYS = new Set([
+  'focus',
+  'role',
+  'label',
+  'title',
+  'description',
+  'nameField',
+  'cursor',
+])
 
 /**
  * The guard's focus answer: a focused control, or the window when AX says nothing is focused.
@@ -91,7 +101,10 @@ const FOCUS_KEYS = new Set(['focus', 'role', 'label', 'title', 'description', 'n
  */
 export function focusFacts(value: unknown): AxFacts | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
-  const { focus, role, label, title, description, nameField } = value as Record<string, unknown>
+  const { focus, role, label, title, description, nameField, cursor } = value as Record<
+    string,
+    unknown
+  >
   const names = [axText(label), axText(title), axText(description)]
 
   if (
@@ -100,7 +113,8 @@ export function focusFacts(value: unknown): AxFacts | null {
     typeof role !== 'string' ||
     !/^AX[A-Za-z]{1,48}$/.test(role) ||
     names.includes(null) ||
-    (nameField !== undefined && (nameField !== true || role !== 'AXTextField'))
+    (nameField !== undefined && (nameField !== true || role !== 'AXTextField')) ||
+    (cursor !== undefined && !(typeof cursor === 'string' && /^\d+:\d+:\d+$/.test(cursor)))
   )
     return null
   const [l, t, d] = names as string[]
@@ -111,6 +125,7 @@ export function focusFacts(value: unknown): AxFacts | null {
     ...(t && { title: t }),
     ...(d && { description: d }),
     ...(nameField === true && { nameField }),
+    ...(typeof cursor === 'string' && { cursor }),
   }
 }
 

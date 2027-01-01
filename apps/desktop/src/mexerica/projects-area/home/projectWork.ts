@@ -5,6 +5,7 @@ import { workStatusOf } from '../../work-tree/workStatus.ts'
 
 import { workGroupOf } from './work.ts'
 
+import type { ProjectBot } from '../../../../shared/mexerica/project-home.ts'
 import type { AgentConversation } from '../../../api/agent-types.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 import type { PartStatus } from '../../delegation-card/delegation.ts'
@@ -31,6 +32,7 @@ function statusOf(
   const group = workGroupOf(task)
 
   if (group === 'working') return 'running'
+  if (group !== 'waiting' && conversation?.queued) return 'queued'
   if (group === 'ready') return 'done'
   if (group === 'stopped') return task.lifecycle?.snoozedUntil ? 'paused' : 'stopped'
   if (group !== 'review') return group
@@ -39,10 +41,19 @@ function statusOf(
   return !part && (known === 'done' || known === 'unconfirmed') ? 'review' : known
 }
 
+/** The project's own Agent is in no list of Agents, so its Trabalhos learn here who does them. */
+const faceOf = (task: AreaTask, conversation: AgentConversation | undefined, own?: ProjectBot) =>
+  !task.bot &&
+  own &&
+  (conversation?.credentialSource?.sessionId ?? conversation?.parentSessionId) === own.sessionId
+    ? { ...own, id: own.sessionId }
+    : { ...(task.bot ?? { id: workIdOf(task) }), name: task.who }
+
 export function projectWork(
   tasks: readonly AreaTask[],
   conversations: readonly AgentConversation[],
   states: ReadonlyMap<string, RuntimeExecution>,
+  own?: ProjectBot,
 ): ProjectWork[] {
   const byId = new Map(tasks.map((task) => [workIdOf(task), task]))
   const known = new Map(conversations.map((row) => [row.sessionId, row]))
@@ -72,7 +83,7 @@ export function projectWork(
 
     return {
       state,
-      face: { ...(task.bot ?? { id: sessionId }), name: task.who },
+      face: faceOf(task, known.get(sessionId), own),
       ...(reason && { note: failureText(reason) }),
     }
   })

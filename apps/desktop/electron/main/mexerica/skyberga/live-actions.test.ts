@@ -111,6 +111,7 @@ function rig(
   }
   const run = createLiveDirect({
     platform: 'darwin',
+    moveFile: async () => assert.fail('no file is moved here'),
     current: () => true,
     checkCapture: () =>
       options.admission ?? {
@@ -507,4 +508,37 @@ test('a step whose result never shows on the screen is not reported as done', as
   )
   assert.equal(r.sent.length, 2, 'each one was sent once and never repeated')
   assert.equal(r.opened.length + r.urls.length, 2)
+})
+
+test('a key that only moves the cursor is confirmed by the cursor, and one that sends is not', async () => {
+  const pressed = async (keys: string, cursors: string[]) => {
+    const r: ReturnType<typeof rig> = rig({
+      nothingSeen: true,
+      focus: () => ({ role: 'AXTextArea', cursor: cursors[r.sent.length ? 1 : 0] }),
+    })
+
+    return r.run({ action: 'keys', keys })
+  }
+
+  for (const keys of [
+    'right',
+    'shift+down',
+    'cmd+a',
+    'cmd+down',
+    'pagedown',
+    'delete',
+    'opt+backspace',
+  ])
+    assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'done', keys)
+  assert.equal(await pressed('right', ['40:0:40', '40:0:40']), 'unconfirmed')
+  for (const keys of ['return', 'space', 'cmd+v', 'cmd+delete', 'cmd+backspace'])
+    assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'unconfirmed', keys)
+})
+
+test('the cursor of the helper is numbers only', () => {
+  const read = (cursor: string) =>
+    readFocus(JSON.stringify({ focus: 'control', role: 'AXTextArea', cursor }))
+
+  assert.deepEqual(read('4:0:40'), { role: 'AXTextArea', cursor: '4:0:40' })
+  assert.equal(read('hello'), null)
 })

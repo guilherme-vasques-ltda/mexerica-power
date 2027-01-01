@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 337] -- Where a step belongs is one decision, read in one place. */
+/* eslint max-lines: ["error", 348] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems, draftForShortcut } from './step-draft.ts'
@@ -18,8 +18,8 @@ import {
 } from './step-retry.ts'
 import { wholeToType } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
-import { atWindow, sameWindow } from './window-view.ts'
-import { editsDraft, goesOut, moves, needsPlace, opens } from './work-step.ts'
+import { sameWindow } from './window-view.ts'
+import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -28,6 +28,9 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+
+const atWindow = (window: StepWindow | null) => window && { window, content: null }
+
 export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
 
 type Deps = {
@@ -62,7 +65,7 @@ export function createStepPlace({
 }: Deps) {
   let place: Shown | null = shown && placeFrom(shown)
   /** Nothing says yet what this window shows, or the last step may still be changing it. */
-  let unsettled = place === null
+  let unsettled = place === null || !!steps[0]?.lands
   /** What typing leaves as it is, since the first text of a send still to come. */
   let around: string | null = null
   let firstForm: string | null = null
@@ -96,6 +99,7 @@ export function createStepPlace({
     ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
+      if (offScreen(step)) return 'here'
       if (opens(step)) {
         place = null
 
@@ -258,6 +262,14 @@ export function createStepPlace({
 
       return place && (feeds(index) ? place : { ...place, content: null, exact: false })
     },
+    /** The person wrote something else there, and is asked about that. */
+    rewritten(text: string) {
+      if (!place?.draft) return
+      place.draft = { ...place.draft, text }
+      const earlier = pending.get(app(place.window))
+
+      if (earlier?.draft) pending.set(app(place.window), { ...earlier, draft: place.draft })
+    },
     written(step: WorkStep, confirmed: boolean, tab?: string) {
       // Something was done on the page: from here on it may change its own address.
       if (place) Object.assign(place, { exact: false, tab: place.tab ?? tab })
@@ -300,9 +312,11 @@ export function createStepPlace({
     },
     /** This step is over: where the next one belongs. */
     async settle(index: number, confirmed = true) {
+      const step = steps[index]!
+
+      if (offScreen(step)) return
       firstForm = null
       unread = null
-      const step = steps[index]!
 
       unsettled = moves(step) && !editsDraft(step)
       if (opens(step)) place = atWindow(here())

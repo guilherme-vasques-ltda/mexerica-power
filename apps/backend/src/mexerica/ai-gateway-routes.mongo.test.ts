@@ -10,9 +10,11 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeToken } from '@/lib/internal-token/revocation'
 
+import { withMexericaAiModels } from './ai-gateway-early'
 import { createMexericaAiRoutes } from './ai-gateway-routes'
 import { aiGatewayUsage, mongoAiGatewayStore } from './ai-gateway-store'
 import {
+  MEXERICA_AI_IMAGE_MODELS_ENV,
   MEXERICA_AI_MODELS_ENV,
   MEXERICA_AI_TOKEN_ENV,
   beginMexericaAiTurn,
@@ -378,6 +380,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     expect(await callerOf(on.runtimeEnv[MEXERICA_AI_TOKEN_ENV] ?? '')).toMatchObject({
       userId: ALICE,
     })
+  })
+
+  test('an agent opened ahead of its turn knows the models and holds no permission to spend', async () => {
+    const access = { runtimeEnv: { A: '1' } }
+    const own = { actorUserId: OWNER, ownerUserId: OWNER, sessionId: BOT }
+    const routes = [{ id: 'mexerica', route: 'dynamic/mexerica', images: true as const }]
+    const early = (owner: string) =>
+      withMexericaAiModels<{ runtimeEnv: Record<string, string> }>(
+        access,
+        own,
+        (turn) => mayStartMexericaAiTurn(turn, true, (id) => Promise.resolve(id === owner)),
+        routes,
+      )
+
+    expect((await early(OWNER)).runtimeEnv).toEqual({
+      A: '1',
+      [MEXERICA_AI_MODELS_ENV]: 'mexerica',
+      [MEXERICA_AI_IMAGE_MODELS_ENV]: 'mexerica',
+    })
+    expect(await early(ALICE)).toBe(access)
   })
 
   test('a turn is offered only when whoever pays for it has the right', async () => {

@@ -35,6 +35,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|\/?\*)/u
 const OFF_READS = [
   /\bbool\(\s*['"]([A-Z][A-Z0-9_]+)['"]\s*,(?!\s*true\b)/gu,
   /\boptional\(\s*['"]([A-Z][A-Z0-9_]+)['"]\s*\)\s*===?\s*['"](?:true|1|on|yes)['"]/gu,
+  /\boptional\(\s*['"]([A-Z][A-Z0-9_]+)['"]\s*\)\s*\?\?\s*['"]off['"]/gu,
   /\bprocess\.env(?:\.|\[\s*['"])([A-Z][A-Z0-9_]+)(?:['"]\s*\])?\s*===?\s*['"](?:true|1|on|yes)['"]/gu,
 ]
 

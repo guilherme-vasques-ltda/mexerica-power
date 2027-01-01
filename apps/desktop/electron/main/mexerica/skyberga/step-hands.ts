@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 320] -- One hand for every kind of step. */
+/* eslint max-lines: ["error", 354] -- One hand for every kind of step. */
 // The hands behind work in several steps: the same gate, resolver, executor and fixed lock as Live.
 import { randomUUID } from 'node:crypto'
 
@@ -17,6 +17,11 @@ import type { fileMark } from './save-sheet.ts'
 import { showsPage } from './recipient.ts'
 import { directOf, nameFieldOf } from './step-name.ts'
 import { createReadBack } from './step-read-back.ts'
+import { aimKey } from './aim.ts'
+import { pressesAnswer } from './approve-step.ts'
+import { questionOf } from './step-activity.ts'
+import type { Seen } from './step-activity.ts'
+import { returnThatSends } from './return-question.ts'
 import { opens } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -48,7 +53,15 @@ type Deps = ReadBackDeps & {
   knownWindow?: (target: WindowAddress) => StepWindow | null
   /** The control that takes the next key, as the fixed lock reads it. */
   focus: (target: WindowAddress) => AxFacts | null
-  metadata: (target: WindowAddress) => Parameters<typeof windowSelector>[0] | null
+  /** The same, also of a window that is behind. */
+  cursor?: (target: WindowAddress) => AxFacts | null
+  /** Makes the window ready for this control: one that is behind may have to come to the front. */
+  reach?: (step: WorkStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<boolean>
+  /** Each reading given back, to learn what changes by itself between two requests. */
+  seen?: (state: AxSnapshot) => void
+  /** What was chosen behind in another request is no longer the place of this one. */
+  turn?: (turnId: string) => void
+  metadata: (target: WindowAddress) => (Parameters<typeof windowSelector>[0] & Seen) | null
   snapshot: LongReads &
     ((
       read: { grant: SkybergaGrant; target: WindowAddress; readFields?: boolean },
@@ -112,12 +125,13 @@ export function createStepHands(deps: Deps) {
   }
 
   async function control(
-    { selector, step, ends }: Extract<WorkStep, { direct: null }>,
+    planned: Extract<WorkStep, { direct: null }>,
     grant: SkybergaGrant,
     turnId: string,
     signal: AbortSignal,
     place: InTab<Shown> | null,
   ): Promise<StepResult> {
+    const { selector, step, ends } = planned
     const nothing = (reason: Parameters<typeof refused>[0]) => ({
       outcome: refused(reason),
       sent: false,
@@ -147,7 +161,13 @@ export function createStepHands(deps: Deps) {
     try {
       const result = await deps.submit(intent, turnId, {
         signal,
-        counted: ends !== null,
+        ...(ends && {
+          agreed: {
+            kind: questionOf(planned, { window: metadata }).kind,
+            aim: aimKey(planned.aim),
+          },
+        }),
+        held: planned.lands !== undefined,
         goesOn: ends === null,
         retried: true,
         onLocked: () => {
@@ -175,6 +195,8 @@ export function createStepHands(deps: Deps) {
   ): Promise<StepResult> {
     const planned = directOf(step)
 
+    if (!planned && deps.reach && !(await deps.reach(step, grant, signal)))
+      return { outcome: refused('target_changed'), sent: false }
     if (!planned)
       return control(step as Extract<WorkStep, { direct: null }>, grant, turnId, signal, place)
     const live = deps.signalFor(grant)
@@ -197,6 +219,8 @@ export function createStepHands(deps: Deps) {
     }
 
     if (planned.action !== 'window_scroll') there.moved = place?.binding?.moved
+    there.asks = (window, focus) =>
+      pressesAnswer(step, focus) || returnThatSends(step, window, () => focus) !== null
     if (planned.action === 'open_url') starting = (await deps.browserClosed?.()) === true
     const outcome = await deps.direct(action, grant, either, there)
 
@@ -222,7 +246,10 @@ export function createStepHands(deps: Deps) {
 
   return {
     readsBack: deps.readsBack,
+    cursor: deps.cursor ?? deps.focus,
+    turn: deps.turn,
     matchesDraft: readBack.matchesDraft,
+    message: readBack.message,
     arrives,
     async returnTo(target: StepWindow, grant: SkybergaGrant, signal: AbortSignal) {
       if (
@@ -249,6 +276,12 @@ export function createStepHands(deps: Deps) {
       )
 
       return !either.aborted && outcome.ok
+    },
+    /** What the window in front shows, with no field read. */
+    async sees(this: void, grant: SkybergaGrant, signal: AbortSignal) {
+      const state = await read(grant, signal)
+
+      return state && !signal.aborted ? sightOf(state) : null
     },
     readWhole: (window: WindowAddress | null) => deps.snapshot.readWhole(window),
     nameField: (grant: SkybergaGrant) => nameFieldOf(deps.checkCapture(grant), deps.focus),
@@ -298,6 +331,8 @@ export function createStepHands(deps: Deps) {
       const sight = sightOf(state, probe)
 
       if (now.kind !== 'allowed' || !sameSurface(now.surface, sight.window)) return null
+
+      deps.seen?.(state)
 
       return readBack.holding(sight, grant, signal)
     },

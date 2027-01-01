@@ -4,6 +4,8 @@ import { test } from 'node:test'
 
 import { QueryObserver } from '@tanstack/react-query'
 
+import { followPace } from '../../mexerica/chat-relist/listPace.ts'
+
 import { applyChange, pushed } from './agentChanges.ts'
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
@@ -150,5 +152,51 @@ test('a photo change refreshes even an old sidebar row, without relisting on eve
   assert.equal(client.getQueryState(key)?.isInvalidated, false)
   applyChange(client, { teamId: 't', sessionId: 'old-chat', groupPhotoChanged: true })
   assert.equal(client.getQueryState(key)?.isInvalidated, true)
+  client.clear()
+})
+
+test('the first change after a rest reads what waits on the viewer again', async () => {
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { hidden: false } })
+  const client = createQueryClient()
+  const reads: string[] = []
+  const leave = [queryKeys.inbox('rest'), queryKeys.channelMentions('rest')].map((queryKey) =>
+    new QueryObserver(client, {
+      queryKey,
+      queryFn: () => reads.push(String(queryKey.at(-1))),
+    }).subscribe(() => {}),
+  )
+  const soon = () => new Promise((resolve) => setTimeout(resolve, 700))
+
+  await settle()
+  applyChange(client, { teamId: 'rest', sessionId: null, connected: true })
+  followPace('rest', Date.now() - 60_000)
+  reads.length = 0
+  applyChange(client, { teamId: 'rest', sessionId: 'a' })
+  await soon()
+  assert.deepEqual(reads.sort(), ['channel-mentions', 'inbox'])
+  for (const stop of leave) stop()
+  client.clear()
+  Reflect.deleteProperty(globalThis, 'document')
+})
+
+test('an Agent the server moved elsewhere shows where it runs now', () => {
+  const client = createQueryClient()
+  const offer = ['user', 'engine-move', 't', 'bot', 'pi']
+  const events: string[] = []
+  const before = globalThis.window
+
+  client.setQueryData(offer, { to: 'engine' })
+  client.setQueryData(queryKeys.agentSessions('t'), [])
+  globalThis.window = {
+    dispatchEvent: (event: Event) => events.push(event.type) > 0,
+  } as unknown as typeof window
+  try {
+    applyChange(client, { teamId: 't', sessionId: 'bot', runtimeMoved: true })
+  } finally {
+    globalThis.window = before
+  }
+  assert.deepEqual(events, ['nuphos:conversation-runtime-moved'])
+  assert.equal(client.getQueryState(offer)?.isInvalidated, true)
+  assert.equal(client.getQueryState(queryKeys.agentSessions('t'))?.isInvalidated, true)
   client.clear()
 })

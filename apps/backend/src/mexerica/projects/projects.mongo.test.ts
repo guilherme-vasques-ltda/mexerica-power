@@ -361,6 +361,37 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(await projectBlock(await agentConversations().findOne({ sessionId: bot }))).toBe('')
   })
 
+  test('a conversation that lost its project is told to stop using what it heard', async () => {
+    const shared = project({
+      visibility: 'members',
+      createdBy: bia,
+      memberIds: [ana],
+      instructions: 'Piloto aceita 35 dias.',
+    })
+
+    await store.insert(shared)
+    const task = await conversation({ mexericaProjectId: shared._id })
+    const before = await instructionsUpdate(team, ana, task, false)
+
+    expect(before.text).toContain('Piloto aceita 35 dias.')
+    await before.given()
+    await store.update(team, shared._id, 1, { memberIds: [] }, at)
+    const lost = await instructionsUpdate(team, ana, task, false)
+
+    expect(lost.text).toContain('no longer has access to the project it was in')
+    expect(lost.text).not.toContain('Piloto aceita 35 dias.')
+    expect(lost.text).not.toContain(shared.name)
+    await lost.given()
+    await store.update(team, shared._id, 2, { memberIds: [ana] }, at)
+    const back = await instructionsUpdate(team, ana, task, false)
+
+    expect(back.text).toContain('Piloto aceita 35 dias.')
+    expect(back.text).not.toContain('no longer has access')
+    expect(await loadInstructionsBlock(team, ana, await conversation())).not.toContain(
+      'no longer has access',
+    )
+  })
+
   test('erasing a person keeps team projects and drops their own', async () => {
     const person = new ObjectId().toHexString()
     const own = project({ visibility: 'private', createdBy: person })

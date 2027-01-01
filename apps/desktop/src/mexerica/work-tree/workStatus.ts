@@ -9,9 +9,9 @@ import type { AgentConversation } from '../../api/agent-types.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 import type { SubAgentState } from '../../lib/subAgentState.ts'
 
-/** `waiting` asks the viewer and `paused` waits on something else; `done` needs proof. */
+/** `waiting` asks the viewer, `queued` has yet to start and `paused` waits on something else; `done` needs proof. */
 export type WorkStatus =
-  SubAgentState | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed' | 'stopped'
+  SubAgentState | 'queued' | 'paused' | 'blocked' | 'failed' | 'review' | 'unconfirmed' | 'stopped'
 
 type Conversation = Pick<
   AgentConversation,
@@ -23,6 +23,7 @@ type Conversation = Pick<
   | 'readOnly'
   | 'workExecution'
   | 'expiredApproval'
+  | 'queued'
 >
 
 type Outcome = { stopReason?: string; result?: { stopReason?: string } | null; error?: unknown }
@@ -99,6 +100,7 @@ export function workStatusOf(
     RESUMING.includes(runtime?.phase ?? '')
   )
     return 'running'
+  if (conversation.queued) return 'queued'
   const outcome = (runtime?.lastOutcome ?? undefined) as Outcome | undefined
 
   if (['failed', 'resume_failed'].includes(runtime?.phase ?? '') || outcome?.error) return 'failed'

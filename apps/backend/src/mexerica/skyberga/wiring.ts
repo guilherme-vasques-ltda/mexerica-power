@@ -14,6 +14,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { registerSkybergaChatRoutes } from './chat-routes'
+import { registerWatchRoutes } from './watch-routes'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { handleSkybergaSteps, stepsToolDefinition } from './steps-tool'
 import { status } from './session-status'
@@ -44,7 +45,7 @@ const TIMEOUTS_MS: Record<string, number> = {
   prepareBrowser: 15_000,
   steps: 10_000,
   'steps-wait': 25_000,
-  countdown: 20_000,
+  countdown: 50_000,
   'open-download': 15_000,
 }
 
@@ -105,6 +106,7 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
   const liveOn = () => on() && config.mexericaSkyberga.live
 
   registerSkybergaChatRoutes(app, on)
+  registerWatchRoutes(app, on)
   registerVoiceVaultRoutes(
     app,
     skybergaVoiceVault(liveOn, sendableConversation, async ({ teamId, userId }, op, proof) => {

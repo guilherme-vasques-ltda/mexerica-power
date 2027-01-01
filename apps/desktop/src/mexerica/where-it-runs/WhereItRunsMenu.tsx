@@ -22,6 +22,7 @@ export function WhereItRunsMenu({
   onOpenChange,
   status,
   triggerRef,
+  anchor,
 }: {
   current: CurrentPlace
   places: Place[]
@@ -33,6 +34,8 @@ export function WhereItRunsMenu({
   /** What is wrong with the current place, if anything. */
   status?: { tone: keyof typeof DOT; label: string } | null
   triggerRef?: RefObject<HTMLButtonElement | null>
+  /** Another button stands for the menu, which then draws none of its own. */
+  anchor?: RefObject<HTMLElement | null>
 }) {
   const Current = ICON[current.kind]
   const label = [t('Runs on {name}', { name: current.name }), status?.label]
@@ -41,20 +44,25 @@ export function WhereItRunsMenu({
 
   return (
     <Menu open={open} onOpenChange={onOpenChange}>
-      <MenuTrigger
-        ref={triggerRef}
-        data-keep=""
-        aria-label={label}
-        title={label}
-        className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] text-secondary hover:bg-state-hover hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus"
-      >
-        <Current aria-hidden className="size-3.5 shrink-0 text-action-primary" />
-        <span className="hidden max-w-32 truncate @[400px]:inline">{current.name}</span>
-        {status && (
-          <span aria-hidden className={clsx('size-1.5 shrink-0 rounded-full', DOT[status.tone])} />
-        )}
-      </MenuTrigger>
-      <MenuContent side="top" className="w-64">
+      {!anchor && (
+        <MenuTrigger
+          ref={triggerRef}
+          data-keep=""
+          aria-label={label}
+          title={label}
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] text-secondary hover:bg-state-hover hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus"
+        >
+          <Current aria-hidden className="size-3.5 shrink-0 text-action-primary" />
+          <span className="hidden max-w-32 truncate @[400px]:inline">{current.name}</span>
+          {status && (
+            <span
+              aria-hidden
+              className={clsx('size-1.5 shrink-0 rounded-full', DOT[status.tone])}
+            />
+          )}
+        </MenuTrigger>
+      )}
+      <MenuContent side="top" className="w-64" anchor={anchor} finalFocus={anchor}>
         {places.length === 0 ? (
           <>
             <p className="px-2.5 py-1.5 text-xs text-tertiary">

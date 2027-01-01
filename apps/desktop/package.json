@@ -1,7 +1,7 @@
 {
   "name": "k8s-gui",
   "private": true,
-  "version": "0.186.1",
+  "version": "0.187.2",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -16,7 +16,7 @@
     "release": "vite build && electron-builder --publish always",
     "local-runtime:prepare": "node local-runtime/prepare.mjs",
     "postinstall": "node scripts/prepare-terminal.mjs",
-    "web:build": "vite build -c vite.web.config.mjs",
+    "web:build": "node web/routes.mjs --check && vite build -c vite.web.config.mjs",
     "test:ui": "node scripts/test-ui.mjs",
     "chrome-extension:check": "tsc -p chrome-extension/tsconfig.json --noEmit",
     "chrome-extension:build": "node scripts/build-chrome-extension.mjs"
@@ -32,6 +32,7 @@
     "electron-updater": "^6.8.11",
     "node-pty": "^1.1.0",
     "pdf-lib": "1.17.1",
+    "sherpa-onnx-node": "2.0.4",
     "tldts": "^7.6.2",
     "undici": "^7.30.5",
     "yaml": "^2.9.1"
@@ -85,7 +86,7 @@
     "frimousse": "0.4.0",
     "globals": "^17.5.0",
     "happy-dom": "^21.0.4",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "katex": "^0.19.1",
     "lucide-react": "^1.11.0",
     "monaco-editor": "^0.58.0",
@@ -251,6 +252,7 @@
     "asarUnpack": [
       "**/node-pty/**",
       "**/@napi-rs/keyring*/**",
+      "**/sherpa-onnx-*/**",
       "dist-electron/bot-migration-worker.cjs",
       "dist-electron/worker-chunks/*.cjs",
       "dist-electron/checkpoints-worker.cjs"

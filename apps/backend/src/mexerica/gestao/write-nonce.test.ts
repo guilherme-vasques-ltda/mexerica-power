@@ -5,6 +5,8 @@ import { OFFICIAL_API_URL } from '@/mexerica/product-urls'
 
 import { OWNER_TOKEN, setup, signedRequest } from './app-test-support'
 
+import { requiresReadNonce, requiresWriteNonce } from './nonces'
+
 const ordinary = [
   '/v1/people/actions/ask',
   '/v1/people/actions/confirm',
@@ -77,6 +79,13 @@ describe('the shared write guard', () => {
 
       expect(answer.status).toBe(400)
     }
+  })
+
+  test('billing and people reads need the shared guard, and billing actions count as writes', () => {
+    expect(requiresReadNonce('billing.read')).toBe(true)
+    expect(requiresReadNonce('people.read')).toBe(true)
+    expect(requiresReadNonce('stock.read')).toBe(false)
+    expect(requiresWriteNonce('billing.act', false)).toBe(true)
   })
 
   test('disabled support refuses writes without asking the shared guard', async () => {

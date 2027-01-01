@@ -6,7 +6,7 @@ import { FOCUSED_POLL_MS, isResting } from './listPace'
 
 /**
  * Tells the server that the person is at this computer while the list rests, so their phone does
- * not ring for what they are looking at. It asks for one row: every server takes the hint there.
+ * not ring for what they are looking at. A server from before `focusOnly` lists one row.
  */
 export function useAtDesk(teamId: string) {
   useEffect(() => {
@@ -19,6 +19,7 @@ export function useAtDesk(teamId: string) {
           archived: 'exclude',
           limit: 1,
           desktopFocused: true,
+          focusOnly: true,
         })
         .catch(() => {
           // The next one tells it.

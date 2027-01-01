@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { fakeMac, fakeSession } from './fake-mac.ts'
-import { HOLD_MS } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 import { jumpClock } from '../../../../test-fixtures/clock/jump-clock.ts'
 
@@ -29,7 +28,6 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
   const field = chat.controls[0]!
   const verified: DraftCheck[] = []
   const notices = new Set<string>()
-  const seconds = new Set<number>()
   let returns = 0
   let lastCheck = 0
 
@@ -59,7 +57,6 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
       if (!value) return
       notices.add(value.id)
       if (notices.size === 2) {
-        seconds.add(value.seconds)
         if (change === 'during') field.value = 'Changed while counting'
       }
       resolve(value)
@@ -96,21 +93,15 @@ async function paused(change = 'none', stay = false, holdMs = 140) {
     return steps.wait(id, 12_000)
   }
 
-  return { report, mac, notices, seconds, verified, returns, replay, elapsed: lastCheck - resumed }
+  return { report, mac, notices, verified, returns, replay, elapsed: lastCheck - resumed }
 }
 
-test('Continue returns through the running app, proves the draft, counts again and finishes once', async () => {
-  const { report, mac, notices, verified, returns, seconds, elapsed } = await paused(
-    'none',
-    false,
-    HOLD_MS,
-  )
+test('Continue returns through the running app, proves the draft, asks again and finishes once', async () => {
+  const { report, mac, notices, verified, returns } = await paused()
 
   assert.equal(report?.status, 'done', JSON.stringify(report))
   assert.equal(returns, 1)
   assert.equal(notices.size, 2)
-  assert.deepEqual([...seconds], [3, 2, 1])
-  assert.ok(elapsed >= HOLD_MS)
   assert.equal(verified.length, 2)
   assert.deepEqual(verified[0], verified[1])
   assert.equal(verified[0]?.text, hash(text))

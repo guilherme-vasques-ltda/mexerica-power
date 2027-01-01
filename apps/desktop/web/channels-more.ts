@@ -4,7 +4,6 @@ import { ipcMain } from 'electron'
 
 import { cloudflareChannels } from '../electron/main/channels-cloudflare'
 import { cloudflareAppsChannels } from '../electron/main/channels-cloudflare-apps'
-import { agentReadChannels } from '../electron/main/channels-agent-read'
 import { cloudInfraChannels } from '../electron/main/channels-cloud-infra'
 import { cloudOpsChannels } from '../electron/main/channels-cloud-ops'
 import { connectChannels } from '../electron/main/channels-connect'
@@ -20,7 +19,6 @@ export function registerMoreChannels() {
     ...mexericaExtraAppChannels,
     ...cloudflareChannels,
     ...cloudflareAppsChannels,
-    ...agentReadChannels,
     ...cloudInfraChannels,
     ...cloudOpsChannels,
     ...connectChannels,

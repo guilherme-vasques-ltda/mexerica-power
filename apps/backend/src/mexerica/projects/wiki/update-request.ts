@@ -6,7 +6,7 @@ import { parseUpdateReply } from './ai-parse'
 import { updatePrompt } from './ai-prompt'
 import { bookIndex } from './book-visibility'
 import { sourceText } from './creation'
-import { RunFailure } from './run'
+import { RunFailure } from './run-errors'
 import { WIKI_LIMITS, mergeSources } from './schema'
 
 import type { WikiOp } from './merge'

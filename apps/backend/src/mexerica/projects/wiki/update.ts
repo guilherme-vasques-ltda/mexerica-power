@@ -7,8 +7,10 @@ import { planBook, writeBook } from './creation'
 import { projectBrief } from './items'
 import { applyOps } from './merge'
 import { pruneBook } from './prune'
-import { RunFailure, WikiGone, ownerSees, readable, startRun, wikiRunDeps } from './run'
+import { ownerSees, readable, startRun, wikiRunDeps } from './run'
+import { RunFailure, SourcesMoved, WikiGone } from './run-errors'
 import { sourcesOf } from './schema'
+import { DayFull } from './spending'
 import { usedToday } from './store'
 import { planUpdate } from './update-plan'
 import { askUpdate } from './update-request'
@@ -37,11 +39,18 @@ export async function runWikiUpdate(
   input: RunInput,
   deps: WikiRunDeps = wikiRunDeps,
 ): Promise<Outcome> {
-  const { teamId, projectId, failures = 0 } = input
+  const { failures = 0, ...claimed } = input
+  const { teamId, projectId } = claimed
   let outcome: Outcome
+  let moved = false
 
   try {
-    outcome = await update(input, deps)
+    outcome = await update(input, deps).catch((error: unknown): Outcome => {
+      if (error instanceof DayFull) return { wait: 'limit' }
+      moved = error instanceof SourcesMoved
+      if (moved) return { wait: 'queue' }
+      throw error
+    })
   } catch (error) {
     if (error instanceof WikiGone) return {}
     const known = error instanceof RunFailure ? error : new RunFailure('failed', true)
@@ -61,11 +70,14 @@ export async function runWikiUpdate(
   const now = deps.now()
   const { error, wait } = outcome
   const patience = error ? 2 ** failures : 1
+  // A computer that is off, or sources that moved, say nothing about the failures before.
+  const streak = error ? failures + 1 : moved || wait === 'computer' ? failures : 0
 
   await deps.finish({
-    ...input,
+    ...claimed,
     now,
-    ...(error ? { error, failures: failures + 1 } : {}),
+    ...(error ? { error } : {}),
+    ...(streak ? { failures: streak } : {}),
     ...(wait
       ? {
           wait: {
@@ -145,13 +157,21 @@ async function prune(run: WikiRun) {
 /** Asks about the touched pages and closes the version; says whether some stayed for later. */
 async function review(run: WikiRun): Promise<boolean> {
   const changes = await repoChanges(run)
+  const { brief } = run
   const plan = await planUpdate(run, changes)
   const ops: WikiOp[] = []
 
-  for (const request of plan.requests) {
-    const op = await askUpdate(run, request)
+  try {
+    for (const request of plan.requests) {
+      const op = await askUpdate(run, request)
 
-    if (op) ops.push(op)
+      if (op) ops.push(op)
+    }
+  } catch (error) {
+    // What was answered stays. The covered commits do not move on, so the next run reviews the rest.
+    if ((error instanceof DayFull || error instanceof SourcesMoved) && ops.length)
+      await run.save({ apply: (current) => applyOps(current, ops, run.deps.now()) })
+    throw error
   }
   const news = run.items.filter((item) => plan.itemsAt && item.at > plan.itemsAt)
   const now = run.deps.now()
@@ -171,7 +191,7 @@ async function review(run: WikiRun): Promise<boolean> {
         waiting: plan.waiting.length ? plan.waiting : undefined,
         toWrite: current.toWrite?.length ? current.toWrite : undefined,
         ...(plan.itemsAt ? { itemsAt: plan.itemsAt } : {}),
-        ...(current.brief === undefined ? {} : { brief: run.brief }),
+        ...(current.brief === undefined ? {} : { brief }),
         ...(run.tokens() ? { tokens: run.tokens() } : {}),
       },
     }),

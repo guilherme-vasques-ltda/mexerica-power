@@ -275,3 +275,15 @@ test('a list that asks also says where the lifecycle filter puts each row, its o
   ])
   expect((await read(false, true))[0]?.lifecycle).toEqual(own)
 })
+
+test('a conversation with a message waiting for its turn says so', async () => {
+  await enqueuePendingUserMessage(
+    'user-a',
+    'in-line',
+    buildPendingUserMessage({ renderedText: 'hello', source: 'user' }),
+  )
+  const [waiting, free] = (await list('in-line', 'free')) as { queued?: boolean }[]
+
+  expect(waiting?.queued).toBe(true)
+  expect(free).not.toHaveProperty('queued')
+})

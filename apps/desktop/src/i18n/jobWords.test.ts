@@ -34,6 +34,9 @@ const PERSONAL_WORD: Record<string, RegExp> = {
 /** Texts whose task belongs to a person or to another product, or is the everyday word. */
 const PERSONAL: Record<string, string[]> = {
   desktop: [
+    'Add a task to your list',
+    'Change one of your tasks',
+    'See your tasks',
     'A conversation or task in the check is not available to you.',
     'Add a task',
     'All tasks in “{name}” will move to Inbox. No tasks will be deleted.',
@@ -156,6 +159,9 @@ const PERSONAL: Record<string, string[]> = {
     '{n} tasks',
   ],
   ios: [
+    'Add a task to your list',
+    'Change one of your tasks',
+    'See your tasks',
     'Asana is connected. Please list up to three of my open tasks.',
     'Change a Todoist task',
     'Complete a Todoist task',
@@ -174,6 +180,9 @@ const PERSONAL: Record<string, string[]> = {
     'see which tasks are on your plate',
   ],
   android: [
+    'mexerica_tool_personal_task_create',
+    'mexerica_tool_personal_task_update',
+    'mexerica_tool_personal_tasks_list',
     'mexerica_alone_my_tasks',
     'mexerica_alone_task_updated',
     'mexerica_catalog_grid_line_tasks',

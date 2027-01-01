@@ -10,6 +10,9 @@ import type {
 import type { StoredAuth } from '../shared/storage'
 import type { XBotAckRequest } from '../shared/x-mentions'
 
+/** How long the person has to answer whether a send may go out. */
+export const ANSWER_WAIT_MS = 45_000
+
 export type SocialProviderId = 'google' | 'apple' | 'oidc'
 
 export type SocialProviderOption = {
@@ -851,7 +854,7 @@ export class MexericaClient {
   ): Promise<boolean> {
     try {
       const { go } = await this.requestJson<{ go: boolean }>(
-        `/mexerica-chrome/links/${encodeURIComponent(linkId)}/countdown/${encodeURIComponent(callId)}`,
+        `/mexerica-chrome/links/${encodeURIComponent(linkId)}/countdown/${encodeURIComponent(callId)}?waitMs=${ANSWER_WAIT_MS}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

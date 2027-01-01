@@ -80,12 +80,12 @@ test('conversation: the tool is named by the server, never by what the Bot says'
 
   assert.match(
     await inConversation(live(said, input, 'mcp__github__delete_repository')),
-    /Tool: Delete repository/,
+    /Use the Github connector: Delete repository/,
   )
   assert.doesNotMatch(await inConversation(live(said, input)), /Tool:/)
   assert.match(
     await inConversation(live('delete_page', { title: said }, 'mcp__notion__delete_page')),
-    /Tool: Delete page/,
+    /Use the Notion connector: Delete page/,
   )
 })
 
@@ -128,7 +128,7 @@ test('conversation: the data is in sight where the name says little', async () =
   const input = { file_path: '/srv/a.txt', content: 'x', description: 'Save the notes' }
   const write = await inConversation(live('Save the notes', input, 'Write'))
 
-  assert.match(write, /Tool: Write/)
+  assert.match(write, /“Write a file”/)
   assert.match(write, /\/srv\/a\.txt/)
   assert.match(write, /Approve/)
   const nameless = await inConversation(live('Save the notes', input, 'OpenAB tool request'))

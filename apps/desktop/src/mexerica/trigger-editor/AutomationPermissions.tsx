@@ -45,6 +45,8 @@ const stateText = (state: Permissions['state']) =>
 type Props = {
   teamId: string
   triggerId: string
+  /** The Bot it wakes, when it is one. */
+  botId?: string
   /** The form has changes: saving other instructions would end what is allowed now. */
   unsaved: boolean
 }
@@ -56,7 +58,13 @@ export function AutomationPermissions(props: Props) {
   return data ? <PermissionList {...props} data={data} /> : null
 }
 
-function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Permissions }) {
+function PermissionList({
+  teamId,
+  triggerId,
+  botId,
+  unsaved,
+  data,
+}: Props & { data: Permissions }) {
   const here = useThisComputer()
   const client = useQueryClient()
   const section = useRef<HTMLFieldSetElement>(null)
@@ -163,6 +171,7 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
       )}
       <LeftOutSteps
         runs={data.leftOut}
+        botId={botId}
         disabled={unsaved || data.state !== 'ready'}
         onAllow={(action) => void allow(action)}
       />

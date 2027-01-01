@@ -35,6 +35,7 @@ export function ComposerAttachmentMenu({
   extraItems,
   open,
   onOpenChange,
+  onOpenChangeComplete,
   readOnly,
   hero,
   localSessionsBySource,
@@ -49,6 +50,7 @@ export function ComposerAttachmentMenu({
   extraItems?: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
+  onOpenChangeComplete?: (open: boolean) => void
   readOnly: boolean
   hero: boolean
   localSessionsBySource: Partial<Record<LocalSessionSource, LocalAgentSessionInfo[]>>
@@ -83,7 +85,7 @@ export function ComposerAttachmentMenu({
   )
 
   return (
-    <Menu open={open} onOpenChange={onOpenChange}>
+    <Menu open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <MenuTrigger
         disabled={readOnly}
         className={clsx(

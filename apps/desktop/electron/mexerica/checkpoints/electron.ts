@@ -11,10 +11,11 @@ import { TURN_UNDO_ENABLED, serverKeepsTurnKeys } from '../../../shared/mexerica
 import { callJson } from '../../agent/http.ts'
 import { authSession } from '../../auth-session.ts'
 import { taskActivity } from '../../main/local-runtime/sleep-prevention-electron.ts'
-import { isPickedFolders } from '../project-folders-core.ts'
+import { isPickedFolders, PROJECT_FOLDERS_FILE } from '../project-folders-core.ts'
 
 import { ownerOf } from './account.ts'
 import { CheckpointPool } from './pool.ts'
+import { registerHistory } from './history-channel.ts'
 import { checkpointService } from './service.ts'
 
 const userData = app.getPath('userData')
@@ -41,7 +42,7 @@ function serverAnnounces() {
 async function picked(owner: string) {
   try {
     const data: unknown = JSON.parse(
-      await readFile(path.join(userData, 'mexerica-project-folders.json'), 'utf8'),
+      await readFile(path.join(userData, PROJECT_FOLDERS_FILE), 'utf8'),
     )
 
     return isPickedFolders(data) ? data.folders.filter((item) => item.owner === owner) : []
@@ -72,7 +73,10 @@ export const turnCheckpoints = checkpointService({
   tasksBusy: () => taskActivity.refresh(),
 })
 
-if (TURN_UNDO_ENABLED) turnCheckpoints.start()
+if (TURN_UNDO_ENABLED) {
+  turnCheckpoints.start()
+  registerHistory(turnCheckpoints.remote)
+}
 
 /** A conversation folder this app sends with a turn (`agent/chat.ts`). */
 export function rememberConversationFolder(folder: string | undefined) {

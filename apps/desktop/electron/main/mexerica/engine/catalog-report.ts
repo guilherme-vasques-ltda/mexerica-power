@@ -29,35 +29,44 @@ export function advertisedProfiles(state?: LocalEngine) {
   const withinBudget = modelReportBudget()
   const search = revisions.get(state)
 
+  const profiles = state.profiles.map(
+    ({
+      instanceId,
+      label,
+      card,
+      kind,
+      model,
+      sourceInstanceId,
+      ready,
+      models,
+      decisionModels,
+      piConnection,
+    }) => ({
+      instanceId,
+      botTopicRelay: topicRelayVersion,
+      label,
+      ...(kind === 'card' && card !== 'other' && { company: card }),
+      kind,
+      model,
+      sourceInstanceId,
+      ready,
+      ...(piConnection && { piConnection }),
+      ...(models && { models: withinBudget(models) }),
+      ...(decisionModels?.length && { decisionModels: withinBudget(decisionModels) }),
+      ...(search?.has(instanceId) && { publicSearchRevision: search.get(instanceId) }),
+    }),
+  )
+
   return {
     mexericaEngine: {
       version: 1,
       build: state.build,
-      profiles: state.profiles.map(
-        ({
-          instanceId,
-          label,
-          card,
-          kind,
-          model,
-          sourceInstanceId,
-          ready,
-          models,
-          decisionModels,
-        }) => ({
-          instanceId,
-          botTopicRelay: topicRelayVersion,
-          label,
-          ...(kind === 'card' && card !== 'other' && { company: card }),
-          kind,
-          model,
-          sourceInstanceId,
-          ready,
-          ...(models && { models: withinBudget(models) }),
-          ...(decisionModels?.length && { decisionModels: withinBudget(decisionModels) }),
-          ...(search?.has(instanceId) && { publicSearchRevision: search.get(instanceId) }),
-        }),
-      ),
+      // After every connection's offered models, which the report has to carry first.
+      profiles: profiles.map((row, index) => {
+        const hidden = state.profiles[index]?.hiddenModels
+
+        return { ...row, ...(hidden && { hiddenModels: withinBudget(hidden) }) }
+      }),
     },
   }
 }

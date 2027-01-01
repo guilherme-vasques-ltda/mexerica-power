@@ -61,7 +61,9 @@ export function WorkState({ row }: { row: WorkRow }) {
       {row.hasChildren ? (
         <>
           <ProgressWheel statuses={row.ends ?? [row.state]} className="size-[18px]" />
-          <span>{row.inside ? <BranchSummary ends={row.ends ?? []} /> : label()}</span>
+          <span>
+            {row.inside ? <BranchSummary ends={row.ends ?? []} ready most={2} /> : label()}
+          </span>
         </>
       ) : (
         <>

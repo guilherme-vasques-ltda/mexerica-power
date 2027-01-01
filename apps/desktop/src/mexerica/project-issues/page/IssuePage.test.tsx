@@ -323,3 +323,84 @@ test('an existing issue is linked as a sub-issue of this one', async () => {
   assert.deepEqual(of('projectIssueUpdate')[0]?.changes, { parentId: PAGES.issue })
   assert.equal(page().querySelector('[role="dialog"]'), null)
 })
+
+const inDialog = (name: RegExp) =>
+  [...page().querySelectorAll<HTMLElement>('[role="dialog"] button')].find((each) =>
+    name.test(each.getAttribute('aria-label') ?? each.textContent ?? ''),
+  )
+
+test('splitting again after failures creates and starts only what is missing', async () => {
+  let createFails = true
+  let startFails = true
+
+  override = (op) => {
+    if (op.kind === 'projectIssueCreate' && op.draft.title === 'Corrigir' && createFails) {
+      createFails = false
+
+      return failing
+    }
+    if (op.kind === 'projectIssueStart' && startFails) {
+      startFails = false
+
+      return failing
+    }
+  }
+  await open(PAGES.issue!)
+  await press(button(/^Split with Agent$/))
+  await settle()
+  await press(inDialog(/^Start a Job on each one$/))
+  await press(inDialog(/^Create 3 sub-issues$/))
+  await settle(2500)
+  assert.match(page().textContent ?? '', /Not created/)
+  assert.match(page().textContent ?? '', /Job not started/)
+  await press(inDialog(/^Try again$/))
+  await settle(2500)
+
+  const drafts = of('projectIssueCreate').map((op) => op.draft)
+  const starts = of('projectIssueStart')
+
+  assert.equal(drafts.length, 4)
+  assert.equal(new Set(drafts.map((draft) => draft.id)).size, 3)
+  assert.ok(drafts.every((draft) => draft.parentId === PAGES.issue))
+  assert.equal(starts.length, 4)
+  assert.equal(new Set(starts.map((start) => start.id)).size, 3)
+  assert.equal(page().querySelector('[role="dialog"]'), null)
+})
+
+test('giving up while the Agent reads stops the request', async () => {
+  override = (op) => (op.kind === 'projectIssueSplit' ? new Promise(() => undefined) : undefined)
+  await open(PAGES.issue!)
+  await press(button(/^Split with Agent$/))
+  await press(inDialog(/^Cancel$/))
+
+  const [asked] = of('projectIssueSplit')
+
+  assert.equal(of('projectIssueSplitCancel')[0]?.requestId, asked?.requestId)
+  assert.equal(of('projectIssueCreate').length, 0)
+})
+
+test('an AI that cannot suggest says what to do and leaves creating by hand', async () => {
+  override = (op) =>
+    op.kind === 'projectIssueSplit'
+      ? { ok: false, status: 409, code: 'issue_split_unsupported', message: 'No AI' }
+      : undefined
+  await open(PAGES.issue!)
+  await press(button(/^Split with Agent$/))
+  await settle()
+  assert.match(page().textContent ?? '', /None of your AIs can suggest this/)
+  await press(inDialog(/^Create by hand$/))
+  assert.ok(field('Sub-issue title'))
+})
+
+test('a split that half fails stays open when the first sub-issue appears', async () => {
+  override = (op) =>
+    op.kind === 'projectIssueCreate' && op.draft.title === 'Corrigir' ? failing : undefined
+  await open(PAGES.issueempty!)
+  await press(button(/^Split with Agent$/))
+  await settle()
+  await press(inDialog(/^Create 3 sub-issues$/))
+  await settle(2500)
+
+  assert.match(page().textContent ?? '', /Not created/)
+  assert.equal(of('projectIssueSplit').length, 1)
+})

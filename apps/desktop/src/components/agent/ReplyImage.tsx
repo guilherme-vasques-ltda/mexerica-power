@@ -8,6 +8,8 @@ import { CitedMedia } from '../../mexerica/chat/WideReplyImage'
 import { currentImageTrust } from '../../mexerica/current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
+import { OutsideImageLink } from '../../mexerica/outside-images/OutsideImageLink'
+import { OUTSIDE_IMAGES } from '../../mexerica/outside-images/where'
 import { SvgButton } from '../../mexerica/svg-frame/SvgButton'
 import { toast } from '../ui/toast'
 import { PrivateMedia } from '../../mexerica/broadcast-mode/PrivateMedia'
@@ -77,6 +79,7 @@ export function MarkdownImage({
     const host = cardHost(src, trust.page)
 
     if (!host) return alt?.trim() ? <span>{alt}</span> : null
+    if (OUTSIDE_IMAGES === 'new-tab') return <OutsideImageLink href={src} host={host} />
 
     return (
       <ExternalImageCard

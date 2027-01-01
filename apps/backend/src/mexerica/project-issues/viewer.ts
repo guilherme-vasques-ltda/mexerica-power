@@ -32,6 +32,9 @@ async function ownRefs(owner: Owner): Promise<LinearAccountRef[]> {
   ]
 }
 
+/** Whether the person connected any Linear of their own, whichever organization it is in. */
+export const hasOwnAccount = async (owner: Owner) => (await ownRefs(owner)).length > 0
+
 const orgOf = (ref: LinearAccountRef) => {
   if (ref.source === 'key') return ref.row.organizationId
   if (ref.source === 'oauth')

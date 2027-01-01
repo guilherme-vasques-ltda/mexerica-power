@@ -1,25 +1,28 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import { agentConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { conversationSettings } from '@/lib/agent/db/settings-history'
-import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
 import { isBergaStep } from '@/mexerica/berga/step-key'
+import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
+import { endUsageWait } from '@/mexerica/limit-continuation/moved'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { moveConversationRuntime } from './conversation-runtime-move'
+import { availableAsFallback } from './fallback-availability'
 import { turnFailureCause } from './openab-acp-errors'
 import { userSetupFailure } from './plain-failure'
 import { listRuntimeInstances, listRuntimeQuotas } from './runtime-catalog'
+import { turnActed } from './runtime-refusal'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota'
@@ -27,6 +30,9 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { RuntimeFallbackReason } from '@/lib/agent/db/timeline-events'
 
 const LOW_PERCENT_LEFT = 10
+/** A tenth of a week is most of a day's work, so a long window is used closer to its end. */
+const LOW_PERCENT_LEFT_LONG = 5
+const LONG_WINDOW = /^(?:weekly|monthly|billing cycle)/iu
 /** A window this close to its reset is not worth leaving the agent for. */
 const RESET_GRACE_MS = 30 * 60_000
 /** An agent a turn failed on is not tried again for this long, so a fallback never loops. */
@@ -68,13 +74,14 @@ async function onBox(conversation: Conversation): Promise<boolean> {
   return Boolean(instances.find((entry) => entry.id === conversation.runtimeId)?.local?.box)
 }
 
-/** Some usage window has under 10% left and does not reset within 30 minutes. */
+/** Some usage window is under its margin (10%, or 5% of a week or more) and does not reset within 30 minutes. */
 export function lowOnUsage(quota: RuntimeQuota | undefined, now = Date.now()): boolean {
   if (!quota?.available) return false
 
   return quota.windows.some(
     (window) =>
-      100 - window.usedPercent < LOW_PERCENT_LEFT &&
+      100 - window.usedPercent <
+        (LONG_WINDOW.test(window.label) ? LOW_PERCENT_LEFT_LONG : LOW_PERCENT_LEFT) &&
       !(window.resetsAt && Date.parse(window.resetsAt) - now < RESET_GRACE_MS),
   )
 }
@@ -88,10 +95,17 @@ function recentlyFailed(conversation: AgentConversation, now = Date.now()): stri
 
 /** The agents after the conversation's own, each the fallback of the one before, until one repeats. */
 async function fallbackList(conversation: Conversation): Promise<string[]> {
+  const { sessionId: workId, teamId, userId, runtimeId } = conversation
+
   // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
   if (
+    runtimeId === cloudWorkRuntime({ workId, teamId, userId }) ||
     conversation.botTopicOf ||
     conversation.agentRuntime === 'mexerica-engine' ||
+    // Mexerica: it came from the embedded engine, which never left its connection on its own either.
+    (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
+    // Its owner chooses where it goes on (pi-switch.ts).
+    (await heldOnPi(conversation)) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
@@ -140,8 +154,8 @@ async function fallBack(
   for (const { id, requiredModel } of candidates) {
     const instance = listed.find((candidate) => candidate.id === id)
 
-    // Removed, or not one this turn's sender may run on: passed over without naming it.
-    if (id === runtimeId || !instance) continue
+    // Skip unavailable models and computers this sender cannot use without naming them.
+    if (id === runtimeId || !instance || !(await availableAsFallback(instance))) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
     else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })
@@ -233,25 +247,26 @@ async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFall
 /**
  * After a turn failed because of its agent: records the failure and moves the
  * conversation down the list, so the next attempt runs elsewhere. Called while
- * the failed run still holds the session's claim. Never throws.
+ * the failed run still holds the session's claim. Never throws. True when the
+ * request to go on with a cut turn was handed to the new agent.
  */
 export async function fallBackAfterFailure(
   sessionId: string,
   error: unknown,
   actorId: string,
-): Promise<void> {
-  if (!runtimeFailed(error)) return
+): Promise<boolean> {
+  if (!runtimeFailed(error)) return false
   try {
     const conversation = await getConversationBySessionId(sessionId)
 
-    if (!placed(conversation)) return
+    if (!placed(conversation)) return false
     const list = await fallbackList(conversation)
 
     const cause = turnFailureCause(error)
     // The runtime itself refused the turn (offline, signed out), not the provider.
     const unreachable = error instanceof AppError && (cause === 'offline' || cause === 'auth')
 
-    if (!list.length || (unreachable && (await onBox(conversation)))) return
+    if (!list.length || (unreachable && (await onBox(conversation)))) return false
     const runtimeFallback = {
       failed: [...new Set([...recentlyFailed(conversation), conversation.runtimeId])],
       at: new Date(),
@@ -263,33 +278,21 @@ export async function fallBackAfterFailure(
       claimed: true,
     })
 
+    // A cut turn already waits in the queue with its own request to go on (limit-continuation):
+    // that one goes to the new agent, and no second one is sent.
+    const handed = Boolean(moved) && (await endUsageWait(conversation))
     // The owner's interrupted turn goes on by itself on the agent it moved to. It runs as
-    // the owner, so a teammate's failed turn is left for them to send again.
-    if (moved && actorId === conversation.userId) continueOn(conversation, moved)
+    // the owner, so a teammate's failed turn is left for them to send again. One that had acted
+    // waits to be asked, unless it ran out of usage, which has its own rule (limit-continuation).
+    const asks = turnActed(error) && cause !== 'usage_limit'
+
+    if (moved && actorId === conversation.userId && !asks && !handed)
+      continueOn(conversation, moved)
+
+    return handed
   } catch (fallbackError) {
     logError('agent.runtime_fallback.error', fallbackError, { session_id: sessionId })
+
+    return false
   }
-}
-
-/** Queues the next turn behind the failed run, which still holds the session. */
-function continueOn(conversation: Conversation, moved: AgentConversation): void {
-  const { userId, teamId, sessionId } = conversation
-
-  startConversationTurn(
-    {
-      userId,
-      teamId,
-      targetSessionId: sessionId,
-      messageId: randomUUID(),
-      locale: conversation.metadata?.locale ?? 'en-US',
-    },
-    moved,
-    'The agent this conversation ran on stopped before finishing, so it moved to you. Check what was already done, then continue the task from where it stopped.',
-    'agent.resource',
-    systemSender('nuphos', 'Nuphos'),
-  )
-    .then(({ run }) => run)
-    .catch((error: unknown) => {
-      logError('agent.runtime_fallback.continue_failed', error, { session_id: sessionId })
-    })
 }

@@ -239,6 +239,8 @@ export type AgentConversation = ConversationTaskState & {
   mexericaLastTurn?: import('@/mexerica/work-executor/contract').LastTurn
   /** Mexerica (MEP-2700): a turn handed to another run, until it is seen to end. */
   mexericaHandedTurn?: import('@/mexerica/work-executor/contract').HandedTurn
+  /** Mexerica (MEP-2656): the computer's line dropped during a turn and is not back yet. */
+  mexericaLineDropped?: { at: Date }
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
   /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
   skybergaChat?: { deviceId: string }
@@ -259,6 +261,12 @@ export type AgentConversation = ConversationTaskState & {
   /** Runtimes this conversation left, so its files there stay readable after a move. */
   previousRuntimeUrls?: string[]
   mexericaPreviousEngine?: { runtimeId: string; config?: RuntimeDefaults }
+  /** Where a move between the embedded engine and Pi came from, for the way back. */
+  mexericaPiMove?: {
+    runtimeId: string
+    config?: RuntimeDefaults
+    workspace?: NonNullable<AgentConversation['workspace']>
+  }
   runtimeOperation?: { token: string; expiresAt: Date }
   runtimeMigration?: {
     fromRuntimeId?: string
@@ -282,14 +290,20 @@ export type AgentConversation = ConversationTaskState & {
   initialSessionConfig?: RuntimeDefaults
   /** The project: a folder on this runtime's computer, picked when the task starts and never changed. */
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
+  /** Mexerica (MEP-2961): a cited Agent's side conversation for a project, and work it opened. */
+  projectVisit?: { projectId: string; visitId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
   /** Mexerica (MEP-2387): first private request and the rule revisions that reached it. */
   openingProjectRules?: OpeningRules
   /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
   projectBotOf?: string
+  /** Mexerica (MEP-2839): the turn that project's Bot was last given its folder for, and where. */
+  projectFolder?: { runtimeId: string; turnKey: string; at: Date }
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
   projectBotId?: string
+  /** Mexerica (MEP-2945): the project the conversation above it was in when it was opened. Set on insert. */
+  bornInProject?: string
   /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
   projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */

@@ -6,6 +6,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { copy, projectWikiNote, wikiSearchNote } from './tool-copy'
 import { driveToolModule } from './tools'
 
+import type { Coverage } from './wiki-search'
 import type { DriveDoc } from './contract'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
@@ -74,8 +75,9 @@ function fixture() {
     doc: { ...doc },
   }
   const service = {
-    listBotDocuments: mock((_bot: StorageBot, published: boolean) =>
-      Promise.resolve([published ? wiki : state.doc]),
+    listBotDocuments: mock(
+      (_bot: StorageBot, published: boolean, _query?: string, _coverage?: Coverage) =>
+        Promise.resolve([published ? wiki : state.doc]),
     ),
     readBotDocument: mock((_bot: StorageBot, _id: string, published: boolean) =>
       Promise.resolve(published ? wiki : state.doc),
@@ -223,6 +225,23 @@ test('a Wiki search with no match and a wrong field both say what to try next', 
   expect(wrong.isError).toBe(true)
   expect(JSON.stringify(wrong)).toContain('documentId')
   expect(service.readBotDocument).not.toHaveBeenCalled()
+})
+
+test('a Wiki search with only close pages calls them leads, not answers', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const near = [{ id: 'doc', title: 'Returns', version: 3 }]
+
+  service.listBotDocuments.mockImplementationOnce((_bot, _wiki, _query, coverage) => {
+    coverage!.near = near
+
+    return Promise.resolve([])
+  })
+  const found = (await run.wiki_search!({ query: 'deadline returns' })).structuredContent
+
+  expect(found).toMatchObject({ documents: [], near, note: expect.stringContaining(copy.en.near) })
+  expect(found).not.toHaveProperty('hint')
+  expect(JSON.stringify(found)).not.toContain('memory_get')
 })
 
 test('a company Wiki search says project notes are out of reach there and what to do instead', async () => {

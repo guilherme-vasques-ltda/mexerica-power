@@ -68,6 +68,19 @@ test('routines about company deadlines say what could not be checked when data i
   }
 })
 
+test('routines answer in Portuguese, spell out the official mailboxes and offer no lookup', () => {
+  const bot = manifest.bots[0]!
+
+  for (const { key, prompt } of bot.schedules)
+    assert.match(prompt, /Escreva a resposta inteira em português do Brasil/u, key)
+  assert.match(
+    bot.schedules.find(({ key }) => key === 'vencimentos')!.prompt,
+    /DET \(Domicílio Eletrônico Trabalhista\)/u,
+  )
+  assert.match(bot.instructions, /Você não consulta CNPJ/u)
+  assert.ok(bot.instructions.length <= 8000)
+})
+
 test('the state and capital directories each include all 27 jurisdictions with links', () => {
   const states =
     'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ')

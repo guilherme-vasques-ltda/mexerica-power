@@ -267,7 +267,11 @@ describe('nothing is written', () => {
     const call = h.as({ userId: bia })
 
     await h.addKey(bia, [h.linear().red, h.linear().blue])
-    await call('PUT', `${base}/consent`, { allowed: true, generation: put.link.generation })
+    await call('PUT', `${base}/consent`, {
+      allowed: true,
+      creating: true,
+      generation: put.link.generation,
+    })
     await s.addTask(project._id, bia)
     await h.as({ userId: ana })('PUT', `${base}/link`, {
       accountId: key.id,

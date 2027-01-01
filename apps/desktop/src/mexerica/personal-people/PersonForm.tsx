@@ -33,7 +33,7 @@ export function PersonForm({
   return (
     <>
       <label className="flex flex-col gap-1 text-[12px] text-secondary">
-        {t('Name')}
+        {t('Name|person')}
         <input
           ref={nameRef}
           className={`${fieldClass} h-9`}

@@ -162,29 +162,13 @@ try {
     shot,
     count: async (text) => screen().filter((node) => node.text.includes(text)).length,
     approve: async () => {
-      // This app shows an Agent's approval on its job, not in the conversation.
-      const inChat = () => find(new RegExp(`^Message ${BOT}`))
-      let button = find(/^Approve once$/)
+      const button = find(/^Approve once$/)
 
-      if (!button && inChat()) {
-        press(await wait('the header', () => find(new RegExp(`^${BOT}$`))))
-        await tap(/^(Job|Task)$/)
-      }
-      for (let look = 0; !button && look < 20; look++) {
-        await sleep(500)
-        button = find(/^Approve once$/)
-      }
-      if (button) press(button)
-      await sleep(1_500)
-      if (!button || !find(/^Approve once$/))
-        await wait('the conversation again', () => {
-          if (inChat()) return true
-          shell('input keyevent KEYCODE_BACK')
+      if (!button) return false
+      await shot('approval')
+      press(button)
 
-          return undefined
-        })
-
-      return Boolean(button)
+      return true
     },
     send: async (text, marker) => {
       await write('the message field', text)

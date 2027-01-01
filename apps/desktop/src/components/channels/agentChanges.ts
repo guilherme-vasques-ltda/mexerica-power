@@ -18,6 +18,7 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  runtimeMoved?: boolean
   listedRow?: 'changed' | 'restored' | 'activity'
 }
 
@@ -42,6 +43,16 @@ export const usePushed = (teamId: string) => useSyncExternalStore(watch, () => p
 export const markBehind = (client: QueryClient, queryKey: QueryKey) =>
   client.setQueryData<{ revision: string }>(queryKey, (last) => last && { ...last, revision: '' })
 
+/** The lists, and what waits on the viewer beside them, which rests as they do (sidePollMs). */
+function readLists(client: QueryClient, teamId: string) {
+  for (const queryKey of [
+    queryKeys.agentSessions(teamId),
+    queryKeys.inbox(teamId),
+    queryKeys.channelMentions(teamId),
+  ])
+    void readNews(client, queryKey)
+}
+
 type Cached = { agents?: { sessionId: string }[] } | undefined
 
 /**
@@ -51,7 +62,7 @@ type Cached = { agents?: { sessionId: string }[] } | undefined
  */
 export function applyChange(
   client: QueryClient,
-  { teamId, sessionId, connected: up, groupPhotoChanged, listedRow }: Change,
+  { teamId, sessionId, connected: up, groupPhotoChanged, runtimeMoved, listedRow }: Change,
 ) {
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
@@ -63,15 +74,19 @@ export function applyChange(
       connected.delete(teamId)
       leavePace(teamId)
       // Its next read may be half a minute away, and what changes until then is not heard.
-      void readNews(client, queryKeys.agentSessions(teamId))
+      readLists(client, teamId)
     }
     for (const changed of watchers) changed()
   }
   chatChanged(sessionId)
-  if (sessionId && wakeList(teamId)) void readNews(client, queryKeys.agentSessions(teamId))
-  // Older rows beyond the first page also need to catch up after a photo change.
-  if (groupPhotoChanged)
+  if (sessionId && wakeList(teamId)) readLists(client, teamId)
+  // Older rows beyond the first page also need to catch up after a photo change or a move.
+  if (groupPhotoChanged || runtimeMoved)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+  if (runtimeMoved) {
+    void client.invalidateQueries({ queryKey: ['user', 'engine-move', teamId, sessionId] })
+    window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
+  }
   if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)
   // Only a list shows it: an open chat was told of the message itself.
   if (listedRow === 'activity') return

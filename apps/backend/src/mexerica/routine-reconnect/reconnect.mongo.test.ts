@@ -67,6 +67,7 @@ const device: AgentDevice = {
   updatedAt: slot(0),
 }
 const catalog: LocalRuntimeCatalogDeps = {
+  signInRefused: async () => new Set(),
   access: {
     getDevice: async () => device,
     listDevices: async () => [device],

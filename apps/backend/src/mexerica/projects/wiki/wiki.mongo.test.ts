@@ -15,6 +15,7 @@ import { PROJECT_WIKI_TEAM_DATA } from '../../team-data/project-wiki-data'
 import { noteTarget } from '../notes'
 import { mongoProjectStore, projects } from '../store'
 
+import { visibleWiki } from './access'
 import { claimDueWiki } from './due'
 import { clearWikiGithubCache } from './github'
 import { projectItems } from './items'
@@ -24,7 +25,15 @@ import { createWikiRoutes } from './routes'
 import { saveBook } from './save'
 import { diffBlocks } from './schema'
 import { wikiServiceDeps } from './service-access'
-import { countWikiRun, finishWikiRun, projectWikis, projectWikiVersions, usedToday } from './store'
+import {
+  countWikiRun,
+  finishWikiRun,
+  projectWikis,
+  projectWikiVersions,
+  spendWikiTokens,
+  tokensToday,
+  usedToday,
+} from './store'
 
 import type { ProjectDoc } from '../schema'
 import type { SaveInput } from './save'
@@ -310,6 +319,81 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     await claimDueWiki(at(300))
     await finish(at(300))
     expect(await read(id)).not.toHaveProperty('pending')
+  })
+
+  test('a first writing that fails three times in a row stops until someone asks again', async () => {
+    const id = randomUUID()
+    const fail = async (failures: number, now: Date) => {
+      await claimDueWiki(now)
+      // News that arrives during the run does not bring it back either.
+      await markWikiDue(team, id, 'code', new Date(now.getTime() + 1))
+      await finishWikiRun({
+        teamId: team,
+        projectId: id,
+        leaseId: (await read(id))!.lease!.id,
+        startedAt: now,
+        now,
+        error: 'ai_failed',
+        failures,
+        wait: { until: new Date(now.getTime() + MINUTE), why: 'retry' },
+      })
+    }
+
+    await projectWikis().insertOne({ ...wikiDoc(id), revision: 0, toWrite: ['later'] })
+    await markWikiDue(team, id, 'manual', NOW)
+    await fail(1, NOW)
+    await fail(2, at(10))
+    expect(await read(id)).toHaveProperty('pending')
+    await fail(3, at(20))
+    expect(await read(id)).toMatchObject({ state: 'failed', error: 'ai_failed', failures: 3 })
+    expect(await read(id)).not.toHaveProperty('pending')
+    await markWikiDue(team, id, 'code', at(30))
+    expect(await claimDueWiki(at(600))).toBeNull()
+    await markWikiDue(team, id, 'manual', at(700))
+    const again = await read(id)
+
+    expect(again).toMatchObject({ state: 'idle', pending: { reasons: ['manual'] } })
+    expect(again).not.toHaveProperty('failures')
+    expect(again).not.toHaveProperty('error')
+    expect(again?.toWrite).toEqual(['later'])
+    expect((await claimDueWiki(at(700)))?._id).toBe(id)
+  })
+
+  test('a book already written keeps trying after failing', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne(wikiDoc(id))
+    await markWikiDue(team, id, 'manual', NOW)
+    const lease = await claimDueWiki(NOW)
+
+    await finishWikiRun({
+      teamId: team,
+      projectId: id,
+      leaseId: lease!.lease!.id,
+      startedAt: NOW,
+      now: NOW,
+      error: 'ai_failed',
+      failures: 3,
+      wait: { until: at(60), why: 'retry' },
+    })
+    expect(await read(id)).toMatchObject({ pending: { until: at(60) } })
+  })
+
+  test('what updates spend adds up by day, next to their count', async () => {
+    const id = randomUUID()
+
+    await projectWikis().insertOne({ ...wikiDoc(id), runs: { day: '2026-12-31', count: 2 } })
+    await spendWikiTokens(team, id, NOW, 40_000)
+    expect(await spendWikiTokens(team, id, at(1), 5_000)).toEqual({
+      day: '2026-12-31',
+      count: 2,
+      tokens: 45_000,
+    })
+    await countWikiRun(team, id, at(2))
+    expect(tokensToday(await read(id), NOW)).toBe(45_000)
+    await spendWikiTokens(team, id, at(24 * 60), 7)
+    expect(tokensToday(await read(id), at(24 * 60))).toBe(7)
+    expect(tokensToday(await read(id), NOW)).toBe(0)
   })
 
   test('updates are counted by day', async () => {
@@ -795,6 +879,9 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
     const text = await projectWikiContext(own, project)
 
     expect(text).toContain('Page home')
+    // Enough to cite the page with its link, and only the pages every reader sees.
+    expect(text).toContain(`/teams/${team}/projects/${project._id}/book/`)
+    expect(text).toContain('- home | Page home')
     expect(text).not.toMatch(/vault/iu)
     expect(text.match(/<\/mexerica_project_wiki>/gu)).toHaveLength(1)
     expect(await projectWikiContext({ ...own, kind: 'channel' }, project)).toContain('Page home')
@@ -814,6 +901,42 @@ describe.skipIf(!enabled)('project Wiki in Mongo', () => {
       { ...own, teamId: new ObjectId().toHexString() },
     ])
       expect(await projectWikiContext(outside, project)).toBe('')
+  })
+
+  test('what was written from a note or decision is read by people, never put in a turn', async () => {
+    const project = projectDoc()
+    const note: WikiSource = { kind: 'note', id: 'refund' }
+
+    await entries().insertOne(noteRow(project, 'refund', { kind: 'decision' }))
+    await projectWikis().insertOne(
+      wikiDoc(project._id, {
+        pages: [
+          page({ id: 'home' }),
+          page({ id: 'policy', title: 'Refund policy', about: 'Refunds', sources: [note] }),
+        ],
+        blocks: [
+          block({ id: 'open', page: 'home', text: 'Open part, see [policy](wiki:policy)' }),
+          block({ id: 'decided', page: 'home', text: 'Decided part', sources: [note] }),
+          block({ id: 'rule', page: 'policy', text: 'Refund in 12 days', sources: [note] }),
+        ],
+      }),
+    )
+    const wiki = (await projectWikis().findOne({ _id: project._id }))!
+
+    expect((await visibleWiki(project, ana, wiki)).pages).toHaveLength(2)
+    const own = { userId: ana, teamId: team, sessionId: randomUUID() }
+
+    for (const turn of [
+      own,
+      { ...own, projectBotId: 'bot' },
+      { ...own, avatar: 'x' },
+      { ...own, kind: 'channel' },
+    ]) {
+      const text = await projectWikiContext(turn, project)
+
+      expect(text).toContain('Page home')
+      expect(text).not.toMatch(/refund|decided|policy/iu)
+    }
   })
 
   test('erasing an account removes its own project Wiki and strips its name from team ones', async () => {

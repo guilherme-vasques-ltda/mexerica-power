@@ -11,9 +11,10 @@ import { ToolApprovalCard } from '../../views/inbox/ToolApprovalCard'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { ToolPart } from '../../components/agent/panel/parts'
+import type { Payment } from '../payment-card/payment-field'
 import type { ReactElement } from 'react'
 
-export type Asked = { title: string; description?: string; input?: unknown }
+export type Asked = { title: string; description?: string; input?: unknown; payment?: Payment }
 
 /** What the card says, once drawn in a window of its own. */
 export async function textOf(card: ReactElement) {
@@ -45,15 +46,15 @@ export async function textOf(card: ReactElement) {
 }
 
 export const SURFACES = {
-  chat: ({ title, description = '', input }: Asked) => (
+  chat: ({ title, description = '', input, payment }: Asked) => (
     <BotChatToolApproval
       teamId="team"
       botId="bot"
       botName="Nina"
-      approval={{ waitId: 'w', toolCallId: 'c', title, description, input, at: 1 }}
+      approval={{ waitId: 'w', toolCallId: 'c', title, description, input, payment, at: 1 }}
     />
   ),
-  inbox: ({ title, description, input }: Asked) => (
+  inbox: ({ title, description, input, payment }: Asked) => (
     <ToolApprovalCard
       teamId="team"
       row={{
@@ -66,6 +67,7 @@ export const SURFACES = {
           approvalTitle: title,
           body: description,
           input,
+          payment,
           toolCallId: 'c',
           askedAt: '2026-12-22T09:00:00Z',
           status: 'open',
@@ -77,7 +79,13 @@ export const SURFACES = {
 }
 
 /** The step as the conversation holds it, from the events the server sends. */
-export function live(toolName: string, input: unknown, title?: string, approvalId = 'openab:w') {
+export function live(
+  toolName: string,
+  input: unknown,
+  title?: string,
+  approvalId = 'openab:w',
+  payment?: unknown,
+) {
   const step = applyEvent([], {
     type: 'tool-input-available',
     toolCallId: 'c',
@@ -91,6 +99,7 @@ export function live(toolName: string, input: unknown, title?: string, approvalI
     approvalId,
     source: 'openab',
     title,
+    payment,
   } as never)[0] as ToolPart
 }
 

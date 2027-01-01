@@ -95,6 +95,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     clipboard: {},
     screen: screens,
     powerMonitor: { on: () => {}, off: () => {} },
+    safeStorage: { isEncryptionAvailable: () => false },
     systemPreferences: { getMediaAccessStatus: () => 'granted' },
     globalShortcut: {
       register: () => {

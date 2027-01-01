@@ -34,6 +34,7 @@ type Request = {
   bounds: Bounds
   button?: string
   text?: string
+  replace?: true
   direction?: string
   amount?: number
   keys?: string
@@ -124,6 +125,40 @@ export async function checkNativeDraft(
   })
 }
 
+/** `draft`: the field that was written in. `byCursor`: it is surely the one with the cursor. */
+export type MessageFrom = { draft?: DraftCheck; byCursor: boolean }
+
+/** The text of the message about to go, or null when it was not read. Only this process gets it. */
+export async function readNativeMessage(
+  executable: string,
+  target: Pick<Request, 'pid' | 'startTime' | 'windowId'> & { behind: boolean },
+  from: MessageFrom,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return null
+
+  return new Promise<string | null>((resolve) => {
+    const child = execFile(
+      executable,
+      ['--read-message'],
+      { encoding: 'utf8', timeout: 750, maxBuffer: 256 * 1024, signal },
+      (error, out) => {
+        if (error || signal.aborted) return resolve(null)
+        try {
+          const { text } = JSON.parse(out) as { text?: unknown }
+
+          resolve(typeof text === 'string' ? text : null)
+        } catch {
+          resolve(null)
+        }
+      },
+    )
+
+    child.stdin?.on('error', () => resolve(null))
+    child.stdin?.end(JSON.stringify({ ...target, ...from }) + '\n')
+  })
+}
+
 export function verifyNativeAction(
   action: 'click' | 'type_text' | 'scroll',
   result: Extract<DriverResult, object>,
@@ -194,7 +229,8 @@ export async function prepareNativeExecution(
     eventTag,
     discard,
     canWrite,
-    send(): Promise<DriverResult> {
+    /** `still` is asked with the control already in the executor's hand, right before it is used. */
+    send(still?: () => Promise<boolean>): Promise<DriverResult> {
       if (sent || !canWrite()) return Promise.resolve('not_dispatched')
       sent = true
 
@@ -209,7 +245,7 @@ export async function prepareNativeExecution(
           resolve(result)
         }
         signal.addEventListener('abort', aborted, { once: true })
-        lines.once('line', (line) => {
+        const answered = (line: string) => {
           try {
             const evidence: unknown = JSON.parse(line)
 
@@ -233,6 +269,14 @@ export async function prepareNativeExecution(
           } catch {
             finish('unknown')
           }
+        }
+
+        lines.once('line', (line) => {
+          if (!still || line !== 'held') return answered(line)
+          lines.once('line', answered)
+          void still()
+            .catch(() => false)
+            .then((same) => child.stdin.write(same && canWrite() ? 'go\n' : 'no\n'))
         })
         // The sample predates receipt, so pipe latency can only shorten the deadline.
         const remaining = Math.max(0, Math.floor((expiresAt - clock.receivedAt) * 1_000_000))
@@ -241,6 +285,7 @@ export async function prepareNativeExecution(
         child.stdin.write(
           JSON.stringify({
             ...request,
+            ...(still && { hold: true }),
             eventTag,
             deadlineNs: String(clock.uptime + BigInt(remaining)),
           }) + '\n',

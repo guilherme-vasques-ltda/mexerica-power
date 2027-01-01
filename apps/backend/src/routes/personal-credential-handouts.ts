@@ -15,6 +15,7 @@ import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isTeamScoped } from '@/lib/personal-credentials/team-scoped'
 import { zv } from '@/lib/validate'
+import { notesAnswer } from '@/mexerica/berga/answered'
 import { pluginsBrandText } from '@/mexerica/brand'
 import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
@@ -53,6 +54,8 @@ import type { MailSource } from '@/mexerica/mail-sanitize'
 // also issued by this team's OAuth client (or Composio), GitHub and Linear need
 // no team binding.
 export const personalCredentialTokenRoutes = new Hono()
+
+personalCredentialTokenRoutes.use('*', notesAnswer)
 
 const notConnected = (name: string) =>
   new AppError(

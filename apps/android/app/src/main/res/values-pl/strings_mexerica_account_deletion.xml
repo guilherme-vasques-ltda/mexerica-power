@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_deletion_project_notes">Notatki i decyzje napisane w projektach zostaną usunięte wraz z kontem, także te używane przez zespół. Poproś kogoś o ich przepisanie przed usunięciem konta.</string>
+    <string name="mexerica_deletion_full_when">W ciągu 30 dni od prośby Twoje konto zostanie wyłączone i zaczniemy trwale usuwać Twoje dane. Jeśli inna usługa nie potwierdzi zakończenia połączenia, będziemy próbować dalej, zanim skończymy.</string>
+    <string name="mexerica_deletion_full_now">Zaraz po wysłaniu prośby usuwamy Twoje połączenia z innymi usługami, zapisane przez Ciebie klucze usług i Twoje zdjęcie.</string>
+    <string name="mexerica_deletion_full_shared_team">Jeśli jesteś właścicielem zespołu, w którym są inne osoby, najpierw usuń je w sekcji Członkowie lub usuń zespół na komputerze w Ustawienia → Ogólne.</string>
+    <string name="mexerica_deletion_goes">Co zostanie usunięte</string>
+    <string name="mexerica_deletion_goes_profile">Twój adres e-mail, imię i nazwisko, zdjęcie, numer telefonu, metody logowania, sejf haseł oraz osobiste wspomnienia, instrukcje i Skills.</string>
+    <string name="mexerica_deletion_goes_chats">Rozmowy, które tylko Ty możesz otworzyć, wraz z ich plikami, przypomnieniami i automatyzacjami.</string>
+    <string name="mexerica_deletion_goes_text">Tekst napisany przez Ciebie w rozmowach, z których nadal korzystają inne osoby. W jego miejscu pojawi się informacja, że wiadomość usunięto.</string>
+    <string name="mexerica_deletion_goes_computers">Rejestracja Twoich własnych komputerów w Mexerica, które zostaną odłączone.</string>
+    <string name="mexerica_deletion_goes_teams">Zespoły należące do Ciebie, w których nie ma nikogo innego. Część ich danych zostanie usunięta 30 dni później.</string>
+    <string name="mexerica_deletion_stays">Co może pozostać</string>
+    <string name="mexerica_deletion_stays_history">To, co robisz na komputerze innej osoby, pozostaje w jego historii do 90 dni jako „Usunięta osoba”. Uruchomione tam polecenie jest przechowywane w oryginalnej postaci.</string>
+    <string name="mexerica_deletion_stays_files">Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer Mexerica zespołu przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują.</string>
+    <string name="mexerica_deletion_stays_team">Pliki, dokumenty i Skills zapisane przez Ciebie dla zespołu pozostają w zespole.</string>
+    <string name="mexerica_deletion_stays_records">Dane potrzebne Twoim zespołom, takie jak użycie AI, zapytania do baz danych i plany, pozostają bez Twojego nazwiska. Treść planu lub wiadomość innej osoby może nadal o Tobie wspominać.</string>
+    <string name="mexerica_deletion_stays_backups">Kopie zapasowe Mexerica mogą przechowywać Twoje dane do 30 dni po usunięciu. Jeśli korzystasz z Mexerica Plugins, firma zapewniająca te połączenia może przechowywać zapisy ich użycia do roku.</string>
+    <string name="mexerica_deletion_apple">Zakończ dostęp Mexerica na swoim koncie Apple</string>
+    <string name="mexerica_deletion_apple_how">Usunięcie konta nie zrobi tego za Ciebie. Na iPhonie lub iPadzie otwórz Ustawienia, stuknij swoje imię i nazwisko, potem Zaloguj się przez Apple, wybierz Mexerica i usuń. Zrób to, gdy nie będziesz już musieć się tu logować.</string>
+    <string name="mexerica_deletion_apple_steps">Zobacz instrukcje Apple</string>
 </resources>

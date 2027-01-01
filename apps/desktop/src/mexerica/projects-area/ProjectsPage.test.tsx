@@ -24,6 +24,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const { createRoot } = await import('react-dom/client')
 
 const P = '11111111-1111-1111-1111-111111111111'
+const ISSUE = '44444444-4444-4444-8444-444444444444'
 const G = '22222222-2222-2222-2222-222222222222'
 const task = (ref: string, state: AreaTask['state'], extra: Partial<AreaTask> = {}): AreaTask => ({
   ref,
@@ -99,6 +100,19 @@ mock.module('../projects/ProjectNotes', () => ({
   ProjectNotes: () => <div data-wiki-notes="" />,
 }))
 mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
+mock.module('../project-issues/ProjectIssuesArea', () => ({
+  ProjectIssuesArea: (props: {
+    issueId: string | null
+    onIssueChange: (id: string | null) => void
+    onOpenTask: (sessionId: string) => void
+  }) =>
+    createElement(
+      'div',
+      { 'data-issues-of': props.issueId ?? 'list' },
+      createElement('button', { onClick: () => props.onIssueChange(ISSUE) }, 'Open an issue'),
+      createElement('button', { onClick: () => props.onOpenTask('started') }, 'Open its Task'),
+    ),
+}))
 mock.module('./CaptainChat', () => ({
   CaptainChat: (props: { connectionId: string; draft: string }) =>
     createElement('aside', { 'data-chat': props.connectionId }, `chat:${props.draft}`),
@@ -156,6 +170,22 @@ mock.module('../projects/client', () => ({
 }))
 mock.module('../../lib/taskProjects', () => ({
   startNextTaskIn: (...args: unknown[]) => calls.push(['startNextTaskIn', ...args]),
+}))
+mock.module('./wiki', () => ({
+  ProjectWikiScreen: (props: {
+    place: { view: string }
+    project: { name: string }
+    onAsk?: (prefix: string) => void
+  }) =>
+    createElement(
+      'div',
+      { 'data-wiki-book': props.place.view },
+      props.project.name,
+      createElement('button', { onClick: () => props.onAsk?.('About “Home”: ') }, 'Ask the Wiki'),
+    ),
+  useProjectWikiPagesEnabled: () => wikiFeatures.includes('projectWikiPages'),
+  openProjectWiki: () => {},
+  WikiSettings: () => null,
 }))
 const { ProjectsPage } = await import('./ProjectsPage')
 
@@ -234,6 +264,74 @@ test('shared projects offer a single Wiki entry for decisions and notes', async 
   } finally {
     await view.close()
     wikiFeatures = []
+  }
+})
+
+test('a team project has its Tasks and its issues as two tabs, each with an address', async () => {
+  wikiFeatures = ['issues']
+  const tab = (view: Awaited<ReturnType<typeof render>>, name: string) =>
+    [...view.container.querySelectorAll('[role="tab"]')].find((each) => each.textContent === name)!
+  const work = await render(P, 'ana')
+  const issues = await render(`${P}/issues`, 'ana')
+  const one = await render(`${P}/issues/${ISSUE}`, 'ana')
+
+  try {
+    assert.equal(tab(work, 'Jobs').getAttribute('aria-selected'), 'true')
+    assert.ok(button(work.container, 'Cards'))
+    assert.equal(work.container.querySelector('[data-issues-of]'), null)
+    await act(() => (tab(work, 'Issues') as unknown as HTMLElement).click())
+    assert.deepEqual(work.opened, [['filter', `${P}/issues`]])
+
+    assert.ok(issues.container.querySelector('[data-issues-of="list"]'))
+    assert.equal(button(issues.container, 'Cards'), undefined)
+    assert.ok(button(issues.container, 'New group'))
+    await act(() => button(issues.container, 'Open an issue').click())
+    await act(() => button(issues.container, 'Open its Task').click())
+    await act(() => (tab(issues, 'Jobs') as unknown as HTMLElement).click())
+    assert.deepEqual(issues.opened, [
+      ['filter', `${P}/issues/${ISSUE}`],
+      ['open', 'started'],
+      ['filter', P],
+    ])
+    assert.ok(one.container.querySelector(`[data-issues-of="${ISSUE}"]`))
+  } finally {
+    for (const view of [work, issues, one]) await view.close()
+    wikiFeatures = []
+  }
+})
+
+test('a server without the issues keeps the groups page as it was', async () => {
+  const view = await render(`${P}/issues`, 'ana')
+
+  try {
+    assert.equal(view.container.querySelector('[role="tab"]'), null)
+    assert.equal(view.container.querySelector('[data-issues-of]'), null)
+    assert.ok(button(view.container, 'Cards'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('a book address opens the Wiki screen only where the server offers it', async () => {
+  wikiFeatures = ['projectWikiPages']
+  const book = await render(`${P}/book`, 'ana')
+
+  try {
+    assert.equal(
+      book.container.querySelector('[data-wiki-book]')?.getAttribute('data-wiki-book'),
+      'home',
+    )
+  } finally {
+    await book.close()
+    wikiFeatures = []
+  }
+  const old = await render(`${P}/book`, 'ana')
+
+  try {
+    assert.equal(old.container.querySelector('[data-wiki-book]'), null)
+    assert.match(old.container.textContent ?? '', /Mexerica/)
+  } finally {
+    await old.close()
   }
 })
 
@@ -377,6 +475,28 @@ test('a group: the question first with Reply, one action per task, move and ask'
     assert.deepEqual(view.opened.at(-1), ['ask', 'Fix the menu', { send: true }])
   } finally {
     await view.close()
+  }
+})
+
+test('a project without a conversation of its own asks about its Wiki in a new job there', async () => {
+  calls.length = 0
+  wikiFeatures = ['projectWikiPages']
+  const view = await render(`${P}/book`, 'someone')
+
+  try {
+    await act(() => button(view.container, 'Ask the Wiki').click())
+    await act(() => Promise.resolve())
+    assert.deepEqual(calls.at(-1), [
+      'startNextTaskIn',
+      'team',
+      '/home/me/Mexerica/mexerica',
+      'Mexerica',
+      P,
+    ])
+    assert.deepEqual(view.opened, [['ask', 'About “Home”: ', { send: false, replace: false }]])
+  } finally {
+    await view.close()
+    wikiFeatures = []
   }
 })
 

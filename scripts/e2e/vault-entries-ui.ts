@@ -19,7 +19,8 @@ import type { Page } from 'playwright-core'
 export async function openVault(page: Page, fresh = false) {
   if (fresh) await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Vault', exact: true }).click()
+  await page.getByRole('button', { name: 'Keys and passwords', exact: true }).click()
+  await page.getByRole('button', { name: /^Vault/ }).click()
 }
 
 const picker = (page: Page) => page.getByRole('dialog', { name: 'What do you want to save?' })

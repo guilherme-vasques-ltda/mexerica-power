@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update and the WhatsApp bridge add their lines */
+import { projectFolderTransport } from '../../mexerica/project-bot-folder/transport.ts'
+import { dropExpiredVaultFiles } from '../../mexerica/vault-masks.ts'
+
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
@@ -112,6 +115,8 @@ export class RuntimeTunnelClient {
         ...status,
         agentInstances: Boolean(this.deps.instances),
         agentReset: Boolean(this.deps.instances),
+        // Mexerica (MEP-3002): it takes back a Vault item the server opened here.
+        vaultOpenings: Boolean(this.deps.instances),
         localMetrics: Boolean(this.deps.sampleMetrics),
         localExec: Boolean(this.deps.connectExec),
         localUpload: Boolean(this.deps.connectUpload),
@@ -125,10 +130,14 @@ export class RuntimeTunnelClient {
         fileImport: Boolean(this.deps.connectFile),
         conversationFiles: Boolean(this.deps.connectFile),
         folderCheck: Boolean(this.deps.connectFile),
+        projectBotFolder: Boolean(this.deps.projectFolders),
         unsentCheck: Boolean(this.deps.connectFile),
+        unsentInAgentCheck: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
+        // Mexerica: whose adapter relays IA do Mexerica with the turn's own permission (config.ts).
+        mexericaAiAgents: this.deps.pi?.relays() ? ['pi'] : [],
         webSearchAsks: ['opencode', 'hermes', 'grok', 'dsh'],
       },
     })
@@ -265,9 +274,14 @@ export class RuntimeTunnelClient {
   }
 
   private handle(frame: BackendFrame): void {
+    // Mexerica (MEP-3002): nothing runs here after a sleep with a Vault file whose time is over.
+    dropExpiredVaultFiles()
     switch (frame.t) {
       case 'ping':
         this.send({ t: 'pong' })
+        void this.deps.pi
+          ?.follow(frame.pi === true, () => agentsInTurn(this.deps, 'pi'))
+          .catch(() => {})
 
         return
       case 'open':
@@ -328,7 +342,12 @@ export class RuntimeTunnelClient {
             this.deps.projectMemory,
           )
         : undefined
-    const send = transport ?? ((data: string) => runtime.send(data))
+    const plain = transport ?? ((data: string) => runtime.send(data))
+    const { projectFolders } = this.deps
+    const send =
+      transport && projectFolders
+        ? projectFolderTransport(plain, projectFolders, () => runtime.close())
+        : plain
     const stream = { runtime, pending: [] as string[], send }
 
     this.streams.set(s, stream)

@@ -304,7 +304,8 @@ A IA do próprio Mexerica: o backend repassa os pedidos ao Cloudflare AI Gateway
    - `MEXERICA_AI_GATEWAY_DAILY_REQUESTS` (padrão 200) e `MEXERICA_AI_GATEWAY_DAILY_TOKENS` (padrão 1.000.000) por pessoa;
    - `MEXERICA_AI_GATEWAY_DAILY_USD` (padrão 20) para o servidor inteiro. Ao chegar nele, o app deixa de oferecer a função e os pedidos são recusados até o dia seguinte.
    - `MEXERICA_AI_GATEWAY_MAX_OUTPUT_TOKENS` (padrão 16.384): a resposta mais longa de um pedido.
-   - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto leu e quanto escreveu, ou termina antes da hora, fica valendo o máximo reservado. Só texto é aceito na entrada: imagem, áudio, arquivo ou endereço de mídia recebem 400.
+   - Antes de enviar, cada pedido reserva o máximo que pode usar (o tamanho do pedido mais a resposta mais longa) e devolve o que não usou ao terminar. Quando a resposta não diz quanto leu e quanto escreveu, ou termina antes da hora, fica valendo o máximo reservado. Áudio, arquivo e endereço de mídia recebem 400, e imagem também, fora dos modelos do próximo item.
+   - `MEXERICA_AI_GATEWAY_IMAGE_ROUTES` (vazio): os nomes de `MEXERICA_AI_GATEWAY_ROUTES` que aceitam imagem, separados por vírgula. Marque só se todos os modelos daquela rota aceitarem. Cada imagem reserva `MEXERICA_AI_GATEWAY_IMAGE_TOKENS` (padrão 10.000) tokens de entrada, no lugar do tamanho do arquivo, e vale só a enviada no próprio pedido.
 5. Rode `docker compose up -d backend` e confira `docker compose exec -T backend printenv MEXERICA_AI_GATEWAY_ROUTES`.
 
 O OpenCode de um computador da nuvem recebe a função sozinho, só para as contas liberadas no passo 3. Vale para a imagem que traz `MEXERICA_AI_RELAY=1` e para o computador criado pelo Mexerica com esta versão da CLI ou mais nova. Num computador com CLI antiga, a pessoa continua com a própria IA.

@@ -1,5 +1,13 @@
 {
   "flags": {
+    "MEXERICA_CLOUD_SALE": {
+      "reason": "Enables customer cloud-machine sales with simulated or test payment, never on the official server.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_CLOUD_WORK": {
+      "reason": "Orders cloud computers that cost money. Waits for a trial with the real provider and the owner's yes.",
+      "decideBy": "2027-01-31"
+    },
     "MEXERICA_AGENT_CONTENT_RULE": {
       "reason": "Changes how every Agent answers, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"
@@ -22,6 +30,18 @@
     },
     "MEXERICA_CONNECTOR_USAGE": {
       "reason": "Counts connector calls per account. Nothing is counted until the operator chooses to.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_PI": {
+      "reason": "Who has the Pi the app carries: off, teams or everyone. Waits for a first team to try it.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_PI_TEAMS": {
+      "reason": "The teams that have Pi while MEXERICA_PI is teams. Waits for the maintainer to name one.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_ENGINE_REMOVAL": {
+      "reason": "Retires Mexerica Engine. Waits for an Agent on it to move to Pi and back with nothing lost.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_GESTAO_PAGES_ENABLED": {
@@ -52,12 +72,12 @@
       "reason": "A pilot that shows what works on the destination before a conversation moves. Waits for a decision to open it to every team.",
       "decideBy": "2027-01-31"
     },
-    "MEXERICA_PROJECT_WIKI": {
-      "reason": "The server side of the project Wiki. Waits for its page in the app and a trial on real projects.",
-      "decideBy": "2027-01-31"
-    },
     "MEXERICA_PUBLICATION_REVIEW": {
       "reason": "Holds public pages and photos for review, so it needs someone chosen to review them.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_PROJECT_TALK": {
+      "reason": "The conversation of a shared project has no screen in the apps yet.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_ROUTINE_PERSONAL_READS": {
@@ -78,6 +98,10 @@
     },
     "MEXERICA_USAGE_IMAGE_TEAMS": {
       "reason": "A pilot of the image of a team's last 30 days of use. Waits for a decision to open it to every team.",
+      "decideBy": "2027-01-31"
+    },
+    "MEXERICA_WEB": {
+      "reason": "The web client needs its own address, server and keys, so each server chooses to turn it on.",
       "decideBy": "2027-01-31"
     },
     "MEXERICA_WHATSAPP_TURN_TEAMS": {

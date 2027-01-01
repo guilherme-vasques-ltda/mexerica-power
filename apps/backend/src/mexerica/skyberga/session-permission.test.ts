@@ -168,17 +168,35 @@ test('the agent hears that Skyberga is open only in its owner’s own turn', asy
 test('the turn lists only the actions understood by this computer, with one status read', async () => {
   const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
   const own = { ...turn, humanTurn: true }
-  const status = { grant: { mode: 'background' }, steps: true, pointer: false }
+  const status = { grant: { mode: 'background' }, steps: true, pointer: false, files: false }
   const read = mock(async () => ({ ...status }))
   const deps = { enabled: () => true, status: read }
-  const basic = actions.filter((action) => !['double_click', 'drag', 'menu'].includes(action))
+  const newer = ['double_click', 'drag', 'menu', 'move_file']
+  const basic = actions.filter((action) => !newer.includes(action))
 
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
   status.pointer = true
+  expect(await skybergaTurnLine(own, deps)).not.toContain('move_file')
+  status.files = true
   expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
   status.steps = false
   expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
-  expect(read).toHaveBeenCalledTimes(3)
+  expect(read).toHaveBeenCalledTimes(4)
+})
+
+test('only a computer with replacement gets the Windows file dialog guidance', async () => {
+  const own = { userId: 'owner', teamId: 'team', sessionId: 'chat', humanTurn: true }
+  const status = { grant: { mode: 'act' }, steps: true, pointer: false, replaceText: false }
+  const deps = { enabled: () => true, status: async () => status }
+
+  expect(await skybergaTurnLine(own, deps)).not.toContain('replace:true')
+  status.replaceText = true
+  const line = await skybergaTurnLine(own, deps)
+
+  expect(line).toContain('replace:true')
+  expect(line).toContain('not to add text')
+  expect(line).toContain('fill File name before clicking Open or Save')
+  expect(line).toContain('If the filename is not confirmed, do not click Open or Save')
 })
 
 const computerOwner = { userId: 'owner', deviceId: 'mac', conversationId: 'chat' }

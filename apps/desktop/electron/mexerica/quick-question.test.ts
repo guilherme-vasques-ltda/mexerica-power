@@ -123,3 +123,20 @@ test('a window cancels only its own question, one at a time', async () => {
   other.sender.emit('destroyed')
   await Promise.all(asked)
 })
+
+test('reading the rest posts that page only and never starts another question', async () => {
+  const continued = {
+    teamId: 'team',
+    id: 'one',
+    url: 'https://example.com/a',
+    continuation: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:1',
+  }
+
+  const read = quickQuestionChannels['mexerica:continueQuickQuestion']
+
+  assert.deepEqual(await read(null as never, continued), { version: 1 })
+  assert.deepEqual(calls[0], ['POST', '/mexerica-quick-question/continue', continued, 60_000])
+  refuse = 404
+  await assert.rejects(read(null as never, continued))
+  assert.equal(calls.length, 2)
+})

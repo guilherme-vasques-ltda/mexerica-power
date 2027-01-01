@@ -116,7 +116,11 @@ export function Results({
 
 function Skeleton() {
   return (
-    <div role="status" aria-label={t('Loading…')} className="grid gap-px px-3.5">
+    <div
+      role="status"
+      aria-label={t('Loading…')}
+      className="grid gap-px px-[var(--issues-edge,0.875rem)]"
+    >
       {Array.from({ length: 9 }, (_, index) => (
         <div key={index} className="flex h-[42px] items-center gap-3">
           <span className="h-4 w-4 animate-pulse rounded-full bg-surface-sunken motion-reduce:animate-none" />

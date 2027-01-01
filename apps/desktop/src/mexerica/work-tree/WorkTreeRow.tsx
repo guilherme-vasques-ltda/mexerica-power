@@ -12,6 +12,7 @@ import { DetailsPopover } from '../work-executor/DetailsPopover'
 import { executionLine } from '../work-executor/executionLine'
 
 import { BranchSummary } from './BranchSummary'
+import { useQuietText } from './quietWork'
 import { workAge } from './workAge'
 import { WorkNeed } from './WorkNeed'
 
@@ -80,6 +81,10 @@ export function WorkTreeRow({
       : undefined
   const execution = conversation.workExecution
   const line = executionLine(execution, conversation.runtimeLabel)
+  const quiet = useQuietText(
+    state === 'running' && !hasChildren ? conversation.sessionId : undefined,
+    now,
+  )
   const differs = execution?.lastTurn?.comparison === 'different'
   const hint = execution && t('Shift+F10 for details')
   const item = useRef<HTMLButtonElement>(null)
@@ -105,6 +110,7 @@ export function WorkTreeRow({
     ),
     IN_WORDS.has(state) && !hasChildren && label(),
     state === 'running' && !hasChildren && row.note,
+    quiet,
     differs && line,
   ]
   const stopWords = hasChildren ? t('Stop everything in here') : t('Stop')
@@ -166,12 +172,13 @@ export function WorkTreeRow({
           ref={item}
           type="button"
           role="treeitem"
+          data-work={conversation.sessionId}
           aria-level={depth}
           aria-setsize={row.setSize}
           aria-posinset={row.position}
           aria-expanded={hasChildren ? expanded : undefined}
           aria-selected={selected}
-          aria-label={[title, !row.finished && standing, inside, face?.name, line, hint]
+          aria-label={[title, !row.finished && standing, inside, quiet, face?.name, line, hint]
             .filter(Boolean)
             .join(', ')}
           onKeyDown={(event) => {

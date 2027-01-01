@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act } from 'react'
+import { act, createRef } from 'react'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { PartStatus } from '../delegation-card/delegation'
 import type { WorkNode, WorkSubject } from './tree'
+import type { WorkListHandle } from './WorkList'
 
 const dom = new Window()
 
@@ -34,6 +35,7 @@ mock.module('../../components/ui/toast', () => ({
     success: (title: string, _: unknown, opts?: { action?: (typeof toasts)[number]['action'] }) =>
       toasts.push({ title, action: opts?.action }),
     error: (title: string) => toasts.push({ title }),
+    info: (title: string) => toasts.push({ title }),
   },
 }))
 mock.module('../../api', () => ({
@@ -48,9 +50,13 @@ mock.module('../../api', () => ({
 mock.module('../../views/inbox/useInbox', () => ({
   useAnsweredOnDevice: () => new Map(),
   answerDecision: (...args: unknown[]) => {
-    answers.push(args)
+    const refused = args.pop() as (code: string) => void
 
-    return Promise.resolve(true)
+    answers.push(args)
+    if (args[1] !== 'taken') return Promise.resolve(true)
+    refused('decision_already_answered')
+
+    return Promise.resolve(false)
   },
 }))
 mock.module('../confirmed-send/confirmedSend', () => ({
@@ -108,6 +114,7 @@ async function mount(nodes: WorkNode<Subject>[]) {
   document.body.append(box)
   const root = createRoot(box)
   const opened: string[] = []
+  const handle = createRef<WorkListHandle>()
 
   place += 1
   const workId = String(place)
@@ -120,6 +127,7 @@ async function mount(nodes: WorkNode<Subject>[]) {
           scope={{ userId: 'u', teamId: 't', workId }}
           selectedId={selectedId}
           onOpen={(id) => opened.push(id)}
+          handle={handle}
         />,
       ),
     )
@@ -145,7 +153,9 @@ async function mount(nodes: WorkNode<Subject>[]) {
     box.remove()
   }
 
-  return { box, render, button, click, names, opened, close }
+  const show = (sessionId: string) => act(() => handle.current?.show(sessionId))
+
+  return { box, render, button, click, names, opened, show, close }
 }
 
 test('a question is answered in the tree, and its branch stays open', async () => {
@@ -295,5 +305,58 @@ test('opening another work keeps open the branch the person is leaving', async (
   assert.deepEqual(list.opened, ['icons'])
   await list.render(work, 'icons')
   assert.deepEqual(list.names(), ['texts', 'sun', 'icons'])
+  await list.close()
+})
+
+test('the screen around it can take the person to a row, wherever it is folded away', async () => {
+  const work = [
+    ...branch(node('texts', 'done'), [
+      node('sun', 'running', 'texts'),
+      node('shade', 'running', 'texts'),
+    ]),
+    ...branch(node('menu', 'done'), [node('icons', 'done', 'menu')]),
+  ]
+  const list = await mount(work)
+  const focused = () => (document.activeElement as HTMLElement | null)?.title
+
+  assert.deepEqual(list.names(), ['texts', '1 done'])
+  await list.show('texts')
+  assert.deepEqual(list.names(), ['texts', 'sun', 'shade', '1 done'])
+  assert.equal(focused(), 'texts')
+  await list.show('menu')
+  assert.deepEqual(list.names(), ['texts', 'sun', 'shade', '1 done', 'menu', 'icons'])
+  assert.equal(focused(), 'menu')
+  assert.deepEqual(list.opened, [])
+  await list.close()
+})
+
+test('two jobs are answered from the list, and one a colleague answered first says so', async () => {
+  const list = await mount([
+    node('mine', 'waiting', undefined, asks({ id: 'q1' })),
+    node('taken', 'waiting', undefined, asks({ id: 'q2' })),
+  ])
+
+  answers.length = 0
+  toasts.length = 0
+  await list.click('Reply')
+  await list.click('Studio')
+  await list.render([
+    node('mine', 'running'),
+    node('taken', 'waiting', undefined, asks({ id: 'q2' })),
+  ])
+  await list.click('Reply')
+  await list.click('Balcony')
+  assert.deepEqual(
+    (answers as unknown[][]).map((args) => args.slice(1, 3)),
+    [
+      ['mine', 'q1'],
+      ['taken', 'q2'],
+    ],
+  )
+  assert.deepEqual(
+    toasts.map(({ title }) => title),
+    ['Answer sent', 'This question was already answered or is no longer open.'],
+  )
+  assert.deepEqual(list.opened, [])
   await list.close()
 })

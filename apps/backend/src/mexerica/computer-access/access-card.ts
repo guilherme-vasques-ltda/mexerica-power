@@ -15,6 +15,7 @@ import { cardTitleFor } from './card-title'
 import type { CardTitle } from './card-title'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { PreviewToolCall, PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
+import type { PaymentDetails } from '../payment-card/details'
 
 export type AccessKind = 'screen' | 'apps' | 'terminal'
 
@@ -104,6 +105,8 @@ export type CardInput = {
   protectedCard?: boolean
   /** What the phones' card shows before it is opened: they read only `command` there. */
   phoneLine?: string
+  /** What it pays, for the apps that draw it instead of the line. */
+  payment?: PaymentDetails
 }
 
 /** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
@@ -121,6 +124,7 @@ export async function askChatCardOutcome(
   // six hours after the owner switched access off or stopped the turn.
   const waitId = `nuphos-${randomUUID()}`
   const publish = (frame: Record<string, unknown>) => deps.publish(ctx, frame).catch(() => {})
+  const pays = input.payment ? { payment: input.payment } : {}
 
   await publish({
     type: 'tool-input-available',
@@ -131,6 +135,7 @@ export async function askChatCardOutcome(
       deviceId: input.deviceId,
       access: input.access,
       ...(input.phoneLine ? { command: input.phoneLine } : {}),
+      ...pays,
     },
   })
   // A command asks as a tool approval, so the owner's Bot chat lists it and answers it too.
@@ -148,7 +153,7 @@ export async function askChatCardOutcome(
     },
     timeoutMs: deps.timeoutMs,
     // The line is all there is to approve: with nothing beside it, a live call has to read it whole.
-    toolCall: { title: input.line },
+    toolCall: { title: input.line, ...pays },
     ...(command ? { ref: waitId } : {}),
   })
   await publish(
@@ -160,6 +165,7 @@ export async function askChatCardOutcome(
           source: 'openab',
           title: input.line,
           explainable: true,
+          ...pays,
           options: COMMAND_OPTIONS,
         }
       : {

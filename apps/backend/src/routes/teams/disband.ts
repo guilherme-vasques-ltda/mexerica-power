@@ -3,6 +3,7 @@ import { deleteTeamWithBoxes } from '@/lib/agent/devices/box-delete'
 import { stopTeamTurns } from '@/lib/agent/devices/revoked-turns'
 import { AppError } from '@/lib/errors'
 import { deleteTeam } from '@/lib/identity'
+import { prepareTeamDeletion } from '@/mexerica/cloud-checkout/team-deletion'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -14,7 +15,7 @@ export function registerTeamDisbandRoute(teamScoped: Hono<{ Variables: TeamAuthV
   teamScoped.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) => {
     const teamId = c.get('teamId')
     const result = await deleteTeamWithBoxes(teamId, (boxes) =>
-      deleteTeam(teamId, c.get('userId'), boxes, stopTeamTurns),
+      deleteTeam(teamId, c.get('userId'), boxes, (id) => prepareTeamDeletion(id, stopTeamTurns)),
     )
 
     if (result === 'deleted') return c.body(null, 204)

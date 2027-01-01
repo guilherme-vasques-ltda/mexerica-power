@@ -1,6 +1,9 @@
+export type PlanAudience = 'personal' | 'business'
+export type PlanSelection = { audience: PlanAudience; people: number }
+
 export type PlanReading = {
   plan: 'cloud' | 'cloud_ai'
-  audience: 'personal' | 'business'
+  audience: PlanAudience
   interval: 'month' | 'year'
   paidSeats: number
   monthlyCreditsPerSeat: number

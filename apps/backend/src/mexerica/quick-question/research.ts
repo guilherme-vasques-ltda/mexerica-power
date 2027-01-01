@@ -78,12 +78,34 @@ function until<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
 
 export type ReadSource = QuickQuestionSource & { text: string }
 
-function readingOf(page: ResearchAnswer): Pick<ReadSource, 'reading'> & { text?: string } {
+function readingOf(page: ResearchAnswer): Pick<ReadSource, 'reading' | 'next'> & { text?: string } {
   if (!page.text) return { reading: 'found' }
 
   const cut = page.truncated || page.next || page.pdfLimit
 
-  return { reading: cut ? 'partial' : 'consulted', text: page.text }
+  return {
+    reading: cut ? 'partial' : 'consulted',
+    text: page.text,
+    ...(page.next && { next: page.next.continuation }),
+  }
+}
+
+/** The next part of a page one of this person's questions already read and paid for. */
+export async function continueReading(
+  base: ResearchRunDeps,
+  bot: StorageBot,
+  read: { id: string; url: string; continuation: string },
+) {
+  const turn = { sessionId: bot.sessionId, turnKey: read.id }
+  const outcome = await runResearch(allowing(base, bot), bot, turn, {
+    kind: 'read',
+    url: read.url,
+    continuation: read.continuation,
+  })
+
+  if (!outcome.ok) throw refusal(outcome.code, outcome.message)
+
+  return readingOf(outcome.answer)
 }
 
 export async function researchQuestion(

@@ -55,6 +55,7 @@ const NEXT_STEPS: [RegExp, () => string][] = [
         'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.',
       ),
   ],
+  [/^OpenCode 1 does not open this project in Mexerica\b/u, () => failureText('project_plugins')],
   [
     /^This computer couldn't reach the model provider's API\./u,
     () =>

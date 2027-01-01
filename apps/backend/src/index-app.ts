@@ -10,6 +10,12 @@ import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
+import { createCloudAgentRoutes } from '@/mexerica/cloud-agent/routes'
+import { createCloudSaleSimulatorRoutes } from '@/mexerica/cloud-sale-simulator/routes'
+import { cloudSaleWiring } from '@/mexerica/cloud-sale-simulator/wiring'
+import { createCloudSaleEventRoutes } from '@/mexerica/cloud-sale/event-routes'
+import { cloudSaleEnabled, cloudSaleRuntime } from '@/mexerica/cloud-sale/runtime'
+import { startCloudSaleWorker } from '@/mexerica/cloud-sale/worker'
 import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
@@ -22,6 +28,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
+import { startCloudWorkSweep } from '@/mexerica/cloud-work/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
@@ -44,6 +51,7 @@ import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-rec
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
+import { clientIp } from '@/lib/request-origin'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { loadIdleCompactionPriorMessages } from '@/mexerica/idle-compaction/service'
@@ -59,6 +67,7 @@ import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-in
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
 import { startIssueSyncSweeper, stopIssueSyncSweeper } from '@/mexerica/project-issues/sync-sweeper'
+import { startVaultOpeningSweep, stopVaultOpeningSweep } from '@/mexerica/vault-openings/sweep'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -116,6 +125,7 @@ import type { AuthVariables } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
+import { webClientAddress } from '@/mexerica/web-client-channel'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
 import { requireAdmin } from '@/routes/admin/auth'
@@ -191,6 +201,11 @@ app.use(trimTrailingSlash())
 // the metric keeps its meaning and only the wire shrinks.
 app.use('*', responseCompression())
 app.use('*', requestId())
+// Before anything reads where a request came from: the address the web page's server signed.
+app.use(
+  '*',
+  webClientAddress(() => config.web.ipKey),
+)
 // otelHono must come right after requestId() so it can stamp the request_id
 // on the server span; and before any route handlers / cors so the span
 // covers the whole pipeline.
@@ -221,6 +236,12 @@ app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)
+if (cloudSaleEnabled())
+  app.route('/cloud-machines', createCloudAgentRoutes({ observedAddress: clientIp }))
+if (config.mexericaCloudSale.mode === 'simulated')
+  app.route('/cloud-sale-simulator', createCloudSaleSimulatorRoutes(cloudSaleWiring().simulator))
+if (config.mexericaCloudSale.mode === 'test')
+  app.route('/cloud-sale', createCloudSaleEventRoutes(cloudSaleRuntime().ports))
 // Public OIDC issuer metadata for AWS BYOS web-identity federation. AWS STS
 // fetches these unauthenticated, so they live outside the auth'd route tree.
 app.route('/.well-known', wellKnownRoutes)
@@ -376,10 +397,12 @@ let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopPlanBoxSweep: (() => void) | undefined
+let stopCloudWorkSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
+let stopCloudSaleWorker: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
@@ -405,6 +428,7 @@ export async function startMexericaJobs(): Promise<void> {
   startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
+  startVaultOpeningSweep()
   startIssueSyncSweeper()
   startProjectDeletionSweeper(projectDataDeps)
   startProjectWikiJobs()
@@ -416,12 +440,19 @@ export async function startMexericaJobs(): Promise<void> {
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
   stopPlanBoxSweep = startPlanBoxSweep()
+  stopCloudWorkSweep = startCloudWorkSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
   startConversationFileMoveSweep()
   stopImageSweep ??= startImageSweep()
   stopUnfinishedUploadSweep ??= startUnfinishedUploadSweep()
+  if (cloudSaleEnabled()) {
+    const sale = cloudSaleRuntime()
+
+    await sale.ensureIndexes()
+    stopCloudSaleWorker ??= startCloudSaleWorker(sale.ports, sale)
+  }
 }
 
 export async function stopMexericaJobs(): Promise<void> {
@@ -433,6 +464,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
+  stopVaultOpeningSweep()
   stopIssueSyncSweeper()
   stopProjectDeletionSweeper()
   stopProjectWikiJobs()
@@ -441,11 +473,14 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
   stopPlanBoxSweep?.()
+  stopCloudWorkSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()
   stopUnfinishedUploadSweep = undefined
   stopModelCatalogRefresh?.()
+  await stopCloudSaleWorker?.()
+  stopCloudSaleWorker = undefined
   await Promise.allSettled([
     stopMessageSearchBackfill(),
     stopPdfReading(),

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 
 import { matchesOrder, matchesPlan, settledInvoice } from './reading'
-import { sameQuote } from '../cloud-stock/commerce'
+import { purchaseIdOf, sameQuote } from '../cloud-stock/commerce'
 
 import type { StockOrder } from '../cloud-stock/store'
 import type { BillingCycle, CloudBillingSnapshot } from './reading'
@@ -27,6 +27,7 @@ export type CloudSubscription = {
   stripeCustomerId: string
   cycle: BillingCycle
   graceUntil: Date
+  keepUntil?: Date
   status: 'active' | 'grace' | 'suspended' | 'ending' | 'retained'
   review: boolean
 }
@@ -100,9 +101,12 @@ function advanceCycle(
   graceMs: number,
 ): CloudSubscription {
   const { cycle, stripe, autumn } = snapshot
+  const resumeWindowOpen =
+    current.status === 'retained' &&
+    Boolean(current.keepUntil && stripe?.paidAt && stripe.paidAt < current.keepUntil)
   const link = {
     ...cycle,
-    orderId: order._id,
+    orderId: purchaseIdOf(order),
     teamId: order.teamId,
     generation: order.generation,
     stripeCustomerId: current.stripeCustomerId,
@@ -110,7 +114,7 @@ function advanceCycle(
 
   if (
     !stripe ||
-    cycle.subscriptionId !== current.cycle.subscriptionId ||
+    (cycle.subscriptionId !== current.cycle.subscriptionId && !resumeWindowOpen) ||
     !matchesOrder(order, link, stripe)
   )
     return current
@@ -118,7 +122,7 @@ function advanceCycle(
   const same = isDeepStrictEqual(current.cycle, cycle)
   const next =
     cycle.invoiceId !== current.cycle.invoiceId &&
-    cycle.periodStart.getTime() === current.cycle.periodEnd.getTime()
+    (resumeWindowOpen || cycle.periodStart.getTime() === current.cycle.periodEnd.getTime())
 
   if (!same && !next) return current
   if (['disputed', 'refunded', 'review'].includes(stripe.settlement))
@@ -132,14 +136,19 @@ function advanceCycle(
   if (same) return ending ? scheduleEnd(current) : current
   if (
     current.status === 'ending' ||
+    (current.status === 'retained' && !resumeWindowOpen) ||
     !settledInvoice(stripe, now) ||
     !autumn.granted ||
     !(cycle.periodStart <= now && now < cycle.periodEnd)
   )
     return current
 
+  const resumable = { ...current }
+
+  delete resumable.keepUntil
+
   return {
-    ...current,
+    ...resumable,
     cycle: structuredClone(cycle),
     graceUntil: graceDeadline(cycle, graceMs),
     status: ending ? 'ending' : 'active',
@@ -161,6 +170,18 @@ function atDeadline(checked: CloudSubscription, now: Date): CloudSubscription {
   return checked.status === status ? checked : { ...checked, status }
 }
 
+/** Ended for good by the provider, with no newer invoice paid: there is nothing left to retry. */
+function endedForGood(current: CloudSubscription, order: StockOrder, { stripe }: RenewalSnapshot) {
+  return (
+    current.status === 'suspended' &&
+    stripe?.subscriptionActive === false &&
+    (stripe.settlement === 'failed' || stripe.invoiceId === current.cycle.invoiceId) &&
+    stripe.orderId === purchaseIdOf(order) &&
+    stripe.customerId === current.stripeCustomerId &&
+    stripe.subscriptionId === current.cycle.subscriptionId
+  )
+}
+
 export type RenewalAction =
   'notify_due' | 'notify_ending' | 'suspend' | 'resume' | 'retain' | 'review'
 
@@ -176,10 +197,13 @@ export function reconcileCloudSubscription(
     !isDeepStrictEqual(cloudAllocation(order), current.allocation)
   )
     return null
-  if (current.status === 'retained') return { subscription: current, actions: [] }
   const checked =
     snapshot && !current.review ? advanceCycle(current, order, snapshot, now, graceMs) : current
-  const subscription = atDeadline(checked, now)
+  const due = atDeadline(checked, now)
+  const subscription: CloudSubscription =
+    snapshot && !due.review && endedForGood(due, order, snapshot)
+      ? { ...due, status: 'retained' }
+      : due
   const actions: RenewalAction[] = []
 
   if (subscription.review && !current.review) actions.push('review')
@@ -188,7 +212,10 @@ export function reconcileCloudSubscription(
     if (subscription.status === 'suspended') actions.push('suspend')
     if (subscription.status === 'retained') actions.push('retain')
     if (subscription.status === 'ending') actions.push('notify_ending')
-    if (current.status === 'suspended' && subscription.cycle.invoiceId !== current.cycle.invoiceId)
+    if (
+      ['suspended', 'retained'].includes(current.status) &&
+      subscription.cycle.invoiceId !== current.cycle.invoiceId
+    )
       actions.push('resume')
   }
 

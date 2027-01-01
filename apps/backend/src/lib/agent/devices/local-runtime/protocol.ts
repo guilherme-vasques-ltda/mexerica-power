@@ -88,6 +88,8 @@ const localAgentStatusSchema = z.object({
     loggedIn: z.boolean().nullable(),
     /** Signed in with an API key rather than an account; never the key itself. */
     apiKey: z.boolean().optional().catch(undefined),
+    /** Mexerica: it came with the computer's app or CLI, and updates with it. */
+    bundled: z.boolean().optional().catch(undefined),
     /** An added agent's CLI being installed by the computer, or why that failed. */
     installing: z.boolean().optional().catch(undefined),
     installError: z.string().max(500).optional().catch(undefined),
@@ -130,6 +132,8 @@ export const localRuntimeStatusSchema = z.object({
   /** Its own agents it lists, each removable for good; only these are reported. Without it, every CLI's default (#6501). */
   agentInventory: z.array(z.string()).optional(),
   agentReset: z.boolean().optional(),
+  /** Mexerica (MEP-3002): this computer takes back a Vault item opened for a turn. */
+  vaultOpenings: z.boolean().optional(),
   instances: z
     .array(localAgentInstanceStatusSchema)
     .max(100)
@@ -147,6 +151,8 @@ export const localRuntimeStatusSchema = z.object({
   folderCheck: z.boolean().optional(),
   /** This computer counts what a project folder has not sent to GitHub, before a move. */
   unsentCheck: z.boolean().optional(),
+  /** The same count over everything one of its agents has, before the computer is deleted. */
+  unsentInAgentCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** Mexerica (MEP-825): this computer keeps the records its owner's Bots save. */
@@ -158,6 +164,8 @@ export const localRuntimeStatusSchema = z.object({
   secureFileWrite: z.boolean().optional(),
   /** Mexerica: the AIs whose own web search asks the server before it goes out. */
   webSearchAsks: z.array(z.string().max(50)).max(50).optional().catch(undefined),
+  /** Mexerica: its own agents that can answer through IA do Mexerica with the turn's permission. */
+  mexericaAiAgents: z.array(z.string().max(50)).max(50).optional().catch(undefined),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
@@ -174,6 +182,8 @@ export const localRuntimeStatusSchema = z.object({
   localBrowserView: z.boolean().optional(),
   /** This computer's Desktop draws HTML screens as PNGs. */
   screenRender: z.boolean().optional(),
+  /** Mexerica (MEP-2839): its app finds a project's folder for the project's own Bot, by message. */
+  projectBotFolder: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),
@@ -305,7 +315,8 @@ export type BackendFrame =
   | { t: 'data'; s: string; d: string }
   | { t: 'close'; s: string; reason?: string }
   /** `every`: the heartbeat in ms, from which the computer derives its own idle timeout. */
-  | { t: 'ping'; every: number }
+  /** `pi`: whether this computer has the Pi its app carries (mexerica/engine/pi-switch.ts). */
+  | { t: 'ping'; every: number; pi: boolean }
   | { t: 'metrics'; leaseMs: number }
 
 /** Any replica → the replica holding the device's tunnel. */
@@ -329,8 +340,11 @@ export type HolderMessage =
   /** A session or token of the owner ended: check this tunnel's sign-in again. */
   | { t: 'recheck' }
   | { t: 'suspend' }
-  /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
-  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
+  /**
+   * Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's
+   * streams stay. `keepChats` also leaves the connection their conversations share.
+   */
+  | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string; keepChats?: boolean }
   /** Close every stream this team has open on the computer; the holder confirms what remains. */
   | { t: 'revoke-team'; teamId: string; ackId: string }
   /** The holder's own echo, proving its subscription still delivers. */

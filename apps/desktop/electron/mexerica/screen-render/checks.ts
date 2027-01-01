@@ -1,24 +1,25 @@
 // What a drawn screen must tell the Agent: a font of the computer used in place of an embedded
-// one, and text that leaves the screen or is cut. Reads what Chromium's inspector reports.
+// one, text that leaves the screen or is cut, and what was still out of place. Reads what Chromium's
+// inspector reports.
+import { measure, styleReader } from './layout.ts'
+import { looseNumbers, roomForAccents } from './polish.ts'
+
+import type { Snapshot } from './layout.ts'
+
 export type ScreenWarning =
   | { tipo: 'fonte_do_computador'; fonte: string; trecho: string }
   | { tipo: 'emoji'; trecho: string }
-  | { tipo: 'fora_da_tela' | 'cortado'; trecho: string }
+  | {
+      tipo:
+        | 'fora_da_tela'
+        | 'cortado'
+        | 'acento_encostado'
+        | 'numero_longe_do_rotulo'
+        | 'traco_retirado'
+      trecho: string
+    }
 
 export type UsedFont = { familyName: string; isCustomFont: boolean; glyphCount: number }
-
-/** The parts of `DOMSnapshot.captureSnapshot` read here, for its first document. */
-export type Snapshot = {
-  strings: string[]
-  documents: {
-    nodes: { parentIndex: number[]; nodeName: number[] }
-    layout: { nodeIndex: number[]; bounds: number[][]; styles: number[][]; text: number[] }
-    textBoxes: { layoutIndex: number[]; bounds: number[][] }
-  }[]
-}
-
-/** The computed styles the snapshot is asked for, in this order. */
-export const SNAPSHOT_STYLES = ['overflow-x', 'overflow-y', 'visibility', 'opacity']
 
 const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu
 const EXCERPT = 60
@@ -56,8 +57,7 @@ export function layoutWarnings(
   if (!document) return []
   const { nodes, layout, textBoxes } = document
   const layoutOf = new Map(layout.nodeIndex.map((node, at) => [node, at]))
-  const style = (at: number, name: string) =>
-    strings[layout.styles[at]?.[SNAPSHOT_STYLES.indexOf(name)] ?? -1]
+  const style = styleReader(snapshot, document)
   const clips = (value: string | undefined) => Boolean(value) && value !== 'visible'
 
   return textBoxes.layoutIndex.flatMap((at, box): ScreenWarning[] => {
@@ -91,6 +91,22 @@ export function layoutWarnings(
 
     return []
   })
+}
+
+/** What the tool could not put right by itself: the Agent changes the HTML. */
+export function placeWarnings(snapshot: Snapshot): ScreenWarning[] {
+  const { lines } = measure(snapshot)
+
+  return [
+    ...roomForAccents(lines).map(({ text }) => ({
+      tipo: 'acento_encostado' as const,
+      trecho: excerpt(text),
+    })),
+    ...looseNumbers(lines).map((text) => ({
+      tipo: 'numero_longe_do_rotulo' as const,
+      trecho: excerpt(text),
+    })),
+  ]
 }
 
 /** One of each, and only the first few: enough to say what to fix. */

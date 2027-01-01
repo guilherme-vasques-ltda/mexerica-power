@@ -35,6 +35,8 @@ test('every place in a project has an address that leads back to it', () => {
     { screen: 'settings' },
     { screen: 'library' },
     { screen: 'members' },
+    { screen: 'issues' },
+    { screen: 'issues', issueId: '80000000-0000-4000-8000-000000000030' },
   ]
 
   for (const place of places)
@@ -58,6 +60,15 @@ test('only a Trabalho of the project has a place in it', () => {
     { screen: 'context', tab: 'wiki' },
   ] as ProjectPlace[])
     assert.equal(placeWithin(place, []), place)
+})
+
+test('issues have a place only where the server keeps them, and a bad id leads to the chat', () => {
+  const place: ProjectPlace = { screen: 'issues', issueId: '80000000-0000-4000-8000-000000000030' }
+
+  assert.equal(placeWithin(place, [], true), place)
+  assert.deepEqual(placeWithin(place, []), { screen: 'chat' })
+  for (const bad of ['p/issues/LOJ-30', 'p/issues/..'])
+    assert.deepEqual(projectPlaceOf(bad), { screen: 'chat' })
 })
 
 test('an answer that ended is to review until the person marks it done', () => {

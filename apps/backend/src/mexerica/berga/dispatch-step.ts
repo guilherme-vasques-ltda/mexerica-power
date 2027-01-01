@@ -1,11 +1,6 @@
-import { getConversationBySessionId } from '@/lib/agent/db'
-import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
-import { getTeamMembership } from '@/lib/identity'
-import { logError } from '@/lib/observability'
-
 import { stepBrief } from './dispatch-brief'
 import { holdAtCeiling } from './dispatch-ceiling'
-import { claimStep, setStep } from './dispatch-claims'
+import { claimStep, setStep, wasStopped } from './dispatch-claims'
 import { activeDeadline } from './dispatch-deadline'
 import {
   bergaDispatchDeps,
@@ -28,6 +23,11 @@ import { checkRepeat, firstAttempt } from './until/run'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
+
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
+import { getTeamMembership } from '@/lib/identity'
+import { logError } from '@/lib/observability'
 
 export { ingestReport }
 
@@ -67,12 +67,18 @@ async function launchStep(
     )
   const methodPin = check.pin ?? step.methodPin
   const pinned = { ...step, methodPin }
+
+  if (step.reviewStamp) {
+    const { assertReviewed } = await import('./dispatch-review')
+
+    await assertReviewed(doc, pinned, bot, route)
+  }
   let brief = step.brief ?? stepBrief(bot, pinned, dependenciesOf(doc, step))
 
   if (step.projectDeadline) {
     const field = await activeDeadline(doc, step)
 
-    brief = stepBrief(bot, { ...pinned, prompt: step.prompt + '\n\n' + field.instruction }, [])
+    brief = stepBrief(bot, { ...pinned, prompt: `${step.prompt}\n\n${field.instruction}` }, [])
     if (step.brief && step.brief !== brief) throw refuseStep('The deadline request changed.')
   }
 
@@ -161,10 +167,13 @@ export async function startStep(doc: BergaRequestDoc, candidate: StoredStep, inl
       status: 'running',
       startedAt: new Date(),
     })
-    const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
+    const now = await bergaRequests().findOne(
+      { _id: doc._id },
+      { projection: { status: 1, steps: 1 } },
+    )
 
     // A stop that landed while this step was starting must still reach its Task.
-    if (!started && now?.status === 'stopped') await stopTask(doc, step)
+    if (!started && wasStopped(now, step)) await stopTask(doc, step)
   } catch (error) {
     if (await holdAtCeiling(doc, step, error, inline)) return true
     await setStep(doc, step, ['starting'], { status: 'failed', reason: reasonOf(error) })

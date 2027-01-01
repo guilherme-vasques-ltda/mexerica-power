@@ -3,6 +3,7 @@
 // turn, rendered as plain text for the first prompt of a freshly created inner
 // session.
 import { isReportedPlanPart, reportedPlanText } from '@/lib/agent/reported-plan'
+import { driveWrite } from '@/mexerica/drive/last-edit'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 import { renderStoredMessage } from '@/mexerica/stored-message-text'
 
@@ -36,6 +37,8 @@ function partText(part: unknown): string | null {
   if (isReportedPlanPart(part)) return reportedPlanText(part)
   if (typeof value.type === 'string' && value.type.startsWith('tool-')) {
     const name = value.type.slice('tool-'.length)
+
+    if (driveWrite(name)) return `[tool ${name}]`
     const input = value.input === undefined ? '' : ` ${JSON.stringify(value.input)}`
 
     return `[tool ${name}${input}]`
@@ -47,7 +50,7 @@ function partText(part: unknown): string | null {
   return null
 }
 
-function historyLine(message: UIMessage, view?: StoredTextView): string {
+export function historyLine(message: UIMessage, view?: StoredTextView): string {
   const text = message.parts
     .map(partText)
     .filter((value): value is string => value !== null && value.trim() !== '')
@@ -58,6 +61,13 @@ function historyLine(message: UIMessage, view?: StoredTextView): string {
 
 function appearsInHistory(message: UIMessage): boolean {
   return message.role === 'user' || message.role === 'assistant'
+}
+
+/** Mexerica: how much of its start the newest message loses in the preamble, when it does not fit whole. */
+export function cutFromNewest(newest: UIMessage): number {
+  const { length } = historyLine(newest)
+
+  return length > HISTORY_BUDGET_CHARS ? length - HISTORY_BUDGET_CHARS + 1 : 0
 }
 
 /** The first wholly carried message, for continuity that fills gaps in this same history. */
@@ -110,7 +120,7 @@ export function previewHistoryPreamble(
     // Only the newest message is ever cut, and from its start: its end is the
     // latest correction or answer, the part an agent most needs.
     if (line.length > budget && lines.length === 0)
-      line = historyLine(message, { start: { drop: line.length - budget + 1, marker: '…' } })
+      line = historyLine(message, { start: { drop: cutFromNewest(message), marker: '…' } })
     if (line.length > budget) {
       omitted = true
       break

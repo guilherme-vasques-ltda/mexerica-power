@@ -38,6 +38,8 @@ import { CLOUD_AGENT_DATA } from './cloud-agent-data'
 import { CLOUD_RECOVERY_DATA } from './cloud-recovery-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CLOUD_STOCK_TEAM_DATA } from './cloud-stock-data'
+import { CLOUD_HISTORY_TEAM_DATA } from './cloud-history-data'
+import { CLOUD_SALE_SIMULATOR_TEAM_DATA } from './cloud-sale-simulator-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { MODEL_CATALOG_DATA } from './model-catalog-data'
@@ -46,6 +48,7 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { CONVERSATION_FILE_MOVES_TEAM_DATA } from './conversation-file-moves-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { EXTERNAL_MCP_TEAM_DATA } from './external-mcp-data'
+import { BOT_COMPARISON_TEAM_DATA } from './bot-comparison-data'
 import { BOT_INTERVIEW_TEAM_DATA } from './bot-interview-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GITHUB_ACCOUNT_RULES_TEAM_DATA } from './github-account-rules-data'
@@ -174,6 +177,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...PERSONAL_INBOX_TEAM_DATA,
   ...BOT_DELETION_TEAM_DATA,
   BOT_INTERVIEW_TEAM_DATA,
+  BOT_COMPARISON_TEAM_DATA,
   INSTRUCTION_VERSIONS_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...GITHUB_ACCOUNT_RULES_TEAM_DATA,
@@ -185,6 +189,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...CLOUD_STOCK_TEAM_DATA,
+  ...CLOUD_HISTORY_TEAM_DATA,
+  ...CLOUD_SALE_SIMULATOR_TEAM_DATA,
   CLOUD_RECOVERY_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,

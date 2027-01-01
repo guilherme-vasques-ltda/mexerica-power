@@ -15,6 +15,10 @@ const SENDS = pattern(
   `
   send deliver(?!\\p{L}) submit forward reply share post(?!\\p{L}) publish invite call transfer pay buy purchase
   checkout donate place\\sorder
+  reserve(?!\\p{L}) book\\s(?:now|an?|the|this|my|your|it|table|room|flight|appointment)(?!\\p{L})
+  confirm\\s(?:booking|reservation|appointment) apply\\snow
+  (?:confirmar|finalizar|concluir)\\s(?:a\\s|o\\s)?(?:reserva|agendamento|inscrição|pedido)
+  reservar(?!\\p{L}) agendar(?!\\p{L}) solicitar(?!\\p{L}) candidatar réserver(?!\\p{L}) reservieren prenota(?!\\p{L}) zarezerwuj забронир заброню
   envi(?!ad) encaminh reencaminh postar respond compartilh partilh public convid ligar mandar
   pagar pague pagam compra
   reenvi compart llam invit mand envoy(?!é) transf répond partag publi appel payer paiement achet
@@ -30,10 +34,23 @@ const SENDS = pattern(
   بھیج جواب شیئر شائع کال ادائیگی خرید emondo embohovái emoherakuã ehenói
   `,
   `
-  送信 返信 転送 共有 公開 投稿 発信 支払 購入 注文 送金 送る 보내 전송 답장 전달 공유 게시 전화 결제 구매 주문 송금
+  予約する 予約を確定 예약하기 จองเลย 立即预订 立即預訂 送信 返信 転送 共有 公開 投稿 発信 支払 購入 注文 送金 送る 보내 전송 답장 전달 공유 게시 전화 결제 구매 주문 송금
   ส่ง ตอบกลับ แชร์ เผยแพร่ โพสต์ โทร จ่าย ชำระ ซื้อ
   发送 回复 转发 分享 共享 发布 呼叫 支付 付款 购买 转账 下单 提交 发表 傳送 回覆 轉寄 轉傳 發佈 發布 撥打 購買 送出
   `,
+)
+
+// A button with one of these signs the person up. A link only opens the page that does.
+const SIGNS = pattern(
+  `
+  sign\\sup(?!\\p{L}) register(?!\\p{L}) subscribe(?!\\p{L}) join(?!\\p{L}) enrol{1,2}(?!\\p{L}) rsvp create\\s(?:an\\s|my\\s)?account
+  inscrever cadastrar(?!\\p{L}) cadastre-se registrar-se registre-se participar(?!\\p{L}) criar\\s(?:uma\\s|minha\\s)?conta
+  inscreva-se participe(?!\\p{L}) (?:fazer|enviar|confirmar|concluir|finalizar)\\s(?:a\\s|minha\\s)?inscrição confirmar\\s(?:a\\s|minha\\s)?presença
+  inscribir registrarse(?!\\p{L}) registrarme crear\\s(?:una\\s|mi\\s)?cuenta s['’]inscrire créer\\s(?:un\\s|mon\\s)?compte
+  registrieren(?!\\p{L}) konto\\serstellen iscriviti iscriversi registrati(?!\\p{L}) crea\\saccount zarejestruj zapisz\\ssię
+  зарегистрир записаться зареєструв записатися daftar\\ssekarang पंजीकरण\\sकरें নিবন্ধন\\sকরুন رجسٹر\\sکریں
+  `,
+  '登録する 申し込む 가입하기 신청하기 立即注册 立即註冊 立即报名 立即報名 สมัครเลย ลงทะเบียนเลย',
 )
 
 const DELETES = pattern(
@@ -60,8 +77,22 @@ const PAYS = pattern(
   achet achèt payer paye(?!\\p{L}) command(?:e|er)(?!\\p{L}) acquist compra(?:re|lo|la)(?!\\p{L})
   bayar beli kaufe kaufen bezahl bestell überweis оплат купи заказать закажи заплат сплат замов
   zapłać kup(?!\\p{L}) kupić zamów भुगतान खरीद পেমেন্ট কিনুন কিনে ادائیگی خرید
+  donat deposit withdraw top\\sup invest(?!ig|ors?(?!\\p{L})) sell(?!\\p{L}) bid(?!\\p{L}) subscribe(?!\\p{L})
+  doar(?!\\p{L}) doe(?!\\p{L}) doação sacar saca(?!\\p{L}) saque(?!\\p{L}) lance(?!\\p{L}) recarga
+  recarreg\\p{L}*\\s(?:o\\s|meu\\s)*(?:celular|saldo)
+  assin(?:ar|a|e)(?!\\p{L})(?!.*(?:documento|contrato|pdf|newsletter))
+  donar(?!\\p{L}) retirar\\s(?:dinero|fondos) inviert invertir vend(?:er|e|a|re|i)(?!\\p{L}) puj(?:ar|a)(?!\\p{L})
+  faire\\sun\\sdon enchér donare prelev spende einzahl auszahl verkauf biete(?!\\p{L}) gebot
+  wpłać wypłać darowizn zainwest sprzeda licyt doładuj
+  пожертв пополн поповн инвестир інвест прода ставк
+  donasi setor\\suang tarik\\sdana isi\\ssaldo jual(?!\\p{L}) tawaran
+  दान निवेश बेच बोली দান বিনিয়োগ বিক্রি عطیہ فروخت بولی
   `,
-  '支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳',
+  `
+  支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳
+  寄付 入金 出金 チャージ 投資 売却 入札 기부 입금 출금 충전 투자 판매 입찰 บริจาค ฝากเงิน ถอนเงิน เติมเงิน ลงทุน เสนอราคา
+  捐款 充值 提现 投资 卖出 出价 儲值 提現 賣出 出價
+  `,
 )
 
 // Where deleted things go. In Russian and Ukrainian the word is also a shopping cart.
@@ -118,6 +149,7 @@ export function negatesAction(label: string, action: string): boolean {
 
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),
+  signs: SIGNS.test(text),
   pays: PAYS.test(text),
   deletes: DELETES.test(text),
   trashes: TRASHES.test(text),

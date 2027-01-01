@@ -57,10 +57,14 @@ export const ipcRenderer = {
     let handler = handlers.get(name)
 
     if (!handler && loadMore) {
-      loadingMore ??= loadMore().catch((error: unknown) => {
-        loadingMore = null
-        throw error
-      })
+      if (!loadingMore) {
+        // The web test reads this: the first screen must not need the late tables.
+        console.debug(`Loading the late channel tables for ${name}`)
+        loadingMore = loadMore().catch((error: unknown) => {
+          loadingMore = null
+          throw error
+        })
+      }
       await loadingMore
       handler = handlers.get(name)
     }

@@ -17,6 +17,11 @@ export const AGENT_CLI_UNSTARTABLE_MESSAGE =
   "This runtime couldn't start on its computer. Switch this Bot to another runtime, or reinstall it there from its official installer, then resend your message."
 const OPENCODE_START_COLLISION_MESSAGE =
   'OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Bot.'
+const PROJECT_RUNS_BEFORE_APPROVAL_MESSAGE =
+  'The plan did not start and nothing ran: this project has its own OpenCode settings or plugins, which can run before you approve. Choose Claude Code or Codex to see the plan first, or send the request without it.'
+/** The runtime's own sentence (opencode-config-home.mjs), which an app says in the person's language. */
+const PROJECT_PLUGINS_NEED_V2_MESSAGE =
+  'OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.'
 
 export const CHAT_MODEL_INCOMPATIBLE_CODE = 'chat_model_incompatible'
 export const CHAT_MODEL_INCOMPATIBLE_MESSAGE =
@@ -64,6 +69,10 @@ const PROVIDER_UNREACHABLE = /\bUnable to connect to API \((?:EPROTO|ECONNRESET|
  */
 const AGENT_CLI_UNSTARTABLE =
   /\bspawn (?:[^\n]*[\\/](?:codex|claude)(?:\.exe)? )?(?:EINVAL|ENOENT|EACCES|UNKNOWN)\b|\bMissing optional dependency @openai\/codex-|\bClaude Code native binary\b/u
+/** The runtime's refusal to hold a plan in a project whose own OpenCode settings can run (MEP-2722). */
+const PROJECT_RUNS_BEFORE_APPROVAL =
+  /\bthis project has its own OpenCode settings or plugins, which can run before you approve\b/u
+const PROJECT_PLUGINS_NEED_V2 = /\bOpenCode 1 does not open this project in Mexerica\b/u
 /**
  * OpenCode 2.x's `opencode acp` when the server it starts first exits before it is ready. Its
  * stderr, the real cause, is dropped; the usual one is several OpenCode processes on one data
@@ -117,6 +126,8 @@ export function plainTurnFailure(error: unknown): string | undefined {
   const setup = userSetupFailure(error)
 
   if (setup) return USER_SETUP_MESSAGE[setup]
+  if (said(error, PROJECT_RUNS_BEFORE_APPROVAL)) return PROJECT_RUNS_BEFORE_APPROVAL_MESSAGE
+  if (said(error, PROJECT_PLUGINS_NEED_V2)) return PROJECT_PLUGINS_NEED_V2_MESSAGE
   if (said(error, OPENCODE_START_COLLISION)) return OPENCODE_START_COLLISION_MESSAGE
   if (isChromeModelRefused(error)) return error.message
   if (error instanceof AppError && error.code === CHAT_MODEL_INCOMPATIBLE_CODE)

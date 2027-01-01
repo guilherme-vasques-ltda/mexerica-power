@@ -16,7 +16,14 @@ const redis = {
 
 useRedis({
   redisEnabled: () => true,
-  withRedis: (async (op: (client: never) => Promise<unknown>) => op(redis as never)) as never,
+  // As the real one: an operation that fails, such as one another suite left running, answers null.
+  withRedis: (async (op: (client: never) => Promise<unknown>) => {
+    try {
+      return await op(redis as never)
+    } catch {
+      return null
+    }
+  }) as never,
 })
 
 const { markMoving, presenceOf } = await import('./moving')

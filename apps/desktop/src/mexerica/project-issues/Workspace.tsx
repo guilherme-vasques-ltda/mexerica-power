@@ -1,5 +1,6 @@
 // A linked project the person can see: the header, filters, banners and the list or the board.
 import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { t } from '../../i18n'
 
@@ -80,16 +81,28 @@ export function Workspace({
         failed: t('Could not update Linear'),
       })
   }
-  const consent = (allowed: boolean) =>
+  const consent = (allowed: boolean, about?: { create: boolean } | { creating: true }) =>
     change.mutate({
       op: {
         kind: 'projectIssueConsent',
         projectId: at.projectId,
         allowed,
         generation: state.link.generation,
+        ...about,
       },
       failed: t('Could not save'),
     })
+  const creationConsent = (create: boolean) => consent(true, { create })
+  // A server that does not ask about creating issues does not know the field either.
+  const creates = state.link.sync.createIssue && state.create !== undefined
+  const ask =
+    !state.canWrite || !state.link.sync.enabled
+      ? undefined
+      : state.consent === 'unset'
+        ? 'updates'
+        : state.askCreate
+          ? 'create'
+          : undefined
   const display = (anchor: Element) =>
     pickers.show({
       anchor,
@@ -141,10 +154,23 @@ export function Workspace({
     retry: (sessionId) => retry([sessionId]),
   }
   const groups = useMemo(() => groupIssues(data.top, groupBy, meta), [data.top, groupBy, meta])
-  const failed = data.tasks.some((task) => task.sync === 'failed')
+  const failed = data.tasks.some((task) => task.own && task.sync === 'failed')
   const freshness = useFreshness(data.list.dataUpdatedAt, state.link.sync.enabled)
   const name = linkName(state.link)
   const clear = () => setChoices(START)
+
+  const actions = (
+    <HeaderActions
+      linkName={name}
+      linkState={freshness}
+      failed={failed}
+      view={view}
+      onSettings={() => setDialog('settings')}
+      onView={() => setView(view === 'list' ? 'board' : 'list')}
+      onKeys={() => setDialog('keys')}
+      onCreate={canCreate ? () => create() : undefined}
+    />
+  )
 
   return (
     <BoardContext.Provider value={board}>
@@ -154,18 +180,13 @@ export function Workspace({
           inert={Boolean(props.issueId)}
           className={`flex min-h-0 flex-1 flex-col ${props.issueId ? 'invisible' : ''}`}
         >
-          <Header projectName={props.projectName} onBack={props.onBack}>
-            <HeaderActions
-              linkName={name}
-              linkState={freshness}
-              failed={failed}
-              view={view}
-              onSettings={() => setDialog('settings')}
-              onView={() => setView(view === 'list' ? 'board' : 'list')}
-              onKeys={() => setDialog('keys')}
-              onCreate={canCreate ? () => create() : undefined}
-            />
-          </Header>
+          {props.actionsIn === undefined ? (
+            <Header projectName={props.projectName} onBack={props.onBack}>
+              {actions}
+            </Header>
+          ) : (
+            props.actionsIn && createPortal(actions, props.actionsIn)
+          )}
           <Toolbar
             tab={choices.tab}
             chips={choices.chips}
@@ -184,13 +205,19 @@ export function Workspace({
             offline={!online}
             stale={data.list.isError && Boolean(data.list.data)}
             readOnly={!state.canWrite}
+            byRole={state.readOnly === 'role'}
             tasks={data.tasks}
             issues={data.issues}
-            askConsent={state.consent === 'unset' && state.link.sync.enabled && state.canWrite}
+            ask={ask}
+            creates={creates}
             viewer={meta?.viewer ?? null}
             saving={change.isPending}
             onConnect={props.onConnectLinear}
-            onConsent={consent}
+            onConsent={
+              ask === 'create'
+                ? creationConsent
+                : (allowed) => consent(allowed, allowed && creates ? { creating: true } : undefined)
+            }
             onRetry={retry}
             onChoose={pickers.task}
           />
@@ -219,6 +246,7 @@ export function Workspace({
             writes={state.link.sync.enabled && state.consent === 'yes'}
             offline={!online}
             readOnly={!state.canWrite}
+            byRole={state.readOnly === 'role'}
             onGo={props.onIssueChange}
             onCreate={() => create()}
             onHelp={() => setDialog('keys')}
@@ -236,7 +264,8 @@ export function Workspace({
         pickers={pickers}
         change={change}
         meta={meta}
-        onConsent={consent}
+        onConsent={(allowed) => consent(allowed)}
+        onCreateConsent={creationConsent}
       />
     </BoardContext.Provider>
   )

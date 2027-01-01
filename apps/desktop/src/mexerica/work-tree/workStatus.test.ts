@@ -30,6 +30,13 @@ test('a turn that ended after nobody approved its step is not done, unless it wa
   assert.equal(workStatusOf({ expiredApproval: true }, { state: 'active' }), 'running')
 })
 
+test('a message that waits for its turn is queued, whatever the last turn left', () => {
+  assert.equal(workStatusOf({ queued: true }, ended), 'queued')
+  assert.equal(workStatusOf({ queued: true }, { ...idle, phase: 'failed' }), 'queued')
+  assert.equal(workStatusOf({ queued: true }, { state: 'active' }), 'running')
+  assert.equal(workStatusOf({ ...question(), queued: true }, idle), 'waiting')
+})
+
 test('each status needs its own proof', () => {
   const approval: RuntimeExecution = {
     state: 'active',

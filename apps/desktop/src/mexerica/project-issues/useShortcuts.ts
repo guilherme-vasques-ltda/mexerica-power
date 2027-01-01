@@ -2,6 +2,8 @@
 // dialog is open.
 import { useEffect, useRef } from 'react'
 
+import { useOwnKeys } from './useOwnKeys'
+
 import type { Property } from './context'
 import type { RefObject } from 'react'
 
@@ -30,6 +32,7 @@ function move(root: HTMLElement, step: number) {
 
 export function useShortcuts(root: RefObject<HTMLElement | null>, actions: Shortcuts) {
   const latest = useRef(actions)
+  const own = useOwnKeys(root)
 
   useEffect(() => {
     latest.current = actions
@@ -39,18 +42,9 @@ export function useShortcuts(root: RefObject<HTMLElement | null>, actions: Short
       const area = root.current
       const target = event.target as HTMLElement
 
-      // Underneath the page of an issue the list is inert and keeps quiet.
-      if (
-        !area ||
-        area.closest('[inert]') ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      )
-        return
-      // Only this area's keys: another pane of the app keeps its own.
-      if (target !== document.body && !area.contains(target)) return
+      if (!area || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      // Only this area's keys. Underneath the page of an issue the list is inert and keeps quiet.
+      if (!own(target)) return
       if (target.closest(BUSY) || document.querySelector('[aria-modal="true"]')) return
       const key = event.key.toLowerCase()
       const step = { j: 1, arrowdown: 1, k: -1, arrowup: -1 }[key]
@@ -77,5 +71,5 @@ export function useShortcuts(root: RefObject<HTMLElement | null>, actions: Short
     document.addEventListener('keydown', onKey)
 
     return () => document.removeEventListener('keydown', onKey)
-  }, [root])
+  }, [root, own])
 }

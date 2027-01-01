@@ -20,6 +20,7 @@ import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { SkybergaBridge, SkybergaSettingsBridge, SessionSnapshot } from '../skyberga/bridge.ts'
 import type { DesktopBridge } from '../skyberga/desktop-bridge.ts'
 import type { Grants } from './GrantNotice'
+import type { ReactNode } from 'react'
 
 export type EntryBridge = {
   settings: Pick<SkybergaSettingsBridge, 'load' | 'update'>
@@ -27,6 +28,8 @@ export type EntryBridge = {
   host?: Pick<DesktopBridge['host'], 'bar' | 'onBar' | 'request'>
 }
 type Status = 'off' | 'ready' | 'working' | 'needed'
+/** Skyberga said as a menu row: its state in words and what a click does. */
+export type SkybergaRow = { label: string; status: Status | 'unknown'; open: () => void }
 
 const FACE: Record<Status, MexeriquinhaState> = {
   off: 'livre',
@@ -97,9 +100,12 @@ function useSession(bridge: EntryBridge | null) {
 export function SkybergaEntry({
   bridge: given,
   grants,
+  render,
 }: {
   bridge?: EntryBridge | null
   grants?: Grants
+  /** Draws it somewhere else than the rail's button; called with nothing while there is none. */
+  render?: (row?: SkybergaRow) => ReactNode
 }) {
   const [bridge] = useState(() => (given === undefined ? appBridge() : given))
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -131,7 +137,7 @@ export function SkybergaEntry({
     }
   }, [refresh])
 
-  if (!bridge || (enabled === null && !unread)) return null
+  if (!bridge || (enabled === null && !unread)) return <>{render?.()}</>
   const view = session && barView(session)
   const live = session?.update.live ?? null
   const liveNeeds = live === 'needs' && session?.snapshot?.state !== 'paused_human'
@@ -191,6 +197,14 @@ export function SkybergaEntry({
         : view
           ? `Skyberga: ${shortOf()}`
           : railText('Skyberga: on')
+
+  if (render)
+    return (
+      <>
+        {render({ label, status: enabled === null ? 'unknown' : status, open: () => void open() })}
+        {permission.dialog}
+      </>
+    )
 
   return (
     <>

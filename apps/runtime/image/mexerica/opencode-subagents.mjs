@@ -2,7 +2,9 @@
 // is dropped, and the subagent then waits for good, with the turn. Its event stream has the
 // request, so it is asked here under the conversation's own session, and the answer handed back.
 //
-// 2.x does ask over ACP, but titles the call with the words the model described the subagent by.
+// 2.x does ask over ACP, but titles the call with the words the model described the subagent by. Its
+// subagents work on after the turn that started them, and the agent then replies once more with what
+// they found. The runtime takes requests and replies only from a session that says it is active.
 
 import {
   openCodeEvents,
@@ -14,6 +16,8 @@ import {
 // How often a working subagent is reported, well inside the runtime's inactivity timeout.
 const REPORT_MS = 30_000
 const RECONNECT_MS = 500
+// Nothing says that a reply the agent began on its own has ended, only its silence.
+const QUIET_MS = 10_000
 
 const OPTIONS = [
   { optionId: 'once', kind: 'allow_once', name: 'Allow once' },
@@ -42,7 +46,8 @@ function askedCall(asked, input) {
 
 /**
  * `write` sends a message to the client, `isOpen` says whether a session is one the client opened,
- * `isWorking` whether a turn runs in it, and `active` marks it as heard from.
+ * `isWorking` whether a turn runs in it, `active` marks it as heard from, and `state`
+ * reports it active or idle.
  */
 export function openCodeSubagents({
   write,
@@ -50,11 +55,18 @@ export function openCodeSubagents({
   isOpen,
   isWorking,
   active,
+  state,
   watch = openCodeEvents,
+  quietMs = QUIET_MS,
 }) {
   const asks = new Map()
   const streams = new Map()
   const reported = new Map()
+  // What 2.x subagents asked and nobody answered yet, by request, with its session.
+  const waits = new Map()
+  // The sessions 2.x subagents worked for, and the replies those began on their own.
+  const helped = new Set()
+  const replies = new Map()
   let nextId = 0
 
   const root = async (endpoint, directory, child) => {
@@ -102,9 +114,21 @@ export function openCodeSubagents({
     if (sessionId && isWorking(sessionId)) active(sessionId, true)
   }
 
+  const childSession = ({ toolCall, update } = {}) =>
+    (toolCall ?? update)?._meta?.['opencode/child-session']
+  const busy = (sessionId) => replies.has(sessionId) || [...waits.values()].includes(sessionId)
+  const settle = (sessionId) => {
+    if (!isWorking(sessionId) && !busy(sessionId)) state(sessionId, 'idle')
+  }
+  const stopReply = (sessionId) => {
+    clearTimeout(replies.get(sessionId)?.timer)
+    replies.delete(sessionId)
+  }
+
   return {
     /** Follows the directory of a session whose turn starts. */
     follow(endpoint, directory, sessionId) {
+      stopReply(sessionId)
       if (!endpoint || !directory || streams.has(directory)) return
       const stream = {}
       streams.set(directory, stream)
@@ -128,8 +152,45 @@ export function openCodeSubagents({
         },
       )
     },
+    /** A 2.x subagent's request goes to the client: its session is active until the answer. */
+    asked(message) {
+      const { sessionId } = message.params
+      if (!childSession(message.params)) return
+      waits.set(message.id, sessionId)
+      if (!isWorking(sessionId)) state(sessionId, 'active')
+    },
+    /** What the agent sends between turns: a reply it begins on its own is active until it is quiet. */
+    sent({ sessionId, update }, opens) {
+      // What a subagent does once the turn has ended is not sent: only the call that started it is.
+      if (update.name === 'subagent') helped.add(sessionId)
+      if (childSession({ update })) return
+      if (isWorking(sessionId) || !helped.has(sessionId)) return
+      if (!replies.has(sessionId)) {
+        if (!opens) return
+        replies.set(sessionId, { tools: new Set() })
+        state(sessionId, 'active')
+      }
+      const reply = replies.get(sessionId)
+      if (['completed', 'failed'].includes(update.status)) reply.tools.delete(update.toolCallId)
+      else if (update.toolCallId) reply.tools.add(update.toolCallId)
+      clearTimeout(reply.timer)
+      if (reply.tools.size) return
+      reply.timer = setTimeout(() => {
+        replies.delete(sessionId)
+        settle(sessionId)
+      }, quietMs)
+      reply.timer.unref?.()
+    },
+    busy,
     /** Whether `message` answers one of these requests, which is then handed to OpenCode. */
     answered(message) {
+      const late = message.method === undefined && waits.get(message.id)
+      if (late) {
+        waits.delete(message.id)
+        // After the answer itself has gone to OpenCode.
+        setImmediate(() => settle(late))
+        return false
+      }
       const waiting = message.method === undefined && asks.get(message.id)
       if (!waiting) return false
       asks.delete(message.id)
@@ -149,6 +210,9 @@ export function openCodeSubagents({
       const open = [...streams.values()]
       streams.clear()
       asks.clear()
+      waits.clear()
+      helped.clear()
+      for (const sessionId of [...replies.keys()]) stopReply(sessionId)
       for (const { stop } of open) stop?.()
     },
   }

@@ -22,7 +22,7 @@ notifyManager.setScheduler(queueMicrotask)
 
 type Op = IssuesOperation | { kind: 'capabilities' }
 
-const { answer } = await import('../../../test-fixtures/projects/issues-server')
+const { answer, forgetAnswers } = await import('../../../test-fixtures/projects/issues-server')
 const { PROJECT_ID, TEAM } = await import('../../../test-fixtures/projects/issues-data')
 
 let screen = 'list'
@@ -104,6 +104,7 @@ afterEach(async () => {
   queryClient.clear()
   dom.document.body.innerHTML = ''
   override = nothing
+  forgetAnswers()
   sent = []
   toasts.length = 0
 })
@@ -126,6 +127,24 @@ test('someone without access sees no names and no issues', async () => {
   assert.equal(of('projectIssues').length, 0)
 })
 
+test('a connected account without access is told so, and never asked to connect', async () => {
+  const box = await open('noaccess')
+  const text = box.textContent ?? ''
+
+  assert.match(text, /Your Linear account has no access to this Linear team/)
+  assert.match(text, /Ask whoever manages this Linear workspace/)
+  assert.doesNotMatch(text, /Connect your Linear|LOJ-|Loja/)
+  assert.equal(of('projectIssues').length, 0)
+})
+
+test('while the project creates issues, the first question says so', async () => {
+  await open('consent')
+  assert.match(
+    page().textContent ?? '',
+    /update Linear in your name.*without an issue will get one/,
+  )
+})
+
 test('the yes is sent with the generation of the link', async () => {
   await open('consent')
   await press(button(/^Allow updates$/))
@@ -135,10 +154,32 @@ test('the yes is sent with the generation of the link', async () => {
       kind: 'projectIssueConsent',
       projectId: PROJECT_ID,
       allowed: true,
+      creating: true,
       generation: '90000000-0000-4000-8000-000000000001',
     },
   ])
 })
+
+for (const [name, create] of [
+  ['Allow', true],
+  ['Not now', false],
+] as const) {
+  test(`asked about creating issues, ${name} answers only that`, async () => {
+    await open('askcreate')
+    assert.match(page().textContent ?? '', /create issues in your name/)
+    await press(button(new RegExp(`^${name}$`)))
+
+    assert.deepEqual(of('projectIssueConsent'), [
+      {
+        kind: 'projectIssueConsent',
+        projectId: PROJECT_ID,
+        allowed: true,
+        create,
+        generation: '90000000-0000-4000-8000-000000000001',
+      },
+    ])
+  })
+}
 
 test('a new issue tried again after a failure keeps the same id', async () => {
   let fail = true
@@ -214,3 +255,33 @@ test('linking sends the account and the part of Linear chosen', async () => {
   assert.equal(link?.accountId, 'key:1')
   assert.equal(link?.scope.kind, 'team')
 })
+
+for (const own of [false, true])
+  test(`a Task that fell behind is announced only to its owner (own: ${String(own)})`, async () => {
+    override = (op) =>
+      op.kind === 'projectIssueTasks'
+        ? {
+            ok: true,
+            value: {
+              tasks: [
+                {
+                  sessionId: 'behind',
+                  title: 'Behind',
+                  own,
+                  status: 'open',
+                  bot: null,
+                  pulls: [],
+                  issueId: null,
+                  sync: 'pending',
+                  errorCode: 'linear_own_account_required',
+                },
+              ],
+            },
+          }
+        : undefined
+    await open('consent')
+    const text = page().textContent ?? ''
+
+    assert.equal(/Could not update .* in Linear/.test(text), own)
+    assert.equal(/update Linear in your name/.test(text), !own)
+  })

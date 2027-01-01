@@ -129,7 +129,7 @@ struct ChannelView: View {
         let status = bot.map(store.jobState)
         let presence = channel.agents.first(where: { $0.sessionId == id })?.presence ?? bot?.presence
         if presence?.state == "offline", let presence { return (presence.tag.word, Theme.attention) }
-        if status == .waiting || !channel.questions.list.isEmpty {
+        if status == .waiting || !channel.questions.list.isEmpty || !channel.approvals.list.isEmpty {
             return (String(localized: "Waiting for you"), Theme.attention)
         }
         if answeringHere { return (String(localized: "Answering…"), Theme.link) }
@@ -293,7 +293,7 @@ struct ChannelView: View {
     private var rows: [ChatRow] {
         ChannelPost.items(posts: channel.posts, events: channel.events, typing: typing,
                           questions: channel.questions.list, cards: cards, fallback: fallbackBot,
-                          replyFailures: channel.showsReplyFailures)
+                          replyFailures: channel.showsReplyFailures, approvals: botSession == nil ? [] : channel.approvals.list)
             .map { ChatRow.channel(id: $0.id, item: $0.item) }
     }
 
@@ -876,6 +876,12 @@ struct ChannelView: View {
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
                 ToolCardView(card: card, page: BotPage(card.id, in: botSession?.messages ?? [], teamId: channel.teamId), onPage: { openPage = $0 }) { openCard = card }
+            case .approval(let approval):
+                if let botSession {
+                    ChatApprovalCard(approval: approval, session: botSession, approvals: channel.approvals) {
+                        if canOpenTask { open(botSession.sessionId, title: channel.title) }
+                    }
+                }
             case .question(let question):
                 BotQuestionCard(
                     question: question,

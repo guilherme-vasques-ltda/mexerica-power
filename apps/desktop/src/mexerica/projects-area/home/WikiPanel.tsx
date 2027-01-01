@@ -3,6 +3,7 @@ import { t } from '../../../i18n'
 import { DecisionExplorer } from '../../projects/DecisionExplorer'
 import { ProjectNotes } from '../../projects/ProjectNotes'
 import { useCapability, useProjectNotesEnabled } from '../../projects/queries'
+import { WikiSettings } from '../wiki'
 
 /** What people keep about the project. It is theirs to read: the project's Bot does not get it. */
 export function WikiPanel({ teamId, projectId }: { teamId: string; projectId: string }) {
@@ -12,6 +13,7 @@ export function WikiPanel({ teamId, projectId }: { teamId: string; projectId: st
 
   return (
     <div className="project-home-stack">
+      <WikiSettings teamId={teamId} projectId={projectId} />
       {keepsNotes && (
         <p className="project-home-note">
           {t('The project’s Bot does not read these notes on its own.')}
