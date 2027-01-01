@@ -1,0 +1,111 @@
+// The same payment twice in one turn waits for the person, against a real MongoDB.
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+
+import { bergaRequests } from './dispatch-store'
+import { PAID_ALREADY } from './sent-copy'
+import { heldAgain, sentOnceDeps } from './sent-once'
+
+import type { CardOutcome } from '../computer-access/access-card'
+
+const USER = new ObjectId().toHexString()
+const TEAM = new ObjectId().toHexString()
+const realCard = sentOnceDeps.card
+const lines: string[] = []
+const answers = (outcome: CardOutcome) => {
+  sentOnceDeps.card = async (_who, line) => {
+    lines.push(line)
+
+    return outcome
+  }
+}
+const bill = { notes: 'x'.repeat(900), amount: 50, currency: 'BRL', to: 'sol@acme.test' }
+
+async function open() {
+  const sessionId = crypto.randomUUID()
+  const now = new Date()
+
+  await agentConversations().insertOne({
+    sessionId,
+    userId: USER,
+    teamId: TEAM,
+    createdAt: now,
+    lastActiveAt: now,
+  } as never)
+  await bergaRequests().insertOne({
+    _id: crypto.randomUUID(),
+    userId: USER,
+    teamId: TEAM,
+    status: 'running',
+    steps: [{ index: 0, key: sessionId, sessionId, status: 'running' }],
+  } as never)
+
+  return { userId: USER, sessionId }
+}
+
+const endTurn = async (sessionId: string) => {
+  await Bun.sleep(2)
+  await agentConversations().updateOne({ sessionId }, {
+    $set: { mexericaLastTurn: { startedAt: new Date(0), at: new Date(), ended: 'normal' } },
+  } as never)
+  await Bun.sleep(2)
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('the same payment in one turn', () => {
+  beforeAll(connectDb)
+  afterEach(async () => {
+    lines.length = 0
+    sentOnceDeps.card = realCard
+    await bergaRequests().deleteMany({ userId: USER })
+    await agentConversations().deleteMany({ userId: USER })
+  })
+  afterAll(closeDb)
+
+  test('asks, with how much and to whom first and the words in sight', async () => {
+    answers('approved')
+    const who = await open()
+
+    expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
+    expect(await heldAgain(who, 'pay_invoice', { ...bill })).toBeUndefined()
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toStartWith(
+      `"amount":50 "currency":"BRL" "to":"sol@acme.test" · ${PAID_ALREADY.en} · pay_invoice`,
+    )
+  })
+
+  test('a no holds that one until the turn ends, and no other payment', async () => {
+    answers('rejected')
+    const who = await open()
+
+    await heldAgain(who, 'pay_invoice', bill)
+    expect(await heldAgain(who, 'pay_invoice', bill)).toContain('already requested in this turn')
+    expect(await heldAgain(who, 'pay_invoice', bill)).toContain('already requested in this turn')
+    expect(await heldAgain(who, 'pay_invoice', { ...bill, amount: 51 })).toBeUndefined()
+    expect(lines).toHaveLength(1)
+    await endTurn(who.sessionId)
+    expect(await heldAgain(who, 'pay_invoice', bill)).toBeUndefined()
+    expect(lines).toHaveLength(1)
+  })
+
+  test('of ten sent at once, one goes out without the person', async () => {
+    answers('rejected')
+    const who = await open()
+    const all = await Promise.all(
+      Array.from({ length: 10 }, () => heldAgain(who, 'pay_invoice', bill)),
+    )
+
+    expect(all.filter((held) => held === undefined)).toHaveLength(1)
+  })
+
+  test('messages and posts are left as they were', async () => {
+    answers('rejected')
+    const who = await open()
+
+    for (const tool of ['send_email', 'publish_post'])
+      for (let time = 0; time < 2; time++) expect(await heldAgain(who, tool, bill)).toBeUndefined()
+    expect(lines).toEqual([])
+  })
+})
