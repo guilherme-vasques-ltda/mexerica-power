@@ -64,6 +64,7 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
     '    await nuphosSyncRuntimeSkills(params);',
     '  async handleElicitation(params) {\n    try {',
+    '    const sessionState = this.getSessionState(params.sessionId);\n    sessionState.currentTurnId = null;',
     handoff(''),
     handoff(' ?? []'),
     handoff(''),
@@ -76,6 +77,12 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     /request\.mcpServers \?\? \[\]\), request\._meta\?\.\['ai\.nuphos\/codex'\]\?\.env/u,
   )
   assert.match(patched, /function nuphosBoxDesktopMcpServers\(/u)
+  // It keeps for good the folders a session opens with, so the linked ones come with each turn only.
+  assert.doesNotMatch(patched, /await mexericaLinkedRepos\(params\)/u)
+  assert.match(
+    patched,
+    /sessionState\.additionalDirectories = await mexericaLinkedForCodex\(sessionState\.cwd\)/u,
+  )
   // The env Codex's session carries names the session, as Claude's does.
   const servers = nuphosBoxDesktopMcpServers(bridge, { NUPHOS_SESSION_ID: 'c1' }, box)
 

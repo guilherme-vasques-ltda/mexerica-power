@@ -42,6 +42,16 @@ export const usePushed = (teamId: string) => useSyncExternalStore(watch, () => p
 export const markBehind = (client: QueryClient, queryKey: QueryKey) =>
   client.setQueryData<{ revision: string }>(queryKey, (last) => last && { ...last, revision: '' })
 
+/** The lists, and what waits on the viewer beside them, which rests as they do (sidePollMs). */
+function readLists(client: QueryClient, teamId: string) {
+  for (const queryKey of [
+    queryKeys.agentSessions(teamId),
+    queryKeys.inbox(teamId),
+    queryKeys.channelMentions(teamId),
+  ])
+    void readNews(client, queryKey)
+}
+
 type Cached = { agents?: { sessionId: string }[] } | undefined
 
 /**
@@ -63,12 +73,12 @@ export function applyChange(
       connected.delete(teamId)
       leavePace(teamId)
       // Its next read may be half a minute away, and what changes until then is not heard.
-      void readNews(client, queryKeys.agentSessions(teamId))
+      readLists(client, teamId)
     }
     for (const changed of watchers) changed()
   }
   chatChanged(sessionId)
-  if (sessionId && wakeList(teamId)) void readNews(client, queryKeys.agentSessions(teamId))
+  if (sessionId && wakeList(teamId)) readLists(client, teamId)
   // Older rows beyond the first page also need to catch up after a photo change.
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })

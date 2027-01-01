@@ -71,9 +71,9 @@ export const SKILL_PACK_SOURCES: readonly SkillPackSource[] = [
     title: 'Video editing',
     publisher: 'kajisho5',
     description: {
-      en: 'Your Agent edits videos on your computer: cuts pauses, makes them vertical, adds captions, picks the best moments and joins clips. Use it with your own videos or ones from people you trust. What is said becomes text that the AI you use reads. Needs FFmpeg and Node.js; captions download a 250 MB speech model.',
+      en: 'Your Agent edits videos on your computer: cuts pauses, makes them vertical, adds captions, picks the best moments and joins clips. Use it with your own videos or ones from people you trust. What is said becomes text that the AI you use reads. Installs nothing by hand: with your approval, it downloads what is missing, up to about 410 MB.',
       'pt-BR':
-        'Seu Agente edita vídeos no seu computador: tira pausas, põe em pé, legenda, escolhe os melhores trechos e junta gravações. Use com vídeos seus ou de quem você confia. O que é falado vira texto, lido pela IA que você usa. Precisa do FFmpeg e do Node.js; a legenda baixa um modelo de fala de 250 MB.',
+        'Seu Agente edita vídeos no seu computador: tira pausas, põe em pé, legenda, escolhe os melhores trechos e junta gravações. Use com vídeos seus ou de quem você confia. O que é falado vira texto, lido pela IA que você usa. Você não instala nada à mão: com a sua aprovação, ela baixa o que faltar, até cerca de 410 MB.',
     },
     homepage: 'https://github.com/kajisho5/ffmpeg-skill',
     license: { spdx: 'MIT', marker: 'Permission is hereby granted, free of charge' },

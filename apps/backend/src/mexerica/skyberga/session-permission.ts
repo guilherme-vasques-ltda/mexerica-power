@@ -73,7 +73,7 @@ async function openMode(turn: Turn, device?: string) {
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
 
-type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean }
+type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean; files?: boolean }
 
 /** Nothing was called yet, and the request may have nothing to do with the screen. */
 const PAUSED_TURN =
@@ -121,7 +121,7 @@ export async function skybergaTurnLine(
     '{"steps":[{"action":"open_app","app":"…"}]} or {"steps":[{"action":"open_url","url":"…"}]}. ' +
     'If the request depends on what is open, read it with {"steps":[]} instead. Do not assume which browser is open. ' +
     'Do not ask again or use another computer or browser control tool. ' +
-    `Only these actions: ${stepActions(live.pointer).join(', ')}.`
+    `Only these actions: ${stepActions(live.pointer, live.files).join(', ')}.`
   )
 }
 

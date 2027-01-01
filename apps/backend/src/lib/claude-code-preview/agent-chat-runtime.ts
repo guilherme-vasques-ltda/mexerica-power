@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { getConversationPreviewAttachment, isTurnRevoked } from '@/lib/agent/db'
+import { reportRefusedSignIn } from '@/lib/agent/devices/agent-registry-store'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
@@ -141,7 +142,7 @@ export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
       throw error
     })
 
-  return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn)
+  return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn, reportRefusedSignIn)
 }
 
 /** `reopened`: an earlier pass of this turn made the session and lost its connection. */
@@ -403,7 +404,7 @@ async function promptTurn(
       }).then(() => false, unasked))
 
     if (skipped || activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (args.endpoint.engineKind) {
+    if (args.endpoint.engineKind || args.endpoint.provider === 'pi') {
       await captureReplyOrigin(
         args,
         session.openabSessionId,

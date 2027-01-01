@@ -8,7 +8,21 @@ export function renewalRecord(
   state: CloudSubscription,
   actions: RenewalAction[],
   now: Date,
+  keepMs: number,
 ): RenewalRecord {
+  const keepUntil =
+    state.status === 'retained'
+      ? previous?.status === 'retained' && previous.keepUntil
+        ? previous.keepUntil
+        : new Date(now.getTime() + keepMs)
+      : undefined
+
+  if (
+    state.status === 'retained' &&
+    (!Number.isSafeInteger(keepMs) || keepMs <= 0 || !Number.isFinite(keepUntil?.getTime()))
+  )
+    throw new RangeError('Invalid keep period')
+
   const revision = (previous?.revision ?? 0) + 1
   const pending = previous?.pending.filter(({ kind }) => stillNeeded(kind, state)) ?? []
   const allocations = state.allocations ?? [state.allocation]
@@ -56,6 +70,7 @@ export function renewalRecord(
     cycle: state.cycle,
     status: state.status,
     graceUntil: state.graceUntil,
+    ...(keepUntil ? { keepUntil } : {}),
     review: state.review,
     checkedAt: now,
     revision,
