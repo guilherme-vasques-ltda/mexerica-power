@@ -57,9 +57,13 @@ try {
   const stack = join(source, 'scripts/e2e/stack.ts')
   const stackCode = await readFile(stack, 'utf8')
   const loop = '  for (const [label, name, provider] of ['
+  const storage = '    ...(await startStorage(storagePort)),'
 
   assert.ok(stackCode.includes(loop))
-  await writeFile(stack, stackCode.replace(loop, `  if (process.env.CORNER_BENCH === '1') return stack\n\n${loop}`))
+  assert.ok(stackCode.includes(storage))
+  await writeFile(stack, stackCode
+    .replace(loop, `  if (process.env.CORNER_BENCH === '1') return stack\n\n${loop}`)
+    .replace(storage, `    ...(process.env.CORNER_BENCH === '1' ? {} : await startStorage(storagePort)),`))
 
   await copyFile(join(here, 'corner-run-bench.mjs'), runner)
   try {

@@ -196,7 +196,7 @@ try {
   panel.close()
 } catch (error) {
   const message = String(error?.message ?? '')
-  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode)/iu.exec(message)
+  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
   process.exitCode = 1
