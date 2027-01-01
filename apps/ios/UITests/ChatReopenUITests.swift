@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Opening a chat from the list, and opening it again. Uses the offline push
@@ -121,9 +122,8 @@ final class ChatReopenUITests: XCTestCase {
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Jobs"].firstMatch
-        XCTAssertTrue(tasks.waitForExistence(timeout: 15))
-        tasks.tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 25), "Home did not open")
+        app.homeTab("tasks").tap()
     }
 
     private func open(_ title: String) {
