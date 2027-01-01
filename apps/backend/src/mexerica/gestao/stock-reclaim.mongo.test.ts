@@ -31,6 +31,7 @@ import { setStockMachine } from '../cloud-stock/operator'
 import { confirmReentryWipe } from '../cloud-stock/reentry'
 import type { VerifyReentryWipe } from '../cloud-stock/reentry'
 import { ensureStockIndexes, stockMachines, stockOrders } from '../cloud-stock/store'
+import { MEXERICA_TEAM_DATA } from '../team-data/registry'
 
 import { KEY, NOW, OWNER_TOKEN } from './app-test-support'
 import { createGestaoApp } from './app'
@@ -598,6 +599,60 @@ describe.skipIf(!enabled)('reclaiming retained machines', () => {
     expect(secondBoxes.map(({ deviceId }) => deviceId)).toEqual([secondLinked.deviceId!])
     expect(secondBoxes.every(({ box }) => box?.teamId === secondTeam.teamId)).toBe(true)
     expect(secondBoxes.some(({ deviceId }) => deviceId === order.deviceId)).toBe(false)
+  })
+
+  test('the machine of a deleted team is given back only after its rows are gone, and needs a wipe', async () => {
+    const machine = await preparedMachine()
+    const { order } = await paidOrder(machine.machineId)
+    const manager = management()
+    const reference = (await stockMachines().findOne({ _id: machine.machineId }))!.providerRef
+    const post = async (path: string, body: object) => {
+      const response = await manager.app.fetch(request(path, 'POST', NOW, body))
+
+      return { status: response.status, body: (await response.json()) as Record<string, unknown> }
+    }
+    const erased = async () => {
+      const response = await manager.app.fetch(request('/v1/stock/reclaimable', 'GET', NOW))
+      const body = (await response.json()) as { erased: { machineId: string }[] }
+
+      return body.erased.some(({ machineId }) => machineId === machine.machineId)
+    }
+    const ask = { id: machine.machineId, reference, passkey: 'fictitious-passkey' }
+
+    manager.setNow(NOW)
+    expect(await erased()).toBe(false)
+    expect((await post('/v1/stock/reclaim', ask)).body).toEqual({
+      error: { code: 'not_reclaimable' },
+    })
+    await stockOrders().deleteMany({ teamId: order.teamId })
+    expect(await erased()).toBe(false)
+    expect((await post('/v1/stock/reclaim', ask)).status).toBe(409)
+    for (const entry of MEXERICA_TEAM_DATA)
+      if (entry.collection.startsWith('mexerica_cloud_')) await entry.eraseTeam?.(order.teamId)
+    expect(await erased()).toBe(true)
+    expect(
+      (await post('/v1/stock/reclaim', { ...ask, reference: 'another-machine' })).body,
+    ).toEqual({ error: { code: 'reference_mismatch' } })
+    const answers = await Promise.all([
+      post('/v1/stock/reclaim', ask),
+      post('/v1/stock/reclaim', ask),
+    ])
+
+    expect(answers.filter(({ status }) => status === 200).length).toBeGreaterThan(0)
+    const saved = await stockMachines().findOne({ _id: machine.machineId })
+
+    expect(saved).toMatchObject({
+      generation: machine.generation + 1,
+      reentryGeneration: machine.generation + 1,
+      reentryRequired: true,
+      verified: false,
+    })
+    expect(saved).not.toHaveProperty('orderId')
+    expect(await erased()).toBe(false)
+    expect((await post('/v1/stock/enroll', ask)).body).toEqual({
+      error: { code: 'isolation_evidence_required' },
+    })
+    expect((await post('/v1/stock/reclaim', ask)).body).toMatchObject({ alreadyReclaimed: true })
   })
 
   test('a new paid subscription before keepUntil resumes the same computer', async () => {
