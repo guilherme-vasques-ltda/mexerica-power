@@ -48,3 +48,30 @@ test('what is secret stays out of the lead too', () => {
   expect(line).not.toMatch(/AAA|BBB|CCC|DDDD/u)
   expect(shownCall('create_row', { row: 1 })).toBe('create_row {"row":1}')
 })
+
+const TURNS = [0x061c, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067]
+  .concat(0x2068, 0x2069)
+  .map((code) => String.fromCodePoint(code))
+
+test.each(TURNS)('nothing turns the order the amount and the address are read in', (turn) => {
+  const line = shownCall(`pay${turn}_invoice`, {
+    [`amount${turn}`]: `${turn}1250.00${turn}`,
+    to: `ana${turn}@acme.test`,
+    note: `x${turn}y`,
+    number: `4111${turn}111111111111`,
+  })
+
+  expect(line).not.toMatch(/\p{Bidi_Control}/u)
+  expect(line).toStartWith('"amount":"1250.00" "to":"ana@acme.test" · pay_invoice ')
+  expect(line).not.toContain('4111111111111111')
+})
+
+test('a call written as text is read in order too', () => {
+  const turn = String.fromCodePoint(0x202e)
+
+  for (const args of [
+    JSON.stringify({ amount: `${turn}001`, to: 'ana@acme.test' }),
+    String.raw`{"amount":"\u202e001","to":"ana@acme.test"}`,
+  ])
+    expect(shownCall('pay_invoice', args)).toStartWith('"amount":"001" "to":"ana@acme.test"')
+})
