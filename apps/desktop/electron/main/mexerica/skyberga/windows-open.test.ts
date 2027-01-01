@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { windowsOpened } from './windows-open.ts'
+import { windowsOpened, withColdFocus } from './windows-open.ts'
 
 import type { Surface } from './safety-gate.ts'
 
@@ -62,4 +62,26 @@ test('the same origin is not enough when the gate sees another window', async ()
     ),
     false,
   )
+})
+
+test('confirmation stops the focus helper rather than waiting for its deadline', async () => {
+  let stopped = false
+  const status = await withColdFocus(
+    new AbortController().signal,
+    (signal) =>
+      new Promise((resolve) => {
+        signal.addEventListener(
+          'abort',
+          () => {
+            stopped = true
+            resolve()
+          },
+          { once: true },
+        )
+      }),
+    async () => true,
+  )
+
+  assert.equal(status, 'done')
+  assert.equal(stopped, true)
 })

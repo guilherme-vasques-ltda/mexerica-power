@@ -25,7 +25,8 @@ import { inputEnds, previewLocked } from './preview-lock.ts'
 import { sameSurface } from './safety-gate.ts'
 import { pauseFor, savesWith, showsSaved, watchFor, windowTrace } from './step-evidence.ts'
 import { desktopApps } from './windows-apps.ts'
-import { windowsOpened } from './windows-open.ts'
+import { prepareColdEdge, windowsOpened, withColdFocus } from './windows-open.ts'
+import { nativeHelper } from './windows.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
@@ -76,6 +77,7 @@ export type Deps = {
   openExternal: (url: string) => Promise<void>
   /** What was copied last. */
   copied?: () => Promise<Copied>
+  prepareColdPage?: (url: string, signal: AbortSignal) => ReturnType<typeof prepareColdEdge>
   coldPage?: (
     url: string,
     before: Surface | null,
@@ -293,9 +295,23 @@ export function createLiveDirect(deps: Deps) {
     const before = deps.surface()
 
     try {
+      const focus =
+        there?.cold && deps.coldPage && (await deps.prepareColdPage?.(checked.url, signal))
+
+      if (there?.cold && !focus) delete there.cold
+      if (focus) {
+        if (!ready(grant, signal)) return 'live_paused'
+        const still = deps.checkOpen(grant)
+
+        if (still.kind !== 'allowed') return refusal(still.kind)
+      }
       await deps.openExternal(checked.url)
-      if (there?.cold && deps.coldPage)
-        return (await deps.coldPage(checked.url, before, grant, signal)) ? 'done' : 'unconfirmed'
+      const confirm = deps.coldPage
+
+      if (focus && confirm)
+        return await withColdFocus(signal, focus, (live) =>
+          confirm(checked.url, before, grant, live),
+        )
       const seen = await watchFor(
         () => {
           const front = deps.surface()
@@ -400,6 +416,8 @@ export function liveDirectDeps(core: Core): Deps {
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
     copied: driver.copied,
     ...(process.platform === 'win32' && {
+      prepareColdPage: (url, signal) =>
+        prepareColdEdge(nativeHelper(core.root, 'executor'), url, signal),
       coldPage: (url, before, grant, signal) =>
         windowsOpened(url, before, signal, driver.probe, () => core.runtime.checkCapture(grant)),
     }),
