@@ -1,3 +1,4 @@
+import { signedToolCalls } from './ai-gateway-google'
 import { carriedImages, imagePart } from './ai-gateway-images'
 
 import type { AiGatewaySettings, AiGatewayStore, AiReservation } from './ai-gateway'
@@ -204,6 +205,7 @@ export function gatewayPayload(
   const payload: Json = { model: route.route, max_tokens: length }
 
   for (const key of FORWARDED) if (request[key] !== undefined) payload[key] = request[key]
+  payload.messages = signedToolCalls(route.route, request.messages)
   if (effort && effort !== 'default') {
     if (route.route.startsWith('openrouter/')) payload.reasoning = { effort }
     else payload.reasoning_effort = effort
