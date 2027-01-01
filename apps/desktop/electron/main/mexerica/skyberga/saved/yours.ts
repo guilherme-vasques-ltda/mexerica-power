@@ -126,7 +126,11 @@ export function createYours(deps: YoursDeps) {
             if (now && place?.secure && !now.secure)
               return { how: 'gone', entered: !shows(now, next) }
             if (now && place && (moved || !sameLanding(now, place))) return { how: 'elsewhere' }
-            if (now) return { how: 'front', landing: landingOf(now) }
+            if (now)
+              return {
+                how: 'front',
+                landing: { ...landingOf(now), identity: now.window.identity },
+              }
           } else if (place && pressed(next)) {
             if (moved) return { how: 'elsewhere' }
             // Its title as it is now: the page may have been seen first while it was loading.

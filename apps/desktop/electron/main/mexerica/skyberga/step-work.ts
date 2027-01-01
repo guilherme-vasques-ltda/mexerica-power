@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 563] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 565] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -109,7 +109,9 @@ export function createStepWork(deps: Deps) {
         .catch(() => null)
     }
     const appears = (step: WorkStep) => deps.appears(step, current.grant, signal)
-    const previous = shown?.turnId === current.turnId ? shown.place : null
+    // After a password the step has a place of its own: the page may have finished loading since.
+    const goesOn = shown?.turnId === current.turnId && !current.steps[0]?.lands
+    const previous = goesOn ? shown!.place : null
 
     if (!previous) deps.readWhole(null)
     const place = createStepPlace({
