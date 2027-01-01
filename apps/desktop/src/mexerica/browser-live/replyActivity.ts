@@ -20,7 +20,7 @@ export type BrowserStep = {
   operation: string
   action: string
   state: 'done' | 'failed' | 'working' | 'approval'
-  mode?: 'managed'
+  mode?: 'local' | 'managed'
   domain?: string
 }
 
@@ -32,6 +32,7 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
   const output = part.output as
     | {
         approved?: unknown
+        ok?: unknown
         isError?: unknown
         mode?: unknown
         finished?: unknown
@@ -42,6 +43,15 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
 
   if (typeof action !== 'string' || !actions.has(action) || output?.approved === true) return
   const managed = input?.mode === 'managed'
+  const awaitingDecision =
+    part.state === 'approval-requested' || part.state === 'approval-responded'
+  // Older servers identify a successful local execution only in the redacted result.
+  const localExecution =
+    !awaitingDecision &&
+    !part.approval &&
+    (input?.mode === 'local' ||
+      (input?.mode === undefined && part.state === 'output-available' && output?.ok === true))
+  const mode = managed ? 'managed' : localExecution ? 'local' : undefined
   const finished = managed && output?.mode === 'managed' ? output.finished === true : undefined
   const domain =
     finished &&
@@ -59,7 +69,7 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
       ? 'failed'
       : part.state === 'output-available'
         ? 'done'
-        : part.state === 'approval-requested'
+        : awaitingDecision
           ? 'approval'
           : 'working'
 
@@ -67,7 +77,8 @@ function stepOf(part: ToolPart): BrowserStep | undefined {
     operation: part.toolCallId,
     action,
     state,
-    ...(managed ? { mode: 'managed', domain } : {}),
+    mode,
+    ...(managed ? { domain } : {}),
   }
 }
 

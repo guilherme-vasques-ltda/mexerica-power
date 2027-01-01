@@ -10,9 +10,12 @@ import { browserReplyActivity } from './replyActivity.ts'
 
 import type { BrowserLiveRequest, BrowserLiveTab } from '../../../shared/mexerica/browser-profiles'
 import type { Message } from '../../components/agent/panel/model'
+import type { ToolPart } from '../../components/agent/panel/parts'
 import type { BrowserStep } from './replyActivity'
 
-const steps: BrowserStep[] = [{ operation: 'nuphos-one', action: 'open', state: 'done' }]
+const steps: BrowserStep[] = [
+  { operation: 'nuphos-one', action: 'open', state: 'done', mode: 'local' },
+]
 const scope = { team: 't1', session: 's1' }
 const tab: BrowserLiveTab = {
   id: 41,
@@ -58,6 +61,16 @@ test('each reply keeps its own seven actions and a repeat cannot claim a live op
   assert.ok(
     browserReplyActivity([first, { ...first, id: 'duplicate' }]).duplicates.has('nuphos-a-7'),
   )
+})
+
+test('successful local actions from older servers still identify the browser source', () => {
+  const message = reply('legacy', 'handoff')
+  const part = message.parts[0] as ToolPart
+
+  part.output = { ok: true }
+  const latest = browserReplyActivity([message]).byMessage.get(message.id)?.at(-1)
+
+  assert.equal(latest?.mode, 'local')
 })
 
 test('only the matching local tab can be opened or handed over, with no image while in its dock', async () => {
@@ -225,6 +238,71 @@ test('managed progress never uses local IPC and a finished=false output becomes 
       assert.ok(!body.textContent.includes('public.example'))
       assert.ok(!body.textContent.includes('Take over'))
       assert.equal(calls, 0)
+    },
+  )
+})
+
+test('a browser approval never queries local IPC while waiting or after a refusal', async () => {
+  const operation = 'nuphos-one'
+
+  function approval(state: ToolPart['state'], decision?: boolean) {
+    const message: Message = {
+      id: 'approval',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'tool',
+          toolCallId: operation,
+          toolName: 'local_browser',
+          state,
+          input: { action: 'open', url: 'https://example.test' },
+          ...(state !== 'input-available' && { approval: { id: operation, approved: decision } }),
+          ...(state === 'output-available' && { output: { approved: decision } }),
+        },
+      ],
+    }
+
+    return (
+      <BrowserReply
+        steps={browserReplyActivity([message]).byMessage.get(message.id) ?? []}
+        scope={scope}
+        operation={operation}
+        active
+      />
+    )
+  }
+
+  let calls = 0
+  let subscriptions = 0
+
+  await renderUi(
+    async () => {
+      Object.assign(window.api, {
+        browserLive() {
+          calls++
+
+          return Promise.resolve({ tabs: [tab] })
+        },
+        onBrowserLiveChanged() {
+          subscriptions++
+
+          return () => {}
+        },
+      })
+
+      return approval('input-available')
+    },
+    async ({ body, render }) => {
+      await render(approval('approval-requested'))
+      assert.ok(body.textContent.includes('Waiting for approval'))
+      await render(approval('approval-responded', false))
+      await render(approval('output-error', false))
+      assert.ok(body.textContent.includes('Failed'))
+      await render(approval('output-available', true))
+      assert.ok(!body.textContent.includes('This computer'))
+      assert.ok(!body.textContent.includes('Take over'))
+      assert.equal(calls, 0)
+      assert.equal(subscriptions, 0)
     },
   )
 })

@@ -31,7 +31,7 @@ export function BrowserReply({
 
   if (latest?.mode === 'managed')
     return <BrowserActivity steps={steps} source="managed" active={active} domain={latest.domain} />
-  if (scope && operation)
+  if (scope && operation && latest?.mode === 'local' && latest.operation === operation)
     return (
       <LocalBrowserReply
         key={operation}

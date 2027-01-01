@@ -90,7 +90,7 @@ const browserTool = (channels: typeof turnChannels, fill?: string): DeviceTool =
       ...(args.action === 'record_start' && args.video ? { video: true } : {}),
     }
   },
-  publishedInput: (args) => ({ action: args.action }),
+  publishedInput: (args) => ({ action: args.action, mode: 'local' }),
   privateOutput: () => true,
   audit: (raw) => {
     const args = raw as Args

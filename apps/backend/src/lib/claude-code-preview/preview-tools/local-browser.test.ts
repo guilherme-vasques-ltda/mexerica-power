@@ -119,7 +119,7 @@ describe('local_browser', () => {
     })
     expect(frames[0]).toMatchObject({
       type: 'tool-input-available',
-      input: { action: 'eval' },
+      input: { action: 'eval', mode: 'local' },
     })
     expect(JSON.stringify(frames)).not.toContain('Private page title')
     expect(JSON.stringify(frames)).not.toContain('document.title')
@@ -438,11 +438,11 @@ describe('local_browser fill', () => {
     expect(sent.script).toContain(JSON.stringify(VALUE))
     expect(sent).not.toHaveProperty('fields')
 
-    // The reply gets only the action, independent of the device mode.
+    // The reply gets the action and the operation source, without page details.
     expect(frames).toHaveLength(2)
     expect(frames[0]).toMatchObject({
       type: 'tool-input-available',
-      input: { action: 'fill' },
+      input: { action: 'fill', mode: 'local' },
     })
     expect(JSON.stringify(frames)).not.toContain(path)
     if (skybergaEnabled()) expect(JSON.stringify([frames, audits])).not.toContain(path)
