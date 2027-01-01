@@ -1,5 +1,6 @@
 import { createHmac, hkdfSync } from 'node:crypto'
 
+import { cloudWorkReport } from '../cloud-work/report'
 import { ticketOperations } from '../support-chat/operations'
 
 import { accessOf } from './access'
@@ -97,6 +98,7 @@ export function createOperations(deps: {
   accountCode?: () => ((userId: string) => string) | null
   connectors?: typeof connectorReport
   overview?: typeof cachedGestaoOverview
+  cloudComputers?: typeof cloudWorkReport
   list?: typeof listGestaoAccounts
   find?: typeof findGestaoAccount
   account?: typeof accountProfile
@@ -111,6 +113,7 @@ export function createOperations(deps: {
   billing?: NonNullable<Parameters<typeof billingOperations>[0]>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
+  const cloudComputers = deps.cloudComputers ?? cloudWorkReport
   const list = deps.list ?? listGestaoAccounts
   const find = deps.find ?? findGestaoAccount
   const account = deps.account ?? accountProfile
@@ -142,6 +145,12 @@ export function createOperations(deps: {
       action: 'overview.read',
       capability: 'overview.read',
       run: async ({ now }) => ({ body: await overview(now) }),
+    },
+    'GET /v1/cloud-computers': {
+      action: 'cloud-computers.read',
+      capability: 'stock.read',
+      limit: 'read',
+      run: async ({ now }) => ({ body: await cloudComputers(now) }),
     },
     'POST /v1/accounts/list': {
       action: 'accounts.list',
