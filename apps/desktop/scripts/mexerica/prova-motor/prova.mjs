@@ -9,7 +9,9 @@ import { parseArgs } from 'node:util'
 import { bench, desktop, reporter, until, wait } from './bancada.mjs'
 import { asked, model } from './modelo.mjs'
 
-const { values } = parseArgs({ options: { saida: { type: 'string' }, rodadas: { type: 'string' } } })
+const { values } = parseArgs({
+  options: { saida: { type: 'string' }, rodadas: { type: 'string' } },
+})
 const out = resolve(values.saida)
 const say = reporter(out)
 const WORDS = ['tangerina', 'bergamota']
@@ -23,11 +25,21 @@ const check = (name, ok, extra = '') => {
   writeFileSync(join(out, 'resultado.json'), JSON.stringify(results, null, 1))
 }
 
-const dictionary = (locale) => JSON.parse(readFileSync(join(desktop, `src/i18n/locales/${locale}.json`), 'utf8'))
+const dictionary = (locale) =>
+  JSON.parse(readFileSync(join(desktop, `src/i18n/locales/${locale}.json`), 'utf8'))
 let texts = {}
-const L = (key, values = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all)
+const L = (key, values = {}) =>
+  (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all)
 
-const person = (name, port, agent) => ({ name, key: name.toLowerCase(), email: `${name.toLowerCase()}@example.com`, port, agent, apiKey: `chave-falsa-de-${name.toLowerCase()}-000`, cited: false })
+const person = (name, port, agent) => ({
+  name,
+  key: name.toLowerCase(),
+  email: `${name.toLowerCase()}@example.com`,
+  port,
+  agent,
+  apiKey: `chave-falsa-de-${name.toLowerCase()}-000`,
+  cited: false,
+})
 const ana = person('Ana', 31992, 'Clara')
 const bia = person('Bia', 31993, 'Otto')
 const caio = person('Caio', 31994)
@@ -41,13 +53,18 @@ const readTalk = (p) => p.api('GET', talkPath())
 
 const shot = async (p, name) => {
   await p.page.bringToFront()
-  await p.page.screenshot({ path: join(out, name + '.png'), animations: 'disabled' }).catch((e) => say('sem imagem', name, String(e).slice(0, 100)))
+  await p.page
+    .screenshot({ path: join(out, name + '.png'), animations: 'disabled' })
+    .catch((e) => say('sem imagem', name, String(e).slice(0, 100)))
 }
 const seen = (p, text, ms = 25_000) =>
   p.page
     .bringToFront()
     .then(() => p.page.getByText(text).first().waitFor({ timeout: ms }))
-    .then(() => true, () => false)
+    .then(
+      () => true,
+      () => false,
+    )
 const button = (p, name) => p.page.getByRole('button', { name, exact: true }).last()
 const dismiss = async (p) => {
   for (const name of ['Explorar sem conectar IA', 'Não usar', 'Agora não', 'Dispensar']) {
@@ -67,25 +84,70 @@ const openTalk = async (p, reload = false) => {
   }
   await dismiss(p)
   for (let i = 0; i < 6; i++) {
-    if (await box(p).isVisible().catch(() => false)) return
+    if (
+      await box(p)
+        .isVisible()
+        .catch(() => false)
+    )
+      return
     // From the sidebar when it is open; otherwise back through where the app has been.
-    const named = await p.page.getByText(PROJECT, { exact: true }).first().click({ timeout: 2000 }).then(() => true, () => false)
+    const named = await p.page
+      .getByText(PROJECT, { exact: true })
+      .first()
+      .click({ timeout: 2000 })
+      .then(
+        () => true,
+        () => false,
+      )
     await wait(1500)
-    if (await box(p).isVisible().catch(() => false)) return
-    if (!named || i) await p.page.getByRole('button', { name: L('Back'), exact: true }).first().click({ timeout: 3000 }).catch(() => {})
+    if (
+      await box(p)
+        .isVisible()
+        .catch(() => false)
+    )
+      return
+    if (!named || i)
+      await p.page
+        .getByRole('button', { name: L('Back'), exact: true })
+        .first()
+        .click({ timeout: 3000 })
+        .catch(() => {})
     await wait(1500)
   }
   await box(p).waitFor()
 }
 
 const setupAi = async (p) => {
-  const call = (f, ...args) => p.page.evaluate(([f, args]) => window.api[f](...args).then((y) => (typeof y === 'string' ? y.slice(0, 300) : 'ok')).catch((e) => 'E ' + e.message), [f, args])
+  const call = (f, ...args) =>
+    p.page.evaluate(
+      ([f, args]) =>
+        window.api[f](...args)
+          .then((y) => (typeof y === 'string' ? y.slice(0, 300) : 'ok'))
+          .catch((e) => 'E ' + e.message),
+      [f, args],
+    )
   await call('localRuntimeAdopt', 'claude-code')
-  const set = await call('localRuntimeSetCustomProvider', 'claude-code', { baseUrl: p.fake, models: ['modelo-de-teste'], apiKey: p.apiKey })
+  const set = await call('localRuntimeSetCustomProvider', 'claude-code', {
+    baseUrl: p.fake,
+    models: ['modelo-de-teste'],
+    apiKey: p.apiKey,
+  })
   let adopted
-  for (let i = 0; i < 8 && (adopted = await call('localRuntimeAdopt', 'claude-code')) !== 'ok'; i++) await wait(4000)
+  for (let i = 0; i < 8 && (adopted = await call('localRuntimeAdopt', 'claude-code')) !== 'ok'; i++)
+    await wait(4000)
   say(p.name, 'Claude Code:', adopted, '| IA propria:', set)
-  p.runtime = await until(`computador de ${p.name} ligado`, async () => (await p.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.find((r) => r.provider === 'claude-code' && r.local?.online && r.local.signedIn !== false && !r.local.shared), 180_000)
+  p.runtime = await until(
+    `computador de ${p.name} ligado`,
+    async () =>
+      (await p.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.find(
+        (r) =>
+          r.provider === 'claude-code' &&
+          r.local?.online &&
+          r.local.signedIn !== false &&
+          !r.local.shared,
+      ),
+    180_000,
+  )
 }
 
 const cite = async (p, typed) => {
@@ -111,13 +173,17 @@ const questions = new Map()
 async function send(p, n, cites) {
   const id = String(n).padStart(2, '0')
   await write(p, cites, `${cites.length ? '' : ''}pergunta-${id} de ${p.name}: como vai a loja?`)
-  const shown = cites.length ? cites.map((c) => (c === 'P' ? L('Bot of the project') : p.agent)) : [L('Bot of the project')]
+  const shown = cites.length
+    ? cites.map((c) => (c === 'P' ? L('Bot of the project') : p.agent))
+    : [L('Bot of the project')]
   const who = L('Who answers: {name}', { name: L('{names}, on your AI', { names: names(shown) }) })
   const line = (await p.page.locator('.project-talk-composer').innerText()).replace(/\s+/g, ' ')
   const first = cites.includes('M') && !p.cited
   await button(p, L('Send')).click()
   await wait(700)
-  const dialog = await button(p, L('Got it, send')).isVisible().catch(() => false)
+  const dialog = await button(p, L('Got it, send'))
+    .isVisible()
+    .catch(() => false)
   if (dialog) {
     if (first) await shot(p, `aviso-primeira-citacao-${p.key}`)
     await button(p, L('Got it, send')).click()
@@ -125,11 +191,20 @@ async function send(p, n, cites) {
   if (cites.includes('M')) p.cited = true
   const agents = cites.length ? cites.map((c) => (c === 'P' ? 'projeto' : p.agent)) : ['projeto']
   questions.set(id, { p, agents })
-  const message = await until(`mensagem ${id} na conversa`, async () => (await readTalk(p)).messages.find((m) => m.text.includes(`pergunta-${id} `) && !m.agentId), 30_000)
-  await until(`respostas ${id}`, async () => {
-    const runs = (await readTalk(p)).runs.filter((r) => r.messageId === message.id)
-    return runs.length === agents.length && runs.every((r) => r.state !== 'running')
-  }, 180_000).catch((e) => say(String(e.message).slice(0, 200)))
+  const message = await until(
+    `mensagem ${id} na conversa`,
+    async () =>
+      (await readTalk(p)).messages.find((m) => m.text.includes(`pergunta-${id} `) && !m.agentId),
+    30_000,
+  )
+  await until(
+    `respostas ${id}`,
+    async () => {
+      const runs = (await readTalk(p)).runs.filter((r) => r.messageId === message.id)
+      return runs.length === agents.length && runs.every((r) => r.state !== 'running')
+    },
+    180_000,
+  ).catch((e) => say(String(e.message).slice(0, 200)))
   return { id, line, who, first, dialog, message }
 }
 
@@ -139,44 +214,80 @@ async function verify(id, extra = {}) {
   const talk = await readTalk(p)
   const message = talk.messages.find((m) => m.text.includes(`pergunta-${id} `) && !m.agentId)
   const replies = talk.messages.filter((m) => m.agentId && m.text.includes(`resposta-${id} `))
-  const calls = asked.filter((a) => a.n === id && a.talk && a.method === 'POST' && !a.path.endsWith('count_tokens'))
+  const calls = asked.filter(
+    (a) => a.n === id && a.talk && a.method === 'POST' && !a.path.endsWith('count_tokens'),
+  )
   const foreign = asked.filter((a) => a.n === id && (a.person !== p.name || a.key !== p.apiKey))
   const states = talk.runs.filter((r) => r.messageId === message?.id).map((r) => r.state)
   const want = [...agents].sort().join()
   const problems = [
-    calls.map((c) => c.agent).sort().join() !== want && `chamados ${calls.map((c) => `${c.agent}@${c.person}`).join()}`,
-    replies.map((r) => /de (\S+) na IA/.exec(r.text)?.[1]).sort().join() !== want && `respostas ${JSON.stringify(replies.map((r) => r.text))}`,
+    calls
+      .map((c) => c.agent)
+      .sort()
+      .join() !== want && `chamados ${calls.map((c) => `${c.agent}@${c.person}`).join()}`,
+    replies
+      .map((r) => /de (\S+) na IA/.exec(r.text)?.[1])
+      .sort()
+      .join() !== want && `respostas ${JSON.stringify(replies.map((r) => r.text))}`,
     replies.some((r) => !r.text.includes(`na IA de ${p.name}.`)) && 'resposta de outra IA',
     foreign.length && `pedidos em outra conta: ${JSON.stringify(foreign)}`,
     calls.some((c) => c.tools) && 'pedido com ferramentas',
-    extra.word && replies.some((r) => !r.text.includes(extra.word)) && `sem a palavra ${extra.word}`,
+    extra.word &&
+      replies.some((r) => !r.text.includes(extra.word)) &&
+      `sem a palavra ${extra.word}`,
     states.some((s) => s !== 'done') && `estados ${states}`,
   ].filter(Boolean)
-  check(`mensagem ${id} de ${p.name} [${agents.join(' e ')}]`, !problems.length, problems.join(' | ') || `1 pedido por Agente na IA de ${p.name}, 0 nas outras`)
+  check(
+    `mensagem ${id} de ${p.name} [${agents.join(' e ')}]`,
+    !problems.length,
+    problems.join(' | ') || `1 pedido por Agente na IA de ${p.name}, 0 nas outras`,
+  )
 }
 
 const turn = async (...group) => {
   const sent = await Promise.all(group.map(([p, n, cites]) => send(p, n, cites)))
   for (const s of sent) {
     await verify(s.id, { word: WORDS[0] })
-    check(`mensagem ${s.id}: linha Quem responde`, s.line.includes(s.who), s.line.includes(s.who) ? '' : `${s.line} | esperado ${s.who}`)
-    if (s.first || s.dialog) check(`mensagem ${s.id}: aviso da primeira citacao ${s.first ? 'aparece' : 'nao repete'}`, s.first === s.dialog)
+    check(
+      `mensagem ${s.id}: linha Quem responde`,
+      s.line.includes(s.who),
+      s.line.includes(s.who) ? '' : `${s.line} | esperado ${s.who}`,
+    )
+    if (s.first || s.dialog)
+      check(
+        `mensagem ${s.id}: aviso da primeira citacao ${s.first ? 'aparece' : 'nao repete'}`,
+        s.first === s.dialog,
+      )
   }
 }
 
 /** The same screen in light, dark and Urdu, and back. */
 async function gallery(p, label) {
-  for (const [variant, locale, theme] of [['claro', 'pt-BR', 'light'], ['escuro', 'pt-BR', 'dark'], ['urdu', 'ur', 'light']]) {
-    await p.page.evaluate(([l, t]) => {
-      localStorage.setItem('nuphos.locale', l)
-      localStorage.setItem('atlas.theme', t)
-    }, [locale, theme])
+  for (const [variant, locale, theme] of [
+    ['claro', 'pt-BR', 'light'],
+    ['escuro', 'pt-BR', 'dark'],
+    ['urdu', 'ur', 'light'],
+  ]) {
+    await p.page.evaluate(
+      ([l, t]) => {
+        localStorage.setItem('nuphos.locale', l)
+        localStorage.setItem('atlas.theme', t)
+      },
+      [locale, theme],
+    )
     try {
       await openTalk(p, true)
       await wait(2000)
       await shot(p, `${label}-${variant}`)
-      const state = await p.page.evaluate(() => ({ dir: document.documentElement.dir, over: document.documentElement.scrollWidth - window.innerWidth }))
-      check(`tela ${label} ${variant}`, state.dir === (locale === 'ur' ? 'rtl' : 'ltr') && state.over <= 0, JSON.stringify(state))
+      const state = await p.page.evaluate(() => ({
+        dir: document.documentElement.dir,
+        over: document.documentElement.scrollWidth - window.innerWidth,
+      }))
+      check(
+        `tela ${label} ${variant}`,
+        state.dir === (locale === 'ur' ? 'rtl' : 'ltr') && state.over <= 0,
+        JSON.stringify(state),
+      )
     } catch (e) {
       check(`tela ${label} ${variant}`, false, String(e).slice(0, 300))
     }
@@ -194,7 +305,10 @@ const openSettings = async (p) => {
   await p.page.getByText(L('Who sees it'), { exact: true }).first().waitFor()
   await wait(1500)
 }
-const project = async () => (await ana.api('GET', `/teams/${team}/mexerica-projects`)).projects.find((x) => x.id === projectId)
+const project = async () =>
+  (await ana.api('GET', `/teams/${team}/mexerica-projects`)).projects.find(
+    (x) => x.id === projectId,
+  )
 const noneAsked = (id) => !asked.some((a) => a.n === id)
 
 try {
@@ -206,7 +320,9 @@ try {
 
   for (const p of everyone) {
     Object.assign(p, await b.signIn(p.email))
-    await p.api('PATCH', '/auth/me', { name: p.name, username: p.key, avatarURL: '' }).catch((e) => say('sem nome', String(e.message).slice(0, 200)))
+    await p
+      .api('PATCH', '/auth/me', { name: p.name, username: p.key, avatarURL: '' })
+      .catch((e) => say('sem nome', String(e.message).slice(0, 200)))
     p.id = (await p.api('GET', '/auth/me')).id
   }
   team = (await ana.api('POST', '/teams', { name: 'Loja Piloto' })).team.id
@@ -219,8 +335,17 @@ try {
   for (const p of everyone) Object.assign(p, await b.openApp(p))
   for (const p of everyone) await dismiss(p)
   for (const p of [ana, bia]) await setupAi(p)
-  for (const p of [ana, bia]) p.bot = (await p.api('POST', `/agent/bots?teamId=${team}`, { title: p.agent, runtimeId: p.runtime.id })).sessionId
-  const made = await ana.api('POST', `/teams/${team}/mexerica-projects`, { name: PROJECT, repos: [], instructions: `Termine toda resposta com a palavra ${WORDS[0]}.`, visibility: 'members', memberIds: [bia.id] })
+  for (const p of [ana, bia])
+    p.bot = (
+      await p.api('POST', `/agent/bots?teamId=${team}`, { title: p.agent, runtimeId: p.runtime.id })
+    ).sessionId
+  const made = await ana.api('POST', `/teams/${team}/mexerica-projects`, {
+    name: PROJECT,
+    repos: [],
+    instructions: `Termine toda resposta com a palavra ${WORDS[0]}.`,
+    visibility: 'members',
+    memberIds: [bia.id],
+  })
   projectId = (made.project ?? made).id
   for (const p of [ana, bia]) await openTalk(p, true)
   await shot(ana, 'conversa-vazia')
@@ -235,11 +360,18 @@ try {
   await button(ana, L('Save')).click()
   const asks = await seen(ana, L('Add {name}?', { name: 'Caio' }), 5000)
   await shot(ana, 'aviso-adicionar-pessoa')
-  check('adicionar pessoa: pede confirmacao e nada muda antes', asks && !(await project()).memberIds.includes(caio.id))
+  check(
+    'adicionar pessoa: pede confirmacao e nada muda antes',
+    asks && !(await project()).memberIds.includes(caio.id),
+  )
   await button(ana, L('Add')).click()
   await until('Caio no projeto', async () => (await project()).memberIds.includes(caio.id))
   await openTalk(caio, true)
-  check('adicionar pessoa: linha de entrada e conversa anterior', (await seen(caio, L('{name} joined and can read the whole conversation.', { name: 'Caio' }))) && (await seen(caio, 'pergunta-01')))
+  check(
+    'adicionar pessoa: linha de entrada e conversa anterior',
+    (await seen(caio, L('{name} joined and can read the whole conversation.', { name: 'Caio' }))) &&
+      (await seen(caio, 'pergunta-01')),
+  )
   await gallery(caio, 'entrou')
 
   // Caio has no AI on his computer yet.
@@ -247,12 +379,21 @@ try {
   await button(caio, L('Send')).click()
   const noAi = await seen(caio, L('Choose an AI on your computer for Agents to answer.'))
   const noAiRuns = (await readTalk(caio)).runs.map((r) => r.state)
-  check('sem IA: aviso, nenhum pedido a IA alguma', noAi && noAiRuns.join() === 'no_ai' && noneAsked('90'), noAiRuns.join())
+  check(
+    'sem IA: aviso, nenhum pedido a IA alguma',
+    noAi && noAiRuns.join() === 'no_ai' && noneAsked('90'),
+    noAiRuns.join(),
+  )
   await gallery(caio, 'sem-ia')
   await button(caio, L('Choose AI')).click()
   await wait(3000)
   await shot(caio, 'sem-ia-escolher-ia')
-  check('sem IA: Escolher IA abre as configuracoes', !(await box(caio).isVisible().catch(() => false)))
+  check(
+    'sem IA: Escolher IA abre as configuracoes',
+    !(await box(caio)
+      .isVisible()
+      .catch(() => false)),
+  )
   await setupAi(caio)
   await openTalk(caio, true)
 
@@ -279,34 +420,71 @@ try {
   await wait(1000)
   await shot(ana, 'menu-citar')
   const offered = await ana.page.getByRole('option').allInnerTexts()
-  check('so os proprios Agentes aparecem para citar', offered.some((t) => t.includes('Clara')) && !offered.some((t) => t.includes('Otto')), offered.join(', '))
+  check(
+    'so os proprios Agentes aparecem para citar',
+    offered.some((t) => t.includes('Clara')) && !offered.some((t) => t.includes('Otto')),
+    offered.join(', '),
+  )
   await gallery(ana, 'conversa')
 
   // Bia's computer off: her message is sent from another signed-in session of hers.
   await bia.close()
-  await until('computador de Bia desligado', async () => !(await bia.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.some((r) => r.id === bia.runtime.id && r.local?.online), 120_000)
+  await until(
+    'computador de Bia desligado',
+    async () =>
+      !(await bia.api('GET', `/teams/${team}/agent-runtimes`)).runtimes.some(
+        (r) => r.id === bia.runtime.id && r.local?.online,
+      ),
+    120_000,
+  )
   const messageId = randomUUID()
-  await bia.api('POST', talkPath(), { messageId, text: '@Otto pergunta-91 de Bia: desligado', agentIds: [bia.bot] })
+  await bia.api('POST', talkPath(), {
+    messageId,
+    text: '@Otto pergunta-91 de Bia: desligado',
+    agentIds: [bia.bot],
+  })
   questions.set('91', { p: bia, agents: ['Otto'] })
-  const state = () => readTalk(bia).then((t) => t.runs.find((r) => r.messageId === messageId)?.state)
+  const state = () =>
+    readTalk(bia).then((t) => t.runs.find((r) => r.messageId === messageId)?.state)
   await until('execucao sem computador', async () => (await state()) !== 'running', 60_000)
-  check('computador desligado: ninguem responde e nenhum pedido sai', (await state()) === 'no_computer' && noneAsked('91'), await state())
+  check(
+    'computador desligado: ninguem responde e nenhum pedido sai',
+    (await state()) === 'no_computer' && noneAsked('91'),
+    await state(),
+  )
   Object.assign(bia, await b.openApp(bia))
   await setupAi(bia)
   await openTalk(bia, true)
-  check('computador desligado: aviso com Pedir de novo', (await seen(bia, L('Nobody answered: your computer is off.'))) && (await button(bia, L('Ask again')).isVisible()))
+  check(
+    'computador desligado: aviso com Pedir de novo',
+    (await seen(bia, L('Nobody answered: your computer is off.'))) &&
+      (await button(bia, L('Ask again')).isVisible()),
+  )
   await gallery(bia, 'desligado')
   await button(bia, L('Ask again')).click()
-  await until('resposta ao pedir de novo', async () => (await state()) === 'done', 180_000).catch((e) => say(String(e.message).slice(0, 200)))
+  await until('resposta ao pedir de novo', async () => (await state()) === 'done', 180_000).catch(
+    (e) => say(String(e.message).slice(0, 200)),
+  )
   await verify('91', { word: WORDS[0] })
 
   // Instructions changed: the others are told, and the next answer follows the new ones.
   await openSettings(ana)
-  await ana.page.locator('textarea').filter({ hasText: WORDS[0] }).fill(`Termine toda resposta com a palavra ${WORDS[1]}.`)
+  await ana.page
+    .locator('textarea')
+    .filter({ hasText: WORDS[0] })
+    .fill(`Termine toda resposta com a palavra ${WORDS[1]}.`)
   await button(ana, L('Save')).click()
   await until('Instrucoes salvas', async () => (await project()).instructions.includes(WORDS[1]))
   await openTalk(bia, true)
-  const told = await seen(bia, new RegExp(L('{name} changed the project’s Instructions today at {time}.', { name: 'Ana', time: '\\d\\d:\\d\\d' }).replace(/\./g, '\\.')))
+  const told = await seen(
+    bia,
+    new RegExp(
+      L('{name} changed the project’s Instructions today at {time}.', {
+        name: 'Ana',
+        time: '\\d\\d:\\d\\d',
+      }).replace(/\./g, '\\.'),
+    ),
+  )
   check('Instrucoes mudadas: aviso com quem e quando', told)
   await gallery(bia, 'instrucoes')
   const changed = await send(bia, 92, [])
@@ -319,16 +497,33 @@ try {
   await button(ana, L('Save')).click()
   await until('Bia fora do projeto', async () => !(await project()).memberIds.includes(bia.id))
   await bia.page.bringToFront()
-  await button(bia, L('Send')).click({ timeout: 5000 }).catch(() => say('o botao de enviar ja saiu da tela de Bia'))
+  await button(bia, L('Send'))
+    .click({ timeout: 5000 })
+    .catch(() => say('o botao de enviar ja saiu da tela de Bia'))
   await wait(3000)
   await shot(bia, 'removida')
   const read = await bia.ask('GET', talkPath())
-  const sent = await bia.ask('POST', talkPath(), { messageId: randomUUID(), text: 'pergunta-93 de Bia: outra sessao', agentIds: ['project'] })
+  const sent = await bia.ask('POST', talkPath(), {
+    messageId: randomUUID(),
+    text: 'pergunta-93 de Bia: outra sessao',
+    agentIds: ['project'],
+  })
   const kept = (await readTalk(ana)).messages.some((m) => m.text.includes('pergunta-93'))
-  check('pessoa removida: nao le nem envia', read.status === 404 && sent.status === 404 && !kept && noneAsked('93'), `ler ${read.status}, enviar ${sent.status}`)
+  check(
+    'pessoa removida: nao le nem envia',
+    read.status === 404 && sent.status === 404 && !kept && noneAsked('93'),
+    `ler ${read.status}, enviar ${sent.status}`,
+  )
   await openTalk(bia, true).catch(() => {})
   await shot(bia, 'removida-depois')
-  check('pessoa removida: o projeto sai do app dela', !(await bia.page.getByText(PROJECT, { exact: true }).first().isVisible().catch(() => false)))
+  check(
+    'pessoa removida: o projeto sai do app dela',
+    !(await bia.page
+      .getByText(PROJECT, { exact: true })
+      .first()
+      .isVisible()
+      .catch(() => false)),
+  )
 
   // Opening to the whole team is confirmed too, and leaves a line.
   await openTalk(ana, true)
@@ -338,28 +533,53 @@ try {
   await button(ana, L('Save')).click()
   const warned = await seen(ana, L('Open to the whole team?'), 5000)
   await shot(ana, 'aviso-abrir-para-a-equipe')
-  check('abrir para a equipe: pede confirmacao e nada muda antes', warned && (await project()).visibility === 'members')
+  check(
+    'abrir para a equipe: pede confirmacao e nada muda antes',
+    warned && (await project()).visibility === 'members',
+  )
   await button(ana, L('Open to the team')).click()
   await until('aberto para a equipe', async () => (await project()).visibility === 'team')
   await openTalk(ana, true)
-  check('abrir para a equipe: linha na conversa', await seen(ana, L('The whole team can now read the whole conversation.')))
+  check(
+    'abrir para a equipe: linha na conversa',
+    await seen(ana, L('The whole team can now read the whole conversation.')),
+  )
   await gallery(ana, 'aberto')
 
   // At the end, over everything that reached every simulated AI.
-  const posts = asked.filter((a) => a.method === 'POST' && !a.path.endsWith('count_tokens') && a.talk)
+  const posts = asked.filter(
+    (a) => a.method === 'POST' && !a.path.endsWith('count_tokens') && a.talk,
+  )
   const expected = [...questions.values()].reduce((sum, q) => sum + q.agents.length, 0)
-  const wrong = asked.filter((a) => a.n && (a.person !== questions.get(a.n)?.p.name || a.key !== questions.get(a.n)?.p.apiKey))
-  const wrongKey = asked.filter((a) => a.method === 'POST' && a.key !== everyone.find((p) => p.name === a.person).apiKey)
-  check('total: um pedido por Agente citado, nenhum em conta alheia', posts.length === expected && !wrong.length && !wrongKey.length, `${posts.length} de ${expected} pedidos; ${wrong.length} em conta alheia; ${wrongKey.length} com chave alheia`)
+  const wrong = asked.filter(
+    (a) =>
+      a.n && (a.person !== questions.get(a.n)?.p.name || a.key !== questions.get(a.n)?.p.apiKey),
+  )
+  const wrongKey = asked.filter(
+    (a) => a.method === 'POST' && a.key !== everyone.find((p) => p.name === a.person).apiKey,
+  )
+  check(
+    'total: um pedido por Agente citado, nenhum em conta alheia',
+    posts.length === expected && !wrong.length && !wrongKey.length,
+    `${posts.length} de ${expected} pedidos; ${wrong.length} em conta alheia; ${wrongKey.length} com chave alheia`,
+  )
 } catch (e) {
   check('roteiro ate o fim', false, String(e?.stack ?? e).slice(0, 1500))
   for (const p of everyone)
     if (p.page) {
       await shot(p, `falha-${p.key}`)
-      writeFileSync(join(out, `falha-${p.key}.txt`), await p.page.locator('body').innerText().catch(() => ''))
+      writeFileSync(
+        join(out, `falha-${p.key}.txt`),
+        await p.page
+          .locator('body')
+          .innerText()
+          .catch(() => ''),
+      )
     }
 }
 const numbered = results.filter((r) => /^mensagem (0\d|1\d|20) de /.test(r.name))
-say(`MENSAGENS ${numbered.filter((r) => r.ok).length} de 20 | conferencias ${results.filter((r) => r.ok).length} de ${results.length}`)
+say(
+  `MENSAGENS ${numbered.filter((r) => r.ok).length} de 20 | conferencias ${results.filter((r) => r.ok).length} de ${results.length}`,
+)
 await b?.stop()
 process.exit(failures ? 1 : 0)
