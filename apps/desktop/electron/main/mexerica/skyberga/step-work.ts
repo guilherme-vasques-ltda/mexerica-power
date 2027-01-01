@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 672] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 701] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -22,9 +22,11 @@ import {
   pressesAnswer,
   sightNaming,
 } from './approve-step.ts'
+import { unsaidEffect } from './form-buttons.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
+import { norm } from './named-alike.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -97,6 +99,8 @@ export function createStepWork(deps: Deps) {
   const started = new Set<string>()
   const brake = createBrake()
   let drafts = NO_DRAFTS
+  /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
+  const senders = new Set<string>()
   let picked: WorkStep['selector'] = null
   const names = createNameSteps(
     (grant) => deps.nameField(grant),
@@ -207,6 +211,19 @@ export function createStepWork(deps: Deps) {
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
+
+        if (target && step.selector && step.step?.action === 'click') {
+          const { appPid, windowId } = target.window
+          const sender = JSON.stringify([appPid, windowId, norm(step.selector.redactedLabel)])
+
+          if (step.ends === 'send' && step.mark?.what === 'form') senders.add(sender)
+          else if (!step.ends && senders.has(sender)) {
+            step = { ...step, ends: 'send', mark: { ends: 'send', what: 'form', to: null } }
+            current.steps[index] = step
+            current.report.marks = startingReport(current.id, current.steps).marks
+            continue
+          }
+        }
         const prior = attempted.block(current.steps, index, target, textInDoubt)
 
         if (prior) {
@@ -326,6 +343,17 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
+        const onPage = !!target && isBrowser(target.window.bundleId ?? '') && hasDraft(drafts)
+        const button = async (role: string, label: string) => {
+          const sight = await look()
+          const aim = sight?.aim?.(role, label)
+
+          // Not read, or one of many: it may be the one that sends.
+          return !sight || aim === 'many' ? { role: 'AXButton', name: '' } : (aim ?? null)
+        }
+
+        // It may be the one that sends what was filled in: the Bot says which, and then it is asked.
+        if (onPage && (await unsaidEffect(step, button))) return fail('effect_unknown')
         const chosen = aimsAt(step, at)
 
         // The question says what the screen shows, and the yes is for that alone.
@@ -604,6 +632,7 @@ export function createStepWork(deps: Deps) {
         picked = null
         started.clear()
         typed.clear()
+        senders.clear()
         drafts = NO_DRAFTS
         pending.clear()
         effects = effectRecord(typed, planned)
