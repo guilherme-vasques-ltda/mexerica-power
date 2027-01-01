@@ -42,6 +42,7 @@ const outcomes = []
 let stage = 'mongo'
 let failure
 let openedApp
+const checks = { switch: false, urdu: {} }
 
 function item(id, status, reason) {
   return { id, status, reason }
@@ -239,6 +240,81 @@ async function attempt(app, panel, [id, , kind, value]) {
   }
 }
 
+const cornerTarget = ({ url }) => url.includes('/skyberga-corner.html')
+const hudTarget = ({ url }) => url.includes('/skyberga-hud.html')
+const hasCorner = async (app) => (await targetsAt(app.cdp)).some(cornerTarget)
+const setCorner = (app, enabled) => app.page.evaluate(async (cornerBrowser) =>
+  (await window.mexericaSkyberga.settings.update({ cornerBrowser })).cornerBrowser, enabled)
+
+async function checkSwitch(app, panel) {
+  if (!(await app.page.evaluate(async () => (await window.mexericaSkyberga.settings.load()).cornerBrowser)))
+    throw new Error('corner browser is not on by default')
+  const prior = new Set((await targetsAt(app.cdp)).map(({ id }) => id))
+  await type(panel, `${prefix}abrir ${start}`)
+  const corner = await pageIn(app.cdp, (url) => cornerTarget({ url }), prior)
+  corner.close()
+  if (await setCorner(app, false) !== false) throw new Error('corner switch did not turn off')
+  await until('disabling closes the corner', async () => !(await hasCorner(app)), 9000)
+  await type(panel, `${prefix}abrir ${start}`)
+  await until('the disabled notice', () => panel.evaluate(`[
+    'O Navegador no canto está desligado nos Ajustes da Skyberga.',
+    'The corner browser is off in Skyberga settings.'
+  ].some((text) => document.body.textContent.includes(text))`), 9000)
+  if (await hasCorner(app)) throw new Error('disabled command reopened the corner')
+  if (await setCorner(app, true) !== true) throw new Error('corner switch did not turn on')
+  checks.switch = true
+}
+
+async function checkUrdu(app, panel) {
+  await panel.evaluate(`void setTimeout(() => window.mexericaSkyberga.host.request({type:'close'}), 50)`)
+  await app.page.evaluate(() => window.api.appSetLocale('ur'))
+  await until('the old bar closes', async () => !(await targetsAt(app.cdp)).some(hudTarget), 9000)
+  const rtlPanel = await openBar(app)
+  try {
+    for (const mode of ['light', 'dark']) {
+      await app.page.evaluate((theme) => window.api.appSetNativeTheme(theme), mode)
+      await type(rtlPanel, `${prefix}abrir ${start}`)
+      const hud = await pageIn(app.cdp, (url) => hudTarget({ url }))
+      const corner = await pageIn(app.cdp, (url) => cornerTarget({ url }))
+      const guest = await pageIn(app.cdp, (url) => url === start)
+      try {
+        const dark = mode === 'dark'
+        const rtl = `document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ur'`
+        const color = `document.documentElement.classList.contains('light') === ${String(!dark)}`
+        await until('the Urdu bar matches direction and theme', () =>
+          hud.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('[data-skyberga-bar]'))`), 9000)
+        await until('the Urdu corner matches direction and theme', () =>
+          corner.evaluate(`${rtl} && ${color} && Boolean(document.querySelector('section[aria-label="کونے کا براؤزر"]'))`), 9000)
+        await hud.shot(`urdu-bar-${mode}`, false)
+        await corner.shot(`urdu-corner-${mode}`, true)
+        await guest.evaluate(`document.body.innerHTML = '<p>قیمت: ۴۳ یونٹ</p><button>تفصیلات</button>'`)
+        await type(rtlPanel, `${prefix}ler`)
+        await until('the Urdu reading is a sentence', () =>
+          corner.evaluate(`document.querySelector('p.break-words')?.textContent === 'صفحے پر لکھا ہے: ”قیمت: ۴۳ یونٹ“'`), 9000)
+        await corner.shot(`urdu-result-${mode}`, true)
+        const bounds = await corner.evaluate(`(() => {
+          const header = document.querySelector('header')
+          const img = header?.querySelector('img')
+          const button = header?.querySelector('button')
+          return Boolean(img && button && button.getBoundingClientRect().right < img.getBoundingClientRect().left
+            && document.documentElement.scrollWidth === innerWidth)
+        })()`)
+        if (!bounds) throw new Error('Urdu controls do not fit in right-to-left layout')
+        checks.urdu[mode] = true
+      } finally {
+        guest.close()
+        corner.close()
+        hud.close()
+        await setCorner(app, false)
+        await until('the Urdu corner closes', async () => !(await hasCorner(app)), 9000)
+        await setCorner(app, true)
+      }
+    }
+  } finally {
+    rtlPanel.close()
+  }
+}
+
 let tied
 try {
   const backend = createRequire(new URL('../../../apps/backend/package.json', import.meta.url))
@@ -300,10 +376,15 @@ try {
       outcomes.push(item(request[0], 'failed', condition ?? (known.includes(message) ? message : 'expected fixture state not observed')))
     }
   }
+  stage = 'corner-switch'
+  await checkSwitch(app, panel)
+  stage = 'urdu'
+  await checkUrdu(app, panel)
+  stage = 'requests'
   panel.close()
 } catch (error) {
   const message = String(error?.message ?? '')
-  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist)/iu.exec(message)
+  const condition = /(?:Timed out waiting for|Waiting for) (the backend to be ready|MongoDB to become primary|MongoDB native preflight|the sign-in code to be logged|the app window|the app|the Skyberga panel|Skyberga to open|Act mode|the nuphos-e2e-(?:transfers|skills) bucket to exist|the (?:corner opens before disabling it|disabled notice|old bar closes|Urdu [a-z -]+)|disabling closes the corner)/iu.exec(message)
 
   failure = { kind: error?.name, code: error?.code, condition: condition?.[1] ?? null }
   if (stage === 'bar' && openedApp) {
@@ -319,7 +400,7 @@ try {
   for (const [id] of [...cases, ...effectCases, logoutCase]) if (!ran.has(id)) outcomes.push(item(id, 'not-run', stage))
   const effectNames = new Set(effectCases.map(([id]) => id))
   await writeFile(join(artifacts, 'corner-cases.json'), `${JSON.stringify({
-    stage, failure,
+    stage, failure, checks,
     outcomes: outcomes.filter(({ id }) => !effectNames.has(id) && id !== logoutCase[0]),
     handoffs: outcomes.filter(({ id }) => effectNames.has(id)),
     logout: outcomes.find(({ id }) => id === logoutCase[0]),
