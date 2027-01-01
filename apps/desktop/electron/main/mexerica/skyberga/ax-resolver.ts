@@ -19,6 +19,7 @@ import type { DecisionAnswer, DecisionFailure, DecisionQuery } from './decision-
 import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
+import { joinsFormula } from './engine-cell.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
 import { favoriteFolder, foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 
@@ -172,6 +173,8 @@ export function createAxResolver(decide: Decide) {
     async resolve(snapshot: AxSnapshot, query: AxQuery, signal: AbortSignal): Promise<Resolution> {
       if (query.floor === 'deny') return { error: 'policy_denied' }
       if (signal.aborted) return { error: 'target_changed' }
+      if (query.action === 'type_text' && joinsFormula(snapshot, query.role))
+        return { error: 'policy_denied' }
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
       const all = members(snapshot)
