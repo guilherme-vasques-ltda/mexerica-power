@@ -62,3 +62,17 @@ test('no call goes before the session that was left ends', async () => {
   await call(`${API_ORIGIN}/auth/me`)
   assert.deepEqual(calls.slice(1), [END, 'GET /api/auth/me'])
 })
+
+test('with no room left in the browser, signing out still ends the session', async () => {
+  mock.method(localStorage, 'setItem', () => {
+    throw new Error('QuotaExceededError')
+  })
+  const calls = answers({ ok: false, status: 502 })
+
+  noteSignOut()
+  await assert.rejects(endLeftSession())
+  assert.ok(signedOut())
+  await endLeftSession()
+  assert.ok(!signedOut())
+  assert.deepEqual(calls, [END, END])
+})

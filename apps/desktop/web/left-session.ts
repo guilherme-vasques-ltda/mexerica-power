@@ -5,8 +5,18 @@ import { passGate } from './gate.ts'
 const NOTE = 'mexerica-signed-out'
 const RETRY_MS = 5_000
 
-export const signedOut = () => localStorage.getItem(NOTE) !== null
-export const noteSignOut = () => localStorage.setItem(NOTE, '1')
+/** The same note, for a browser with no room left to keep it. */
+let leaving = false
+
+export const signedOut = () => leaving || localStorage.getItem(NOTE) !== null
+export function noteSignOut() {
+  leaving = true
+  try {
+    localStorage.setItem(NOTE, '1')
+  } catch {
+    // This page still ends the session; only a reload before that forgets it.
+  }
+}
 
 /** Another tab signed out. */
 export const onSignOutElsewhere = (left: () => void) =>
@@ -33,6 +43,7 @@ export const endLeftSession = () =>
 
     passGate(answer)
     if (!answer.ok) throw new TypeError('Failed to fetch')
+    leaving = false
     localStorage.removeItem(NOTE)
   })
 
