@@ -59,7 +59,10 @@ export type Operation = {
 export type Consent = { by: string }
 
 export class Denied extends Error {
-  constructor(readonly reason: 'inactive' | 'stale_generation' | 'no_handler') {
+  constructor(
+    readonly reason: 'inactive' | 'stale_generation' | 'no_handler',
+    readonly started = false,
+  ) {
     super(reason)
     this.name = 'PluginCallDenied'
   }

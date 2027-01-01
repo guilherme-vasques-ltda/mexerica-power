@@ -259,7 +259,12 @@
       "cloudComputerEndingTitle": "Cloud computer ending",
       "cloudComputerEndingBody": "The cloud computer of {name} will be deleted in 24 hours, with the files that are only there. To keep it, unarchive the job.",
       "cloudComputerEndingKeep": "Keep the computer",
-      "cloudComputerEndingDelete": "Let it be deleted"
+      "cloudComputerEndingDelete": "Let it be deleted",
+      "cloudComputerIdleBody": "The cloud computer of {name} has gone almost 14 days without use and will be deleted in 24 hours. Download the files you need, or keep the computer.",
+      "cloudFilesNotKeptTitle": "Files could not be saved",
+      "cloudFilesNotKeptBody": "The files of {name} could not be saved outside the cloud computer. It stays as it is for up to 14 days without use, and you are told 24 hours before it is deleted.",
+      "cloudFilesNotKeptRetry": "Try again",
+      "cloudFilesNotKeptDelete": "Delete without saving"
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -329,7 +334,12 @@
       "cloudComputerEndingTitle": "Computador da nuvem será apagado",
       "cloudComputerEndingBody": "O computador da nuvem de {name} será apagado em 24 horas, com os arquivos que só existem nele. Para manter, desarquive o trabalho.",
       "cloudComputerEndingKeep": "Manter o computador",
-      "cloudComputerEndingDelete": "Pode apagar"
+      "cloudComputerEndingDelete": "Pode apagar",
+      "cloudComputerIdleBody": "O computador da nuvem de {name} está há quase 14 dias sem uso e será apagado em 24 horas. Baixe os arquivos de que precisa ou mantenha o computador.",
+      "cloudFilesNotKeptTitle": "Não foi possível guardar os arquivos",
+      "cloudFilesNotKeptBody": "Não foi possível guardar os arquivos de {name} fora do computador da nuvem. Ele fica como está por até 14 dias sem uso, com aviso 24 horas antes de ser apagado.",
+      "cloudFilesNotKeptRetry": "Tentar de novo",
+      "cloudFilesNotKeptDelete": "Apagar sem guardar"
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -399,7 +409,12 @@
       "cloudComputerEndingTitle": "El ordenador en la nube se eliminará",
       "cloudComputerEndingBody": "El ordenador en la nube de {name} se eliminará en 24 horas, con los archivos que solo están en él. Para conservarlo, desarchiva el trabajo.",
       "cloudComputerEndingKeep": "Conservar el ordenador",
-      "cloudComputerEndingDelete": "Se puede eliminar"
+      "cloudComputerEndingDelete": "Se puede eliminar",
+      "cloudComputerIdleBody": "El ordenador en la nube de {name} lleva casi 14 días sin uso y se eliminará en 24 horas. Descarga los archivos que necesites o conserva el ordenador.",
+      "cloudFilesNotKeptTitle": "No se pudieron guardar los archivos",
+      "cloudFilesNotKeptBody": "No se pudieron guardar los archivos de {name} fuera del ordenador en la nube. Se queda como está hasta 14 días sin uso y se te avisa 24 horas antes de eliminarlo.",
+      "cloudFilesNotKeptRetry": "Intentar de nuevo",
+      "cloudFilesNotKeptDelete": "Eliminar sin guardar"
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -469,7 +484,12 @@
       "cloudComputerEndingTitle": "L’ordinateur cloud va être supprimé",
       "cloudComputerEndingBody": "L’ordinateur cloud de {name} sera supprimé dans 24 heures, avec les fichiers qui n’existent que là. Pour le garder, désarchivez la tâche.",
       "cloudComputerEndingKeep": "Garder l’ordinateur",
-      "cloudComputerEndingDelete": "Le laisser supprimer"
+      "cloudComputerEndingDelete": "Le laisser supprimer",
+      "cloudComputerIdleBody": "L’ordinateur cloud de {name} n’a pas servi depuis près de 14 jours et sera supprimé dans 24 heures. Téléchargez les fichiers dont vous avez besoin ou gardez l’ordinateur.",
+      "cloudFilesNotKeptTitle": "Impossible d’enregistrer les fichiers",
+      "cloudFilesNotKeptBody": "Les fichiers de {name} n’ont pas pu être enregistrés hors de l’ordinateur cloud. Il reste tel quel jusqu’à 14 jours sans utilisation, et vous êtes prévenu 24 heures avant sa suppression.",
+      "cloudFilesNotKeptRetry": "Réessayer",
+      "cloudFilesNotKeptDelete": "Supprimer sans enregistrer"
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -539,7 +559,12 @@
       "cloudComputerEndingTitle": "Komputer cloud akan dihapus",
       "cloudComputerEndingBody": "Komputer cloud untuk {name} akan dihapus dalam 24 jam, beserta file yang hanya ada di sana. Untuk menyimpannya, batalkan pengarsipan pekerjaan.",
       "cloudComputerEndingKeep": "Simpan komputer",
-      "cloudComputerEndingDelete": "Biarkan dihapus"
+      "cloudComputerEndingDelete": "Biarkan dihapus",
+      "cloudComputerIdleBody": "Komputer cloud untuk {name} sudah hampir 14 hari tidak dipakai dan akan dihapus dalam 24 jam. Unduh file yang Anda perlukan atau simpan komputernya.",
+      "cloudFilesNotKeptTitle": "File tidak dapat disimpan",
+      "cloudFilesNotKeptBody": "File {name} tidak dapat disimpan di luar komputer cloud. Komputer tetap seperti semula hingga 14 hari tanpa dipakai, dan Anda diberi tahu 24 jam sebelum dihapus.",
+      "cloudFilesNotKeptRetry": "Coba lagi",
+      "cloudFilesNotKeptDelete": "Hapus tanpa menyimpan"
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -609,7 +634,12 @@
       "cloudComputerEndingTitle": "クラウドコンピュータが削除されます",
       "cloudComputerEndingBody": "{name} のクラウドコンピュータは、そこにしかないファイルとともに24時間後に削除されます。残すには、ジョブのアーカイブを解除してください。",
       "cloudComputerEndingKeep": "コンピュータを残す",
-      "cloudComputerEndingDelete": "削除してよい"
+      "cloudComputerEndingDelete": "削除してよい",
+      "cloudComputerIdleBody": "{name} のクラウドコンピュータは約14日間使われていないため、24時間後に削除されます。必要なファイルをダウンロードするか、コンピュータを残してください。",
+      "cloudFilesNotKeptTitle": "ファイルを保存できませんでした",
+      "cloudFilesNotKeptBody": "{name} のファイルをクラウドコンピュータの外に保存できませんでした。コンピュータは使われないまま最長14日間そのまま残り、削除の24時間前にお知らせします。",
+      "cloudFilesNotKeptRetry": "もう一度試す",
+      "cloudFilesNotKeptDelete": "保存せずに削除"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -679,7 +709,12 @@
       "cloudComputerEndingTitle": "클라우드 컴퓨터가 삭제됩니다",
       "cloudComputerEndingBody": "{name}의 클라우드 컴퓨터가 그곳에만 있는 파일과 함께 24시간 후 삭제됩니다. 유지하려면 작업을 보관 해제하세요.",
       "cloudComputerEndingKeep": "컴퓨터 유지",
-      "cloudComputerEndingDelete": "삭제해도 됨"
+      "cloudComputerEndingDelete": "삭제해도 됨",
+      "cloudComputerIdleBody": "{name}의 클라우드 컴퓨터가 거의 14일 동안 사용되지 않아 24시간 후 삭제됩니다. 필요한 파일을 다운로드하거나 컴퓨터를 유지하세요.",
+      "cloudFilesNotKeptTitle": "파일을 저장하지 못했습니다",
+      "cloudFilesNotKeptBody": "{name}의 파일을 클라우드 컴퓨터 밖에 저장하지 못했습니다. 컴퓨터는 사용하지 않아도 최대 14일 동안 그대로 유지되며, 삭제 24시간 전에 알려 드립니다.",
+      "cloudFilesNotKeptRetry": "다시 시도",
+      "cloudFilesNotKeptDelete": "저장하지 않고 삭제"
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -749,7 +784,12 @@
       "cloudComputerEndingTitle": "คอมพิวเตอร์คลาวด์จะถูกลบ",
       "cloudComputerEndingBody": "คอมพิวเตอร์คลาวด์ของ {name} จะถูกลบใน 24 ชั่วโมง พร้อมไฟล์ที่มีอยู่เฉพาะในนั้น หากต้องการเก็บไว้ ให้เลิกเก็บงานถาวร",
       "cloudComputerEndingKeep": "เก็บคอมพิวเตอร์ไว้",
-      "cloudComputerEndingDelete": "ให้ลบได้"
+      "cloudComputerEndingDelete": "ให้ลบได้",
+      "cloudComputerIdleBody": "คอมพิวเตอร์คลาวด์ของ {name} ไม่ได้ใช้งานมาเกือบ 14 วัน และจะถูกลบใน 24 ชั่วโมง ดาวน์โหลดไฟล์ที่ต้องการ หรือเก็บคอมพิวเตอร์ไว้",
+      "cloudFilesNotKeptTitle": "บันทึกไฟล์ไม่ได้",
+      "cloudFilesNotKeptBody": "บันทึกไฟล์ของ {name} ไว้นอกคอมพิวเตอร์คลาวด์ไม่ได้ คอมพิวเตอร์จะอยู่ตามเดิมได้นานสุด 14 วันเมื่อไม่ได้ใช้งาน และจะแจ้งให้ทราบ 24 ชั่วโมงก่อนลบ",
+      "cloudFilesNotKeptRetry": "ลองอีกครั้ง",
+      "cloudFilesNotKeptDelete": "ลบโดยไม่บันทึก"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -819,7 +859,12 @@
       "cloudComputerEndingTitle": "云电脑即将删除",
       "cloudComputerEndingBody": "{name} 的云电脑将在 24 小时后删除，仅存于其中的文件也会一并删除。如需保留，请取消归档该任务。",
       "cloudComputerEndingKeep": "保留电脑",
-      "cloudComputerEndingDelete": "可以删除"
+      "cloudComputerEndingDelete": "可以删除",
+      "cloudComputerIdleBody": "{name} 的云电脑已近 14 天未使用，将在 24 小时后删除。请下载需要的文件，或保留电脑。",
+      "cloudFilesNotKeptTitle": "文件未能保存",
+      "cloudFilesNotKeptBody": "{name} 的文件未能保存到云电脑之外。电脑在不使用的情况下最多原样保留 14 天，删除前 24 小时会通知你。",
+      "cloudFilesNotKeptRetry": "重试",
+      "cloudFilesNotKeptDelete": "不保存并删除"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -889,7 +934,12 @@
       "cloudComputerEndingTitle": "雲端電腦即將刪除",
       "cloudComputerEndingBody": "{name} 的雲端電腦將在 24 小時後刪除，僅存於其中的檔案也會一併刪除。如需保留，請取消封存該工作。",
       "cloudComputerEndingKeep": "保留電腦",
-      "cloudComputerEndingDelete": "可以刪除"
+      "cloudComputerEndingDelete": "可以刪除",
+      "cloudComputerIdleBody": "{name} 的雲端電腦已近 14 天未使用，將在 24 小時後刪除。請下載需要的檔案，或保留電腦。",
+      "cloudFilesNotKeptTitle": "檔案未能儲存",
+      "cloudFilesNotKeptBody": "{name} 的檔案未能儲存到雲端電腦之外。電腦在不使用的情況下最多原樣保留 14 天，刪除前 24 小時會通知你。",
+      "cloudFilesNotKeptRetry": "再試一次",
+      "cloudFilesNotKeptDelete": "不儲存並刪除"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -959,7 +1009,12 @@
       "cloudComputerEndingTitle": "O computador na nuvem vai ser eliminado",
       "cloudComputerEndingBody": "O computador na nuvem de {name} vai ser eliminado dentro de 24 horas, com os ficheiros que só existem nele. Para o manter, desarquive o trabalho.",
       "cloudComputerEndingKeep": "Manter o computador",
-      "cloudComputerEndingDelete": "Pode eliminar"
+      "cloudComputerEndingDelete": "Pode eliminar",
+      "cloudComputerIdleBody": "O computador na nuvem de {name} está há quase 14 dias sem uso e vai ser eliminado dentro de 24 horas. Transfira os ficheiros de que precisa ou mantenha o computador.",
+      "cloudFilesNotKeptTitle": "Não foi possível guardar os ficheiros",
+      "cloudFilesNotKeptBody": "Não foi possível guardar os ficheiros de {name} fora do computador na nuvem. Fica como está até 14 dias sem uso, com aviso 24 horas antes de ser eliminado.",
+      "cloudFilesNotKeptRetry": "Tentar novamente",
+      "cloudFilesNotKeptDelete": "Eliminar sem guardar"
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -1029,7 +1084,12 @@
       "cloudComputerEndingTitle": "La computadora en la nube se va a eliminar",
       "cloudComputerEndingBody": "La computadora en la nube de {name} se va a eliminar en 24 horas, con los archivos que solo están ahí. Para conservarla, desarchivá el trabajo.",
       "cloudComputerEndingKeep": "Conservar la computadora",
-      "cloudComputerEndingDelete": "Se puede eliminar"
+      "cloudComputerEndingDelete": "Se puede eliminar",
+      "cloudComputerIdleBody": "La computadora en la nube de {name} lleva casi 14 días sin uso y se va a eliminar en 24 horas. Descargá los archivos que necesites o conservá la computadora.",
+      "cloudFilesNotKeptTitle": "No se pudieron guardar los archivos",
+      "cloudFilesNotKeptBody": "No se pudieron guardar los archivos de {name} fuera de la computadora en la nube. Queda como está hasta 14 días sin uso y te avisamos 24 horas antes de eliminarla.",
+      "cloudFilesNotKeptRetry": "Probar de nuevo",
+      "cloudFilesNotKeptDelete": "Eliminar sin guardar"
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -1099,7 +1159,12 @@
       "cloudComputerEndingTitle": "Il computer cloud verrà eliminato",
       "cloudComputerEndingBody": "Il computer cloud di {name} verrà eliminato tra 24 ore, con i file che si trovano solo lì. Per conservarlo, ripristina l’attività dall’archivio.",
       "cloudComputerEndingKeep": "Conserva il computer",
-      "cloudComputerEndingDelete": "Può essere eliminato"
+      "cloudComputerEndingDelete": "Può essere eliminato",
+      "cloudComputerIdleBody": "Il computer cloud di {name} non viene usato da quasi 14 giorni e verrà eliminato tra 24 ore. Scarica i file che ti servono o conserva il computer.",
+      "cloudFilesNotKeptTitle": "Impossibile salvare i file",
+      "cloudFilesNotKeptBody": "Non è stato possibile salvare i file di {name} fuori dal computer cloud. Resta com’è fino a 14 giorni senza uso e ricevi un avviso 24 ore prima dell’eliminazione.",
+      "cloudFilesNotKeptRetry": "Riprova",
+      "cloudFilesNotKeptDelete": "Elimina senza salvare"
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -1169,7 +1234,12 @@
       "cloudComputerEndingTitle": "Cloud-Computer wird gelöscht",
       "cloudComputerEndingBody": "Der Cloud-Computer von {name} wird in 24 Stunden gelöscht, samt den Dateien, die nur dort liegen. Um ihn zu behalten, hole die Aufgabe aus dem Archiv zurück.",
       "cloudComputerEndingKeep": "Computer behalten",
-      "cloudComputerEndingDelete": "Darf gelöscht werden"
+      "cloudComputerEndingDelete": "Darf gelöscht werden",
+      "cloudComputerIdleBody": "Der Cloud-Computer von {name} wurde seit fast 14 Tagen nicht genutzt und wird in 24 Stunden gelöscht. Lade die Dateien herunter, die du brauchst, oder behalte den Computer.",
+      "cloudFilesNotKeptTitle": "Dateien konnten nicht gesichert werden",
+      "cloudFilesNotKeptBody": "Die Dateien von {name} konnten nicht außerhalb des Cloud-Computers gesichert werden. Er bleibt ungenutzt bis zu 14 Tage unverändert, und du wirst 24 Stunden vor dem Löschen benachrichtigt.",
+      "cloudFilesNotKeptRetry": "Erneut versuchen",
+      "cloudFilesNotKeptDelete": "Ohne Sichern löschen"
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -1239,7 +1309,12 @@
       "cloudComputerEndingTitle": "Komputer w chmurze zostanie usunięty",
       "cloudComputerEndingBody": "Komputer w chmurze zadania {name} zostanie usunięty za 24 godziny wraz z plikami, które są tylko na nim. Aby go zachować, przywróć zadanie z archiwum.",
       "cloudComputerEndingKeep": "Zachowaj komputer",
-      "cloudComputerEndingDelete": "Można usunąć"
+      "cloudComputerEndingDelete": "Można usunąć",
+      "cloudComputerIdleBody": "Komputer w chmurze zadania {name} nie był używany od prawie 14 dni i zostanie usunięty za 24 godziny. Pobierz potrzebne pliki albo zachowaj komputer.",
+      "cloudFilesNotKeptTitle": "Nie udało się zapisać plików",
+      "cloudFilesNotKeptBody": "Nie udało się zapisać plików zadania {name} poza komputerem w chmurze. Nieużywany komputer pozostanie bez zmian do 14 dni, a 24 godziny przed usunięciem otrzymasz powiadomienie.",
+      "cloudFilesNotKeptRetry": "Spróbuj ponownie",
+      "cloudFilesNotKeptDelete": "Usuń bez zapisywania"
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -1309,7 +1384,12 @@
       "cloudComputerEndingTitle": "Облачный компьютер будет удалён",
       "cloudComputerEndingBody": "Облачный компьютер задачи {name} будет удалён через 24 часа вместе с файлами, которые есть только на нём. Чтобы сохранить его, верните задачу из архива.",
       "cloudComputerEndingKeep": "Сохранить компьютер",
-      "cloudComputerEndingDelete": "Можно удалить"
+      "cloudComputerEndingDelete": "Можно удалить",
+      "cloudComputerIdleBody": "Облачный компьютер задачи {name} не использовался почти 14 дней и будет удалён через 24 часа. Скачайте нужные файлы или сохраните компьютер.",
+      "cloudFilesNotKeptTitle": "Не удалось сохранить файлы",
+      "cloudFilesNotKeptBody": "Не удалось сохранить файлы задачи {name} вне облачного компьютера. Без использования он останется как есть до 14 дней, а за 24 часа до удаления придёт уведомление.",
+      "cloudFilesNotKeptRetry": "Повторить",
+      "cloudFilesNotKeptDelete": "Удалить без сохранения"
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1379,7 +1459,12 @@
       "cloudComputerEndingTitle": "Хмарний комп’ютер буде видалено",
       "cloudComputerEndingBody": "Хмарний комп’ютер завдання {name} буде видалено через 24 години разом із файлами, які є лише на ньому. Щоб зберегти його, поверніть завдання з архіву.",
       "cloudComputerEndingKeep": "Зберегти комп’ютер",
-      "cloudComputerEndingDelete": "Можна видалити"
+      "cloudComputerEndingDelete": "Можна видалити",
+      "cloudComputerIdleBody": "Хмарний комп’ютер завдання {name} не використовувався майже 14 днів і буде видалений через 24 години. Завантажте потрібні файли або збережіть комп’ютер.",
+      "cloudFilesNotKeptTitle": "Не вдалося зберегти файли",
+      "cloudFilesNotKeptBody": "Не вдалося зберегти файли завдання {name} поза хмарним комп’ютером. Без використання він залишиться як є до 14 днів, а за 24 години до видалення надійде сповіщення.",
+      "cloudFilesNotKeptRetry": "Спробувати ще раз",
+      "cloudFilesNotKeptDelete": "Видалити без збереження"
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1449,7 +1534,12 @@
       "cloudComputerEndingTitle": "क्लाउड कंप्यूटर हटाया जाएगा",
       "cloudComputerEndingBody": "{name} का क्लाउड कंप्यूटर 24 घंटे में हटा दिया जाएगा, साथ ही वे फ़ाइलें भी जो केवल उसमें हैं। इसे रखने के लिए काम को संग्रह से वापस लाएँ।",
       "cloudComputerEndingKeep": "कंप्यूटर रखें",
-      "cloudComputerEndingDelete": "हटा सकते हैं"
+      "cloudComputerEndingDelete": "हटा सकते हैं",
+      "cloudComputerIdleBody": "{name} का क्लाउड कंप्यूटर लगभग 14 दिनों से इस्तेमाल नहीं हुआ है और 24 घंटे में हटा दिया जाएगा। ज़रूरी फ़ाइलें डाउनलोड करें या कंप्यूटर रखें।",
+      "cloudFilesNotKeptTitle": "फ़ाइलें सहेजी नहीं जा सकीं",
+      "cloudFilesNotKeptBody": "{name} की फ़ाइलें क्लाउड कंप्यूटर के बाहर सहेजी नहीं जा सकीं। इस्तेमाल न होने पर कंप्यूटर 14 दिनों तक वैसा ही रहेगा, और हटाने से 24 घंटे पहले आपको बताया जाएगा।",
+      "cloudFilesNotKeptRetry": "फिर कोशिश करें",
+      "cloudFilesNotKeptDelete": "सहेजे बिना हटाएँ"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1519,7 +1609,12 @@
       "cloudComputerEndingTitle": "ক্লাউড কম্পিউটার মুছে ফেলা হবে",
       "cloudComputerEndingBody": "{name}-এর ক্লাউড কম্পিউটার ২৪ ঘণ্টার মধ্যে মুছে ফেলা হবে, শুধু সেখানে থাকা ফাইলসহ। এটি রাখতে কাজটি আর্কাইভ থেকে ফিরিয়ে আনুন।",
       "cloudComputerEndingKeep": "কম্পিউটার রাখুন",
-      "cloudComputerEndingDelete": "মুছে ফেলা যাবে"
+      "cloudComputerEndingDelete": "মুছে ফেলা যাবে",
+      "cloudComputerIdleBody": "{name}-এর ক্লাউড কম্পিউটার প্রায় ১৪ দিন ব্যবহার হয়নি এবং ২৪ ঘণ্টার মধ্যে মুছে ফেলা হবে। প্রয়োজনীয় ফাইল ডাউনলোড করুন অথবা কম্পিউটারটি রাখুন।",
+      "cloudFilesNotKeptTitle": "ফাইল সংরক্ষণ করা যায়নি",
+      "cloudFilesNotKeptBody": "{name}-এর ফাইল ক্লাউড কম্পিউটারের বাইরে সংরক্ষণ করা যায়নি। ব্যবহার না হলে কম্পিউটারটি ১৪ দিন পর্যন্ত যেমন আছে তেমনই থাকবে, আর মুছে ফেলার ২৪ ঘণ্টা আগে আপনাকে জানানো হবে।",
+      "cloudFilesNotKeptRetry": "আবার চেষ্টা করুন",
+      "cloudFilesNotKeptDelete": "সংরক্ষণ না করে মুছুন"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1589,7 +1684,12 @@
       "cloudComputerEndingTitle": "کلاؤڈ کمپیوٹر حذف ہو جائے گا",
       "cloudComputerEndingBody": "{name} کا کلاؤڈ کمپیوٹر 24 گھنٹے میں حذف ہو جائے گا، ان فائلوں سمیت جو صرف اسی میں ہیں۔ اسے رکھنے کے لیے کام کو آرکائیو سے واپس لائیں۔",
       "cloudComputerEndingKeep": "کمپیوٹر رکھیں",
-      "cloudComputerEndingDelete": "حذف کر سکتے ہیں"
+      "cloudComputerEndingDelete": "حذف کر سکتے ہیں",
+      "cloudComputerIdleBody": "{name} کا کلاؤڈ کمپیوٹر تقریباً 14 دن سے استعمال نہیں ہوا اور 24 گھنٹے میں حذف ہو جائے گا۔ ضروری فائلیں ڈاؤن لوڈ کریں یا کمپیوٹر رکھیں۔",
+      "cloudFilesNotKeptTitle": "فائلیں محفوظ نہیں ہو سکیں",
+      "cloudFilesNotKeptBody": "{name} کی فائلیں کلاؤڈ کمپیوٹر سے باہر محفوظ نہیں ہو سکیں۔ استعمال نہ ہونے پر کمپیوٹر 14 دن تک ویسا ہی رہے گا، اور حذف ہونے سے 24 گھنٹے پہلے آپ کو بتایا جائے گا۔",
+      "cloudFilesNotKeptRetry": "دوبارہ کوشش کریں",
+      "cloudFilesNotKeptDelete": "محفوظ کیے بغیر حذف کریں"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1659,7 +1759,12 @@
       "cloudComputerEndingTitle": "Oñemboguéta komputadóra arai pegua",
       "cloudComputerEndingBody": "{name} komputadóra arai pegua oñemboguéta 24 aravópe, umi marandurenda oĩva upépe añoite ndive. Reñongatuséramo, eguenohẽ tembiapo archivo-gui.",
       "cloudComputerEndingKeep": "Eñongatu komputadóra",
-      "cloudComputerEndingDelete": "Ikatu oñembogue"
+      "cloudComputerEndingDelete": "Ikatu oñembogue",
+      "cloudComputerIdleBody": "{name} komputadóra arai pegua haimete 14 ára ndojeporúi ha oñemboguéta 24 aravópe. Emboguejy umi marandurenda reikotevẽva térã eñongatu komputadóra.",
+      "cloudFilesNotKeptTitle": "Ndaikatúi oñeñongatu umi marandurenda",
+      "cloudFilesNotKeptBody": "Ndaikatúi oñeñongatu {name} marandurenda komputadóra arai pegua okápe. Opyta oĩháicha 14 ára peve ojeporu’ỹre, ha oñemomarandúta ndéve 24 aravo oñemboguete mboyve.",
+      "cloudFilesNotKeptRetry": "Eñeha’ã jey",
+      "cloudFilesNotKeptDelete": "Emboguete eñongatu’ỹre"
     }
   }
 }

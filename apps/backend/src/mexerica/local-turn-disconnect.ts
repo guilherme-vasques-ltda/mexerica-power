@@ -58,6 +58,29 @@ export async function noteLineBack(
   }
 }
 
+// The same id from every server and every check: it is stored once.
+const noticeOf = (turnKey: string) => ({
+  id: `local-turn-disconnect:${turnKey}`,
+  role: 'user' as const,
+  parts: [{ type: 'text' as const, text: LOCAL_TURN_DISCONNECT_NOTICE }],
+  metadata: systemSender('nuphos', 'Nuphos'),
+})
+
+/** Tells at once of a turn known to be lost: its computer is back, and its Agent is not running it. */
+export async function tellTurnLost(
+  data: { userId: string; teamId: string; targetSessionId: string },
+  turnKey: string,
+): Promise<void> {
+  const { userId, teamId, targetSessionId: sessionId } = data
+
+  await appendConversationMessages({
+    sessionId,
+    teamId,
+    userId,
+    messages: [noticeOf(turnKey)],
+  }).catch(failed(sessionId, teamId))
+}
+
 /** Tells the person of each turn whose computer did not come back. */
 export async function sweepDroppedLines(now = Date.now()): Promise<void> {
   const dropped = await agentConversations()
@@ -83,15 +106,7 @@ export async function sweepDroppedLines(now = Date.now()): Promise<void> {
         sessionId,
         teamId,
         userId,
-        // The same id from every server: it is stored once.
-        messages: [
-          {
-            id: `local-turn-disconnect:${turnKey}`,
-            role: 'user',
-            parts: [{ type: 'text', text: LOCAL_TURN_DISCONNECT_NOTICE }],
-            metadata: systemSender('nuphos', 'Nuphos'),
-          },
-        ],
+        messages: [noticeOf(turnKey)],
         requireConversation: same,
       })
     await agentConversations().updateOne(same, { $unset: { mexericaLineDropped: '' } })
