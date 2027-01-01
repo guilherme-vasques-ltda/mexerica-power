@@ -7,6 +7,7 @@ import {
   ensureCloudHistoryIndexes,
   paymentQuoteOf,
 } from '../cloud-history/store'
+import { settledByHand } from '../cloud-checkout/retained-payment'
 import { cloudCheckouts, cloudSaleEvents } from '../cloud-checkout/store'
 
 import { ordersInPurchase } from '../cloud-stock/orders'
@@ -44,6 +45,22 @@ function canAdvance(sale: CheckoutRecord, now: Date) {
   )
 }
 
+/** An invoice settled by hand pays for nothing here: what is left of it is an ended subscription. */
+function withoutSettled(
+  sale: CheckoutRecord,
+  cycle: BillingCycle,
+  snapshot: RenewalSnapshot | null,
+): RenewalSnapshot | null {
+  if (!snapshot?.stripe || !settledByHand(sale, snapshot.stripe)) return snapshot
+
+  return {
+    ...snapshot,
+    cycle,
+    stripe: { ...snapshot.stripe, ...cycle, settlement: 'paid' },
+    autumn: null,
+  }
+}
+
 async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?: string) {
   const before = await cloudCheckouts().findOne({ _id: orderId })
 
@@ -51,12 +68,13 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
   const linked = await readLinkedSubscription(before, ports.graceMs)
 
   if (!linked) return false
-  const snapshot = await ports.read({
+  const read = await ports.read({
     orderId,
     teamId: before.teamId,
     stripeCustomerId: linked.subscription.stripeCustomerId,
     current: structuredClone(linked.subscription.cycle),
   })
+  const snapshot = withoutSettled(before, linked.subscription.cycle, read)
 
   let applied = false
 

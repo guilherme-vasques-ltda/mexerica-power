@@ -5,6 +5,7 @@ import {
   billingActionDocumentId,
   startBillingAction,
 } from '../cloud-commerce/billing-action-commands'
+import { applyResolution } from '../cloud-commerce/billing-resolution'
 import { processBillingAction } from '../cloud-commerce/billing-action-processing'
 import { cloudBillingActions } from '../cloud-checkout/store'
 import { cloudSaleWiring } from '../cloud-sale-simulator/wiring'
@@ -13,6 +14,7 @@ import { askChange, CONFIRMATION_TTL_MS, takeChange } from './confirmations'
 import { billingIntent, parseBillingActionRequest } from './billing-action-input'
 import { BILLING_ACTION_TABLE } from './billing-action-table'
 import { loadBillingActionContext, makeBillingActionView } from './billing-action-view'
+import { isResolution, makeResolutionView } from './billing-resolve'
 import { isRecordId } from './profiles'
 
 import type { Asker } from './confirmations'
@@ -114,6 +116,15 @@ async function repeated(
   return { body: doneBody(action) }
 }
 
+async function subscriptionView(
+  request: BillingActionRequest,
+  ...rest: [SalePorts, Date, Date, number]
+) {
+  const loaded = await loadBillingActionContext(request, rest[1])
+
+  return 'context' in loaded ? makeBillingActionView(request, loaded.context, ...rest) : loaded
+}
+
 function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Operation {
   return {
     action: stage === 'preview' ? 'billing.action-preview' : 'billing.action',
@@ -139,22 +150,14 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
         }
         if (request.expiresAt! <= input.now) return refused('not_confirmed')
       }
-      const loaded = await loadBillingActionContext(request, input.now)
-
-      if (!('context' in loaded)) return asError(loaded)
       const expiresAt =
         stage === 'preview'
           ? new Date(input.now.getTime() + CONFIRMATION_TTL_MS)
           : request.expiresAt!
       const actionPorts = ports(deps)
-      const view = await makeBillingActionView(
-        request,
-        loaded.context,
-        actionPorts,
-        input.now,
-        expiresAt,
-        keepMs(deps),
-      )
+      const view = isResolution(request.action)
+        ? await makeResolutionView(request, actionPorts, input.now, expiresAt)
+        : await subscriptionView(request, actionPorts, input.now, expiresAt, keepMs(deps))
 
       if (!('fingerprint' in view)) return asError(view)
       if (stage === 'preview') {
@@ -211,6 +214,21 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
 
       if (!confirmed || confirmed.targetId !== targetId(request.teamId, request.purchaseId))
         return refused('not_confirmed')
+      if (view.resolution) {
+        const resolved = await applyResolution(view.resolution.sale, {
+          _id: id,
+          purchaseId: request.purchaseId,
+          teamId: request.teamId,
+          operatorId: actorId,
+          attemptKey: request.attemptKey,
+          fingerprint: view.fingerprint,
+          reason: request.reason,
+          command: view.resolution.command,
+          createdAt: input.now,
+        })
+
+        return resolved ? { body: doneBody(resolved) } : refused('changed')
+      }
       const command = actionCommand(request, view)
 
       if (!command) return refused('offer_unavailable')

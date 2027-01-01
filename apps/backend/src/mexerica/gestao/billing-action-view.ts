@@ -11,7 +11,7 @@ import { billingIntent } from './billing-action-input'
 import type { BillingActionRequest } from './billing-action-input'
 
 import type { PlanChangePreview, SalePorts } from '../cloud-checkout/ports'
-import type { CheckoutRecord } from '../cloud-checkout/store'
+import type { CheckoutRecord, ResolutionCommand } from '../cloud-checkout/store'
 import type { StockOrder } from '../cloud-stock/store'
 
 export type BillingActionContext = {
@@ -121,6 +121,8 @@ export type BillingActionView = {
   paymentSuspended?: boolean
   keepUntil?: Date
   commandPreview?: PlanChangePreview
+  /** Set for a stopped purchase, whose command changes our records alone. */
+  resolution?: { sale: CheckoutRecord; command: ResolutionCommand }
 }
 
 export async function makeBillingActionView(
