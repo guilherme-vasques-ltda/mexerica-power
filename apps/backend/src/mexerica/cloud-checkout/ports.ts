@@ -45,8 +45,13 @@ export type SalePorts = {
   verify: Record<SaleSource, VerifySaleEvent>
   offer: (order: StockOrder) => Promise<RegionalOffer>
   preview: (order: StockOrder) => Promise<CheckoutPreview>
-  /** One attach through Autumn. Repeating its idempotency key must not open a second one. */
-  attach: (intent: AttachIntent) => Promise<void>
+  /**
+   * One attach through Autumn. Repeating its idempotency key must not open a second one. It ends
+   * well before a minute: after that another attempt may take the turn. When `signal` aborts, or
+   * `intent.resume` is no longer the purchase's attempt, the page is closed for payment and its
+   * session is not saved. A resume's session carries its `resumeKey`.
+   */
+  attach: (intent: AttachIntent, options?: { signal: AbortSignal }) => Promise<void>
   /** Newest invoice of this purchase, never its first invoice; `absent` may still be on its way. */
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
   unappliedReviewWaitMs?: number

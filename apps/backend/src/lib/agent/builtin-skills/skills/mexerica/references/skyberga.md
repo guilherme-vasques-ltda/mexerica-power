@@ -152,11 +152,11 @@ Skyberga can keep a request under a name and do it again without AI.
 - **What it keeps:** up to 100 requests of up to 20 simple steps: opening an app or a site, clicking, typing, menus, shortcuts, scrolling, the volume, and sending a message or a form.
 - **Sending:** the request keeps who the message goes to. It asks before each send, every time, and nothing goes out without a yes. In one run it sends only what the request has, never a second message to the same person. If it cannot tell whether a message went out, it stops and does not send it again.
 - **What it does not keep:** requests that pay or delete something, or that send without saying to whom.
-- **Passwords and codes are never saved.** A request with one is refused. Web addresses are kept without what comes after `?` or `#`.
+- **Passwords and codes:** Skyberga refuses a request when it sees one in it. It cannot know every way to write one, so read the steps before you save. That includes one told in an ordinary message, such as "the password is blue" or a code like "G-482913", and the card says so. In doubt it refuses. Web addresses are kept without what comes after `?` or `#`.
 - **Counts do not matter:** a link or a tab saved as "Inbox (3)" is also found as "Inbox (5)", when only one fits. Buttons need the same name.
 - **If a button changed its name,** AI looks for it and does that one step; Skyberga does the rest by itself. AI gets the names of the steps, never the text you typed, and can send, pay or delete nothing. **Update request** keeps the new name for next time. This needs a server that has it.
 - **If nothing is found,** or the request still has something to send or the missing part is a text field, it stops, clicks nothing else and says at which step. Nothing that may have worked is done twice.
-- The list stays on this Mac, locked with its Keychain, for your account only. If the file was changed by something else, nothing in it runs, and you can start over.
+- The list stays on this Mac, locked with its Keychain, for your account only. Signing out keeps it there, locked. Once your account is erased, it goes from this Mac too: when the app finds out, or the next time it opens with a connection. If the file was changed by something else, nothing in it runs, and you can start over.
 - It needs Act mode. Turn it off in **Settings → Skyberga → Skyberga Quick → Saved requests**.
 
 ## Quick decisions (Desktop)

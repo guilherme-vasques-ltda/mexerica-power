@@ -43,6 +43,15 @@ const MARKET = { billingCountry: 'BR', lockedCurrency: null }
 const SIZE = { vcpus: 4, memoryGb: 8, diskGb: 80 }
 const OPERATOR = { id: 'op-crash-test', role: 'owner' as const }
 let at = new Date(START + Number(offset))
+/** The offer changes soon after the first period, before an ended purchase is resumed. */
+const OFFER_CHANGES = START + (31 * 24 * 60 + 2.5) * 60_000
+const currentOffer = (selection?: { audience: 'personal' | 'business'; people: number }) => {
+  const offer = selection
+    ? simulatorOfferFor(selection.audience, selection.people)
+    : TEST_SIMULATOR_OFFER
+
+  return START + Number(offset) < OFFER_CHANGES ? offer : { ...offer, version: offer.version + 1 }
+}
 const sessions: SessionDeps = {
   bus: { publish: async () => undefined } as never,
   presence: { get: async () => false } as never,
@@ -53,9 +62,7 @@ const settings = {
     selection?: { audience: 'personal' | 'business'; people: number },
   ) => ({
     market: MARKET,
-    offer: selection
-      ? simulatorOfferFor(selection.audience, selection.people)
-      : TEST_SIMULATOR_OFFER,
+    offer: currentOffer(selection),
     enabledRegion: true,
     compatibleAI: true,
   }),
@@ -73,9 +80,7 @@ const customerSettings: CustomerReadSettings = {
     market: MARKET,
     enabledRegion: true,
     compatibleAI: true,
-    verifiedOffer: selection
-      ? simulatorOfferFor(selection.audience, selection.people)
-      : TEST_SIMULATOR_OFFER,
+    verifiedOffer: currentOffer(selection),
   }),
   salePorts: simulator.ports,
   graceMs: settings.graceMs,
@@ -121,9 +126,7 @@ function dieAfterSaved(limit: number) {
   count(ClientSession.prototype, 'commitTransaction')
 }
 
-async function machineId() {
-  return (await stockMachines().findOne({}))!._id
-}
+const machineId = async () => (await stockMachines().findOne({}))!._id
 
 async function signal() {
   const { _id, generation } = (await stockMachines().findOne({}))!
@@ -193,6 +196,30 @@ async function reserveHttp() {
     throw new Error(`HTTP reserve failed: ${String(reviewed.status)} / ${String(response.status)}`)
 }
 
+async function resumeHttp() {
+  const token = await createUserSession(USER)
+  const auth = { Authorization: `Bearer ${token}` }
+  const path = `/teams/${TEAM}/mexerica-cloud`
+  const reviewed = await app.request(path, { headers: auth })
+  const { resumeOffer } = (await reviewed.json()) as {
+    resumeOffer: { revision: string; currency: string; amountMinor: number; units: number }
+  }
+  const response = await app.request(`${path}/resume`, {
+    method: 'POST',
+    headers: { ...auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      attemptKey: 'crash-resume',
+      returnTo: 'web',
+      revision: resumeOffer.revision,
+      currency: resumeOffer.currency,
+      amountMinor: resumeOffer.amountMinor,
+      units: resumeOffer.units,
+    }),
+  })
+
+  if (response.status !== 200) throw new Error(`HTTP resume failed: ${await response.text()}`)
+}
+
 /** The provider changes on its own; no event reaches the server, so only the passes can see it. */
 async function provider(action: SimulatedAction) {
   const sale = (await cloudCheckouts().findOne({}))!
@@ -240,6 +267,10 @@ async function state() {
     checkouts,
     orders,
     notices,
+    resume: sale?.resumeAttempt?.status ?? null,
+    versions: [sale?.quote, order?.quote, sale?.renewal?.allocation.quote].map(
+      (quote) => quote?.version ?? null,
+    ),
   }
 }
 
@@ -248,6 +279,7 @@ await Promise.all([ensureStockIndexes(), ensureCheckoutIndexes()])
 if (Number(killAfter) !== 0) dieAfterSaved(Number(killAfter))
 if (stage === 'setup') await setup()
 else if (stage === 'reserve' || stage === 'reserve-crash') await reserveHttp()
+else if (stage === 'resume') await resumeHttp()
 else if (stage === 'signal') await signal()
 else if (stage === 'passes') await passes()
 else if (stage === 'recover') await passes(6)

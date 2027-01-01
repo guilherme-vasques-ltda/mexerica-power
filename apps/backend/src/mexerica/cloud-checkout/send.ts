@@ -11,6 +11,7 @@ import { teams } from '@/lib/identity/shared'
 import { canStartCheckout, prepareCloudCheckout } from '../cloud-commerce/checkout'
 import { stockOrders } from '../cloud-stock/store'
 
+import { attachInTime } from './attach'
 import { cloudCheckouts } from './store'
 
 import type { SalePorts } from './ports'
@@ -80,5 +81,5 @@ export async function sendCheckout(orderId: string, ports: SalePorts, now: Date)
     record.returnUrl,
   )
 
-  if (intent && (await claimSend(record, teamId, now))) await ports.attach(intent)
+  if (intent && (await claimSend(record, teamId, now))) await attachInTime(ports, intent)
 }
