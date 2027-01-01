@@ -2027,6 +2027,32 @@
         "ur": "ایجنٹ کمپیوٹر پر والٹ کی جو کلید کھولتا ہے، وہ اب 10 منٹ تک رہنے کے بجائے وہ درخواست ختم ہوتے ہی حذف ہو جاتی ہے، یا کوئی اور لکھے تو اس سے پہلے۔",
         "gn": "Peteĩ Agente oipe’áva Bóveda clave computadora-pe ko’áĝa oñembogue opa vove upe mba’ejerure, térã mboyve ambue tapicha ohai ramo, opyta rangue 10 aravo’i peve."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When Mexerica is updated during an answer, the conversation no longer says that the connection to the computer dropped. The warning appears only if the computer stays away for more than 2 minutes.",
+        "pt-BR": "Quando o Mexerica é atualizado durante uma resposta, a conversa não avisa mais que a conexão com o computador caiu. O aviso só aparece se o computador ficar mais de 2 minutos sem voltar.",
+        "pt-PT": "Quando o Mexerica é atualizado durante uma resposta, a conversa já não avisa que a ligação ao computador caiu. O aviso só aparece se o computador ficar mais de 2 minutos sem voltar.",
+        "es": "Cuando Mexerica se actualiza durante una respuesta, la conversación ya no avisa de que se cortó la conexión con el ordenador. El aviso solo aparece si el ordenador tarda más de 2 minutos en volver.",
+        "es-AR": "Cuando Mexerica se actualiza durante una respuesta, la conversación ya no avisa que se cortó la conexión con la computadora. El aviso solo aparece si la computadora tarda más de 2 minutos en volver.",
+        "fr": "Quand Mexerica est mis à jour pendant une réponse, la conversation n’indique plus que la connexion à l’ordinateur a été coupée. L’avertissement n’apparaît que si l’ordinateur reste absent plus de 2 minutes.",
+        "it": "Quando Mexerica viene aggiornato durante una risposta, la conversazione non avvisa più che la connessione al computer è caduta. L’avviso compare solo se il computer resta assente per più di 2 minuti.",
+        "de": "Wird Mexerica während einer Antwort aktualisiert, meldet die Unterhaltung nicht mehr, dass die Verbindung zum Computer abgebrochen ist. Der Hinweis erscheint nur, wenn der Computer länger als 2 Minuten wegbleibt.",
+        "pl": "Gdy Mexerica jest aktualizowana w trakcie odpowiedzi, rozmowa nie informuje już, że połączenie z komputerem zostało przerwane. Ostrzeżenie pojawia się tylko wtedy, gdy komputer nie wraca przez ponad 2 minuty.",
+        "ru": "Если Mexerica обновляется во время ответа, в беседе больше не появляется сообщение о потере связи с компьютером. Предупреждение видно, только если компьютер не возвращается больше 2 минут.",
+        "uk": "Якщо Mexerica оновлюється під час відповіді, у розмові більше не з’являється повідомлення про втрату зв’язку з комп’ютером. Попередження видно, лише якщо комп’ютер не повертається понад 2 хвилини.",
+        "id": "Saat Mexerica diperbarui di tengah jawaban, percakapan tidak lagi memberi tahu bahwa koneksi ke komputer terputus. Peringatan hanya muncul jika komputer tidak kembali selama lebih dari 2 menit.",
+        "ja": "回答の途中で Mexerica が更新されても、コンピューターとの接続が切れたという警告は会話に表示されなくなりました。警告が出るのは、コンピューターが 2 分を超えて戻らない場合だけです。",
+        "ko": "답변 중에 Mexerica가 업데이트되어도 이제 대화에 컴퓨터 연결이 끊겼다는 경고가 나타나지 않습니다. 컴퓨터가 2분 넘게 돌아오지 않을 때만 경고가 나타납니다.",
+        "zh-CN": "如果 Mexerica 在回答过程中更新，对话不会再提示与电脑的连接已断开。只有电脑超过 2 分钟没有恢复时，才会显示警告。",
+        "zh-TW": "如果 Mexerica 在回答過程中更新，對話不會再提示與電腦的連線已中斷。只有電腦超過 2 分鐘沒有恢復時，才會顯示警告。",
+        "th": "เมื่อ Mexerica อัปเดตระหว่างการตอบ การสนทนาจะไม่แจ้งว่าการเชื่อมต่อกับคอมพิวเตอร์หลุดอีกต่อไป คำเตือนจะปรากฏเฉพาะเมื่อคอมพิวเตอร์ไม่กลับมานานเกิน 2 นาที",
+        "hi": "जवाब के दौरान Mexerica अपडेट होने पर बातचीत अब यह नहीं बताती कि कंप्यूटर से कनेक्शन टूट गया। चेतावनी तभी दिखती है जब कंप्यूटर 2 मिनट से ज़्यादा समय तक वापस न आए।",
+        "bn": "উত্তরের মাঝখানে Mexerica আপডেট হলে কথোপকথনে আর কম্পিউটারের সংযোগ বিচ্ছিন্ন হওয়ার কথা দেখায় না। কম্পিউটার ২ মিনিটের বেশি সময় ফিরে না এলে তবেই সতর্কতা দেখা যায়।",
+        "ur": "جواب کے دوران Mexerica اپ ڈیٹ ہو تو گفتگو اب یہ نہیں بتاتی کہ کمپیوٹر سے رابطہ ٹوٹ گیا۔ انتباہ صرف تب آتا ہے جب کمپیوٹر 2 منٹ سے زیادہ واپس نہ آئے۔",
+        "gn": "Oñembopyahu jave Mexerica ombohovái aja, ñomongeta nde’ivéima oñekytĩha joaju computadora ndive. Pe marandu osẽ computadora ndoujevýi ramo 2 aravo’i ári añoite."
+      }
     }
   ]
 }
