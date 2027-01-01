@@ -2,7 +2,7 @@
 // E2E_STEPS[...] in a message is what the model does, one entry per tool result after it.
 import { appendFileSync } from 'node:fs'
 
-import { GATEWAY_URL } from './mexerica-ai-steps.ts'
+import { GATEWAY_URL, nextStep } from './mexerica-ai-steps.ts'
 import './openrouter-stub.ts'
 
 import type { Step } from './mexerica-ai-steps.ts'
@@ -11,26 +11,25 @@ type Message = { role: string; content?: unknown }
 
 const realFetch = globalThis.fetch
 
-const textOf = (content: unknown): string =>
-  typeof content === 'string'
-    ? content
-    : Array.isArray(content)
-      ? content.map((part: { text?: string }) => part.text ?? '').join('\n')
-      : ''
+type Body = { messages: Message[]; tools?: unknown[]; stream?: boolean }
 
-function stepFor(messages: Message[]): Step {
-  const asked = messages.findLastIndex(({ role }) => role === 'user')
-  const steps = /E2E_STEPS(\[.*\])E2E_END/su.exec(textOf(messages[asked]?.content))?.[1]
+/** Pi's own summary of a long conversation: no tools, and what the steps are in is quoted. */
+const summarizes = ({ messages, tools }: Body) =>
+  !tools?.length && /summar/iu.test(JSON.stringify(messages[0]))
 
-  if (!steps) return { text: 'ok' }
-  const done = messages.slice(asked).filter(({ role }) => role === 'tool').length
+async function answer(body: Body): Promise<Response> {
+  const step: Step = summarizes(body) ? { text: 'PI-SUMMARY' } : nextStep(body.messages)
 
-  return (JSON.parse(steps) as Step[])[done] ?? { text: 'ok' }
-}
-
-function answer(body: { messages: Message[]; stream?: boolean }): Response {
-  const step = stepFor(body.messages)
-  const usage = { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 }
+  if (step.delayMs) await new Promise((done) => setTimeout(done, step.delayMs))
+  if (step.status)
+    return Response.json({ error: { message: 'E2E provider error' } }, { status: step.status })
+  const [prompt, cached, output] = step.usage ?? [100, 0, 10]
+  const usage = {
+    prompt_tokens: prompt,
+    completion_tokens: output,
+    total_tokens: prompt + output,
+    ...(cached ? { prompt_tokens_details: { cached_tokens: cached } } : {}),
+  }
   const message = step.tool
     ? {
         role: 'assistant',
@@ -61,10 +60,24 @@ function answer(body: { messages: Message[]; stream?: boolean }): Response {
   ].map(
     (chunk) => `data: ${JSON.stringify({ ...head, object: 'chat.completion.chunk', ...chunk })}`,
   )
+  const headers = { 'content-type': 'text/event-stream' }
 
-  return new Response([...chunks, 'data: [DONE]', ''].join('\n\n'), {
-    headers: { 'content-type': 'text/event-stream' },
-  })
+  if (step.cut) {
+    const half = new TextEncoder().encode(`${chunks[0]}\n\n`)
+
+    return new Response(
+      new ReadableStream({
+        start: (stream) => stream.enqueue(half),
+        pull: async (stream) => {
+          await new Promise((done) => setTimeout(done, 500))
+          stream.error(new Error('E2E connection closed'))
+        },
+      }),
+      { headers },
+    )
+  }
+
+  return new Response([...chunks, 'data: [DONE]', ''].join('\n\n'), { headers })
 }
 
 globalThis.fetch = Object.assign(
@@ -76,7 +89,7 @@ globalThis.fetch = Object.assign(
 
     appendFileSync(process.env.MEXERICA_E2E_AI_LOG ?? '/dev/null', `${body}\n`)
 
-    return Promise.resolve(answer(JSON.parse(body) as { messages: Message[] }))
+    return answer(JSON.parse(body) as Body)
   },
   { preconnect: realFetch.preconnect },
 )
