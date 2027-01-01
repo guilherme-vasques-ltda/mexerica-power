@@ -86,6 +86,7 @@ mock.module('../../../api', () => ({
   },
 }))
 mock.module('../../../api/errors', () => ({
+  isRouteNotFound: () => false,
   decideErrorToast: () => ({ action: 'show' }),
   parseAtlasError: (e: unknown) => {
     const raw = e instanceof Error ? e.message : String(e)
