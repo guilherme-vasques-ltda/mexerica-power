@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync, spawn } from 'node:child_process'
-import { writeFileSync, renameSync, appendFileSync } from 'node:fs'
+import { writeFileSync, renameSync, appendFileSync, existsSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { startStack } from './stack.ts'
@@ -180,8 +180,15 @@ try {
   if (clockOnly) {
     await replace({ slot: 0, text: 'Preparando', front: true })
     await choose('Me avise quando aparecer “Exportação concluída”')
-    offsetClock(120_000)
+    writeFileSync(clockFile + '.hold', '1')
     await replace({ slot: 0, text: 'Exportação concluída' })
+    await until(
+      'changed text is waiting in an in-flight reading',
+      async () => existsSync(clockFile + '.reading'),
+      10_000,
+    )
+    offsetClock(120_000)
+    unlinkSync(clockFile + '.hold')
     await until(
       'watch pauses on a clock jump',
       async () => (await frame())?.phase === 'sleep',
@@ -218,7 +225,8 @@ try {
       14_000,
     )
     emit({
-      case: 'simulated-clock-jump',
+      case: 'simulated-clock-jump-during-read',
+      bothClocks: true,
       paused: true,
       resume: true,
       missedTextDidNotAlert: true,
