@@ -116,6 +116,7 @@ async function session(mode) {
 }
 const steps = createStepWork({
   downloadAsk: driver.downloadAsk,
+  mayAnswer: (g, site) => runtime.checkPrompt(g, site).kind === 'allowed',
   work,
   hold,
   sessions: controller,

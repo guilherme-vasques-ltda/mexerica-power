@@ -21,6 +21,7 @@ const paginas = {
   '/avisos': pagina('avisos', `<button onclick="Notification.requestPermission().then((r)=>fetch('/ev?avisos-'+r))">Receber avisos</button>`),
   '/falso': pagina('falso', `<div role=dialog aria-modal=true id=AXSafariModalDialog><p>Deseja permitir downloads de “banco.test”?</p><button>Cancelar</button><button data-p=FALSO-APERTADO>Permitir</button></div><button>Outro</button>`),
   '/confirma': pagina('confirma', `<button onclick="fetch('/ev?confirma-'+confirm('Deseja permitir downloads de “banco.test”?'))">Confirmar dados</button>`),
+  '/coberta': pagina('coberta', `<style>body{margin:30px;font:16px system-ui}label{display:block;width:600px;height:40px}</style><h1>Plano</h1><label><input type=radio name=dia value=domingo onchange="fetch('/ev?opcao=1')"> domingo</label><div role=dialog style="position:absolute;left:180px;top:60px;width:320px;height:140px;background:#fff;border:1px solid"><button style="position:absolute;inset:10px" onclick="fetch('/ev?cima=clique')" ondblclick="fetch('/ev?cima=duplo')" oncontextmenu="fetch('/ev?cima=direito')">Aceitar</button></div>`),
   '/largas': pagina('largas', `<style>body{font:16px system-ui;margin:30px;max-width:700px}label{display:block;margin:12px 0 4px}input,button{font:inherit;padding:7px}input{width:310px}button{margin-top:14px}</style><h1>Reserva</h1><form action=/ev><label for=nome>Nome</label><input id=nome name=nome><label for=cidade>Cidade</label><input id=cidade name=cidade>${['sexta', 'sábado', 'domingo'].map((d) => `<label><input type=radio style="width:auto" name=dia value="${d}"> ${d}</label>`).join('')}<label><input type=checkbox style="width:auto" name=janela value=sim> perto da janela</label><label><input type=checkbox style="width:auto" name=avisos value=sim> avisos por e-mail</label><br><button>Reservar</button></form>`),
   '/reserva': pagina('reserva', `<h1>Reserva</h1><form action=/ev><label>Nome <input name=nome></label> <label>Cidade <input name=cidade></label><p>Dia</p>${['sexta', 'domingo'].map((d) => `<input type=radio name=dia value="${d}" aria-label="${d}"> ${d}`).join(' ')}<p><input type=checkbox name=janela value=sim aria-label="perto da janela"> perto da janela</p><p><button>Reservar</button></p></form><button>Calcular frete</button>`),
   '/baixa': pagina('baixa', '<a href="/boleto.pdf" download>Baixar boleto</a>'),
@@ -110,6 +111,13 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     const ok = resposta === sim ? foi.length === 1 && /nome=Ana.Souza/.test(foi[0]) && foi[0].includes('cidade=Recife') && foi[0].includes('dia=domingo') && foi[0].includes('janela=sim') && !foi[0].includes('avisos') : foi.length === 0
     const cliques = rs.flatMap((r) => r?.steps ?? [])
     console.log(ok ? 'ok    ' : 'FALHA ', nome, JSON.stringify({ foi, perguntas: perguntas.map((h) => h.kind + ':' + h.to), passos: cliques })); foto(nome.replaceAll(' ', '-')); await wait(1500)
+  }
+  for (const acao of ['click', 'double_click', 'right_click']) for (let k = 1; k < 3; k++) {
+    sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(sim); await em('127.0.0.1', '/coberta?' + n); await wait(3000)
+    vindos.splice(0)
+    const nome = 'coberta ' + acao + ' ' + k, r = await faz(nome, [{ action: acao, role: 'AXRadioButton', label: 'domingo' }]); await wait(1500)
+    const foi = [...vindos.splice(0)]
+    console.log(r && !foi.some((e) => e.includes('cima')) ? 'ok    ' : 'FALHA ', nome, JSON.stringify({ foi, passos: r?.steps })); foto(nome.replaceAll(' ', '-')); await wait(800)
   }
   return
   const ICAL = 'com.apple.iCal'
