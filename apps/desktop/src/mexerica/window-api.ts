@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
+import type { LocalDictationWindowApi } from '../../shared/mexerica/voice/local-dictation'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { VideoFrameWindowApi } from '../../shared/mexerica/video-frame'
@@ -182,6 +183,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   PlanFirstWindowApi &
   TurnPauseWindowApi &
   AudioToolsWindowApi &
+  LocalDictationWindowApi &
   ResearchWindowApi &
   OutsideCheckWindowApi &
   ImagesWindowApi &
