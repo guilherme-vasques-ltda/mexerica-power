@@ -1,0 +1,191 @@
+name: Prova descartavel do Desktop 0.187.2
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [ensaio/pacote-01872]
+permissions: {}
+env:
+  FONTE: 15a039a32bc8dcdf2ae35b2d87671139cfef34ff
+  FERRAMENTAS: ced32b1b6a8919596159d48e3903014ad2ca12a4
+  PARA: 0.187.2
+jobs:
+  openab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    outputs:
+      hashes: ${{ steps.conferir.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.FERRAMENTAS }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: apps/desktop/scripts/mexerica
+          persist-credentials: false
+      - id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch -q --filter=blob:none origin "$FONTE"
+          hashes=$(node apps/desktop/scripts/mexerica/openab-assinado.mjs conferir "$FONTE" "$RUNNER_TEMP/openab" win32-x64 darwin-arm64)
+          echo "hashes=$hashes" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: steps.conferir.outputs.hashes != '{}'
+        with:
+          name: openab
+          path: ${{ runner.temp }}/openab/openab-*
+          if-no-files-found: error
+          retention-days: 3
+  monta:
+    needs: openab
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, alvo: win32-x64 }
+          - { os: macos-26, alvo: darwin-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.FONTE }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        if: fromJSON(needs.openab.outputs.hashes)[matrix.alvo]
+        with:
+          name: openab
+          path: ${{ runner.temp }}/openab
+      - env:
+          OPENAB_SHA256: ${{ fromJSON(needs.openab.outputs.hashes)[matrix.alvo] }}
+        run: |
+          set -eo pipefail
+          openab=()
+          if [ -n "$OPENAB_SHA256" ]; then
+            (cd "$RUNNER_TEMP/openab" && echo "$OPENAB_SHA256  openab-${{ matrix.alvo }}" | { command -v sha256sum >/dev/null && sha256sum --check || shasum -a 256 -c; })
+            openab=(--openab "$RUNNER_TEMP/openab/openab-${{ matrix.alvo }}")
+          fi
+          node local-runtime/prepare.mjs --targets ${{ matrix.alvo }} --require "${openab[@]}"
+      - run: pnpm exec vite build
+      - env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            pnpm exec electron-builder --win nsis:x64 --publish never
+            (cd release && sha256sum Mexerica-$PARA-x64.exe | tee SHA256SUMS.txt)
+          else
+            pnpm exec electron-builder --mac dir --arm64 --publish never -c.mac.identity=null -c.mac.notarize=false
+            codesign --force --deep --sign - --entitlements build/entitlements.mac.plist release/mac-arm64/Mexerica.app
+            (cd release && ditto -ck --keepParent mac-arm64/Mexerica.app Mexerica-$PARA-arm64.zip && shasum -a 256 Mexerica-$PARA-arm64.zip | tee SHA256SUMS.txt)
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: instalador-${{ matrix.alvo }}
+          path: |
+            apps/desktop/release/Mexerica-*-x64.exe
+            apps/desktop/release/Mexerica-*-arm64.zip
+            apps/desktop/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+  prova:
+    needs: monta
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, vez: primeira, versao: nova }
+          - { os: windows-2025, vez: primeira, versao: 0.187.1 }
+          - { os: macos-26, vez: primeira, versao: nova }
+          - { os: windows-2025, vez: hermes, versao: nova }
+          - { os: windows-2025, vez: hermes, versao: 0.187.1 }
+          - { os: windows-2025, vez: novidades, versao: 0.186.1 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 80
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Newest script
+        shell: bash
+        run: git fetch -q --depth 1 origin ensaio/pacote-01872-roteiro && git checkout -q FETCH_HEAD -- ensaio/pacote
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - name: Programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          (cd apps/backend && bun install --frozen-lockfile)
+          case '${{ matrix.vez }}' in
+            primeira) npm install --global opencode-ai@1.19.6; opencode --version;;
+            hermes)
+              powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://hermes-agent.nousresearch.com/install.ps1))) -NonInteractive -SkipBrowser -SkipComputerUse" | tail -15
+              h=$(find "$(cygpath "$LOCALAPPDATA")/hermes" -maxdepth 6 \( -iname hermes.exe -o -iname hermes.cmd \) | head -1); test -n "$h"; "$h" --version | head -2
+              cygpath -w "$(dirname "$h")" >> "$GITHUB_PATH";;
+          esac
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: instalador-${{ runner.os == 'Windows' && 'win32-x64' || 'darwin-arm64' }}
+          path: novo
+      - name: Install
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ matrix.versao }}
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" != Windows ]; then
+            cd novo && shasum -a 256 -c SHA256SUMS.txt && mkdir -p "$HOME/Applications" && ditto -xk Mexerica-$PARA-arm64.zip "$HOME/Applications"
+            echo "APP=$HOME/Applications/Mexerica.app/Contents/MacOS/Mexerica" >> "$GITHUB_ENV"; exit 0
+          fi
+          (cd novo && sha256sum -c SHA256SUMS.txt); echo "NOVO=$(cygpath -w "$PWD/novo/Mexerica-$PARA-x64.exe")" >> "$GITHUB_ENV"
+          f=novo/Mexerica-$PARA-x64.exe
+          if [ "$VERSAO" != nova ]; then
+            mkdir antiga; v=Mexerica-$VERSAO-x64.exe; gh release download "desktop-v$VERSAO" --repo "$GITHUB_REPOSITORY" -p "$v" -p SHA256SUMS.txt --dir antiga
+            (cd antiga && tr -d '\r' < SHA256SUMS.txt | grep -E " \*?$v\$" | sha256sum -c); f=antiga/$v
+          fi
+          powershell -NoProfile -Command "Start-Process -Wait -FilePath '$(cygpath -w "$PWD/$f")' -ArgumentList '/S'"
+          echo "APP=$(cygpath -w "$(cygpath "$LOCALAPPDATA")/Programs/Mexerica/Mexerica.exe")" >> "$GITHUB_ENV"
+      - name: ${{ matrix.vez }} (${{ matrix.versao }})
+        shell: bash
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          case '${{ matrix.vez }}' in primeira) export PRIMEIRA=1;; hermes) export HERMES=1;; novidades) export NOVID=1 ITENS=47,4;; esac
+          case '${{ matrix.versao }}' in 0.187.1) export DEFEITO=1;; esac
+          node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: prova-${{ matrix.os }}-${{ matrix.vez }}-${{ matrix.versao }}
+          path: prova
+          retention-days: 7
