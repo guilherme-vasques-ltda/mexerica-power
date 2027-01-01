@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { userInfo } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 
 const DOWNLOAD_TIMEOUT_MS = 30 * 60_000
 
@@ -51,29 +51,27 @@ async function settle(from, to, ready) {
 }
 
 /**
- * Downloads `files` and opens each with its `unpack(archive, folder, signal)`; `folder` appears only
- * whole. `ready` is the file in it that proves the program is there.
+ * Downloads `files` and opens each with its `unpack(archive, folder, signal)`, which may answer with
+ * another folder where the program landed. `folder` appears only whole. `ready` is the file in it that
+ * proves the program is there.
  */
 export async function fetchProgram({ folder, ready, files, signal }) {
   if (existsSync(join(folder, ready))) return
   const partial = `${folder}.${process.pid}`
+  let unpacked = join(partial, 'program')
 
   try {
-    await mkdir(partial, { recursive: true })
-    for (const [index, file] of files.entries()) {
+    await mkdir(unpacked, { recursive: true })
+    for (const file of files) {
       // A program that unpacks itself has to end in .exe to run.
-      const archive = `${partial}.${index}.exe`
+      const archive = join(partial, 'archive.exe')
 
-      try {
-        await download(file, archive, signal)
-        await file.unpack(archive, partial, signal)
-      } finally {
-        await rm(archive, { force: true, maxRetries: 5 }).catch(() => {})
-      }
+      await download(file, archive, signal)
+      unpacked = (await file.unpack(archive, unpacked, signal)) ?? unpacked
+      await rm(archive, { force: true, maxRetries: 5 }).catch(() => {})
     }
-    if (!existsSync(join(partial, ready))) throw new Error('it did not unpack')
-    await mkdir(dirname(folder), { recursive: true })
-    await settle(partial, folder, ready)
+    if (!existsSync(join(unpacked, ready))) throw new Error('it did not unpack')
+    await settle(unpacked, folder, ready)
   } finally {
     await rm(partial, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
   }

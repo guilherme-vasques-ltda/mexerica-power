@@ -2254,6 +2254,12 @@ Mexerica Desktop and the Mexerica CLI bundle Pi (@earendil-works/pi-coding-agent
 license and those of the packages it is built from ship beside it as
 adapters/pi/pi/THIRD_PARTY_NOTICES.txt.
 
+On Windows, when the computer has no Bash, Mexerica downloads Git for Windows
+2.56.1.2 from its project's own release the first time Pi runs a command. It is
+separate software, mostly under the GNU General Public License version 2, and is
+neither part of Mexerica nor distributed with it. Its source and licenses are at
+https://github.com/git-for-windows/git/releases/tag/v2.56.1.windows.2.
+
 Mexerica Desktop bundles a modified copy of noVNC 1.7.0
 (https://github.com/novnc/noVNC), Copyright (C) 2022 The noVNC authors. Its
 core library, and the changes Mexerica applies to it, are under the Mozilla

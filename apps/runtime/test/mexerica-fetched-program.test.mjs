@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { fetchFfmpeg, ffmpegFolder, hasFetchedFfmpeg } from '../image/mexerica/ffmpeg.mjs'
@@ -47,6 +55,31 @@ test('a program is downloaded once, and appears whole', async (t) => {
   await program('tool')
   assert.equal(readFileSync(join(root, 'tool', '1', 'tool'), 'utf8'), 'tool')
   assert.deepEqual([asked.length, readdirSync(join(root, 'tool'))], [1, ['1']])
+})
+
+test('a program that unpacks itself beside its own file lands whole in its folder', async (t) => {
+  const { root } = computer(t, () => new Response('tool'))
+
+  await fetchProgram({
+    folder: join(root, 'tool', '1'),
+    ready: 'tool',
+    files: [
+      {
+        url: 'https://example.com/tool',
+        sha256: sha256('tool'),
+        unpack: async (archive) => {
+          const landed = join(dirname(archive), 'Portable')
+
+          mkdirSync(landed)
+          writeFileSync(join(landed, 'tool'), readFileSync(archive))
+
+          return landed
+        },
+      },
+    ],
+  })
+  assert.deepEqual(readdirSync(join(root, 'tool', '1')), ['tool'])
+  assert.deepEqual(readdirSync(join(root, 'tool')), ['1'])
 })
 
 test('another file, a refused download and Stop leave nothing behind', async (t) => {
