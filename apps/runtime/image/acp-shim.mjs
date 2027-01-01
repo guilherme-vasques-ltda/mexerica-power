@@ -56,12 +56,15 @@ import {
   searchAsks,
 } from './mexerica/search-asks.mjs'
 import { piApprovalRequest, piToolName } from './mexerica/pi-approvals.mjs'
+import { piNotice } from './mexerica/pi-notices.mjs'
+import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
   piAgentDir,
   piModelOption,
   piReportedConfiguration,
+  piSessionFile,
   piTurnError,
   writePiInstructions,
   writePiMcpServers,
@@ -308,6 +311,10 @@ export const PROVIDERS = {
     mcpServers: (env, servers) => writePiMcpServers(env.PI_CODING_AGENT_DIR, servers),
     // pi-acp ends a failed turn as if Pi had replied; Pi's session file says why it failed.
     turnError: (env, sessionId) => piTurnError(env.PI_CODING_AGENT_DIR, sessionId),
+    // Mexerica: nor does it report what a turn spent (mexerica/pi-usage.mjs).
+    turnStart: (env, sessionId) => piTurnStart(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId)),
+    turnUsage: (env, sessionId, start) =>
+      piTurnUsage(piSessionFile(env.PI_CODING_AGENT_DIR, sessionId), start),
     // Each open writes the agent directory again, and only a start adds Mexerica AI to it.
     boundTo: () => randomUUID(),
     personalSkills: true,
@@ -665,6 +672,8 @@ export function runShim({
   // The throwaway session that warms it: true until the agent names it. Its updates are dropped.
   let warmSession
   let warming
+  // Mexerica: where each session's record of what it spent ended when its turn started.
+  const turnStarts = new Map()
   const piConfirmed = new Map()
   const piSettingModel = new Map()
 
@@ -874,7 +883,12 @@ export function runShim({
   const fromAgent = (message) => {
     // Mexerica: Pi's approval question as the call it is about, and its tools by their own names.
     if (provider === 'pi') {
-      message = piApprovalRequest(message)
+      const { sessionId } = message.params ?? {}
+      // Mexerica: pi-acp's own notices are no part of the answer (mexerica/pi-notices.mjs).
+      message = piNotice(piApprovalRequest(message), () =>
+        spec.turnError(agentEnvironment, sessionId),
+      )
+      if (!message) return
       const { update } = message.params ?? {}
       if (typeof update?.title === 'string') update.title = piToolName(update.title)
     }
@@ -983,6 +997,18 @@ export function runShim({
         refused.get(message.id) ??
         (message.result && spec.turnError?.(agentEnvironment, promptSession))
       refused.delete(message.id)
+      const spent =
+        message.result &&
+        spec.turnUsage?.(agentEnvironment, promptSession, turnStarts.get(promptSession))
+      if (spent)
+        message = {
+          ...message,
+          result: {
+            ...message.result,
+            usage: spent.usage,
+            _meta: { ...message.result._meta, quota: spent.quota },
+          },
+        }
       if (spec.refusal && message.error?.data?.errorName === 'APIError')
         failedPrompts.set(promptSession, promptStart.get(promptSession))
       const next = queued.get(promptSession)?.shift()
@@ -1483,6 +1509,7 @@ export function runShim({
   const sendPrompt = (message) => {
     const sessionId = message.params.sessionId
     failedPrompts.delete(sessionId)
+    if (spec.turnStart) turnStarts.set(sessionId, spec.turnStart(agentEnvironment, sessionId))
     prompts.set(message.id, sessionId)
     if (spec.promptSteering)
       turns.set(sessionId, {
