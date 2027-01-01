@@ -49,7 +49,7 @@ describe('a dispatched call that runs without a card', () => {
         asks: true,
       })
     expect(PI_UNASKED.has('local_exec')).toBe(true)
-    expect(commandApproval(turn, 'pi')).toBeDefined()
+    expect(commandApproval({ ...turn, origin: 'trigger' }, 'pi')).toBeDefined()
   })
 
   test('on any other runtime, none', () => {
