@@ -1,9 +1,10 @@
 // The cloud computer of a deleted Agent whose Tasks still work there.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages, getConversations } from '@/lib/agent/db'
 import { setConversationArchived } from '@/lib/agent/db/archive'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -208,7 +209,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
     const conversation = async (sessionId: string) =>
       (await agentConversations().findOne({ sessionId }))!
 
+    const { provider } = config.mexericaCloudWork
+
+    afterEach(() => {
+      Object.assign(config.mexericaCloudWork, { provider })
+    })
     beforeEach(async () => {
+      Object.assign(config.mexericaCloudWork, { provider: {} })
       bench.deps.tellEnding = (task) =>
         tellEnding({ ...task, until: new Date(Date.now() + 24 * HOUR * 60_000) })
       await deleteBot()
@@ -237,6 +244,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a cloud computer left by a delet
       } finally {
         await silence.deleteOne({ _id })
       }
+    })
+
+    test('a server with no provider lists no archived Task', async () => {
+      await sweep()
+      expect(await inbox()).toHaveLength(1)
+      Object.assign(config.mexericaCloudWork, { provider: null })
+      expect(await inbox()).toEqual([])
     })
 
     test('a try cut short is said once', async () => {
