@@ -249,6 +249,33 @@ test('a web field or send button outside the window is brought into view only on
   }
 })
 
+test('a button far down a page is brought into view before anyone is asked about it', async () => {
+  for (const reached of [true, false]) {
+    const { all, mac, hold } = await rig()
+    const asked = new Set<string>()
+    const safari = mac.windows.Safari!
+    const remove = {
+      role: 'AXButton',
+      label: 'Remove',
+      inside: 0,
+      frame: { x: 10, y: 2100, width: 200, height: 20 },
+      press: () => {
+        mac.sent.push('removed')
+        safari.title = 'Removed'
+      },
+    }
+
+    safari.controls = [{ role: 'AXWebArea', label: 'Orders' }, remove]
+    safari.key = () => {
+      if (reached || remove.frame.y > 1500) remove.frame.y -= 400
+    }
+    hold.subscribe((now) => now && asked.add(now.id))
+    const report = await all([site, click('Remove', { ends: 'delete' })])
+    assert.equal(report?.status, reached ? 'done' : 'failed')
+    assert.deepEqual([asked.size, mac.sent], reached ? [1, ['removed']] : [0, []])
+  }
+})
+
 test('a late Safari menu update while waiting for a refused field is not a different form', async () => {
   for (const change of ['menu', 'button', 'field', 'heading', 'sheet', 'site', 'window']) {
     const { all, mac, steps } = await rig()

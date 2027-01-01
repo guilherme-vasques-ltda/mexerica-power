@@ -50,7 +50,7 @@ export type Sight = {
   pageTexts?: string[]
   /** The names on the tabs of the browser, as many times as each is there. Never sent. */
   tabNames?: string[]
-  scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
+  scrollTo?: (step: WorkStep) => { way: 'up' | 'down'; gap: number } | undefined
   pair?: string
   /** Every control of a role by its name, also past what `screen` holds. Never sent. */
   named?: (role: string) => string[]
@@ -178,9 +178,9 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
 
       return matches.length > 0 && matches.every(({ index }) => !area.has(index))
     },
-    scrollTo({ selector, step, ends }: WorkStep) {
+    scrollTo({ selector, step }: WorkStep) {
       if (!snapshot.site || !selector?.redactedLabel || !snapshot.frontmost) return
-      if (step?.action !== 'type_text' && !(step?.action === 'click' && ends === 'send')) return
+      if (step?.action !== 'type_text' && step?.action !== 'click') return
       const matches = called(selector)
       const [target] = matches
 
@@ -195,8 +195,10 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
       const field = target.frame
 
       if (field.height > height) return
-      if (field.y < y) return 'up' as const
-      if (field.y + field.height > y + height) return 'down' as const
+      const below = field.y + field.height - y - height
+
+      if (field.y < y) return { way: 'up' as const, gap: y - field.y }
+      if (below > 0) return { way: 'down' as const, gap: below }
     },
     pageContent: nodes.some(({ role }) => FIELDS.has(role))
       ? contentOf({ ...snapshot, nodes })
