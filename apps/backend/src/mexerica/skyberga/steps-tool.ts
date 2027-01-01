@@ -68,7 +68,7 @@ export const stepsToolDefinition = {
                 "For type. Keep the person's wording and identifiers intact. Do not abbreviate or " +
                 'drop details to fit a field. Only an AXTextArea takes line breaks.',
             },
-            keys: { type: 'string', description: 'For keys: one press, like return or cmd+n.' },
+            keys: { type: 'string', description: 'For keys: one press: return, cmd+n, opt+right.' },
             menu: {
               type: 'string',
               description:
