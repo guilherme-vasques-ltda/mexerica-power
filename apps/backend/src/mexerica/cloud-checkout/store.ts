@@ -220,8 +220,8 @@ export type CloudSubscriptionEnding = {
   /** The purchase ID; no team, person, or quote is retained here. */
   _id: string
   requestedAt: Date
-  /** A resume page open at the deletion can still be paid until then. */
-  payableUntil?: Date
+  /** A page or a management action under way at the deletion can still bring a payment until then. */
+  watchUntil?: Date
   checkedAt?: Date
   /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
   simulated?: SimulatedCheckout

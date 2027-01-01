@@ -7,12 +7,45 @@ import { stockOrders } from '../cloud-stock/store'
 
 import { notifyOnce } from './operator-notices'
 import { cloudBillingActions, cloudCheckouts, cloudSubscriptionEndings } from './store'
-import { SUBSCRIPTION_END_NOTICE_MS } from './timing'
+import { ACTION_IN_FLIGHT_MS, PAGE_CLOSE_MARGIN_MS, SUBSCRIPTION_END_NOTICE_MS } from './timing'
 
 import type { ClientSession } from 'mongodb'
 import type { SalePorts } from './ports'
+import type { CheckoutRecord } from './store'
 
-/** Every delivered purchase of a team. One never delivered is refunded instead, which also ends it. */
+type Ending = Pick<
+  CheckoutRecord,
+  | '_id'
+  | 'phase'
+  | 'review'
+  | 'resumeAttempt'
+  | 'session'
+  | 'paymentConfirmedAt'
+  | 'confirmedAt'
+  | 'paymentUnconfirmedAt'
+>
+
+/** The provider said paid and it was never matched to the purchase, so no refund will end it. */
+const unmatchedPayment = (sale: Ending) =>
+  !sale.paymentConfirmedAt &&
+  !sale.confirmedAt &&
+  (!!sale.paymentUnconfirmedAt ||
+    sale.review === 'provider_mismatch' ||
+    sale.review === 'paid_after_release')
+
+/** Until when the resume page can be paid. One still opening never outlives the retention. */
+function pageClosesAt({ resumeAttempt, session }: Ending) {
+  if (!resumeAttempt || resumeAttempt.status === 'complete') return 0
+  const closes =
+    session?.resumeKey === resumeAttempt.attemptKey ? session.expiresAt : resumeAttempt.keepUntil
+
+  return closes.getTime() + PAGE_CLOSE_MARGIN_MS
+}
+
+/**
+ * Every purchase of a team that may still be charged. One paid and never delivered is refunded
+ * instead, which also ends it.
+ */
 export async function requestSubscriptionEndings(
   teamId: string | RegExp,
   now: Date,
@@ -22,17 +55,32 @@ export async function requestSubscriptionEndings(
     .find(
       {
         teamId,
-        phase: { $in: ['open', 'linked', 'closed'] },
+        phase: { $in: ['open', 'linked', 'closed', 'released'] },
         subscriptionEndedAt: { $exists: false },
         refundRequestedAt: { $exists: false },
       },
-      { session, projection: { phase: 1, resumeAttempt: 1, session: 1 } },
+      {
+        session,
+        projection: {
+          phase: 1,
+          review: 1,
+          resumeAttempt: 1,
+          session: 1,
+          paymentConfirmedAt: 1,
+          confirmedAt: 1,
+          paymentUnconfirmedAt: 1,
+        },
+      },
     )
     .toArray()
 
-  for (const { _id, phase, resumeAttempt, session: page } of sales) {
+  for (const sale of sales) {
+    const { _id, phase } = sale
+
+    if (phase === 'released' && !unmatchedPayment(sale)) continue
     if (
       phase === 'open' &&
+      !unmatchedPayment(sale) &&
       !(await stockOrders().findOne(
         { $or: [{ purchaseId: _id }, { _id }], status: { $in: ['linked', 'closed'] } },
         { session, projection: { _id: 1 } },
@@ -40,17 +88,24 @@ export async function requestSubscriptionEndings(
     )
       continue
     // A management action still waiting must not bring the subscription back.
-    await cloudBillingActions().updateMany(
+    const waiting = await cloudBillingActions().updateMany(
       { purchaseId: _id, status: 'pending' },
       { $set: { status: 'done', completedAt: now } },
       { session },
     )
-    const payableUntil =
-      resumeAttempt && resumeAttempt.status !== 'complete' ? page?.expiresAt : undefined
+    const watchUntil = Math.max(
+      pageClosesAt(sale),
+      waiting.modifiedCount ? now.getTime() + ACTION_IN_FLIGHT_MS : 0,
+    )
 
     await cloudSubscriptionEndings().updateOne(
       { _id },
-      { $setOnInsert: { requestedAt: now, ...(payableUntil ? { payableUntil } : {}) } },
+      {
+        $setOnInsert: {
+          requestedAt: now,
+          ...(watchUntil ? { watchUntil: new Date(watchUntil) } : {}),
+        },
+      },
       { upsert: true, session },
     )
   }
@@ -125,7 +180,7 @@ export async function processSubscriptionEnding(
         `needs_person:paid_after_team_deleted:${found.stripe.invoiceId}`,
         now,
       )
-    if (ended(found) && (!request.payableUntil || request.payableUntil <= now)) {
+    if (ended(found) && (!request.watchUntil || request.watchUntil <= now)) {
       await finishEnding(purchaseId, now)
 
       return 'ended'

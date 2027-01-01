@@ -313,6 +313,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a deleted team stops paying', ()
     })
     const sale = provider()
 
+    await cloudCheckouts().updateOne(
+      { _id: purchase._id },
+      { $set: { 'session.resumeKey': 'resume' } },
+    )
     await purchase.remove()
     expect(await processSubscriptionEnding(purchase._id, sale.ports, minutes(1))).toBe('waiting')
     const before = (await cloudCheckouts().findOne({ _id: purchase._id }))!.simulated!.invoices[0]!
@@ -334,6 +338,90 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a deleted team stops paying', ()
     expect(await activeAt(sale, purchase._id)).toBe(false)
     expect(new Set(sale.keys).size).toBe(2)
     expect(sale.people).toEqual([purchase._id])
-    expect(await processSubscriptionEnding(purchase._id, sale.ports, minutes(11))).toBe('ended')
+    expect(await processSubscriptionEnding(purchase._id, sale.ports, minutes(16))).toBe('ended')
+  })
+
+  test('an action already on its way to the provider is watched until it can no longer pay', async () => {
+    const purchase = await bought({ billingActionId: 'flying' })
+    const sale = provider()
+    const reached = Promise.withResolvers<void>()
+    const gate = Promise.withResolvers<void>()
+
+    await cloudBillingActions().insertOne({
+      _id: 'flying',
+      purchaseId: purchase._id,
+      teamId: purchase.teamId,
+      operatorId: 'operator',
+      attemptKey: 'flying',
+      idempotencyKey: 'flying',
+      fingerprint: 'flying',
+      reason: 'fixture',
+      command: { action: 'undo_cancel' },
+      priorStatus: 'ending',
+      status: 'pending',
+      createdAt: NOW,
+    })
+    sale.ports.undoCancel = async () => {
+      reached.resolve()
+      await gate.promise
+      const before = (await cloudCheckouts().findOne({ _id: purchase._id }))!.simulated!
+        .invoices[0]!
+      const cycle = { ...before.cycle, invoiceId: 'invoice-new', subscriptionId: 'new' }
+      const stripe = {
+        ...before.stripe!,
+        ...cycle,
+        paidAt: new Date(),
+        subscriptionActive: true,
+      }
+
+      await cloudCheckouts().updateOne(
+        { _id: purchase._id },
+        { $push: { 'simulated.invoices': { ...before, cycle, stripe } } },
+      )
+
+      return { status: 'applied' }
+    }
+    const flying = advancePendingBillingActions(sale.ports, new Date(), 300_000)
+
+    await reached.promise
+    await purchase.remove()
+    await advancePendingCheckouts(sale.ports, new Date())
+    expect(await activeAt(sale, purchase._id)).toBe(false)
+    gate.resolve()
+    await flying
+    expect(await activeAt(sale, purchase._id)).toBe(true)
+    await advancePendingCheckouts(sale.ports, minutes(5))
+    expect(await activeAt(sale, purchase._id)).toBe(false)
+    expect(sale.people).toEqual([purchase._id])
+    await advancePendingCheckouts(sale.ports, minutes(12))
+    expect(await cloudSubscriptionEndings().findOne({ _id: purchase._id })).toBeNull()
+  })
+
+  test.each([
+    ['open', 'provider_mismatch'],
+    ['released', 'paid_after_release'],
+  ] as const)('a payment never matched to an %s purchase is ended too', async (phase, review) => {
+    const purchase = await bought({ phase, review })
+    const sale = provider()
+    const unset = { confirmedAt: '', paymentConfirmedAt: '' } as const
+
+    await cloudCheckouts().updateOne({ _id: purchase._id }, { $unset: unset })
+    await stockOrders().updateOne(
+      { _id: purchase._id },
+      { $set: { status: 'reserved' }, $unset: { deviceId: '', linkedAt: '' } },
+    )
+    await purchase.remove()
+    expect(await processSubscriptionEnding(purchase._id, sale.ports, new Date())).toBe('ended')
+    expect(await activeAt(sale, purchase._id)).toBe(false)
+  })
+
+  test('a page nobody paid asks for no end', async () => {
+    const purchase = await bought({ phase: 'open', review: 'payment_not_confirmed' })
+    const unset = { confirmedAt: '', paymentConfirmedAt: '' } as const
+
+    await cloudCheckouts().updateOne({ _id: purchase._id }, { $unset: unset })
+    await stockOrders().updateOne({ _id: purchase._id }, { $set: { status: 'reserved' } })
+    await purchase.remove()
+    expect(await cloudSubscriptionEndings().findOne({ _id: purchase._id })).toBeNull()
   })
 })
