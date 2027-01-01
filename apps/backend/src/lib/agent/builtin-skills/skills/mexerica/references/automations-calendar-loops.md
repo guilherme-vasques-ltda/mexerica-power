@@ -220,7 +220,7 @@ When a scheduled automation runs with nobody there, a step that needs your permi
 - **Only in that automation:** it does not apply to your chat with the Agent, to another automation or to another Agent it calls. If someone writes in the conversation during the run, the rest of that run asks as usual.
 - **It works right away, without saving the form,** and so does removing it, even in the middle of a run. When the instructions, the conversation or the computer change, it stops until you choose **Allow again**. Changing only the name or the time keeps it.
 - **Only the owner,** signed in to the app, can allow or remove. An Agent never can.
-- **Which Agents:** those that run on Claude Code. Other AIs do not ask before each action in the same way, so the editor says the list does not apply. It also does not count while the Agent has full access. Folders need an up-to-date Mexerica on the Agent's computer; with an older one, the step is skipped and the conversation says so.
+- **Which Agents:** those that run on Claude Code. Other AIs do not follow this list, and the editor says so. It also does not count while the Agent has full access. Folders need an up-to-date Mexerica on the Agent's computer; with an older one, the step is skipped and the conversation says so.
 - It is on **Desktop**. **Run now** and the schedule on any device follow the same list. The section is hidden when the server is too old to support it. Webhook and account event automations do not have it.
 
 ### What was left out

@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "ИИ занят или ждёт вас. Повторите, когда он закончит.",
   "The AI is offline. Try again when it is back.": "ИИ не в сети. Повторите, когда он вернётся.",
   "The AI is taking a while to start.": "ИИ долго не начинает.",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "ИИ этого Агента не спрашивает перед каждым действием, поэтому список на него не действует.",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "ИИ этого Агента не использует этот список, поэтому список на него не действует.",
   "The AI of this conversation cannot write summaries.": "ИИ этой беседы не умеет составлять краткое содержание.",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "ИИ этой беседы сейчас недоступен. Проверьте, что его компьютер включён и вход выполнен.",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "ИИ получает весь PDF и может прочитать его не полностью. В ответе указано, какие части использованы.",
