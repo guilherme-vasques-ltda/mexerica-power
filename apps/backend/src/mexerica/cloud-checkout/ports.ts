@@ -43,6 +43,10 @@ export type OperatorNoticeKind =
   'moved' | 'refund_requested' | 'refunded' | 'needs_person' | 'low_stock' | 'out_of_stock'
 
 export type SalePayment = {
+  /** `paymentIdOf` its invoice: the provider's own number never leaves the server. */
+  id: string
+  /** Returned so far, refunds under way included. */
+  refundedMinor?: number
   date: Date
   description: string
   amountMinor: number
@@ -62,7 +66,8 @@ export type PlanChangePreview = {
 }
 
 export type ProviderActionResult = {
-  status: 'applied' | 'pending'
+  /** `refused` is final: nothing was done and repeating the same request cannot change that. */
+  status: 'applied' | 'pending' | 'refused'
   effectiveAt?: Date
   amountMinor?: number
 }
@@ -115,6 +120,26 @@ export type SalePorts = {
   undoCancel?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
   suspend?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
   resume?: (orderId: string, idempotencyKey: string) => Promise<ProviderActionResult>
+  /** One payment of this purchase, as the provider has it now. */
+  payment?: (orderId: string, paymentId: string) => Promise<SalePayment | null>
+  /**
+   * Returns part or all of one payment and touches neither the subscription nor the plan. An
+   * amount above what is left is `refused`, whatever was checked before. A payment returned in part
+   * still reads as `paid`.
+   */
+  refundPayment?: (
+    orderId: string,
+    paymentId: string,
+    amountMinor: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
+  /** Adds credits to the team's balance, once for each key. */
+  grantCredits?: (
+    teamId: string,
+    orderId: string,
+    credits: number,
+    idempotencyKey: string,
+  ) => Promise<ProviderActionResult>
   /** Only the event kind and, when relevant, purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }

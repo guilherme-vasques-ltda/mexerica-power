@@ -74,6 +74,15 @@ function actionCommand(
       direction: view.commandPreview.direction,
     }
   }
+  if (action === 'refund')
+    return {
+      action,
+      paymentId: request.values.paymentId as string,
+      amountMinor: view.amountMinor,
+      currency: view.currency,
+      full: view.amountMinor + view.refund!.refundedMinor === view.refund!.paidMinor,
+    }
+  if (action === 'grant_credits') return { action, credits: request.values.credits as number }
   if (action === 'cancel' && request && request.values.when)
     return { action, when: request.values.when as 'period_end' | 'now' }
   if (action === 'undo_cancel' || action === 'suspend' || action === 'resume') return { action }
@@ -92,11 +101,17 @@ function doneBody(action: CloudBillingAction) {
     status: 'done',
     action: command.action,
     ...(effectiveAt ? { effectiveAt: effectiveAt.toISOString() } : {}),
-    ...(command.action === 'change_plan'
+    ...(command.action === 'grant_credits' ? { credits: command.credits } : {}),
+    ...(command.action === 'change_plan' || command.action === 'refund'
       ? { amountMinor: result?.amountMinor ?? command.amountMinor }
       : { amountMinor: 0 }),
   }
 }
+
+const finished = (action: CloudBillingAction): OperationResult =>
+  action.providerResult?.status === 'refused'
+    ? refused('provider_refused')
+    : { body: doneBody(action) }
 
 async function repeated(
   action: CloudBillingAction,
@@ -113,7 +128,7 @@ async function repeated(
   if (action.status === 'pending')
     return { status: 202 as const, body: { status: 'pending', action: action.command.action } }
 
-  return { body: doneBody(action) }
+  return finished(action)
 }
 
 async function subscriptionView(
@@ -188,6 +203,7 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
             effectiveAt: view.effectiveAt.toISOString(),
             amount: { minor: view.amountMinor, currency: view.currency },
             ...(view.plan ? { plan: { ...view.plan, currency: view.currency } } : {}),
+            ...(view.refund ? { refund: view.refund } : {}),
             ...(view.paymentSuspended !== undefined
               ? { paymentSuspended: view.paymentSuspended }
               : {}),
@@ -257,7 +273,7 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
       if (started.status === 'attempt_conflict') return refused('attempt_conflict')
       if (started.status === 'not_found') return refused('not_found', 404)
       if (!('action' in started)) return refused('busy')
-      if (started.status === 'done') return { body: doneBody(started.action) }
+      if (started.status === 'done') return finished(started.action)
       const result = await processBillingAction(
         started.action._id,
         actionPorts,
@@ -267,9 +283,9 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
 
       if (result === 'pending')
         return { status: 202, body: { status: 'pending', action: request.action } }
-      const finished = await cloudBillingActions().findOne({ _id: started.action._id })
+      const ended = await cloudBillingActions().findOne({ _id: started.action._id })
 
-      return finished ? { body: doneBody(finished) } : { status: 202, body: { status: 'pending' } }
+      return ended ? finished(ended) : { status: 202, body: { status: 'pending' } }
     },
   }
 }

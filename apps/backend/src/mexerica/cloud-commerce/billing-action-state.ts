@@ -32,6 +32,7 @@ export function billingActionFingerprint(
           }
         : null,
       billingActionId: sale.billingActionId ?? null,
+      lastBillingActionId: sale.lastBillingActionId ?? null,
       expansionDeliveryPending: sale.expansionDeliveryPending ?? false,
       scheduledChange: sale.scheduledChange ?? null,
       operatorCancellation: sale.operatorCancellation ?? null,
