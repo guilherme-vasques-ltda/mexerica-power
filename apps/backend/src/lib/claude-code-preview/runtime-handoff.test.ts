@@ -98,6 +98,9 @@ const client = {
   onRetired: () => noop,
 } as unknown as TeamPreviewClient
 
+/** Turns this server wrote down as carried, and whether the handoff was still there then. */
+const carried: { turn: string; stillHandedOff: boolean }[] = []
+
 useRedis({
   redisEnabled: () => activeStream !== null || forceRedisReservation,
   withRedis: (op) =>
@@ -140,7 +143,12 @@ useRedis({
 
         return stored.get(arg1) === arg2 && stored.delete(arg1) ? 1 : 0
       },
-      hset: async (_key: string, fields: Record<string, string>) => {
+      hset: async (_key: string, fields: string | Record<string, string>) => {
+        if (typeof fields === 'string') {
+          carried.push({ turn: fields, stillHandedOff: stored.has(fields) })
+
+          return 1
+        }
         for (const [field, value] of Object.entries(fields)) stored.set(field, value)
 
         return Object.keys(fields).length
@@ -412,6 +420,16 @@ test('a handoff inside the window is still adopted, and its turn resumes', async
 
   expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
   expect(workLost).toEqual([])
+})
+
+test('a turn taken over is written down as carried before its handoff goes', async () => {
+  carried.length = 0
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+
+  await adoptRuntimeHandoffs()
+
+  expect(carried).toEqual([{ turn: 'team:conv', stillHandedOff: true }])
+  expect(stored.size).toBe(0)
 })
 
 test('a failed adoption is retried a bounded number of times, never dropped silently', async () => {

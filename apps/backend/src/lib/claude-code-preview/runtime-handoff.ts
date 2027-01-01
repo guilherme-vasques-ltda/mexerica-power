@@ -17,7 +17,7 @@ import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { markResumedTurn } from '@/mexerica/act-alone/outside'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
-import { forgetCarriedTurns, startCarriedTurns } from '@/mexerica/calm-shutdown/carried'
+import { forgetCarriedTurns, recordCarriedTurns, startCarriedTurns } from '@/mexerica/calm-shutdown/carried'
 import { detachSessions } from '@/mexerica/calm-shutdown/detach'
 import { sessionsToHandOff } from '@/mexerica/calm-shutdown/still-carried'
 
@@ -239,7 +239,12 @@ export async function adoptRuntimeHandoffs(
       maxAgeMs: HANDOFF_MAX_AGE_MS,
       offlineRetryDelayMs: OFFLINE_RETRY_DELAY_MS,
       enqueue: (next) => requeueRuntimeHandoff(handoff, next),
-      ack: ackRuntimeHandoff,
+      // Recorded first: a server that dies between the two leaves the turn to another one (MEP-2656).
+      ack: async (taken) => {
+        await recordCarriedTurns()
+
+        return ackRuntimeHandoff(taken)
+      },
     })
   }
 }

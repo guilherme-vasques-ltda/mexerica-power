@@ -45,7 +45,16 @@ async function carries(session: TeamSession): Promise<boolean> {
   return await tookSessionLast(session)
 }
 
-export async function recordCarriedTurns(): Promise<void> {
+let writing: Promise<void> = Promise.resolve()
+
+/** One at a time: a pass that began before a turn was taken must not erase its record. */
+export function recordCarriedTurns(): Promise<void> {
+  writing = writing.catch(() => {}).then(writeCarriedTurns)
+
+  return writing
+}
+
+async function writeCarriedTurns(): Promise<void> {
   const now = new Map<string, string>()
 
   for (const session of sessionsByConversation.values()) {
