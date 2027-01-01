@@ -12428,7 +12428,7 @@
   "The AI is busy or waiting for you. Try again when it finishes.": "AIは作業中か、あなたの返答を待っています。終わってからもう一度お試しください。",
   "The AI is offline. Try again when it is back.": "AIはオフラインです。復帰したらもう一度お試しください。",
   "The AI is taking a while to start.": "AI の開始に時間がかかっています。",
-  "The AI of this Bot does not ask before each action, so this list does not apply to it.": "このエージェントの AI は操作ごとに確認しないため、この一覧は適用されません。",
+  "The AI of this Bot does not follow this list, so it does not apply to it.": "このエージェントの AI はこの一覧を使わないため、適用されません。",
   "The AI of this conversation cannot write summaries.": "この会話の AI は要約を書けません。",
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "この会話の AI は今利用できません。AI のパソコンの電源が入っていて、サインインしているか確認してください。",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI は PDF 全体を受け取りますが、すべてを読むとは限りません。返信には使用した部分が示されます。",
