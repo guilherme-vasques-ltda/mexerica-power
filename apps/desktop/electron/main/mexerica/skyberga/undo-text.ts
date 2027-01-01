@@ -4,12 +4,12 @@
 import { appendFileSync, existsSync } from 'node:fs'
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
-import { askField, READ_MS } from './field-reader.ts'
+import { askField, READ_MS, sameField } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import { isShellSurface } from './surface-policy.ts'
-import { changed } from './text-change.ts'
+import { changed, shows } from './text-change.ts'
 
 import type { createActionRunner } from './action-runner.ts'
 import type { desktopDriver } from './driver.ts'
@@ -42,13 +42,6 @@ type Driver = Pick<
 >
 type Prepare = Parameters<typeof createActionRunner>[0]['prepare']
 export type PutBack = 'done' | 'none' | 'changed' | 'unsure'
-
-const sameField = (a: Field, b: Field) =>
-  a.role === b.role &&
-  Math.abs(a.bounds.x - b.bounds.x) <= 1 &&
-  Math.abs(a.bounds.width - b.bounds.width) <= 1 &&
-  a.bounds.y < b.bounds.y + b.bounds.height &&
-  b.bounds.y < a.bounds.y + a.bounds.height
 
 export function createUndoText(
   driver: Driver,
@@ -141,26 +134,31 @@ export function createUndoText(
     kept = kept.filter((one) => one.windowId !== target.windowId || one.appPid !== target.appPid)
   }
 
-  /** Reads the field again once the step is over, without holding it. */
-  function after(target: WindowAddress, was: Seen | null, result: unknown) {
+  /**
+   * Reads the field again once the step is over, without holding it. The page may have moved, and
+   * another field be where that one was: what is kept has the words `typed`, or the cursor.
+   */
+  function after(target: WindowAddress, was: Seen | null, result: unknown, typed?: string) {
     if (result === 'not_dispatched') return
     last = now()
     const sessionId = grant()?.sessionId
 
     if (!was || !sessionId) return forget()
     const { role, bounds } = was
+    const where = typed === undefined ? {} : { role, bounds }
+    const same = (is: Seen) => (typed === undefined ? sameField(was, is) : shows(is.text, typed))
     const signal = AbortSignal.timeout(2 * READ_MS)
 
     const t4 = performance.now()
     if (existsSync('/tmp/so-antes')) return
     settling = (async () => {
-      let is = await read(target, signal, { role, bounds })
+      let is = await read(target, signal, where)
 
       if (is?.text === was.text) {
         await new Promise((resolve) => setTimeout(resolve, 120))
-        is = await read(target, signal, { role, bounds })
+        is = await read(target, signal, where)
       }
-      if (is && grant()?.sessionId === sessionId) keep(target, sessionId, was, is)
+      if (is && same(is) && grant()?.sessionId === sessionId) keep(target, sessionId, was, is)
       else forget()
       clock('after', t4)
     })()
@@ -188,7 +186,7 @@ export function createUndoText(
           async write(allowed: () => boolean) {
             const result = await job.write(allowed)
 
-            if (writes) after(target, was, result)
+            if (writes) after(target, was, result, intent.args.text)
             else if (intent.action === 'click' && !FILLS.test(target.semantic.role))
               pressed(target, result)
 
