@@ -260,7 +260,7 @@ export function answer({ site, method, path, query, values, ledger, receipt }) {
 
     if (site === 'pedidos' && path === '/mudou') return live.changed
     if (site === 'pedidos' && method !== 'POST' && query.startsWith('muda='))
-      return page(title, `${body}<script>const t=setInterval(async()=>{const id=await(await fetch('/mudou')).text();if(!id)return;clearInterval(t);document.querySelector('input[value="'+id+'"]').previousSibling.data='Comprado em 30 de abril '},100)</script>`)
+      return page(title, `${body}${query.endsWith('&longa') ? products.map(({ name, oil }) => `<h2>Bomba ${name}</h2><p>O óleo dura ${String(oil)} dias.</p><p>Instale em lugar seco, longe do sol.</p>`).join('') : ''}<script>const t=setInterval(async()=>{const id=await(await fetch('/mudou')).text();if(!id)return;clearInterval(t);document.querySelector('input[value="'+id+'"]').previousSibling.data='Comprado em 30 de abril '},100)</script>`)
     if (method !== 'POST') return page(title, body)
     // What is typed and not sent is told apart from what is sent.
     ledger.push({ site: path === '/' ? site : `${site}-${path.slice(1)}`, values })

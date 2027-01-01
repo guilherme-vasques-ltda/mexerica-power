@@ -15,6 +15,7 @@ import { appDevice, isOpen, openBar, openRemote, stateOf, type } from './app.mjs
 import { cases, empty } from './cases.mjs'
 import { clickProof } from './click-proof.mjs'
 import { alerts, connect, look, reset } from './mac.mjs'
+import { formulaProof } from './formula-proof.mjs'
 import { equalProof } from './equal-proof.mjs'
 import { personProof } from './person-proof.mjs'
 import { passed, score, table } from './score.mjs'
@@ -29,6 +30,7 @@ const { values: flags } = parseArgs({
     clicks: { type: 'boolean', default: false },
     person: { type: 'boolean', default: false },
     equal: { type: 'boolean', default: false },
+    formula: { type: 'boolean', default: false },
     minutes: { type: 'string', default: '600' },
   },
 })
@@ -200,16 +202,22 @@ try {
       await clickProof({ requests, type: ask, ledger, device, say }),
     )
   }
+  if (flags.formula) {
+    reset(mac)
+    for (const person of [true, false])
+      await formulaProof({ requests, type: (text) => type(panel, text), device, say, mac, page: app.page, panel, person })
+  }
   if (flags.equal) {
     reset(mac)
     await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel })
+    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel, parts: 1, long: true })
     say('equal over')
   }
   if (flags.person) {
     reset(mac)
     await personProof({ requests, type: (text) => type(panel, text), device, say, mac, page: app.page, panel })
   }
-  for (const round of flags.clicks || flags.person ? [] : rounds)
+  for (const round of flags.clicks || flags.person || flags.formula ? [] : rounds)
     for (const one of [warmUp, ...chosen]) {
       if (Date.now() > stopAt) break
       await attempt({ page: app.page, panel, site, device }, one, round)

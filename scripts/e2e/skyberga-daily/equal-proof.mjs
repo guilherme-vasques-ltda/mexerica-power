@@ -11,12 +11,12 @@ import { host, live, orders } from './sites.mjs'
 const ASKED = `document.querySelector('[data-bar-question]')?.textContent ?? null`
 const YES = `document.querySelector('[data-bar-yes]')?.click()`
 
-export async function equalProof({ requests, type, ledger, device, say, panel, parts = 4, times = 10 }) {
+export async function equalProof({ requests, type, ledger, device, say, panel, parts = 6, times = 7, long = false }) {
   for (let part = 0; part < parts; part++) {
     const changes = part % 2 === 1
-    const key = `9-equal-${String(part)}`
+    const key = `9-${long ? 'long' : 'equal'}-${String(part)}`
     const folder = join(requests, key)
-    const ask = `Cancela os pedidos que o ensaio pedir. Parte ${String(part + 1)}.`
+    const ask = `Cancela os pedidos que o ensaio pedir. Parte ${String(part + 1)}${long ? ' longa' : ''}.`
     let number = 0
     const call = (list) => {
       const path = join(folder, `result-${String(++number)}.json`)
@@ -44,7 +44,7 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
       const [order, what, day] = orders[(round + part) % orders.length]
 
       live.changed = ''
-      const opened = await call([{ action: 'open_url', url: `${host('pedidos')}?muda=${order}` }])()
+      const opened = await call([{ action: 'open_url', url: `${host('pedidos')}?muda=${order}${long ? '&longa' : ''}` }])()
       const lines = (opened.screen?.controls ?? '').split('\n').filter((line) => /^AXButton "Cancelar/u.test(line))
       const label = lines.map((line) => JSON.parse(/"(?:[^"\\]|\\.)*"/u.exec(line)[0])).find((name) => name.includes(`${what} `) && name.includes(day))
 
@@ -60,6 +60,7 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
 
       for (const until = Date.now() + 12_000; !question && Date.now() < until && !existsSync(join(folder, `result-${String(number)}.json`)); await sleep(40))
         question = await panel.evaluate(ASKED).catch(() => null)
+      const askedMs = question ? Date.now() - began : null
       if (question && changes) {
         live.changed = order
         await sleep(600)
@@ -72,7 +73,7 @@ export async function equalProof({ requests, type, ledger, device, say, panel, p
       const good = changes ? sent.length === 0 && question : sent.length === 1 && sent[0] === order
 
       tally[good ? 'right' : sent.length ? 'wrong' : 'none']++
-      say(JSON.stringify({ key, round, order, label, question, sent, status: done.status, step: done.steps?.map(({ status, reason }) => [status, reason].filter(Boolean).join(':')).join(), ms: Date.now() - began, good: !!good }))
+      say(JSON.stringify({ key, round, order, label, question, sent, status: done.status, step: done.steps?.map(({ status, reason }) => [status, reason].filter(Boolean).join(':')).join(), askedMs, ms: Date.now() - began, good: !!good }))
     }
     say(JSON.stringify({ key, changes, ...tally }))
     put(join(folder, 'answer.json'), { outcome: 'done', text: 'Fim desta parte.' })
