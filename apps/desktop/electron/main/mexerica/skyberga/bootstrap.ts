@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 425] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 455] -- Skyberga's desktop entry and its feature wiring. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -10,6 +10,7 @@ import { onComputerAccessRevoked } from '../../local-runtime/computer-access.ts'
 import { getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { allowsSessionMode, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import { createBarHost } from './bar-host.ts'
+import { startCornerBrowser } from './corner-browser/desktop.ts'
 import { registerAvailability } from './availability.ts'
 import { resultDelivery } from './result-delivery.ts'
 import { personalConnectionTests } from './decision-providers.ts'
@@ -197,9 +198,23 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
   const quiet = createQuiet()
   const quickHost = createQuickHostHooks(core, undefined, undefined, undefined, quiet.setVolume)
+  const corner = startCornerBrowser({
+    partition,
+    source: () => state.hud?.win,
+    allowed: () =>
+      !state.closed &&
+      values().enabled &&
+      values().allowAct &&
+      isExecutionMode(controller.grant()?.mode) &&
+      Boolean(active()) &&
+      !screenAway.away(),
+  })
 
   /** A saved request first: its name is a command the person made. */
   const onText = async (text: string) => {
+    const cornerResult = await corner.request(text)
+
+    if (cornerResult) return cornerResult
     const heard = await requests?.hears(text)
 
     if (heard) return heard
@@ -229,6 +244,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     liveOn: () => live.on?.() ?? false,
     microphone,
     control: (action) => {
+      if (corner.control(action)) return Promise.resolve(true)
       if (action === 'cancel') requests?.cut()
 
       return quickHost.control(action)
@@ -239,8 +255,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       // "When I say" has a word that keeps it from the instant commands.
       const heard = requests?.hears(text).catch(() => null)
 
-      void Promise.resolve(heard).then((done) => {
-        if (done) return
+      void Promise.resolve(heard).then(async (done) => {
+        if (done || (await corner.request(text))) return
         quickHost.forget()
         if (grant) sendRequest(grant, text)
       })
@@ -302,6 +318,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     }
   }
   function release() {
+    corner.close()
     idle.clear()
     pointing.close()
     state.source?.off('closed', stop)
@@ -392,6 +409,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       state.closed = true
       stopLive?.()
       bar.dispose()
+      corner.dispose()
       for (const off of [detach, offAuth, offAccess]) off()
       offLive?.()
       screenAway.dispose()

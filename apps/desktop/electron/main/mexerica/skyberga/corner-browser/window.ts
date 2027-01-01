@@ -43,6 +43,7 @@ export function createCornerWindow(
   guest: WebContentsView,
   stop: () => void,
   act: (action: CornerBrowserAction) => void | Promise<void>,
+  partition: string,
 ) {
   const win = new BrowserWindow({
     width: SMALL.width,
@@ -57,6 +58,7 @@ export function createCornerWindow(
     fullscreenable: false,
     webPreferences: {
       preload,
+      partition,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,

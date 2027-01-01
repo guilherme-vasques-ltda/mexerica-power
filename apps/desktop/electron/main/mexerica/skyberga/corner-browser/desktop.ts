@@ -1,0 +1,140 @@
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { BrowserWindow } from 'electron'
+import { authSession } from '../../../../auth-session.ts'
+import { t } from '../../../i18n.ts'
+import { cornerCommand } from './commands.ts'
+import type { QuickRunResult } from '../quick-runner-types.ts'
+import type { openCornerSession } from './session.ts'
+
+type Corner = NonNullable<Awaited<ReturnType<typeof openCornerSession>>>
+type Options = {
+  partition: string
+  allowed: () => boolean
+  source: () => BrowserWindow | undefined
+}
+
+const ok = { handled: true, ok: true, intent: 'open_url' } as const
+const refused = {
+  handled: true,
+  ok: false,
+  intent: 'open_url',
+  error: 'quick_not_allowed',
+} as const
+const clearProfile = async (scope: { account: string; server: string }) =>
+  (await import('./cookie-profile.ts')).eraseCornerProfile(scope)
+
+export function startCornerBrowser(options: Options) {
+  let active: Corner | null = null
+  let pending: AbortController | undefined
+  const close = () => {
+    pending?.abort()
+    active?.close()
+    active = null
+  }
+  const off = authSession.subscribe((next, previous) => {
+    close()
+    if (
+      previous.userId &&
+      (!next.token || next.userId !== previous.userId || next.api !== previous.api)
+    ) {
+      void clearProfile({ account: previous.userId, server: previous.api }).catch(() => undefined)
+    }
+  })
+
+  return {
+    close,
+    dispose() {
+      close()
+      off()
+    },
+    control(action: string) {
+      if (!active || active.closed.aborted) return false
+      if (action === 'pause') active.pause()
+      else if (action === 'stop' || action === 'cancel') close()
+      else return false
+
+      return true
+    },
+    async request(text: string): Promise<QuickRunResult | null> {
+      const command = cornerCommand(text)
+
+      if (!command) return null
+      if (process.platform !== 'darwin' || !options.allowed()) return refused
+      const { signal, token, userId, api } = authSession.context()
+
+      if (!token || !userId || signal.aborted) return refused
+      const scope = { account: userId, server: api }
+
+      try {
+        if (command.kind === 'clear') {
+          const win = options.source()
+
+          if (!win || win.isDestroyed() || !win.isVisible()) return refused
+          const { showAppDialog } = await import('../../../../app-dialog.ts')
+
+          if (
+            !(await showAppDialog(win, {
+              title: t('Corner browser'),
+              message: t('Clear'),
+              confirmLabel: t('Clear'),
+            })) ||
+            signal.aborted
+          )
+            return refused
+          pending?.abort()
+          if (active) await active.clear()
+          else await clearProfile(scope)
+          active = null
+
+          return ok
+        }
+        if (command.kind === 'open') {
+          close()
+          const attempt = new AbortController()
+
+          pending = attempt
+          const { openCornerSession } = await import('./session.ts')
+          const opened = await openCornerSession({
+            document: 'app://./local-runtime/skyberga-corner.html',
+            preload: join(dirname(fileURLToPath(import.meta.url)), 'skyberga-corner-preload.cjs'),
+            partition: options.partition,
+            scope,
+            requestedUrl: command.url,
+            owner: AbortSignal.any([attempt.signal, signal]),
+            stoppedText: t('I stopped'),
+          })
+
+          if (pending !== attempt || attempt.signal.aborted || signal.aborted) {
+            opened?.close()
+
+            return refused
+          }
+          pending = undefined
+          active = opened
+
+          return opened ? ok : refused
+        }
+        if (!active || active.closed.aborted) return refused
+        if (command.kind === 'read') {
+          const lines = await active.read()
+
+          if (!lines?.length) return refused
+          active.done(lines.join('\n').slice(0, 1200))
+
+          return ok
+        }
+        if (command.kind === 'fill') return (await active.control(command)) ? ok : refused
+        if (command.kind === 'link') {
+          const opened = await active.control({ kind: 'open', label: command.label })
+
+          return opened ? ok : refused
+        }
+
+        return refused
+      } catch {
+        return refused
+      }
+    },
+  }
+}

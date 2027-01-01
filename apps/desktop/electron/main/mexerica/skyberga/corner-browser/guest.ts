@@ -9,6 +9,7 @@ export async function createTemporaryGuest(signal: AbortSignal) {
   const egress = await openEgress()
   let view: WebContentsView | undefined
   let closed = false
+  let manual = false
 
   const close = () => {
     if (closed) return
@@ -35,8 +36,10 @@ export async function createTemporaryGuest(signal: AbortSignal) {
       reply('')
     })
     privateSession.on('will-download', (event) => event.preventDefault())
-    privateSession.webRequest.onBeforeRequest(({ url }, reply) =>
-      reply({ cancel: closed || !webDestination(url) }),
+    privateSession.webRequest.onBeforeRequest(({ url, method }, reply) =>
+      reply({
+        cancel: closed || !webDestination(url) || (!manual && !['GET', 'HEAD'].includes(method)),
+      }),
     )
     await privateSession.setProxy({
       mode: 'fixed_servers',
@@ -87,6 +90,10 @@ export async function createTemporaryGuest(signal: AbortSignal) {
 
     return {
       view,
+      session: privateSession,
+      manual(value: boolean) {
+        manual = value
+      },
       close,
       async open(value: string) {
         const url = webDestination(value)

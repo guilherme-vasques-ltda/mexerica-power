@@ -1,0 +1,30 @@
+type Command =
+  | { kind: 'open'; url: string }
+  | { kind: 'link'; label: string }
+  | { kind: 'fill'; label: string; value: string }
+  | { kind: 'read' | 'clear' | 'unsupported' }
+
+export function cornerCommand(text: string): Command | null {
+  const separator = text.indexOf(':')
+
+  if (separator < 0) return null
+  const name = text.slice(0, separator).trim().toLowerCase()
+
+  if (name !== 'navegador no canto' && name !== 'corner browser') return null
+  const rest = text.slice(separator + 1).trim()
+
+  if (rest.length > 800) return { kind: 'unsupported' }
+  if (/^(?:ler|read)$/iu.test(rest)) return { kind: 'read' }
+  if (/^(?:apagar os dados|clear data)$/iu.test(rest)) return { kind: 'clear' }
+  const open = /^(?:abrir|open)\s+(https:\/\/\S+)$/iu.exec(rest)
+
+  if (open?.[1]) return { kind: 'open', url: open[1] }
+  const link = /^(?:clicar|click)\s+"([^"]{1,100})"$/iu.exec(rest)
+
+  if (link?.[1]) return { kind: 'link', label: link[1] }
+  const fill = /^(?:preencher|fill)\s+"([^"]{1,100})"\s*=\s*"([^"]{1,300})"$/iu.exec(rest)
+
+  if (fill?.[1] && fill[2]) return { kind: 'fill', label: fill[1], value: fill[2] }
+
+  return { kind: 'unsupported' }
+}

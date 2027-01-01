@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { clipboard, powerMonitor } from 'electron'
+import { eraseCornerProfile, restoreCornerProfile } from './cookie-profile.ts'
 import { webDestination } from './destination.ts'
 import { createTemporaryGuest } from './guest.ts'
 import { createCornerLease } from './lease.ts'
+import { localControl } from './local-controls.ts'
 import { inspectCornerPage } from './page-state.ts'
 import { createCornerWindow } from './window.ts'
 import type {
@@ -13,9 +15,11 @@ import type {
 type Options = {
   document: string
   preload: string
+  partition: string
   requestedUrl: string
   owner: AbortSignal
   stoppedText: string
+  scope: { account: string; server: string }
 }
 
 export async function openCornerSession(options: Options) {
@@ -27,6 +31,13 @@ export async function openCornerSession(options: Options) {
   const lease = createCornerLease(owner)
   const guest = await createTemporaryGuest(owner)
   const page = guest.view.webContents
+  const profile = await restoreCornerProfile(guest.session, options.scope, owner).catch(() => null)
+
+  if (owner.aborted) {
+    guest.close()
+
+    return null
+  }
   let state: CornerBrowserState = { mode: 'working' }
   let expanded = false
   let host = start.hostname
@@ -35,8 +46,16 @@ export async function openCornerSession(options: Options) {
   let documentGeneration = 0
   let manualDocument: number | undefined
   let previousResult: CornerBrowserState | undefined
+  let saving: ReturnType<typeof setTimeout> | undefined
+
+  function save() {
+    clearTimeout(saving)
+    if (profile && !owner.aborted) void profile.save().catch(() => undefined)
+  }
 
   function close() {
+    clearTimeout(saving)
+    guest.session.cookies.off('changed', changed)
     answer?.(false)
     lifetime.abort()
     if (!shell.win.isDestroyed()) shell.win.destroy()
@@ -45,6 +64,7 @@ export async function openCornerSession(options: Options) {
   function show(next: CornerBrowserState = state) {
     if (owner.aborted) return
     state = next
+    guest.manual(state.mode === 'manual')
     shell.display({ state, expanded, host, site: host })
   }
 
@@ -121,7 +141,21 @@ export async function openCornerSession(options: Options) {
     }
   }
 
-  const shell = createCornerWindow(options.document, options.preload, guest.view, close, act)
+  const shell = createCornerWindow(
+    options.document,
+    options.preload,
+    guest.view,
+    close,
+    act,
+    options.partition,
+  )
+
+  function changed() {
+    clearTimeout(saving)
+    saving = setTimeout(save, 100)
+  }
+
+  guest.session.cookies.on('changed', changed)
 
   function intercept(event: Electron.Event, input: Electron.Input) {
     if (input.type !== 'keyDown' || input.isAutoRepeat) return
@@ -177,6 +211,16 @@ export async function openCornerSession(options: Options) {
 
   return {
     close,
+    closed: owner,
+    async control(command: Parameters<typeof localControl>[1]) {
+      const grant = lease.grant()
+
+      return grant ? localControl(page, command, grant.current) : false
+    },
+    async clear() {
+      close()
+      await eraseCornerProfile(options.scope, guest.session)
+    },
     pause,
     stop,
     grant: () => lease.grant(),
