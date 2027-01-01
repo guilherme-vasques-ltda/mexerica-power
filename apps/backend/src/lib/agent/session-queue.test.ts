@@ -135,6 +135,7 @@ useDb({
 
         return records[name] ?? null
       },
+      find: () => ({ toArray: async () => [] }),
     }),
   }),
 })

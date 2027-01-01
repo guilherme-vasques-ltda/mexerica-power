@@ -58,6 +58,7 @@ import { createDeviceSignInRoutes } from './routes-device-sign-in'
 import { createAgentDeviceBoxRoutes } from './routes-devices-box'
 import { readTeamIdCandidate } from './team-scope'
 
+import type { CloudWorkOwner } from '@/mexerica/cloud-work/computer'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { BoxProvider } from '@/lib/agent/devices/box-instabox'
 import type { HolderMessage } from '@/lib/agent/devices/local-runtime/protocol'
@@ -113,6 +114,8 @@ export type AgentDeviceRouteDependencies = {
   /** Mexerica (MEP-1145): undefined when the computer's app does not say. */
   computerPaused?: (userId: string, deviceId: string) => Promise<boolean | undefined>
   deleteDevice: (userId: string, deviceId: string) => Promise<boolean>
+  /** Mexerica: ends the machine of a cloud computer, with its disk. */
+  endCloudWork: (owner: CloudWorkOwner) => Promise<void>
   /** Forgets every team's answers and trusts about a computer that is going away. */
   forgetDeviceShares: typeof forgetDeviceShares
   forgetOwnSignIn: typeof forgetOwnSignIn
@@ -155,6 +158,7 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
 
     return deleteAgentDevice(userId, deviceId)
   },
+  endCloudWork: (owner) => endCloudWork(owner, cloudWorkDeps()),
   forgetDeviceShares,
   forgetOwnSignIn,
   renameDevice: renameAgentDevice,
@@ -242,7 +246,11 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
       if (device.box)
         throw new AppError(400, 'device_is_box', 'Use Delete for a computer from Nuphos')
       // Its machine goes too, or its disk would stay with nobody able to reach it.
-      if (device.cloudWork) await endCloudWork(device.cloudWork.workId, cloudWorkDeps())
+      if (device.cloudWork) {
+        const { workId, teamId } = device.cloudWork
+
+        await deps.endCloudWork({ workId, teamId, userId })
+      }
       // Forgotten before the delete, so a failure here leaves the computer registered and
       // deletable again, rather than leaving these rows behind with nothing left to match.
       await deps.forgetDeviceShares(userId, deviceId)

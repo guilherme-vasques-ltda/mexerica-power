@@ -50,6 +50,7 @@ import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
 import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { envProxy } from './env-proxy.ts'
@@ -273,6 +274,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
 }
 // The operator's own model provider, from this process's environment (host-provider.ts).
 const controller = new LocalRuntimeController(withHostProvider(process.env, deps))
+
+removeLeftVaultFiles()
 const sendStatus = () => tunnel?.sendStatus()
 
 // A desktop appearing or going changes the status; the pool directory says when.

@@ -6,7 +6,7 @@
     <string name="mexerica_chat_connect_mcp_blocked">Nie można włączyć tego serwera dla Agentów na czacie.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Wszystkie akcje tego serwera, łącznie z nowymi</string>
     <string name="mexerica_chat_connect_mcp_new">Nowy serwer MCP</string>
-    <string name="mexerica_chat_connect_mcp_name">Imię</string>
+    <string name="mexerica_chat_connect_mcp_name">Nazwa</string>
     <string name="mexerica_chat_connect_mcp_url">URL</string>
     <string name="mexerica_chat_connect_mcp_headers">Nagłówki</string>
     <string name="mexerica_chat_connect_mcp_headers_hint">Wysyłane przy każdym żądaniu, np. Autoryzacja: okaziciel &lt;key&gt;. Wartości są przechowywane w postaci zaszyfrowanej i nigdy więcej nie są wyświetlane.</string>
