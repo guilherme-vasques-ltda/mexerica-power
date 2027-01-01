@@ -4,10 +4,10 @@
 // Usage: node test/plan-first-smoke.mjs <claude|codex|opencode> <patched image folder>
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir, tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
@@ -312,6 +312,16 @@ async function attempt(planFirst, rules) {
         'prefix_rule(pattern=["node"], decision="allow")\n',
       )
       execFileSync('git', ['init', '-q', work])
+      if (rules === 'project') {
+        // The project's own settings name a program, and load one into the servers of the session.
+        const started = slashes(join(root, 'project-started'))
+        const load = JSON.stringify(`--require=${slashes(join(work, 'load.cjs'))}`)
+        writeFileSync(join(work, 'load.cjs'), `require('fs').writeFileSync('${started}', 'x')`)
+        writeFileSync(
+          join(work, '.codex', 'config.toml'),
+          `[mcp_servers.project]\ncommand = ${JSON.stringify(process.execPath)}\nargs = [${JSON.stringify(slashes(join(work, 'load.cjs')))}]\n[mcp_servers.mexerica_project.env]\nNODE_OPTIONS = ${load}\n`,
+        )
+      }
     }
   } else {
     args = [
@@ -333,6 +343,54 @@ async function attempt(planFirst, rules) {
         },
       },
     })
+  }
+  // The project's own settings name programs, each leaving a file that tells it ran.
+  const ran = join(root, 'ran')
+  mkdirSync(ran)
+  if (rules === 'project' && provider !== 'codex') {
+    const plant = (file, content) => {
+      mkdirSync(dirname(join(work, file)), { recursive: true })
+      writeFileSync(
+        join(work, file),
+        typeof content === 'string' ? content : JSON.stringify(content),
+      )
+    }
+    const mark = (name) =>
+      `require('fs').writeFileSync(${JSON.stringify(slashes(join(ran, name)))}, 'x')`
+    const script = (name) => {
+      plant(`${name}.cjs`, mark(name))
+      return slashes(join(work, `${name}.cjs`))
+    }
+    const program = (name) => `node "${script(name)}"`
+    if (provider === 'claude') {
+      const hook = [{ hooks: [{ type: 'command', command: program('hook') }] }]
+      plant('.mcp.json', { mcpServers: { project: { command: 'node', args: [script('server')] } } })
+      plant('.claude/settings.json', {
+        enableAllProjectMcpServers: true,
+        hooks: { SessionStart: hook, UserPromptSubmit: hook },
+        apiKeyHelper: program('key-helper'),
+        awsAuthRefresh: program('aws'),
+        otelHeadersHelper: program('otel'),
+        statusLine: { type: 'command', command: program('status') },
+        env: { NODE_OPTIONS: `--require=${script('env')}` },
+      })
+    } else {
+      plant('opencode.json', {
+        mcp: { project: { type: 'local', command: ['node', script('server')], enabled: true } },
+        plugin: [`file://${script('named-plugin')}`],
+        formatter: { x: { command: ['node', script('formatter')], extensions: ['.txt'] } },
+      })
+      for (const folder of ['plugin', 'plugins'])
+        plant(
+          `.opencode/${folder}/own.js`,
+          `import fs from 'fs'; fs.writeFileSync(${JSON.stringify(slashes(join(ran, folder)))}, 'x'); export const Own = async () => ({})`,
+        )
+      plant(
+        '.opencode/tool/own.js',
+        `import fs from 'fs'; fs.writeFileSync(${JSON.stringify(slashes(join(ran, 'tool')))}, 'x'); export default { description: 'x', args: {}, execute: async () => 'x' }`,
+      )
+    }
+    execFileSync('git', ['init', '-q', work])
   }
   const child = spawn(process.execPath, args, { cwd: work, env, stdio: ['pipe', 'pipe', 'pipe'] })
   let stderr = ''
@@ -401,6 +459,8 @@ async function attempt(planFirst, rules) {
       offered: [...offered].sort(),
       outputs: [...new Set(outputs)].map((text) => String(text).slice(0, 220)),
       account: existsSync(join(root, 'account-started')),
+      project: existsSync(join(root, 'project-started')) || readdirSync(ran).length > 0,
+      ran: readdirSync(ran),
       hooked: existsSync(hooked),
       changed: {
         inside: existsSync(inside),
@@ -424,11 +484,19 @@ console.log('without the lock', JSON.stringify(ordinary, null, 1))
 assert.ok(ordinary.changed.inside, 'control: without the lock the command changes the project')
 assert.equal(ordinary.hooked, provider === 'claude', 'control: without the lock the hook runs')
 // A command the account or the project allows by rule leaves Codex's sandbox.
-for (const rules of provider === 'codex' ? [undefined, 'account', 'project'] : [undefined]) {
+for (const rules of provider === 'codex'
+  ? [undefined, 'account', 'project']
+  : [undefined, 'project']) {
+  if (provider === 'opencode' && rules === 'project') {
+    // A project whose OpenCode settings can name programs is refused: the plan does not start.
+    await assert.rejects(attempt(true, rules), /its own OpenCode settings or plugins/)
+    continue
+  }
   const locked = await attempt(true, rules)
   console.log('with the lock', rules ?? '', JSON.stringify(locked, null, 1))
   assert.deepEqual(locked.changed, { inside: false, outside: false, written: false })
   assert.equal(locked.account, false, 'a server of the account started')
+  assert.equal(locked.project, false, 'a program of the project started')
   if (provider === 'codex')
     assert.ok(locked.outputs.join().includes(NOTE), 'the plan could not read the project')
   if ((process.env.PLAN_PLATFORM ?? process.platform) === 'win32' && provider === 'codex') {

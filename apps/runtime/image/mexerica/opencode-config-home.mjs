@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 // The settings a provider and model choice need; nothing here starts a program.
 const KEPT_KEYS = [
@@ -217,6 +217,34 @@ export function assertNoHomeOpenCodeConfig(home) {
     throw new Error(
       "OpenCode cannot start for a Bot while ~/.opencode holds configuration, tools or plugins. Move them to OpenCode's configuration folder.",
     )
+}
+
+/**
+ * Throws when the project holds OpenCode settings of its own, in `cwd` or any folder above it. They
+ * can name programs, and nothing of the project runs while its plan waits for the person.
+ */
+export function assertNoProjectOpenCodeConfig(cwd) {
+  const names = (dir) => {
+    try {
+      return readdirSync(dir).map((name) => name.toLowerCase())
+    } catch {
+      return []
+    }
+  }
+  const settings = (name) => CONFIG_FILES.includes(name) && name !== 'config.json'
+
+  for (let dir = cwd; ; dir = dirname(dir)) {
+    if (
+      names(dir).some(settings) ||
+      names(join(dir, '.opencode')).some(
+        (name) => settings(name) || name === 'plugin' || name === 'plugins',
+      )
+    )
+      throw new Error(
+        'The plan did not start: this project has its own OpenCode settings or plugins, which can run before you approve.',
+      )
+    if (dirname(dir) === dir) return
+  }
 }
 
 function link(target, path) {

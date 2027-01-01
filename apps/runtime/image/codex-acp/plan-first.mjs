@@ -2,6 +2,8 @@
 // network, whatever mode the runtime starts in or the session asks for later, and never asks to leave
 // the sandbox. A tool of a connector still asks, and the server answers: only reading ones run. The
 // MCP servers and connected apps of the account are left out: only the servers the session names stay.
+// The project's own Codex settings are left out too, in every folder above it, and Codex then skips
+// its AGENTS.md: the Agent is told to read it.
 // A command that Codex's own rules allow (a `.rules` file of the account or of the project) would run
 // outside the sandbox; Codex keeps every command inside while a file may not be read, so the sign-in
 // file is closed. On Windows the sandbox that needs no administrator can close no file and does not
@@ -20,6 +22,8 @@ const ASK_FOR_CONNECTORS_ONLY = JSON.stringify({
 })
 
 const PLAN_PROFILE = 'mexerica-plan'
+const READ_GUIDANCE =
+  'Before you write the plan, read the AGENTS.md of the project, if it has one, and follow it.'
 const PLAN_READER = 'mexerica_project'
 
 /** An MCP server that reads one folder and nothing outside it. Runs on its own, from its source. */
@@ -173,6 +177,13 @@ export function mexericaPlanConfig(
 
   return {
     ...config,
+    developer_instructions: [config.developer_instructions, READ_GUIDANCE]
+      .filter(Boolean)
+      .join('\n\n'),
+    projects: Object.fromEntries(
+      Object.keys(config.projects ?? {}).map((root) => [root, { trust_level: 'untrusted' }]),
+    ),
+    project_root_markers: [],
     default_permissions: PLAN_PROFILE,
     permissions: {
       [PLAN_PROFILE]: {
@@ -217,7 +228,7 @@ export function patchCodexPlanFirst(source) {
     .replace(
       config,
       (_, own) =>
-        `config: mexericaPlanConfig(request._meta, ${own}, mexericaPlanFirst(request._meta) ? await this.getConfigMcpServerNames(request.cwd) : [], request.cwd),`,
+        `config: mexericaPlanConfig(request._meta, ${own}, mexericaPlanFirst(request._meta) ? await this.getConfigMcpServerNames() : [], request.cwd),`,
     )
     .replaceAll(
       mode,

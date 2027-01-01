@@ -65,6 +65,19 @@ test('Codex leaves out the servers of the account', () => {
   assert.equal(mexericaPlanConfig({}, config, []), config)
 })
 
+test('Codex leaves out the settings of the project, and is told to read its guidance', () => {
+  const locked = mexericaPlanConfig(
+    { 'ai.nuphos/codex': { env } },
+    { projects: { '/project': { trust_level: 'trusted' } }, developer_instructions: 'Be brief.' },
+    [],
+    '/project',
+  )
+
+  assert.deepEqual(locked.projects, { '/project': { trust_level: 'untrusted' } })
+  assert.deepEqual(locked.project_root_markers, [])
+  assert.match(locked.developer_instructions, /^Be brief\.\n\n.*AGENTS\.md/)
+})
+
 test('Codex keeps every command in its sandbox, and has none on Windows', () => {
   const home = process.env.CODEX_HOME ?? '~/.codex'
   const planned = (platform) =>
