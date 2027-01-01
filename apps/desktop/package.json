@@ -32,6 +32,7 @@
     "electron-updater": "^6.8.11",
     "node-pty": "^1.1.0",
     "pdf-lib": "1.17.1",
+    "sherpa-onnx-node": "2.0.4",
     "tldts": "^7.6.2",
     "undici": "^7.30.5",
     "yaml": "^2.9.1"
@@ -251,6 +252,7 @@
     "asarUnpack": [
       "**/node-pty/**",
       "**/@napi-rs/keyring*/**",
+      "**/sherpa-onnx-*/**",
       "dist-electron/bot-migration-worker.cjs",
       "dist-electron/worker-chunks/*.cjs",
       "dist-electron/checkpoints-worker.cjs"

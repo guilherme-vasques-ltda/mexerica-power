@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CloudOff } from 'lucide-react'
-import { useId } from 'react'
+import { CloudOff, LogIn } from 'lucide-react'
+import { useId, useSyncExternalStore } from 'react'
 
+import { pageAccess } from '../../../../shared/mexerica/page-access'
 import { t } from '../../../i18n'
 import { ComposerNotice } from '../../../mexerica/composer-notice/ComposerNotice'
 import { ComputerWaitOfferCard } from '../../../mexerica/computer-wait/ComputerWaitOfferCard'
@@ -46,10 +47,28 @@ export function OfflineComposeActions({
   hasPendingPaste?: boolean
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit'>
 }) {
+  const accessEnded = useSyncExternalStore(pageAccess.subscribe, pageAccess.ended, pageAccess.ended)
+
   if (outbox?.isOffline)
     return (
       <ComposerNotice icon={CloudOff} tone="warning" title={t('No connection.')} announce="status">
         {t('You are seeing what was already loaded.')}
+      </ComposerNotice>
+    )
+  if (accessEnded)
+    return (
+      <ComposerNotice
+        icon={LogIn}
+        tone="warning"
+        title={t('Sign in again to continue')}
+        announce="status"
+        actions={
+          <Button size="sm" variant="secondary" onClick={() => location.reload()}>
+            {t('Sign in again')}
+          </Button>
+        }
+      >
+        {t('What you send now stays in this browser and goes out after you sign in.')}
       </ComposerNotice>
     )
   if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />

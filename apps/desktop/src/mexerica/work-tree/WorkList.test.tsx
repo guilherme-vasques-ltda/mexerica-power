@@ -35,6 +35,7 @@ mock.module('../../components/ui/toast', () => ({
     success: (title: string, _: unknown, opts?: { action?: (typeof toasts)[number]['action'] }) =>
       toasts.push({ title, action: opts?.action }),
     error: (title: string) => toasts.push({ title }),
+    info: (title: string) => toasts.push({ title }),
   },
 }))
 mock.module('../../api', () => ({
@@ -49,9 +50,13 @@ mock.module('../../api', () => ({
 mock.module('../../views/inbox/useInbox', () => ({
   useAnsweredOnDevice: () => new Map(),
   answerDecision: (...args: unknown[]) => {
-    answers.push(args)
+    const refused = args.pop() as (code: string) => void
 
-    return Promise.resolve(true)
+    answers.push(args)
+    if (args[1] !== 'taken') return Promise.resolve(true)
+    refused('decision_already_answered')
+
+    return Promise.resolve(false)
   },
 }))
 mock.module('../confirmed-send/confirmedSend', () => ({
@@ -321,6 +326,37 @@ test('the screen around it can take the person to a row, wherever it is folded a
   await list.show('menu')
   assert.deepEqual(list.names(), ['texts', 'sun', 'shade', '1 done', 'menu', 'icons'])
   assert.equal(focused(), 'menu')
+  assert.deepEqual(list.opened, [])
+  await list.close()
+})
+
+test('two jobs are answered from the list, and one a colleague answered first says so', async () => {
+  const list = await mount([
+    node('mine', 'waiting', undefined, asks({ id: 'q1' })),
+    node('taken', 'waiting', undefined, asks({ id: 'q2' })),
+  ])
+
+  answers.length = 0
+  toasts.length = 0
+  await list.click('Reply')
+  await list.click('Studio')
+  await list.render([
+    node('mine', 'running'),
+    node('taken', 'waiting', undefined, asks({ id: 'q2' })),
+  ])
+  await list.click('Reply')
+  await list.click('Balcony')
+  assert.deepEqual(
+    (answers as unknown[][]).map((args) => args.slice(1, 3)),
+    [
+      ['mine', 'q1'],
+      ['taken', 'q2'],
+    ],
+  )
+  assert.deepEqual(
+    toasts.map(({ title }) => title),
+    ['Answer sent', 'This question was already answered or is no longer open.'],
+  )
   assert.deepEqual(list.opened, [])
   await list.close()
 })

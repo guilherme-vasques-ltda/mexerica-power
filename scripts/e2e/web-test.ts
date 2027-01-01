@@ -12,6 +12,7 @@ import { askTask } from './approval-feedback-scenarios.ts'
 import { artifacts, freePorts, installed, spawn, stop, until } from './processes.ts'
 import { startStack } from './stack.ts'
 import { replaceServers } from './web-test-deploys.ts'
+import { gateEnds } from './web-test-gate.ts'
 import { outsideImages, startOutside } from './web-test-outside.ts'
 
 import type { Browser, Page } from 'playwright-core'
@@ -228,8 +229,9 @@ async function journey(browser: Browser, name: string, row: string, phone: boole
   if (phone) await page.locator('[data-sidebar-row]').filter({ hasText: row }).first().click()
   await sent.waitFor()
   await photo('4-reloaded')
+  if (!phone) await gateEnds(page, photo)
   // Last of all: it leaves the conversation longer.
-  if (phone)
+  else
     await replaceServers(
       stack,
       page,
@@ -273,7 +275,6 @@ const browser = await chromium.launch({
     '--disable-features=LocalNetworkAccessChecks',
   ],
 })
-let failed = false
 
 try {
   await journey(browser, 'computer', titles[0]!.slice(0, 18), false)
@@ -291,9 +292,9 @@ try {
   // Last: it replaces the API, whose later logs the sign-in codes are not read from.
   await journey(browser, 'phone', titles[1]!.slice(0, 12), true)
 } catch (error) {
-  failed = true
+  process.exitCode = 1
   console.error(error)
 } finally {
   await browser.close()
 }
-process.exit(failed ? 1 : 0)
+process.exit()

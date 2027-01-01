@@ -4,6 +4,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { pageAccess } from '../../../../shared/mexerica/page-access'
+
 import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 
 import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
@@ -136,4 +138,14 @@ test('opening the oldest message while offline reads only that message and the q
       else Reflect.deleteProperty(globalThis, name)
     }
   }
+})
+
+test('with the page’s access ended, a message that did not go says it was not sent', () => {
+  pageAccess.report(true)
+  const html = show([item('one'), item('two', { state: 'unconfirmed' })])
+
+  pageAccess.report(false)
+  expect(html).toContain('Message not sent')
+  expect(html).toContain('Delivery unconfirmed')
+  expect(html).not.toContain('Waiting for connection')
 })

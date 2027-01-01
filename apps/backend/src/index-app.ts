@@ -13,6 +13,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
+import { startCloudWorkSweep } from '@/mexerica/cloud-work/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChatSummaryRoutes } from '@/mexerica/chat-summary/routes'
@@ -392,6 +393,7 @@ let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopPlanBoxSweep: (() => void) | undefined
+let stopCloudWorkSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
@@ -434,6 +436,7 @@ export async function startMexericaJobs(): Promise<void> {
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
   stopPlanBoxSweep = startPlanBoxSweep()
+  stopCloudWorkSweep = startCloudWorkSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
@@ -466,6 +469,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
   stopPlanBoxSweep?.()
+  stopCloudWorkSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()

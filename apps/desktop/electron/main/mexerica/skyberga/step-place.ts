@@ -18,7 +18,7 @@ import {
 } from './step-retry.ts'
 import { wholeToType } from './step-whole.ts'
 import { filled, otherTab, placeFrom, stillInTab } from './step-tab.ts'
-import { atWindow, sameWindow } from './window-view.ts'
+import { sameWindow } from './window-view.ts'
 import { editsDraft, goesOut, moves, needsPlace, offScreen, opens } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
@@ -28,6 +28,9 @@ import type { DraftCheck, PendingDraft, Sending } from './step-draft.ts'
 
 /** The window the steps are in. `content` is what it has to show still, when that matters. */
 export type Place = { window: StepWindow; content: string | null; draft?: DraftCheck | null }
+
+const atWindow = (window: StepWindow | null) => window && { window, content: null }
+
 export type Shown = Place & { form?: string | null; tab?: string; exact?: boolean }
 
 type Deps = {

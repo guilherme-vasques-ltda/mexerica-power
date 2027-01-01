@@ -5,7 +5,7 @@ import { methodExplanation } from '../bot-packages/required-method'
 
 import { ceilingView, consultationView, stepRouteView } from './dispatch-view'
 import { reviewerView } from './reviewer-view'
-import { isAwaitingOutcome, isSettled, RUN_CRASHED } from './step-status'
+import { isAwaitingOutcome, isSettled, isTerminal, RUN_CRASHED } from './step-status'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
@@ -196,6 +196,13 @@ export const isSatisfied = (step: Pick<StoredStep, 'status' | 'reasonCode'>) =>
 export const isLive = (step: StoredStep) =>
   step.status === 'starting' || step.status === 'running' || step.status === 'waiting'
 
+/** One step can be stopped by itself while its request goes on. */
+export const canStopStep = (doc: BergaRequestDoc, step: StoredStep) =>
+  doc.status === 'running' &&
+  !doc.stopRequestedAt &&
+  !doc.expiringAt &&
+  (!isTerminal(step.status) || isAwaitingOutcome(step))
+
 export const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
 
@@ -240,6 +247,7 @@ export function requestView(
       ...(step.project ? { project: step.project } : {}),
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
+      ...(!model && canStopStep(doc, step) ? { canStop: true as const } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
         ? { canOpenInterruptedTask: true as const }
         : {}),
