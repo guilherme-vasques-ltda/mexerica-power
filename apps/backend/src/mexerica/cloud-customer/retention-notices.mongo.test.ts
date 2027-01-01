@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto'
+
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 
 import { resolveCloudOffer } from '../cloud-commerce/offer'
 import { cloudCheckouts } from '../cloud-checkout/store'
@@ -31,6 +33,7 @@ if (!quote) throw new Error('Expected the simulator offer')
 describe.skipIf(!enabled)('cloud computer retention emails', () => {
   const emails: SendEmailInput[] = []
   const keepUntil = new Date(now.getTime() + 300_000)
+  const person = createHash('sha256').update(userId).digest('hex').slice(0, 16)
   const allocation = {
     _id: checkoutId,
     teamId,
@@ -43,6 +46,16 @@ describe.skipIf(!enabled)('cloud computer retention emails', () => {
 
   beforeAll(async () => {
     await connectDb()
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      ownerID: accountId,
+      name: 'Fixture team',
+      avatarUrl: '',
+      contactEmails: [],
+      members: [{ userId: accountId, role: 'ADMINISTRATOR', joinedAt: now }],
+      createdAt: now,
+      updatedAt: now,
+    })
     await users().insertOne({
       _id: accountId,
       email: 'buyer@example.test',
@@ -59,6 +72,7 @@ describe.skipIf(!enabled)('cloud computer retention emails', () => {
     await Promise.all([
       cloudCheckouts().deleteOne({ _id: checkoutId }),
       users().deleteOne({ _id: accountId }),
+      teams().deleteOne({ _id: new ObjectId(teamId) }),
     ])
     await closeDb()
   })
@@ -154,9 +168,9 @@ describe.skipIf(!enabled)('cloud computer retention emails', () => {
       await cloudCheckouts().findOne({ _id: checkoutId }, { projection: { retentionEmails: 1 } }),
     ).toMatchObject({
       retentionEmails: {
-        [`k${String(keepUntil.getTime())}_before_60000`]: { skippedAt: late },
-        [`k${String(keepUntil.getTime())}_before_30000`]: { skippedAt: late },
-        [`k${String(keepUntil.getTime())}_before_10000`]: { status: 'sent' },
+        [`k${String(keepUntil.getTime())}_before_60000_${person}`]: { skippedAt: late },
+        [`k${String(keepUntil.getTime())}_before_30000_${person}`]: { skippedAt: late },
+        [`k${String(keepUntil.getTime())}_before_10000_${person}`]: { status: 'sent' },
       },
     })
   })

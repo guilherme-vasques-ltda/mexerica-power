@@ -39,6 +39,7 @@ let computer: {
   online: boolean
   ready: boolean
   pair?: string
+  search?: string
   listed: boolean
   models: string[]
   hidden: string[]
@@ -47,7 +48,7 @@ let computer: {
 
 /** As the server reads it from the computer's own report. */
 function builtIn(): LocalRuntimeInstance[] {
-  const { online, ready, pair, listed, models, hidden } = computer
+  const { online, ready, pair, search, listed, models, hidden } = computer
   const report = engineReport.parse({
     version: 1,
     build: '1.8.0',
@@ -62,6 +63,7 @@ function builtIn(): LocalRuntimeInstance[] {
             hiddenModels: hidden,
             ready,
             piConnection: pair,
+            publicSearchRevision: search,
           },
         ]
       : [],
@@ -310,6 +312,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await move(bot, 'pi')
       await move(bot, ENGINE)
       expect((await row(bot)).initialSessionConfig).toEqual({ model: 'second' })
+    })
+
+    test('who has the search confirmed in the chat is told that it stays behind', async () => {
+      const bot = await addBot()
+
+      expect(await offer(bot)).not.toHaveProperty('publicSearch')
+      computer.search = randomUUID()
+      expect(await offer(bot)).toMatchObject({ to: 'pi', publicSearch: true })
     })
 
     test('the owner alone is told what the Agent can do, and the way there follows the switch', async () => {

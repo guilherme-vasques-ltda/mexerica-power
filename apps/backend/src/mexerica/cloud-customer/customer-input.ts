@@ -16,7 +16,13 @@ export type CloudReserveRequest = CloudAudienceSelection & {
   units: number
 }
 
-export type CloudResumeRequest = { attemptKey: string; returnTo: CloudReturnTo }
+/** The offer as the person saw it. */
+export type ReviewedOffer = Pick<
+  CloudReserveRequest,
+  'revision' | 'currency' | 'amountMinor' | 'units'
+>
+
+export type CloudResumeRequest = ReviewedOffer & { attemptKey: string; returnTo: CloudReturnTo }
 
 const invalid = () =>
   new AppError(400, 'invalid_purchase_request', 'Invalid cloud purchase request')
@@ -47,6 +53,47 @@ function safePositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 }
 
+function parseAttempt(body: Record<string, unknown>) {
+  if (
+    typeof body.attemptKey !== 'string' ||
+    body.attemptKey.trim() === '' ||
+    body.attemptKey.length > 128 ||
+    (body.returnTo !== 'web' && body.returnTo !== 'desktop')
+  )
+    throw invalid()
+
+  return { attemptKey: body.attemptKey, returnTo: body.returnTo as CloudReturnTo }
+}
+
+function parseReviewedOffer(body: Record<string, unknown>): ReviewedOffer {
+  if (
+    typeof body.revision !== 'string' ||
+    !/^[1-9]\d*$/.test(body.revision) ||
+    typeof body.currency !== 'string' ||
+    !/^[A-Z]{3}$/.test(body.currency) ||
+    !safePositiveInteger(body.amountMinor) ||
+    !safePositiveInteger(body.units) ||
+    body.units > 20
+  )
+    throw invalid()
+
+  return {
+    revision: body.revision,
+    currency: body.currency,
+    amountMinor: body.amountMinor,
+    units: body.units,
+  }
+}
+
+export function matchesReviewed(reviewed: ReviewedOffer, quote: StockQuote) {
+  return (
+    reviewed.revision === String(quote.version) &&
+    reviewed.currency === quote.currency.toUpperCase() &&
+    reviewed.amountMinor === quote.amountMinor &&
+    reviewed.units === (quote.units ?? 1)
+  )
+}
+
 export function parseCloudReserveRequest(value: unknown): CloudReserveRequest {
   const body = object(value)
   const allowed = new Set([
@@ -64,45 +111,28 @@ export function parseCloudReserveRequest(value: unknown): CloudReserveRequest {
   if (Object.keys(body).some((key) => !allowed.has(key))) throw invalid()
   const selection = parseCloudAudienceSelection(body.audience, body.people)
 
-  if (
-    (body.interval !== 'month' && body.interval !== 'year') ||
-    typeof body.attemptKey !== 'string' ||
-    body.attemptKey.trim() === '' ||
-    body.attemptKey.length > 128 ||
-    (body.returnTo !== 'web' && body.returnTo !== 'desktop') ||
-    typeof body.revision !== 'string' ||
-    !/^[1-9]\d*$/.test(body.revision) ||
-    typeof body.currency !== 'string' ||
-    !/^[A-Z]{3}$/.test(body.currency) ||
-    !safePositiveInteger(body.amountMinor) ||
-    !safePositiveInteger(body.units) ||
-    body.units > 20
-  )
-    throw invalid()
+  if (body.interval !== 'month' && body.interval !== 'year') throw invalid()
 
   return {
     ...selection,
     interval: body.interval,
-    attemptKey: body.attemptKey,
-    returnTo: body.returnTo,
-    revision: body.revision,
-    currency: body.currency,
-    amountMinor: body.amountMinor,
-    units: body.units,
+    ...parseAttempt(body),
+    ...parseReviewedOffer(body),
   }
 }
 
 export function parseCloudResumeRequest(value: unknown): CloudResumeRequest {
   const body = object(value)
+  const allowed = new Set([
+    'attemptKey',
+    'returnTo',
+    'revision',
+    'currency',
+    'amountMinor',
+    'units',
+  ])
 
-  if (
-    Object.keys(body).some((key) => key !== 'attemptKey' && key !== 'returnTo') ||
-    typeof body.attemptKey !== 'string' ||
-    body.attemptKey.trim() === '' ||
-    body.attemptKey.length > 128 ||
-    (body.returnTo !== 'web' && body.returnTo !== 'desktop')
-  )
-    throw invalid()
+  if (Object.keys(body).some((key) => !allowed.has(key))) throw invalid()
 
-  return { attemptKey: body.attemptKey, returnTo: body.returnTo }
+  return { ...parseAttempt(body), ...parseReviewedOffer(body) }
 }
