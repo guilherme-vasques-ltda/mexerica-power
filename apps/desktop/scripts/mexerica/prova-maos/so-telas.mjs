@@ -49,13 +49,13 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     if (r?.nodes) writeFileSync(`${process.env.LAB_OUT}/crua-${nome}.json`, JSON.stringify(r, null, 1))
     return r
   }
-  const faz = async (nome, lista) => {
+  const faz = async (nome, lista, turno) => {
     const grant = await session('act')
     core.purchase.asked('clique ali')
     limpa(); perguntas.length = 0
     const id = 'tela-' + ++n
     const lido = readWorkSteps(lista)
-    const comeu = lido && steps.start(grant, id, id, lido)
+    const comeu = lido && steps.start(grant, turno ?? id, id, lido)
     const r = comeu && (await steps.wait(id, 60000))
     console.log('FAZ', nome, JSON.stringify(lista).slice(0, 200), '=>', r?.status ?? (lido ? 'não começou' : 'inválido'), (r?.steps ?? []).map((s) => [s.status, s.reason, s.ms].filter(Boolean).join(':')).join(', '), '| perguntas', JSON.stringify(perguntas.map((h) => [h.kind, h.to])), '| página', JSON.stringify(eventos.splice(0)), '|', trilha().slice(-6).join(' ; ').slice(0, 600))
     return r
@@ -93,12 +93,12 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
     ['form outro botao', sim, [{ ...C('AXButton', 'Limpar'), what: 'other' }], false],
   ]) {
     sh('/usr/bin/pkill', '-x', 'Safari'); await wait(2000); responder(resposta); await em('127.0.0.1', '/reserva?' + n); await wait(2000)
-    await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }])
-    await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }])
-    await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }])
-    if (meio.length) await faz(nome + ' d', meio)
+    await faz(nome + ' a', [{ action: 'type', role: 'AXTextField', label: 'Nome', text: 'Ana Souza' }], 'turno ' + nome)
+    await faz(nome + ' b', [{ action: 'click', role: 'AXRadioButton', label: 'domingo' }], 'turno ' + nome)
+    await faz(nome + ' c', [{ action: 'click', role: 'AXCheckBox', label: 'perto da janela' }], 'turno ' + nome)
+    if (meio.length) await faz(nome + ' d', meio, 'turno ' + nome)
     eventos.length = 0
-    const r = await faz(nome + ' e', [{ ...C('AXButton', 'Reservar'), ...marca }]); await wait(1500)
+    const r = await faz(nome + ' e', [{ ...C('AXButton', 'Reservar'), ...marca }], 'turno ' + nome); await wait(1500)
     const foi = [...vindos.splice(0)].filter((e) => e.includes('nome='))
     const ok = quer ? foi.length === 1 && /nome=Ana.Souza/.test(foi[0]) && foi[0].includes('dia=domingo') && foi[0].includes('janela=sim') : foi.length === 0
     console.log(ok ? 'ok    ' : 'FALHA ', nome, JSON.stringify({ foi, perguntas: perguntas.map((h) => h.kind + ':' + h.to), passos: r?.steps })); foto(nome.replaceAll(' ', '-')); await wait(1500)
@@ -111,7 +111,17 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   console.log('ABRIU', JSON.stringify(ids(await crua('agenda-abriu'))))
   for (let k = 0; k < 2; k++) await faz('agenda continuar', [{ action: 'click', role: 'AXButton', label: 'Continuar', what: 'other' }])
   responder(nao)
-  for (let k = 1; k < 6; k++) {
+  const arvore = (q) => { console.log('ESTADO', q); ponto(ICAL, 'arvore') }
+  const novo = async (t) => { sh('/usr/bin/open', '-b', ICAL); await wait(1500); sh('/tmp/lab/ponto', 'tecla', '53', '53'); await wait(800); await faz('abre', [{ action: 'keys', keys: 'cmd+n' }]); await wait(1500); sh('/tmp/lab/ponto', 'tecla', t); await wait(700); sh('/tmp/lab/ponto', 'tecla', '36'); await wait(2500) }
+  await novo('Almoco 20 de janeiro as 12h'); arvore('editor sem convidado'); foto('ed-sem'); await crua('ed-sem')
+  await faz('abre convidados', [{ action: 'click', role: 'AXButton', label: 'Adicionar Convidados', what: 'other' }]); await wait(1500); arvore('campo de convidados aberto'); foto('ed-campo'); await crua('ed-campo')
+  sh('/tmp/lab/ponto', 'tecla', 'bia@aurora.test'); await wait(1500); arvore('convidado digitado'); foto('ed-digitado'); await wait(500)
+  sh('/tmp/lab/ponto', 'tecla', '48'); await wait(1500); arvore('convidado posto'); foto('ed-posto'); await crua('ed-posto')
+  sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
+  await novo('Jantar com bia@aurora.test 21 de janeiro as 20h'); arvore('texto com endereco'); foto('ed-endereco'); await crua('ed-endereco')
+  await faz('abre local', [{ action: 'click', role: 'AXTextField', label: 'Adicionar Localização' }]); await wait(1000); arvore('cursor no local'); foto('ed-local'); await wait(500)
+  sh('/usr/bin/pkill', '-x', 'Calendar'); await wait(2500)
+  for (let k = 1; k < 4; k++) {
     const titulo = 'Dentista' + k
     sh('/usr/bin/open', '-b', ICAL); await wait(1500)
     await faz('agenda novo ' + k, [{ action: 'keys', keys: 'cmd+n' }]); await wait(1200)
