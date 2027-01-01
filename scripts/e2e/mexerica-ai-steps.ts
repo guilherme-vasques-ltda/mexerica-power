@@ -16,6 +16,12 @@ export type Step = {
   cut?: boolean
 }
 
+/** The step that runs a tool of Mexerica's which Pi reaches through the dispatcher (lean-tools.ts). */
+export const dispatched = (tool: string, args: Record<string, unknown>) => ({
+  tool: 'mcp__nuphos_tools__nuphos_tool',
+  args: { tool, arguments: args },
+})
+
 export const steps = (say: string, list: Step[]) =>
   `${say}\nE2E_STEPS${JSON.stringify(list)}E2E_END`
 

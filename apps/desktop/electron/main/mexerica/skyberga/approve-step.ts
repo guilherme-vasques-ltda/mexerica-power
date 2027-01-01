@@ -20,27 +20,55 @@ export const counts = (label: string) => COUNT.test(label.trimEnd())
 /** A name without the number of things waiting there. */
 export const bareName = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
-const nameIn = ({ selector, direct }: WorkStep) =>
+const nameIn = ({ selector, direct }: Pick<WorkStep, 'selector' | 'direct'>) =>
   selector?.redactedLabel ?? (direct?.action === 'menu' ? (menuPath(direct.menu).at(-1) ?? '') : '')
 
-/** Once marked, a step keeps the name it was saved with: it counts as the same one. */
-export function asApproval(step: WorkStep): WorkStep {
-  const { direct, step: act } = step
-  const name = nameIn(step)
-
-  if (direct?.action === 'keys' && PRESSES.test(direct.keys)) return { ...step, presses: true }
+/** The name of what this answers in the name of the person, or null when it answers nothing. */
+export function approvalOf({ step, direct, selector, ends }: WorkStep): string | null {
+  const name = nameIn({ selector, direct })
   const action = direct
     ? direct.action
-    : act.action === 'click' && !act.args.to && act.args.button !== 'right'
+    : step.action === 'click' && !step.args.to && step.args.button !== 'right'
       ? 'click'
       : ''
 
-  return step.ends || !asksToApprove({ action, label: name, menu: name })
-    ? step
-    : { ...step, ends: 'approve', approves: bareName(name) }
+  return !ends && asksToApprove({ action, label: name, menu: name }) ? bareName(name) : null
+}
+
+/** Once marked, a step keeps the name it was saved with: it counts as the same one. */
+export function asApproval(step: WorkStep): WorkStep {
+  const { direct } = step
+
+  if (direct?.action === 'keys' && PRESSES.test(direct.keys)) return { ...step, presses: true }
+  const name = approvalOf(step)
+
+  return name === null ? step : { ...step, ends: 'approve', approves: name }
 }
 
 const PRESSES = /^(?:return|enter|space)$/iu
+
+/** The name of the button this presses: one that answers, sends, pays or deletes. */
+export const pressedName = (step: WorkStep) =>
+  step.selector && (step.ends || approvalOf(step) !== null)
+    ? bareName(step.selector.redactedLabel)
+    : approvalOf(step)
+
+/**
+ * The names of the control a key would press, when it answers, sends, pays or deletes. Null when
+ * the key presses and the app did not say where the cursor is.
+ */
+export const namesUnder = ({ direct }: WorkStep, focus: () => AxFacts | null | undefined) => {
+  if (direct?.action !== 'keys' || !PRESSES.test(direct.keys)) return []
+  const at = focus()
+
+  if (!at) return null
+  // In a field the key writes or sends the text, which has rules of its own.
+  if (/^AX(?:TextField|TextArea|ComboBox)$/u.test(at.role ?? '')) return []
+
+  return [at.label, at.title, at.description]
+    .filter((name) => name && (approves(name) || endingOfLabel(name, at.role) !== null))
+    .flatMap((name) => bareName(name ?? '') || [])
+}
 
 /** Whether a key would answer, send, pay or delete through the control with the cursor. */
 export function pressesAnswer(step: WorkStep, focus: AxFacts | null | undefined) {

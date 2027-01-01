@@ -1321,20 +1321,22 @@ final class NoKeys: NSPanel {
 func takeKeys() -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    app.finishLaunching()
     let panel = NoKeys(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
-                       styleMask: [.borderless], backing: .buffered, defer: false)
+                       styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.level = .floating
+    panel.hidesOnDeactivate = false
     panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: panel, queue: .main) { _ in
+    NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+        panel.makeKeyAndOrderFront(nil)
         FileHandle.standardOutput.write(Data("front\n".utf8))
     }
     FileHandle.standardInput.readabilityHandler = { if $0.availableData.isEmpty { exit(0) } }
-    DispatchQueue.main.async {
-        app.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
-    }
+    // macOS lets the app with the keyboard come to the front, so the panel takes it first.
+    panel.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
     app.run()
     exit(0)
 }
