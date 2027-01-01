@@ -473,13 +473,32 @@ static class Windows {
   static AutomationElement HeadingPage(IntPtr window) {
     var frame = Frame(window);
     if (frame == null) return null;
-    var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).Where(item => {
+    Func<AutomationElement, bool> active = item => {
       var info = item.Current;
       var shown = Rect.Intersect(info.BoundingRectangle, frame.Value);
       return info.ControlType == ControlType.Document && !info.IsOffscreen && !shown.IsEmpty &&
           shown.Width * shown.Height > frame.Value.Width * frame.Value.Height / 2;
-    }).Take(2).ToArray();
-    return pages.Length == 1 ? pages[0] : null;
+    };
+    var queue = new Queue<AutomationElement>();
+    var until = Tools.Now() + 250;
+    var count = 0;
+    AutomationElement page = null;
+    queue.Enqueue(AutomationElement.FromHandle(window));
+    while (queue.Count > 0) {
+      if (Tools.Now() > until || ++count > 200) return null;
+      foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
+        if (Tools.Now() > until || queue.Count > 200) return null;
+        var info = item.Current;
+        if (info.IsOffscreen) continue;
+        if (info.ControlType == ControlType.Document) {
+          if (!active(item)) continue;
+          if (page != null) return null;
+          page = item;
+        } else if (info.ControlType == ControlType.Pane || info.ControlType == ControlType.Group ||
+                   info.ControlType == ControlType.Custom || info.ControlType == ControlType.Window) queue.Enqueue(item);
+      }
+    }
+    return page;
   }
 
   static string HeadingAddress(AutomationElement item) {
