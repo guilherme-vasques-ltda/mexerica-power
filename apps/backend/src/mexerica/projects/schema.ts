@@ -77,7 +77,9 @@ export type ProjectDoc = {
   instructions: string
   rules?: ProjectRule[]
   /** Who last changed what every AI of the project follows (MEP-2716). */
-  guidanceChanged?: { userId: string; at: Date }
+  guidanceChanged?: { userId: string; at: Date; what?: 'instructions' | 'rules' }
+  /** Who was added to a members-only project, and when, for the line in its conversation. */
+  talkJoined?: { userId: string; at: Date }[]
   visibility: ProjectVisibility
   memberIds: string[]
   createdBy: string

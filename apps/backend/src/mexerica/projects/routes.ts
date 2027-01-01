@@ -102,6 +102,7 @@ export function createProjectRoutes(
     drive?: () => boolean
     wiki?: () => boolean
     vault?: () => boolean
+    talk?: () => boolean
     owns?: OwnsThread
     linear?: LinearDeps
     issues?: () => boolean
@@ -170,6 +171,7 @@ export function createProjectRoutes(
         wikiOn(),
       ),
       ...(vaultOn() ? { projectVault: 1 } : {}),
+      ...(areaOn() && (deps.talk?.() ?? config.projectTalk) ? { projectTalk: 1 } : {}),
       ...(deliverablesOn() ? deliverableCapabilities(actor(c).teamId) : {}),
     }),
   )

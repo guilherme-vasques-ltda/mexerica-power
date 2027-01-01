@@ -313,7 +313,43 @@ describe.skipIf(!enabled)('the conversation of a shared project (MEP-2716)', () 
     await edit({ name: 'Aurora' })
     expect((await readTalk(scope(bia))).guidance).toBeNull()
     await edit({ instructions: 'Be brief.' })
-    expect((await readTalk(scope(bia))).guidance).toMatchObject({ at, by: { userId: ana } })
+    expect((await readTalk(scope(bia))).guidance).toMatchObject({
+      at,
+      what: 'instructions',
+      by: { userId: ana },
+    })
+    await edit({ rules: [{ id: randomUUID(), text: 'A rule', active: true }] })
+    expect((await readTalk(scope(bia))).guidance).toMatchObject({ what: 'rules' })
+  })
+
+  test('who is added to a members-only project is on record, and who could already read is not', async () => {
+    const at = new Date('2027-01-01T12:00:00Z')
+    const edit = async (more: Record<string, unknown>) => {
+      const { revision } = (await mongoProjectStore.get(teamId, projectId))!
+
+      await updateProject(
+        { store: mongoProjectStore, memberIds: async () => [ana, bia, out], now: () => at },
+        { teamId, userId: ana, role: 'EDITOR' },
+        projectId,
+        { expectedRevision: revision, ...more },
+      )
+    }
+
+    await edit({ visibility: 'members', memberIds: [bia] })
+    expect((await readTalk(scope(ana))).joined).toEqual([])
+    await change({ visibility: 'members', memberIds: [] })
+    await edit({ memberIds: [bia] })
+    await edit({ memberIds: [bia] })
+    expect((await readTalk(scope(bia))).joined).toMatchObject([{ at }])
+    expect((await readTalk(scope(bia))).joined).toHaveLength(1)
+  })
+
+  test('each person learns which of their own Agents they already cited', async () => {
+    const agent = await makeAgent(teamId, ana, 'Lia', { runtimeId: 'ana-laptop' })
+
+    await ask(deps, scope(ana), { agentIds: ['project', agent] })
+    expect((await readTalk(scope(ana))).cited).toEqual([agent])
+    expect((await readTalk(scope(bia))).cited).toEqual([])
   })
 
   test('a runtime that does not prove it has no tools is sent nothing', async () => {
