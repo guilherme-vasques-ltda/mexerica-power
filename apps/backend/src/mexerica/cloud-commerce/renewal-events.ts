@@ -176,7 +176,12 @@ async function advance(orderId: string, ports: RenewalPorts, now: Date, eventId?
       )
     if (renewal.status === 'suspended' && sale.renewal?.status !== 'suspended')
       await appendCloudHistory(
-        { ...history, kind: 'suspended', actor: 'system', idempotencyKey: `suspended:${invoiceId}` },
+        {
+          ...history,
+          kind: 'suspended',
+          actor: 'system',
+          idempotencyKey: `suspended:${invoiceId}`,
+        },
         session,
       )
     if (renewal.status === 'retained' && sale.renewal?.status !== 'retained' && renewal.keepUntil)

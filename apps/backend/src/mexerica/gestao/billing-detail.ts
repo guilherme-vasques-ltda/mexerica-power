@@ -72,15 +72,17 @@ export async function billingCustomer(input: {
   const periodEnd = sale.renewal?.cycle.periodEnd ?? sale.cycle?.periodEnd ?? null
   const ends = state === 'ending' || state === 'retained' || state === 'ended'
   const safePayments =
-    payments?.payments.map(({ date, description, amountMinor, currency, methodKind, lastFour, status }) => ({
-      date: date.toISOString(),
-      description,
-      amountMinor,
-      currency,
-      methodKind,
-      ...(lastFour && /^\d{4}$/.test(lastFour) ? { lastFour } : {}),
-      status,
-    })) ?? null
+    payments?.payments.map(
+      ({ date, description, amountMinor, currency, methodKind, lastFour, status }) => ({
+        date: date.toISOString(),
+        description,
+        amountMinor,
+        currency,
+        methodKind,
+        ...(lastFour && /^\d{4}$/.test(lastFour) ? { lastFour } : {}),
+        status,
+      }),
+    ) ?? null
 
   return {
     purchaseId: sale._id,
