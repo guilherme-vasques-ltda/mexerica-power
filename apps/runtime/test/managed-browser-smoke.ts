@@ -2,7 +2,7 @@
 // Bundle with Bun, then run with Node as the final image's regular user.
 import { strict as assert } from 'node:assert'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { get } from 'node:http'
+import { createServer, get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -26,6 +26,54 @@ const home = mkdtempSync(join(tmpdir(), 'mexerica-browser-smoke-'))
 const browser = launchChromium(executable, home, egress.flags, { sandboxRequired: true })
 const cdp = new Cdp(browser)
 void browser.exited.then(() => cdp.end())
+
+// Supply a successful document only to the tab-ownership exercise. This test
+// proxy has no upstream connection. The real egress policy is checked separately.
+async function checkTabOwnership(binary: string) {
+  const fixtureServer = createServer((request, response) => {
+    if (request.url !== 'http://fixture.invalid/') return response.writeHead(403).end()
+    response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>Tab ready</p>')
+  })
+  await new Promise<void>((resolve, reject) => {
+    fixtureServer.once('error', reject)
+    fixtureServer.listen(0, '127.0.0.1', resolve)
+  })
+  const address = fixtureServer.address()
+  assert.ok(address && typeof address !== 'string')
+  const flags = egress.flags.map((flag) =>
+    flag.startsWith('--proxy-server=') ? `--proxy-server=http://127.0.0.1:${address.port}` : flag,
+  )
+  const isolated = launchChromium(binary, join(home, 'ownership'), flags, { sandboxRequired: true })
+  try {
+    const run = createCliBrowser(() => isolated, '', null, true)
+    const open = (session: string) =>
+      run({ action: 'open', url: 'http://fixture.invalid/', team: 'team', session })
+    const tabs = await Promise.all([open('first'), open('second')])
+
+    assert.ok(tabs.every((result) => !result.isError))
+    const ownedTab = (result: (typeof tabs)[number]) => {
+      const item = result.content[0]
+
+      assert.equal(item?.type, 'text')
+      return (JSON.parse(item.text) as { tab: number }).tab
+    }
+    const first = ownedTab(tabs[0]!)
+    const second = ownedTab(tabs[1]!)
+    const read = (session: string, tab: number, script: string) =>
+      run({ action: 'eval', team: 'team', session, tab, script })
+
+    assert.equal((await read('second', first, '1')).isError, true)
+    assert.equal((await read('first', second, '1')).isError, true)
+    assert.equal(
+      (await run({ action: 'show', team: 'team', session: 'first', tab: first })).isError,
+      true,
+    )
+  } finally {
+    isolated.stop?.()
+    await isolated.exited
+    fixtureServer.close()
+  }
+}
 
 async function fixture() {
   const { browserContextId } = await cdp.send<{ browserContextId: string }>(
@@ -102,25 +150,7 @@ try {
   assert.equal(await firstPage('localStorage.getItem("fixture")'), 'one')
   assert.equal(await secondPage('localStorage.getItem("fixture")'), null)
 
-  const run = createCliBrowser(() => browser, '', null, true)
-  const open = (session: string) =>
-    run({ action: 'open', url: 'http://127.0.0.1', team: 'team', session })
-  const tabs = await Promise.all([open('first'), open('second')])
-
-  assert.ok(tabs.every((result) => !result.isError))
-  const ownedTab = (result: (typeof tabs)[number]) => {
-    const item = result.content[0]
-
-    assert.equal(item?.type, 'text')
-    return (JSON.parse(item.text) as { tab: number }).tab
-  }
-  const first = ownedTab(tabs[0]!)
-  const second = ownedTab(tabs[1]!)
-  const read = (session: string, tab: number, script: string) =>
-    run({ action: 'eval', team: 'team', session, tab, script })
-
-  assert.equal((await read('second', first, '1')).isError, true)
-  assert.equal((await read('first', second, '1')).isError, true)
+  await checkTabOwnership(executable)
   const proxyAddress = egress.flags.find((flag) => flag.startsWith('--proxy-server='))
 
   assert.ok(proxyAddress)
@@ -136,10 +166,6 @@ try {
   const { targetInfos } = await cdp.send<{ targetInfos: { url: string }[] }>('Target.getTargets')
 
   assert.ok(targetInfos.length >= 2)
-  assert.equal(
-    (await run({ action: 'show', team: 'team', session: 'first', tab: first })).isError,
-    true,
-  )
   console.log(
     'PASS: sandboxed Chromium, synthetic page, isolated storage and tabs, local destination denied, no screen.',
   )
