@@ -3,7 +3,7 @@
 // how long it took to let go and whether the message went. With --upgrade, the same on both versions.
 // On a disposable computer: node scripts/e2e/pi-installed-enter.ts --app <installed> [--times 10]
 // [--upgrade "<command that installs over>"].
-import { execFileSync, execSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -46,7 +46,7 @@ const watch = (page: Page) =>
     Object.assign(window, { seen })
     setInterval(() => {
       const button = [...document.querySelectorAll('button')].find((one) =>
-        /^(Send|Stop)\b/u.test(one.getAttribute('aria-label') ?? ''),
+        /^(Send( \(.*\))?|Stop)$/u.test(one.getAttribute('aria-label') ?? ''),
       )
       const says = button
         ? button.getAttribute('aria-label') + (button.disabled ? ' [off]' : '')
@@ -59,7 +59,8 @@ const watch = (page: Page) =>
 function kill(open: Open) {
   const pid = String(open.child.pid)
 
-  if (windows) execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' })
+  // It complains when a child had just ended by itself.
+  if (windows) spawnSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' })
   else process.kill(open.child.pid!, 'SIGKILL')
 }
 
