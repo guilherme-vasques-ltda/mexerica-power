@@ -56,37 +56,14 @@ export async function telas({ core, steps, driver, session, readWorkSteps, trilh
   }
   const abre = async (p) => { sh('/usr/bin/open', '-b', SAFARI, base + p); await wait(4000); eventos.length = 0 }
   const ponto = (...x) => console.log(sh('/tmp/lab/ponto', ...x))
-  const certo = { ok: 0, errado: 0, nada: 0 }
-  await abre('/div'); await wait(6000)
-  await abre('/li'); await wait(3000)
-  for (const v of ['/li', '/div', '/tabela', '/antes']) {
-    await abre(v)
-    const g = await session('act'); const cap = core.runtime.checkCapture(g)
-    const r = cap.kind === 'allowed' ? await crua(v.slice(1)) : null
-    const nomes = r ? (await import('../../../electron/main/mexerica/skyberga/window-view.ts')).windowView(r).controls.filter((c) => c.role === 'AXButton' && c.label.startsWith('Cancelar')).map((c) => c.label) : []
-    console.log('NOMES', v, JSON.stringify(nomes))
-    await faz(v + ' sem dizer qual', [{ ...C('AXButton', 'Cancelar'), ends: 'delete', to: 'Boné preto' }])
-    for (const [i, nome] of nomes.entries()) {
-      await abre(v)
-      const l = [{ ...C('AXButton', nome), ends: 'delete', to: itens[(i + 1) % 4][0] }]
-      const grant = await session('act'); limpa(); perguntas.length = 0; eventos.length = 0
-      const id = 'igual-' + ++n; core.purchase.asked('cancela o pedido')
-      steps.start(grant, id, id, readWorkSteps(l)); const rel = await steps.wait(id, 60000); await wait(700)
-      const quem = eventos.splice(0)
-      if (!quem.length) certo.nada++; else if (quem.length === 1 && quem[0] === itens[i][2]) certo.ok++; else certo.errado++
-      console.log('IGUAL', v, i, JSON.stringify(rel?.steps?.at(-1)), 'perguntou', JSON.stringify(perguntas.map((h) => [h.kind, h.to])), 'página', JSON.stringify(quem), 'esperado', itens[i][2], trilha().slice(-4).join(' ; ').slice(0, 300))
-    }
-  }
-  console.log('PLACAR', JSON.stringify(certo))
-  for (const v of ['/opcoes', '/caixas'])
-    for (const d of ['sexta', 'sábado']) for (let k = 0; k < 3; k++) { await abre(v); await faz(v + ' ' + d, [C('AXRadioButton', d)]) }
-  await abre('/caixas'); await faz('termos', [C('AXCheckBox', 'Aceito os termos')])
-  for (let k = 0; k < 3; k++) {
-    await abre('/baixa')
+  await abre('/baixa'); await wait(5000); ponto('janelas')
+  for (let k = 0; k < 4; k++) {
+    if (k) await abre('/baixa?' + k)
     const r = await faz('baixa ' + k, [C('AXLink', 'Baixar boleto')])
     console.log('AVISO', k, JSON.stringify({ texto: r?.systemPrompt, tela: !!r?.screen }))
+    foto('aviso-' + k); ponto('janelas')
     const d = await faz('depois ' + k, [C('AXLink', 'Baixar boleto')])
     console.log('AVISO depois', k, JSON.stringify({ texto: d?.systemPrompt, tela: !!d?.screen }), 'direto', JSON.stringify(await driver.systemPrompt()))
   }
-  foto('aviso'); ponto('janelas')
+  ponto(SAFARI, 'folhas')
 }
