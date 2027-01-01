@@ -14,6 +14,8 @@ const STOCK_LEVEL_ID = 'stock-level'
 const NOTICE_LEASE_MS = 60_000
 const STOCK_SEVERITY = { normal: 0, low_stock: 1, out_of_stock: 2 } as const
 
+const orderNoticeId = (orderId: string, eventKey: string) => `order:${orderId}:${eventKey}`
+
 async function queueNotice(
   id: string,
   kind: OperatorNoticeKind,
@@ -65,6 +67,15 @@ async function dispatchNotice(id: string, ports: Pick<SalePorts, 'notifyOperator
   }
 }
 
+/** Written with the change that needs it, so a notice is never lost; the sale pass sends it. */
+export const queueOrderNotice = (
+  orderId: string,
+  kind: OperatorNoticeKind,
+  eventKey: string,
+  now: Date,
+  session: ClientSession,
+) => queueNotice(orderNoticeId(orderId, eventKey), kind, orderId, now, session)
+
 export async function notifyOnce(
   orderId: string,
   kind: OperatorNoticeKind,
@@ -72,7 +83,7 @@ export async function notifyOnce(
   eventKey: string = kind,
   now = new Date(),
 ): Promise<void> {
-  const id = `order:${orderId}:${eventKey}`
+  const id = orderNoticeId(orderId, eventKey)
 
   try {
     await queueNotice(id, kind, orderId, now)

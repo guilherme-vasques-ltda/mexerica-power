@@ -1,9 +1,11 @@
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import type { Filter } from 'mongodb'
 
 import { prepareCloudResumeCheckout } from '../cloud-commerce/checkout'
 import { attachInTime } from '../cloud-checkout/attach'
 import { cloudCheckouts } from '../cloud-checkout/store'
+import { claimLivingTeam } from '../cloud-checkout/team-deletion'
 import type { CheckoutRecord } from '../cloud-checkout/store'
 import { ordersInPurchase, purchaseIdOf, teamOrder } from '../cloud-stock/orders'
 
@@ -184,17 +186,24 @@ export async function resumeCloudPurchase(
           ],
         }),
   }
-  const saved = await cloudCheckouts().findOneAndUpdate(
-    filter,
-    {
-      $set: {
-        resumeAttempt,
-        returnTo: target.name,
-        returnUrl: target.url,
+  let saved: CheckoutRecord | null = null
+
+  await withTransaction(async (session) => {
+    if (!(await claimLivingTeam(args.teamId, session)))
+      throw new AppError(404, 'not_found', 'Not found')
+
+    saved = await cloudCheckouts().findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          resumeAttempt,
+          returnTo: target.name,
+          returnUrl: target.url,
+        },
       },
-    },
-    { returnDocument: 'after' },
-  )
+      { returnDocument: 'after', session },
+    )
+  })
 
   if (!saved) {
     const current = await cloudCheckouts().findOne({ _id: sale._id, teamId: args.teamId })
