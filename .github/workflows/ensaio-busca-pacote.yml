@@ -1,0 +1,31 @@
+name: Prova descartavel da busca no pacote assinado
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [test/sky-signed-search]
+permissions: {}
+env:
+  ENVIO: '53086228083'
+  VERSAO: 0.187.0
+jobs:
+  prova:
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: desktop-release-${{ env.VERSAO }}-${{ env.ENVIO }}-1
+          path: pacote
+          run-id: ${{ env.ENVIO }}
+          github-token: ${{ github.token }}
+      - name: Search with a draft open, in the signed app
+        run: PACOTE="$PWD/pacote" bash scripts/e2e/replay/signed.sh
