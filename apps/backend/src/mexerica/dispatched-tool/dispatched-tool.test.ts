@@ -667,9 +667,9 @@ describe('the Bot reading its own package asks nobody', () => {
   })
   test('asks when the input carries anything else, or none', async () => {
     for (const args of [{ ...recipe, command: 'ls' }, { path: '/etc/hosts' }, {}])
-      expect(
-        (await ask(runtimes['OpenCode direct']!('read_bot_package', args))).decision,
-      ).toBe('asked')
+      expect((await ask(runtimes['OpenCode direct']!('read_bot_package', args))).decision).toBe(
+        'asked',
+      )
   })
   test('asks for a shell, or another tool, that carries its name', async () => {
     const title = 'mcp__nuphos-tools__read_bot_package'
