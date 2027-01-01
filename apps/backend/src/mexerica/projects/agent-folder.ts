@@ -158,6 +158,8 @@ export function projectFolderForTurn(args: PreviewChatTurnArgs, turnKey: string,
 
 /** Given and not sent yet, or with the turn that got it, or what it left behind, still running. */
 export async function projectFolderInUse(bot: AgentConversation, now = Date.now()) {
+  // A later message that came without the folder took it back.
+  if (bot.projectFolder?.turnKey !== bot.claudeCodePreviewContext?.activeTurnKey) return false
   if (!bot.projectFolder) return false
   if (now - bot.projectFolder.at.getTime() < GRANT_MS) return true
   if (await activeRunForSession(bot.userId, bot.sessionId)) return true

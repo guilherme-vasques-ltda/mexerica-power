@@ -24,7 +24,7 @@ export type ProjectFolderKeeper = {
 
 type Prompt = {
   method?: unknown
-  params?: { _meta?: Record<string, unknown> }
+  params?: { prompt?: { type?: unknown; text?: unknown }[]; _meta?: Record<string, unknown> }
 }
 
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0
@@ -42,6 +42,22 @@ function granted(value: unknown): ProjectFolderGrant | undefined {
     grant.expiresAt <= now + 15_000
     ? (grant as ProjectFolderGrant)
     : undefined
+}
+
+/** Its session runs in another folder, so the Agent is told where this one is. */
+function withFolder(frame: Prompt, folder: string) {
+  const { prompt } = frame.params ?? {}
+  const last = prompt?.at(-1)
+
+  // A command reaches the Agent alone.
+  if (!prompt || (typeof last?.text === 'string' && last.text.trimStart().startsWith('/')))
+    return JSON.stringify(frame)
+  prompt.unshift({
+    type: 'text',
+    text: `This project's folder on this computer is ${JSON.stringify(folder)}. For this message you may work in it.`,
+  })
+
+  return JSON.stringify(frame)
 }
 
 /** The conversation a message is for, as each AI's session names it. */
@@ -84,7 +100,7 @@ function read(data: string) {
   return {
     conversation,
     plain: JSON.stringify(frame),
-    ...(grant && grant.sessionId === conversation ? { grant } : {}),
+    given: grant && grant.sessionId === conversation ? { ...grant, frame } : undefined,
   }
 }
 
@@ -109,14 +125,16 @@ export function projectFolderTransport(
     const prompt = read(data)
 
     if (!prompt) return send(data)
-    const { conversation, grant, plain } = prompt
+    const { conversation, given, plain } = prompt
 
-    if (!grant) return deliver(plain, conversation)
+    if (!given) return deliver(plain, conversation)
+    const { frame, ...grant } = given
     const finish = (root?: string) => {
       if (waiting !== finish) return
       waiting = undefined
       clearTimeout(timer)
-      deliver(plain, conversation, Date.now() < grant.expiresAt ? root : undefined)
+      if (root && Date.now() < grant.expiresAt) deliver(withFolder(frame, root), conversation, root)
+      else deliver(plain, conversation)
     }
     const timer = setTimeout(finish, MAX_WAIT_MS)
 
