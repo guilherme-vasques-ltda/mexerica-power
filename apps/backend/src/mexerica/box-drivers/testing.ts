@@ -103,10 +103,10 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       return true
     },
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
-    setLastTask: async (id, lastTask) => {
+    addTasks: async (id, sessionIds) => {
       const row = rows.get(id)
 
-      if (row) row.lastTask = lastTask
+      if (row) row.tasks = [...new Set([...(row.tasks ?? []), ...sessionIds])]
     },
     clearExpiresAt: async (id) => {
       delete rows.get(id)?.expiresAt
