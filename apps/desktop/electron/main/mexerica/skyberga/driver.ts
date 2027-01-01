@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 325] -- One driver, with every way it reads and acts. */
+/* eslint max-lines: ["error", 327] -- One driver, with every way it reads and acts. */
+import { downloadAsk } from './download-ask.ts'
 import { fileMark } from './save-sheet.ts'
 import { clipboard, screen } from 'electron'
 import { CuaHost } from '../../local-runtime/cua-host.ts'
@@ -311,6 +312,7 @@ export function desktopDriver(
     focus,
     copied,
     written: fileMark(executorPath),
+    downloadAsk: downloadAsk(executorPath),
     reading: { checkDraft, readMessage, readsBack: readsFields(executorPath) },
     snapshot,
     locate,

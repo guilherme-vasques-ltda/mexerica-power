@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 308] -- What is told of a list of steps is kept in one place. */
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { namesUnder, pressedName } from './approve-step.ts'
 import { textFingerprint } from './step-draft.ts'
@@ -7,6 +8,7 @@ import { DRAFT_SHORTCUTS, saves } from './work-step.ts'
 
 import type { AxFacts } from './confirm-policy.ts'
 import type { Place } from './step-place.ts'
+import type { DownloadAnswer } from './download-ask.ts'
 import type { WindowView } from './window-view.ts'
 import type { WorkMark, WorkStep } from './work-step.ts'
 import type { ToolRefusal } from '../../skyberga/live/live-transport.ts'
@@ -32,6 +34,12 @@ export type WorkReport = {
   marks: ({ index: number } & WorkMark)[]
   left: Record<string, unknown>[]
   screen: WindowView | null
+  /** Safari asked whether this site may download files, and what the person said on the bar. */
+  download?: DownloadAnswer
+  /** Safari asks something else that only the person may answer. */
+  asksPerson?: true
+  /** An event of Calendar that may not be saved: its editor is open, or none was seen to open. */
+  unsaved?: true
   /** The person or a safety check paused this work and it went on. */
   resumed?: true
   /** Calls in a row of this request that did nothing, this one too. */
@@ -247,13 +255,20 @@ export function stepReport(
   began: number,
   status: StepReport['status'],
   reason?: StepReport['reason'],
-  proof?: { sentItem: boolean; savedOnDesktop?: true; askedName?: true; answered?: boolean },
+  proof?: {
+    sentItem: boolean
+    savedOnDesktop?: true
+    askedName?: true
+    answered?: boolean
+    event?: boolean
+  },
 ): StepReport {
   return {
     index,
     status,
     ...(reason && { reason }),
-    ...(status === 'done' && saves(step) && !proof?.askedName && { saved: true }),
+    ...(status === 'done' &&
+      (proof?.event || (saves(step) && !proof?.askedName)) && { saved: true }),
     ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
     ...(proof?.sentItem && { sentItem: true }),
     ...(proof?.askedName && { askedName: true }),

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 707] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 777] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -17,6 +17,7 @@ import {
   keyThatEnds,
   landsOn,
   leftButton,
+  mayPayAt,
   namedNow,
   namesUnder,
   pressesAnswer,
@@ -27,6 +28,8 @@ import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { previewLocked } from './preview-lock.ts'
 import { norm } from './named-alike.ts'
+import { ASKS_MS, createDownloadQuestion, mayDownload } from './download-ask.ts'
+import { savesEvent } from './calendar-event.ts'
 import { createNameSteps } from './step-name.ts'
 import { returnThatInvites, returnThatSends, searchReturn } from './return-question.ts'
 import { openedLate, settledScreen } from './step-open.ts'
@@ -51,12 +54,13 @@ import {
   typedIn,
 } from './work-step.ts'
 
+import type { DownloadAsk } from './download-ask.ts'
 import type { SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { PendingDraft } from './step-draft.ts'
-import type { StepWindow } from './window-view.ts'
+import type { Sight, StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { Job, ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -74,6 +78,10 @@ type Deps = ReturnType<typeof createStepHands> & {
   mayPay?: () => boolean
   /** Whether sending, paying and deleting are left to the person here. */
   locked?: () => boolean
+  /** What Safari asks the person about a download, when it does. */
+  downloadAsk?: () => Promise<DownloadAsk | null>
+  /** Whether that may be read and answered where it is, about that site. */
+  mayAnswer: (grant: SkybergaGrant, site?: string) => boolean
   /** The person said no to a payment. */
   declined?: () => void
   /** A job is over, however it ended. */
@@ -98,6 +106,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   const brake = createBrake()
+  const askDownload = createDownloadQuestion(deps.downloadAsk, deps.hold, deps.mayAnswer)
   let drafts = NO_DRAFTS
   /** The buttons the Bot said send what a page has filled in: it cannot take that back. */
   const senders = new Set<string>()
@@ -261,15 +270,15 @@ export function createStepWork(deps: Deps) {
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
+        let seen: Sight | null = null
         const sends =
           returnThatSends(step, target?.window, deps.cursor) ??
           // A window nobody could read may have such a button.
-          (await returnThatInvites(
-            step,
-            target?.window,
-            deps.cursor,
-            async () => (await look())?.sends?.() ?? true,
-          ))
+          (await returnThatInvites(step, target?.window, deps.cursor, async () => {
+            seen = await look()
+
+            return seen?.sends?.() ?? true
+          }))
 
         if (sends) {
           step = sends
@@ -331,10 +340,9 @@ export function createStepWork(deps: Deps) {
         const at = has.cursor
 
         if (leftButton(step, at)) return fail('target_changed')
-        const ending = keyThatEnds(step, at, {
-          written: hasDraft(drafts),
-          page: !!target && isBrowser(target.window.bundleId ?? ''),
-        })
+        const page = !!target && isBrowser(target.window.bundleId ?? '')
+        const written = hasDraft(drafts) || (page && (await mayPayAt(at, look)))
+        const ending = keyThatEnds(step, at, { written, page })
 
         if (ending) {
           agreed = -1
@@ -343,7 +351,7 @@ export function createStepWork(deps: Deps) {
           current.report.marks = startingReport(current.id, current.steps).marks
           continue
         }
-        const onPage = !!target && isBrowser(target.window.bundleId ?? '') && hasDraft(drafts)
+        const onPage = page && hasDraft(drafts)
         const button = async (role: string, label: string) => {
           const sight = await look()
           const aim = sight?.aim?.(role, label)
@@ -443,6 +451,18 @@ export function createStepWork(deps: Deps) {
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
         }
 
+        const event =
+          sent && target
+            ? await savesEvent(
+                step,
+                seen,
+                look,
+                () => deps.cursor(target.window),
+                async () => (await run(step)).sent,
+                signal,
+              )
+            : null
+
         if (signal.aborted && sent) report('uncertain')
         if (signal.aborted) return 'stopped'
         if (step.keepsGoing && performance.now() < scrollUntil) {
@@ -454,6 +474,12 @@ export function createStepWork(deps: Deps) {
             await pauseFor(SCROLL_PAUSE_MS, signal)
             continue
           }
+        }
+        if (event !== null) {
+          if (!event) current.report.unsaved = true
+          report(event ? 'done' : 'unconfirmed', undefined, { sentItem: false, event })
+          await place.settle(index, event)
+          break
         }
         const sentItem =
           sent &&
@@ -545,11 +571,50 @@ export function createStepWork(deps: Deps) {
     const ending = await perform(current, signal).catch((): Ending => 'uncertain')
     // Esc during the question also pauses: the answer does not wait for Continue.
     const go = deps.work.paused() ? null : await deps.work.checkpoint(current.grant, signal)
+    let asked = false
+    const ask = async () => {
+      if (!go || asked || ending === 'cancelled' || signal.aborted) return false
+      const answer = await askDownload(go.grant, current.turnId, signal)
 
-    const view = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+      if (answer?.grant) {
+        go.grant = answer.grant
+        current.grant = answer.grant
+      }
+      if (answer?.download) current.report.download = answer.download
+      if (answer?.asksPerson) current.report.asksPerson = true
+      asked = answer !== null
+
+      return asked
+    }
+    const look = () => (go ? deps.look(go.grant, signal).catch(() => null) : Promise.resolve(null))
+    // Safari shows no page while it asks.
+    const view = async () => {
+      const seen = await look()
+
+      return seen || !current.steps.length || !(await ask()) ? seen : watchFor(look, signal)
+    }
+    const began = performance.now()
+
+    if (current.report.steps.some(({ status }) => status !== 'done')) await ask()
     const watchMs = !ending && current.steps.length ? STEP_WATCH_MS : 0
-    const seen =
+    let seen =
       go && (await watchFor(view, signal, { watchMs }).then(settledScreen(current, view, signal)))
+
+    if (seen && !asked && mayDownload(current, seen)) {
+      const left = ASKS_MS - (performance.now() - began)
+
+      seen = await watchFor(
+        async () => {
+          const next = await view()
+
+          seen = next ?? seen
+
+          return asked ? { seen } : null
+        },
+        signal,
+        { watchMs: left },
+      ).then((end) => (end ?? { seen }).seen)
+    }
     const sight = seen && (await leftWhole(seen, current.tabs?.wrote, view, deps.readWhole))
 
     if (sight) {
@@ -559,14 +624,19 @@ export function createStepWork(deps: Deps) {
 
       current.report.screen = ending === 'failed' && cut ? sight.screen : screen
     }
+    if (sight?.event === 'plain' || sight?.event === 'editor') current.report.unsaved = true
     if (sight) shown = shownAfter(sight, current, safariForm(sight))
     const { report } = current
     const { reason } = report.steps.at(-1) ?? {}
 
     // Told by the step itself: the Agent goes on from the panel, and nothing is missing.
-    const asked = report.steps.at(-2)?.askedName
+    const named = report.steps.at(-2)?.askedName
     const missing =
-      ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
+      ending === 'failed' &&
+      reason &&
+      !named &&
+      !asked &&
+      gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     current.absent = missing === 'target_not_found'

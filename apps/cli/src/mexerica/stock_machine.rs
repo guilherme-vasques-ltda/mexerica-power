@@ -186,6 +186,7 @@ async fn run(dir: &Path) -> Result<i32> {
     let pair = pair(&identity)?;
     let (public, client) = (public_key(&pair), client()?);
     let mut said = String::new();
+    let mut joined = binding::joined(dir);
     loop {
         let body = facts(dir).to_string();
         let sent = client
@@ -206,6 +207,11 @@ async fn run(dir: &Path) -> Result<i32> {
                 let answer: Value = response.json().await.unwrap_or_default();
                 wait = answer["intervalSeconds"].as_u64().unwrap_or(wait).clamp(1, 60);
                 if answer["healthy"] == true {
+                    // Refused until a team has this computer, so it is asked again with each report.
+                    if !joined && binding::bind(dir).await.is_ok() {
+                        joined = true;
+                        println!("This computer joined its team.");
+                    }
                     "healthy".to_string()
                 } else {
                     format!("not ready: {}", crate::render::clean(&answer["problems"].to_string()))

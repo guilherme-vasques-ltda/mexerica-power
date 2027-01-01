@@ -20,6 +20,8 @@ export function clickQuestion(
     ? endingOfDrop(args.to.redactedLabel)
     : (aim?.ends ?? endingOfLabel(redactedLabel, role))
 
+  if (!ends && aim?.unsaid) return { kind: 'approve', what: 'other', to: forBar(aim.name) }
+
   return ends && { kind: ends, what: 'other', to: forBar(args.to ? aim?.name : aimedAt(aim)) }
 }
 
@@ -34,7 +36,9 @@ export const asksFirst =
       return async () => 'changed' as const
     const question = clickQuestion(intent, aim)
 
-    if (!question || question.kind === agreed?.kind) return null
+    // Any yes to this button is enough for one that does not say what it does.
+    if (!question || question.kind === agreed?.kind || (agreed && question.kind === 'approve'))
+      return null
 
     return async (signal: AbortSignal) => {
       const held = await hold().wait(intent.grant, question, signal)

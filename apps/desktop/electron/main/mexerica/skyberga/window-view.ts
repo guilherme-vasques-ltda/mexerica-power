@@ -1,13 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 314] -- What one reading of a window tells is kept in one place. */
+/* eslint max-lines: ["error", 322] -- What one reading of a window tells is kept in one place. */
 import { createHash } from 'node:crypto'
 
 import { aimFor } from './aim.ts'
+import { eventIn } from './calendar-event.ts'
 import { endingOfButton } from './label-ending.ts'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { openNames } from './window-names.ts'
 import { asksPassword, withoutBrowserChanges } from './browser-content.ts'
+import { asksCard } from './confirm-policy.ts'
 import { showsPage } from './recipient.ts'
 import { FIELDS, singleField } from './single-field.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
@@ -58,6 +60,10 @@ export type Sight = {
   sends?: () => boolean
   /** The page, or a window with no page, has a password field. Nothing else is said of it. */
   secure?: boolean
+  /** It asks for a card. Null when none was seen and it was not read whole. */
+  takesCard?: boolean | null
+  /** What Calendar has open. In an editor, the event may not be saved. */
+  event?: ReturnType<typeof eventIn>
   /** A field of the browser itself, outside the page. */
   own?: (step: WorkStep) => boolean
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
@@ -240,6 +246,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   return {
     screen: windowView(snapshot),
     secure: asksPassword(snapshot),
+    takesCard: asksCard(snapshot.nodes) || (snapshot.cut ? null : false),
+    event: eventIn(snapshot),
     named: (role) =>
       snapshot.nodes.flatMap((node) =>
         node.role === role && node.enabled !== false ? node.label || node.title || [] : [],

@@ -839,9 +839,10 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     inOwnerBotChat: async () => false,
   }
   const ask = (
-    toolCall: { toolCallId: string; title: string; rawInput?: unknown },
+    toolCall: { toolCallId: string; title: string; rawInput?: unknown; kind?: string },
     knownTool?: KnownTool,
     route = 'agent.resource',
+    provider?: string,
   ) => {
     const frames: Record<string, unknown>[] = []
     const tools: Record<string, unknown>[] = []
@@ -851,6 +852,7 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
         conversationId: 'conversation-1',
         request: { ...request, toolCall },
         knownTool,
+        provider,
         emit: (frame) => frames.push(frame),
         handleTool: (update) => tools.push(update),
         run: { deadlineAt: 1, channelIds: ['woke-1'], trace: { route } },
@@ -970,6 +972,35 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     expect(post.tools.at(-1)).toMatchObject({ status: 'failed', needsFullAccess: true })
     expect(String(post.tools.at(-1)?.contentText)).toContain('could not post in another channel')
     expect(other.tools.at(-1)).not.toHaveProperty('needsFullAccess')
+  })
+
+  test.each([
+    ['pi', 'execute', 'could not run a command'],
+    ['opencode', 'execute', 'could not run a command'],
+    ['pi', 'edit', 'could not change a file'],
+  ])('on %s, an %s says that Full Access would let it run', async (provider, kind, said) => {
+    const { outcome, tools } = ask(
+      { toolCallId: 'work-1', title: 'work', kind, rawInput: { command: 'ls' } },
+      undefined,
+      undefined,
+      provider,
+    )
+
+    await outcome
+    expect(tools.at(-1)).toMatchObject({ status: 'failed', needsFullAccess: true })
+    expect(String(tools.at(-1)?.contentText)).toContain(said)
+  })
+
+  test('on an AI whose automation is allowed step by step, a command keeps its own words', async () => {
+    const { outcome, tools } = ask(
+      { toolCallId: 'work-1', title: 'work', kind: 'execute', rawInput: { command: 'ls' } },
+      undefined,
+      undefined,
+      'claude-code',
+    )
+
+    await outcome
+    expect(tools.at(-1)).not.toHaveProperty('needsFullAccess')
   })
 
   test('falls back to a cancel when the agent offers no reject option', async () => {

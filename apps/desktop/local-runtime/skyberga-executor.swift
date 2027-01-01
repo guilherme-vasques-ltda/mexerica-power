@@ -5,6 +5,7 @@ import Carbon
 import CryptoKit
 import Darwin
 import Foundation
+import Security
 
 private func fingerprint(_ text: String) -> String {
     SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -954,12 +955,34 @@ private func drawnBySystem(_ item: AXUIElement) -> Bool {
     return role == "AXSheet" || (role == "AXSplitGroup" && attr(item, kAXWindowAttribute) == nil)
 }
 
+/// Safari counts the words beside an option as part of it, and at its middle those words answer and
+/// not the option. It is then the only one of its kind, at that very place, next to them.
+private func ownOption(in parent: AXUIElement, _ role: String, _ place: CGRect) -> AXUIElement? {
+    guard role == "AXRadioButton" || role == "AXCheckBox",
+          let children = attr(parent, kAXChildrenAttribute) as? [AXUIElement], children.count <= 64 else { return nil }
+    let options = children.filter { child in
+        attr(child, kAXRoleAttribute) as? String == role && frame(child).map { near($0, place) } == true
+    }
+    var actions: CFArray?
+    guard options.count == 1, AXUIElementCopyActionNames(options[0], &actions) == .success,
+          (actions as? [String])?.contains(kAXPressAction) == true else { return nil }
+    return options[0]
+}
+
+/// Whether this is only words inside that place, and not something that covers it.
+private func isWords(_ item: AXUIElement, in place: CGRect) -> Bool {
+    ["AXStaticText", "AXGroup"].contains(attr(item, kAXRoleAttribute) as? String ?? "") &&
+        frame(item).map { place.insetBy(dx: -1, dy: -1).contains($0) } == true
+}
+
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
 /// the page and only then looks again, so a different answer is asked a few more times. The windows that
 /// open and save a file answer for all they hold, so the control is looked for inside them. A menu opened
 /// there answers for nothing past their edges, so its items are looked for from the window.
-private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
+/// `words`: an option may be found by the words beside it, which only a press on itself can use.
+private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil,
+                                  words: Bool = false) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
     for attempt in 0..<5 {
@@ -969,10 +992,13 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
         if let current, drawnBySystem(current) { return onlyElement(in: current, request, field: field) }
+        var onlyWords = words
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
                let place = frame(item), near(place, center) { return item }
+            if onlyWords, let option = ownOption(in: item, role, center) { return option }
+            onlyWords = onlyWords && isWords(item, in: center)
             current = element(attr(item, kAXParentAttribute))
         }
     }
@@ -1062,7 +1088,8 @@ private func perform(_ request: Request) -> Evidence {
     } else if request.mode == "background" {
         hit = exactBackgroundElement(app, window, request)
     } else {
-        hit = exactElementAtCenter(app, request)
+        hit = exactElementAtCenter(app, request, words: request.action == "click" && request.button == "left" &&
+                                       request.drop == nil)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
           let enclosing = container(hit), let bounds = frame(enclosing),
@@ -1299,6 +1326,127 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
     return proof
 }
 
+/// What Safari itself asks before a site downloads a file, and nothing else it or a page may ask: the
+/// dialog is Safari's own, outside the page, and its words are those of Safari in this Mac, in any of
+/// its languages. Whatever differs is not recognized, and is left to the person.
+private struct DownloadAsk {
+    let dialog, allow: AXUIElement
+    let site, name, text: String
+
+    private static let question = "Do you want to allow downloads on “%@”?"
+    private static let accept =
+        "Accept button for in-tab prompt asking if the user wants to allow a website to download files"
+    private static let frameworks = ["/System/Library/PrivateFrameworks/Safari.framework",
+                                     "/System/Cryptexes/OS/System/Library/PrivateFrameworks/Safari.framework"]
+
+    /// The question and its button in each language that Safari has here.
+    private static func words() -> [(question: String, accept: String)] {
+        guard let bundle = frameworks.lazy.compactMap({ Bundle(path: $0) }).first(where: { !$0.localizations.isEmpty })
+        else { return [] }
+        return bundle.localizations.compactMap { language in
+            guard let file = bundle.url(forResource: "Localizable", withExtension: "strings",
+                                        subdirectory: nil, localization: language),
+                  let table = NSDictionary(contentsOf: file) as? [String: Any],
+                  let question = table[question] as? String, let accept = table[accept] as? String,
+                  // A page can ask anything in a box of its own, whose button is OK.
+                  accept.uppercased() != "OK"
+            else { return nil }
+            return (question, accept)
+        }
+    }
+
+    static func site(in text: String, _ question: String) -> String? {
+        let marks = CharacterSet(charactersIn: "\u{200E}\u{200F}\u{2066}\u{2067}\u{2068}\u{2069}")
+        func plain(_ text: String) -> String { text.components(separatedBy: marks).joined() }
+        let around = plain(question).components(separatedBy: "%@")
+        let text = plain(text)
+        guard around.count == 2, text.count > around[0].count + around[1].count,
+              text.hasPrefix(around[0]), text.hasSuffix(around[1]) else { return nil }
+        let site = String(text.dropFirst(around[0].count).dropLast(around[1].count))
+        let host = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-:[]"))
+        return site.count <= 253 && site.unicodeScalars.allSatisfy(host.contains) ? site : nil
+    }
+
+    static func dialogs(of pid: pid_t) -> [AXUIElement] {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.2)
+        guard let window = element(attr(app, kAXFocusedWindowAttribute)) else { return [] }
+        var found: [AXUIElement] = []
+        var pending = [window]
+        for _ in 0..<300 where !pending.isEmpty {
+            let item = pending.removeFirst()
+            // A page can draw the same words, and never a dialog of Safari.
+            if attr(item, kAXRoleAttribute) as? String == "AXWebArea" { continue }
+            if attr(item, kAXIdentifierAttribute) as? String == "AXSafariModalDialog",
+               attr(item, kAXSubroleAttribute) as? String == kAXDialogSubrole as String { found.append(item) }
+            pending.append(contentsOf: attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+        }
+        return found
+    }
+
+    init?(_ dialog: AXUIElement) {
+        let parts = attr(dialog, kAXChildrenAttribute) as? [AXUIElement] ?? []
+        func all(_ role: String) -> [AXUIElement] { parts.filter { attr($0, kAXRoleAttribute) as? String == role } }
+        let texts = all(kAXStaticTextRole).compactMap { attr($0, kAXValueAttribute) as? String }.filter { !$0.isEmpty }
+        let buttons = all(kAXButtonRole)
+        guard buttons.count == 2 else { return nil }
+        for words in Self.words() {
+            let asked = texts.filter { Self.site(in: $0, words.question) != nil }
+            let sites = asked.compactMap { Self.site(in: $0, words.question) }
+            let allow = buttons.filter { attr($0, kAXTitleAttribute) as? String == words.accept }
+            // Besides the question it only says the address of the file.
+            let rest = texts.filter { Self.site(in: $0, words.question) == nil }
+            guard sites.count == 1, allow.count == 1, attr(allow[0], kAXEnabledAttribute) as? Bool != false,
+                  rest.allSatisfy({ $0.range(of: "^(?:blob:)?https?://\\S+$", options: .regularExpression) != nil })
+            else { continue }
+            (self.dialog, self.allow, site, name, text) = (dialog, allow[0], sites[0], words.accept, asked[0])
+            return
+        }
+        return nil
+    }
+
+    static func isSafari(_ pid: pid_t) -> Bool {
+        var code: SecCode?
+        var rule: SecRequirement?
+        return SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code) == errSecSuccess &&
+            SecRequirementCreateWithString("anchor apple and identifier \"com.apple.Safari\"" as CFString, [], &rule) ==
+                errSecSuccess && code.map { SecCodeCheckValidity($0, [], rule) == errSecSuccess } == true
+    }
+
+    /// Presses it once, only while this same dialog still asks the same.
+    func press(_ pid: pid_t) -> String {
+        let now = Self.dialogs(of: pid)
+        guard now.count == 1, CFEqual(now[0], dialog), let again = DownloadAsk(now[0]),
+              again.site == site, CFEqual(again.allow, allow) else { return "changed" }
+        guard AXUIElementPerformAction(allow, kAXPressAction as CFString) == .success else { return "unconfirmed" }
+        for _ in 0..<30 {
+            usleep(100_000)
+            if !Self.dialogs(of: pid).contains(where: { CFEqual($0, dialog) }) { return "pressed" }
+        }
+        return "unconfirmed"
+    }
+}
+
+/// Says what is asked, and then waits for the answer of the person about this very dialog.
+private func askDownload() {
+    func say(_ value: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+        FileHandle.standardOutput.write(data + Data("\n".utf8))
+    }
+    guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == "com.apple.Safari" else { return }
+    let pid = front.processIdentifier
+    let dialogs = DownloadAsk.dialogs(of: pid)
+    guard !dialogs.isEmpty else { return }
+    guard dialogs.count == 1, DownloadAsk.isSafari(pid), let ask = DownloadAsk(dialogs[0]) else { return say(["other": true]) }
+    say(["site": ask.site, "allow": ask.name, "text": ask.text])
+    if readLine() == "yes" { say(["result": ask.press(pid)]) }
+}
+
+if CommandLine.arguments.dropFirst() == ["--download-ask"] {
+    askDownload()
+    exit(0)
+}
+
 /// The text of one field, or the selection of a part of it, for "undo". The names of the field go out
 /// first, and its text is only read after main says that they are not the ones of a password.
 private struct FieldProbe: Decodable {
@@ -1438,6 +1586,10 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
+    let asks = "Deseja permitir downloads de “%@”?"
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “lab.test”?", asks) == "lab.test")
+    precondition(DownloadAsk.site(in: "“lab.test” deseja usar sua localização atual.", asks) == nil)
+    precondition(DownloadAsk.site(in: "Deseja permitir downloads de “a” e “b”?", asks) == nil)
     for keys in LiveKeys.draftShortcuts { precondition(LiveKeys.shortcut(keys) != nil, keys) }
     precondition(webKeys("Olá, São Paulo e região inteira", role: "AXTextField")?.joined() ==
                  "Olá, São Paulo e região inteira")
