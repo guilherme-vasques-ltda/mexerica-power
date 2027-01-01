@@ -16,7 +16,7 @@ export type CopyRow = {
 export type CopyStatus = {
   changed: number
   ahead: number | null
-  behind: number
+  behind: number | null
   missing: boolean
   operation: boolean
   locked: boolean
@@ -58,6 +58,30 @@ export function copyRows(records: WorktreeRecord[], sets: WorkspaceSetRecord[]):
   return rows.sort((a, b) => b.lead.createdAt - a.lead.createdAt)
 }
 
+/** Ready single-repository copies with the same project, repository, base and source. */
+export function comparableCopyPairs(rows: CopyRow[]): CopyRow[][] {
+  const groups = new Map<string, CopyRow[]>()
+
+  for (const row of rows) {
+    if (row.setId || row.members.length !== 1) continue
+    const record = row.lead
+
+    if (record.state !== 'ready' || record.forPlan) continue
+    const key = JSON.stringify([
+      record.projectId,
+      record.repositoryId,
+      record.baseCommit,
+      record.sourceRoot,
+    ])
+    const group = groups.get(key) ?? []
+
+    group.push(row)
+    groups.set(key, group)
+  }
+
+  return [...groups.values()].filter((group) => group.length > 1)
+}
+
 export function summarize(statuses: WorktreeStatus[]): CopyStatus {
   const ahead = statuses.map((status) => status.ahead)
 
@@ -69,7 +93,9 @@ export function summarize(statuses: WorktreeStatus[]): CopyStatus {
     ahead: ahead.some((value) => value === null)
       ? null
       : ahead.reduce<number>((sum, value) => sum + (value ?? 0), 0),
-    behind: statuses.reduce((sum, s) => sum + (s.behind ?? 0), 0),
+    behind: statuses.some((status) => status.behind === null)
+      ? null
+      : statuses.reduce<number>((sum, status) => sum + (status.behind ?? 0), 0),
     missing: statuses.some((s) => s.missing),
     operation: statuses.some((s) => s.operation !== null),
     locked: statuses.some((s) => s.locked),

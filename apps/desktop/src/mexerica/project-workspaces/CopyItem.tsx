@@ -32,8 +32,7 @@ export function CopyItem({
   else if (status.missing) lines.push(t('The isolated copy folder is missing.'))
   else {
     if (status.operation || status.locked) lines.push(t('Another Git action is running'))
-    lines.push(
-      ...statusSummary({
+    const summary = statusSummary({
         id: row.lead.id,
         branch: null,
         head: null,
@@ -48,8 +47,11 @@ export function CopyItem({
         operation: null,
         locked: false,
         missing: false,
-      }),
-    )
+      })
+
+    lines.push(...summary.filter((line) => line !== t('Everything is up to date')))
+    if (status.ahead === null || status.behind === null) lines.push(t('Status unavailable'))
+    else if (lines.length === 0) lines.push(t('Everything is up to date'))
   }
   let sizeText: string
 

@@ -191,6 +191,41 @@ test('shows what is pending in the folder', async () => {
   )
 })
 
+test('compares only matching ready copies side by side and can show all again', async () => {
+  const earlier = {
+    ...one,
+    id: 'earlier',
+    worktreeRoot: '/worktrees/earlier',
+    workspacePath: '/worktrees/earlier/apps/site',
+    createdAt: 1,
+  }
+  const otherOrigin = { ...one, id: 'other-origin', sourceRoot: '/projects/elsewhere' }
+  const plan = { ...one, id: 'plan', forPlan: true }
+  const missing = { ...one, id: 'missing', state: 'missing' as const }
+
+  await mount([one, earlier, otherOrigin, plan, missing, closed, api, site], async ({ body, click }) => {
+    assert.match(body.textContent, /Compare versions/)
+    assert.equal(body.querySelectorAll('li').length, 6)
+    await click('Compare versions')
+    assert.equal(body.querySelectorAll('li').length, 2)
+    assert.match(body.textContent, /Compare versions|Show all/)
+    assert.ok(body.querySelector('.md\\:grid-cols-2'))
+    await click('Show all')
+    assert.equal(body.querySelectorAll('li').length, 6)
+  })
+})
+
+test('unknown comparison counts never say the copy is up to date', async () => {
+  await mount(
+    [one],
+    async ({ body }) => {
+      assert.match(body.textContent, /Status unavailable/)
+      assert.doesNotMatch(body.textContent, /Everything is up to date/)
+    },
+    { statuses: { one: { ...clean, id: 'one', ahead: null } } },
+  )
+})
+
 test('a finished copy is not listed', async () => {
   await mount([closed], async ({ body }) => {
     assert.doesNotMatch(body.textContent, /projects\/old|\bold\b/)
