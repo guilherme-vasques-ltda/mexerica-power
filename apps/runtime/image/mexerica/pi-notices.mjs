@@ -70,18 +70,12 @@ export default function notices(pi) {
 }
 
 const RETRYING = /^Retrying(?: \(attempt (\d+\/\d+), waiting \d+s\))?\.\.\.$/u
-const DROPPED = [
-  /^Retry finished, resuming\.$/u,
-  /^Context nearing limit, running automatic compaction\.\.\.$/u,
-  /^Automatic compaction finished; context was summarized to continue the session\.$/u,
-  /^Compaction completed\.(?: \(custom instructions applied\))?\nTokens before: \d+/u,
-  /^Pi (?:input|editor) UI request is not supported in ACP yet; cancelling it\.$/u,
-  /^New version available: v\S+ \(installed v\S+\)\. Run: /u,
-]
 
 /**
  * A message of pi-acp as the app shows it, or undefined when it is a notice the app has no use for.
  * `why` reads the error Pi is trying again after. What an extension tells the person stays text.
+ * Only the mark the app's build puts on them (pi-acp-notices.mjs) tells a notice from an answer
+ * with the same words.
  */
 export function piNotice(message, why) {
   // The app knows a conversation with nothing to summarize by these words, and takes others as a failure.
@@ -96,6 +90,7 @@ export function piNotice(message, why) {
   const as = (next) => ({ ...message, params: { ...message.params, update: next } })
   if (update._meta?.piAcp?.notify)
     return text.startsWith(COMPACTION) ? as(JSON.parse(text.slice(COMPACTION.length))) : message
+  if (!update._meta?.piAcp?.notice) return message
   const retrying = RETRYING.exec(text)
   // Codex's own report of a request it will make again, the one the app knows.
   if (retrying)
@@ -111,5 +106,5 @@ export function piNotice(message, why) {
         },
       },
     })
-  return DROPPED.some((notice) => notice.test(text)) ? undefined : message
+  return undefined
 }

@@ -205,6 +205,8 @@ export type CloudRefundRequest = {
   /** The longest unread goes first, so held requests never keep a new one waiting. */
   checkedAt?: Date
   hold?: 'disputed' | 'refund_incomplete'
+  /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
+  simulated?: SimulatedCheckout
 }
 
 export type CloudOperatorNotice = {

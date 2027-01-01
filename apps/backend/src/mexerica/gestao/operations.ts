@@ -19,6 +19,7 @@ import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { publicationReviewOperations } from './publication-review'
 import { stockOperations } from './stock'
+import { reclaimServerDeps } from './stock-reclaim-confirmation'
 import { usageOf } from './usage'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
@@ -125,7 +126,7 @@ export function createOperations(deps: {
     ...peopleOperations(deps.termHmac, deps.people),
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),
-    ...stockOperations(deps.stock),
+    ...stockOperations(deps.stock ?? reclaimServerDeps()),
     ...billingOperations({ ...deps.billing, termHmac: deps.termHmac }),
     ...moderationOperations(),
     ...publicationReviewOperations(),

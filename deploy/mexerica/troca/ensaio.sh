@@ -6,6 +6,9 @@ AQUI=$(cd "$(dirname "$0")" && pwd)
 D=$(mktemp -d)
 N=ensaio-troca
 CADDY=docker.io/library/caddy:2.11.9-alpine
+# ENSAIO_PODMAN="--root /pasta --runroot /outra" ensaia com os conteineres guardados em outro lugar.
+podman() { command podman ${ENSAIO_PODMAN:-} "$@"; }
+OPCOES=$(v=; for x in ${ENSAIO_PODMAN:-}; do printf '%s"%s"' "$v" "$x"; v=,; done)
 limpa() {
   podman rm --force --depend --time 0 "$N-net" >/dev/null 2>&1 || true
   rm -rf "$D"
@@ -40,7 +43,7 @@ podman build -q --no-cache --build-arg V=v2 --build-arg M= -t "$N:v2" "$D" >/dev
 podman build -q --no-cache --build-arg V=v3 --build-arg M=nunca -t "$N:v3" "$D" >/dev/null
 podman build -q --no-cache --build-arg V=v4 --build-arg M=cai -t "$N:v4" "$D" >/dev/null
 cat > "$D/troca.json" <<J
-{"api":"$N","proxy":"$N-proxy","prontaSegundos":10,"saidaSegundos":10,"observaSegundos":8,"memoriaLivreMb":200,"estado":"$D/estado"}
+{"api":"$N","proxy":"$N-proxy","portas":[3001,3002,3003,3004,3005],"prontaSegundos":10,"saidaSegundos":10,"observaSegundos":8,"memoriaLivreMb":200,"estado":"$D/estado","opcoesPodman":[$OPCOES]}
 J
 export TROCA_CONFIG="$D/troca.json"
 T="python3 $AQUI/trocar.py"
@@ -73,6 +76,13 @@ if $T trocar "$N:v3"; then echo "FALHA versao que nao sobe"; exit 1; fi; confere
 if $T trocar "$N:v4"; then echo "FALHA versao que cai"; exit 1; fi; confere v1 "versao que cai depois de pronta"
 if $T trocar "$N:nao-existe"; then exit 1; fi; confere v1 "imagem ausente"
 podman exec "$(podman ps -q --filter "label=org.mexerica.troca=$N")" printenv SEGREDO | grep -qx 'com espaco' && echo "PASSA configuracao mantida"
+quantas() { podman ps -q --filter "label=org.mexerica.troca=$N" | wc -l; }
+tem() { [ "$(quantas)" = "$1" ] && echo "PASSA $2" || { echo "FALHA $2: $(quantas) no ar, deviam ser $1"; exit 1; }; }
+$T copias 4; tem 4 "de 1 para 4"
+if $T copias 5; then echo "FALHA porta livre usada"; exit 1; fi; tem 4 "porta da troca guardada"
+$T trocar "$N:v2"; tem 4 "troca com 4"; confere v2 "troca com 4"
+$T voltar; tem 4 "volta com 4"; confere v1 "volta com 4"
+$T copias 1; tem 1 "de 4 para 1"
 $T estado
 podman exec "$N-net" touch /tmp/fim; wait $P
 echo "pedidos: $(cat "$D/pedidos")"
