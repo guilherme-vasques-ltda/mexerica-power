@@ -109,8 +109,10 @@ export function createNumbers(deps: NumberDeps) {
   async function show(said?: string): Promise<QuickRunError | null> {
     end()
     const mine = epoch
-    const reading = await deps.read()
+    let reading = await deps.read()
 
+    // The first reading of a session may come while the driver is still starting.
+    if (!reading && mine === epoch) reading = await deps.read()
     if (mine !== epoch) return null
     const next = reading && taken(reading)
 
