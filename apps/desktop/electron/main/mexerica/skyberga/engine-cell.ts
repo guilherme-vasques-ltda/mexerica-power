@@ -108,8 +108,11 @@ export const leavesSheet = (intent: ActionIntent, bundleId: string | null | unde
 export type Copied = { text: string; html: string }
 
 /** How LibreOffice names what pastes, in the languages of this app. */
-const PASTE =
-  /(?<!\p{L})(?:paste|colar|pegar|coller|incolla|einfügen|wklej|вставить|вставити|tempel)|貼り付け|붙여|粘[贴貼]|貼上|วาง|चिपका|পেস্ট|چسپاں/iu
+const PASTE_WORDS = [
+  '(?<!\\p{L})(?:paste|colar|pegar|coller|incolla|einfügen|wklej|вставить|вставити|tempel)',
+  '貼り付け|붙여|粘[贴貼]|貼上|วาง|चिपका|পেস্ট|چسپاں',
+]
+const PASTE = new RegExp(PASTE_WORDS.join('|'), 'iu')
 const pastesKeys = (keys: string) => /^(?:(?:opt|shift)\+)*cmd\+(?:(?:opt|shift)\+)*v$/iu.test(keys)
 const ENTITIES: Record<string, string> = {
   amp: '&',
@@ -118,6 +121,10 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  equals: '=',
+  plus: '+',
+  lpar: '(',
+  rpar: ')',
 }
 const decoded = (html: string) =>
   html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));?/giu, (all, ten, sixteen, name) => {
@@ -129,21 +136,37 @@ const decoded = (html: string) =>
 /** A cell as Google Sheets names it beside a copied one, counted from there. */
 const FROM_THERE = /R\[-?\d+\]C\[-?\d+\]/gu
 
-/** Each cell of it, and what a page says beside one: a sheet may take its formula from there. */
-function cellsOf({ text, html }: Copied) {
-  const inline =
-    /<\/?(?:a|abbr|b|code|em|font|i|mark|s|small|span|strong|sub|sup|u|wbr)\b[^>]*>|<!--.*?-->/gisu
-  const beside = [...html.matchAll(/=\s*(?:"([^"]*)"|'([^']*)')/gu)].map(([, a, b]) => a ?? b ?? '')
+/** What starts another cell or another line of it. Any other tag may join what is around it or not. */
+const SPLITS = new Set(
+  'table thead tbody tfoot tr td th p div br li ul ol h1 h2 h3 h4 h5 h6 html head body title style'.split(
+    ' ',
+  ),
+)
+const JOINT = '\uE000'
+const MOST = { page: 1_000_000, joints: 200 }
+
+/** Each text of a page that may become a cell, and each value beside one. Null when it is not clear. */
+function cellsIn(html: string): string[] | null {
+  if (html.length > MOST.page) return null
   const shown = html
-    .replace(inline, '')
     .replace(/\s+/gu, ' ')
-    .replace(/<[^>]*>/gu, '\n')
+    .replace(/<[^<>]*>/gu, (tag) =>
+      SPLITS.has((/^<\/?(\w+)/u.exec(tag)?.[1] ?? '').toLowerCase()) ? '\n' : JOINT,
+    )
+
+  if (/[<>]/u.test(shown)) return null
+  const lines = decoded(shown)
+    .split('\n')
+    .map((line) => line.split(JOINT))
+
+  if (lines.some((parts) => parts.length > MOST.joints)) return null
+  const beside = html.matchAll(/=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/gu)
 
   return [
-    text,
-    decoded(shown),
-    ...beside.map((part) => decoded(part).replace(FROM_THERE, 'A1')),
-  ].flatMap((part) => part.split(BREAKS))
+    ...lines.flatMap((parts) => parts.map((_, at) => parts.slice(at).join(''))),
+    // A sheet may take the formula of a cell from there.
+    ...[...beside].map(([, a, b, c]) => decoded(a ?? b ?? c ?? '').replace(FROM_THERE, 'A1')),
+  ]
 }
 
 /** Pasting in LibreOffice what would not be typed there: a formula that may take the sheet elsewhere. */
@@ -155,6 +178,7 @@ export async function pastesOut(
   if (bundleId !== CALC) return false
   if (!pastesKeys(input.keys ?? '') && !input.names?.some((name) => PASTE.test(name))) return false
   const seen = await copied?.().catch(() => null)
+  const cells = seen && cellsIn(seen.html)
 
-  return !seen || !cellsOf(seen).every(staysInSheet)
+  return !cells || ![seen.text, ...cells].flatMap((part) => part.split(BREAKS)).every(staysInSheet)
 }
