@@ -169,19 +169,16 @@ export const usageQueueScenarios: Scenario[] = [
     },
   },
   {
-    // A spent provider key (OpenRouter's "Key limit exceeded") is out of usage, so the queue holds it.
-    name: 'a spent provider key holds the queued message instead of failing it',
+    // A spent provider key (OpenRouter's "Key limit exceeded") is out of usage for good.
+    name: 'a spent provider key fails the queued message and says the limit was reached',
     run: async (page, stack) => {
       const release = join(artifacts, 'release')
 
       rmSync(release, { force: true })
       try {
         await refuseQueued(page, stack, 'key', 'Spent key E2E_KEY_LIMIT')
-        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
-        await page.screenshot({ path: `${artifacts}/key-limit-held-queue.png` })
-        if (await page.getByText('Request failed').isVisible())
-          throw new Error('A message refused for a spent key shows as a failed request')
-        await page.getByRole('button', { name: 'Take back' }).click()
+        // A key's total limit never renews, so the message does not wait in the queue.
+        await page.getByText(/The usage limit was reached/).first().waitFor()
       } finally {
         rmSync(release, { force: true })
       }
