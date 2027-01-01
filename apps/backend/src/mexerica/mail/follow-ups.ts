@@ -137,7 +137,11 @@ async function change(
       ...(stockCondition &&
       current?.stockCondition?.sourceId === stockCondition.sourceId &&
       current.consent === schedule.consent
-        ? { noticeChoice: current.noticeChoice,preparedEpisode:current.preparedEpisode,preparedDraft:current.preparedDraft }
+        ? {
+            noticeChoice: current.noticeChoice,
+            preparedEpisode: current.preparedEpisode,
+            preparedDraft: current.preparedDraft,
+          }
         : {}),
       acceptedDeadlines: [...acceptedDeadlines].slice(-32),
     })
@@ -196,7 +200,14 @@ async function list(ctx: WatchContext) {
 
       if (notice && (!(await allowed(ctx, row, item.consent)) || !(await canCheck(ctx)))) continue
       result.push({
-        ...(notice ? { stockNotice: {...notice,canPrepare:!!notice.proof && notice.proof.episode!==item.preparedEpisode} } : {}),
+        ...(notice
+          ? {
+              stockNotice: {
+                ...notice,
+                canPrepare: !!notice.proof && notice.proof.episode !== item.preparedEpisode,
+              },
+            }
+          : {}),
         accountId: row._id,
         address: row.address,
         messageId,
@@ -237,7 +248,7 @@ export function followUps(
     const ctx = { scope, run, connection, now }
 
     if (action.action === 'list') return list(ctx)
-    if (action.action === 'stockReply')return prepareStockReply(ctx,action)
+    if (action.action === 'stockReply') return prepareStockReply(ctx, action)
     if (action.action === 'stockNotice') return noticeAction(ctx, action)
     if (action.action === 'stockSource' || action.action === 'recordStock')
       return stockAction(ctx, action)

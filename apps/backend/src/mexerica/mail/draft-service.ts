@@ -53,7 +53,11 @@ const recorded = (step: string, work: Promise<unknown>) =>
     },
   )
 
-export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>, connection?: import("./follow-up-guard").WatchContext["connection"]) {
+export function createDraftService(
+  mailbox: Mailbox,
+  sender: Sender<AccountRow>,
+  connection?: import('./follow-up-guard').WatchContext['connection'],
+) {
   const view = async (scope: MailScope, row: DraftRow): Promise<Draft> => {
     const accounts = await listAccounts(scope)
 
@@ -217,14 +221,20 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>,
           await sender.ready(account, run, raw)
           const taken = await claimForSending(row)
 
-          const guard=async()=>{
-            if(taken.stockBinding){
-             if(!connection)throw mailErrors.changed()
-             await guardStockReply({scope,run,connection,now:()=>new Date()},account,taken,content)
+          const guard = async () => {
+            if (taken.stockBinding) {
+              if (!connection) throw mailErrors.changed()
+              await guardStockReply(
+                { scope, run, connection, now: () => new Date() },
+                account,
+                taken,
+                content,
+              )
             }
             await run.guard()
           }
-          delivery = deliver({...run,guard}, account, taken, { content, bytes }, raw)
+
+          delivery = deliver({ ...run, guard }, account, taken, { content, bytes }, raw)
 
           return delivery
         })

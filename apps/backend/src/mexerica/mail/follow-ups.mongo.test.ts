@@ -25,7 +25,7 @@ import {
   removeAccount,
   saveAccount,
 } from './accounts'
-import { contentOf, listDrafts,DRAFTS } from './drafts'
+import { contentOf, listDrafts, DRAFTS } from './drafts'
 import { guardStockReply } from './stock-reply'
 import { letter, owner, peer } from './follow-up-fixtures'
 import { followUpBody } from './follow-up-policy'
@@ -1087,7 +1087,7 @@ test('20 labeled privacy, cancellation and concurrency cases keep the stock resu
   const subject = forwarded.payload?.headers?.find(({ name }) => name === 'Subject')
 
   if (subject) subject.value = 'Fwd: Fictitious request'
-  const cases: Array<[string, () => Promise<unknown>]> = [
+  const cases: [string, () => Promise<unknown>][] = [
     ['other team', () => readAt(read, { ...scope, teamId: another.teamId })],
     ['other member', () => readAt(read, { ...scope, userId: another.userId })],
     ['other account', () => readAt({ ...read, accountId: crypto.randomUUID() })],
@@ -1212,45 +1212,90 @@ test('private restock notice needs opt-in, matches once, snoozes across clients 
 })
 
 test('a restock draft binds the exact request, balance and recipient without sending', async () => {
- const name='MEXERICA_MAIL_FOLLOW_UP_STOCK'
- const old=process.env[name]
- process.env[name]='true'
- try{
-  await run({action:'save',accountId,messageId:'a',sentConsent:true,dueAt:at(20),timeZone:'UTC',mode:'mine',peer,
-   stockCondition:{item:'Maré',variant:'Blue 38',minimum:1,expiresAt:at(21)}})
-  const first=(await list())[0]!
-  const key={...target(first.version),sourceId:first.stockCondition!.sourceId}
-  await run({action:'stockNotice',...key,choice:'on'})
-  for(const revision of [0,1]){
-   await run({...key,action:'recordStock',revision,available:revision},scope,()=>new Date(Date.parse(at(now))+revision+1))
+  const name = 'MEXERICA_MAIL_FOLLOW_UP_STOCK'
+  const old = process.env[name]
+
+  process.env[name] = 'true'
+  try {
+    await run({
+      action: 'save',
+      accountId,
+      messageId: 'a',
+      sentConsent: true,
+      dueAt: at(20),
+      timeZone: 'UTC',
+      mode: 'mine',
+      peer,
+      stockCondition: { item: 'Maré', variant: 'Blue 38', minimum: 1, expiresAt: at(21) },
+    })
+    const first = (await list())[0]!
+    const key = { ...target(first.version), sourceId: first.stockCondition!.sourceId }
+
+    await run({ action: 'stockNotice', ...key, choice: 'on' })
+    for (const revision of [0, 1]) {
+      await run(
+        { ...key, action: 'recordStock', revision, available: revision },
+        scope,
+        () => new Date(Date.parse(at(now)) + revision + 1),
+      )
+    }
+    now = 17
+    const notice = (await list())[0]?.stockNotice
+
+    if (!notice?.proof || !notice.token) throw new Error('No proof')
+    const request = {
+      action: 'stockReply' as const,
+      ...key,
+      token: notice.token,
+      episode: notice.proof.episode,
+      revision: 2,
+      peer,
+      from: owner,
+      subject: 'Proposta 42',
+      text: 'Available again.',
+    }
+
+    await expect(run({ ...request, peer: owner })).rejects.toThrow()
+    await expect(run({ ...request, revision: 1 })).rejects.toThrow()
+    await expect(run({ ...request, subject: 'Not reviewed' })).rejects.toThrow()
+    const attempts = await Promise.allSettled([run(request), run(request)])
+
+    expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect((await list())[0]?.stockNotice?.canPrepare).toBe(false)
+    const drafts = await listDrafts(scope)
+
+    expect(drafts).toHaveLength(1)
+    const draft = drafts[0]!
+    const content = contentOf(draft)
+
+    expect(content).toMatchObject({
+      to: [{ address: peer }],
+      cc: [],
+      bcc: [],
+      files: [],
+      reply: { id: 'a', threadId: 'ab' },
+      text: request.text,
+    })
+    const guard = async (body = content) =>
+      runMail(scope, async (mailRun) => {
+        const row = await getAccount(scope, accountId)
+
+        await guardStockReply(
+          { scope, run: mailRun, connection: fake, now: () => new Date(at(now)) },
+          row,
+          draft,
+          body,
+        )
+      })
+
+    await guard()
+    await expect(guard({ ...content, cc: content.to })).rejects.toThrow()
+    await expect(guard({ ...content, to: [{ address: owner, name: '' }] })).rejects.toThrow()
+    await run({ ...key, action: 'recordStock', revision: 2, available: 0 })
+    await expect(guard()).rejects.toThrow()
+    expect((await listDrafts(scope))[0]?.state).toBe('draft')
+  } finally {
+    if (old === undefined) delete process.env[name]
+    else process.env[name] = old
   }
-  now=17
-  const notice=(await list())[0]?.stockNotice
-  if(!notice?.proof || !notice.token)throw new Error('No proof')
-  const request={action:'stockReply' as const,...key,token:notice.token,episode:notice.proof.episode,revision:2,peer,from:owner,subject:'Proposta 42',text:'Available again.'}
-  await expect(run({...request,peer:owner})).rejects.toThrow()
-  await expect(run({...request,revision:1})).rejects.toThrow()
-  await expect(run({...request,subject:'Not reviewed'})).rejects.toThrow()
-  const attempts=await Promise.allSettled([run(request),run(request)])
-  expect(attempts.filter(r=>r.status==='fulfilled')).toHaveLength(1)
-  expect((await list())[0]?.stockNotice?.canPrepare).toBe(false)
-  const drafts=await listDrafts(scope)
-  expect(drafts).toHaveLength(1)
-  const draft=drafts[0]!
-  const content=contentOf(draft)
-  expect(content).toMatchObject({to:[{address:peer}],cc:[],bcc:[],files:[],reply:{id:'a',threadId:'ab'},text:request.text})
-  const guard=async(body=content)=>runMail(scope,async mailRun=>{
-   const row=await getAccount(scope,accountId)
-   await guardStockReply({scope,run:mailRun,connection:fake,now:()=>new Date(at(now))},row,draft,body)
-  })
-  await guard()
-  await expect(guard({...content,cc:content.to})).rejects.toThrow()
-  await expect(guard({...content,to:[{address:owner,name:''}]})).rejects.toThrow()
-  await run({...key,action:'recordStock',revision:2,available:0})
-  await expect(guard()).rejects.toThrow()
-  expect((await listDrafts(scope))[0]?.state).toBe('draft')
- }finally{
-  if(old===undefined)delete process.env[name]
-  else process.env[name]=old
- }
 })

@@ -72,3 +72,5 @@ On a server with the pilot enabled, the Desktop editor for a saved schedule has 
 The scheduled report uses the selected Mexerica AI model as a text-only run. Read its private result in the editor after it runs. The Agent cannot make changes or send it from that run.
 
 In the private email follow-up list, opt into restock notices for a tracked item. Open the request and the stock record to check both sources. Snooze for an hour or dismiss only that restock. Ending the follow-up stops tracking. This preview uses the balance you recorded, not a live store feed.
+
+For a verified restock, open the original request to review a suggested reply. Save it to Drafts and review before sending. Saving never sends. Keep the original recipient, account and subject. If the source changes, review the current facts before writing again. The suggestion uses a local template, without an external generation service.
