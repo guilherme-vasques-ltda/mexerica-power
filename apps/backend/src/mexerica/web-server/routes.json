@@ -619,6 +619,7 @@
     "GET /teams/:teamId/mexerica-projects/:projectId/decisions",
     "GET /teams/:teamId/mexerica-projects/:projectId/decisions/:decisionId",
     "GET /teams/:teamId/mexerica-projects/:projectId/folders",
+    "GET /teams/:teamId/mexerica-projects/:projectId/reserved-folders/:deviceId",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId",
     "GET /teams/:teamId/mexerica-projects/:projectId/issues/:issueId/children",

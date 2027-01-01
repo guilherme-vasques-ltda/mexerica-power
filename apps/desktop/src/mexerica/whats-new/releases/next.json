@@ -1403,6 +1403,32 @@
         "ur": "جن کے پاس **Pi** پر آٹومیشنز ہیں ان کے لیے: **مکمل رسائی** کے بغیر ایجنٹ خود چلتے وقت اب دوسرے چینل میں نہ پوسٹ کرتا ہے، نہ پڑھتا ہے اور نہ ردعمل دیتا ہے۔ اب یہ OpenCode جیسا ہی ہے۔ ایسا ہونے پر گفتگو اور آٹومیشن بتاتی ہیں اور دکھاتی ہیں کہ **مکمل رسائی** کہاں آن کرنی ہے۔",
         "gn": "Umi oguerekóva automatización **Pi**-pe g̃uarã: **Ojeikepaite** ỹre, Agente nomoherakuãvéima, nomoñe'ẽvéima ha nombohováivéima ambue canal-pe omba'apo jave ha'eño. Ko'ág̃a oiko OpenCode-pe guáicha. Upéva oiko jave, ñomongeta ha automatización omombe'u ha ohechauka moõpa emyandyta **Ojeikepaite**."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Mexerica finds the folder of a project's repository by itself, when it already knows that folder on this computer: it links it, says so in the project's conversation and offers **Undo**. With two folders, it asks which one. Only in projects that are yours alone.",
+        "pt-BR": "O Mexerica acha sozinho a pasta de um repositório do projeto, quando já conhece essa pasta neste computador: vincula, avisa na conversa do projeto e oferece **Desfazer**. Com duas pastas, pergunta qual. Só em projetos que são só seus.",
+        "pt-PT": "O Mexerica encontra sozinho a pasta de um repositório do projeto, quando já conhece essa pasta neste computador: vincula-a, avisa na conversa do projeto e oferece **Desfazer**. Com duas pastas, pergunta qual. Só em projetos que são apenas seus.",
+        "es": "Mexerica encuentra sola la carpeta de un repositorio del proyecto cuando ya la conoce en este ordenador: la vincula, avisa en la conversación del proyecto y ofrece **Deshacer**. Si hay dos, pregunta cuál. Solo en proyectos que son solo tuyos.",
+        "es-AR": "Mexerica encuentra sola la carpeta de un repositorio del proyecto cuando ya la conoce en esta computadora: la vincula, avisa en la conversación del proyecto y ofrece **Deshacer**. Si hay dos, pregunta cuál. Solo en proyectos que son solo tuyos.",
+        "fr": "Mexerica trouve seul le dossier d’un dépôt du projet quand il le connaît déjà sur cet ordinateur : il l’associe, le signale dans la conversation du projet et propose **Annuler**. S’il y en a deux, il demande lequel. Seulement dans les projets qui ne sont qu’à vous.",
+        "it": "Mexerica trova da solo la cartella di un repository del progetto quando la conosce già su questo computer: la collega, lo dice nella conversazione del progetto e offre **Annulla**. Se sono due, chiede quale. Solo nei progetti che sono soltanto tuoi.",
+        "de": "Mexerica findet den Ordner eines Projekt-Repositorys von selbst, wenn es ihn auf diesem Computer schon kennt: Es verknüpft ihn, sagt es in der Projektunterhaltung und bietet **Rückgängig machen** an. Bei zwei Ordnern fragt es, welcher es sein soll. Nur in Projekten, die Ihnen allein gehören.",
+        "pl": "Mexerica sama znajduje folder repozytorium projektu, gdy zna go już na tym komputerze: łączy go, informuje o tym w rozmowie projektu i oferuje **Cofnij**. Gdy są dwa, pyta, który wybrać. Tylko w projektach, które są wyłącznie Twoje.",
+        "ru": "Mexerica сама находит папку репозитория проекта, если уже знает её на этом компьютере: привязывает, сообщает об этом в беседе проекта и предлагает **Отменить**. Если папок две, спрашивает, какую взять. Только в проектах, которые видите лишь вы.",
+        "uk": "Mexerica сама знаходить папку репозиторію проєкту, якщо вже знає її на цьому комп’ютері: прив’язує, повідомляє про це в розмові проєкту й пропонує **Скасувати**. Якщо папок дві, запитує, яку взяти. Лише в проєктах, які бачите тільки ви.",
+        "id": "Mexerica menemukan sendiri folder repositori proyek jika sudah mengenalnya di komputer ini: folder ditautkan, diberitahukan di percakapan proyek, dan ada **Urungkan**. Jika ada dua, Mexerica bertanya yang mana. Hanya di proyek milik Anda sendiri.",
+        "ja": "このコンピューターですでに知っているフォルダーなら、Mexerica がプロジェクトのリポジトリのフォルダーを自動で見つけます。リンクしてプロジェクトの会話でお知らせし、**元に戻す**こともできます。2 つあるときはどちらか尋ねます。自分だけのプロジェクトが対象です。",
+        "ko": "이 컴퓨터에서 이미 알고 있는 폴더라면 Mexerica가 프로젝트 저장소의 폴더를 스스로 찾습니다. 연결한 뒤 프로젝트 대화에서 알려 주고 **실행 취소**를 제공합니다. 두 개라면 어느 것인지 묻습니다. 나만의 프로젝트에서만 됩니다.",
+        "zh-CN": "如果 Mexerica 已经知道这台电脑上的文件夹，就会自动找到项目仓库的文件夹：关联它，在项目对话中告知，并提供**撤销**。有两个时会询问用哪个。仅限只属于你自己的项目。",
+        "zh-TW": "如果 Mexerica 已經知道這台電腦上的資料夾，就會自動找到專案儲存庫的資料夾：連結它，在專案對話中告知，並提供**復原**。有兩個時會詢問用哪個。僅限只屬於你自己的專案。",
+        "th": "Mexerica หาโฟลเดอร์ของที่เก็บโค้ดในโปรเจกต์ได้เอง เมื่อรู้จักโฟลเดอร์นั้นในคอมพิวเตอร์เครื่องนี้อยู่แล้ว โดยจะลิงก์ให้ แจ้งในการสนทนาของโปรเจกต์ และมีปุ่ม**เลิกทำ** ถ้ามีสองโฟลเดอร์จะถามว่าใช้อันไหน เฉพาะโปรเจกต์ที่เป็นของคุณคนเดียว",
+        "hi": "Mexerica प्रोजेक्ट के रिपॉज़िटरी का फ़ोल्डर खुद ढूंढ लेता है, अगर वह इस कंप्यूटर पर उसे पहले से जानता है: उसे जोड़ता है, प्रोजेक्ट की बातचीत में बताता है और **पूर्ववत करें** देता है। दो फ़ोल्डर हों तो पूछता है कि कौन सा। केवल उन प्रोजेक्ट में जो सिर्फ़ आपके हैं।",
+        "bn": "এই কম্পিউটারে আগে থেকেই চেনা থাকলে Mexerica প্রকল্পের রিপোজিটরির ফোল্ডার নিজেই খুঁজে নেয়: যুক্ত করে, প্রকল্পের কথোপকথনে জানায় এবং **পূর্বাবস্থায় ফেরান** দেয়। দুটি থাকলে কোনটি তা জিজ্ঞেস করে। শুধু আপনার একার প্রকল্পে।",
+        "ur": "اگر Mexerica اس کمپیوٹر پر فولڈر کو پہلے سے جانتا ہو تو وہ پروجیکٹ کی ریپوزٹری کا فولڈر خود ڈھونڈ لیتا ہے: اسے جوڑتا ہے، پروجیکٹ کی گفتگو میں بتاتا ہے اور **کالعدم** پیش کرتا ہے۔ دو ہوں تو پوچھتا ہے کون سا۔ صرف ان پروجیکٹس میں جو صرف آپ کے ہیں۔",
+        "gn": "Mexerica ojuhu ijehegui peteĩ repositorio ñongatuha proyecto pegua, oikuaámarõ ko mohendahápe: ombojoaju, omombe’u proyecto ñomongetápe ha oikuave’ẽ **Deshacer**. Oĩrõ mokõi, oporandu mávapa. Umi proyecto ne mba’e añóvape g̃uarãnte."
+      }
     }
   ]
 }
