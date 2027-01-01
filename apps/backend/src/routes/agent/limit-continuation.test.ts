@@ -1,6 +1,6 @@
 import '@/routes/agent'
 
-import { beforeEach, expect, test } from 'bun:test'
+import { beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -93,6 +93,8 @@ useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
     prompts.push(args.text)
     if (args.continuesCutTurn && sessionLost) throw new CannotContinueError(stepsOfNote(args.text))
+    await args.authorizeComputerWait?.()
+    args.onPromptAccepted?.()
     const send = (name: string) => {
       effects.push(name)
       args.onAgentUpdate?.({
@@ -233,4 +235,35 @@ test('an allowance that never comes back by itself is recorded, and nothing wait
 
   expect(effects).toEqual(['first'])
   expect(ran).toHaveLength(1)
+})
+
+test('a send held for its computer goes on the same way once the computer took it', async () => {
+  const dispatch = await import('@/mexerica/computer-wait/dispatch')
+  const transitions = await import('@/mexerica/computer-wait/transitions')
+  const authorized = spyOn(dispatch, 'authorizeComputerWaitPrompt').mockResolvedValue({
+    id: 'delivery-1',
+  } as never)
+  const dispatched = spyOn(transitions, 'markComputerWaitDispatched').mockResolvedValue(true)
+
+  limit = daily
+  try {
+    const ran = await untilSettled(
+      'pi',
+      {
+        ...sent('app'),
+        computerWait: {
+          waitId: 'w-limit',
+          expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+        },
+      },
+      false,
+    )
+
+    expect(effects).toEqual(['first', 'second'])
+    expect(ran).toHaveLength(2)
+    expect(ran[1]!.computerWait).toBeUndefined()
+  } finally {
+    authorized.mockRestore()
+    dispatched.mockRestore()
+  }
 })

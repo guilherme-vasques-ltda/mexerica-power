@@ -15,6 +15,7 @@ import { responseStyleChannels } from './response-style'
 import { botInterviewChannels } from './bot-interview'
 import { savedAnswerChannels } from './saved-answers'
 import { instructionReviewChannels } from './instruction-review'
+import { instructionCompareChannels } from './instruction-compare'
 import { instructionVersionsChannels } from './instruction-versions'
 import { gmailReviewChannels } from './gmail-reviews'
 import { mcpExtrasChannels } from './mcp-extras'
@@ -58,6 +59,7 @@ export const mexericaExtraAppChannels = {
   ...instructionReviewChannels,
   ...botInterviewChannels,
   ...savedAnswerChannels,
+  ...instructionCompareChannels,
   ...instructionVersionsChannels,
   ...memoryCenterChannels,
   ...memoryMethodChannels,
