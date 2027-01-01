@@ -76,14 +76,24 @@ const measure = async (app, suffix) => {
   console.log(entry.id, 'swift', entry.plain?.items?.length, Math.round(entry.plain?.ms), 'manual', entry.manual?.items?.length, Math.round(entry.manual?.ms), 'driver', entry.short?.total, Math.round(entry.short?.ms), entry.whole?.total, Math.round(entry.whole?.ms), 'trusted', entry.plain?.trusted)
   writeFileSync(path.join(out, 'report.json'), JSON.stringify(report))
 }
-for (const app of apps) {
+sh('sudo', ['xattr', '-dr', 'com.apple.quarantine', '/Applications/Google Chrome.app'])
+const press = (process, names) => osa(`tell application "System Events" to tell process "${process}"
+ repeat with n in {${names.map((n) => `"${n}"`).join(', ')}}
+  try
+   click (first button of entire contents of window 1 whose name is (n as text))
+   return (n as text)
+  end try
+ end repeat
+end tell`)
+for (const app of apps.filter((one) => /safari|chrome|notes|calendar/.test(one.id))) {
   try {
     app.open()
     await sleep(app.id.includes('wiki') ? 8000 : 6000)
     await measure(app, '')
     // A first-run sheet covers some apps: press its default button once and measure again.
-    if (['notes', 'calendar', 'mail'].includes(app.id)) {
-      osa(`tell application "System Events" to keystroke return`)
+    if (app.id === 'notes') {
+      for (let i = 0; i < 4; i++) { console.log('pressed', press('Notes', ['Continuar', 'Continue', 'Cancelar', 'Cancel', 'OK', 'Agora Não', 'Not Now'])); await sleep(2000) }
+      osa('tell application "Notes" to make new note with properties {body:"Lista da oficina"}')
       await sleep(3000)
       await measure(app, '-2')
     }
