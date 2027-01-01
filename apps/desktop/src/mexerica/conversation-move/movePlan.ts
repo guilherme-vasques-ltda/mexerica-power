@@ -61,7 +61,14 @@ export function movePlan(request: MoveRequest, check: MoveDestinationCheck | nul
   return {
     ask,
     plan,
-    lines: files.carry && ask && files.notice ? [...reasons, files.notice] : reasons,
+    // Keep the durable conversation history distinct from project files or unsent work below.
+    lines: ask
+      ? [
+          t('The conversation history moves to {name}.', { name: request.to.name }),
+          ...reasons,
+          ...(files.carry && files.notice ? [files.notice] : []),
+        ]
+      : [],
     docs: trust !== undefined,
     withoutFiles: files.withoutFiles,
     ...(check?.services ? { services: check.services } : {}),

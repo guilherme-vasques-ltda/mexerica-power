@@ -136,6 +136,7 @@ test('what stays behind is asked about, and cancelling gives the focus back', as
   const view = await show()
 
   await view.start(request())
+  assert.match(view.text(), /conversation history moves to Studio/u)
   assert.match(view.text(), /stay on Laptop: 3 files and 1 unsent commit\./u)
   assert.ok(document.activeElement?.textContent?.includes('Move anyway'))
   await view.press('Cancel')
