@@ -10,7 +10,11 @@ import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/li
 import { AppError } from '@/lib/errors'
 import { signInTime, signInWithGoogleCode } from '@/lib/identity'
 import { appleEndsByHand } from '@/mexerica/apple-grants'
-import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
+import {
+  accountErased,
+  getDeletionRequest,
+  requestAccountDeletion,
+} from '@/lib/identity/account-deletion'
 import { MAX_AVATAR_UPLOAD_BYTES, removeAvatar, uploadAvatar } from '@/lib/identity/avatar-upload'
 import { setPasswordWithEmailCode, signInFromRequest } from '@/lib/identity/password'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
@@ -69,6 +73,11 @@ auth.get('/account-deletion', requireAuth, async (c) =>
     // The app then says how to end Sign in with Apple in the Apple Account settings.
     appleEndsByHand: await appleEndsByHand(c.get('userId')),
   }),
+)
+
+// With no sign-in: the account that would have one is gone.
+auth.get('/account-erased/:userId', async (c) =>
+  c.json({ erased: await accountErased(c.req.param('userId')) }),
 )
 
 auth.post('/account-deletion', requireAuth, async (c) =>
