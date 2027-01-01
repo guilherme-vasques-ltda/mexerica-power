@@ -1,6 +1,7 @@
 import { Paperclip } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
+import { pageAccess } from '../../../../shared/mexerica/page-access'
 import { locale, t } from '../../../i18n'
 import { Button } from '../../ui/button'
 
@@ -19,7 +20,9 @@ function statusOf({ state, progress, busy }: OutboxItem, forAi: boolean) {
 
   if (forAi) return t('Waiting for the AI to be ready. The message goes out by itself.')
 
-  return state === 'unconfirmed' ? t('Delivery unconfirmed') : t('Waiting for connection')
+  if (state === 'unconfirmed') return t('Delivery unconfirmed')
+
+  return pageAccess.ended() ? t('Message not sent') : t('Waiting for connection')
 }
 
 export function OfflineQueuedStrip({
@@ -37,6 +40,8 @@ export function OfflineQueuedStrip({
 }) {
   const [openId, setOpenId] = useState<string>()
   const first = items[0]
+
+  useSyncExternalStore(pageAccess.subscribe, pageAccess.ended, pageAccess.ended)
 
   if (!first) return null
 
