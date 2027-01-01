@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -54,6 +55,9 @@ const design = {
   updatedAt: '2026-01-01T00:00:00Z',
 }
 
+/** The drag library swallows clicks until a timer after the drop. */
+const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 10)))
+
 async function open(initial: object = design) {
   const container = document.createElement('div')
 
@@ -102,6 +106,7 @@ test('a drag can be undone and redone', async () => {
   await mouse(window, 'mousemove', 60, 40)
   await mouse(window, 'mousemove', 110, 70)
   await mouse(window, 'mouseup', 110, 70)
+  await settle()
   const moved = node().style.transform
 
   assert.notEqual(moved, start, 'the drag moved the note')
@@ -155,6 +160,7 @@ test('holding an arrow key is a single undo step', async () => {
   await fire(window, 'mousemove', { clientX: 60, clientY: 40 })
   await fire(window, 'mousemove', { clientX: 110, clientY: 70 })
   await fire(window, 'mouseup', { clientX: 110, clientY: 70 })
+  await settle()
   const dragged = node().style.transform
 
   assert.notEqual(dragged, start, 'the drag moved the note')
@@ -176,6 +182,7 @@ test('a drop keeps what a teammate moved during the drag', async () => {
   const section = { id: 'section-1', type: 'section', name: 'Group', x: 0, y: 0 }
   const inside = { ...note, id: 'inside', x: 20, y: 20 }
   const outside = { ...note, id: 'outside', x: 600, y: 0 }
+  const keyed = { ...note, id: 'keyed', x: 1200, y: 0 }
   const shared = (objects: object[], updatedAt: string) => ({
     ...design,
     pages: [{ id: 'page-1', name: 'Page 1', links: [], objects }],
@@ -184,14 +191,17 @@ test('a drop keeps what a teammate moved during the drag', async () => {
   const frame = { ...section, width: 400, height: 300 }
   let arrive = () => {}
 
-  Object.assign(Reflect.get(dom, 'api') as object, {
-    designsStamp: () => Promise.resolve({ updatedAt: 'later' }),
-    designsGet: () =>
-      new Promise((done) => {
-        arrive = () => done(shared([frame, inside, { ...outside, x: 900 }], 'later'))
-      }),
-  })
-  const { close } = await open(shared([frame, inside, outside], design.updatedAt))
+  const api = Reflect.get(dom, 'api') as { designsApplyOps: unknown }
+  const { designsApplyOps } = api
+
+  // The reply to a save carries what a teammate saved meanwhile.
+  api.designsApplyOps = () =>
+    new Promise((done) => {
+      const objects = [frame, inside, { ...outside, x: 900 }, { ...keyed, x: 1205 }]
+
+      arrive = () => done(shared(objects, 'later'))
+    })
+  const { close } = await open(shared([frame, inside, outside, keyed], design.updatedAt))
   const at = (id: string) => document.querySelector<HTMLElement>(`[data-id="${id}"]`)!
   const mouse = (target: EventTarget, type: string, x: number, y: number) =>
     act(async () => {
@@ -201,8 +211,15 @@ test('a drop keeps what a teammate moved during the drag', async () => {
     })
   const start = at('inside').style.transform
 
-  // Let a poll go out, so its answer can land in the middle of the drag.
-  await act(() => new Promise((done) => setTimeout(done, 2100)))
+  // Let a save go out, so its reply can land in the middle of the drag.
+  for (const key of ['Enter', 'ArrowRight'])
+    await act(async () => {
+      at('keyed').dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key, code: key, bubbles: true }) as never,
+      )
+    })
+  await act(() => new Promise((done) => setTimeout(done, 700)))
+  api.designsApplyOps = designsApplyOps
   saves.length = 0
   await mouse(at('section-1'), 'mousedown', 10, 10)
   await mouse(window, 'mousemove', 60, 40)
@@ -211,6 +228,7 @@ test('a drop keeps what a teammate moved during the drag', async () => {
   arrive()
   await new Promise((done) => setTimeout(done, 100))
   await mouse(window, 'mouseup', 110, 70)
+  await settle()
 
   assert.equal(at('outside').style.transform, 'translate(900px,0px)', 'their move stays')
   assert.notEqual(at('inside').style.transform, start, 'the section carried its note')
@@ -345,6 +363,7 @@ test('dragging an unselected section carries a selected object inside it', async
   await mouse(window, 'mousemove', 60, 40)
   await mouse(window, 'mousemove', 110, 70)
   await mouse(window, 'mouseup', 110, 70)
+  await settle()
 
   const xy = (id: string) =>
     at(id)
@@ -407,6 +426,7 @@ for (const grabbed of ['first', 'loose'])
     await mouse(window, 'mousemove', 60, 40)
     await mouse(window, 'mousemove', 110, 70)
     await mouse(window, 'mouseup', 110, 70)
+    await settle()
     const [dx, dy] = xy('first')
 
     assert.ok(dx! > 0, 'the sections moved')
