@@ -35,7 +35,9 @@ function allowedFields(action: BillingActionName, stage: 'preview' | 'act') {
       ? ['audience', 'people', 'interval']
       : action === 'cancel'
         ? ['when']
-        : []
+        : action === 'resolve_payment' || action === 'resolve_handoff'
+          ? ['how']
+          : []
   const common = ['teamId', 'purchaseId', 'action', 'attemptKey', 'teamName', 'reason']
   const confirmation = stage === 'act' ? ['fingerprint', 'expiresAt', 'ticket', 'response'] : []
 
@@ -57,6 +59,10 @@ function valuesOf(action: BillingActionName, body: Record<string, unknown>) {
   }
   if (action === 'cancel')
     return body.when === 'period_end' || body.when === 'now' ? { when: body.when } : null
+  if (action === 'resolve_payment')
+    return body.how === 'settled' || body.how === 'recheck' ? { how: body.how } : null
+  if (action === 'resolve_handoff')
+    return body.how === 'resume_delivery' || body.how === 'close_waiting' ? { how: body.how } : null
 
   return {}
 }

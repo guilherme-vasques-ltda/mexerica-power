@@ -72,6 +72,24 @@ An upgrade applies now; a lower-priced plan takes effect at renewal and can be c
 
 `act` answers `202` with `status: "pending"` if the provider has not confirmed the result; the existing worker retries with the saved idempotency key. The same `attemptKey` is safe to retry. While an action is pending, other actions and a customer resume for that purchase answer `409 busy`.
 
+### Purchases stopped for a person
+
+`POST /v1/billing/summary` also answers `waitingTotal` and `waiting`, oldest first and at most 100: `purchaseId`, `team`, `boughtAt`, a `reason` code, and the `actions` that purchase accepts now (possibly none). A panel ignores codes it does not know.
+
+These actions use the same `preview` and `act` requests, passkey, and access record. They only change our records: none charges, refunds, or changes anything at the provider, and `act` answers at once. They also work for a team already deleted, except `resume_delivery`.
+
+- `resolve_payment` with `how: "settled"` records that the payment was settled by hand. That invoice never applies to the purchase and never stops it again. It is refused with `409 subscription_active` while the provider still runs the subscription. With `how: "recheck"`, offered only while the payment can still apply, the payment is read again.
+- `resolve_handoff` with `how: "resume_delivery"` lets the waiting computers be delivered. With `how: "close_waiting"`, computers never delivered go back to the stock and the purchase continues with the delivered ones.
+- `retry_refund` lifts the hold of a refund, so the next pass asks the provider again.
+
+`preview` also answers what is being settled: `payment` (amount, currency, `paidAt`) for `resolve_payment`; `computers` (`paidUnits`, `keptUnits`, `subscriptionContinues`) for `close_waiting`; and `sendsRefund` for `retry_refund`, true when the next pass may return the money. Show them before the passkey.
+
+Closing what waits does not change the charge. While a subscription charges for more computers than it delivered, the purchase stays in `waiting` with `paying_for_undelivered` and the subscription actions `change_plan` and `cancel`.
+
+A deleted team's name is not shown, so for it `teamName` is the team's id.
+
+Other answers: `409 changed` when the reason to act is gone, `409 payment_changed` when the subscription is not paid and active, `409 payment_disputed`, `409 team_deleted`, `409 busy`, and `503 provider_unavailable`. If the cause is still there, the purchase stops again and a person is called again.
+
 ## Test
 
 Use an isolated local MongoDB replica set with a disposable database. Point `MONGODB_URI` and `TEST_MONGODB_URI` at it, set `MONGODB_DB` to that database, and run from `apps/backend`:

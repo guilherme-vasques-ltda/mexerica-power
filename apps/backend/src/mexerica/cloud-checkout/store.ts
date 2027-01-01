@@ -7,46 +7,17 @@ import { db } from '@/lib/db'
 import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
 import type { CloudAllocation, CloudSubscription, RenewalAction } from '../cloud-commerce/renewal'
 import type { StockQuote } from '../cloud-stock/commerce'
+import type { CloudBillingAction } from './billing-action-record'
 import type { OperatorNoticeKind } from './ports'
+
+export type * from './billing-action-record'
 
 export const CLOUD_CHECKOUTS = 'mexerica_cloud_checkouts'
 export const CLOUD_SALE_EVENTS = 'mexerica_cloud_sale_events'
 export const CLOUD_REFUND_REQUESTS = 'mexerica_cloud_refund_requests'
 export const CLOUD_OPERATOR_NOTICES = 'mexerica_cloud_operator_notices'
+export const CLOUD_SUBSCRIPTION_ENDINGS = 'mexerica_cloud_subscription_endings'
 export const CLOUD_BILLING_ACTIONS = 'mexerica_cloud_billing_actions'
-
-export type BillingActionName = 'change_plan' | 'cancel' | 'undo_cancel' | 'suspend' | 'resume'
-
-export type BillingActionCommand =
-  | {
-      action: 'change_plan'
-      quote: StockQuote
-      effectiveAt: Date
-      amountMinor: number
-      direction: 'up' | 'down' | 'same'
-    }
-  | { action: 'cancel'; when: 'period_end' | 'now' }
-  | { action: 'undo_cancel' | 'suspend' | 'resume' }
-
-export type CloudBillingAction = {
-  _id: string
-  purchaseId: string
-  teamId: string
-  operatorId: string
-  attemptKey: string
-  idempotencyKey: string
-  fingerprint: string
-  reason: string
-  command: BillingActionCommand
-  /** The subscription's state when the action began, which undoing a cancellation returns to. */
-  priorStatus: RenewalRecord['status']
-  status: 'pending' | 'done'
-  createdAt: Date
-  /** When a suspension last refused new use; the action ends once nothing is left open. */
-  suspendingAt?: Date
-  completedAt?: Date
-  providerResult?: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
-}
 
 export type BillingCycle = {
   subscriptionId: string
@@ -185,10 +156,16 @@ export type CheckoutRecord = {
   paymentConfirmedAt?: Date
   /** A payment after the retention deadline needs an operator before this machine can move. */
   paymentReview?: string
+  /** The renewal already waited for a person when `paymentReview` was set. */
+  reviewedBeforePayment?: boolean
+  /** Invoices a person settled by hand: they never apply here nor stop the purchase again. */
+  settledInvoices?: string[]
   /** First pass that confirmed a retained payment is still unapplied. */
   paymentUnappliedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
+  /** Set once the provider confirmed the end asked for when its team was deleted. */
+  subscriptionEndedAt?: Date
   /** When it was linked or released. */
   closedAt?: Date
   checkedAt: Date
@@ -209,6 +186,17 @@ export type CloudRefundRequest = {
   /** The longest unread goes first, so held requests never keep a new one waiting. */
   checkedAt?: Date
   hold?: 'disputed' | 'refund_incomplete'
+  /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
+  simulated?: SimulatedCheckout
+}
+
+export type CloudSubscriptionEnding = {
+  /** The purchase ID; no team, person, or quote is retained here. */
+  _id: string
+  requestedAt: Date
+  /** A page or a management action under way at the deletion can still bring a payment until then. */
+  watchUntil?: Date
+  checkedAt?: Date
   /** Exists only while MEXERICA_CLOUD_SALE=simulated, once the purchase itself is erased. */
   simulated?: SimulatedCheckout
 }
@@ -244,6 +232,8 @@ export type SaleEventRecord = {
 export const cloudCheckouts = () => db().collection<CheckoutRecord>(CLOUD_CHECKOUTS)
 export const cloudSaleEvents = () => db().collection<SaleEventRecord>(CLOUD_SALE_EVENTS)
 export const cloudRefundRequests = () => db().collection<CloudRefundRequest>(CLOUD_REFUND_REQUESTS)
+export const cloudSubscriptionEndings = () =>
+  db().collection<CloudSubscriptionEnding>(CLOUD_SUBSCRIPTION_ENDINGS)
 export const cloudBillingActions = () => db().collection<CloudBillingAction>(CLOUD_BILLING_ACTIONS)
 export const cloudOperatorNotices = () =>
   db().collection<CloudOperatorNotice>(CLOUD_OPERATOR_NOTICES)

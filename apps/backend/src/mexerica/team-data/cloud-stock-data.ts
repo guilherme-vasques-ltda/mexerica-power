@@ -6,9 +6,11 @@ import {
   CLOUD_OPERATOR_NOTICES,
   CLOUD_REFUND_REQUESTS,
   CLOUD_SALE_EVENTS,
+  CLOUD_SUBSCRIPTION_ENDINGS,
   cloudCheckouts,
   cloudBillingActions,
 } from '../cloud-checkout/store'
+import { requestSubscriptionEndings } from '../cloud-checkout/subscription-end'
 import { keepSimulatedRefunds } from '../cloud-sale-simulator/refund'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
 import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
@@ -64,6 +66,7 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'An order of this server',
     eraseTeam: async (teamId) => {
+      await requestSubscriptionEndings(sameTeam(teamId), new Date())
       await keepSimulatedRefunds(sameTeam(teamId))
 
       return cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) })
@@ -81,6 +84,13 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     why: 'A requested refund must finish even if its team is deleted',
     keptBecause:
       'Only the order ID, provider references and times remain until the refund and subscription are closed',
+  },
+  {
+    collection: CLOUD_SUBSCRIPTION_ENDINGS,
+    holds: 'Purchases whose subscription must still end because their team was deleted',
+    exported: false,
+    why: 'A subscription must end even after its team is erased',
+    keptBecause: 'Only the purchase ID and times remain until the provider confirms the end',
   },
   {
     collection: CLOUD_OPERATOR_NOTICES,

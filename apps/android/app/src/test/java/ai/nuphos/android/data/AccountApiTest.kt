@@ -145,6 +145,14 @@ class AccountApiTest {
         api.requestDeletion("DELETE", password = "long-password")
         assertEquals("""{"confirmation":"DELETE","password":"long-password"}""", body())
     }
+    @Test fun onlyAServerThatErasesAllOfTheAccountPromisesIt() = runTest {
+        response = """{"request":null}"""
+        assertFalse(api.deletion().fullErasure)
+        assertFalse(api.deletion().appleEndsByHand)
+        response = """{"request":null,"fullErasure":true,"appleEndsByHand":true}"""
+        assertTrue(api.deletion().fullErasure)
+        assertTrue(api.deletion().appleEndsByHand)
+    }
     @Test fun emailRequestHasNoBearerOrAiHeader() = runTest {
         response = """{"ok":true}"""
         api.requestCode("fixture@example.com")
