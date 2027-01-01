@@ -1033,6 +1033,12 @@ private func perform(_ request: Request) -> Evidence {
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
     }
+    // A value can be set with the cursor left in another field, where the next key would go. Only in an
+    // empty one: taking the cursor may select what is there, and writing would then replace it.
+    if isText && !webText && !hasFocus() && written(hit) == "" && permitsWrite() {
+        AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        for _ in 0..<5 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
+    }
     // A name asked for again, as after choosing the folder, is not written twice.
     if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
        written(hit) == text, permitsWrite() {
