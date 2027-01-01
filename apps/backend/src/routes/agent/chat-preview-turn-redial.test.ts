@@ -15,7 +15,10 @@ import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useRedis } from '@/lib/test/doubles/redis'
+
+usePlanFirst(noPlanFirst)
 
 const persisted: unknown[] = []
 /** Sessions whose conversation was read, which a move to a fallback agent starts with. */
