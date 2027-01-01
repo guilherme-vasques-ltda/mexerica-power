@@ -55,12 +55,26 @@ export const shot = (page: Page, name: string) =>
     .screenshot({ path: join(artifacts, `${String(++shots).padStart(2, '0')}-${name}.png`) })
     .catch(() => {})
 
+/** A call into a window that is loading again may never be answered: this one gives up. */
+const within = <T>(ms: number, call: Promise<T>) =>
+  Promise.race([
+    call,
+    sleep(ms).then(() => {
+      throw new Error('the window did not answer')
+    }),
+  ])
+
 export async function reload(page: Page) {
   await page.evaluate(() => {
     Object.assign(window, { before: true })
-    location.reload()
+    setTimeout(() => location.reload())
   })
-  await until('the window to load again', () => page.evaluate(() => !('before' in window)))
+  await until('the window to load again', () =>
+    within(
+      5000,
+      page.evaluate(() => !('before' in window)),
+    ),
+  )
 }
 
 export async function signIn({ page, email }: Open) {
@@ -68,9 +82,10 @@ export async function signIn({ page, email }: Open) {
   await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
   await reload(page)
   await page.locator('input[type=email]').fill(email)
+  const first = signInCode(email)
+
   await page.keyboard.press('Enter')
   const field = page.locator('input[placeholder="000000"]')
-  const first = signInCode(email)
 
   await field.waitFor()
   await field.fill(

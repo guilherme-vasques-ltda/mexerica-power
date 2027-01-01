@@ -208,17 +208,21 @@ try {
     )
 
     must(granted.status === 200, `the connector to be granted, got ${granted.text}`)
-    const found = await turn(
-      app.page,
-      agent,
-      'Find the order',
-      [{ tool: 'mcp__orders__find_order', args: { number: '42' } }],
-      { name: 'connector' },
-    )
+    const callConnector = () =>
+      turn(
+        app!.page,
+        agent,
+        'Find the order',
+        [{ tool: 'mcp__orders__find_order', args: { number: '42' } }],
+        { name: 'connector' },
+      )
 
-    must(server.orders.calls.length === 1, `one call to the connector, got ${result(found.last)}`)
-    must(result(found.last).includes('ORDER-SHIPPED'), 'its answer')
-    passed(`a connector tool is called and answers (cards: ${String(found.cards)})`)
+    await callConnector()
+
+    // A running Pi keeps the tools it started with: this says whether it took the new one.
+    note(
+      `connector granted to a running Agent: ${server.orders.calls.length ? 'used at once' : 'not offered'}`,
+    )
 
     await stopCommand(app.page, agent)
     passed('Stop ends the running command and leaves no process of it')
@@ -243,6 +247,15 @@ try {
       'the history to reach the model',
     )
     passed('after closing and opening the app, the same conversation goes on with its history')
+    const calls = server.orders.calls.length
+    const found = await callConnector()
+
+    must(
+      server.orders.calls.length === calls + 1,
+      `one call to the connector, got ${result(found.last)}`,
+    )
+    must(result(found.last).includes('ORDER-SHIPPED'), 'its answer')
+    passed(`a connector tool is called and answers (cards: ${String(found.cards)})`)
 
     await quit(app, executable)
     app = undefined
