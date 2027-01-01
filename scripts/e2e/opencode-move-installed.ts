@@ -319,7 +319,11 @@ try {
         await shot(app.page, `${String(round)}-failed`)
         must(versionHere() === old, `OpenCode ${old} to stay, got ${String(versionHere())}`)
         must(!existsSync(noteFile), 'nothing left of the failed move')
-        await app.page.getByRole('button', { name: 'Try again' }).first().click()
+        // A notice without the focus keeps its buttons out of the accessibility tree.
+        await app.page
+          .getByRole('button', { name: 'Try again', includeHidden: true })
+          .first()
+          .click()
         await done()
       }
 
