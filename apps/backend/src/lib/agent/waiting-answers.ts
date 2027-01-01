@@ -8,7 +8,7 @@ import {
   turnFailureCause,
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { plainTurnFailure } from '@/lib/claude-code-preview/plain-failure'
-import { usageCutTurn } from '@/lib/claude-code-preview/runtime-refusal'
+import { mustNotRunAgain } from '@/lib/claude-code-preview/runtime-refusal'
 import { logError } from '@/lib/observability'
 
 import { agentConversations } from './db/shared'
@@ -88,8 +88,8 @@ export async function keepAnswersThatWait(
   messages: PendingUserMessage[],
   error: unknown,
 ): Promise<PendingUserMessage[]> {
-  // An agent that acted on the answer before its usage ran out must not get it again.
-  const cause = usageCutTurn(error) ? 'other' : turnFailureCause(error)
+  // An agent that acted on the answer must not get it again by itself.
+  const cause = mustNotRunAgain(error) ? 'other' : turnFailureCause(error)
   const answers = cause === 'other' ? [] : messages.filter((message) => message.answers)
 
   if (cause === 'other' || !answers.length) return messages

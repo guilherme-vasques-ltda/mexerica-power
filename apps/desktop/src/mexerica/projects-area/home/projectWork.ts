@@ -32,6 +32,7 @@ function statusOf(
   const group = workGroupOf(task)
 
   if (group === 'working') return 'running'
+  if (group !== 'waiting' && conversation?.queued) return 'queued'
   if (group === 'ready') return 'done'
   if (group === 'stopped') return task.lifecycle?.snoozedUntil ? 'paused' : 'stopped'
   if (group !== 'review') return group

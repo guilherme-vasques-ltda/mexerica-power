@@ -70,14 +70,18 @@ class PlanStatusApi(
     constructor(token: String) : this({ method, path, query, body -> AgentChatApi.send(method, path, token, query, body, encodedPath = true) })
 
     /** Only the server gives the answer a duration; without one it is good for this call. */
-    suspend fun decide(teamId: String, botId: String, request: PlanStatusRequest, answer: PlanStatusAnswer) {
+    suspend fun decide(teamId: String, botId: String, request: PlanStatusRequest, answer: PlanStatusAnswer) =
+        decide(teamId, botId, request.toolCallId, request.waitId, answer, UUID.randomUUID().toString())
+
+    /** [resolutionId] makes the same answer sent again the same decision. */
+    suspend fun decide(teamId: String, botId: String, toolCallId: String, waitId: String, answer: PlanStatusAnswer, resolutionId: String) {
         val fields = listOfNotNull(
             "decision" to JsonValue.Str(if (answer == PlanStatusAnswer.Deny) "reject" else "allow"),
-            "waitId" to JsonValue.Str(request.waitId),
-            "resolutionId" to JsonValue.Str(UUID.randomUUID().toString()),
+            "waitId" to JsonValue.Str(waitId),
+            "resolutionId" to JsonValue.Str(resolutionId),
             ("duration" to JsonValue.Str("sevenDays")).takeIf { answer == PlanStatusAnswer.SevenDays },
         )
-        val reply = http("POST", "agent/conversations/${segment(botId)}/tool-approvals/${segment(request.toolCallId)}",
+        val reply = http("POST", "agent/conversations/${segment(botId)}/tool-approvals/${segment(toolCallId)}",
             listOf("teamId" to teamId), JsonValue.obj(*fields.toTypedArray()))
         if (JsonValue.parse(reply)?.get("ok")?.boolValue != true) throw NuphosApi.Failure.InvalidResponse
     }
