@@ -83,7 +83,7 @@ export function Title({ field, readOnly }: { field: Editable; readOnly: boolean 
             event.currentTarget.blur()
           }
         }}
-        className="-mx-2 block w-[calc(100%+16px)] resize-none overflow-hidden rounded-lg bg-transparent px-2 py-1 text-[25px] font-bold leading-tight text-main outline-none enabled:hover:bg-state-hover focus:ring-[1.5px] focus:ring-line-focus read-only:hover:bg-transparent read-only:focus:ring-0"
+        className={`-mx-2 block w-[calc(100%+16px)] resize-none overflow-hidden rounded-lg border border-transparent bg-transparent px-[7px] py-[3px] text-[25px] font-bold leading-tight text-main outline-none ${readOnly ? '' : 'hover:bg-state-hover focus:border-line-focus'}`}
       />
       <Trouble field={field} />
     </>
@@ -125,7 +125,7 @@ export function Description({
               event.currentTarget.blur()
             }
           }}
-          className="-mx-2 block min-h-[110px] w-[calc(100%+16px)] resize-none overflow-hidden rounded-lg bg-surface-panel p-2 text-[14px] leading-relaxed text-main outline-none ring-[1.5px] ring-line-focus"
+          className="-mx-2 block min-h-[110px] w-[calc(100%+16px)] resize-none overflow-hidden rounded-lg bg-surface-panel p-2 text-[14px] leading-relaxed text-main outline-none focus:ring-[1.5px] focus:ring-line-focus"
         />
       ) : field.value ? (
         // The text itself opens the editor, and so does the button shown over it.

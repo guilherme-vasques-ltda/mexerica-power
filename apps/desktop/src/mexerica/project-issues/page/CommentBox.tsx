@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
+import { inputGroupControlClass, InputGroup } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
 import { useBoard } from '../context'
 import { PersonMark } from '../marks'
@@ -75,7 +76,7 @@ export function CommentBox({
 
   return (
     <div>
-      <div className="flex items-end gap-1.5 rounded-xl border border-line-control bg-surface-raised px-2 py-1.5 focus-within:border-line-focus">
+      <InputGroup className="flex items-end gap-1.5 rounded-xl border border-line-control bg-surface-raised px-2 py-1.5">
         <textarea
           ref={field}
           rows={Math.min(5, draft.text.split('\n').length)}
@@ -100,7 +101,7 @@ export function CommentBox({
               else event.currentTarget.blur()
             }
           }}
-          className="min-h-7 min-w-0 flex-1 resize-none bg-transparent px-1 text-[13.5px] leading-7 text-main outline-none placeholder:text-tertiary"
+          className={`min-h-7 min-w-0 flex-1 resize-none px-1 text-[13.5px] leading-7 text-main placeholder:text-tertiary ${inputGroupControlClass}`}
         />
         {people.length > 0 && (
           <IconButton
@@ -117,7 +118,7 @@ export function CommentBox({
         <Button size="sm" disabled={!draft.text.trim() || comments.isPending} onClick={submit}>
           {comments.isPending ? t('Sending…') : send}
         </Button>
-      </div>
+      </InputGroup>
       {failed && (
         <p role="alert" className="mt-1 text-[12.5px] text-status-danger">
           {t('Not sent. Your text is still here.')}
