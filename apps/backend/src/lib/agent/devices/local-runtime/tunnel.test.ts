@@ -374,7 +374,7 @@ describe('local runtime tunnel', () => {
 
     await eventually(() => chats.events.some((event) => event.type === 'open'))
     await eventually(() => screenEvents.includes('open'))
-    await revokeToolStreams([{ ...owner } as AgentDevice], 'alice', 't1', bus)
+    await revokeToolStreams([owner as unknown as AgentDevice], 'alice', 't1', bus)
     await eventually(() => screenEvents.includes('close'))
     chats.socket.send('still here')
     await eventually(() => chats.events.some((event) => event.type === 'message'))
