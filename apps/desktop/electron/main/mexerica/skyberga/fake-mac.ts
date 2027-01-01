@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 561] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 562] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -536,6 +536,7 @@ export async function fakeSession(
     sessions: controller,
     over,
     mayPay: purchase.mayPay,
+    declined: purchase.declined,
     paid: purchase.settled,
     ...hands,
     async appears(step, grant, signal) {

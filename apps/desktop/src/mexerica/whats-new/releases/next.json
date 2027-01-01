@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "new",
+      "text": {
+        "en": "On Mac, ask Skyberga to watch one window and let you know when the text you’re waiting for appears. It only notifies you, and you can stop it at any time.",
+        "pt-BR": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que você espera. Ela só avisa, e você pode parar a vigia quando quiser.",
+        "pt-PT": "No Mac, peça à Skyberga para vigiar uma janela e avisar quando aparecer o texto que espera. Ela só avisa, e pode parar a vigia quando quiser.",
+        "es": "En el Mac, pídele a Skyberga que vigile una ventana y te avise cuando aparezca el texto que esperas. Solo te avisa y puedes detener la vigilancia cuando quieras.",
+        "es-AR": "En la Mac, pedile a Skyberga que vigile una ventana y te avise cuando aparezca el texto que esperás. Solo te avisa y podés detener la vigilancia cuando quieras.",
+        "fr": "Sur Mac, demandez à Skyberga de surveiller une fenêtre et de vous prévenir quand le texte attendu apparaît. Il vous avertit sans agir, et vous pouvez arrêter la surveillance à tout moment.",
+        "it": "Sul Mac, chiedi a Skyberga di tenere d’occhio una finestra e di avvisarti quando compare il testo che aspetti. Ti avvisa senza intervenire e puoi interrompere il controllo in qualsiasi momento.",
+        "de": "Bitte Skyberga auf dem Mac, ein Fenster zu beobachten und dir Bescheid zu geben, sobald der erwartete Text erscheint. Skyberga benachrichtigt dich nur, und du kannst die Beobachtung jederzeit beenden.",
+        "pl": "Na Macu poproś Skyberga o obserwowanie jednego okna i powiadomienie, gdy pojawi się oczekiwany tekst. Skyberga tylko Cię powiadamia, a obserwację możesz zatrzymać w dowolnej chwili.",
+        "ru": "На Mac попросите Skyberga следить за одним окном и сообщить, когда появится нужный текст. Skyberga только уведомит вас, а наблюдение можно остановить в любой момент.",
+        "uk": "На Mac попросіть Skyberga стежити за одним вікном і повідомити, коли з’явиться потрібний текст. Skyberga лише сповістить вас, а спостереження можна зупинити будь-коли.",
+        "id": "Di Mac, minta Skyberga mengawasi satu jendela dan memberi tahu Anda saat teks yang ditunggu muncul. Skyberga hanya memberi tahu, dan Anda dapat berhenti mengawasi kapan saja.",
+        "ja": "Mac で Skyberga にウインドウを見守るよう頼むと、待っていたテキストが表示されたときに通知します。操作はせず、見守りはいつでも停止できます。",
+        "ko": "Mac에서 Skyberga에 창 하나를 지켜보다가 기다린 텍스트가 나타나면 알려 달라고 하세요. 알림만 보내며, 언제든지 지켜보기를 멈출 수 있습니다.",
+        "zh-CN": "在 Mac 上，请 Skyberga 留意一个窗口，在你等待的文字出现时通知你。它只会通知，不会执行操作，你可以随时停止。",
+        "zh-TW": "在 Mac 上，請 Skyberga 留意一個視窗，在你等待的文字出現時通知你。它只會通知，不會執行操作，你可以隨時停止。",
+        "th": "บน Mac ให้ Skyberga เฝ้าดูหน้าต่างหนึ่งบาน แล้วแจ้งเมื่อข้อความที่รอปรากฏขึ้น Skyberga จะแจ้งเตือนเท่านั้น และคุณหยุดเฝ้าดูได้ทุกเมื่อ",
+        "hi": "Mac पर Skyberga से एक विंडो पर नज़र रखने और मनचाहा टेक्स्ट दिखते ही बताने को कहें। वह सिर्फ़ सूचना देगा, और आप निगरानी कभी भी रोक सकते हैं।",
+        "bn": "Mac-এ Skyberga-কে একটি উইন্ডোতে নজর রাখতে বলুন, যাতে অপেক্ষায় থাকা লেখাটি দেখা দিলেই আপনাকে জানায়। এটি শুধু জানায়, আর আপনি যেকোনো সময় নজর রাখা বন্ধ করতে পারেন।",
+        "ur": "Mac پر Skyberga سے کہیں کہ ایک ونڈو پر نظر رکھے اور مطلوبہ متن ظاہر ہوتے ہی آپ کو بتائے۔ یہ صرف اطلاع دیتا ہے اور آپ کسی بھی وقت نگرانی روک سکتے ہیں۔",
+        "gn": "Mac-pe, ejerure Skyberga-pe omaña hag̃ua peteĩ ventána rehe ha tomomarandu ndéve ojehechauka vove pe jehaipyre reha’arõva. Omomarandu añoite, ha ikatu remombyta omaña hag̃ua reipotaha jave."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "In the Windows preview, Skyberga can read more page text in Edge, including headings, table cells and field names.",
@@ -1766,6 +1792,110 @@
         "bn": "ব্যক্তিগত কথোপকথন আবার শুরু হলে, আপনি এখনও খুলতে পারলে, সেখানে সর্বশেষ সংরক্ষিত Drive নথির কথা এজেন্টকে মনে করিয়ে দেওয়া হয়।",
         "ur": "نجی گفتگو دوبارہ شروع ہونے پر ایجنٹ کو وہاں محفوظ کی گئی آخری Drive دستاویز یاد دلائی جاتی ہے، بشرطیکہ آپ اسے اب بھی کھول سکیں۔",
         "gn": "Ñomongeta ñemiguápe ojevy jave, Agente-pe oñemomandu’a kuatia paha Drive-pegua oñongatuva’ekue upépe, ikatu gueteri aja rembojuruja."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The Control tower now uses the same names for each job's state as the rest of the app, such as **Waiting for you**, **Running** and **Done**.",
+        "pt-BR": "A Torre de controle agora usa, para a situação de cada Trabalho, os mesmos nomes do resto do aplicativo, como **Aguardando você**, **Em execução** e **Concluído**.",
+        "pt-PT": "A Torre de controlo usa agora, para o estado de cada Trabalho, os mesmos nomes do resto da aplicação.",
+        "es": "La Torre de control ahora usa, para el estado de cada trabajo, los mismos nombres que el resto de la aplicación.",
+        "es-AR": "La Torre de control ahora usa, para el estado de cada trabajo, los mismos nombres que el resto de la aplicación.",
+        "fr": "La Tour de contrôle utilise désormais, pour l’état de chaque travail, les mêmes noms que le reste de l’application.",
+        "it": "La Torre di controllo ora usa, per lo stato di ogni lavoro, gli stessi nomi del resto dell’app.",
+        "de": "Der Kontrollturm verwendet für den Status jeder Arbeit jetzt dieselben Namen wie der Rest der App.",
+        "pl": "Wieża kontrolna używa teraz dla stanu każdej pracy tych samych nazw co reszta aplikacji.",
+        "ru": "Диспетчерская вышка теперь называет состояние каждой работы теми же словами, что и остальное приложение.",
+        "uk": "Диспетчерська вежа тепер називає стан кожної роботи тими самими словами, що й решта застосунку.",
+        "id": "Menara kendali kini memakai nama yang sama dengan bagian lain aplikasi untuk status setiap pekerjaan.",
+        "ja": "管制塔で、各作業の状態がアプリのほかの画面と同じ名前で表示されるようになりました。",
+        "ko": "이제 관제탑에서 각 작업의 상태를 앱의 다른 화면과 같은 이름으로 표시합니다.",
+        "zh-CN": "控制塔现在使用与应用其他部分相同的名称来显示每项工作的状态。",
+        "zh-TW": "控制塔現在使用與應用程式其他部分相同的名稱來顯示每項工作的狀態。",
+        "th": "หอควบคุมใช้ชื่อสถานะของงานแต่ละรายการเหมือนกับส่วนอื่นของแอปแล้ว",
+        "hi": "नियंत्रण टावर अब हर काम की स्थिति के लिए वही नाम दिखाता है जो बाकी ऐप में हैं।",
+        "bn": "কন্ট্রোল টাওয়ার এখন প্রতিটি কাজের অবস্থার জন্য অ্যাপের বাকি অংশের মতো একই নাম ব্যবহার করে।",
+        "ur": "کنٹرول ٹاور اب ہر کام کی حالت کے لیے وہی نام استعمال کرتا ہے جو باقی ایپ میں ہیں۔",
+        "gn": "Torre de control oipuru ko'ág̃a peteĩteĩ tembiapo rekorã umi téra ojepurúva app pukukue javeve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In Polish, Russian and Ukrainian, the name of a project, file or team is no longer asked for with the word for a person’s name.",
+        "pt-BR": "Em polonês, russo e ucraniano, o nome de um projeto, arquivo ou equipe não é mais pedido com a palavra usada para nome de pessoa.",
+        "pt-PT": "Em polaco, russo e ucraniano, o nome de um projeto, ficheiro ou equipa já não é pedido com a palavra usada para nome de pessoa.",
+        "es": "En polaco, ruso y ucraniano, el nombre de un proyecto, archivo o equipo ya no se pide con la palabra que se usa para el nombre de una persona.",
+        "es-AR": "En polaco, ruso y ucraniano, el nombre de un proyecto, archivo o equipo ya no se pide con la palabra que se usa para el nombre de una persona.",
+        "fr": "En polonais, en russe et en ukrainien, le nom d’un projet, d’un fichier ou d’une équipe n’est plus demandé avec le mot réservé au prénom d’une personne.",
+        "it": "In polacco, russo e ucraino, il nome di un progetto, file o squadra non viene più chiesto con la parola usata per il nome di una persona.",
+        "de": "Auf Polnisch, Russisch und Ukrainisch wird der Name eines Projekts, einer Datei oder eines Teams nicht mehr mit dem Wort für den Namen einer Person abgefragt.",
+        "pl": "Nazwa projektu, pliku lub zespołu nie jest już opisywana słowem „Imię”.",
+        "ru": "Для названия проекта, файла или команды больше не используется слово «Имя».",
+        "uk": "Для назви проєкту, файлу чи команди більше не вживається слово «Ім’я».",
+        "id": "Dalam bahasa Polandia, Rusia, dan Ukraina, nama proyek, file, atau tim tidak lagi diminta dengan kata untuk nama orang.",
+        "ja": "ポーランド語、ロシア語、ウクライナ語で、プロジェクト、ファイル、チームの名前に、人の名前を指す言葉を使わないようになりました。",
+        "ko": "폴란드어, 러시아어, 우크라이나어에서 프로젝트, 파일, 팀의 이름에 더 이상 사람 이름을 뜻하는 단어를 쓰지 않습니다.",
+        "zh-CN": "在波兰语、俄语和乌克兰语中，项目、文件或团队的名称不再使用表示人名的词。",
+        "zh-TW": "在波蘭語、俄語和烏克蘭語中，專案、檔案或團隊的名稱不再使用表示人名的詞。",
+        "th": "ในภาษาโปแลนด์ รัสเซีย และยูเครน ชื่อโปรเจกต์ ไฟล์ หรือทีม จะไม่ใช้คำที่หมายถึงชื่อคนอีกต่อไป",
+        "hi": "पोलिश, रूसी और यूक्रेनी में प्रोजेक्ट, फ़ाइल या टीम का नाम अब व्यक्ति के नाम वाले शब्द से नहीं पूछा जाता।",
+        "bn": "পোলিশ, রুশ ও ইউক্রেনীয় ভাষায় প্রকল্প, ফাইল বা দলের নাম আর মানুষের নামের শব্দ দিয়ে চাওয়া হয় না।",
+        "ur": "پولش، روسی اور یوکرینی میں پروجیکٹ، فائل یا ٹیم کا نام اب کسی شخص کے نام والے لفظ سے نہیں پوچھا جاتا۔",
+        "gn": "Polaco, ruso ha ucraniano-pe, proyecto, archivo térã ekípo réra ndojejeruréivéima tapicha réra ñe’ẽ reheve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Clicking Send twice by mistake no longer stops the request you just sent.",
+        "pt-BR": "Clicar duas vezes em Enviar sem querer não para mais o pedido que você acabou de fazer.",
+        "pt-PT": "Clicar duas vezes em Enviar sem querer já não para o pedido que acabou de fazer.",
+        "es": "Hacer clic dos veces en Enviar por error ya no detiene la petición que acabas de hacer.",
+        "es-AR": "Hacer clic dos veces en Enviar sin querer ya no detiene el pedido que acabás de hacer.",
+        "fr": "Cliquer deux fois sur Envoyer par erreur n’arrête plus la demande que vous venez d’envoyer.",
+        "it": "Fare clic due volte su Invia per sbaglio non interrompe più la richiesta appena inviata.",
+        "de": "Ein versehentlicher Doppelklick auf Senden stoppt die gerade gesendete Anfrage nicht mehr.",
+        "pl": "Przypadkowe dwukrotne kliknięcie Wyślij nie zatrzymuje już właśnie wysłanej prośby.",
+        "ru": "Случайное двойное нажатие «Отправить» больше не останавливает только что отправленный запрос.",
+        "uk": "Випадкове подвійне натискання «Надіслати» більше не зупиняє щойно надісланий запит.",
+        "id": "Mengeklik Kirim dua kali tanpa sengaja tidak lagi menghentikan permintaan yang baru saja Anda kirim.",
+        "ja": "誤って「送信」を 2 回クリックしても、送ったばかりの依頼が停止しなくなりました。",
+        "ko": "실수로 보내기를 두 번 클릭해도 방금 보낸 요청이 더 이상 중지되지 않습니다.",
+        "zh-CN": "不小心点击两次“发送”时，不会再停止刚刚发出的请求。",
+        "zh-TW": "不小心點按兩次「傳送」時，不會再停止剛剛送出的請求。",
+        "th": "การคลิกส่งสองครั้งโดยไม่ตั้งใจจะไม่หยุดคำขอที่คุณเพิ่งส่งอีกต่อไป",
+        "hi": "गलती से भेजें पर दो बार क्लिक करने से अब अभी भेजा गया अनुरोध नहीं रुकता।",
+        "bn": "ভুল করে পাঠান-এ দুবার ক্লিক করলে এইমাত্র পাঠানো অনুরোধ আর থেমে যায় না।",
+        "ur": "غلطی سے بھیجیں پر دو بار کلک کرنے سے اب ابھی بھیجی گئی درخواست نہیں رکتی۔",
+        "gn": "Rejopy mokõi jey ramo Mondo rejavýgui, ndopytavéima pe mba'ejerure remondo ramoitéva."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "With a fallback list, a conversation now uses more of the weekly or monthly limit of your main AI: it moves to the next one under 5% left, no longer 10%.",
+        "pt-BR": "Com uma lista de reserva, a conversa agora usa mais do limite semanal ou mensal da sua IA principal: ela passa à próxima com menos de 5% restantes, e não mais 10%.",
+        "pt-PT": "Com uma lista de reserva, a conversa usa agora mais do limite semanal ou mensal da sua IA principal: passa à seguinte com menos de 5% restantes, e já não com 10%.",
+        "es": "Con una lista de reserva, la conversación ahora aprovecha más el límite semanal o mensual de tu IA principal: pasa a la siguiente cuando queda menos del 5 %, ya no del 10 %.",
+        "es-AR": "Con una lista de reserva, la conversación ahora aprovecha más el límite semanal o mensual de tu IA principal: pasa a la siguiente cuando queda menos del 5 %, ya no del 10 %.",
+        "fr": "Avec une liste de secours, la conversation utilise davantage la limite hebdomadaire ou mensuelle de votre IA principale : elle passe à la suivante sous 5 % restants, et non plus 10 %.",
+        "it": "Con un elenco di riserva, la conversazione ora sfrutta di più il limite settimanale o mensile della tua IA principale: passa alla successiva sotto il 5% residuo, non più il 10%.",
+        "de": "Mit einer Ausweichliste nutzt die Unterhaltung das Wochen- oder Monatslimit deiner Haupt-KI jetzt weiter aus: Sie wechselt erst bei weniger als 5 % Rest zur nächsten, nicht mehr bei 10 %.",
+        "pl": "Z listą zapasową rozmowa wykorzystuje teraz więcej tygodniowego lub miesięcznego limitu głównej AI: przechodzi do następnej, gdy zostaje mniej niż 5%, a nie 10%.",
+        "ru": "При наличии резервного списка разговор теперь полнее использует недельный или месячный лимит основного ИИ: он переходит к следующему, когда остаётся меньше 5 %, а не 10 %.",
+        "uk": "За наявності резервного списку розмова тепер повніше використовує тижневий або місячний ліміт основного ШІ: вона переходить до наступного, коли лишається менше 5 %, а не 10 %.",
+        "id": "Dengan daftar cadangan, percakapan kini memakai lebih banyak batas mingguan atau bulanan AI utama Anda: percakapan pindah ke AI berikutnya saat sisa di bawah 5%, bukan lagi 10%.",
+        "ja": "予備リストがある場合、会話はメインの AI の週間または月間の上限をより多く使うようになりました。次の AI に移るのは、残りが 10% ではなく 5% を下回ったときです。",
+        "ko": "예비 목록이 있으면 대화가 기본 AI의 주간 또는 월간 한도를 더 많이 사용합니다. 이제 남은 양이 10%가 아니라 5% 미만일 때 다음 AI로 넘어갑니다.",
+        "zh-CN": "设置了备用列表后，对话现在会更充分地使用主 AI 的每周或每月限额：剩余不足 5% 时才转到下一个，不再是 10%。",
+        "zh-TW": "設定備用清單後，對話現在會更充分地使用主要 AI 的每週或每月上限：剩餘不到 5% 時才轉到下一個，不再是 10%。",
+        "th": "เมื่อมีรายการสำรอง การสนทนาจะใช้ขีดจำกัดรายสัปดาห์หรือรายเดือนของ AI หลักได้มากขึ้น โดยจะย้ายไปยังตัวถัดไปเมื่อเหลือน้อยกว่า 5% แทนที่จะเป็น 10%",
+        "hi": "बैकअप सूची होने पर बातचीत अब आपके मुख्य AI की साप्ताहिक या मासिक सीमा का ज़्यादा उपयोग करती है: 10% नहीं, बल्कि 5% से कम बचने पर ही अगले AI पर जाती है।",
+        "bn": "বিকল্প তালিকা থাকলে কথোপকথন এখন আপনার প্রধান AI-এর সাপ্তাহিক বা মাসিক সীমা আরও বেশি ব্যবহার করে: ১০% নয়, ৫%-এর কম বাকি থাকলে পরেরটিতে যায়।",
+        "ur": "متبادل فہرست ہونے پر گفتگو اب آپ کے مرکزی AI کی ہفتہ وار یا ماہانہ حد کا زیادہ استعمال کرتی ہے: 10% کے بجائے 5% سے کم باقی رہنے پر اگلے AI پر جاتی ہے۔",
+        "gn": "Reguerekóramo peteĩ lista reserva rehegua, ñomongeta oipuruvéma IA tenondegua límite arapokõindy térã jasy pegua: ohasa ambuépe opytárõ 5% guýpe, ndaha'evéima 10%."
       }
     }
   ]

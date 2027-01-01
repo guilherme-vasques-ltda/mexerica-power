@@ -2,10 +2,16 @@
 // The question on the bar while Live is on: what Live does itself is asked too, and what the person
 // says aloud answers it.
 import { previewLocked } from '../../mexerica/skyberga/preview-lock.ts'
+import { keyThatEnds, leftButton } from '../../mexerica/skyberga/approve-step.ts'
 import { questionOf } from '../../mexerica/skyberga/step-activity.ts'
 import { NO_DRAFTS } from '../../mexerica/skyberga/recipient.ts'
 import { fieldInFocus } from '../../mexerica/skyberga/return-question.ts'
-import { readWorkSteps, returns, sendsOnReturn } from '../../mexerica/skyberga/work-step.ts'
+import {
+  isCalendar,
+  readWorkSteps,
+  returns,
+  sendsOnReturn,
+} from '../../mexerica/skyberga/work-step.ts'
 import { sameSurface } from '../../mexerica/skyberga/surface-policy.ts'
 import { refused } from './live-transport.ts'
 
@@ -71,14 +77,15 @@ export function createLiveQuestion(
         const read = readWorkSteps([action])?.[0]
         let window = front()
         const ending = (field: WorkStep | null) => {
-          const step =
-            read &&
-            sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, window?.bundleId).at(-1)
+          // What the window has is not read here, and a Return in an event may invite its guests.
+          const app = isCalendar(window?.bundleId) ? '' : window?.bundleId
+          const step = read && sendsOnReturn(field ? [field, read] : [read], NO_DRAFTS, app).at(-1)
 
           return step?.ends ? step : null
         }
         const field = window && returns(action) ? fieldInFocus(focus(window)) : null
-        let step = ending(field ?? typed)
+        const on = window && action.action === 'keys' ? focus(window) : null
+        let step = (read && keyThatEnds(read, on)) ?? ending(field ?? typed)
 
         if (action.action !== 'window_scroll') typed = null
         if (!step) {
@@ -86,7 +93,9 @@ export function createLiveQuestion(
 
           there.asks = (surface, facts) => {
             window = surface
-            step = returns(action) ? ending(fieldInFocus(facts)) : null
+            step =
+              (read && keyThatEnds(read, facts)) ??
+              (returns(action) ? ending(fieldInFocus(facts)) : null)
 
             return step !== null
           }
@@ -104,12 +113,17 @@ export function createLiveQuestion(
         if (held === null || typeof held === 'string')
           return refused(held === 'interrupted' || held === null ? 'live_paused' : 'cancelled')
 
-        // The yes was for that window, and for no other that came to the front meanwhile.
+        const asked = step
+
+        // The yes was for that window and button, and for none that came in their place meanwhile.
         return direct(
           action,
           held.grant,
           signal,
-          async (now) => window !== null && sameSurface(now, window),
+          async (now) =>
+            window !== null &&
+            sameSurface(now, window) &&
+            (asked.under === undefined || !leftButton(asked, focus(window))),
         )
       },
     dispose() {
