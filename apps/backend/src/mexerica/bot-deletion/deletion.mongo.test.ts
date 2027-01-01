@@ -495,6 +495,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     }
   })
 
+  test('the cloud computer of each of its conversations ends, and is asked again until it does', async () => {
+    const ended: string[] = []
+    let down = true
+    const deps = {
+      context: context(),
+      endCloudWork: async ({ workId, teamId, userId }: Record<string, string>) => {
+        expect({ teamId, userId }).toEqual(owner)
+        if (down) throw new Error('down')
+        ended.push(workId!)
+      },
+    }
+
+    await confirmBotDeletion(owner, bot, NAME, clock)
+    await runBotDeletion(deps, bot)
+    expect(await deletion()).toMatchObject({ state: 'running', waiting: 'retry' })
+    down = false
+    await runBotDeletion(deps, bot)
+    const over = (await deletion())!
+
+    expect(over.state).toBe('done')
+    expect(ended).toEqual(over.sessionIds)
+  })
+
   test('stopped half way, it goes on without taking or counting anything twice', async () => {
     const keys = await Promise.all([10, 20, 40].map((size) => addFile(`space-${bot}`, size)))
     const removed: string[] = []

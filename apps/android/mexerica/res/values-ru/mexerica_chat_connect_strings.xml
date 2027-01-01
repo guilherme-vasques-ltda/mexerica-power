@@ -8,7 +8,7 @@
     <string name="mexerica_chat_connect_other_account">Был подключен другой аккаунт</string>
     <string name="mexerica_chat_connect_add_as_new">Добавить как новый</string>
     <string name="mexerica_chat_connect_cancel">Отмена</string>
-    <string name="mexerica_chat_connect_name">Имя соединения</string>
+    <string name="mexerica_chat_connect_name">Название соединения</string>
     <string name="mexerica_chat_connect_which_bots">Какие Агенты его используют?</string>
     <string name="mexerica_chat_connect_no_bots">У вас нет Агентов для включения.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (этот чат)</string>

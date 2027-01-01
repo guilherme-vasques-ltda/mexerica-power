@@ -27,7 +27,7 @@ struct NewBotSheet: View {
                         .frame(width: 88, height: 88)
                         .background(Circle().fill(Theme.avatarBackground(nil)))
                         .accessibilityHidden(true)
-                    TextField("Name", text: $name)
+                    TextField("agent.name", text: $name)
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .padding(.horizontal, 14)

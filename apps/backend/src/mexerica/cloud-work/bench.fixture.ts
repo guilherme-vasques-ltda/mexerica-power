@@ -2,11 +2,14 @@
 // started there joins as its computer would, unless the test holds it back.
 import { randomUUID } from 'node:crypto'
 
+import { agentDevices } from '@/lib/agent/devices/store'
+
 import { boatDriver } from '../box-drivers/boat/driver'
 import { fakeBoatApi } from '../box-drivers/boat/fake-api'
 import { mongoCloudMachineStore } from '../box-drivers/machines'
 import { boxDriverRegistry } from '../box-drivers/registry'
 
+import { joinCloudMachine } from './device'
 import { closeSpansOf } from './spans'
 
 import type { CloudWorkDeps } from './deps'
@@ -41,7 +44,13 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       const claim = tokens.get(token)
 
       tokens.delete(token)
-      if (claim) await machines.setDevice(claim.cloudMachineId, claim.userId, randomUUID())
+      if (claim)
+        await joinCloudMachine(
+          claim.cloudMachineId,
+          claim.userId,
+          { platform: 'linux' },
+          { credentialHash: token, credentialIssuedAt: now },
+        )
     }
     const row = (await machines.listWork()).find((one) => one.machineId === sandboxId)
 
@@ -72,6 +81,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
       forgetDeviceShares: async () => undefined,
       deleteDevice: async (_userId, deviceId) => {
         removed.push(deviceId)
+        await agentDevices().deleteOne({ deviceId })
 
         return true
       },
@@ -82,6 +92,7 @@ export function cloudBench(start = new Date('2026-12-10T08:00:00Z')) {
     size: () => 'default',
     limits: async (teamId) => limits.get(teamId) ?? null,
     isMember: async (userId) => !outside.has(userId),
+    hasAi: async () => true,
     setup: () => ({ command: 'install', envs: {} }),
     issueToken: async (userId, cloudMachineId) => {
       const token = randomUUID()

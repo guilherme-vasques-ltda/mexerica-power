@@ -527,7 +527,7 @@ private struct EditProfileSheet: View {
         NavigationStack {
             Form {
                 Section("Profile") {
-                    TextField("Name", text: $name).textContentType(.name)
+                    TextField("person.name", text: $name).textContentType(.name)
                     if !validName {
                         Text("Enter a name of 1–100 characters.").font(.footnote).foregroundStyle(.red)
                     }
