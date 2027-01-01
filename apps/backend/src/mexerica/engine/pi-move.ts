@@ -50,15 +50,15 @@ export const engineTopics = (bot: AgentConversation) =>
     })
     .toArray()
 
-/** Its topics that left the engine with it, for the engine it goes back to. */
-export const piTopics = (bot: AgentConversation, engineId: string) =>
+/** Its topics on Pi that came from this engine, for the way back to it. */
+export const piTopics = (bot: AgentConversation, piId: string, engineId: string) =>
   agentConversations()
     .find({
       teamId: bot.teamId,
       userId: bot.userId,
       botTopicOf: bot.sessionId,
       agentRuntime: 'pi',
-      runtimeId: bot.runtimeId,
+      runtimeId: piId,
       'mexericaPiMove.runtimeId': engineId,
       archivedAt: { $exists: false },
     })

@@ -136,11 +136,14 @@ not. `GET /agent/bots/:sessionId/engine` says which way is open, to the Agent's 
   could charge another account.
 - The model has to exist on the destination, otherwise nothing changes.
 - The Agent's private topics on the same connection move with it, to Pi before the Agent and back after
-  it, so that one interrupted halfway still answers.
+  it, so that one interrupted halfway still answers. The same request again moves the ones left. After an
+  interrupted return the Agent's screen offers to finish it, whatever the switches say.
+- A topic opened, or given another model, during a move waits for it and uses the engine the Agent is on
+  by then. A move refuses to start while that is going on.
 - A conversation or topic that is busy refuses the move. A computer that is off does too.
 
 Tests: `server/engine/pi-move.test.ts`, `server/engine/pi-move.mongo.test.ts`,
-`server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
+`server/engine/pi-move-topics.mongo.test.ts`, `server/engine/pi-move-own-key.mongo.test.ts` and `engine/catalog-pi.test.ts`.
 `scripts/e2e/run-pi-move.ts` runs both engines through the real server. `scripts/e2e/run-pi-round-trip.ts`
 takes an Agent with 45 messages of the person's to Pi, back and to Pi again, and after each move
 counts what the person sees, what the model is sent, the file, the connector's calls and an open
