@@ -20,6 +20,7 @@ import { observerMayReach } from '../reserved-bots/boundary'
 import { createProject, deleteProject, updateProject } from '../projects/service'
 import { mongoProjectStore, projects } from '../projects/store'
 
+import { taskFor } from './decision/watch'
 import {
   bergaDispatchDeps,
   dispatchBerga,
@@ -27,6 +28,7 @@ import {
   recoverBergaDispatch,
   setupBergaDispatch,
 } from './dispatch'
+import { correctionStep } from './dispatch-corrections'
 import { eligibleBot } from './dispatch-deps'
 import { bergaRequests } from './dispatch-store'
 import { bergaProjects } from './project-bots'
@@ -222,6 +224,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga and the projects’ Agents
       mexericaProjectId: shop._id,
       projectBotId: bot,
     })
+    // Berga follows the step it gave, though it writes nothing in it.
+    const doc = (await bergaRequests().findOne({ teamId: TEAM }))!
+
+    expect(await correctionStep(doc, doc.steps[0]!)).toMatchObject({ sessionId: taskId })
+    expect(
+      await taskFor({ ...asks(ANA), originSessionId: BERGA[ANA]! } as never, taskId),
+    ).toMatchObject({ sessionId: taskId })
     await finish(taskId, bot)
     const [view] = await listBergaRequests(ana)
 

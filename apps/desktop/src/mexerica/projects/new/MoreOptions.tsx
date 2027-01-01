@@ -4,8 +4,9 @@ import { ChevronRight } from 'lucide-react'
 import { t } from '../../../i18n'
 import { useDriveBrowser } from '../../drive/browser'
 import { CategoryField } from '../CategoryField'
-import { DriveFolderField } from '../DriveFolderField'
 import { useProjectCategoriesEnabled, useProjectDriveFolderEnabled } from '../queries'
+
+import { NewDriveFolder } from './NewDriveFolder'
 
 import type { ProjectDraft } from '../contract'
 
@@ -14,12 +15,14 @@ export function MoreOptions({
   teamId,
   userId,
   draft,
+  makesFolders,
   disabled,
   onChange,
 }: {
   teamId: string
   userId: string
   draft: ProjectDraft
+  makesFolders: boolean
   disabled: boolean
   onChange: (patch: Partial<ProjectDraft>) => void
 }) {
@@ -47,11 +50,11 @@ export function MoreOptions({
           />
         )}
         {drive && (
-          <DriveFolderField
+          <NewDriveFolder
             teamId={teamId}
             userId={userId}
-            folder={draft.driveFolder ?? ''}
-            editable
+            draft={draft}
+            offered={makesFolders}
             disabled={disabled}
             onChange={(driveFolder) => onChange({ driveFolder })}
           />
