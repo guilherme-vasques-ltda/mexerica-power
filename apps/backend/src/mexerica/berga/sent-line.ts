@@ -4,6 +4,8 @@ import { redactSecretsSync } from '@/lib/secrets/scan'
 import { SHOWN_COMMAND_CHARS } from '../command-guard/refusals'
 import { parsedJson } from '../outside-signals/tool-result'
 
+import { withoutCardNumbers } from './card-number'
+
 const SHOWN_CHARS = 200
 const SHOWN_ITEMS = 3
 const NAME_CHARS = 120
@@ -34,6 +36,16 @@ function hides(field: string) {
 }
 
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+
+/** Hidden before it is cut, since half a secret is still part of one. */
+function clean(value: unknown, max: number): unknown {
+  if (typeof value === 'string') return cut(withoutCardNumbers(redactSecretsSync(value)), max)
+  if (typeof value !== 'number') return value
+  const hidden = withoutCardNumbers(String(value))
+
+  return hidden === String(value) ? value : hidden
+}
+
 const opened = (value: unknown) =>
   typeof value === 'string' ? (parsedJson(value) ?? value) : value
 const size = (value: unknown) => JSON.stringify(value)?.length ?? 0
@@ -56,12 +68,9 @@ function leads(args: unknown): Leaf[] {
         visit(one, field, MONEY.test(word) ? 'money' : PLACE.test(word) ? 'place' : kind, depth + 1)
       }
     else if (kind) {
-      const shownValue =
-        typeof value === 'string' ? cut(redactSecretsSync(value), LEAD_CHARS) : value
-
       found.push({
         name: cut(name, LEAD_CHARS),
-        text: JSON.stringify(shownValue),
+        text: JSON.stringify(clean(value, LEAD_CHARS)),
         depth,
         kind,
       })
@@ -91,7 +100,7 @@ function body(args: unknown) {
     if (value && typeof value === 'object')
       return Object.fromEntries(Object.entries(value).toSorted(([, a], [, b]) => size(a) - size(b)))
 
-    return typeof value === 'string' ? cut(redactSecretsSync(value), SHOWN_CHARS) : value
+    return clean(value, SHOWN_CHARS)
   })
 }
 
