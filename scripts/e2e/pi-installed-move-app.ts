@@ -16,19 +16,21 @@ const FILLER = 'the quick tangerine goes to the market and back again. '.repeat(
 
 // The screen keeps a new key for Pi on a computer that has one, so an Agent of before is made the
 // way it was: the key goes to the built-in AI by the app's own channel.
-export async function connect(page: Page, teamId: string, baseUrl: string, apiKey: string) {
+export async function connect(
+  page: Page,
+  teamId: string,
+  baseUrl: string,
+  apiKey: string,
+  models = ['first', 'second'],
+) {
   await until(
     'the built-in AI to take the key',
     () =>
       page.evaluate(
-        ([id, url, key]) =>
+        ({ id, value }) =>
           (window as unknown as { api: Record<string, (...all: unknown[]) => Promise<unknown>> })
-            .api.engineConnect!(id, {
-            card: 'other',
-            label: 'Local AI',
-            value: { baseUrl: url, type: 'openai-chat', models: ['first', 'second'], apiKey: key },
-          }),
-        [teamId, baseUrl, apiKey] as const,
+            .api.engineConnect!(id, { card: 'other', label: 'Local AI', value }),
+        { id: teamId, value: { baseUrl, type: 'openai-chat', models, apiKey } },
       ),
     3 * 60_000,
   )
@@ -53,9 +55,14 @@ async function approve(page: Page) {
 
 // Message number `i` typed in the app, which the AI answers with REPLY-i after `before`. The answer
 // is escaped in the message, so that only the Agent's own bubble reads as one.
-export async function say(page: Page, agent: Agent, i: number, before: Step[] = [], long = true) {
+export async function say(
+  page: Page,
+  agent: Agent,
+  i: number,
+  { before = [] as Step[], long = true, usage = undefined as Step['usage'] } = {},
+) {
   const reply = `REPLY-${number(i)}`
-  const list = [...before, post(reply), { text: 'ok' }]
+  const list = [...before, post(reply), { text: 'ok' }].map((step) => ({ ...step, usage }))
   const text = steps(`MSG-${number(i)} ${long ? FILLER : ''}`, list).replace(
     `"text":"${reply}"`,
     `"text":"R\\u0045PLY-${number(i)}"`,

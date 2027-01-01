@@ -116,7 +116,13 @@ export async function startMoveAi(models: string[]) {
           }
         : { role: 'assistant', content: step.text ?? 'ok' }
       const finish = step.tool ? 'tool_calls' : 'stop'
-      const usage = { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 }
+      const [prompt, cached, output] = (step as Step).usage ?? [100, 0, 10]
+      const usage = {
+        prompt_tokens: prompt,
+        completion_tokens: output,
+        total_tokens: prompt + output,
+        prompt_tokens_details: { cached_tokens: cached },
+      }
       const base = { id: 'e2e', created: 1, model }
 
       if (!stream)

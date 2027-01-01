@@ -122,7 +122,7 @@ try {
     const from = ai.requests.length
 
     i++
-    const pressed = await say(page, agent, i, before, long)
+    const pressed = await say(page, agent, i, { before, long })
 
     sent.push(i)
     replies.push(i)
