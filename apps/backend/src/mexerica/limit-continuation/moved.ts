@@ -57,7 +57,7 @@ export async function sayMovedOn(
   const moved = pushTemplate(language, 'limitMovedNotice')
 
   if (!part.message.includes(waits)) return
-  emit({ ...part, message: part.message.replace(waits, moved) })
+  emit({ ...part, message: part.message.replace(waits, moved), code: 'limit_moved' })
   try {
     const where = { sessionId: turn.sessionId, userId: turn.userId, messageId }
     // The stored words, not the ones just sent: storing may have hidden a secret in them.
@@ -67,7 +67,12 @@ export async function sayMovedOn(
     if (kept)
       await agentMessages().updateOne(
         { ...where, 'parts.id': part.id },
-        { $set: { 'parts.$.message': kept.message.replace(waits, moved) } },
+        {
+          $set: {
+            'parts.$.message': kept.message.replace(waits, moved),
+            'parts.$.code': 'limit_moved',
+          },
+        },
       )
   } catch (error) {
     logError('mexerica.limit_continuation.notice_failed', error, { session_id: turn.sessionId })

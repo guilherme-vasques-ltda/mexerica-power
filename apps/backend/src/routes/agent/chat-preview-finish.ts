@@ -22,6 +22,7 @@ import {
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { scheduleContextCompactionAfterTurn } from '@/mexerica/auto-compaction/schedule'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
+import { continuesAfterLimit } from '@/mexerica/limit-continuation/continue'
 import { sayingNext } from '@/mexerica/limit-continuation/note'
 import type { CutReply } from '@/mexerica/limit-continuation/moved'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
@@ -185,6 +186,8 @@ export async function persistInterruptedPreviewTurn(args: {
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
     ...(isChromeModelRefused(args.error) ? REFUSED_PART : {}),
+    // Its request to go on waits in the queue: the apps say that, not to try again.
+    ...(continuesAfterLimit(args.error) ? { code: 'limit_waits' } : {}),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
   }
 

@@ -12995,6 +12995,8 @@
   "The update is waiting. Continue it or cancel it.": "更新正在等待。請繼續或取消。",
   "The update took too long. It will try again later, or you can try now.": "更新耗時過長。稍後會重試，你也可以現在重試。",
   "The update will start when Bots and tasks finish replying.": "智慧體與工作完成回覆後就會開始更新。",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "已達使用上限。其中一部分已經完成。額度恢復後，智慧體會自動從那裡繼續。",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "已達使用上限。其中一部分已經完成。智慧體已切換到另一個 AI，會自動從那裡繼續。",
   "The usage limit was reached. Try again later.": "已達使用上限。請稍後再試。",
   "The user approved this execution (per-command approval or a standing allow rule)": "使用者已核准此次執行（逐一核准或透過常設允許規則）",
   "The validator was truncated by the metadata safety budget.": "驗證器因中繼資料安全上限而遭截斷。",

@@ -12995,6 +12995,8 @@
   "The update is waiting. Continue it or cancel it.": "আপডেট অপেক্ষায় আছে। চালিয়ে যান বা বাতিল করুন।",
   "The update took too long. It will try again later, or you can try now.": "আপডেটটি খুব বেশি সময় নিয়েছে। এটি পরে আবার চেষ্টা করবে, অথবা আপনি এখন চেষ্টা করতে পারেন।",
   "The update will start when Bots and tasks finish replying.": "এজেন্ট এবং জবগুলি উত্তর দেওয়া শেষ হলে আপডেট শুরু হবে৷",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "ব্যবহারের সীমা পৌঁছে গেছে। এর কিছু অংশ হয়ে গেছে। সীমা নবায়ন হলে এজেন্ট নিজে থেকেই সেখান থেকে এগোবে।",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "ব্যবহারের সীমা পৌঁছে গেছে। এর কিছু অংশ হয়ে গেছে। এজেন্ট অন্য একটি AI-তে চলে গেছে এবং নিজে থেকেই সেখান থেকে এগোচ্ছে।",
   "The usage limit was reached. Try again later.": "ব্যবহারের সীমা পৌঁছে গেছে। পরে আবার চেষ্টা করুন.",
   "The user approved this execution (per-command approval or a standing allow rule)": "ব্যবহারকারী এই মৃত্যুদন্ড অনুমোদন করেছেন (প্রতি-কমান্ড অনুমোদন বা স্থায়ী অনুমতির নিয়ম)",
   "The validator was truncated by the metadata safety budget.": "মেটাডেটা নিরাপত্তা বাজেট দ্বারা যাচাইকারীকে ছাঁটাই করা হয়েছে।",

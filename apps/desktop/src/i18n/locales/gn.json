@@ -12995,6 +12995,8 @@
   "The update is waiting. Continue it or cancel it.": "Ñembopyahu oha'arõ. Esegi térã embogue.",
   "The update took too long. It will try again later, or you can try now.": "Pe actualización ipukueterei. Oñeha’ã jeýta upe rire, térã ikatu reñeha’ã ko’áĝa.",
   "The update will start when Bots and tasks finish replying.": "Pe ñembopyahu oñepyrũta Agente-kuéra ha tembiapo ombohovái rire.",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "Ojehupyty límite de uso. Peteĩ hendápe ojejapóma. Agente oku’e jey ijehegui upégui oñembopyahúvo límite.",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "Ojehupyty límite de uso. Peteĩ hendápe ojejapóma. Agente ohasa ambue IA-pe ha oku’e jey ijehegui upégui.",
   "The usage limit was reached. Try again later.": "Ojehupyty límite de uso. Eñeha’ã jey upe rire.",
   "The user approved this execution (per-command approval or a standing allow rule)": "Pe puruhára omoneĩ ko ejecución (aprobación por comando térã peteĩ regla permiso de pie).",
   "The validator was truncated by the metadata safety budget.": "Pe validador oñemboty pe presupuesto seguridad metadato rehegua rupive.",

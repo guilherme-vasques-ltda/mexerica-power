@@ -12995,6 +12995,8 @@
   "The update is waiting. Continue it or cancel it.": "اپ ڈیٹ منتظر ہے۔ جاری رکھیں یا منسوخ کریں۔",
   "The update took too long. It will try again later, or you can try now.": "اپ ڈیٹ میں کافی وقت لگا۔ یہ بعد میں دوبارہ کوشش کرے گا، یا آپ ابھی کوشش کر سکتے ہیں۔",
   "The update will start when Bots and tasks finish replying.": "جب ایجنٹ اور ٹاسک جواب دینا مکمل کر لیں گے تو اپ ڈیٹ شروع ہو جائے گا۔",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "استعمال کی حد تک پہنچ گئی۔ اس کا کچھ حصہ ہو چکا ہے۔ حد کی تجدید پر ایجنٹ وہیں سے خود جاری رکھے گا۔",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "استعمال کی حد تک پہنچ گئی۔ اس کا کچھ حصہ ہو چکا ہے۔ ایجنٹ دوسرے AI پر منتقل ہو گیا ہے اور وہیں سے خود جاری رکھ رہا ہے۔",
   "The usage limit was reached. Try again later.": "استعمال کی حد تک پہنچ گئی۔ بعد میں دوبارہ کوشش کریں۔",
   "The user approved this execution (per-command approval or a standing allow rule)": "صارف نے اس عمل کی منظوری دے دی (فی حکم کی منظوری یا مستقل اجازت کا اصول)",
   "The validator was truncated by the metadata safety budget.": "میٹا ڈیٹا سیفٹی بجٹ کے ذریعہ توثیق کنندہ کو چھوٹا کردیا گیا تھا۔",

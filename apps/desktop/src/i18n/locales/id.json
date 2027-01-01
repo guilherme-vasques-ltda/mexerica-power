@@ -12995,6 +12995,8 @@
   "The update is waiting. Continue it or cancel it.": "Pembaruan sedang menunggu. Lanjutkan atau batalkan.",
   "The update took too long. It will try again later, or you can try now.": "Pembaruan memakan waktu terlalu lama. Akan dicoba lagi nanti, atau Anda dapat mencoba sekarang.",
   "The update will start when Bots and tasks finish replying.": "Pembaruan akan dimulai setelah Agen dan pekerjaan selesai membalas.",
+  "The usage limit was reached. Part of this was already done, and the Agent goes on from there by itself when the limit renews.": "Batas penggunaan tercapai. Sebagian sudah dikerjakan. Agen melanjutkannya sendiri dari sana saat batas diperbarui.",
+  "The usage limit was reached. Part of this was already done. The Agent moved to another AI and goes on from there by itself.": "Batas penggunaan tercapai. Sebagian sudah dikerjakan. Agen beralih ke AI lain dan melanjutkannya sendiri dari sana.",
   "The usage limit was reached. Try again later.": "Batas penggunaan tercapai. Coba lagi nanti.",
   "The user approved this execution (per-command approval or a standing allow rule)": "Pengguna menyetujui eksekusi ini (persetujuan per perintah atau aturan izin tetap)",
   "The validator was truncated by the metadata safety budget.": "Validator terpotong oleh batas aman metadata.",

@@ -234,6 +234,8 @@ test('a cut reply whose conversation moved to another AI says so, not that it wa
     expect(said[0]).toContain('goes on from there by itself when the limit renews')
     expect(said[1]).toContain('moved to another AI and goes on from there by itself')
     expect(said[1]).not.toContain('when the limit renews')
+    expect(said[0]).toContain('"code":"limit_waits"')
+    expect(said[1]).toContain('"code":"limit_moved"')
     expect(rewritten).toHaveLength(1)
     expect(rewritten[0]).toContain('moved to another AI and goes on from there by itself')
     expect(rewritten[0]).not.toContain('when the limit renews')
