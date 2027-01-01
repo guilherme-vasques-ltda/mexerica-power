@@ -13,6 +13,7 @@ for slot in 0...1 {
     let label = NSTextField(labelWithString: "Preparando")
     label.frame = NSRect(x: 24, y: 55, width: 342, height: 38)
     label.setAccessibilityRole(.staticText)
+    label.setAccessibilityLabel("Preparando")
     window.contentView?.addSubview(label)
     windows.append(window)
     labels.append(label)
@@ -27,7 +28,10 @@ Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
           let slot = obj["slot"] as? Int, windows.indices.contains(slot) else { return }
     saw = raw
     if obj["close"] as? Bool == true { windows[slot].close(); return }
-    if let text = obj["text"] as? String { labels[slot].stringValue = text }
+    if let text = obj["text"] as? String {
+        labels[slot].stringValue = text
+        labels[slot].setAccessibilityLabel(text)
+    }
     if obj["front"] as? Bool == true {
         windows[slot].makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)

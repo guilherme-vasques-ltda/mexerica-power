@@ -15,7 +15,7 @@ patch('watch/read.ts', [
   ["      const gate = runtime.checkCapture(grant, current, true)", "      const gate = runtime.checkCapture(grant, current, true)\n      console.error('Watch trace: capture', gate.kind, current.focused)"],
   ["    if (typeof before === 'string')", "    console.error('Watch trace: before', typeof before === 'string' ? before : 'ok')\n    if (typeof before === 'string')"],
   ["    if (typeof after === 'string')", "    console.error('Watch trace: after', typeof after === 'string' ? after : 'ok', !!snapshot)\n    if (typeof after === 'string')"],
-  ["  if (!lines) return", "  console.error('Watch trace: lines', lines?.length ?? 0, !!snapshot.cut, snapshot.nodes.filter(({role}) => role === 'AXStaticText').length, lines?.includes('Preparando') ?? false, lines?.includes('Exportação concluída') ?? false)\n  if (!lines) return"],
+  ["  if (!lines) return", "  console.error('Watch trace: lines', lines?.length ?? 0, !!snapshot.cut, lines?.includes('Preparando') ?? false, lines?.includes('Exportação concluída') ?? false, snapshot.nodes.map(({role}) => /^AX[A-Za-z]+$/u.test(role) ? role : 'other').join(','))\n  if (!lines) return"],
 ])
 
 patch('watch/host.ts', [

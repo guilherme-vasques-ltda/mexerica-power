@@ -95,10 +95,11 @@ try {
     await status('before start')
     await send({ type: 'watchStart', id: choices[second ? 1 : 0].id, minutes: 15 })
     await status('after start')
-    await until('watch starts', async () => (await frame())?.phase === 'watching', 12_000)
+    await until('watch starts', async () => ['watching', 'unavailable'].includes((await frame())?.phase), 12_000)
     if (serial < 5) shot('vigiando.png')
     await sleep(6100)
     await status('baseline')
+    if ((await frame())?.phase !== 'watching') throw new Error('Fixture text baseline is unreadable')
   }
   const stop = async () => {
     await send({ type: 'watchStop' })
