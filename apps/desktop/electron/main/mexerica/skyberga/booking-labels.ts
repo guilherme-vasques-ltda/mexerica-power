@@ -28,6 +28,7 @@ const NAMES = `
     (?:pesan|booking|reservasi) (?:sekarang|kamar|meja|tiket|online)
     (?:buat|konfirmasi) (?:pesanan|reservasi)
     (?:今すぐ)?(?:予約|注文)(?:する|を確定(?:する)?|を確認する)
+    今すぐ(?:予約|注文)
     (?:지금 ?)?(?:예약|주문)(?:하기| 확정)?
     (?:立即|马上|馬上|确认|確認)?(?:预订|預訂|预约|預約|订购|訂購|下单|下單)
     (?:提交|确认|確認)(?:订单|訂單)
@@ -42,10 +43,15 @@ const NAMES = `
   .map((line) => line.trim())
   .join('|')
 const BOOKS = new RegExp(`^(?:${NAMES})$`, 'u')
-const PRICE = /\p{Sc}\s?[\p{Nd}.,]{1,12}|[\p{Nd}.,]{1,12}\s?\p{Sc}/gu
+/** With the letters of the currency, as in "R$ 50" and "US$50". */
+const PRICE = /(?<!\p{L})\p{L}{0,3}\p{Sc}\s?[\p{Nd}.,]{1,12}|[\p{Nd}.,]{1,12}\s?\p{Sc}/gu
+/** What is left before a price: "Book for $120". */
+const FOR = / (?:for|from|por|a partir de|desde|pour|für|ab|per|da|za|od|за|от|від|seharga)$/u
 
 export function books(label: string): boolean {
-  const name = label.normalize('NFC').toLowerCase().replace(PRICE, ' ')
+  const name = label.normalize('NFC').toLowerCase()
+  const bare = name.replace(PRICE, ' ')
+  const words = (bare.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).join(' ')
 
-  return BOOKS.test((name.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).join(' '))
+  return BOOKS.test(bare === name ? words : words.replace(FOR, ''))
 }
