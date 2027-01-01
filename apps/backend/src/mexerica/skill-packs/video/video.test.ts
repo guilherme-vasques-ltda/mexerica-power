@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -7,6 +8,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -234,6 +236,23 @@ describe('run.mjs', () => {
       expect(run(...call).status).toBe(0)
     },
   )
+
+  linux('a folder that stopped work left behind does not hold the same command', () => {
+    editor('exit 0')
+    const id = createHash('sha256')
+      .update(JSON.stringify(['edit', realpathSync(videos), ...call.slice(2)]))
+      .digest('hex')
+      .slice(0, 16)
+    const left = join(programs, 'video', 'jobs', id)
+
+    mkdirSync(left, { recursive: true })
+    utimesSync(left, 1, 1)
+    const asked = Date.now()
+
+    expect(run(...call).status).toBe(0)
+    expect(Date.now() - asked).toBeLessThan(5000)
+    expect(existsSync(left)).toBe(false)
+  })
 
   test('without an answer that Stop can reach, nothing starts', () => {
     rmSync(turn)
