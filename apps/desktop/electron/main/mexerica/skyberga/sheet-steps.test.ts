@@ -71,6 +71,15 @@ test('a formula cut in pieces is not put together in a sheet', async () => {
   }
 })
 
+test('a formula that may take a sheet elsewhere stays with the person, and a sum is typed', async () => {
+  const out = await run([type('B3', `=${PART}`)])
+
+  assert.deepEqual([out.reason, out.cell], ['locked', '143'])
+  const sum = await run([type('B3', '=SUM(B1:B2)')])
+
+  assert.deepEqual([sum.status, sum.cell], ['done', '=SUM(B1:B2)'])
+})
+
 test('a cell someone is writing in stays as they left it', async () => {
   const { reason, cell } = await run([type('B3', '187')], { writing: true })
 
