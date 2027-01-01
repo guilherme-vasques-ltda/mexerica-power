@@ -7,7 +7,7 @@ import { notifyAvailableCloudMachines } from '../cloud-customer/notify-me'
 import { sendCloudRetentionEmails } from '../cloud-customer/retention-notices'
 import { advancePendingBillingActions } from '../cloud-commerce/billing-action-processing'
 
-import type { CloudSaleSimulator } from './types'
+import type { CloudSaleRuntime } from './types'
 import type { SalePorts } from '../cloud-checkout/ports'
 
 export const CLOUD_SALE_SWEEP_MS = 60_000
@@ -38,17 +38,17 @@ export async function runCloudSalePass(deps: CloudSaleWorkerDeps): Promise<boole
 
 export function startCloudSaleWorker(
   ports: SalePorts,
-  simulator: CloudSaleSimulator,
+  sale: Pick<CloudSaleRuntime, 'keepMs' | 'remindBeforeMs' | 'renewalPass' | 'deliveryPass'>,
   overrides: Partial<CloudSaleWorkerDeps> = {},
 ) {
   const now = overrides.now ?? (() => new Date())
   const tasks = overrides.tasks ?? [
-    () => advancePendingBillingActions(ports, now(), simulator.keepMs),
+    () => advancePendingBillingActions(ports, now(), sale.keepMs),
     () => advancePendingCheckouts(ports, now()),
-    () => simulator.renewalPass(now()),
-    () => simulator.deliveryPass(now()),
+    () => sale.renewalPass(now()),
+    () => sale.deliveryPass(now()),
     () => notifyAvailableCloudMachines(now()),
-    () => sendCloudRetentionEmails(ports, simulator.remindBeforeMs, simulator.keepMs, now()),
+    () => sendCloudRetentionEmails(ports, sale.remindBeforeMs, sale.keepMs, now()),
   ]
   const deps: CloudSaleWorkerDeps = {
     claim: overrides.claim ?? claimRun,
