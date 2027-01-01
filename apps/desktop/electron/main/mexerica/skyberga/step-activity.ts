@@ -4,6 +4,7 @@ import { aimedAt } from './aim.ts'
 import { amountIn, forBar } from './amount.ts'
 import { shownName } from './approve-step.ts'
 import { targetIn } from './label-ending.ts'
+import { everyone } from './addressed.ts'
 import { books } from './booking-labels.ts'
 import { confirmReason } from './confirm-policy.ts'
 import { paysNow } from './pay-labels.ts'
@@ -33,6 +34,8 @@ type Around = {
   checkout?: Sight['checkout']
   /** The text of a message was written there. */
   body?: boolean
+  /** Everyone a message there was written to, or only those surely so. */
+  people?: (sure: boolean) => readonly string[]
 }
 
 /**
@@ -53,7 +56,7 @@ function sendsForm({ mark, direct, aim, recipient }: WorkStep, body = false) {
  * only who a message goes to, which the window already had to show.
  */
 export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
-  const { window, picked, checkout, body } = around
+  const { window, picked, checkout, body, people } = around
   const { ends, mark, selector, said, aim } = step
   const what = mark?.what ?? 'other'
   const label = aim?.name ?? selector?.redactedLabel ?? ''
@@ -79,13 +82,19 @@ export function questionOf(step: WorkStep, around: Around = {}): HoldFor {
 
     return { kind: 'delete', what, to: forBar(on) ?? forBar(targetIn(label)) ?? forBar(picked) }
   }
-  if (what === 'form' && host) return { kind: 'send', what, to: forBar(host) }
+  const written = (body && people?.(true)) || []
+
+  if (what === 'form' && host)
+    return { kind: 'send', what, to: everyone(null, written) ?? forBar(host) }
   const to = step.under === undefined ? said.to : null
 
   return {
     kind: 'send',
     what,
-    to: forBar(targetIn(label)) ?? forBar(to as string | undefined) ?? forBar(mark?.to),
+    to: everyone(
+      forBar(targetIn(label)) ?? forBar(to as string | undefined) ?? forBar(mark?.to),
+      people?.(false) ?? [],
+    ),
   }
 }
 

@@ -112,7 +112,7 @@ const PAGE = 'url:'
 const opensPlace = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 
-const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
+export const isAddress = ({ selector }: WorkStep, names = ADDRESS) =>
   selector?.role !== 'AXTextArea' && names.test(plain(selector?.redactedLabel ?? ''))
 
 export const isBody = ({ selector }: WorkStep) =>

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 787] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 795] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -62,6 +62,7 @@ import {
   typedIn,
 } from './work-step.ts'
 
+import type { createAddressed } from './addressed.ts'
 import type { DownloadAsk } from './download-ask.ts'
 import type { SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
@@ -92,6 +93,8 @@ type Deps = ReturnType<typeof createStepHands> & {
   mayAnswer: (grant: SkybergaGrant, site?: string) => boolean
   /** The person said no to a payment. */
   declined?: () => void
+  /** Who the messages not sent yet were written to. */
+  addressed: ReturnType<typeof createAddressed>
   /** A job is over, however it ended. */
   over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
@@ -419,6 +422,7 @@ export function createStepWork(deps: Deps) {
             picked: on && on !== 'many' ? on.name : null,
             checkout: place.checked()?.checkout,
             body: hasBody(drafts),
+            people: (sure) => (target ? deps.addressed.at(target.window, sure) : []),
           })
 
           if (question.kind === 'pay' && deps.mayPay?.() === false) return fail('locked')
@@ -451,6 +455,7 @@ export function createStepWork(deps: Deps) {
         deps.paid?.(sent)
         if (!sent) delete current.tried
         if (sent && !askedName) attempted.add(step, target)
+        if (sent && step.ends === 'send' && target) deps.addressed.sent(target.window, false)
         if (sent && moves(step)) picked = outcome.ok ? pickedBy(step) : null
         if (sent) names.sent(step, target?.window.bundleId)
         if (sent && !offScreen(step))
@@ -459,6 +464,8 @@ export function createStepWork(deps: Deps) {
         if (sent && !step.ends && !step.name && !offScreen(step)) {
           place.written(step, outcome.ok, tab)
           drafts = afterStep({ ...drafts, site: target?.window.site }, step)
+          if (target) deps.addressed.typed(step, target.window)
+          if (step.direct?.action === 'open_url') deps.addressed.opened(step.direct.url)
         }
 
         const event =
@@ -509,6 +516,7 @@ export function createStepWork(deps: Deps) {
           (step.keepsGoing && outcome.reason === 'unconfirmed')
         ) {
           if (step.ends === 'send') drafts = afterSend(drafts, step, sentItem)
+          if (sentItem && target) deps.addressed.sent(target.window, true)
           report('done', undefined, { sentItem, savedOnDesktop, askedName, answered })
           // Told as done already: only what the page says is still to come.
           if (isForm && !answered && (await responds())) {

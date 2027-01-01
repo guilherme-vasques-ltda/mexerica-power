@@ -47,6 +47,8 @@ export function createLiveQuestion(
     grant: SkybergaGrant,
     signal: AbortSignal,
   ) => Promise<MessageShown> = async () => NOT_READ,
+  /** Everyone the message in that window was written to. */
+  people: (window: StepWindow, sure: boolean) => readonly string[] = () => [],
 ) {
   let line = ''
   /** What was already said when the question came up is no answer to it. */
@@ -78,6 +80,8 @@ export function createLiveQuestion(
     /** Live wrote in a field: a Return right after it may send it. */
     typed(role: string, label: string, text: string) {
       typed = readWorkSteps([{ action: 'type', role, label, text }])?.[0] ?? null
+
+      return typed
     },
     guard:
       (direct: Direct): Direct =>
@@ -115,7 +119,11 @@ export function createLiveQuestion(
         const at = window
         const byKey = step.under === undefined
         const held = await askShowing(
-          questionOf(step, { window: at ?? undefined }),
+          questionOf(step, {
+            window: at ?? undefined,
+            body: true,
+            people: (sure) => (at ? people(at, sure) : []),
+          }),
           async () => (at ? message(at, byKey, grant, signal) : NOT_READ),
           (shown) => hold.wait(grant, shown, signal),
         )
