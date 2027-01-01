@@ -29,3 +29,9 @@ nice -n 15 node --experimental-strip-types run-sky-win.mjs
 The local fixture contains no real recipients or files. Leave setup captures and results on the
 bench. Record the exact package SHA, each attempted step and refusal, the site counter, and the
 independent file check.
+
+For the Explorer case, `WINDOWS_DELETE_STAGE=attach` temporarily joins the input threads to
+prepare the native dialog in the foreground, then detaches them before the assistant is allowed
+to click. Verify the native foreground window is Explorer's `Delete File` dialog (`#32770`), and
+capture that window itself while it is still foreground. A whole-desktop screenshot can omit
+the dialog. The captured image should show the disposable file and the Yes/No buttons.
