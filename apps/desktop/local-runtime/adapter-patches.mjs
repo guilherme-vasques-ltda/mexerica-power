@@ -48,7 +48,7 @@ const LINKED_REPOS = [
 ].join('\n')
 
 /** Codex names a session by its thread: which conversation each is, as it opens or comes back. */
-const THREAD_HOMES = /nuphosThreadHomes\.set\(threadId, [^\n]+\)\n/gu
+const THREAD_HOMES = /nuphosThreadHomes\.set\(threadId, [^\r\n]+\)\r?\n/gu
 const THREAD_BOTS = 'const mexericaThreadBots = new Map()\n'
 
 /** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */

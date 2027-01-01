@@ -85,6 +85,13 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     patched,
     /sessionState\.additionalDirectories = await mexericaLinkedForCodex\(sessionState\.cwd, mexericaThreadBots\.get\(params\.sessionId\)\)/u,
   )
+  // On Windows the runtime's own files reach the bundle with that system's line endings.
+  const windows = source.replace(/( {2}nuphosThreadHomes\.set\(threadId, [^\n]+\))\n/gu, '$1\r\n')
+
+  assert.equal(
+    patchDesktopAdapter(windows, 'codex').match(/mexericaThreadBots\.set\(/gu)?.length,
+    2,
+  )
   // The env Codex's session carries names the session, as Claude's does.
   const servers = nuphosBoxDesktopMcpServers(bridge, { NUPHOS_SESSION_ID: 'c1' }, box)
 

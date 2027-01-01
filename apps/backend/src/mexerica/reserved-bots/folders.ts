@@ -121,22 +121,11 @@ export async function reservedFoldersOn(teamId: string, runtimeId: string): Prom
   ]
 }
 
-/**
- * Whether a project's own Bot is working in its project's folder on this computer (MEP-2839). Only the
- * computer knows which folder that is, so a reserved Bot waits whatever its own is.
- */
-async function projectFolderTaken(teamId: string, runtimeId: string | undefined) {
-  const given = await agentConversations()
-    .find({ teamId, projectFolder: { $exists: true } })
-    .toArray()
-  const here = given.filter(
-    (bot) => !runtimeId || sameComputer(runtimeId, bot.projectFolder!.runtimeId),
-  )
+/** Whether a project's own Bot is at work in its project's folder on this computer (MEP-2839). */
+async function projectBotThere(teamId: string, runtimeId: string | undefined) {
+  const { projectFolderTaken } = await import('./project-folder')
 
-  if (here.length === 0) return false
-  const { projectFolderInUse } = await import('../projects/agent-folder')
-
-  return (await Promise.all(here.map((bot) => projectFolderInUse(bot)))).some(Boolean)
+  return projectFolderTaken(teamId, (there) => !runtimeId || sameComputer(runtimeId, there))
 }
 
 export const reservedFolderClash = () =>
@@ -172,6 +161,6 @@ export async function assertFolderSeparate(
     ? await overlappingFolders(root, teamId, folder, runtimeId)
     : await overlappingReservedFolders(teamId, folder, runtimeId)
 
-  if (clashes.length > 0 || (root && (await projectFolderTaken(teamId, runtimeId))))
+  if (clashes.length > 0 || (root && (await projectBotThere(teamId, runtimeId))))
     throw reservedFolderClash()
 }

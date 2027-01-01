@@ -11,19 +11,16 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { logError } from '@/lib/observability'
 
-import { workIn } from '../box-idle/work'
 import { externalLinks, internal } from '../internal-audience'
 import { reservedRootOf } from '../reserved-bots/boundary'
 import { reservedFoldersOn } from '../reserved-bots/folders'
+import { GRANT_MS } from '../reserved-bots/project-folder'
 import { voiceOriginOf } from '../voice/relay/voice-mark'
 
 import { homeFolder } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
-
-const GRANT_MS = 10_000
 
 type Turn = {
   userId: string
@@ -127,7 +124,11 @@ async function grantFor(turn: Turn): Promise<ProjectFolderGrant | undefined> {
 }
 
 /** Asked as the message is about to be sent. Whatever cannot be told leaves the Bot without the folder. */
-export function projectFolderForTurn(args: PreviewChatTurnArgs, turnKey: string, carried: number) {
+export function projectFolderForTurn(
+  args: Parameters<typeof isDirectTaskTurn>[0],
+  turnKey: string,
+  carried: number,
+) {
   const { userId, teamId, sessionId, endpoint } = args
   const { runtimeId } = endpoint
   const { streamId } = args.run
@@ -155,19 +156,4 @@ export function projectFolderForTurn(args: PreviewChatTurnArgs, turnKey: string,
 
     return grant ?? undefined
   }
-}
-
-/** Given and not sent yet, or with the turn that got it, or what it left behind, still running. */
-export async function projectFolderInUse(bot: AgentConversation, now = Date.now()) {
-  const running = bot.claudeCodePreviewContext?.activeTurnKey
-
-  // A later message that came without the folder took it back.
-  if (!bot.projectFolder || (running && running !== bot.projectFolder.turnKey)) return false
-  if (now - bot.projectFolder.at.getTime() < GRANT_MS) return true
-  if (await activeRunForSession(bot.userId, bot.sessionId)) return true
-  const { conversationExecutionState } =
-    await import('@/lib/claude-code-preview/session-execution-state')
-  const state = await conversationExecutionState(bot)
-
-  return state.state !== 'disconnected' && workIn({ sessions: [state] }) !== undefined
 }

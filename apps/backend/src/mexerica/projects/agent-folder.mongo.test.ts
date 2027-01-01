@@ -1,15 +1,19 @@
 // The project's folder for the project's own Bot (MEP-2839), on what is stored. Fictitious data.
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { createBot } from '@/lib/agent/bots'
 import { agentConversations } from '@/lib/agent/db'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
+import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
+import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
 import { prepareExecutionBoundSteer } from '../connector-provenance-steer'
 import { assertFolderSeparate } from '../reserved-bots/folders'
 
+import { projectFolderForTurn } from './agent-folder'
 import { openProjectBot } from './bot'
 import { createProject } from './service'
 import { mongoProjectStore, projects } from './store'
@@ -32,33 +36,22 @@ const live: ProjectDeps = {
 let ready = true
 let running: string | undefined = 'stream'
 
-const admission = await import('@/lib/agent/run-admission')
-const presence = await import('@/lib/agent/devices/local-runtime/presence')
-const state = await import('@/lib/claude-code-preview/session-execution-state')
-const channels = await import('@/lib/agent/live-channels')
-
-await mock.module('@/lib/agent/run-admission', () => ({
-  ...admission,
-  activeRunForSession: async () => (running ? { streamId: running, actorUserId: ana } : null),
-}))
-await mock.module('@/lib/agent/live-channels', () => ({
-  ...channels,
-  liveChannels: async () => [],
-}))
-await mock.module('@/lib/agent/devices/local-runtime/presence', () => ({
-  ...presence,
-  runtimePresenceStore: () => ({ get: async () => ({ status: { projectBotFolder: ready } }) }),
-}))
 let background = false
 
-await mock.module('@/lib/claude-code-preview/session-execution-state', () => ({
-  ...state,
+useAgentRunStore({
+  getActiveAgentRunForSession: async () =>
+    running ? ({ streamId: running, actorUserId: ana, channelIds: [] } as never) : null,
+})
+useLocalRuntimePresence({
+  runtimePresenceStore: () =>
+    ({ get: async () => ({ status: { projectBotFolder: ready } }) }) as never,
+})
+useSessionExecutionState({
   conversationExecutionState: async () => ({
     state: 'idle',
     asyncTasks: background ? { a: { id: 'a', state: 'running' } } : {},
   }),
-}))
-const { projectFolderForTurn } = await import('./agent-folder')
+})
 
 const typed = (over: object = {}) => [
   {
