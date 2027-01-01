@@ -81,6 +81,7 @@ function filesOf(files: readonly string[], sourcePath: string): string[] {
 export async function sourceFiles(
   repos: ReadonlyMap<string, RepoSnapshot>,
   sources: readonly WikiSource[],
+  chars: number = WIKI_LIMITS.sourceChars,
 ): Promise<string> {
   const picked = new Map<string, { repo: RepoSnapshot; path: string }>()
 
@@ -91,9 +92,9 @@ export async function sourceFiles(
     for (const path of source.paths.flatMap((row) => filesOf(repo.files, row)))
       picked.set(`${repo.repo}/${path}`, { repo, path })
   }
-  const each = Math.max(1_200, Math.floor(WIKI_LIMITS.sourceChars / Math.max(1, picked.size)))
+  const each = Math.max(1_200, Math.floor(chars / Math.max(1, picked.size)))
   const sections: string[] = []
-  let left: number = WIKI_LIMITS.sourceChars
+  let left = chars
 
   for (const [name, { repo, path }] of picked) {
     if (left < 200) break

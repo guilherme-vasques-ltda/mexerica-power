@@ -45,7 +45,7 @@ async function snapshotsOf(run: WikiRun, repos: readonly ProjectRepo[]) {
  */
 export async function planBook(run: WikiRun) {
   const fresh = run.repos.filter((repo) => !run.wiki.heads[repo.fullName])
-  const items = run.wiki.itemsAt ? [] : [...run.items]
+  const keys = run.wiki.itemsAt ? [] : run.items.map((item) => item.key)
 
   await planPages(run, {
     repos: fresh.filter((repo) => !run.closed.has(keyOf(repo))),
@@ -53,8 +53,14 @@ export async function planBook(run: WikiRun) {
   })
   for (const repo of fresh)
     if (run.closed.has(keyOf(repo))) await planPages(run, { signature: keyOf(repo), repos: [repo] })
-  while (items.length)
-    await planPages(run, { items: items.splice(0, WIKI_LIMITS.looseItems), brief: true })
+  while (keys.length) {
+    const batch = new Set(keys.splice(0, WIKI_LIMITS.looseItems))
+
+    await run.check()
+    const items = run.items.filter((item) => batch.has(item.key))
+
+    if (items.length) await planPages(run, { items, brief: true })
+  }
 }
 
 async function planPages(
@@ -138,12 +144,17 @@ async function planPages(
 }
 
 /** Everything the given sources say now: files, notes, Works and the project's own words. */
-export async function sourceText(run: WikiRun, sources: readonly WikiSource[]): Promise<string> {
+export async function sourceText(
+  run: WikiRun,
+  sources: readonly WikiSource[],
+  chars?: number,
+): Promise<string> {
   const cited = new Set(sources.map(sourceKey))
   const repos = run.repos.filter((repo) => cited.has(`repo:${keyOf(repo)}`))
   const files = await sourceFiles(
     new Map((await snapshotsOf(run, repos)).map((row) => [row.repo.toLowerCase(), row])),
     sources,
+    chars,
   )
 
   return [
@@ -160,6 +171,7 @@ export async function writeBook(run: WikiRun) {
   const again = new Set<string>()
 
   for (;;) {
+    await run.check()
     const waiting = new Set(run.wiki.toWrite)
     const todo = (await run.view()).pages.filter((page) => waiting.has(page.id))
     const first = todo.filter((page) => !again.has(page.id))

@@ -3,7 +3,7 @@
 import { fitDepth } from './outline'
 import { WIKI_LIMITS, isItem, newId } from './schema'
 
-import type { UpdateReply } from './ai-parse'
+import type { BlockDraft, UpdateReply } from './ai-parse'
 import type { WikiBlock, WikiBook, WikiPage, WikiSource } from './schema'
 
 export type WikiOp = {
@@ -29,31 +29,30 @@ export function applyOps(
   const why: Why = new Map()
 
   for (const { reply, shown, sources, pageSources } of ops) {
-    const { reason } = reply
-    const explain = (id: string) => {
+    const explain = (id: string, reason: string | undefined) => {
       if (reason) why.set(id, { reason, sources })
     }
-    const add = (page: string, part: { heading?: string; text: string }) => {
+    const add = (page: string, part: BlockDraft, reason?: string) => {
       if (blocks.length >= WIKI_LIMITS.blocks) return
       const { heading, text } = part
       const id = newId(heading ?? `${page}-intro`, taken)
 
       taken.add(id)
-      explain(id)
+      explain(id, reason)
       blocks.push({ id, page, ...(heading ? { heading } : {}), text, by: 'ai', sources })
     }
 
-    for (const { page, heading, text, remove } of reply.parts) {
+    for (const { page, heading, text, remove, reason } of reply.parts) {
       if (!pages.has(page)) continue
       const at = blocks.findIndex((block) => block.page === page && block.heading === heading)
       const block = blocks[at]
 
       if (!block) {
-        if (!remove) add(page, { ...(heading ? { heading } : {}), text })
+        if (!remove) add(page, { ...(heading ? { heading } : {}), text }, reason)
         continue
       }
       if (!shown.has(block.id) || block.text === text) continue
-      explain(block.id)
+      explain(block.id, reason)
       if (block.by !== 'ai')
         blocks[at] = {
           ...block,
@@ -85,7 +84,7 @@ export function applyOps(
       taken.add(id)
       pages.set(id, page)
       fitDepth(pages, page)
-      for (const part of parts) add(id, part)
+      for (const part of parts) add(id, part, about)
     }
   }
 

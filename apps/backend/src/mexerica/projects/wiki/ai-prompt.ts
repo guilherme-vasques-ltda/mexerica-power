@@ -78,10 +78,10 @@ export function writePrompt(input: {
 export function updatePrompt(input: { index: readonly string[]; data: string }): string {
   return [
     'The project changed. Rewrite only the sections that became wrong or incomplete for the reader; most changes need nothing.',
-    'For each changed section output "=== page-id | ## Its heading" and the whole new section; for the opening of a page, "=== page-id" and the whole opening. To drop a section that is no longer true, write only (remove) under its line.',
+    'For each changed section output "=== page-id | ## Its heading | what changed for the reader, in one short sentence" and the whole new section; for the opening of a page, "=== page-id | opening | the sentence" and the whole opening. To drop a section that is no longer true, write only (remove) under its line.',
     'Rewrite only sections you were shown. To another page of the book you can add a section with a new heading.',
     'For something new and important, output "=== new | parent-id | Title | one sentence" and the page. Use "-" as parent-id for a chapter.',
-    'End with "=== reason" and one plain sentence on what changed for the reader. If nothing needs to change, output only "=== none".',
+    'If nothing needs to change, output only "=== none".',
     'The book:',
     ...input.index,
     untrusted(input.data),
