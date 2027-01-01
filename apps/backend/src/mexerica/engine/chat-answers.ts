@@ -17,7 +17,8 @@ type Agent = Pick<
   'sessionId' | 'agentRuntime' | 'mexericaPiMove' | 'mexericaPreviousEngine'
 >
 
-const wakeOf = (message: UIMessage) => {
+/** The chat a message came from, when it is a chat's notice. */
+export const wakeOf = (message: UIMessage) => {
   const { sender, sentAt } = parseMessageMetadata(message.metadata) ?? {}
 
   return sender?.id.startsWith(CHANNEL_SENDER_PREFIX)

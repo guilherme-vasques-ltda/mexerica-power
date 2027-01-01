@@ -18,6 +18,7 @@ import type { Json } from './run-pi-common.ts'
 
 const RULE = 'AGENT-RULE-ONE'
 const LONG = Number(process.env.LONG ?? 45)
+const FACT = 'The code word is LIME-FIVE.'
 const FILLER = 'tangerine '.repeat(80)
 const shown = (message: Json) =>
   (message.parts as Json[]).map(({ text }) => String(text ?? '')).join('')
@@ -87,8 +88,13 @@ await prove(async () => {
     must(count(first.messages, RULE) === 1, `the instructions once ${when}`)
     must(!twice.length, `no message twice to the model ${when}, got ${twice.join()}`)
     must(marks.at(-1) === sayings.at(-2), `the latest message to reach the model ${when}`)
-    // Each answer is in the steps of the message that asked for it, and once more where it was given.
-    const unheard = marks.filter((mark) => count(first.messages, mark.replace('MSG', 'ANS')) !== 2)
+    const sent = JSON.stringify(first.messages)
+    const unheard = marks.filter((mark) => {
+      const call = String.raw`\[tool \w*(?:channel_post|nuphos_tool) [^\]]*`
+      const said = new RegExp(`${call}${mark.replace('MSG', 'ANS')}`, 'gu')
+
+      return sent.match(said)?.length !== 1
+    })
 
     must(!unheard.length, `each answer once to the model ${when}, not so after ${unheard.join()}`)
     must(first.key === `Bearer ${KEY}` && first.model === 'first', `the same key and model ${when}`)
@@ -101,7 +107,7 @@ await prove(async () => {
       ({ status }) => status === 'open',
     )
   /** A question holds the Agent where it is until the person answers, and the answer arrives once. */
-  const question = async (when: string, choice: string) => {
+  const openQuestion = async (when: string, choice: string) => {
     const [asked, ...others] = await openQuestions()
 
     must(
@@ -141,14 +147,25 @@ await prove(async () => {
   })
 
   must(ruled.status === 200, `the instructions to be saved, got ${ruled.text}`)
-  while (sayings.length < LONG) await turn([], FILLER)
+  while (sayings.length < LONG)
+    await turn([], sayings.length + 1 === Math.min(5, LONG) ? `${FACT} ${FILLER}` : FILLER)
+  const before = ai.requests.at(-1)!
+
+  must(count(before.messages, FACT) === 1, 'the built-in AI to be sent what message 5 said')
+  console.log(
+    `on the built-in AI the model is sent ${String(sayings.filter((mark) => count(before.messages, mark)).length)} of ${String(LONG)} messages`,
+  )
   await whole('on the built-in AI')
   await local('/copy', { instanceId, models: (await go.offer()).models })
   await until('the pair in the report', async () => (await go.offer())?.ready)
   await go.moved('the move to Pi')
   tools = 'mcp__nuphos_tools__'
   await whole('after the move to Pi')
-  carried('on Pi', await turn())
+  const question = await turn([], 'What is the code word?')
+
+  must(count(question[0]!.messages, FACT) === 1, 'Pi to be sent what message 5 said')
+  carried('on Pi', question)
+  pass('asked about message 5, Pi is sent what it said, as the built-in AI was')
   const orders = await ordersConnector()
   const added = await as('POST', `/teams/${teamId}/mcp-servers`, {
     name: 'orders',
@@ -188,7 +205,7 @@ await prove(async () => {
     botId,
   ) as Json[]
 
-  await question('on Pi', 'PI-GREEN')
+  await openQuestion('on Pi', 'PI-GREEN')
   await whole('after files, a connector and a question on Pi')
   pass('a question holds the move until it is answered, and the answer arrives once')
   pass('the Agent goes to Pi with its history, instructions, key and model, and works there')
@@ -208,7 +225,7 @@ await prove(async () => {
      )`,
     { botId, earlier, id: randomUUID() },
   )
-  await question('on the built-in AI', 'OLD-BLUE')
+  await openQuestion('on the built-in AI', 'OLD-BLUE')
   await whole('after an old question on the built-in AI')
   must(readFileSync(file, 'utf8') === 'FIRST-LINE\n', 'the file as it was')
   must(orders.calls.length === 1, 'no call to the connector again')
