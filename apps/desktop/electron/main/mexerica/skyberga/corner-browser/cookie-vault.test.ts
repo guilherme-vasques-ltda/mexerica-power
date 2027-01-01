@@ -25,6 +25,7 @@ const data: Cookie = {
   expirationDate: 120,
 }
 const cookie = cookieToRestore(data, false, 100)!
+const snapshot = async () => [cookie]
 const live = new AbortController().signal
 
 async function setup(t: { after: (cleanup: () => Promise<void>) => void }) {
@@ -74,14 +75,14 @@ test('only opaque bytes are written; copied files cannot switch account or serve
   for (const other of [b, c]) {
     const { root, vault, path, seal } = await setup(t)
 
-    assert.ok(await vault.save(a, null, [cookie], live))
+    assert.ok(await vault.save(a, null, snapshot, live))
     assert.deepEqual((await vault.open(a, live))?.cookies, [cookie])
     const original = await path('.sealed')
     const originalGeneration = await path('.generation')
     const file = await readFile(original)
 
     assert.notEqual(file.includes(data.value), true)
-    assert.ok(await vault.save(other, null, [cookie], live))
+    assert.ok(await vault.save(other, null, snapshot, live))
     const files = (await readdir(root)).map((name) => join(root, name))
     const moved = files.find((name) => name.endsWith('.sealed') && name !== original)!
     const movedGeneration = files.find(
@@ -96,7 +97,7 @@ test('only opaque bytes are written; copied files cannot switch account or serve
 
 test('erase invalidates a delayed write and an old file left behind by a crash', async (t) => {
   const { root, seal, path, vault } = await setup(t)
-  const oldGeneration = await vault.save(a, null, [cookie], live)
+  const oldGeneration = await vault.save(a, null, snapshot, live)
 
   assert.ok(oldGeneration)
   const sealed = await path('.sealed')
@@ -104,7 +105,7 @@ test('erase invalidates a delayed write and an old file left behind by a crash',
 
   await copyFile(sealed, backup)
   await vault.erase(a)
-  assert.equal(await vault.save(a, oldGeneration, [cookie], live), null)
+  assert.equal(await vault.save(a, oldGeneration, snapshot, live), null)
   await copyFile(backup, sealed)
   assert.deepEqual((await createCookieVault(root, seal).open(a, live))?.cookies, [])
 })
@@ -113,14 +114,14 @@ test('an unavailable key never creates a new file and never overwrites existing 
   const { root, seal, path, vault } = await setup(t)
   const deny = createCookieVault(root, { seal: async () => null, open: async () => null })
 
-  assert.equal(await deny.save(a, null, [cookie], live), null)
+  assert.equal(await deny.save(a, null, snapshot, live), null)
   assert.deepEqual(await readdir(root), [])
-  const generation = await vault.save(a, null, [cookie], live)
+  const generation = await vault.save(a, null, snapshot, live)
   const file = await path('.sealed')
   const before = await readFile(file)
 
   assert.equal(await deny.open(a, live), null)
-  assert.equal(await deny.save(a, generation, [cookie], live), null)
+  assert.equal(await deny.save(a, generation, snapshot, live), null)
   assert.deepEqual(await readFile(file), before)
   assert.deepEqual((await createCookieVault(root, seal).open(a, live))?.cookies, [cookie])
 })

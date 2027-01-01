@@ -112,7 +112,7 @@ export function createCookieVault(root: string, cipher: CookieSeal) {
 
         if (signal.aborted) return null
         if (!generation || !sealed) {
-          return { generation: sealed ? await erase(files) : generation ?? null, cookies: [] }
+          return { generation: sealed ? await erase(files) : (generation ?? null), cookies: [] }
         }
         const content = sealed.subarray(DIGEST_SIZE)
 
@@ -147,14 +147,22 @@ export function createCookieVault(root: string, cipher: CookieSeal) {
         return { generation, cookies: saved.cookies }
       })
     },
-    save(scope: Scope, expected: string | null, cookies: Values, signal: AbortSignal) {
+    save(
+      scope: Scope,
+      expected: string | null,
+      snapshot: () => Promise<Values | null>,
+      signal: AbortSignal,
+    ) {
       return queued(async () => {
-        if (signal.aborted || !validCookies(cookies)) return null
+        if (signal.aborted) return null
         const files = paths(scope)
         const matches = async () =>
           ((await read(files.generation))?.toString('utf8') ?? null) === expected
 
         if (!(await matches()) || signal.aborted) return null
+        const cookies = await snapshot()
+
+        if (signal.aborted || !validCookies(cookies)) return null
         const generation = expected ?? randomUUID()
         const value: RecordV1 = { version: 1, scope, generation, cookies }
         const sealed = await cipher.seal(JSON.stringify(value))
