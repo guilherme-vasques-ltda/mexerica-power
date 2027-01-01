@@ -107,6 +107,20 @@ describe.skipIf(!enabled)('cloud-agent egress hash rotation', () => {
     )
   })
 
+  test('a changed address keeps the hash it was first seen with', async () => {
+    const before = (await agentMachines().findOne({ _id: machineId }))!.egressHash
+    const now = new Date('2099-03-20T12:00:01.500Z')
+    const result = await acceptSignal(
+      signed(publicKey, privateKey, now.getTime()),
+      '203.0.113.99',
+      now,
+    )
+
+    expect(result.problems).toEqual(['egress_changed'])
+    expect((await agentMachines().findOne({ _id: machineId }))?.egressHash).toBe(before)
+    await agentMachines().updateOne({ _id: machineId }, { $unset: { quarantine: '' } })
+  })
+
   test('migrates an existing plain address hash on the next valid signal', async () => {
     const plainHash = createHash('sha256').update('203.0.113.27').digest('hex')
 

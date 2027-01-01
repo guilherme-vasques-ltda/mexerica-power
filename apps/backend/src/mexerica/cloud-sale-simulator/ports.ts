@@ -154,7 +154,7 @@ export function createCloudSaleSimulator(settings: SimulatorSettings): CloudSale
   }
   const renewal = createSimulatorRenewal(ports, settings)
   const deliverRenewal = (command: Parameters<typeof deliverSimulatorRenewal>[0]) =>
-    deliverSimulatorRenewal(command, now)
+    deliverSimulatorRenewal(command, now, settings.sessions)
   const passes = createSimulatorRenewalPasses(renewal, deliverRenewal, now)
   const actions = createSimulatorActions(
     ports,

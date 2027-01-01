@@ -88,6 +88,13 @@ describe('retained payment provider contract', () => {
     ).toBe('unknown')
   })
 
+  test('a newer invoice that was never paid is clear', () => {
+    const latest = invoice('invoice-renewed', openedAt, 'none')
+    const cycle = { ...latest.cycle!, periodStart: keepUntil }
+
+    expect(retainedPaymentResult(sale, { ...latest, cycle }, keepUntil, keepUntil)).toBe('clear')
+  })
+
   test('a paid newest renewal invoice is unapplied when it is not the applied invoice', () => {
     const latest = invoice('invoice-renewed', new Date('2099-02-01T00:00:00Z'))
 

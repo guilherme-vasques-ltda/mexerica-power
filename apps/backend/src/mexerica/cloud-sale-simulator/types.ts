@@ -1,3 +1,4 @@
+import type { SessionDeps } from '../cloud-binding/sessions'
 import type { BillingMarket, RegionalOffer } from '../cloud-commerce/offer'
 import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
@@ -23,6 +24,7 @@ export type SimulatorSettings = {
   sessionTtlMs: number
   publicBackendUrl?: string
   now?: () => Date
+  sessions?: SessionDeps
 }
 
 export type CloudSaleSimulator = {

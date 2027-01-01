@@ -1,8 +1,9 @@
 import { advanceCloudRenewal } from '../cloud-commerce/renewal-events'
 import { deliverRenewalAction } from '../cloud-commerce/renewal-delivery'
 import { cloudCheckouts } from '../cloud-checkout/store'
-import { stockOrders } from '../cloud-stock/store'
+import { applyRenewalAccess, isAccessAction } from '../cloud-binding/renewal-access'
 
+import type { SessionDeps } from '../cloud-binding/sessions'
 import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
 import type { SalePorts } from '../cloud-checkout/ports'
@@ -25,17 +26,12 @@ export function createSimulatorRenewal(
   }
 }
 
-export async function deliverSimulatorRenewal(command: RenewalCommand, now: () => Date) {
-  if (command.kind === 'suspend' || command.kind === 'retain')
-    await stockOrders().updateOne(
-      { _id: command.orderId, status: 'linked', generation: command.generation },
-      { $set: { 'access.suspendedAt': now() } },
-    )
-  else if (command.kind === 'resume')
-    await stockOrders().updateOne(
-      { _id: command.orderId, status: 'linked', generation: command.generation },
-      { $unset: { 'access.suspendedAt': '' } },
-    )
+export async function deliverSimulatorRenewal(
+  command: RenewalCommand,
+  now: () => Date,
+  sessions?: SessionDeps,
+) {
+  if (isAccessAction(command)) await applyRenewalAccess(command, now(), sessions)
 }
 
 export function createSimulatorRenewalPasses(

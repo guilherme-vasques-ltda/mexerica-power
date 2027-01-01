@@ -12,7 +12,10 @@ export type AttachIntent = NonNullable<ReturnType<typeof prepareCloudCheckout>>
 export type ProviderCheckout = CheckoutSession & {
   /** `expired` is terminal: the provider will take no payment through this session. */
   state: 'open' | 'complete' | 'expired'
-  /** `none` applies only to the newest invoice and is not proof for a confirmed purchase. */
+  /**
+   * `none` means the newest invoice has no payment and none under way, such as a renewal that
+   * failed for good. For a confirmed purchase it counts only with that newer invoice in `cycle`.
+   */
   payment: 'none' | 'pending' | 'paid' | 'unknown'
   cycle: BillingCycle | null
   /** `false` means the provider confirms the subscription ended permanently; pause or missing data is not false. */

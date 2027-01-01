@@ -142,6 +142,8 @@ export async function acceptSignal(
   const found =
     hashes.length && legacyHash ? await egressProblem(machine, hashes, legacyHash) : undefined
   const quarantine = machine.quarantine ?? found
+  const sameAddress =
+    !machine.egressHash || hashes.includes(machine.egressHash) || machine.egressHash === legacyHash
   const encryptedAddress = observedAddress ? sealAddress(observedAddress) : undefined
   const fresh = await agentMachines().updateOne(
     {
@@ -152,7 +154,7 @@ export async function acceptSignal(
     {
       $set: {
         lastSentAt: signal.sentAt,
-        ...(egressHash && machine.egressHash !== egressHash ? { egressHash } : {}),
+        ...(egressHash && sameAddress ? { egressHash } : {}),
         ...(encryptedAddress ? { encryptedAddress } : {}),
         ...(quarantine ? { quarantine } : {}),
       },
