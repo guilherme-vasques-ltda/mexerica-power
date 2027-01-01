@@ -26,6 +26,12 @@ On Desktop, open either instruction list to switch directly between personal and
 
 In **Personal → Memories** and **Team → Memories**, switch from **Active** to **Removed** to find removed memories in that scope. Older clients may still show separate settings entries.
 
+### Saved answers (Desktop)
+
+The saved-answer screens are on Desktop only for now, and appear when the server offers the feature. After answering an Agent's preference question, tick **Use this answer next time** and choose where it applies: this Agent, this project or the team. For a project or the team, the app first shows the exact text to be kept and who will see it. It is not used for approvals, payments, sending, access or passwords.
+
+When an Agent uses one, the chat says **I used a saved answer**, with **Ask me this time** (sends a normal message) and **Change answer**. **Memories and instructions → Saved answers** lists them, with the details the question gave, who kept each one and who changed it since, to search, change or delete. The same question with different details is asked again or checked against the list, never answered on its own. With more than one answer, the Agent's wins, then the project's, then the team's. While memory is paused they are not used, and you can still delete them. Deleting one stops its use, but the notices already shown in a chat stay.
+
 ### When an answer depends on context
 
 - Use the last relevant message to understand a follow-up. A preference about one audience or document does not establish what you want for every other one. If the requested detail is missing, the Agent should say what it could not verify.
@@ -114,7 +120,7 @@ Other files changed here are listed by name, because updating replaces or remove
 ## Connections and skills per Agent
 
 If a team skill set to **On request** is unavailable, the owner sees a notice in **Skills** and in chat details in an updated Desktop app. An older one does not show this notice. Select **Try again** to refresh the list without changing access or saved choices.
-The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code.
+The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code and Pi.
 
 The Agent's own package lists its installed skills and required connections separately. The built-in AI does not load these skills. The choices below configure what a compatible AI is offered. They take effect for this Agent as soon as you choose. They also appear for services under **Connections**. In chat details look for **Connections and skills**.
 - **Always** (the default, as before): ready every time.

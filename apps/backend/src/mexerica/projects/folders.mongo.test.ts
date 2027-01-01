@@ -1,16 +1,18 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
 import { PROJECT_FOLDERS_TEAM_DATA } from '../team-data/projects-data'
 
-import { keepFoldersOfViewers, projectFolders } from './folders'
+import { keepFoldersOfViewers, projectFolders, repoNamesOn } from './folders'
+import { projectBlock, renderProjectBlock } from './prompt'
 import { createProjectRoutes } from './routes'
 import { mongoProjectStore, projects } from './store'
 
@@ -160,6 +162,47 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
     ])
       expect((await call('PUT', `/${open._id}/folders/${notebook}`, bad)).status).toBe(400)
     expect((await call('PUT', `/${open._id}/folders/not-a-ref`, report)).status).toBe(400)
+  })
+
+  test('the Agent is told the name a linked repository has on the computer it runs on, never where it is', async () => {
+    const { call } = harness()
+    const device = 'notebook-da-ana'
+    const ref = createHash('sha256')
+      .update(`mexerica-project-folders\0${device}`)
+      .digest('hex')
+      .slice(0, 32)
+    const put = (name: string) =>
+      call('PUT', `/${open._id}/folders/${ref}`, {
+        ...report,
+        repos: [{ fullName: 'acme/site', state: 'ready', name }, report.repos[1]],
+      })
+    const runtimeId = localRuntimeId({ userId: ana, deviceId: device, provider: 'claude-code' })
+
+    for (const bad of ['../site', '/Users/ana/site', 'site`', 'a b', '.', ''])
+      expect((await put(bad)).status).toBe(400)
+    expect((await put('site-2')).status).toBe(200)
+    const names = await repoNamesOn(open, runtimeId)
+
+    expect([...names]).toEqual([['acme/site', 'site-2']])
+    const told = renderProjectBlock(open, '/x', [], [], false, '', names)
+
+    expect(told).toContain('`./site-2`, or `./site` when that one is not there')
+    expect(told).toContain('→ `./api`')
+    // The project's own Agent has no folder of its own, only the computer it runs on.
+    for (const place of [
+      { runtimeId },
+      { workspace: { kind: 'folder' as const, path: '/x', runtimeId } },
+    ])
+      expect(
+        await projectBlock({ teamId: team, userId: ana, mexericaProjectId: open._id, ...place }),
+      ).toContain('/site-2`')
+    for (const other of [
+      undefined,
+      'not-a-local-runtime',
+      localRuntimeId({ userId: ana, deviceId: 'mesa', provider: 'claude-code' }),
+      localRuntimeId({ userId: bia, deviceId: device, provider: 'claude-code' }),
+    ])
+      expect((await repoNamesOn(open, other)).size).toBe(0)
   })
 
   test('a project the person does not see answers as missing, and nothing is kept', async () => {

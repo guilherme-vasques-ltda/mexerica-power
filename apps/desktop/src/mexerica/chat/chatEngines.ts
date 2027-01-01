@@ -7,7 +7,7 @@ import { shownEngineName } from '../engine/builtInName.ts'
 
 import type { RuntimeInstance } from '../../types/runtime'
 
-/** Agent kinds the picker never names: their brand is not shown in this app. */
+/** Agent kinds the picker never names: their brand is not shown, only the card they serve. */
 const HIDDEN = new Set<string>(['pi'])
 
 export type EnginePlace = {
@@ -74,7 +74,7 @@ export function chatEngines(
   const engines = new Map<string, ChatEngineChoice>()
 
   for (const instance of offered) {
-    if (HIDDEN.has(instance.provider)) continue
+    if (HIDDEN.has(instance.provider) && !cards.has(instance.id)) continue
     const key = engineKey(instance, cards)
     let engine = engines.get(key)
 

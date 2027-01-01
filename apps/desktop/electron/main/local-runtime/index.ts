@@ -19,6 +19,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-versio
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { ownerRef, PROJECT_FOLDERS_FILE } from '../../mexerica/project-folders-core.ts'
 import { approveNativeTool } from '../../mexerica/native-tool-approval.ts'
 import { connectBotData } from '../../mexerica/bot-data/channels.ts'
 import { withBotData } from '../../mexerica/bot-data/device.ts'
@@ -44,6 +45,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
+import { pairedWith } from '../mexerica/pi-pair.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { originalChatTool } from '../mexerica/engine/chat-tools.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
@@ -226,6 +228,18 @@ const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { 
 const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
 
+/** Mexerica (MEP-2839): the folders the signed-in account picked for its projects on this computer. */
+function pickedFolders() {
+  const { api, userId } = authSession.context()
+
+  return userId
+    ? {
+        file: path.join(app.getPath('userData'), PROJECT_FOLDERS_FILE),
+        owner: ownerRef(api, userId),
+      }
+    : undefined
+}
+
 const controller: LocalRuntimeController = new LocalRuntimeController({
   bundle: findBundle,
   dataDir,
@@ -250,7 +264,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       withCustomAgentLaunch(
         withProviderKey(
           withAgentCredentials(
-            withMexericaAi(new OpenabProcess(), mexericaAi),
+            withMexericaAi(new OpenabProcess({ projectFolders: pickedFolders() }), mexericaAi),
             agentCredentials.broker,
             () =>
               createHelperWrapper(
@@ -439,6 +453,7 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         legacy: legacyCards,
         modelList,
         cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
+        piConnection: pairedWith(dataDir()),
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { CODE_LENGTH, completesCode, singleFlight } from '../lib/codeEntry'
 import { passkeyFailureText } from '../lib/passkeyFailure'
 import { PASSKEYS_ENABLED } from '../mexerica/availability'
+import { hasComputer } from '../mexerica/computer/here'
 
 import { CodeInput, codeInputClasses } from './CodeInput'
 import { Button } from './ui/button'
@@ -126,7 +127,7 @@ export function MfaCodeForm({
       >
         {recovery ? t('Use your authenticator app') : t('Use a recovery code')}
       </Button>
-      {onPasskey && PASSKEYS_ENABLED && (
+      {onPasskey && PASSKEYS_ENABLED && hasComputer() && (
         <Button
           type="button"
           variant="ghost"

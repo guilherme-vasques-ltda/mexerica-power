@@ -23,12 +23,19 @@ declare class HTMLButtonElement extends Element {
   append(node: Element): void
 }
 
+declare class HTMLAnchorElement extends Element {
+  href: string
+  download: string
+  click(): void
+}
+
 type WebDocument = {
   title: string
   readonly hidden: boolean
   readonly body: Element & { append(node: Element): void }
   readonly documentElement: { lang: string; dir: string }
   hasFocus(): boolean
+  createElement(tag: 'a'): HTMLAnchorElement
   createElement(tag: 'button'): HTMLButtonElement
   createElement(tag: string): Element
   addEventListener(type: string, listener: WebMaybeListener): void
@@ -37,6 +44,7 @@ type WebDocument = {
 type WebLocation = {
   readonly href: string
   reload(): void
+  assign(url: string): void
 }
 
 type WebWindow = {

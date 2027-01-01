@@ -88,6 +88,9 @@ agent.get('/conversations', onceEach, async (c) => {
 
   if (c.req.query('desktopFocused') === 'true')
     void pushSignals.focus(userId, teamId, c.get('sessionId'))
+  // The app only says that the person is there; a server from before this answers with a row.
+  if (c.req.query('focusOnly') === 'true')
+    return c.json({ conversations: [], parents: [], nextCursor: null, hasMore: false })
   const ownerId = c.req.query('ownerId')?.trim() || undefined
 
   if (ownerId && !isTeamIdShape(ownerId)) {

@@ -11,6 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputerConnection } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { hasComputer } from '../../mexerica/computer/here'
 import { boxWakeLabel } from '../../mexerica/computers/box-wake-phase'
 import { BoxWakeRetry } from '../../mexerica/computers/BoxWake'
 import { resumeFollowed } from '../../mexerica/computers/box-wake-resume'
@@ -198,7 +199,7 @@ export function BoxRow({
                 <Ellipsis className="h-4 w-4" />
               </MenuTrigger>
               <MenuContent align="end">
-                {screen && (
+                {screen && hasComputer() && (
                   <MenuItem onClick={() => openDesktop(device.deviceId, teamId, screen, cloud)}>
                     {t('Open desktop')}
                   </MenuItem>
@@ -212,7 +213,7 @@ export function BoxRow({
                   </MenuItem>
                 )}
                 {computerSettings.menuItem}
-                {!thisComputer && addToVault.menuItem}
+                {!thisComputer && hasComputer() && addToVault.menuItem}
                 <MenuItem onClick={() => setRenaming(true)}>{t('Rename')}</MenuItem>
                 <MenuItem onClick={() => void copyUid(device)}>{t('Copy UID')}</MenuItem>
                 <MenuItem onClick={() => setSharing(true)}>{t('Manage access…')}</MenuItem>

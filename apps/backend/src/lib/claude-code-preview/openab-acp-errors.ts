@@ -6,18 +6,30 @@ import {
   runtimeUsageExhaustedMessage,
   isRuntimeAuthRequired,
   RUNTIME_AUTH_REQUIRED_MESSAGE,
+  subscriptionInactive,
 } from './acp-refusal-notice'
 
 import type { AcpAdapterError } from './acp-refusal-notice'
 
 export * from './acp-refusal-notice'
 
+/** The sign-in itself was refused. A lapsed plan is not that: the same sign-in works once renewed. */
+export function isSignInRefused(error: unknown): boolean {
+  return (
+    error instanceof OpenAbRpcError && isRuntimeAuthRequired(error) && !subscriptionInactive(error)
+  )
+}
+
 /** The runtime transport closed under in-flight calls, with the close reason when one was given. */
 export class OpenAbConnectionLostError extends Error {
-  /** `admitted`: the runtime had accepted this prompt, so the turn outlives the transport. */
+  /**
+   * `admitted`: the runtime had accepted this prompt, so the turn outlives the transport.
+   * `sentTo`: the runtime process it was written to, when that can tell whether it arrived.
+   */
   constructor(
     readonly reason = '',
     readonly admitted = false,
+    readonly sentTo?: string,
   ) {
     super(reason ? `OpenAB ACP connection closed: ${reason}` : 'OpenAB ACP connection closed')
     this.name = 'OpenAbConnectionLostError'
@@ -68,13 +80,20 @@ export function runtimeProductStateMessage(error: unknown): string | undefined {
     : runtimeUsageExhaustedMessage(error)
 }
 
-export function cancelSession(socket: SessionSocket, sessionId: string): boolean {
+export function cancelSession(
+  socket: SessionSocket,
+  sessionId: string,
+  stopBackground = false,
+): boolean {
   try {
     socket.send(
       JSON.stringify({
         jsonrpc: '2.0',
         method: 'session/cancel',
-        params: { sessionId },
+        params: {
+          sessionId,
+          ...(stopBackground ? { _meta: { 'dev.openab/stopBackground': true } } : {}),
+        },
       }),
     )
 

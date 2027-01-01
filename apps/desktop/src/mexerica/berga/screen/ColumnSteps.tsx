@@ -7,14 +7,21 @@ import { stepReason } from '../labels'
 
 import type { BergaStep } from '../step-types'
 
-/** A request's steps: each one's icon, title and state in words, and why when it stopped. */
+const ROW = 'flex min-h-[29px] items-start gap-2.5 py-1'
+
+/** A request's steps: each one's title, state and who and where; it opens its own conversation. */
 export function ColumnSteps({
   steps,
   names,
+  onOpen,
 }: {
   steps: readonly BergaStep[]
   names: ReadonlyMap<string, string>
+  onOpen?: (sessionId: string) => void
 }) {
+  // With one Agent the line above already names it.
+  const several = new Set(steps.map((step) => step.botId).filter(Boolean)).size > 1
+
   return (
     <ul aria-label={t('Steps')} className="flex flex-col">
       {steps.map((step, index) => {
@@ -24,11 +31,11 @@ export function ColumnSteps({
           ? t('Usage limit reached')
           : stepReason(step, names.get(step.botId))
 
-        return (
-          <li
-            key={`${String(index)}-${step.title}`}
-            className="flex min-h-[29px] items-start gap-2.5 py-1 text-[13.5px]"
-          >
+        const whose = several && step.botId ? (names.get(step.botId) ?? t('Task')) : undefined
+        const meta = [whose, step.project?.name].filter(Boolean).join(' · ')
+        const { sessionId } = step
+        const content = (
+          <>
             <Icon
               aria-hidden
               className={clsx(
@@ -48,11 +55,31 @@ export function ColumnSteps({
               >
                 {step.title || t('Untitled')}
               </span>
+              {meta && <span className="block break-words text-[12px] text-secondary">{meta}</span>}
               {reason && (
                 <span className="block break-words text-[12px] text-secondary">{reason}</span>
               )}
             </span>
             <span className={clsx('shrink-0 text-[12.5px]', wordTone(status))}>{label()}</span>
+          </>
+        )
+
+        return (
+          <li key={`${String(index)}-${step.title}`} className="text-[13.5px]">
+            {sessionId && onOpen ? (
+              <button
+                type="button"
+                onClick={() => onOpen(sessionId)}
+                className={clsx(
+                  ROW,
+                  'w-full cursor-pointer rounded-md text-start outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+                )}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className={ROW}>{content}</div>
+            )}
           </li>
         )
       })}
