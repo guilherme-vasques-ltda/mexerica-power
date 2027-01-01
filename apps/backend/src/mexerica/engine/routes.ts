@@ -37,6 +37,8 @@ const choice = z
     fromRuntimeId: address,
     runtimeId: address,
     recover: z.literal(true).optional(),
+    /** The engine's model the owner chose, for an Agent leaving a Pi its team no longer has. */
+    model: z.string().min(1).max(200).optional(),
   })
   .strict()
 

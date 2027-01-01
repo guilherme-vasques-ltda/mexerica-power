@@ -7,10 +7,20 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 
 import { chooseEngine, requireEngineEnabled, unavailable } from './choice'
-import { busy, whileIdle } from './idle'
-import { choosePi, engineTopics, piModels, piMove, piTopics } from './pi-move'
+import { busy, leavingChecks, whileIdle } from './idle'
+import {
+  allPiTopics,
+  choosePi,
+  engineTopics,
+  keepsModel,
+  piModels,
+  piMove,
+  piTopics,
+} from './pi-move'
+import { heldOnPi } from './pi-switch'
 import { recoverEngine } from './recovery'
 
+import type { EnginePick } from './pi-move'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
@@ -23,6 +33,10 @@ type Request = {
   runtimeId: string
   fromRuntimeId: string
   recover?: boolean
+  /** Back to the engine on this model of its own, which the owner chose. */
+  model?: string
+  /** Back only on the AI it is on, as nobody asked for another. */
+  keep?: boolean
 }
 
 export const engineStore = {
@@ -35,9 +49,10 @@ export const engineStore = {
   models: piModels,
   engineTopics,
   piTopics,
+  allPiTopics,
 }
 
-type PiStore = 'models' | 'engineTopics' | 'piTopics'
+type PiStore = 'models' | 'engineTopics' | 'piTopics' | 'allPiTopics'
 type Choice = {
   selection: Pick<AgentConversation, 'runtimeId' | 'runtimeLabel' | 'agentRuntime'>
   config?: RuntimeDefaults
@@ -54,7 +69,7 @@ function endpoints(instances: RuntimeInstance[], request: Request) {
 }
 
 /** Moves one idle conversation, only while it is still the one that was read. */
-async function place(
+export async function place(
   row: AgentConversation,
   { selection, config }: Choice,
   own: {
@@ -62,7 +77,7 @@ async function place(
     set: Partial<AgentConversation>
     unset: Partial<Record<keyof AgentConversation, ''>>
   },
-  deps: Pick<typeof engineStore, 'write' | 'close'>,
+  deps: Pick<typeof engineStore, 'write' | 'close'> = engineStore,
 ) {
   const { teamId = '', sessionId, userId, runtimeId } = row
   const now = new Date()
@@ -138,13 +153,19 @@ export async function switchEngine(
 
   if (bot.runtimeId !== fromRuntimeId && !back) throw busy()
   if (bot.workspace && pi !== 'to-engine') throw unavailable()
+  const { model, keep } = request
+  // Each conversation decides for itself: one whose model the engine lacks waits for its choice.
+  const alone = pi === 'to-engine' && Boolean(model ?? keep)
+  const held = pi === 'to-engine' && (await heldOnPi({ teamId, runtimeId: fromRuntimeId }))
   let topics: AgentConversation[] = []
   const list = async () => {
     if ((await deps.read(request))?.runtimeId !== bot.runtimeId) throw busy()
     topics =
       pi === 'to-pi'
         ? await deps.engineTopics(bot)
-        : await deps.piTopics(bot, fromRuntimeId, request.runtimeId)
+        : alone
+          ? await deps.allPiTopics(bot, fromRuntimeId)
+          : await deps.piTopics(bot, fromRuntimeId, request.runtimeId)
     if (back && !topics.length) throw busy()
 
     return topics
@@ -155,9 +176,10 @@ export async function switchEngine(
     const { source, target } = endpoints(catalog, request)
 
     if (pi) {
-      const rows = pi === 'to-pi' ? [...topics, bot] : [bot, ...topics]
+      const going = alone ? topics.filter((topic) => keepsModel(topic, target)) : topics
+      const rows = pi === 'to-pi' ? [...going, bot] : [bot, ...going]
 
-      return movePi(bot, back ? topics : rows, source, target, deps)
+      return movePi(bot, back ? going : rows, source, target, deps, alone ? { model, keep } : {})
     }
     const choice: Choice = request.recover
       ? recoverEngine(bot, source, target, catalog)
@@ -178,7 +200,7 @@ export async function switchEngine(
     return choice.selection
   }
 
-  return deps.idle(bot, change, undefined, request.recover, pi && list)
+  return deps.idle(bot, change, held ? leavingChecks : undefined, request.recover, pi && list)
 }
 
 /**
@@ -192,12 +214,22 @@ async function movePi(
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   deps: typeof engineStore,
+  pick: EnginePick,
 ) {
   // Every choice is made before the first write: one model the destination lacks moves nothing.
   const moves = []
 
   for (const row of rows)
-    moves.push({ row, choice: await choosePi(row, source, target, deps.models) })
+    moves.push({
+      row,
+      choice: await choosePi(
+        row,
+        source,
+        target,
+        deps.models,
+        row !== bot && pick.model ? { keep: true } : pick,
+      ),
+    })
   for (const { row, choice } of moves) {
     const { workspace, back, selection, config } = choice
     const topicModel = row.botTopicModel && config.model

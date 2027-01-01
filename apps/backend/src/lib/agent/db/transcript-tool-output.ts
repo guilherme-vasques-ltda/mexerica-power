@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
+import { driveWrite, savedDocument } from '@/mexerica/drive/last-edit'
 import { namelessResult } from '@/mexerica/saved-answers/mark'
 
 /**
@@ -66,6 +67,12 @@ export function withoutToolOutputs(parts: unknown[]): unknown[] {
 
     if (toolName === 'use_saved_answer' && output !== undefined)
       return { ...rest, output: namelessResult(output) }
+    // Mexerica: a later session is reminded of the last document saved, never of what is in it.
+    if (toolName !== null && driveWrite(toolName)) {
+      const document = savedDocument(output)
+
+      return document ? { ...rest, output: { document } } : rest
+    }
     if (output === undefined || toolName === null || STORED_OUTPUT_TOOLS.has(toolName)) return shown
 
     return rest

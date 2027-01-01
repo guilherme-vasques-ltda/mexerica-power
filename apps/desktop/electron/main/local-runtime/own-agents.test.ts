@@ -266,18 +266,26 @@ test('a signed-out Pi that answers through IA do Mexerica is listed once, also i
   writeFileSync(file, '{"agents":["opencode"]}')
   const controller = await start()
 
+  assert.deepEqual(listed(controller), ['opencode'])
+  await controller.offerPi()
+  await controller.refresh(false, ['pi'])
   assert.deepEqual(listed(controller), ['opencode', 'pi'])
   assert.deepEqual(reported(controller), ['opencode', 'pi'])
   assert.equal(controller.status().agents.pi?.cli.loggedIn, false)
   await controller.instanceRequest({ method: 'remove', provider: 'pi' })
   await controller.shutdown()
-  assert.deepEqual(listed(await start()), ['opencode'])
+  const again = await start()
+
+  await again.offerPi()
+  assert.deepEqual(listed(again), ['opencode'])
 })
 
 test('without IA do Mexerica, a Pi nobody signed in is not listed', async (t) => {
   const { start, listed } = box(t, false, withPi(false))
+  const controller = await start()
 
-  assert.deepEqual(listed(await start()), ['claude-code', 'codex'])
+  await controller.offerPi()
+  assert.deepEqual(listed(controller), ['claude-code', 'codex'])
 })
 
 test('a Box does not list again the agents it removed before the upgrade', async (t) => {
