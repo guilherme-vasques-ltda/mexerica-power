@@ -110,7 +110,12 @@ export function createBehind(core: Core, deps: Deps) {
 
         if (held) return chosen
       }
-      if (step.action === 'menu' && look(grant)) return there(step, grant, signal, still)
+      if (step.action === 'menu' && look(grant)) {
+        const result = await there(step, grant, signal, still)
+
+        // Apps turn off most items about a window while they are behind: nothing was pressed then.
+        if (result.ok || result.reason !== 'not_found') return result
+      }
       if (!(await raise(grant, signal))) return refused('target_changed')
 
       return front(step, grant, signal, still)
