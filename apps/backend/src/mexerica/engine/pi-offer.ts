@@ -7,7 +7,7 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 
 import { engineDefaultModel, requireEmbedded, requireLiveTarget } from './choice'
-import { engineTopics, picked } from './pi-move'
+import { engineTopics, picked, piTopics } from './pi-move'
 import { piMoveOn } from './removal'
 import { ENGINE } from './report'
 
@@ -28,13 +28,21 @@ export type PiMoveOffer =
       /** What the Agent and its private topics use, which Pi has to offer. */
       models: string[]
     }
-  | { to: 'engine'; fromRuntimeId: string; runtimeId: string; ready: boolean }
+  | {
+      to: 'engine'
+      fromRuntimeId: string
+      runtimeId: string
+      ready: boolean
+      /** The Agent is already there; some of its topics are still on Pi. */
+      unfinished?: true
+    }
 
 const store = {
   read: async (request: { sessionId: string; teamId: string; userId: string }) =>
     agentConversations().findOne(request),
   catalog: listRuntimeInstances,
   engineTopics,
+  piTopics,
 }
 
 const passes = (check: () => unknown) => {
@@ -47,7 +55,22 @@ const passes = (check: () => unknown) => {
   }
 }
 
-async function toPi(
+/**
+ * Whether topics stayed on Pi while the Agent is on the engine, and the way back is what ends it: they
+ * were there before the Agent returned, or nothing takes it to them anymore. Otherwise it is the way
+ * to Pi that was cut, and going there again ends it.
+ */
+async function leftOnPi(bot: AgentConversation, piId: string, deps: typeof store) {
+  const { fromRuntimeId, movedAt } = bot.runtimeMigration ?? {}
+  const topics = await deps.piTopics(bot, piId, bot.runtimeId ?? '')
+
+  return topics.some(
+    ({ runtimeMigration: went }) =>
+      !piMoveOn() || (fromRuntimeId === piId && movedAt && went && went.movedAt < movedAt),
+  )
+}
+
+async function fromEngine(
   bot: AgentConversation,
   source: RuntimeInstance,
   catalog: RuntimeInstance[],
@@ -55,11 +78,21 @@ async function toPi(
 ): Promise<PiMoveOffer | null> {
   const here = parseLocalRuntimeId(source.id)
 
-  if (!piMoveOn() || bot.workspace || !here) return null
-  if (!passes(() => requireEmbedded(source, bot.userId))) return null
-  const engine = requireEmbedded(source, bot.userId)
+  if (!here) return null
   const { userId, deviceId } = here
   const runtimeId = localRuntimeId({ userId, deviceId, provider: 'pi' })
+
+  if (await leftOnPi(bot, runtimeId, deps))
+    return {
+      to: 'engine',
+      fromRuntimeId: runtimeId,
+      runtimeId: source.id,
+      ready: passes(() => requireEmbedded(source, bot.userId)),
+      unfinished: true,
+    }
+  if (!piMoveOn() || bot.workspace) return null
+  if (!passes(() => requireEmbedded(source, bot.userId))) return null
+  const engine = requireEmbedded(source, bot.userId)
   const target = catalog.find(({ id }) => id === runtimeId)
   const ownKey = engine.kind === 'card'
   const rows = [bot, ...(await deps.engineTopics(bot))]
@@ -81,8 +114,9 @@ async function toPi(
 
 export async function piMoveOffer(
   request: { sessionId: string; teamId: string; userId: string },
-  deps = store,
+  given: Omit<typeof store, 'piTopics'> & Partial<Pick<typeof store, 'piTopics'>> = store,
 ): Promise<PiMoveOffer | null> {
+  const deps = { ...store, ...given }
   const { teamId, userId } = request
   const bot = await deps.read(request)
 
@@ -103,5 +137,5 @@ export async function piMoveOffer(
         runtimeId: back,
         ready: passes(() => requireEmbedded(source, userId)),
       }
-    : toPi(bot, source, catalog, deps)
+    : fromEngine(bot, source, catalog, deps)
 }

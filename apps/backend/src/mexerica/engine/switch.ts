@@ -132,22 +132,33 @@ export async function switchEngine(
   const bot = await deps.read(request)
 
   if (!isLiveBotOf(bot, userId, teamId)) throw new AppError(404, 'not_found', 'Bot not found.')
-  if (bot.runtimeId !== fromRuntimeId) throw busy()
   const pi = request.recover ? undefined : piMove(fromRuntimeId, request.runtimeId)
+  // The Agent is already back and a topic is not: the return was cut, and asking again ends it.
+  const back = pi === 'to-engine' && bot.runtimeId === request.runtimeId
 
+  if (bot.runtimeId !== fromRuntimeId && !back) throw busy()
   if (bot.workspace && pi !== 'to-engine') throw unavailable()
-  const topics =
-    pi === 'to-pi'
-      ? await deps.engineTopics(bot)
-      : pi === 'to-engine'
-        ? await deps.piTopics(bot, request.runtimeId)
-        : []
+  let topics: AgentConversation[] = []
+  const list = async () => {
+    if ((await deps.read(request))?.runtimeId !== bot.runtimeId) throw busy()
+    topics =
+      pi === 'to-pi'
+        ? await deps.engineTopics(bot)
+        : await deps.piTopics(bot, fromRuntimeId, request.runtimeId)
+    if (back && !topics.length) throw busy()
+
+    return topics
+  }
 
   const change = async () => {
     const catalog = await deps.catalog(teamId, userId, true)
     const { source, target } = endpoints(catalog, request)
 
-    if (pi) return movePi(bot, topics, source, target, deps)
+    if (pi) {
+      const rows = pi === 'to-pi' ? [...topics, bot] : [bot, ...topics]
+
+      return movePi(bot, back ? topics : rows, source, target, deps)
+    }
     const choice: Choice = request.recover
       ? recoverEngine(bot, source, target, catalog)
       : chooseEngine(bot, source, target)
@@ -167,21 +178,21 @@ export async function switchEngine(
     return choice.selection
   }
 
-  return deps.idle(bot, change, undefined, request.recover, topics)
+  return deps.idle(bot, change, undefined, request.recover, pi && list)
 }
 
 /**
  * A topic answers on Pi whichever of the two its Agent is on, but on the engine only beside it. So
- * topics leave the engine first and return last: stopping midway leaves every one answering.
+ * topics leave the engine first and return last: stopping midway leaves every one answering, and the
+ * same request again moves the ones left.
  */
 async function movePi(
   bot: AgentConversation,
-  topics: AgentConversation[],
+  rows: AgentConversation[],
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
   deps: typeof engineStore,
 ) {
-  const rows = target.provider === 'pi' ? [...topics, bot] : [bot, ...topics]
   // Every choice is made before the first write: one model the destination lacks moves nothing.
   const moves = []
 

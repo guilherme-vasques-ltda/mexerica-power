@@ -157,6 +157,17 @@ test('moving copies the key once on this computer and sends the server only the 
   assert.equal(JSON.stringify([state.calls, shown, moved]).includes(KEY), false)
 })
 
+test('the window learns that a return stopped halfway', async () => {
+  const unfinished = { to: 'engine', fromRuntimeId: PI, runtimeId: ENGINE, ready: true }
+
+  state.offer = { ...unfinished, unfinished: true }
+  assert.deepEqual(await channels['agent:engineMove'](event, request), {
+    to: 'engine',
+    ready: true,
+    unfinished: true,
+  })
+})
+
 test('the way back copies nothing, and a busy Agent is not asked again', async () => {
   state.offer = { to: 'engine', fromRuntimeId: PI, runtimeId: ENGINE, ready: true }
   await channels['agent:engineMoveStart'](event, { ...request, to: 'engine' })

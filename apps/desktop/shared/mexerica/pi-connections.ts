@@ -28,6 +28,8 @@ export type EngineMove = {
   ownKey?: boolean
   /** The Agent leaves behind the web search its owner confirms in the chat. */
   publicSearch?: boolean
+  /** The Agent is already back; some of its topics are not. */
+  unfinished?: boolean
 }
 export type EngineMoveRequest = { teamId: string; sessionId: string; to?: EngineMove['to'] }
 
