@@ -3,6 +3,7 @@ import { Check, LoaderCircle, Plus } from 'lucide-react'
 
 import { Button } from '../../../components/ui/button'
 import { Checkbox } from '../../../components/ui/checkbox'
+import { InputGroup, InputGroupInput } from '../../../components/ui/input-group'
 import { t } from '../../../i18n'
 
 import { newPart } from './createParts'
@@ -56,16 +57,18 @@ export function SplitPartList({
       <ul className="grid gap-0.5">
         {parts.map((part, index) => (
           <li key={part.id} className="flex min-h-11 items-center gap-2.5">
-            <input
-              aria-label={t('Title of part {number}', { number: index + 1 })}
-              dir="auto"
-              maxLength={200}
-              autoFocus={!part.title}
-              readOnly={locked}
-              value={part.title}
-              onChange={(event) => set(part.id, { title: event.target.value })}
-              className="-ms-2 min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1.5 text-[13.5px] text-main outline-none hover:bg-state-hover focus:ring-[1.5px] focus:ring-line-focus read-only:hover:bg-transparent"
-            />
+            <InputGroup className="-ms-2 flex min-w-0 flex-1 rounded-lg hover:bg-state-hover">
+              <InputGroupInput
+                aria-label={t('Title of part {number}', { number: index + 1 })}
+                dir="auto"
+                maxLength={200}
+                autoFocus={!part.title}
+                readOnly={locked}
+                value={part.title}
+                onChange={(event) => set(part.id, { title: event.target.value })}
+                className="px-2 py-1.5 text-[13.5px] text-main"
+              />
+            </InputGroup>
             <State part={part} busy={busy} starting={starting} />
             <Checkbox
               aria-label={t('Create “{title}”', { title: part.title })}
