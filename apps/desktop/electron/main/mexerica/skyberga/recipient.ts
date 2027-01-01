@@ -242,8 +242,8 @@ type PageControl = { role: string; label: string }
 
 /**
  * Whether what this page sends can only be a form, though its fields were typed in calls before: it
- * has fields, and none of them takes the text of a message or who it goes to. Not after its site was
- * opened again, when the fields may be empty. The person is still asked before it goes out.
+ * has more than one field, and none of them takes the text of a message or who it goes to. Not
+ * after its site was opened again, when the fields may be empty. The person is still asked before it goes out.
  */
 export function onlyAForm(controls: readonly PageControl[], drafts: Drafts) {
   if (drafts.emptied || drafts.reopened) return false
@@ -253,7 +253,7 @@ export function onlyAForm(controls: readonly PageControl[], drafts: Drafts) {
   )
 
   return (
-    fields.length > 0 &&
+    fields.length > 1 &&
     fields.every(
       ({ role, label }) =>
         role === 'AXTextField' &&
