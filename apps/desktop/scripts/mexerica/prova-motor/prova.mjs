@@ -22,7 +22,7 @@ const check = (name, ok, extra = '') => {
 }
 
 const words = (locale) => JSON.parse(readFileSync(join(desktop, `src/i18n/locales/${locale}.json`), 'utf8'))
-let texts = words('pt-BR')
+let texts = {}
 const L = (key, values = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all)
 
 let page
@@ -81,6 +81,8 @@ try {
   const root = await model({ word: WORD, mark: MARK, log })
   const b = await bench(out, say)
   ;({ page, stop } = b)
+  // Read only now: the workflow checks out little of the repository until the bench completes it.
+  texts = words('pt-BR')
   const { api, team } = b
   await dismiss()
   await shot('00-entrou')
