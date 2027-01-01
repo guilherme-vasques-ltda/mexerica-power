@@ -52,6 +52,32 @@
         "ur": "Windows پر، **Hermes** اب پہلی گفتگو کے بعد جواب دینا بند نہیں کرتا۔",
         "gn": "Windows-pe, **Hermes** ndopytavéima ñembohovái peteĩha ñemongeta rire."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "On a Mac, **Skyberga** no longer stops before sending a search when the computer takes a little longer to answer.",
+        "pt-BR": "No Mac, a **Skyberga** não para mais antes de enviar uma busca quando o computador demora um pouco a responder.",
+        "pt-PT": "No Mac, a **Skyberga** já não para antes de enviar uma pesquisa quando o computador demora um pouco a responder.",
+        "es": "En Mac, **Skyberga** ya no se detiene antes de enviar una búsqueda cuando el ordenador tarda un poco en responder.",
+        "es-AR": "En Mac, **Skyberga** ya no se detiene antes de enviar una búsqueda cuando la computadora tarda un poco en responder.",
+        "fr": "Sur Mac, **Skyberga** ne s’arrête plus avant d’envoyer une recherche quand l’ordinateur met un peu plus de temps à répondre.",
+        "it": "Su Mac, **Skyberga** non si ferma più prima di inviare una ricerca quando il computer impiega un po’ di più a rispondere.",
+        "de": "Auf dem Mac bricht **Skyberga** eine Suche nicht mehr vor dem Absenden ab, wenn der Computer etwas länger zum Antworten braucht.",
+        "pl": "Na Macu **Skyberga** nie zatrzymuje się już przed wysłaniem wyszukiwania, gdy komputer odpowiada trochę dłużej.",
+        "ru": "На Mac **Skyberga** больше не останавливается перед отправкой поиска, если компьютер отвечает чуть дольше.",
+        "uk": "На Mac **Skyberga** більше не зупиняється перед надсиланням пошуку, якщо комп’ютер відповідає трохи довше.",
+        "id": "Di Mac, **Skyberga** tidak lagi berhenti sebelum mengirim pencarian saat komputer agak lama merespons.",
+        "ja": "Mac で、コンピューターの応答に少し時間がかかっても、**Skyberga** が検索を送信する前に止まらなくなりました。",
+        "ko": "Mac에서 컴퓨터 응답이 조금 늦어도 **Skyberga**가 검색을 보내기 전에 더 이상 멈추지 않습니다.",
+        "zh-CN": "在 Mac 上，电脑响应稍慢时，**Skyberga** 不会再在发送搜索前停下。",
+        "zh-TW": "在 Mac 上，電腦回應稍慢時，**Skyberga** 不會再在送出搜尋前停下。",
+        "th": "บน Mac **Skyberga** จะไม่หยุดก่อนส่งการค้นหาอีกต่อไปเมื่อคอมพิวเตอร์ตอบสนองช้าลงเล็กน้อย",
+        "hi": "Mac पर, कंप्यूटर को जवाब देने में थोड़ा ज़्यादा समय लगने पर **Skyberga** अब खोज भेजने से पहले नहीं रुकती।",
+        "bn": "Mac-এ, কম্পিউটার সাড়া দিতে একটু বেশি সময় নিলেও **Skyberga** আর খোঁজ পাঠানোর আগে থেমে যায় না।",
+        "ur": "Mac پر، کمپیوٹر کو جواب دینے میں تھوڑا زیادہ وقت لگے تو **Skyberga** اب تلاش بھیجنے سے پہلے نہیں رکتی۔",
+        "gn": "Mac-pe, **Skyberga** ndopytavéima omondo mboyve peteĩ jeheka ordenador ohóramo mbeguemi ombohovái hag̃ua."
+      }
     }
   ]
 }

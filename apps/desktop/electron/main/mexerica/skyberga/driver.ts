@@ -44,6 +44,9 @@ import { x11Action, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
+/** On a slow Mac an answer may take more than 250 ms, and without one the key is refused. */
+const FOCUS_MS = 600
+
 export function desktopDriver(
   executable: string,
   config: ServerConfig,
@@ -63,7 +66,7 @@ export function desktopDriver(
       return readFocus(
         execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
           encoding: 'utf8',
-          timeout: 250,
+          timeout: FOCUS_MS,
           maxBuffer: 16384,
           stdio: ['ignore', 'pipe', 'ignore'],
         }),
