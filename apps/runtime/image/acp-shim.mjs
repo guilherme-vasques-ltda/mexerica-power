@@ -110,6 +110,7 @@ const SESSION_ENV = new Set([
   'NUPHOS_PLAN_API_TOKEN',
   // Mexerica: the IA do Mexerica route names the backend offers (mexerica/mexerica-ai.mjs).
   'MEXERICA_AI_MODELS',
+  'MEXERICA_AI_IMAGE_MODELS',
   // Mexerica: the server answers before a search or a page (mexerica/search-asks.mjs).
   'MEXERICA_WEB_SEARCH_ASKS',
   // The backend clears these for a selected connector, so the runtime's own do
