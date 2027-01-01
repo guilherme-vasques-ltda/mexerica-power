@@ -10,7 +10,7 @@ import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
 import { longReads, readArgs } from './driver-read.ts'
 import { showsPage } from './recipient.ts'
-import { windowsPageText } from './windows-ax.ts'
+import { windowsPagePresentation } from './windows-ax.ts'
 import { numbersShown } from './step-evidence.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
@@ -134,7 +134,7 @@ export function decodeDriverAx(
   const numbers = page ? '' : numbersShown(result.observations)
   const state = {
     ...(numbers && { numbers }),
-    ...(page && metadata.site && windowsPageText(result, nodes)),
+    ...windowsPagePresentation(result, nodes, page && Boolean(metadata.site)),
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
     ...(tab && { tab }),
