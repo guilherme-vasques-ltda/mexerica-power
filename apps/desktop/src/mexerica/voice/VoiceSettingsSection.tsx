@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { VoiceBlocksScreen } from './blocks/VoiceBlocksScreen'
 import { availableVoiceKeyProviders, keysOnlyToRemove } from './contract'
 import { LiveCallSetting } from './LiveCallSetting'
+import { LocalDictationCard, LocalDictationSetting } from './LocalDictationSetting'
 import { MicrophoneSetting } from './MicrophoneSetting'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { ReadAloudSetting } from './ReadAloudSetting'
@@ -190,6 +191,7 @@ export function VoiceSettingsSection({
   if (!voice)
     return (
       <div>
+        <LocalDictationCard account={account} />
         {pickedProvider && <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />}
         {explicitReading && (
           <ReadAloudSetting userId={userId} providers={[]} choices={[]} keys={undefined} />
@@ -236,6 +238,7 @@ export function VoiceSettingsSection({
           />
         )}
         <LiveVoiceRow voice={voice} keys={keys} engine={engine} />
+        <LocalDictationSetting account={account} />
         {(voice.stt.length > 0 || voice.modelCatalog?.stt.length || pickedProvider) && (
           <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />
         )}

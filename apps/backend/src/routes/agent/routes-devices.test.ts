@@ -295,6 +295,26 @@ describe('agent device routes', () => {
     expect((await forget('mac', 'opencode')).status).toBe(400)
   })
 
+  test('GET .../box/unsent answers only whoever may delete the computer', async () => {
+    const ask = (deviceId: string) =>
+      buildApp().request(`/agent/devices/${deviceId}/box/unsent?teamId=team-1`)
+
+    for (const [owner, id] of [
+      ['user-1', 'mine'],
+      ['alice', 'theirs'],
+    ] as const) {
+      registerDevice(owner, id)
+      devices[key(owner, id)]!.box = { provider: 'instabox', teamId: 'team-1' }
+    }
+    role = 'EDITOR'
+    expect((await ask('theirs')).status).toBe(404)
+    const own = await ask('mine')
+
+    expect(own.status).toBe(200)
+    // Nothing here is connected, and a computer that does not answer is never called clean.
+    expect(await own.json()).toMatchObject({ unsent: { state: 'unknown' } })
+  })
+
   test('DELETE /agent/devices/:id still removes a computer it could not disconnect', async () => {
     registerDevice('user-1', 'live')
     disconnectFails = true
