@@ -58,6 +58,21 @@ export type SalePayment = {
 
 export type SalePaymentPage = { payments: SalePayment[]; nextCursor: string | null }
 
+/** `returned` also has payments returned in part, which still read as paid. */
+export type SalePaymentGroup = 'paid' | 'open' | 'returned'
+
+export type SalePaymentList = {
+  payments: (SalePayment & { purchaseId: string })[]
+  nextCursor: string | null
+}
+
+export type CreditBalance = {
+  /** What the plan gives each period; null when it gives none. */
+  monthly: { granted: number; remaining: number } | null
+  /** Bought or given: they do not end with the period. */
+  purchased: number
+}
+
 export type PlanChangePreview = {
   quote: StockQuote
   amountMinor: number
@@ -88,6 +103,14 @@ export type SalePorts = {
   find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
   /** Payment data is read from this provider and is never copied into application records. */
   payments?: (purchaseId: string, cursor: string | undefined) => Promise<SalePaymentPage>
+  /** Every purchase's payments, newest first. */
+  allPayments?: (query: {
+    group: SalePaymentGroup | undefined
+    cursor: string | undefined
+  }) => Promise<SalePaymentList>
+  /** The approved offers, one for each audience and number of people. */
+  offers?: () => Promise<RegionalOffer[]>
+  creditBalance?: (teamId: string) => Promise<CreditBalance>
   unappliedReviewWaitMs?: number
   /**
    * Returns the money of `invoiceId` and of no other invoice. Finds an existing refund for it

@@ -27,6 +27,8 @@ import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { reserveDirect } from '@/mexerica/queue-delivery/deliver'
 import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
+import { cloudWorkDeps } from '@/mexerica/cloud-work/deps'
+import { placeInCloud } from '@/mexerica/cloud-work/place'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { resolveChatConversation } from './chat-conversation'
 import { admitChatPost, askRuntime } from './chat-post-admission'
@@ -114,6 +116,14 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
+  // Sent again, its conversation already has its place.
+  if (body.place && !body.resume && !conversationForResume?.runtimeId) {
+    const own = (conversationForResume?.userId ?? userId) === userId
+
+    if (!(own && fromSignedInApp(c) && teamId && isFirstTurn(body, conversationForResume)))
+      throw new AppError(409, 'cloud_place_unavailable', 'Only a new task can run in the cloud')
+    Object.assign(body, await placeInCloud({ workId: id, teamId, userId }, cloudWorkDeps()))
+  }
   if (!body.resume)
     await assertConversationModel(
       c,

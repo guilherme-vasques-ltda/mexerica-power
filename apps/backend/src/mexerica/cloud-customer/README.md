@@ -50,13 +50,21 @@ Retention emails go to the team's current administrators, each in their own lang
 
 ## Management billing API
 
-The private management panel can use `POST /v1/billing/summary`, `POST /v1/billing/customers`, and `POST /v1/billing/customer`. Each request requires `billing.read`; the owner has it, and restricted mode grants it only to the designated owner. With `MEXERICA_CLOUD_SALE` off, all three operations return 404.
+The private management panel can use `POST /v1/billing/summary`, `POST /v1/billing/customers`, `POST /v1/billing/customer`, `POST /v1/billing/payments`, and `POST /v1/billing/plans`. Each request requires `billing.read`; the owner has it, and restricted mode grants it only to the designated owner. With `MEXERICA_CLOUD_SALE` off, all five operations return 404.
 
 `/summary` returns customer counts by current state. `/customers` accepts an optional `search` term (team, person, e-mail, or machine reference), `state`, `limit`, and `cursor`; each row represents one purchase, so a team can appear more than once. `/customer` accepts `teamId`, `purchaseId`, and an optional `paymentsCursor`; it returns the plan, seats, period, state, computers, provider payments, and append-only history for that purchase. Each computer carries its machine only while this purchase holds it. The history names no person.
 
 A state is `needs_support` while the purchase waits for a person, and `pending` when it was paid and the plan was not confirmed yet.
 
 Payment data is read from the sale provider. If it is unavailable, the customer response includes its other fields and sets `payments` to `null`. The response never includes a full card number, provider secret, or IP address.
+
+The customer response also carries `credits`, the team's balance as the sale provider has it now: `purchased`, the credits bought or given, which do not end with the period, and `monthly` (`granted`, `remaining`), `null` when the plan gives none. `credits` is `null` when the provider does not answer. The preview of `grant_credits` carries the same `credits`, read before the grant.
+
+`/payments` lists the payments of every purchase, newest first, in pages of 20. It accepts an optional `group` and `cursor`, and answers `payments` and `nextCursor`. `paid` has the paid ones, `open` the pending, refused and disputed ones, and `returned` those returned in full or in part, so a payment returned in part is in both `paid` and `returned`. Each payment has the fields of the customer response plus `purchaseId`, `team`, and `hasCustomer`. `team` is `null` once the purchase was erased, and only a payment with `hasCustomer` opens with `/customer`.
+
+`/plans` lists the approved offers, one row for each audience and number of people: `units`, `month` and `year` (each a list of `currency` and `minor`, or `null`), `simulated`, and `customers`, how many have it now. `otherCustomers` counts those whose plan is no longer offered. Prices come from the sale provider's offer source; this server holds none.
+
+Both lists answer `503 provider_unavailable` when the provider does not answer.
 
 ### Subscription actions
 

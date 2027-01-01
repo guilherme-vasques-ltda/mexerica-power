@@ -3,6 +3,7 @@
 
 type WebEvent = {
   readonly key?: string
+  readonly newValue?: string | null
   readonly target: unknown
 }
 

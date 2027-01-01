@@ -78,7 +78,13 @@ describe('billing capability access', () => {
         data: { billing: { ports: () => ({}) as never } },
       })
 
-      for (const path of ['/v1/billing/summary', '/v1/billing/customers', '/v1/billing/customer'])
+      for (const path of [
+        '/v1/billing/summary',
+        '/v1/billing/customers',
+        '/v1/billing/customer',
+        '/v1/billing/payments',
+        '/v1/billing/plans',
+      ])
         expect(
           (
             await app.fetch(
