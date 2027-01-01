@@ -8,8 +8,7 @@ import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
 import { useRuntimeInstancesQuery } from '../../lib/query/runtime'
 import { chatEngines } from '../chat/chatEngines'
-import { cardName } from '../connect-ai/cardName'
-import { useConnectAiLinks } from '../connect-ai/state'
+import { useCardNames } from '../connect-ai/useCardNames'
 
 import type { ModelChoice } from './sidechat'
 import type { RuntimeInstance } from '../../types/runtime'
@@ -41,16 +40,11 @@ export function modelPlaces(
 
 export function useModelPlaces(teamId: string, nativeRuntimeId: string | undefined): ModelPlace[] {
   const runtimes = useRuntimeInstancesQuery(teamId).data
-  const links = useConnectAiLinks()
+  const cards = useCardNames()
 
   return useMemo(
-    () =>
-      modelPlaces(
-        runtimes ?? [],
-        new Map(links.map((link) => [link.runtimeId, cardName(link.card)])),
-        nativeRuntimeId,
-      ),
-    [runtimes, links, nativeRuntimeId],
+    () => modelPlaces(runtimes ?? [], cards, nativeRuntimeId),
+    [runtimes, cards, nativeRuntimeId],
   )
 }
 

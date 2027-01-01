@@ -148,7 +148,7 @@ test('clones in the background, reports ready and never puts the token in argv',
   assert.equal(await exists(path.join(root, 'app', '.git')), true)
   assert.equal(seen.length, 1)
   assert.ok(!seen[0]?.some((arg) => arg.includes(TOKEN)))
-  assert.deepEqual(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), 'base\n')
+  assert.match(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), /^base\r?\n$/)
   assert.deepEqual(await readdir(root), ['app'])
   assert.deepEqual(cloneStates(otherAccount, team, projectId), [])
   assert.deepEqual(cloneStates(account, 'other-team', projectId), [])
@@ -198,7 +198,7 @@ test('two concurrent starts share one clone and leave the good clone untouched',
   assert.deepEqual(cloneStates(account, team, projectId), [
     { fullName: 'acme/app', state: 'ready' },
   ])
-  assert.deepEqual(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), 'base\n')
+  assert.match(await readFile(path.join(root, 'app', 'readme.txt'), 'utf8'), /^base\r?\n$/)
   assert.deepEqual(await readdir(root), ['app'])
 })
 
