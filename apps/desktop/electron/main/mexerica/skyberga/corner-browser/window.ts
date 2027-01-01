@@ -21,6 +21,7 @@ const BUTTONS = new Set([
   'open-page',
   'copy',
 ])
+const PASSIVE = new Set(['pause', 'stop', 'close', 'expand', 'shrink'])
 
 function actionOf(value: unknown): CornerBrowserAction | null {
   if (!value || typeof value !== 'object' || !('type' in value) || typeof value.type !== 'string')
@@ -127,10 +128,10 @@ export function createCornerWindow(
     layout()
   })
   ipc.handle(`${CORNER_PAGE_IPC}:action`, async (event, value: unknown) => {
-    if (!accepts(event.senderFrame) || !win.isVisible() || !win.isFocused()) return
+    if (!accepts(event.senderFrame) || !win.isVisible()) return
     const action = actionOf(value)
 
-    if (action) await act(action)
+    if (action && (PASSIVE.has(action.type) || win.isFocused())) await act(action)
   })
 
   return {
