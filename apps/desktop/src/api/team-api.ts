@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LarkBindInput } from '../../shared/types/messaging.ts'
 import type {
+  CloudCustomerReserveRequest,
+  CloudCustomerSelection,
+} from '../../shared/mexerica/cloud-customer.ts'
+import type {
   SaveTeamRecallAccountInput,
   TestTeamRecallAccountInput,
 } from '../mexerica/meetings/recall-byok-types'
@@ -16,6 +20,13 @@ import type { TeamUsageQuery } from '../types/usage.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
 export const teamApi = {
+  atlasReadMexericaCloud: (teamId: string, selection?: CloudCustomerSelection) =>
+    window.api.atlasReadMexericaCloud(teamId, selection),
+  atlasReserveMexericaCloud: (teamId: string, request: CloudCustomerReserveRequest) =>
+    window.api.atlasReserveMexericaCloud(teamId, request),
+  atlasNotifyMeMexericaCloud: (teamId: string) => window.api.atlasNotifyMeMexericaCloud(teamId),
+  atlasRemoveMexericaCloudNotification: (teamId: string) =>
+    window.api.atlasRemoveMexericaCloudNotification(teamId),
   atlasPreviewTeamImport: () => window.api.atlasPreviewTeamImport(),
   atlasConfirmTeamImport: (token: string, sourceMember?: string) =>
     window.api.atlasConfirmTeamImport(token, sourceMember),

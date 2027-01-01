@@ -6,8 +6,20 @@ import { runtimeApi } from './api-runtimes'
 import { teamDataApi } from './api-team-data'
 
 import type { DashboardViewRange } from '../../src/dashboards/schema'
+import type {
+  CloudCustomerReserveRequest,
+  CloudCustomerSelection,
+} from '../../shared/mexerica/cloud-customer.ts'
 
 export const teamApi = {
+  atlasReadMexericaCloud: (teamId: string, selection?: CloudCustomerSelection) =>
+    ipcRenderer.invoke('atlas:readMexericaCloud', teamId, selection),
+  atlasReserveMexericaCloud: (teamId: string, request: CloudCustomerReserveRequest) =>
+    ipcRenderer.invoke('atlas:reserveMexericaCloud', teamId, request),
+  atlasNotifyMeMexericaCloud: (teamId: string) =>
+    ipcRenderer.invoke('atlas:notifyMeMexericaCloud', teamId),
+  atlasRemoveMexericaCloudNotification: (teamId: string) =>
+    ipcRenderer.invoke('atlas:removeMexericaCloudNotification', teamId),
   atlasGetTeamGoogleClient: (teamId: string) =>
     ipcRenderer.invoke('atlas:getTeamGoogleClient', teamId),
   atlasSetTeamGoogleClient: (teamId: string, clientId: string, clientSecret: string) =>

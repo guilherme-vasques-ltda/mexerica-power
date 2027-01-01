@@ -16,6 +16,13 @@ import type {
   DiscordConnection,
 } from '../../shared/types/messaging.ts'
 import type { AwsAccount, GcpProject } from '../../shared/types/provider-accounts.ts'
+import type {
+  CloudCustomerAnswer,
+  CloudCustomerNotifyResult,
+  CloudCustomerReserveRequest,
+  CloudCustomerReserveResult,
+  CloudCustomerSelection,
+} from '../../shared/mexerica/cloud-customer.ts'
 import type { TeamToolCredits } from '../mexerica/billing/tool-credits-types'
 import type {
   SaveTeamRecallAccountInput,
@@ -56,6 +63,16 @@ import type { SessionConfigPick, SessionConfigState } from './session-config-typ
 export type WhatsAppStatus = { connected: boolean; invalid: boolean }
 
 export type WindowTeamApi = {
+  atlasReadMexericaCloud(
+    teamId: string,
+    selection?: CloudCustomerSelection,
+  ): Promise<CloudCustomerAnswer>
+  atlasReserveMexericaCloud(
+    teamId: string,
+    request: CloudCustomerReserveRequest,
+  ): Promise<CloudCustomerReserveResult>
+  atlasNotifyMeMexericaCloud(teamId: string): Promise<CloudCustomerNotifyResult>
+  atlasRemoveMexericaCloudNotification(teamId: string): Promise<CloudCustomerNotifyResult>
   atlasExportTeam(teamId: string): Promise<boolean>
   atlasPreviewTeamImport(): Promise<TeamImportPreview | null>
   atlasConfirmTeamImport(token: string, sourceMember?: string): Promise<AtlasTeam>
