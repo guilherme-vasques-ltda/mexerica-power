@@ -11,6 +11,7 @@ npm install --no-audit --no-fund --silent --prefix ~/t bun@1.4.5 pnpm@10.34.9
 export PATH="$HOME/t/node_modules/.bin:$PATH"; command -v go >/dev/null || brew install --quiet go >/dev/null
 wait; unzip -q -o -j /tmp/old.zip 'Mexerica.app/Contents/Resources/local-runtime/openab' -d ~/t
 s deps; bun install --frozen-lockfile >/tmp/bun.log 2>&1 || { tail -20 /tmp/bun.log; exit 1; }
+(cd apps/backend && bun install --frozen-lockfile >/tmp/bun-backend.log 2>&1) || { tail -20 /tmp/bun-backend.log; exit 1; }
 cd apps/desktop; pnpm install --frozen-lockfile >/tmp/pnpm.log 2>&1 || { tail -20 /tmp/pnpm.log; exit 1; }
 s runtime; node local-runtime/prepare.mjs --targets darwin-arm64 --require --openab ~/t/openab >/tmp/prep.log 2>&1 || { tail -30 /tmp/prep.log; exit 1; }
 s vite; pnpm exec vite build >/tmp/vite.log 2>&1 || { grep -i -A20 error /tmp/vite.log | head -60; exit 1; }
