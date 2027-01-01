@@ -192,6 +192,8 @@ pub struct AppState {
     pub acp_pause_hibernation: Option<AcpPauseHibernation>,
     pub acp_session_automation: adapters::acp_server::SessionAutomation,
     pub acp_session_operations: Arc<adapters::session_operations::SessionOperations>,
+    /// Set only where this process delivers prompts to the agent itself.
+    pub acp_undelivered_prompts: Option<Arc<adapters::undelivered_prompts::UndeliveredPrompts>>,
     pub acp_session_states: adapters::session_snapshot::SessionSnapshots,
     pub acp_session_requests: adapters::session_requests::SessionRequests,
     pub acp_wait_deliveries: Arc<adapters::acp_server::PendingDeliveries>,
@@ -289,6 +291,7 @@ impl AppState {
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
+            acp_undelivered_prompts: None,
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
@@ -437,6 +440,7 @@ impl AppState {
             acp_pause_hibernation: None,
             acp_session_automation: Default::default(),
             acp_session_operations: Default::default(),
+            acp_undelivered_prompts: None,
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
@@ -1077,6 +1081,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_pause_hibernation: None,
         acp_session_automation: Default::default(),
         acp_session_operations: Default::default(),
+        acp_undelivered_prompts: None,
         acp_session_states: Default::default(),
         acp_session_requests: Default::default(),
         acp_wait_deliveries: Default::default(),
@@ -1341,6 +1346,11 @@ async fn handle_oab_connection(state: Arc<AppState>, socket: axum::extract::ws::
                             }
                             "acp" => {
                                 if let Some(ref registry) = state_for_recv.acp_reply_registry {
+                                    adapters::acp_server::record_turn_end(
+                                        &state_for_recv.acp_session_operations,
+                                        &reply,
+                                        None,
+                                    );
                                     adapters::acp_server::publish_runtime_snapshot(
                                         &state_for_recv,
                                         &reply.channel.id,

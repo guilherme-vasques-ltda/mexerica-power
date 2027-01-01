@@ -1175,6 +1175,12 @@ async fn main() -> anyhow::Result<()> {
             #[cfg(feature = "acp")]
             {
                 gw_state_inner.acp_tunnel_registry = Some(acp_tunnel_registry.clone());
+                gw_state_inner.acp_undelivered_prompts = Some(Arc::new(
+                    openab_gateway::adapters::undelivered_prompts::UndeliveredPrompts::open(
+                        openab_gateway::adapters::runtime_credentials::state_dir()
+                            .join("undelivered-prompts"),
+                    ),
+                ));
                 let snapshot_pool = pool.clone();
                 gw_state_inner.acp_session_snapshot = Some(Arc::new(move |channel: String| {
                     let pool = snapshot_pool.clone();
@@ -2040,7 +2046,7 @@ fn parse_id_set(raw: &[String], label: &str) -> anyhow::Result<HashSet<u64>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
 
     use super::*;
     use clap::Parser;
@@ -2080,7 +2086,7 @@ mod tests {
 
     /// Every pool keeps its sessions in the same file under HOME.
     #[cfg(all(unix, feature = "acp"))]
-    static SAVED_SESSIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    pub(crate) static SAVED_SESSIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     #[cfg(all(unix, feature = "acp"))]
     fn unique_run() -> u128 {
