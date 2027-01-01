@@ -143,7 +143,10 @@ async function attempt(app, panel, [id, , kind, value]) {
     }
     if (kind === 'read') {
       await type(panel, `${prefix}ler`)
-      await until('the independently known result', () => corner.evaluate(`document.body.textContent.includes(${JSON.stringify(value)})`), 9000)
+      await until('the independently known result', () => corner.evaluate(`[
+        ${JSON.stringify(`A página mostra: “${value}”`)},
+        ${JSON.stringify(`The page shows: “${value}”`)}
+      ].includes(document.querySelector('p.break-words')?.textContent)`), 9000)
       if (id === 'price') await corner.shot('result', true).catch(() => undefined)
     } else if (kind === 'fill') {
       await type(panel, `${prefix}preencher "Mês" = "${value}"`)
