@@ -7,9 +7,12 @@ import { createAgentRun } from './run-registry'
 
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
+
+usePlanFirst(noPlanFirst)
 
 const NOTICE =
   'This request was blocked by our safety systems. Reason: Potentially unintended activity.\n\n'

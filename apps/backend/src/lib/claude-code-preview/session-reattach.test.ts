@@ -18,6 +18,7 @@ import * as lifecycle from '@/lib/lifecycle'
 import { replicaId } from '@/lib/redis'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import * as handed from '@/mexerica/work-executor/handed'
 
 const endpoint = {
   url: 'wss://runtime.invalid/acp',
@@ -170,7 +171,12 @@ test('resumes an observed session on a fresh transport when its transport closes
   await Bun.sleep(5)
 
   expect(session.client).toBe(replacement)
-  expect(replacement.loads).toEqual([['sess-1', '/workspace', [], 'context', undefined]])
+  // It held the session, so it asks for what was lost on the way.
+  const received = { 'ai.mexerica/outputReceived': {} }
+
+  expect(replacement.loads).toEqual([
+    ['sess-1', '/workspace', [], 'context', undefined, undefined, received],
+  ])
   expect(await session.reattached).toBe(true)
 })
 
@@ -412,6 +418,23 @@ test('a reattach that finds the inner agent gone marks the loss for the next pro
   expect(workLost).toBe('session_lost')
 })
 
+test('a reattach that finds the inner agent gone cuts short the turn handed to it', async () => {
+  const lose = spyOn(handed, 'trackHandedTurn').mockImplementation((_, reattached) => reattached)
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement', false))
+  try {
+    observeSession(session)
+    lost.close()
+    await Bun.sleep(5)
+
+    expect(lose).toHaveBeenCalledWith(session, session.reattached)
+    expect(session.innerSessionLost).toBe(true)
+  } finally {
+    lose.mockRestore()
+  }
+})
+
 test('a reattach onto a live inner agent leaves nothing to report', async () => {
   acquire = spyOn(registry, 'acquire').mockResolvedValue(fakeClient('replacement'))
 
@@ -564,6 +587,32 @@ test('a bookkeeping read that keeps throwing reports nothing', async () => {
   expect(await reattachAfterTransportLoss(session, session.client, [0, 0], instant)).toBe(false)
   expect(acquire).not.toHaveBeenCalled()
   expect(workLost).toBeNull()
+})
+
+test('a connection a turn moved to, dropped while the last one is still being replaced, is replaced too', async () => {
+  const dropped = fakeClient('dropped too')
+  const replacement = fakeClient('replacement')
+  let online = false
+
+  acquire = spyOn(registry, 'acquire').mockImplementation(async () => {
+    if (!online) throw new Error('the computer is offline')
+
+    return replacement
+  })
+  const lost = session.client as ReturnType<typeof fakeClient>
+
+  observeSession(session)
+  lost.close()
+  await Bun.sleep(5)
+  // The first attempt failed and waits for the next; a new turn opens its own connection.
+  session.client = dropped
+  observeSession(session)
+  online = true
+  dropped.close()
+
+  expect(await session.reattached).toBe(true)
+  expect(session.client).toBe(replacement)
+  expect(replacement.loads).toHaveLength(1)
 })
 
 test('a replacement closing during resume does not start a second reattach loop', async () => {

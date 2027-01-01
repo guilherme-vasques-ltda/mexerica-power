@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">パスワード</string>
+    <string name="mexerica_vault_keys">アクセスキー</string>
+    <string name="mexerica_vault_documents">ドキュメント</string>
+    <string name="mexerica_vault_personal">個人情報</string>
+    <string name="mexerica_vault_notes">メモ</string>
+    <string name="mexerica_vault_passwords_hint">サイト、アプリ、デバイス用</string>
+    <string name="mexerica_vault_keys_hint">OpenAI、GitHub などのサービス</string>
+    <string name="mexerica_vault_documents_hint">PDF または写真（有効期限付き）</string>
+    <string name="mexerica_vault_personal_hint">名前、住所、電話番号</string>
+    <string name="mexerica_vault_notes_hint">非公開のテキスト</string>
+    <string name="mexerica_vault_all">すべて</string>
+    <string name="mexerica_vault_add">追加</string>
+    <string name="mexerica_vault_search">ボールトを検索</string>
+    <string name="mexerica_vault_choose">何を保存しますか？</string>
+    <string name="mexerica_vault_app_or_device">アプリまたはデバイス</string>
+    <string name="mexerica_vault_for_agents">エージェント用</string>
+    <string name="mexerica_vault_for_programs">プログラムとターミナル用</string>
+    <string name="mexerica_vault_used_by_programs">プログラムが使用</string>
+    <string name="mexerica_vault_security">デバイスとセキュリティ</string>
+    <string name="mexerica_vault_security_waiting">ここで対応が必要です。</string>
+    <string name="mexerica_vault_security_hint">ボールトを開けるデバイスとパスワード。</string>
+</resources>

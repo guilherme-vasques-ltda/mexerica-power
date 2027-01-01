@@ -23,8 +23,13 @@ export async function requireCapyTarget(
   { opaque, live }: View,
 ) {
   const id = opaque(op.captain)
-  const current = thread.parse(await get(`/threads/${id}`, key).catch(captainGone))
-  const root = captain.parse(await get(`/captains/${id}`, key).catch(captainGone))
+  const front = (async () => thread.parse(await get(`/threads/${id}`, key).catch(captainGone)))()
+  const owner = (async () => captain.parse(await get(`/captains/${id}`, key).catch(captainGone)))()
+
+  // Read together, judged in order: the thread first, without waiting for a slow Captain.
+  owner.catch(() => {})
+  const current = await front
+  const root = await owner
 
   if (
     current.id !== op.captain ||

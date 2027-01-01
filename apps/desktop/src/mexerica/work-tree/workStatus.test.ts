@@ -24,6 +24,12 @@ const question = (extra: Partial<AgentInputRequest> = {}) => ({
   ],
 })
 
+test('a turn that ended after nobody approved its step is not done, unless it was recorded', () => {
+  assert.equal(workStatusOf({ expiredApproval: true }, ended), 'unconfirmed')
+  assert.equal(workStatusOf({ ...checkpoint('done'), expiredApproval: true }, ended), 'done')
+  assert.equal(workStatusOf({ expiredApproval: true }, { state: 'active' }), 'running')
+})
+
 test('each status needs its own proof', () => {
   const approval: RuntimeExecution = {
     state: 'active',
@@ -154,4 +160,47 @@ test('a waiting approval card counts when the live request is gone or stale', ()
   assert.equal(workStatusOf(card('waiting', true), { state: 'active' }), 'waiting')
   assert.equal(workStatusOf(card('waiting', true), undefined), 'waiting')
   assert.equal(workStatusOf(card('answered', true), asking), 'running')
+})
+
+const done = {
+  checkpoint: { status: 'done' as const, summary: 's', updatedAt: '2026-12-31T00:00:00Z' },
+}
+const lastTurn = (ended: 'normal' | 'interrupted' | 'failed', at: string) => ({
+  workExecution: { lastTurn: { at, ended, models: null } },
+})
+
+test('a turn that failed or stopped after the record wins over done', () => {
+  const later = '2026-12-31T00:05:00Z'
+
+  assert.equal(workStatusOf({ ...done, ...lastTurn('failed', later) }, undefined), 'failed')
+  assert.equal(
+    workStatusOf({ ...done, ...lastTurn('interrupted', later) }, undefined),
+    'unconfirmed',
+  )
+  assert.equal(workStatusOf({ ...done, ...lastTurn('normal', later) }, undefined), 'done')
+  const report = { taskReport: { status: 'done' as const, at: '2026-12-31T00:00:00Z' } }
+
+  assert.equal(workStatusOf({ ...report, ...lastTurn('failed', later) }, idle), 'failed')
+})
+
+test('a turn record older than the report changes nothing', () => {
+  const earlier = '2026-12-30T23:00:00Z'
+
+  assert.equal(workStatusOf({ ...done, ...lastTurn('failed', earlier) }, undefined), 'done')
+  assert.equal(workStatusOf({ ...done, ...lastTurn('interrupted', earlier) }, ended), 'done')
+})
+
+test('a job with no report still says it failed once the runtime state is gone', () => {
+  const failed = lastTurn('failed', '2026-12-31T00:05:00Z')
+
+  assert.equal(workStatusOf(failed, undefined), 'failed')
+  assert.equal(workStatusOf(failed, idle), 'failed')
+  assert.equal(workStatusOf(failed, { state: 'disconnected' }), 'failed')
+  assert.equal(workStatusOf(failed, ended), 'done')
+  assert.equal(workStatusOf(lastTurn('normal', '2026-12-31T00:05:00Z'), idle), 'unconfirmed')
+})
+
+test('without the field from the server the rule stays as it was', () => {
+  assert.equal(workStatusOf(done, undefined), 'done')
+  assert.equal(workStatusOf(done, { ...idle, state: 'interrupted' }), 'unconfirmed')
 })

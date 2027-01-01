@@ -405,11 +405,19 @@ private func hitAt(_ point: CGPoint) -> (item: AXUIElement, owner: pid_t)? {
     return (hit, owner)
 }
 
+/// The process of macOS that draws part of the windows that open and save a file, such as their icons.
+private func drawsFilePanels(_ pid: pid_t) -> Bool {
+    var path = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return false }
+    let program = String(cString: path)
+    return program.hasPrefix("/System/Library/") && program.contains("/com.apple.appkit.xpc.openAndSavePanelService.xpc/")
+}
+
 /// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
 /// the pointer through, so it does not count.
 private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
     guard let owner = hitAt(point)?.owner else { return false }
-    return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
+    return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid()) || drawsFilePanels(owner)
 }
 
 private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
@@ -822,7 +830,9 @@ private func performFrontWindow(_ request: Request) -> Evidence {
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
-    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
+    // Both are drawn by another process, which never sees a key sent to this one.
+    let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet" ||
+        attr(focusedWindow, kAXIdentifierAttribute) as? String == "open-panel"
     guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
@@ -894,6 +904,67 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
     return onlyElement(in: window, request, field: field)
 }
 
+/// Whether a control is in a window of this app that opens or saves a file.
+private func inFilePanel(_ control: AXUIElement, of pid: pid_t) -> Bool {
+    var current: AXUIElement? = control
+    for _ in 0..<16 {
+        guard let item = current else { return false }
+        var owner: pid_t = 0
+        if drawnBySystem(item), AXUIElementGetPid(item, &owner) == .success, owner == pid { return true }
+        current = element(attr(item, kAXParentAttribute))
+    }
+    return false
+}
+
+/// The parts of a file in the lists of Finder. Its sidebar is made of the same ones, without a file.
+private let fileParts = ["AXImage", "AXTextField", "AXStaticText", "AXGroup", "AXCell", "AXRow"]
+
+private func holdsFile(_ item: AXUIElement) -> Bool {
+    var pending = [item]
+    for _ in 0..<24 {
+        guard let part = pending.popLast() else { return false }
+        if attr(part, kAXURLAttribute) != nil { return true }
+        pending.append(contentsOf: attr(part, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    }
+    return false
+}
+
+/// Chooses a file of Finder in the list that holds it. Finder ignores a click sent to it in the
+/// background, but its lists take the choice itself: the row, or one of the parts of an icon. The
+/// list may answer with an error and do it anyway, so only what it shows as chosen afterwards
+/// counts. The windows that open a file have the same lists, where a file is told by its name
+/// or its icon. Nil when no list takes the choice, and nothing was asked.
+private func chooseFile(_ control: AXUIElement, inPanel: Bool, permitted: () -> Bool) -> Bool? {
+    var parts = [control]
+    for _ in 0..<6 {
+        guard let last = parts.last, let list = element(attr(last, kAXParentAttribute)) else { return nil }
+        let names = [kAXSelectedRowsAttribute, kAXSelectedChildrenAttribute].filter { name in
+            var writable = DarwinBoolean(false)
+            return AXUIElementIsAttributeSettable(list, name as CFString, &writable) == .success && writable.boolValue
+        }
+        guard let name = names.first else {
+            parts.append(list)
+            continue
+        }
+        let choices = parts.filter { fileParts.contains(attr($0, kAXRoleAttribute) as? String ?? "") }
+        guard let whole = choices.last, inPanel || holdsFile(whole) else { return nil }
+        func chosen() -> Bool {
+            guard let now = attr(list, name) as? [AXUIElement], now.count == 1 else { return false }
+            return choices.contains { CFEqual($0, now[0]) }
+        }
+        for (index, choice) in choices.reversed().enumerated() {
+            guard permitted() else { return index == 0 ? nil : false }
+            _ = AXUIElementSetAttributeValue(list, name as CFString, [choice] as CFArray)
+            for _ in 0..<6 {
+                if chosen() { return true }
+                Thread.sleep(forTimeInterval: 0.025)
+            }
+        }
+        return false
+    }
+    return nil
+}
+
 private func perform(_ request: Request) -> Evidence {
     if ["keys", "live_keys", "window_scroll", "menu", "name_text"].contains(request.action) {
         return performFrontWindow(request)
@@ -924,7 +995,9 @@ private func perform(_ request: Request) -> Evidence {
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
     else { return refused }
     var pid: pid_t = 0
-    guard AXUIElementGetPid(hit, &pid) == .success, pid == request.pid else { return refused }
+    guard AXUIElementGetPid(hit, &pid) == .success,
+          pid == request.pid || (request.mode == "act" && request.action == "click" && drawsFilePanels(pid) &&
+                                 inFilePanel(hit, of: request.pid)) else { return refused }
 
     func controlMatches() -> Bool {
         if request.action == "paste" {
@@ -987,6 +1060,14 @@ private func perform(_ request: Request) -> Evidence {
         }
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
+        // In a list of files the name is a field that takes no focus, also in front.
+        let inFinder = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier == "com.apple.finder"
+        let inPanel = !inFinder && ["AXTextField", "AXImage"].contains(role) && inFilePanel(hit, of: request.pid)
+        if request.mode == "background" || role == "AXTextField" || inPanel, fileParts.contains(role), inFinder || inPanel,
+           let chosen = chooseFile(hit, inPanel: inPanel, permitted: permitsWrite) {
+            return Evidence(verified: chosen, via: "ax-press",
+                            observedSummary: chosen ? "selection_changed" : "unconfirmed")
+        }
         if textRoles.contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"

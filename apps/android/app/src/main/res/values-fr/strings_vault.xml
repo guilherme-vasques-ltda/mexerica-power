@@ -7,7 +7,6 @@
     <string name="vault_approve_title">Approuver %1$s ?</string>
     <string name="vault_remove">Retirer</string>
     <string name="vault_remove_title">Retirer %1$s de votre coffre ?</string>
-    <string name="vault_items">Éléments</string>
     <string name="vault_empty">Votre coffre est vide.</string>
     <string name="vault_shared_with">Partagé avec %1$s</string>
     <string name="vault_edit">Modifier</string>

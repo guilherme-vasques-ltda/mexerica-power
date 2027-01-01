@@ -39,6 +39,7 @@ export function useAnnotationController({
   svgRef,
   doneButtonRef,
   hasActiveStroke,
+  keyScope,
 }: {
   imageUrl: string
   fileName: string
@@ -49,6 +50,8 @@ export function useAnnotationController({
   svgRef: RefObject<SVGSVGElement | null>
   doneButtonRef: RefObject<HTMLButtonElement | null>
   hasActiveStroke: () => boolean
+  /** Set when the editor is not modal: keys typed elsewhere in the app are left alone. */
+  keyScope?: RefObject<HTMLElement | null>
 }) {
   const [tool, setTool] = useState<AnnotationTool>('draw')
   const [swatchId, setSwatchId] = useState(DEFAULT_SWATCH_ID)
@@ -164,6 +167,9 @@ export function useAnnotationController({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isImeKey(event)) return
+      const from = event.target as Node
+
+      if (keyScope && from !== document.body && !keyScope.current?.contains(from)) return
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
@@ -207,7 +213,7 @@ export function useAnnotationController({
     document.addEventListener('keydown', onKeyDown, true)
 
     return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [doneButtonRef, labelDraft, onCancel, saving, selectTool, undo])
+  }, [doneButtonRef, keyScope, labelDraft, onCancel, saving, selectTool, undo])
 
   return {
     tool,

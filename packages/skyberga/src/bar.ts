@@ -6,6 +6,7 @@ export const GOAL_OUTCOMES = [
   'waiting',
   'sent',
   'saved',
+  'answered',
   'uncertain',
   'skipped',
   'cancelled',

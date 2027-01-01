@@ -1,29 +1,12 @@
-import { webSearchToolModule } from '@/mexerica/websearch/tools'
-
 import { routineCatalogTools } from './routine-catalog'
+import { routineWebModule } from './routine-web'
+import { selectTools } from './select-tools'
 import { botPackageToolModule } from './tools'
 
 import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
-
-function selectTools(module: PreviewToolModule, names: string[]): PreviewToolModule {
-  return {
-    definitions: module.definitions.filter(
-      (tool) =>
-        typeof tool === 'object' &&
-        tool !== null &&
-        'name' in tool &&
-        typeof tool.name === 'string' &&
-        names.includes(tool.name),
-    ),
-    handlers: (ctx) =>
-      Object.fromEntries(
-        Object.entries(module.handlers(ctx)).filter(([name]) => names.includes(name)),
-      ),
-  }
-}
 
 export async function packageRoutineTools(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (
@@ -37,7 +20,7 @@ export async function packageRoutineTools(ctx: PreviewToolContext): Promise<Prev
 
   return [
     selectTools(await botPackageToolModule(ctx), ['read_bot_package']),
-    selectTools(webSearchToolModule(ctx), ['web_search', 'web_fetch']),
+    await routineWebModule(ctx),
     ...(ctx.routineCatalog ? [routineCatalogTools(ctx.routineCatalog)] : []),
   ]
 }

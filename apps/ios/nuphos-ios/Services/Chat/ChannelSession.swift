@@ -43,6 +43,7 @@ final class ChannelSession {
     struct SendingUpload {
         let attachments: [ComposerAttachment]
         let progress = Progress()
+        let clears = TransferFiles.clears
     }
     /// Each posted file group's files, read once its post shows, so the chat
     /// shows without waiting on them; a card drawn before then reads its own (#3525).
@@ -109,6 +110,9 @@ final class ChannelSession {
 
     // MARK: - Reading
 
+    /// The pace of what is read beside the posts while the chat is open.
+    @ObservationIgnored private let pace = ListChanges()
+
     /// Why the open chat is read again: the poll's tick, a change the server pushed, or its
     /// change stream coming up (it may have missed some while down) or going down.
     private enum Wake { case tick, changed, up, down }
@@ -123,13 +127,14 @@ final class ChannelSession {
         let ticker = Task {
             while !Task.isCancelled {
                 wake.yield(.tick)
-                try? await Task.sleep(for: Self.pollInterval)
+                await pace.pause(quick: Self.pollInterval) { botWorking || !loaded || loadError != nil || !sending.isEmpty }
             }
         }
         let changes = Task { await followChanges(wake) }
         defer {
             ticker.cancel()
             changes.cancel()
+            pace.heard(.down)
         }
         var pushed = false
         // One read at a time, so an older read never lands over a newer one.
@@ -161,9 +166,14 @@ final class ChannelSession {
         // Three missed 5 s heartbeats is a dead stream.
         await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { [self] change in
             switch change {
-            case .up: wake.yield(.up)
-            case .down: wake.yield(.down)
+            case .up:
+                pace.heard(change)
+                wake.yield(.up)
+            case .down:
+                pace.heard(change)
+                wake.yield(.down)
             case .changed(let sessionId):
+                if sessionId == channelId || agents.contains(where: { $0.sessionId == sessionId }) { pace.heard(change) }
                 guard !changePending, sessionId == channelId else { return }
                 changePending = true
                 wake.yield(.changed)
@@ -334,8 +344,9 @@ final class ChannelSession {
         }
         // The files this device just sent stay on it as their copies, so their cards draw
         // from the device rather than waiting on a link. A group keeps the order they went up in.
+        // Copies dropped since the send stay dropped: those cards download theirs.
         for post in posts {
-            guard let upload = sendingUploads[post.id] else { continue }
+            guard let upload = sendingUploads[post.id], upload.clears == TransferFiles.clears else { continue }
             let sent = post.uploads.flatMap { files[$0.groupId] ?? [] }
             for (attachment, file) in zip(upload.attachments, sent) where attachment.uploadName == file.fileName {
                 let local = TransferFiles.path(file)

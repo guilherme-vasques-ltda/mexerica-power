@@ -1,0 +1,78 @@
+// What a call puts out of the person's hands, by the name of its tool and its fields, and whether
+// two calls would do the same thing outside.
+import { destinationsOf, walk } from '../destinations/addresses'
+import { goesOut, handingOf, sendsOut, words } from '../destinations/handing'
+
+const listed = (text: string) => new Set(text.split(' '))
+const READS = listed(
+  'get list search find fetch read query lookup check validate describe download delete remove cancel',
+)
+const BUYS = listed('purchase buy checkout refund refunds')
+const PUBLISHES = listed('publish publishes post posts tweet release deploy launch')
+const MESSAGES = listed('send message messages mail email emails reply')
+const CHANGES = listed('update edit patch modify rename')
+/** What makes something new: the very same call again makes it twice. */
+const MAKES = listed(
+  'create add insert append submit upload comment trigger dispatch order book reserve schedule sign write save',
+)
+
+export type SentKind = 'pay' | 'publish' | 'event' | 'draft' | 'made' | ReturnType<typeof handingOf>
+
+export type Leaving = { kind: SentKind; to: string[] }
+
+const PHONE_FIELD = /to$|phone|number|recipient|chat|jid|whatsapp/iu
+/** The end of a phone number, the same with or without its country. */
+const PHONE_DIGITS = 8
+
+function placesOf(tool: string, args: unknown): string[] {
+  const phones = new Set<string>()
+
+  walk(args, (text, key) => {
+    const digits = text.replace(/\D/gu, '')
+
+    if (PHONE_FIELD.test(key) && /^\+?[\d\s().-]+$/u.test(text) && digits.length >= PHONE_DIGITS)
+      phones.add(digits.slice(-PHONE_DIGITS))
+  })
+
+  return [...destinationsOf(args, goesOut(tool)), ...phones]
+}
+
+function kindOf(tool: string, args: unknown): SentKind | undefined {
+  const parts = words(tool)
+  const has = (names: Set<string>) => parts.some((word) => names.has(word))
+  const sends = sendsOut(tool)
+
+  if (!sends && parts.slice(0, 3).some((word) => READS.has(word))) return undefined
+  if (has(CHANGES)) return 'made'
+  if (parts.includes('draft') && !parts.includes('send')) return 'draft'
+  const handing = sends ? handingOf(tool, args) : undefined
+
+  if (has(BUYS) || handing === 'pay') return 'pay'
+  if (has(PUBLISHES) && !has(MESSAGES)) return 'publish'
+  if (parts.some((word) => /^(?:events?|meetings?)$/u.test(word))) return 'event'
+
+  return handing ?? (has(MAKES) ? 'made' : undefined)
+}
+
+/** Undefined for a call that only reads, or whose name does not say it does more. */
+export function leavingOf(tool: string, args: unknown): Leaving | undefined {
+  const kind = kindOf(tool, args)
+
+  return kind && { kind, to: placesOf(tool, args) }
+}
+
+type Sent = Leaving & { tool: string; args: string }
+
+/**
+ * Whether `next` would do outside what `before` did. The same call always would. Money and what is
+ * published always count, since nothing proves the second is another one; a message counts unless
+ * both say where they go and none of it is the same.
+ */
+export function doesAgain(before: Sent, next: Sent): boolean {
+  if (before.tool === next.tool && before.args === next.args) return true
+  if (before.kind !== next.kind || next.kind === 'made' || next.kind === 'draft') return false
+  if (next.kind === 'pay' || next.kind === 'publish') return true
+  if (before.to.some((place) => next.to.includes(place))) return true
+
+  return next.kind !== 'event' && (before.to.length === 0 || next.to.length === 0)
+}

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test'
+import { noPlanFirst, usePlanFirst } from '@/lib/test/doubles/plan-first'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -8,6 +9,8 @@ import { previewSessionAccess } from './credentials-mcp'
 import { personalCredentialSubject } from './mcp-token'
 
 import { useNoBotPacks } from '@/lib/test/no-bot-packs'
+
+usePlanFirst(noPlanFirst)
 
 // The runtime image derives each turn's HOME from this env. Imported by path:
 // it ships with the runtime, not the backend.

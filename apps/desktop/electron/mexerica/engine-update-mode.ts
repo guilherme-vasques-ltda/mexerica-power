@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { appManagedCli, homeOf } from '../main/local-runtime/agent-cli-apps.ts'
+import { bundledCli } from '../main/local-runtime/agent-cli-find.ts'
 import { installsFromNpm } from '../main/local-runtime/agent-cli-install.ts'
 import { SELF_UPDATE_ARGS } from '../main/local-runtime/agent-cli-update.ts'
 
@@ -19,7 +20,7 @@ export function engineMode(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform = process.platform,
 ): EngineMode {
-  if (appManagedCli(file, env)) return 'manual'
+  if (file === bundledCli[provider] || appManagedCli(file, env)) return 'manual'
   if (SELF_UPDATE_ARGS[provider]) return 'self'
   const ownNpmCopy =
     platform !== 'win32' && path.dirname(file) === path.join(homeOf(env), '.local', 'bin')

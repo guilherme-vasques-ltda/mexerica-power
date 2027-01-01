@@ -52,6 +52,8 @@ export type BackgroundWorkItem = BackgroundSubTaskItem | BackgroundCommandItem
 export type BackgroundWorkModel = {
   items: BackgroundWorkItem[]
   activeCount: number
+  /** Of the active ones, those waiting for the viewer: active, but not running. */
+  waitingCount: number
   doneCount: number
   hasActive: boolean
   hasItems: boolean
@@ -190,12 +192,14 @@ export function buildBackgroundWorkModel({
   }
 
   const activeCount = activeSubTasks.length + commands.length
+  const waitingCount = activeSubTasks.filter((item) => item.state === 'waiting').length
   const doneCount = recentDoneSubTasks.filter((item) => item.state === 'done').length
   const items: BackgroundWorkItem[] = [...activeSubTasks, ...commands, ...recentDoneSubTasks]
 
   return {
     items,
     activeCount,
+    waitingCount,
     doneCount,
     hasActive: activeCount > 0,
     hasItems: items.length > 0,
@@ -203,18 +207,25 @@ export function buildBackgroundWorkModel({
 }
 
 /** Short translated summary of active and recently finished background work. */
-export function formatBackgroundSummary(activeCount: number, doneCount: number): string {
-  if (activeCount > 0 && doneCount > 0) {
-    return t('{running} running · {done} done', { running: activeCount, done: doneCount })
-  }
-  if (activeCount > 0) {
-    return t('{count} running', { count: activeCount })
-  }
-  if (doneCount > 0) {
-    return t('{count} done', { count: doneCount })
-  }
+export function formatBackgroundSummary(
+  activeCount: number,
+  doneCount: number,
+  waitingCount = 0,
+): string {
+  const running = activeCount - waitingCount
 
-  return ''
+  if (waitingCount === 0 && running > 0 && doneCount > 0) {
+    return t('{running} running · {done} done', { running, done: doneCount })
+  }
+  const waiting = t('Waiting for you')
+
+  return [
+    running > 0 && t('{count} running', { count: running }),
+    waitingCount > 0 && (waitingCount > 1 ? `${waiting} (${String(waitingCount)})` : waiting),
+    doneCount > 0 && t('{count} done', { count: doneCount }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Formats an elapsed duration in seconds, returning null when unavailable. */

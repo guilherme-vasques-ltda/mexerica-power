@@ -5,6 +5,7 @@ import { methodExplanation } from '../bot-packages/required-method'
 
 import { ceilingView, consultationView, stepRouteView } from './dispatch-view'
 import { reviewerView } from './reviewer-view'
+import { isAwaitingOutcome, isSettled, RUN_CRASHED } from './step-status'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
@@ -18,10 +19,21 @@ import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { ReviewerPick } from './reviewer-pick'
 import type { RouteChoice } from './routing-choice'
+import type { ProjectOfStep } from './project-bots'
+import type { SentAction } from './sent-once'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
+export { setupBergaDispatch } from './dispatch-indexes'
 export { LIMITS } from './dispatch-limits'
+export {
+  isAwaitingOutcome,
+  isCrashed,
+  isSettled,
+  isTerminal,
+  MISSING_OUTCOME,
+  RUN_CRASHED,
+} from './step-status'
 export type { BergaRequestView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
@@ -53,8 +65,6 @@ export type BergaStepStatus =
   | 'stopped'
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
-export const RUN_CRASHED = 'run_crashed'
-export const MISSING_OUTCOME = 'missing_outcome'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -90,6 +100,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** The person passed the ceiling for this start, or for this one retry. */
     ceilingOverride?: 'start' | 'retry'
     index: number
+    /** The project whose Agent does it. */
+    project?: ProjectOfStep
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
     /** Derived from `key` before anything runs, so the link is durable from the start. */
@@ -102,6 +114,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     crashedAt?: Date
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
+    /** What its Task put outside, so asking it again does not do it twice. */
+    sent?: SentAction[]
     route?: BergaRoute
     requiredReviewer?: ReviewerPick
     confirmedReviewer?: string
@@ -169,27 +183,6 @@ export const activeDispatch = (doc: BergaRequestDoc) => ({
   pauseRevision: doc.pauseRevision ?? { $exists: false },
 })
 
-const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
-  'ready',
-  'done',
-  'blocked',
-  'failed',
-  'stopped',
-  'skipped',
-])
-
-export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
-export const isCrashed = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
-  step.status === 'failed' && step.reasonCode === RUN_CRASHED
-
-/** A plain "ready" is intentional. Only "done" without evidence awaits another report. */
-export const isAwaitingOutcome = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
-  config.mexericaBergaOutcomes && step.status === 'ready' && step.reasonCode === MISSING_OUTCOME
-
-/** A closing state may still wait for a resumed run or valid completion evidence. */
-export const isSettled = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
-  isTerminal(step.status) && !isCrashed(step) && !isAwaitingOutcome(step)
-
 /** The steps this step depends on, within the same request. */
 export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
   (step.dependsOn ?? []).flatMap((index) => doc.steps[index] ?? [])
@@ -203,24 +196,6 @@ export const isLive = (step: StoredStep) =>
 
 export const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
-
-export async function setupBergaDispatch(): Promise<void> {
-  await bergaRequests().createIndexes([
-    { key: { userId: 1, teamId: 1, createdAt: -1 } },
-    { key: { 'steps.sessionId': 1 } },
-    { key: { status: 1, updatedAt: 1 } },
-    {
-      key: { teamId: 1, userId: 1, slot: 1 },
-      unique: true,
-      partialFilterExpression: { status: 'running', slot: { $exists: true } },
-    },
-    {
-      key: { teamId: 1, userId: 1, parkedSlot: 1 },
-      unique: true,
-      partialFilterExpression: { status: 'running', parkedSlot: { $exists: true } },
-    },
-  ])
-}
 
 /** Only live dependencies that actually prevent a pending step from starting. */
 function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
@@ -260,6 +235,7 @@ export function requestView(
       index: step.index,
       botId: step.botId,
       title: step.title,
+      ...(step.project ? { project: step.project } : {}),
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
