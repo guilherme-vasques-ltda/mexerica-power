@@ -19,6 +19,7 @@ import type { ReactNode } from 'react'
 
 type Props = { control: ModelControl; storageKey: string; blocked: boolean }
 const empty = {}
+
 function focusName(element: HTMLInputElement | null) {
   element?.select()
 }
@@ -68,6 +69,7 @@ function SavedSettings({ control, storageKey, blocked }: Props) {
   async function apply() {
     if (!canApply || !entry || locked || !control.selectPreset) return
     const message = t('Check the model settings. Some choices could not be applied.')
+
     setWorking(true)
 
     try {
@@ -89,12 +91,14 @@ function SavedSettings({ control, storageKey, blocked }: Props) {
   const items = list
   const submit = () => {
     const label = name.trim()
+
     if (!label || locked) return
 
     if (
       items.some((row) => row.name !== editing && row.name.toLowerCase() === label.toLowerCase())
     ) {
       toast.error(t('This name is already in use.'))
+
       return
     }
     if (editing) {
@@ -254,6 +258,7 @@ export function ModelPresets({
   const user = useCurrentUser()
   const enabled = presetPreference.use()
   const [shown, setShown] = useState(false)
+
   if (!enabled || !control?.selectPreset || !control.teamId || !control.runtimeId || !user?.id)
     return <>{children}</>
   const storageKey = presetKey(user.id, control.teamId, control.runtimeId)
