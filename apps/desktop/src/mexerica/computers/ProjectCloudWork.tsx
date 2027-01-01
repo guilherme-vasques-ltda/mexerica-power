@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { request } from '../projects/client'
+import { ProjectError, request } from '../projects/client'
 
 import { cloudWorkKey } from './cloud-work'
 
@@ -44,10 +44,15 @@ export function ProjectCloudWork({
     {
       mutationFn: (next: Control) =>
         request(teamId, { kind: 'cloudWorkControl', projectId, ...next }),
-      onError: (error) =>
+      onError: (error) => {
+        const refused = error instanceof ProjectError && error.status === 409
+
         toast.apiError(t('Could not update computer'), error, {
-          fallback: t('Check your connection and try again.'),
-        }),
+          fallback: refused
+            ? t('Try again in a moment.')
+            : t('Check your connection and try again.'),
+        })
+      },
       onSettled: () => queryClient.invalidateQueries({ queryKey: cloudWorkKey(teamId) }),
     },
     queryClient,
