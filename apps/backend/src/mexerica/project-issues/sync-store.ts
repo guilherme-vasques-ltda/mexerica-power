@@ -14,6 +14,8 @@ export type IssueConsent = {
   membership: number
   allowed: boolean
   at: Date
+  /** The answer about creating issues; absent while never asked. */
+  create?: { allowed: boolean; at: Date }
 }
 
 export type SentFact = {
@@ -88,8 +90,16 @@ export async function consentFor(person: Person, generation: string) {
   return found?.generation === generation && (await stillMember(found)) ? found : null
 }
 
-/** Saying the same thing again keeps when it was first said. */
-export async function saveConsent(person: Person, generation: string, allowed: boolean) {
+/**
+ * Saying the same thing again keeps when it was first said. A yes answers about creating issues too
+ * only when the person was told so, and never over a no they gave to that before.
+ */
+export async function saveConsent(
+  person: Person,
+  generation: string,
+  allowed: boolean,
+  toldOfCreating: boolean,
+) {
   await prepareSyncIndexes()
   const current = await consentFor(person, generation)
 
@@ -98,11 +108,46 @@ export async function saveConsent(person: Person, generation: string, allowed: b
   const membership = await currentEntry(teamId, userId)
 
   if (membership === null) throw notMember()
+  const at = new Date()
+  const answer = { generation, membership, allowed, at }
+
+  const refused = current?.create?.allowed === false
+
   await issueConsents().updateOne(
     { teamId, projectId, userId },
-    { $set: { generation, membership, allowed, at: new Date() } },
+    refused
+      ? { $set: answer }
+      : allowed && toldOfCreating
+        ? { $set: { ...answer, create: { allowed, at } } }
+        : { $set: answer, $unset: { create: '' } },
     { upsert: true },
   )
+}
+
+/** A yes to creating issues for somebody whose own yes counts and who never answered about it. */
+export async function fillCreateConsent(person: Person, generation: string) {
+  if (!(await consentFor(person, generation))?.allowed) return
+  const { teamId, projectId, userId } = person
+
+  await issueConsents().updateOne(
+    { teamId, projectId, userId, generation, allowed: true, create: { $exists: false } },
+    { $set: { create: { allowed: true, at: new Date() } } },
+  )
+}
+
+/** Answers only about creating issues; false when the person's yes does not count. */
+export async function saveCreateConsent(person: Person, generation: string, allowed: boolean) {
+  const current = await consentFor(person, generation)
+
+  if (!current?.allowed) return false
+  if (current.create?.allowed === allowed) return true
+  const { teamId, projectId, userId } = person
+  const saved = await issueConsents().updateOne(
+    { teamId, projectId, userId, generation, allowed: true },
+    { $set: { create: { allowed, at: new Date() } } },
+  )
+
+  return saved.matchedCount > 0
 }
 
 type NewLink = Pick<

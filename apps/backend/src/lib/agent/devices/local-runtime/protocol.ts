@@ -88,6 +88,8 @@ const localAgentStatusSchema = z.object({
     loggedIn: z.boolean().nullable(),
     /** Signed in with an API key rather than an account; never the key itself. */
     apiKey: z.boolean().optional().catch(undefined),
+    /** Mexerica: it came with the computer's app or CLI, and updates with it. */
+    bundled: z.boolean().optional().catch(undefined),
     /** An added agent's CLI being installed by the computer, or why that failed. */
     installing: z.boolean().optional().catch(undefined),
     installError: z.string().max(500).optional().catch(undefined),
@@ -158,6 +160,8 @@ export const localRuntimeStatusSchema = z.object({
   secureFileWrite: z.boolean().optional(),
   /** Mexerica: the AIs whose own web search asks the server before it goes out. */
   webSearchAsks: z.array(z.string().max(50)).max(50).optional().catch(undefined),
+  /** Mexerica: its own agents that can answer through IA do Mexerica with the turn's permission. */
+  mexericaAiAgents: z.array(z.string().max(50)).max(50).optional().catch(undefined),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
@@ -172,6 +176,8 @@ export const localRuntimeStatusSchema = z.object({
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */
   localBrowserView: z.boolean().optional(),
+  /** This computer's Desktop draws HTML screens as PNGs. */
+  screenRender: z.boolean().optional(),
   /** This computer opens a conversation's desktop on request (`method: 'desktop'`), or its own screen (#5321), and serves it over WebRTC (`webrtc`, #7476). */
   desktopOpen: z.boolean().optional(),
   ownScreen: z.boolean().optional(),
