@@ -35,6 +35,8 @@ let loadError: Error | undefined
 let probeLost: Error | undefined
 /** Thrown by the client itself, before anything is sent. */
 let closedBeforePrompt: Error | undefined
+/** Answered to the next prompt only: the computer no longer has the conversation. */
+let handedBack: Error | undefined
 const noop = () => {}
 const replacement = {
   getSessionExecutionState: () => {
@@ -67,6 +69,12 @@ const replacement = {
       throw error
     }
     calls.push('prompt')
+    if (handedBack) {
+      const error = handedBack
+
+      handedBack = undefined
+      throw error
+    }
     if (promptError) throw promptError
     prompted = [rest[6], text].filter(Boolean).join('\n\n')
 
@@ -146,6 +154,7 @@ beforeEach(() => {
   loaded = false
   prompted = undefined
   promptError = undefined
+  handedBack = undefined
   probeError = undefined
   loadError = undefined
   probeLost = undefined
@@ -316,6 +325,25 @@ test('a reattach that lost the inner agent reports it on the very next prompt', 
   expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
   expect(prompted).toContain('your background work is gone')
   expect(session!.innerSessionLost).toBe(false)
+})
+
+const HISTORY_GONE = new OpenAbRpcError('ACP error -32012', -32603, {
+  code: -32012,
+  message: 'The agent no longer has this conversation',
+})
+
+test('a prompt handed back because the computer lost the conversation goes again with its history', async () => {
+  handedBack = HISTORY_GONE
+  expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+  expect(calls.filter((call) => call === 'prompt')).toHaveLength(2)
+  expect(prompted).toContain('your background work is gone')
+  expect(workLost).toBeNull()
+})
+
+test('a prompt handed back again fails instead of going round', async () => {
+  promptError = HISTORY_GONE
+  await expect(runFresh()).rejects.toBe(HISTORY_GONE)
+  expect(calls.filter((call) => call === 'prompt')).toHaveLength(2)
 })
 
 test('an ordinary turn prompts the message itself', async () => {

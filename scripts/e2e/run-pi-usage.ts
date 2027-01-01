@@ -2,7 +2,7 @@
 // used, kept once beside the gateway's own count, and the day's limit reached in the middle of a
 // turn: what already ran never runs again.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { must } from './binding-access-scenarios.ts'
@@ -175,4 +175,51 @@ await prove(async () => {
   must(readFileSync(join(workspace, 'lost.txt'), 'utf8') === 'ran\n', 'the command run once')
   must(lost.left() === 0, 'nothing left to run')
   pass('a limit whose Pi session was lost: nothing runs again, and the notice names the steps done')
+
+  // Only Pi's own files are gone: the computer still has the session, and opens an empty one for it.
+  const files = (dir: string) =>
+    readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.jsonl') && file.includes('/sessions/'))
+      .map((file) => join(dir, file))
+  const loseSessions = async () => {
+    await computer.stop()
+    const kept = files(join(root, 'pi-home', '.mexerica', 'session-homes'))
+
+    must(kept.length > 0, 'Pi to keep its sessions in files')
+    for (const file of kept) rmSync(file)
+    await computer.start()
+    await until('Pi back', () => piOn(stack, computer.deviceId), 90_000)
+  }
+  const talk = await agentOn(stack, runtime.id, { title: 'Loses its file' })
+
+  await talk.turn('The color is TANGERINE-ONE', [])
+  await loseSessions()
+  const next = await talk.turn('What is the color?', [])
+
+  must(
+    count(next.last.messages, 'TANGERINE-ONE') > 0 && next.sent.length === 1,
+    `the history with the message, once, got ${JSON.stringify(next.sent.map((r) => r.messages))}`,
+  )
+  const after = await talk.turn('And again?', [])
+
+  must(
+    count(after.last.messages, 'What is the color?') > 0 && after.sent.length === 1,
+    'the conversation to go on in the new session',
+  )
+  pass('a Pi session whose file is gone: the message arrives once, with the history')
+
+  const halfway = await agentOn(stack, runtime.id, { title: 'Loses its file at a limit' })
+  const gone = await cutByLimit(halfway, 'GONE-TURN', 'gone.txt')
+
+  await loseSessions()
+  const before = requests().length
+
+  gone.renew()
+  await until('the person to be asked', async () =>
+    JSON.stringify((await halfway.messages()).at(-1)).includes('Ask it to continue if you want'),
+  )
+  await halfway.idle()
+  must(requests().length === before, 'the model not to be asked')
+  must(readFileSync(join(workspace, 'gone.txt'), 'utf8') === 'ran\n', 'the command run once')
+  pass('a limit whose Pi file was lost: nothing runs again, and the person is asked')
 })
