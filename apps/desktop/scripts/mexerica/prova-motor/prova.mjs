@@ -113,6 +113,8 @@ if (win) {
   edit('scripts/e2e/storage.ts', "      '/dev/null',", "      'NUL',")
 }
 
+// A screen wide enough for real windows of the widths to check.
+if (win) run('powershell', ['-NoProfile', '-Command', 'Set-DisplayResolution -Width 1920 -Height 1080 -Force'])
 run('npm', ['install', '-g', 'bun@1.4.5', 'pnpm@10'])
 const bun = win ? join(execFileSync('npm', ['root', '-g'], { shell: true }).toString().trim(), 'bun', 'bin') : ''
 
@@ -152,7 +154,7 @@ const database = spawn(mongod, ['--bind_ip', '127.0.0.1', '--port', '27999', '--
 const artifacts = join(work, 'artifacts')
 
 mkdirSync(artifacts, { recursive: true })
-const proof = spawnSync('node', ['--experimental-strip-types', 'scripts/e2e/mepo/run.ts'], {
+const proof = spawnSync('node', ['--experimental-strip-types', 'scripts/e2e/mepo/topbar.ts'], {
   cwd: src,
   stdio: 'inherit',
   timeout: 20 * 60_000,
