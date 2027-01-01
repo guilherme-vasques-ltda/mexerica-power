@@ -397,7 +397,7 @@ try {
         await write(`clique no ${n}`)
         await sleep(2500)
         await both(`s-${theme}-${key}`)
-        await button('Não').click({ timeout: 4000 })
+        await hud.locator('[data-bar-cancel]').click({ timeout: 4000 })
         await sleep(1500)
         await button('Encerrar sessão').isVisible().catch(() => {})
         await sleep(1500)
@@ -425,7 +425,7 @@ try {
       await sleep(2500)
       record.question = await words()
       await both(`s-lone${path.slice(1)}`)
-      await button('Não').click({ timeout: 4000 })
+      await hud.locator('[data-bar-cancel]').click({ timeout: 4000 })
       await sleep(1500)
     } catch (error) {
       record.problem = String(error).slice(0, 300)
