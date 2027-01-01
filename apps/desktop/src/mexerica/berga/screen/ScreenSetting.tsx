@@ -13,7 +13,7 @@ export function BergaScreenSetting({ teamId, userId }: { teamId: string; userId:
         <p className="text-[13px] font-medium text-main">{title}</p>
         <p className="mt-1 text-[12px] text-tertiary">
           {t(
-            'A cleaner chat with Berga on this computer. Turn it off to go back to today’s screen.',
+            'A cleaner chat with Berga and a simpler list on this computer. Turn it off to go back to today’s screen.',
           )}
         </p>
       </div>

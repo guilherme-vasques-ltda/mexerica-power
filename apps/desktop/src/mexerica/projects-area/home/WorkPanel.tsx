@@ -8,6 +8,7 @@ import { ProjectGomo } from '../../projects/sidebar-section/ProjectGomo'
 import { WorkList } from '../../work-tree/WorkList'
 
 import type { ServerProject } from '../../projects/contract'
+import type { WorkListHandle } from '../../work-tree/WorkList'
 import type { ProjectWork } from './projectWork'
 import type { Ref } from 'react'
 
@@ -21,6 +22,7 @@ export function WorkPanel({
   covered,
   onOpenIssues,
   onOpenTask,
+  listRef,
   settingsRef,
   onOpen,
   onSettings,
@@ -37,6 +39,7 @@ export function WorkPanel({
   covered: boolean
   onOpenIssues: (issueId?: string) => void
   onOpenTask: (sessionId: string) => void
+  listRef: Ref<WorkListHandle>
   settingsRef: Ref<HTMLButtonElement>
   onOpen: (id: string) => void
   onSettings: () => void
@@ -84,6 +87,7 @@ export function WorkPanel({
           settled={settled}
           selectedId={openId}
           onOpen={onOpen}
+          handle={listRef}
         />
       ) : (
         <div className="project-home-empty">

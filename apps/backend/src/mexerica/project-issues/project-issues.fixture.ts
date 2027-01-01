@@ -73,6 +73,8 @@ function fakeData() {
       strange: null as string | null,
       /** Linear answers 503 to everything. */
       down: false,
+      /** Linear answers 403 to everything. */
+      forbidden: false,
     },
   }
 }
@@ -97,6 +99,7 @@ export function fakeWorkspace() {
 
     calls.push({ operation, token, variables })
     if (data.faults.down) return new Response('{}', { status: 503 })
+    if (data.faults.forbidden) return new Response('{}', { status: 403 })
     if (!person || data.refused.has(token)) return new Response('{}', { status: 401 })
     if (data.faults.strange !== null) return new Response(data.faults.strange)
     if (data.faults.notMade && query.trimStart().startsWith('mutation')) {

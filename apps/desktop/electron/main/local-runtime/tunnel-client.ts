@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update and the WhatsApp bridge add their lines */
+import { projectFolderTransport } from '../../mexerica/project-bot-folder/transport.ts'
+
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
@@ -125,6 +127,7 @@ export class RuntimeTunnelClient {
         fileImport: Boolean(this.deps.connectFile),
         conversationFiles: Boolean(this.deps.connectFile),
         folderCheck: Boolean(this.deps.connectFile),
+        projectBotFolder: Boolean(this.deps.projectFolders),
         unsentCheck: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
@@ -330,7 +333,12 @@ export class RuntimeTunnelClient {
             this.deps.projectMemory,
           )
         : undefined
-    const send = transport ?? ((data: string) => runtime.send(data))
+    const plain = transport ?? ((data: string) => runtime.send(data))
+    const { projectFolders } = this.deps
+    const send =
+      transport && projectFolders
+        ? projectFolderTransport(plain, projectFolders, () => runtime.close())
+        : plain
     const stream = { runtime, pending: [] as string[], send }
 
     this.streams.set(s, stream)

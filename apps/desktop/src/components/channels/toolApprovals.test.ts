@@ -86,9 +86,9 @@ test('a raw tool name never titles a call', () => {
     'Press a key',
   )
   assert.equal(titled('local_cua'), 'Control the screen')
-  assert.equal(titled('mcp__github__delete_repo'), 'Delete repo')
+  assert.equal(titled('mcp__github__delete_repo'), 'Use the Github connector: Delete repo')
   assert.equal(titled('local_exec', { command: 'ls' }), 'Running a command')
-  assert.equal(titled('plugin_status'), 'Plugin status')
+  assert.equal(titled('plugin_status'), 'See how the coding plans are going')
   assert.equal(titled('rm -rf build, dist'), 'rm -rf build, dist')
 })
 

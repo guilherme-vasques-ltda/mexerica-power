@@ -18,6 +18,9 @@ export type Json = Record<string, any>
 
 export const RUNTIME_DIR =
   process.env.RUNTIME_DIR ?? join(DESKTOP_DIR, 'build', 'local-runtime', 'linux-x64')
+/** One pixel. */
+export const PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 const aiLog = join(artifacts, 'mexerica-ai.jsonl')
 
 /** Every request the simulated gateway behind Mexerica AI got, oldest first. */
@@ -57,6 +60,7 @@ export async function startPi({
         MEXERICA_AI_GATEWAY_URL: GATEWAY_URL,
         MEXERICA_AI_GATEWAY_TOKEN: 'e2e-gateway-token',
         MEXERICA_AI_GATEWAY_ROUTES: 'mexerica-e2e=openrouter/e2e',
+        MEXERICA_AI_GATEWAY_IMAGE_ROUTES: 'mexerica-e2e',
         MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK: '0:0',
         MEXERICA_E2E_AI_LOG: aiLog,
         ...env,
