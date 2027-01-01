@@ -31,7 +31,7 @@
     {
      "id": "11111111-1111-4111-8111-111111111111",
      "provider": "claude-code",
-     "label": "Mac mini",
+     "label": "Computador da loja",
      "status": "active",
      "kind": "managed"
     }
@@ -69,7 +69,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "02-vermeer",
      "activitySeq": 2,
      "readSeq": 2
@@ -86,7 +86,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "05-rembrandt",
      "activitySeq": 2,
      "readSeq": 2
@@ -103,7 +103,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "03-monet",
      "activitySeq": 2,
      "readSeq": 2
@@ -120,7 +120,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "04-cezanne",
      "activitySeq": 2,
      "readSeq": 2
@@ -137,7 +137,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "06-degas",
      "activitySeq": 2,
      "readSeq": 2
@@ -154,7 +154,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "01-davinci",
      "activitySeq": 2,
      "readSeq": 2
@@ -171,7 +171,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -205,7 +205,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -225,7 +225,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -245,7 +245,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -256,8 +256,8 @@
     {
      "sessionId": "t5",
      "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
-     "title": "Planejar a promoção de Natal",
-     "firstMessage": "Planejar a promoção de Natal",
+     "title": "Planejar a promoção do mês",
+     "firstMessage": "Planejar a promoção do mês",
      "messageCount": 4,
      "createdAt": "2026-12-11T08:00:00Z",
      "lastActiveAt": "2026-12-11T08:00:00Z",
@@ -265,7 +265,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -296,7 +296,7 @@
      "activitySeq": 10,
      "readSeq": 10,
      "lastMessage": {
-      "text": "Pedido 4821 conferido e enviado",
+      "text": "Pedido 4817 conferido e enviado",
       "from": "Bling Pedidos"
      },
      "faces": [
@@ -408,7 +408,7 @@
      "activitySeq": 10,
      "readSeq": 10,
      "lastMessage": {
-      "text": "Boleto do fornecedor anexado",
+      "text": "Relatório da semana anexado",
       "from": "Financeiro"
      },
      "faces": [
@@ -471,7 +471,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -1348,7 +1348,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "activitySeq": 4,
      "readSeq": 4,
      "lastMessage": {
@@ -1382,7 +1382,7 @@
      "readOnly": false,
      "agentRuntime": "claude-code",
      "runtimeId": "11111111-1111-4111-8111-111111111111",
-     "runtimeLabel": "Mac mini",
+     "runtimeLabel": "Computador da loja",
      "avatar": "06-degas",
      "activitySeq": 2,
      "readSeq": 2,
@@ -1390,11 +1390,11 @@
       {
        "id": "q2",
        "category": "approval",
-       "question": "Pago hoje o boleto do fornecedor?",
-       "body": "Boleto de **R$ 1.240,00** da Papelaria Central, com vencimento na sexta.",
+       "question": "Envio o relatório da semana à contadora?",
+       "body": "Vendas, frete e saldo dos **últimos 7 dias**, em uma planilha.",
        "options": [
-        "Pagar hoje",
-        "Agendar para sexta"
+        "Enviar agora",
+        "Revisar antes"
        ],
        "askedAt": "2026-12-11T11:52:00Z",
        "status": "open"
@@ -1446,7 +1446,7 @@
    "readOnly": false,
    "agentRuntime": "claude-code",
    "runtimeId": "11111111-1111-4111-8111-111111111111",
-   "runtimeLabel": "Mac mini",
+   "runtimeLabel": "Computador da loja",
    "runtimeState": {
     "schemaVersion": 2,
     "epoch": "loja",
@@ -1508,7 +1508,7 @@
    "readOnly": false,
    "agentRuntime": "claude-code",
    "runtimeId": "11111111-1111-4111-8111-111111111111",
-   "runtimeLabel": "Mac mini",
+   "runtimeLabel": "Computador da loja",
    "runtimeState": {
     "schemaVersion": 2,
     "epoch": "loja",
@@ -1577,7 +1577,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Três itens venderam menos de 5 unidades no mês: caneca azul, agenda 2026 e o kit viagem. Sugiro uma promoção antes do Natal. Quer que eu prepare o texto com a Redatora?"
+       "text": "Três itens venderam menos de 5 unidades no mês: caneca azul, agenda 2026 e o kit viagem. Sugiro uma promoção nesta semana. Quer que eu prepare o texto com a Redatora?"
       }
      ]
     }
@@ -1675,7 +1675,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "E as contas desta semana?"
+       "text": "E o relatório da semana?"
       }
      ],
      "metadata": {
@@ -1696,7 +1696,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "São duas: o boleto da Papelaria Central, de R$ 1.240,00, vence na sexta, e a mensalidade da loja virtual, de R$ 89,00, vence no sábado."
+       "text": "Está pronto. Nos últimos 7 dias foram 214 pedidos e R$ 19.902,00 em vendas, com R$ 5.240,00 de frete e embalagens."
       }
      ],
      "metadata": {
@@ -1717,7 +1717,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Deixei na sua Caixa de entrada a pergunta sobre pagar o boleto hoje ou agendar para sexta."
+       "text": "Deixei na sua Caixa de entrada a pergunta sobre enviar agora ou você revisar antes."
       }
      ],
      "metadata": {
@@ -1803,7 +1803,7 @@
      "kind": "handoff",
      "name": "Estoque",
      "botId": "estoque",
-     "role": "Repor os 3 itens abaixo do mínimo\n\nPedir ao fornecedor as canecas, as agendas e os kits antes do Natal.",
+     "role": "Repor os 3 itens abaixo do mínimo\n\nPedir ao fornecedor as canecas, as agendas e os kits até sexta.",
      "originSessionId": "berga-chat",
      "createdAt": "2026-12-11T12:30:00Z"
     },
@@ -1848,7 +1848,7 @@
    "readOnly": false,
    "agentRuntime": "claude-code",
    "runtimeId": "11111111-1111-4111-8111-111111111111",
-   "runtimeLabel": "Mac mini",
+   "runtimeLabel": "Computador da loja",
    "runtimeState": {
     "schemaVersion": 2,
     "epoch": "loja",
@@ -1888,7 +1888,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o boleto do fornecedor.\n\nPosso pedir ao Estoque para repor os itens antes do Natal."
+       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o relatório da semana.\n\nPosso pedir ao Estoque para repor os itens até sexta."
       }
      ]
     },
