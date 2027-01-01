@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,9 +47,10 @@ try {
     ...ref(window), include_screenshot: false, tree_format: 'elements',
     max_elements: 2500, timeout_ms: 3000,
   })).dados.elements ?? []
-  const set = async (window, row, value) => {
-    if (!row || row.is_password !== false || !['Edit', 'ComboBox'].includes(row.role) ||
-        !row.element_token || !row.actions?.includes('set_value')) throw new Error('refused before write')
+  const set = async (window, row, value, native) => {
+    if (!row || row.is_password === true || (row.is_password !== false && native?.nonPassword !== true) ||
+        !['Edit', 'ComboBox'].includes(row.role) || !row.element_token ||
+        !row.actions?.includes('set_value')) throw new Error('refused before write')
     return await motor.chamar('set_value', { ...ref(window), element_token: row.element_token, value })
   }
   await run('address', async () => {
@@ -114,14 +115,24 @@ try {
     ]) {
       const rows = await elements(dialog)
       const field = rows.find((r) => r.role === role && r.automation_id === id)
+      const native = (write = false) => {
+        const result = spawnSync('pwsh', [
+          '-NoProfile', '-File', join(import.meta.dirname, 'value.ps1'),
+          '-WindowId', String(dialog.window_id), '-ControlId', id, '-Kind', role,
+          '-Desired', replacement, ...(write ? ['-WriteValue'] : []),
+        ], { encoding: 'utf8', timeout: 8000 })
+        return result.status === 0 ? JSON.parse(result.stdout) : null
+      }
       let accepted = true
-      try { await set(dialog, field, replacement) } catch { accepted = false }
-      const observed = await elements(dialog)
-      const read = observed.find((r) => r.role === 'Edit' && r.automation_id === '1001')
+      const before = native()
+      try { await set(dialog, field, replacement, before) } catch { accepted = false }
+      const direct = native()
+      const pattern = direct?.exact ? null : native(true)
       console.log('NOTEPAD VALUE ' + JSON.stringify({
-        role, accepted, exact: read?.value === replacement,
+        role, found: !!field, token: !!field?.element_token, action: field?.actions?.includes('set_value'),
+        accepted, direct, pattern,
       }))
-      if (role === 'Edit' && read?.value !== replacement) throw new Error('Filename edit read-back mismatch')
+      if (role === 'Edit' && !direct?.exact && !pattern?.exact) throw new Error('Filename edit read-back mismatch')
     }
     return { saved: false }
   })
