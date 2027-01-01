@@ -63,11 +63,7 @@ function setup(t: { after: (done: () => void) => void }) {
   const list = new OwnFolders(path.join(home, 'app', 'folders.json'), () => vault)
   const beside = {
     left: () => list.read().finds === true,
-    note: () => {
-      list.update((data) => {
-        data.finds = true
-      })
-    },
+    note: () => list.noteFinds(),
   }
   const deps: FindDeps = {
     userId: 'ana',

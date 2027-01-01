@@ -77,8 +77,8 @@ export class OwnFolders {
   private known: PickedFolders | undefined
   /** The file as the app left it. */
   private left: string | undefined
-  /** The file leaves out links the app knows. */
-  private held = false
+  /** The links the file shows while it leaves out others the app knows. */
+  private shown: LinkedRepo[] | undefined
 
   constructor(file: string, vault: () => Vault | undefined) {
     this.file = file
@@ -105,9 +105,20 @@ export class OwnFolders {
     const repos = known.repos?.filter(stands)
     const held = (known.repos?.length ?? 0) - (repos?.length ?? 0)
 
-    if (contentOf(this.file) === this.left && held === 0 && !this.held) return
+    if (contentOf(this.file) === this.left && held === 0 && !this.shown) return
     this.leave(held > 0 ? { ...known, repos } : known)
-    this.held = held > 0
+    this.shown = held > 0 ? repos : undefined
+  }
+
+  /** Notes that a file of finds was left; a link held out of the file stays out. */
+  noteFinds() {
+    const known = this.load()
+
+    if (known.finds) return
+    const next = { ...known, finds: true as const }
+
+    this.leave(this.shown ? { ...next, repos: this.shown } : next)
+    this.known = next
   }
 
   private load(): PickedFolders {
@@ -132,7 +143,7 @@ export class OwnFolders {
   private write(data: PickedFolders) {
     this.leave(data)
     this.known = data
-    this.held = false
+    this.shown = undefined
   }
 
   private leave(data: PickedFolders) {

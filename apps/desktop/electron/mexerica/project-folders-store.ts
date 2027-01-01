@@ -36,12 +36,7 @@ let found: RepoFinds | undefined
 export function finds() {
   found ??= new RepoFinds(path.join(appData(), PROJECT_FINDS_FILE), vault, {
     left: () => picked().read().finds === true,
-    note: () => {
-      if (!picked().read().finds)
-        picked().update((data) => {
-          data.finds = true
-        })
-    },
+    note: () => picked().noteFinds(),
   })
 
   return found
