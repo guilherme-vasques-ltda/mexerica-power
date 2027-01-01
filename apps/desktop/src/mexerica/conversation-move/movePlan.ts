@@ -16,19 +16,23 @@ function unsentLine(unsent: MoveDestinationCheck['unsent'], name: string): strin
   if (unsent.state === 'unknown')
     return t('Could not check {name} for changes that were not sent.', { name })
   if (unsent.noRemote) return t('This folder is not on GitHub. Its files stay on {name}.', { name })
-  const { files, commits } = unsent
+  const items = unsentItems(unsent)
+
+  return items && t('Not sent to GitHub, so they stay on {name}: {items}.', { name, items })
+}
+
+/** "3 files and 1 unsent commit". */
+export function unsentItems({ files, commits }: { files: number; commits: number }) {
   const counted = [
     files === 1 ? t('1 file') : files > 1 && t('{count} files', { count: String(files) }),
     commits === 1
       ? t('1 unsent commit')
       : commits > 1 && t('{count} unsent commits', { count: String(commits) }),
   ].filter((part): part is string => Boolean(part))
-  const items =
-    counted.length > 1
-      ? t('{first} and {second}', { first: counted[0] ?? '', second: counted[1] ?? '' })
-      : counted[0]
 
-  return items && t('Not sent to GitHub, so they stay on {name}: {items}.', { name, items })
+  return counted.length > 1
+    ? t('{first} and {second}', { first: counted[0] ?? '', second: counted[1] ?? '' })
+    : counted[0]
 }
 
 export function movePlan(request: MoveRequest, check: MoveDestinationCheck | null) {

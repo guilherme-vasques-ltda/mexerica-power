@@ -51,6 +51,8 @@ export type BergaRequestView = {
     blockedBy?: number[]
     sessionId?: string
     canOpenInterruptedTask?: true
+    /** This step alone can be stopped now. */
+    canStop?: true
     reason?: string
     methodWait?: MethodWait
     /** A monthly ceiling keeps it from running; the receipt lets the person start it anyway. */

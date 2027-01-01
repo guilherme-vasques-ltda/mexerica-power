@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ChatImageWindowApi } from '../../shared/mexerica/chat-images'
 import type { VisionApi } from '../mexerica/vision/types'
+import type { UnsentWork } from './device-types.ts'
 import type {
   AgentDevice,
   AgentDeviceList,
@@ -101,6 +102,7 @@ export type WindowDeviceApi = LocalImageApi & {
   instaboxSizes(teamId: string, accountId: string): Promise<BoxSize[]>
   boxPause(deviceId: string, teamId: string): Promise<{ box: BoxStatus }>
   boxResume(deviceId: string, teamId: string): Promise<{ box: BoxStatus }>
+  boxUnsent(deviceId: string, teamId: string): Promise<{ unsent: UnsentWork }>
   boxDelete(deviceId: string, teamId: string): Promise<{ ok: true; machineLeft?: true }>
   deviceRemove(deviceId: string, teamId: string): Promise<{ ok: true }>
   deviceAppUpdate(deviceId: string, teamId: string): Promise<{ version: string }>

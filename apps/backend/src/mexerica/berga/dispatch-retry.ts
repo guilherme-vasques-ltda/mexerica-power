@@ -4,7 +4,7 @@ import { logError } from '@/lib/observability'
 
 import { retryBrief } from './dispatch-brief'
 import { holdAtCeiling } from './dispatch-ceiling'
-import { setStep } from './dispatch-claims'
+import { setStep, wasStopped } from './dispatch-claims'
 import { activeDeadline } from './dispatch-deadline'
 import {
   bergaDispatchDeps,
@@ -60,10 +60,13 @@ export async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       prompt: retryBrief(step),
       ...(await requestMarks(doc)),
     })
-    const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
+    const now = await bergaRequests().findOne(
+      { _id: doc._id },
+      { projection: { status: 1, steps: 1 } },
+    )
 
     // A stop that landed while the retry was starting must still reach its Task.
-    if (now?.status === 'stopped') await stopTask(doc, step)
+    if (wasStopped(now, step)) await stopTask(doc, step)
   } catch (error) {
     if (await holdAtCeiling(doc, step, error)) return true
     await setStep(doc, step, ['running'], { status: 'failed', reason: reasonOf(error) })

@@ -1,5 +1,6 @@
 import { notifyLiveActivities } from '@/lib/push/live-activities'
 import { redisEnabled, withRedis } from '@/lib/redis'
+import { noteChange } from '@/mexerica/quiet-work/last-change'
 
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
 
@@ -60,6 +61,7 @@ export function rememberRuntimeState(
 ) {
   const id = key(teamId, openabSessionId)
 
+  noteChange(teamId, openabSessionId, snapshot)
   if (!redisEnabled()) {
     const stored = local.get(id)
     const live = stored && stored.expiresAt > Date.now() ? stored : undefined

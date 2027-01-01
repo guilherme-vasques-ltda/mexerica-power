@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the move files types (MEP-1353) add their lines. */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { UsedSavedAnswer } from '../../shared/mexerica/saved-answers'
+import type { UnsentWork } from './device-types.ts'
 import type { ConversationLifecycle } from '../mexerica/conversation-lifecycle/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
@@ -73,10 +74,7 @@ export type ConversationMoveCheck = {
   /** Mexerica (MEP-2769): the server can leave the response running and undo a move. */
   waitsForTurn?: true
   /** What the project folder has not sent to GitHub and would stay behind. */
-  unsent?:
-    | { state: 'clean' }
-    | { state: 'changed'; files: number; commits: number; noRemote: boolean }
-    | { state: 'unknown' }
+  unsent?: UnsentWork
 }
 
 export type ConversationMoveOptions = { whenIdle?: true; undo?: true }
