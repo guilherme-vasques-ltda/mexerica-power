@@ -306,6 +306,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(held).toMatchObject({ machineId: before.machineId, deviceId: before.deviceId! })
     })
 
+    test('a subscription ended for good is a new one once the resume is paid', async () => {
+      await retained()
+      await cloudCheckouts().updateOne({ teamId }, { $set: { subscriptionEndedAt: clock } })
+      await resume(owner, 'after-the-end')
+      expect((await sale()).subscriptionEndedAt).toBeInstanceOf(Date)
+      const { now } = await paidAndBack()
+
+      expect(now.subscriptionEndedAt).toBeUndefined()
+    })
+
     test('the buyer left: the computer answers to the owner and works once paid', async () => {
       await retained()
       const before = await order()
