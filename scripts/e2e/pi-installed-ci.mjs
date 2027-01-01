@@ -1,6 +1,6 @@
 // Mexerica: prepares a disposable Mac or Windows CI machine and runs pi-installed.ts (or -move) on it:
 // the two stores, the dependencies, the installer (built here with --build) installed as a person
-// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost]
+// installs it. From the repository root: node scripts/e2e/pi-installed-ci.mjs --out <folder> [--build] [--move] [--cost] [--update]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,6 +14,7 @@ const { values } = parseArgs({
     build: { type: 'boolean' },
     move: { type: 'boolean' },
     cost: { type: 'boolean' },
+    update: { type: 'boolean' },
   },
 })
 /** The proofs asked for by name, each its own script; none named is the installed app with Pi. */
@@ -84,26 +85,58 @@ async function store(program) {
   return file
 }
 
-function install() {
+/** The installer this checkout built. */
+function built() {
   const release = join(desktop, 'release')
-  const installer = join(
-    release,
-    readdirSync(release).find(
-      (file) => file.endsWith(windows ? '.exe' : '.dmg') && file.startsWith('Mexerica'),
-    ),
+  const name = readdirSync(release).find(
+    (file) => file.endsWith(windows ? '.exe' : '.dmg') && file.startsWith('Mexerica'),
   )
 
+  return join(release, name)
+}
+
+/** The commands that put a Mac's disk image in Applications, over what is there. */
+function fromImage(installer) {
+  const volume = join(work, 'volume')
+
+  return [
+    `hdiutil attach -readonly -nobrowse -mountpoint "${volume}" "${installer}"`,
+    'rm -rf /Applications/Mexerica.app',
+    `ditto "${volume}/Mexerica.app" /Applications/Mexerica.app`,
+    `hdiutil detach "${volume}"`,
+  ].join(' && ')
+}
+
+/** A published installer, checked against the digests of its release. */
+async function published(version) {
+  const base = `https://github.com/guilherme-vasques-ltda/mexerica-power/releases/download/desktop-v${version}`
+  const suffix = windows ? 'x64.exe' : `${process.arch}.dmg`
+  const name = `Mexerica-${version}-${suffix}`
+  const get = async (file) => {
+    const response = await fetch(`${base}/${file}`)
+
+    if (!response.ok) throw new Error(`${file} answered ${response.status}`)
+
+    return Buffer.from(await response.arrayBuffer())
+  }
+  const bytes = await get(name)
+  const digest = createHash('sha256').update(bytes).digest('hex')
+
+  if (!String(await get('SHA256SUMS.txt')).includes(`${digest}  ${name}`))
+    throw new Error(`${name}: wrong digest`)
+  writeFileSync(join(work, name), bytes)
+
+  return join(work, name)
+}
+
+function install(installer) {
   console.log(`Installing ${installer}`)
   if (windows) {
     execFileSync(installer, ['/S'], { stdio: 'inherit' })
 
     return join(process.env.LOCALAPPDATA, 'Programs', 'Mexerica', 'Mexerica.exe')
   }
-  const volume = join(work, 'volume')
-
-  run(`hdiutil attach -readonly -nobrowse -mountpoint "${volume}" "${installer}"`)
-  run(`ditto "${volume}/Mexerica.app" /Applications/Mexerica.app`)
-  run(`hdiutil detach "${volume}"`)
+  run(fromImage(installer))
 
   return '/Applications/Mexerica.app/Contents/MacOS/Mexerica'
 }
@@ -163,7 +196,8 @@ if (values.build) {
   run('pnpm exec vite build', desktop, build)
   run(`pnpm exec electron-builder --mac dmg --${process.arch} --publish never`, desktop, build)
 }
-const executable = install()
+// For the update, the published app goes in first and the script installs this one over it.
+const executable = install(values.update ? await published('0.186.1') : built())
 const prove = (name, more, extra, script = 'pi-installed.ts') => {
   const artifacts = join(out, name)
 
@@ -197,10 +231,17 @@ const prove = (name, more, extra, script = 'pi-installed.ts') => {
   return ended.status === 0
 }
 const scripts = { move: 'pi-installed-move.ts', cost: 'pi-installed-cost.ts' }
-const ok = named.length
-  ? named.map((name) => prove(name, env, [], scripts[name]))
-  : [prove('complete', env, [])]
+const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
+
+function proofs() {
+  if (values.update) return [prove('update', env, ['--upgrade', over()], 'pi-installed-update.ts')]
+  if (named.length) return named.map((name) => prove(name, env, [], scripts[name]))
+
+  return [prove('complete', env, [])]
+}
+const ok = proofs()
 
 // After the first: a downloaded Bash would stay and hide that the computer's own was used.
-if (windows && !named.length) ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
+if (windows && !named.length && !values.update)
+  ok.push(prove('without-git', withoutGit(), ['--only', 'bash']))
 process.exit(ok.every(Boolean) ? 0 : 1)
