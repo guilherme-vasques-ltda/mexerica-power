@@ -102,6 +102,22 @@ export function runStartChatWith(
   const canvasContext = canvasAtSend(teamId)
   const id = uid()
   const sessionId = prepared?.sessionId ?? uid()
+  const kept = {
+    userId: currentUser?.id,
+    teamId,
+    sessionId,
+    first: true,
+    hasFiles: Boolean(deferredUpload),
+  }
+  const paired = Boolean(prepared?.alternative || prepared?.originalProject)
+  const offline = keepsNow(kept)
+
+  // Refuse before taking the project intent, which also holds the second draft.
+  if (paired && offline) {
+    toast.error(t('You are offline'))
+
+    return false
+  }
   const mexericaProjectId = prepared?.originalProject
     ? prepared.originalProject.projectId
     : nextTaskProjectId(teamId)
@@ -145,13 +161,6 @@ export function runStartChatWith(
     ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
     ...(initialConfig ? { initialSessionConfig: initialConfig } : {}),
   }
-  const kept = {
-    userId: currentUser?.id,
-    teamId,
-    sessionId,
-    first: true,
-    hasFiles: Boolean(deferredUpload),
-  }
   const keep = () =>
     keepSend(
       kept,
@@ -160,13 +169,7 @@ export function runStartChatWith(
       creation,
     )
 
-  if (keepsNow(kept)) {
-    // A kept message goes out later, when its copy no longer matches the project.
-    if (prepared?.alternative || prepared?.originalProject) {
-      toast.error(t('You are offline'))
-
-      return false
-    }
+  if (offline) {
     if (prepared?.planFirst) {
       toast.error(t('You are offline'), t('See the plan first when the connection is back.'))
 
@@ -246,10 +249,11 @@ export function runStartChatWith(
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
         canvasContext,
-        ...(!prepared?.planFirst && {
-          ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
-          ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
-        }),
+        ...(!paired &&
+          !prepared?.planFirst && {
+            ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
+            ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
+          }),
       })
       .catch((err: unknown) => turnStartFailed(setTabs, sId, sessionId, err))
   }

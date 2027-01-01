@@ -272,3 +272,44 @@ test('the chosen one-shot preparation must succeed in the assigned folder before
     assert.equal(released, !succeeds)
   }
 })
+
+test('cancelling a preparation stops the command before releasing either copy', async () => {
+  const calls: string[] = []
+
+  await assert.rejects(
+    prepare(
+      {
+        mode: 'worktree',
+        branchSlug: 'pair',
+        alternative: 'Try B',
+        prepare: { id: 'build', updatedAt: 1 },
+      },
+      {
+        current: [true, true, true, false],
+        handle: (channel, input) => {
+          const { branchSlug, sessionId } = input as { branchSlug: string; sessionId: string }
+
+          calls.push(channel)
+          if (channel === 'project-workspaces:create')
+            return { ...record, id: branchSlug, sessionId, workspacePath: `/copies/${branchSlug}` }
+          if (channel === 'project-commands:list')
+            return {
+              cwd: '/copies/pair-a',
+              commands: [{ id: 'build', updatedAt: 1, run: { state: 'stopped' } }],
+            }
+          if (channel === 'project-commands:stop')
+            assert.deepEqual(input, { projectId: 'project', workspaceId: 'pair-a', id: 'build' })
+
+          return true
+        },
+      },
+    ),
+    /did not finish/,
+  )
+  assert.deepEqual(calls.slice(3), [
+    'project-commands:start',
+    'project-commands:stop',
+    'project-workspaces:release',
+    'project-workspaces:release',
+  ])
+})

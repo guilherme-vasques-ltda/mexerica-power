@@ -38,12 +38,21 @@ export async function prepareCommand(
     throw new Error('Could not start preparation')
   const until = Date.now() + 120000
 
-  while (current() && Date.now() < until) {
-    const run = await read()
+  let running = true
 
-    if (run.state === 'exited' && run.code === 0) return
-    if (run.state !== 'starting' && run.state !== 'running') break
-    await new Promise((resolve) => setTimeout(resolve, 400))
+  try {
+    while (current() && Date.now() < until) {
+      const run = await read()
+
+      running = run.state === 'starting' || run.state === 'running'
+      if (run.state === 'exited' && run.code === 0) return
+      if (!running) break
+      await new Promise((resolve) => setTimeout(resolve, 400))
+    }
+    throw new Error('Preparation did not finish successfully')
+  } finally {
+    // A released copy can be reused immediately. Stop its preparation before detaching it.
+    if (running)
+      await workspaceRequest('project-commands:stop', teamId, { ...input, id: selected.id })
   }
-  throw new Error('Preparation did not finish successfully')
 }

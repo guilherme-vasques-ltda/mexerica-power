@@ -146,7 +146,7 @@ export function WorktreeSelector({
               {project.baseBranch && wholeFolder && (
                 <span>{t('From {branch}', { branch: project.baseBranch })}</span>
               )}
-              {!multi && project.baseBranch && (
+              {project.baseBranch && wholeFolder && (
                 <CopyOptions
                   key={JSON.stringify([teamId, project.id])}
                   teamId={teamId}
@@ -160,7 +160,9 @@ export function WorktreeSelector({
                 <RepoChecklist
                   repositories={repositories}
                   selection={selection}
-                  disabled={disabled}
+                  disabled={
+                    disabled || selection.alternative !== undefined || Boolean(selection.prepare)
+                  }
                   onSelect={onSelect}
                 />
               )}

@@ -159,6 +159,14 @@ export function useTurnDispatch(acc: Acc) {
 
         return false
       }
+      if (planFirstPicked() && selection?.mode === 'worktree' && selection.prepare) {
+        toast.error(
+          t('Could not prepare worktree. Your draft is still here.'),
+          t('See the plan first'),
+        )
+
+        return false
+      }
       if (planFirstPicked() && offersPlanFirst(newConversationRuntime?.provider))
         return startWithPlan({
           teamId,
@@ -199,6 +207,7 @@ export function useTurnDispatch(acc: Acc) {
               reservation,
               () =>
                 nextTaskIntent(teamId) === intent &&
+                !planFirstPicked() &&
                 selectionCurrent(teamId, chosen.id, currentUser),
             )
 

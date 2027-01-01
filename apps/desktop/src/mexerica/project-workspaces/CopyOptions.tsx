@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
+import { Checkbox } from '../../components/ui/checkbox.tsx'
+import { AppSelect } from '../../components/ui/select.tsx'
 import { t } from '../../i18n/index.ts'
 
 import { workspaceRequest } from './projectWorkspaceClient.ts'
@@ -21,6 +23,7 @@ export function CopyOptions({
   onSelect: (selection: Selection) => void
   disabled?: boolean
 }) {
+  const alternativeId = useId()
   const [commands, setCommands] = useState<ProjectCommand[]>([])
 
   useEffect(() => {
@@ -40,17 +43,17 @@ export function CopyOptions({
 
   return (
     <div className="flex basis-full flex-wrap items-center gap-2">
-      <label className="flex items-center gap-1">
-        <input
-          type="checkbox"
+      <div className="flex items-center gap-1">
+        <Checkbox
+          id={alternativeId}
           disabled={disabled}
           checked={selection.alternative !== undefined}
-          onChange={(e) =>
-            onSelect({ ...selection, alternative: e.target.checked ? '' : undefined })
+          onCheckedChange={(checked) =>
+            onSelect({ ...selection, alternative: checked ? '' : undefined })
           }
         />
-        {t('Send two requests in separate copies')}
-      </label>
+        <label htmlFor={alternativeId}>{t('Send two requests in separate copies')}</label>
+      </div>
       {selection.alternative !== undefined && (
         <textarea
           className="basis-full rounded border border-line-control bg-surface p-2 text-main"
@@ -64,29 +67,28 @@ export function CopyOptions({
         />
       )}
       {commands.length > 0 && (
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           {t('Run before starting each copy')}
-          <select
+          <AppSelect
+            size="sm"
+            ariaLabel={t('Run before starting each copy')}
             disabled={disabled}
-            className="max-w-52 rounded bg-surface p-1 text-main"
+            className="max-w-52"
             value={selection.prepare?.id ?? ''}
-            onChange={(e) => {
-              const command = commands.find((c) => c.id === e.target.value)
+            options={[
+              { value: '', label: t('None') },
+              ...commands.map((command) => ({ value: command.id, label: command.name })),
+            ]}
+            onValueChange={(value) => {
+              const command = commands.find((c) => c.id === value)
 
               onSelect({
                 ...selection,
                 prepare: command ? { id: command.id, updatedAt: command.updatedAt } : undefined,
               })
             }}
-          >
-            <option value="">{t('None')}</option>
-            {commands.map((command) => (
-              <option key={command.id} value={command.id}>
-                {command.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
       )}
     </div>
   )
