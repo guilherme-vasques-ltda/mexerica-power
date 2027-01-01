@@ -46,6 +46,11 @@ test('what the AI brings with it is said in plain words, with the file or the pa
     'Open https://a.example',
   )
   assert.equal(action('WebFetch', { url: 'https://a.example' }), 'Open a web page')
+  assert.equal(action('https://a.example', { url: 'https://a.example' }), 'Open https://a.example')
+  assert.equal(
+    action('/w/notes.txt', { filepath: '/w/notes.txt', diff: '+x' }),
+    'Edit /w/notes.txt',
+  )
   // Its own sentence, which names nothing it was given, stays as it wrote it.
   assert.equal(action('Fetch the prices', { query: 'x' }), 'Fetch the prices')
 })

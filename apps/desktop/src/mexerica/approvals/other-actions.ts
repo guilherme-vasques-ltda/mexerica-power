@@ -111,6 +111,15 @@ const VERBS: Record<string, (name: string) => string> = {
 const holds = (input: unknown, name: string) =>
   Object.values(inputOf(input)).some((value) => typeof value === 'string' && value.endsWith(name))
 
+/** OpenCode titles a call with just the page or the file it is about. */
+function bareTarget(title: string, input: unknown): string | null {
+  const { url, filepath, diff } = inputOf(input)
+
+  if (url === title) return t('Open {name}', { name: title })
+
+  return filepath === title && typeof diff === 'string' ? t('Edit {name}', { name: title }) : null
+}
+
 /** A tool the AI brings with it, or a title it gives one, such as `Write notes.txt`. */
 export function runtimeAction(title: string, input?: unknown): string | null {
   const lower = title.toLowerCase()
@@ -121,5 +130,5 @@ export function runtimeAction(title: string, input?: unknown): string | null {
 
   return name && Object.hasOwn(VERBS, verb) && (quoted || holds(input, name))
     ? VERBS[verb]!(name)
-    : null
+    : bareTarget(title, input)
 }
