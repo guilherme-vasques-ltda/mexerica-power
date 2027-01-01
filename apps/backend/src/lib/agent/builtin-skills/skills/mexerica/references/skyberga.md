@@ -142,6 +142,19 @@ Type a request in the panel or hold the microphone to dictate it. Check the word
 - **Every step is checked:** after each click, key, scroll or opening, Skyberga looks at the screen again. It says a step worked only when it saw something change (**Checked: …**). When it saw nothing change, it says **I could not confirm the result** and asks you to check; it never repeats on its own a step that may already have worked. Typing counts as done only when the field itself shows it. A change in the window is a sign that the step landed, not a promise that the whole task is right.
 - **When a step fails:** the session goes on. The panel says why, and the next request works right away, without starting again.
 
+## Saved requests (Mac)
+
+Skyberga can keep a request under a name and do it again without AI.
+
+- **Save:** ask for something, then say or write "save this as good morning", or choose **Save request**. You can also name it in advance: "when I say good morning, open Mail and Notes". Or choose **New request** in **Settings → Skyberga → Saved requests**.
+- **Do it again:** say or write the name, choose it in the open bar, or choose **Do it now** in Settings. The bar shows each step. Saying "stop" pauses it, and **Continue** goes on.
+- **Edit or delete:** in Settings, or say "delete the request good morning". **Undo** brings back the last one deleted, for about 10 minutes and until the app closes.
+- **What it keeps:** up to 100 requests of up to 20 simple steps: opening an app or a site, clicking, typing, menus, shortcuts, scrolling and the volume. Requests that send, pay or delete something cannot be saved yet.
+- **Passwords and codes are never saved.** A request with one is refused. Web addresses are kept without what comes after `?` or `#`.
+- **If the screen changed** and a button is not there, it stops, clicks nothing else and says at which step. Nothing that may have worked is done twice.
+- The list stays on this Mac, locked with its Keychain, for your account only. If the file was changed by something else, nothing in it runs, and you can start over.
+- It needs Act mode. Turn it off in **Settings → Skyberga → Skyberga Quick → Saved requests**.
+
 ## Quick decisions (Desktop)
 
 **Settings → Skyberga → Quick decisions** helps Skyberga choose between similar buttons on the screen. You pick one provider and use your own key; nothing is sent until you add that provider's key and turn on **Send screen labels** (switching providers turns it off, so you allow it again for the new one).

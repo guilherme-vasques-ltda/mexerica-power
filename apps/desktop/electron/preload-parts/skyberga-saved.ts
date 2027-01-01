@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Saved requests for the bar and Settings. What goes and what comes is checked here too.
+import { isSavedCommand, isSavedReply } from '../../shared/mexerica/skyberga-saved/messages.ts'
 import {
   SAVED_IPC,
   SAVED_STATE_IPC,
-  isSavedCommand,
-  isSavedReply,
   isSavedState,
 } from '../../shared/mexerica/skyberga-saved/types.ts'
 

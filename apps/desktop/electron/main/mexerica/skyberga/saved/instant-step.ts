@@ -15,7 +15,8 @@ export { asksAgain }
 export function instantStep(text: string): SavedStep | null {
   const intent = parseInstantCommand(text)
 
-  switch (intent?.kind) {
+  if (!intent) return null
+  switch (intent.kind) {
     case 'open_app':
       return { action: 'open_app', app: intent.app }
     case 'open_url': {
@@ -38,7 +39,11 @@ export function instantStep(text: string): SavedStep | null {
         : { action: 'keys', keys: executorKeys(shortcutFor(intent, 'darwin')) }
     case 'volume':
       return { action: 'volume', change: intent.action }
-    default:
+    case 'find':
+    case 'invalid_url':
+    case 'click_label':
+    case 'clear':
+    case 'control':
       return null
   }
 }

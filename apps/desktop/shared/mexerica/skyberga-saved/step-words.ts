@@ -22,6 +22,7 @@ const KINDS = [
   'mute',
   'unmute',
 ] as const
+
 export type StepKind = (typeof KINDS)[number]
 
 /** One text for each of `KINDS`, in that order. */
@@ -168,6 +169,7 @@ const KEY_SIGNS: Record<string, string> = {
   left: '←',
   right: '→',
 }
+
 export const keySigns = (keys: string) =>
   keys
     .split('+')
@@ -197,7 +199,9 @@ function partsOf(step: SavedStep): { kind: StepKind; name?: string; text?: strin
       return { kind: step.label ? 'type' : 'write', name: step.label, text: step.text }
     case 'volume':
       return { kind: VOLUMES[step.change] }
-    default:
+    case 'click':
+    case 'double_click':
+    case 'right_click':
       return { kind: CLICKS[step.action], name: step.label }
   }
 }

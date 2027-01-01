@@ -29,18 +29,13 @@ export type SavedRequest = { id: string; name: string; steps: SavedStep[] }
 
 /** Why something cannot be saved. `ends`: it sends, pays or deletes. `busy`: it is not over. */
 const UNSAVABLE = ['nothing', 'ends', 'secret', 'other', 'busy', 'long'] as const
+
 export type Unsavable = (typeof UNSAVABLE)[number]
 const NAME_PROBLEMS = ['command', 'secret', 'invalid'] as const
+
 export type NameProblem = (typeof NAME_PROBLEMS)[number]
 /** Why a saved request stopped. */
-export const STOP_REASONS = [
-  'missing',
-  'yours',
-  'mode',
-  'person',
-  'unsure',
-  'failed',
-] as const
+export const STOP_REASONS = ['missing', 'yours', 'mode', 'person', 'unsure', 'failed'] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 
 /** What the last sentence or button about saved requests came to. */
@@ -83,7 +78,7 @@ export type SavedCommand =
   | { type: 'remove' | 'restore'; id: string }
   | { type: 'run'; id: string; from?: number }
 
-const SAVED_PROBLEMS = [
+export const SAVED_PROBLEMS = [
   ...NAME_PROBLEMS,
   ...UNSAVABLE,
   'taken',
@@ -93,13 +88,14 @@ const SAVED_PROBLEMS = [
   'full',
   'off',
 ] as const
+
 export type SavedProblem = (typeof SAVED_PROBLEMS)[number]
 /** `at`: the step it is about. */
 export type SavedReply =
   { ok: true; state: SavedState } | { ok: false; problem: SavedProblem; at?: number }
 
 type Fields = Record<string, unknown>
-const only = (
+export const only = (
   value: unknown,
   keys: readonly string[],
   optional: readonly string[] = [],
@@ -112,7 +108,7 @@ const only = (
     ? found
     : null
 }
-const words = (value: unknown, max: number, lines = false): value is string =>
+export const words = (value: unknown, max: number, lines = false): value is string =>
   typeof value === 'string' &&
   value.trim().length > 0 &&
   value.length <= max &&
@@ -120,11 +116,16 @@ const words = (value: unknown, max: number, lines = false): value is string =>
 const role = (value: unknown) => typeof value === 'string' && /^AX[A-Za-z]{1,60}$/.test(value)
 const amount = (value: unknown) =>
   Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 10
-const index = (value: unknown) =>
+
+export const index = (value: unknown) =>
   Number.isInteger(value) && Number(value) >= 0 && Number(value) < MAX_SAVED_STEPS
-const savedId = (value: unknown) => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value)
-const list = <T>(value: unknown, max: number, check: (item: unknown) => item is T): value is T[] =>
-  Array.isArray(value) && value.length <= max && Array.from(value).every(check)
+export const savedId = (value: unknown) =>
+  typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value)
+export const list = <T>(
+  value: unknown,
+  max: number,
+  check: (item: unknown) => item is T,
+): value is T[] => Array.isArray(value) && value.length <= max && Array.from(value).every(check)
 
 const STEPS: Record<SavedStep['action'], (value: unknown) => boolean> = {
   open_app: (value) => words(only(value, ['action', 'app'])?.app, 120),
@@ -248,69 +249,5 @@ export function isSavedState(value: unknown): value is SavedState {
     (state.now === null || isSteps(state.now)) &&
     (state.card === null || isCard(state.card)) &&
     (state.removed === null || isSavedRequest(state.removed))
-  )
-}
-
-const isEdited = (value: unknown): value is EditedStep => {
-  const kept = only(value, ['step'])
-
-  if (kept) return isSavedStep(kept.step)
-  const written = only(value, ['text'], ['was'])
-
-  return (
-    !!written &&
-    words(written.text, 2300) &&
-    (written.was === undefined || isSavedStep(written.was))
-  )
-}
-
-const COMMANDS: Record<SavedCommand['type'], (value: unknown) => boolean> = {
-  state: (value) => !!only(value, ['type']),
-  close: (value) => !!only(value, ['type']),
-  replace: (value) => !!only(value, ['type']),
-  askName: (value) => !!only(value, ['type']),
-  startOver: (value) => !!only(value, ['type']),
-  name: (value) => typeof only(value, ['type', 'name'])?.name === 'string',
-  save: (value) => {
-    const command = only(value, ['type', 'name', 'steps'], ['id'])
-
-    return (
-      !!command &&
-      (command.id === undefined || savedId(command.id)) &&
-      typeof command.name === 'string' &&
-      command.name.length <= 500 &&
-      list(command.steps, MAX_SAVED_STEPS, isEdited)
-    )
-  },
-  remove: (value) => savedId(only(value, ['type', 'id'])?.id),
-  restore: (value) => savedId(only(value, ['type', 'id'])?.id),
-  run: (value) => {
-    const command = only(value, ['type', 'id'], ['from'])
-
-    return !!command && savedId(command.id) && (command.from === undefined || index(command.from))
-  },
-}
-
-export function isSavedCommand(value: unknown): value is SavedCommand {
-  const type = record(value)?.type
-
-  return (
-    typeof type === 'string' &&
-    Object.hasOwn(COMMANDS, type) &&
-    COMMANDS[type as SavedCommand['type']](value)
-  )
-}
-
-export function isSavedReply(value: unknown): value is SavedReply {
-  const done = only(value, ['ok', 'state'])
-
-  if (done) return done.ok === true && isSavedState(done.state)
-  const failed = only(value, ['ok', 'problem'], ['at'])
-
-  return (
-    !!failed &&
-    failed.ok === false &&
-    oneOf(failed.problem, SAVED_PROBLEMS) &&
-    (failed.at === undefined || index(failed.at))
   )
 }

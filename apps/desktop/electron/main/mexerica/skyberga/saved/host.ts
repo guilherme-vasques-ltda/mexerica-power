@@ -1,11 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Saved requests as the rest of Skyberga uses them: what a sentence does, what the windows may ask
 // for, and what they are told.
-import {
-  SAVED_IPC,
-  SAVED_STATE_IPC,
-  isSavedCommand,
-} from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { isSavedCommand } from '../../../../../shared/mexerica/skyberga-saved/messages.ts'
+import { SAVED_IPC, SAVED_STATE_IPC } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import { stepWords } from '../../../../../shared/mexerica/skyberga-saved/step-words.ts'
 import { frameOf } from '../ipc.ts'
 import { parseLocalVoiceControl } from '../voice/control.ts'
@@ -92,17 +89,19 @@ export function createSavedHost(deps: SavedHostDeps) {
   function tell() {
     if (telling) return
     telling = true
-    queueMicrotask(async () => {
-      telling = false
-      const owner = account()
-      const state = owner ? await stateOf(owner).catch(() => null) : null
+    queueMicrotask(() => void tellNow())
+  }
 
-      for (const [sender, frame] of receivers) {
-        if (!sender.isDestroyed() && state && frameOf(sender, frame, deps.trusted(sender)))
-          frame.send(SAVED_STATE_IPC, state)
-        else receivers.delete(sender)
-      }
-    })
+  async function tellNow() {
+    telling = false
+    const owner = account()
+    const state = owner ? await stateOf(owner).catch(() => null) : null
+
+    for (const [sender, frame] of receivers) {
+      if (!sender.isDestroyed() && state && frameOf(sender, frame, deps.trusted(sender)))
+        frame.send(SAVED_STATE_IPC, state)
+      else receivers.delete(sender)
+    }
   }
 
   /** Runs it, and says on a card where it stopped. Null when it began. */
@@ -217,6 +216,8 @@ export function createSavedHost(deps: SavedHostDeps) {
       const phrase = readPhrase(text, deps.locale())
 
       if (phrase) return (await book.said(owner, phrase)) ? DONE : null
+      // Something else is asked for now.
+      if (book.card(owner)) book.show(owner, null)
       if (text.length > 200) return null
       const { list } = await store.read(owner)
       const request = book.named(list, text)

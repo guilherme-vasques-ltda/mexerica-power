@@ -10,6 +10,7 @@ import { sky, skyLanguage } from './copy.ts'
 
 import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
+import type { PartStatus } from '../delegation-card/delegation.ts'
 import type { BarResult } from './bar-job.ts'
 import type { BarGoal } from '../../../../../packages/skyberga/src/bar.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
@@ -45,6 +46,8 @@ export type BarView = {
   /** The person has something to answer, or something failed: the bar opens by itself. */
   attention: boolean
   ending: BarEnding | null
+  /** A saved request being done again, one part for each step. In place of the dot. */
+  wheel?: PartStatus[]
 }
 
 export const NO_ACTIVITY: BarUpdate = {

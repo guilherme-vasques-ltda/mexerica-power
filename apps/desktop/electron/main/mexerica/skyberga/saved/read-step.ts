@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable sonarjs/super-linear-regex -- What is read here is at most 2300 characters. */
 // A step as a person writes it: the words the app shows for one, or a command it already knows.
 import { validateInstantUrl } from '../instant.ts'
 import { isLiveShortcut } from '../live-keys.ts'
@@ -128,7 +129,10 @@ function build(kind: StepKind, name: string, text: string, was?: SavedStep): Sav
         direction: kind === 'upIn' ? 'up' : 'down',
         amount,
       }
-    default:
+    case 'louder':
+    case 'quieter':
+    case 'mute':
+    case 'unmute':
       return { action: 'volume', change: VOLUME[kind] }
   }
 }

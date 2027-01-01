@@ -14,10 +14,13 @@ export function HudReply({
   reply,
   onClose,
   sendingCrop,
+  action,
 }: {
   reply: PanelReply
   onClose: () => void
   sendingCrop?: boolean
+  /** What can be done with a request that ended. */
+  action?: ReactNode
 }) {
   const { status, text, waiting } = reply
   const said = useRef<HTMLParagraphElement>(null)
@@ -65,6 +68,7 @@ export function HudReply({
             {sky('Your next request starts when this one ends.')}
           </p>
         )}
+        {status === 'done' && action && <div className="mt-3 flex justify-end">{action}</div>}
       </div>
       {status !== 'working' && (
         <button

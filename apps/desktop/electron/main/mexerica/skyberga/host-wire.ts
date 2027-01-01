@@ -71,7 +71,7 @@ export type PanelRequest =
   | { type: 'send'; text: string }
   | { type: 'bar'; move: BarMove }
   | { type: 'point'; act: 'start' | 'fix' | 'seen' }
-  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' }
+  | { type: 'settings'; part: 'jev' | 'protectedApps' | 'live' | 'quick' | 'saved' }
   | {
       type:
         | 'startVoice'
@@ -221,7 +221,8 @@ export function isPanelRequest(v: unknown): v is PanelRequest {
       (v.part === 'jev' ||
         v.part === 'protectedApps' ||
         v.part === 'live' ||
-        v.part === 'quick')) ||
+        v.part === 'quick' ||
+        v.part === 'saved')) ||
     (fields(v, ['type']) &&
       [
         'startVoice',

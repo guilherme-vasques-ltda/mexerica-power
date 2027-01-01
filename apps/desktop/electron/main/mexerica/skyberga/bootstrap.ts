@@ -233,13 +233,16 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       return quickHost.control(action)
     },
     instant: onText,
-    async send(text) {
+    send(text) {
       const grant = controller.grant()
-
       // "When I say" has a word that keeps it from the instant commands.
-      if (await requests?.hears(text)) return
-      quickHost.forget()
-      if (grant) sendRequest(grant, text)
+      const heard = requests?.hears(text).catch(() => null)
+
+      void Promise.resolve(heard).then((done) => {
+        if (done) return
+        quickHost.forget()
+        if (grant) sendRequest(grant, text)
+      })
     },
     show(update) {
       const panel = state.hud?.win

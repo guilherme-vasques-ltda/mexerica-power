@@ -47,7 +47,7 @@ export function matchFolded(pattern: RegExp, said: string): Match | null {
   let folded = ''
 
   for (const part of parts) {
-    for (let unit = 0; unit < part.text.length; unit++) from.push(part.from)
+    from.push(...Array<number>(part.text.length).fill(part.from))
     folded += part.text
   }
   from.push(text.length)

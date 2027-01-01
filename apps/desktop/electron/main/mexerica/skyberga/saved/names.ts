@@ -40,6 +40,7 @@ const COMMANDS = new Set(
 )
 
 const edges = /^[\p{P}\p{S}\s]+|(?<![\p{P}\p{S}\s])[\p{P}\p{S}\s]+$/gu
+// eslint-disable-next-line sonarjs/super-linear-regex -- A name or a sentence of at most 1000 characters.
 const polite = /^(?:por favor|please|pfv)[\s,]+|[\s,]+(?:por favor|please|pfv|obrigad[oa])$/giu
 
 /** The name as it is kept, with the case and the accents the person gave it. */

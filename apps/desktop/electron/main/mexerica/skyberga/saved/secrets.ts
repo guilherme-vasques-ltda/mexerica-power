@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable sonarjs/super-linear-regex -- Every text and address of a step is at most 2048 characters. */
 // What never goes into a saved request: a password, a code, a card, a document, a key. When in
 // doubt it is a secret, and the request is not saved.
 import { redactText } from '../../../../../../../packages/redaction/src/redact.ts'
@@ -80,7 +81,7 @@ const SEGMENT_CODE = (part: string) =>
   (part.length >= 8 &&
     /\d/u.test(part) &&
     /[a-z]/iu.test(part) &&
-    !/^[\p{L}]+(?:-[\p{L}]+)*-\d{1,4}$/u.test(part)) ||
+    !/^\p{L}+(?:-\p{L}+)*-\d{1,4}$/u.test(part)) ||
   (part.length >= 20 && !part.includes('-') && !part.includes('_')) ||
   (/[a-z]/u.test(part.slice(1)) && /[A-Z]/u.test(part.slice(1)) && part.length >= 16)
 
@@ -116,7 +117,10 @@ function wordsOf(step: SavedStep): string[] {
     case 'right_click':
     case 'scroll':
       return [step.label]
-    default:
+    case 'open_url':
+    case 'keys':
+    case 'window_scroll':
+    case 'volume':
       return []
   }
 }

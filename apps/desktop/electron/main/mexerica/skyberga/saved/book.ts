@@ -180,7 +180,7 @@ export function createSavedBook(deps: Deps) {
 
       for (const [at, one] of edited.entries()) {
         const read = 'step' in one ? one.step : readStep(one.text, deps.locale(), one.was)
-        const changed = 'text' in one && read !== one.was
+        const changed = 'text' in one && !(one.was && read === one.was)
         const step = read?.action === 'open_app' && changed ? await deps.target(read.app) : read
 
         if (!step) return { problem: 'unclear', at }

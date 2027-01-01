@@ -49,11 +49,12 @@ const WRITES = new Set([
 ])
 
 /** A step the engine has done, as it would be saved, or why it cannot be. */
+// eslint-disable-next-line sonarjs/function-return-type
 export function savedStepOf(work: WorkStep): SavedStep | Unsavable {
   if (work.ends) return 'ends'
   if (work.saveAs || work.chooseDesktop || work.name || work.keepsGoing) return 'other'
   const { ends, what, to, until_stopped, ...said } = work.said
-  const action = said.action ?? 'click'
+  const action = typeof said.action === 'string' ? said.action : 'click'
 
   if (action === 'open_app' || action === 'switch_app')
     return typeof said.app === 'string' ? { action: 'open_app', app: said.app } : 'other'
@@ -62,7 +63,7 @@ export function savedStepOf(work: WorkStep): SavedStep | Unsavable {
 
     return url ? { action, url } : 'secret'
   }
-  if (said.to_role !== undefined || !WRITES.has(String(action))) return 'other'
+  if (said.to_role !== undefined || !WRITES.has(action)) return 'other'
   const scrolls = action === 'scroll' || action === 'window_scroll'
 
   const step = { ...(scrolls && { amount: 3 }), ...said, action }

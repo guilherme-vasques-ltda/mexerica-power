@@ -6,11 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
 
-import {
-  SAVED_IPC,
-  isSavedReply,
-  isSavedState,
-} from '../../../../../shared/mexerica/skyberga-saved/types.ts'
+import { isSavedReply } from '../../../../../shared/mexerica/skyberga-saved/messages.ts'
+import { SAVED_IPC, isSavedState } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import { jumpClock } from '../../../../../test-fixtures/clock/jump-clock.ts'
 import { fakeMac, fakeSession } from '../fake-mac.ts'
 import { readWorkSteps } from '../work-step.ts'
@@ -33,6 +30,7 @@ const iv = Buffer.alloc(16, 32)
 /** As the vault of a Mac: what was changed by hand may still open. */
 const lock: NonNullable<Vault> = {
   seal(text) {
+    // eslint-disable-next-line sonarjs/encryption-secure-mode -- As the vault of a Mac, on purpose.
     const cipher = createCipheriv('aes-128-cbc', key, iv)
 
     return Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
@@ -430,6 +428,8 @@ test('a name that is taken asks first, and a command is refused as a name', asyn
     (await state()).list.map(({ name, steps }) => [name, steps]),
     [['modo foco', [open('Messenger')]]],
   )
+  // The clock jumps here, and what nobody saved is forgotten.
+  await bot([open('Messenger')], 'another')
   await host.hears('salve isso como pare')
   const { card } = await state()
 

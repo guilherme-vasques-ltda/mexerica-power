@@ -47,5 +47,21 @@ export const SECRET_WORD = new RegExp(
   'u',
 )
 /** "Postal code" and the like name a place, not a secret. */
-export const PLACE_CODE =
-  /(?:postal|zip|area|country|discount|promo|coupon)\s?codes?|codigos?\s(?:postal|de\sarea|do\spais|promocional)|code\s(?:postal|promo)|postleitzahl|kod\spocztowy|kode\spos|почтовый\sкод|поштовий\sкод|邮政编码|郵遞區號|郵便番号|우편번호|รหัสไปรษณีย์/u
+export const PLACE_CODE = new RegExp(
+  [
+    String.raw`(?:postal|zip|area|country|discount|promo|coupon)\s?codes?`,
+    String.raw`codigos?\s(?:postal|de\sarea|do\spais|promocional)`,
+    String.raw`code\s(?:postal|promo)`,
+    String.raw`postleitzahl`,
+    String.raw`kod\spocztowy`,
+    String.raw`kode\spos`,
+    String.raw`почтовый\sкод`,
+    String.raw`поштовий\sкод`,
+    String.raw`邮政编码`,
+    String.raw`郵遞區號`,
+    String.raw`郵便番号`,
+    String.raw`우편번호`,
+    String.raw`รหัสไปรษณีย์`,
+  ].join('|'),
+  'u',
+)

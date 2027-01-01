@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable sonarjs/super-linear-regex -- What was said is at most 1000 characters here. */
 // "Save this as good morning", "when I say good morning, open Mail" and "delete the request good
 // morning", in any language of the app.
 import { matchFolded } from './fold.ts'
