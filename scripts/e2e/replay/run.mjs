@@ -257,8 +257,8 @@ try {
     (mode === 'free' && (finalFiles.length === 0 || counts.some((count) => count === 0))) ||
     finished.filter(({ answered }) => answered).length !== 4)) process.exitCode = 3
   if (limit === 42 && finished.length < limit) process.exitCode = 4
-} catch {
-  out('interrupted', { stage, started, measured: finished.length, completed, notStarted: limit - started })
+} catch (error) {
+  out('interrupted', { stage, why: String(error?.message).slice(0, 300), started, measured: finished.length, completed, notStarted: limit - started })
   process.exitCode = 1
 } finally {
   panel?.close()

@@ -44,6 +44,9 @@ log "$stage"
   (cd apps/desktop && pnpm install --frozen-lockfile)
 ) >/dev/null 2>&1
 
+stage=runtime
+log "$stage"
+(cd "$repo/apps/desktop" && node local-runtime/prepare.mjs --targets darwin-arm64 --require) >/dev/null 2>&1
 stage=package
 log "$stage"
 zip=$(find "$PACOTE" -name "Mexerica-$VERSAO-arm64.zip" -print -quit)
