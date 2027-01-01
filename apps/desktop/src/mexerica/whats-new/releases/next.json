@@ -859,6 +859,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Compare an Agent’s answers before and after new instructions: pick 3 to 5 approved cases, choose the better answer without knowing which is new, and see the result at the end. For now, only on Desktop.",
+        "pt-BR": "Compare as respostas de um Agente antes e depois de novas instruções: escolha de 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Por ora, só no Desktop.",
+        "pt-PT": "Compare as respostas de um Agente antes e depois de novas instruções: escolha 3 a 5 casos aprovados, selecione a melhor resposta sem saber qual é a nova e veja o resultado no fim. Para já, só no Desktop.",
+        "es": "Compara las respuestas de un Agente antes y después de nuevas instrucciones: elige de 3 a 5 casos aprobados, selecciona la mejor respuesta sin saber cuál es la nueva y mira el resultado al final. Por ahora, solo en Desktop.",
+        "es-AR": "Compará las respuestas de un Agente antes y después de nuevas instrucciones: elegí de 3 a 5 casos aprobados, seleccioná la mejor respuesta sin saber cuál es la nueva y mirá el resultado al final. Por ahora, solo en Desktop.",
+        "fr": "Comparez les réponses d’un Agent avant et après de nouvelles instructions : choisissez 3 à 5 cas approuvés, sélectionnez la meilleure réponse sans savoir laquelle est nouvelle et découvrez le résultat à la fin. Pour l’instant, uniquement sur Desktop.",
+        "it": "Confronta le risposte di un Agente prima e dopo nuove istruzioni: scegli da 3 a 5 casi approvati, seleziona la risposta migliore senza sapere quale sia nuova e guarda il risultato alla fine. Per ora, solo su Desktop.",
+        "de": "Vergleiche die Antworten eines Agenten vor und nach neuen Anweisungen: Wähle 3 bis 5 freigegebene Fälle, wähle die bessere Antwort, ohne zu wissen, welche neu ist, und sieh dir das Ergebnis am Ende an. Vorerst nur auf dem Desktop.",
+        "pl": "Porównaj odpowiedzi Agenta przed i po nowych instrukcjach: wybierz 3 do 5 zatwierdzonych spraw, wskaż lepszą odpowiedź, nie wiedząc, która jest nowa, i zobacz wynik na końcu. Na razie tylko na Desktopie.",
+        "ru": "Сравнивайте ответы Агента до и после новых инструкций: выберите от 3 до 5 одобренных кейсов, укажите лучший ответ, не зная, какой новый, и посмотрите результат в конце. Пока только в Desktop.",
+        "uk": "Порівнюйте відповіді Агента до і після нових інструкцій: виберіть від 3 до 5 схвалених кейсів, укажіть кращу відповідь, не знаючи, яка нова, і перегляньте результат наприкінці. Поки лише в Desktop.",
+        "id": "Bandingkan jawaban Agen sebelum dan sesudah instruksi baru: pilih 3 sampai 5 kasus yang disetujui, pilih jawaban terbaik tanpa tahu mana yang baru, dan lihat hasilnya di akhir. Untuk saat ini, hanya di Desktop.",
+        "ja": "新しい指示の前後でエージェントの回答を比較できます。承認済みのケースを 3〜5 件選び、どちらが新しいか分からないまま良い回答を選ぶと、最後に結果が表示されます。今のところ Desktop のみです。",
+        "ko": "새 지침 전후의 에이전트 답변을 비교하세요. 승인한 사례 3~5개를 고르고, 어느 쪽이 새로운지 모른 채 더 나은 답을 선택하면 마지막에 결과가 나옵니다. 현재 Desktop에서만 제공됩니다.",
+        "zh-CN": "对比智能体在新指令前后的回答：选择 3 到 5 个已通过的案例，在不知道哪份是新的情况下选出更好的回答，最后查看结果。目前仅在 Desktop 上提供。",
+        "zh-TW": "比較智慧體在新指示前後的回覆：選擇 3 到 5 個已通過的案例，在不知道哪份是新的情況下選出更好的回覆，最後查看結果。目前僅在 Desktop 上提供。",
+        "th": "เปรียบเทียบคำตอบของเอเจนต์ก่อนและหลังคำสั่งใหม่: เลือก 3 ถึง 5 เคสที่อนุมัติแล้ว เลือกคำตอบที่ดีกว่าโดยไม่รู้ว่าอันไหนใหม่ แล้วดูผลลัพธ์ตอนจบ ตอนนี้มีเฉพาะบน Desktop",
+        "hi": "नए निर्देशों से पहले और बाद में एजेंट के जवाबों की तुलना करें: 3 से 5 पास किए केस चुनें, बिना जाने कि कौन नया है बेहतर जवाब चुनें और अंत में नतीजा देखें। अभी केवल Desktop पर।",
+        "bn": "নতুন নির্দেশনার আগে ও পরে এজেন্টের উত্তর তুলনা করুন: ৩ থেকে ৫টা পাস করা কেস বাছুন, কোনটা নতুন না জেনে ভালো উত্তর বাছুন এবং শেষে ফলাফল দেখুন। আপাতত শুধু Desktop-এ।",
+        "ur": "نئی ہدایات سے پہلے اور بعد میں ایجنٹ کے جوابات کا موازنہ کریں: 3 سے 5 منظور شدہ کیس منتخب کریں، یہ جانے بغیر کہ کون سا نیا ہے بہتر جواب چنیں، اور آخر میں نتیجہ دیکھیں۔ فی الحال صرف Desktop پر۔",
+        "gn": "Mbojoja Agente rembohovái ñe'ẽmondo pyahu mboyve ha upe rire: eiporavo 3 guive 5 peve káso oñemoneĩva, eiporavo pe mbohovái porãve reikuaa'ỹre mávapa pe pyahu, ha ehecha resultado ipahápe. Ko'ág̃a g̃uarã Desktop-pe añónte."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When the AI service no longer accepts an Agent’s sign-in, Desktop now shows the Agent as signed out and tells you once, instead of only failing in the conversation.",

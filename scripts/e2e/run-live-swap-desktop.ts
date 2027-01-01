@@ -1,11 +1,13 @@
 // The released Desktop, unmodified, while the server is swapped behind the local proxy (MEP-2656).
-// E2E_OLD_DESKTOP points to the executable of an extracted official Linux AppImage.
+// E2E_OLD_DESKTOP points to the executable of an extracted official Linux AppImage. With E2E_BOX
+// the Agent runs on a Box.
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { chromium } from 'playwright-core'
 
+import { awaitBox } from './box-host.ts'
 import { BOT, prepareBot, runSwaps } from './live-swap-app.ts'
 import { artifacts, freePorts, spawn, stopAll, until } from './processes.ts'
 import { signInScenarios } from './sign-in-scenarios.ts'
@@ -19,7 +21,13 @@ if (!binary) throw new Error('Set E2E_OLD_DESKTOP to the official extracted Desk
 let failed: boolean
 
 try {
-  const stack = await startStack({ redis: true, proxy: true })
+  const startBox = process.env.E2E_BOX ? awaitBox() : undefined
+  const stack = await startStack({
+    redis: true,
+    proxy: true,
+    boxes: !!startBox,
+    freeBox: !!startBox,
+  })
   const [port] = await freePorts(1)
   const profile = mkdtempSync(join(tmpdir(), 'mexerica-smoke-'))
   const bundle = join(artifacts, 'empty-local-bundle')
@@ -69,7 +77,8 @@ try {
     await page.evaluate(() => localStorage.setItem('nuphos.locale', 'en'))
     await page.reload()
     await signInScenarios[1]!.run(page, stack)
-    const sessionId = await prepareBot(stack)
+    // After sign-in, which takes the next computer to connect for the app's own.
+    const sessionId = await prepareBot(stack, await startBox?.(stack))
 
     await page.getByRole('tab', { name: /^Conversations/ }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()

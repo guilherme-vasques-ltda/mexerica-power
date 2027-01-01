@@ -53,3 +53,5 @@ export type SalePorts = {
   /** Only the event kind and, when relevant, purchase id leave this process. */
   notifyOperator: (kind: OperatorNoticeKind, orderId: string | null) => Promise<void>
 }
+
+export type RetainedPaymentPort = Pick<SalePorts, 'find' | 'notifyOperator'>

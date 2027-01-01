@@ -40,6 +40,8 @@ export const enginePreload = {
     ipcRenderer.invoke('agent:engineAdoptLegacy', team, instance),
   engineModels: (instance: string, action: unknown) =>
     ipcRenderer.invoke('agent:engineModels', instance, action),
+  engineMove: (request: unknown) => ipcRenderer.invoke('agent:engineMove', request),
+  engineMoveStart: (request: unknown) => ipcRenderer.invoke('agent:engineMoveStart', request),
   engineChange: (input: unknown) => ipcRenderer.invoke('agent:engineChange', input),
   ...googleAccess,
 }

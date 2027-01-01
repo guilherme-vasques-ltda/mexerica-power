@@ -35,6 +35,7 @@ const pending = ({ teamId, orderId, restoreId, target }: Relocation) => ({
   _id: orderId,
   teamId,
   status: 'linked' as const,
+  reclaimingAt: { $exists: false },
   'relocation.restoreId': restoreId,
   'relocation.target.machineId': target.machineId,
   'relocation.target.generation': target.generation,
@@ -55,7 +56,7 @@ export async function startRelocation(
   await withTransaction(async (session) => {
     old = undefined
     const order = await stockOrders().findOne(
-      { _id: orderId, teamId, status: 'linked' },
+      { _id: orderId, teamId, status: 'linked', reclaimingAt: { $exists: false } },
       { session },
     )
 
@@ -107,11 +108,20 @@ export async function startRelocation(
         { session },
       )
     }
-    await stockOrders().updateOne(
-      { _id: orderId, teamId, deviceId: order.deviceId },
+    const staged = await stockOrders().updateOne(
+      {
+        _id: orderId,
+        teamId,
+        deviceId: order.deviceId,
+        status: 'linked',
+        reclaimingAt: { $exists: false },
+        relocation: { $exists: false },
+      },
       { $set: { relocation: { target, restoreId, startedAt: now } } },
       { session },
     )
+
+    if (!staged.matchedCount) throw changed()
 
     old = order.machineId
   })
