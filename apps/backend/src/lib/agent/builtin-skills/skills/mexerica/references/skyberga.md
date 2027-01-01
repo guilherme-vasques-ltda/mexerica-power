@@ -153,7 +153,7 @@ A way to choose a control without naming it. Nothing goes to an AI model.
 - **Choose:** say or type “clique no 7”, “sete”, “7” or “click 7”. Skyberga clicks that control and the numbers go away. It needs **Act** mode. Other languages can type or say the digit. While numbers are on screen the bar has a box to write the number in. A request made while the app is reconnecting is done once it is back, or the bar says to ask again.
 - **More than 30:** “próximos” (“next”) and “anteriores” (“previous”), or the buttons in the bar.
 - **The window moved:** when it scrolls or changes, the numbers go away and come back once it stops. A number is pressed only if the same control is still in the same place with the same words around it, also above and below when other controls like it are on the page.
-- **Send, delete, pay:** Skyberga asks first, as for any click; choosing the number of a button that pays counts as pointing at it. The question names the target when the button says it.
+- **Send, delete, pay:** Skyberga asks first, as for any click; choosing the number of a button that pays counts as pointing at it. The question names the target when the button or its card says it; a delete with no target says it could not tell what will be deleted.
 - **Leave:** “esconda os números” (“hide numbers”), **Esc** once, or **Hide numbers**. They also go away after two minutes.
 - A number that is not on screen is told and nothing is clicked. Protected apps get no numbers. A control with no name that macOS can read, other than a field, gets none.
 - Turn it off in **Settings › Skyberga › Numbers to choose by**. Windows and Linux do not have it.

@@ -107,6 +107,11 @@ export function HoldNotice({ ending, answer }: Props) {
         className="min-w-0 flex-1 break-words text-[13px] font-semibold leading-[18px] text-main"
       >
         {to ? sky(named, { to }) : sky(plain)}
+        {kind === 'delete' && !to && (
+          <span className="block text-[12px] font-normal leading-4 text-secondary">
+            {sky('I could not tell what will be deleted.')}
+          </span>
+        )}
       </p>
       <div className="flex shrink-0 gap-2">
         <Button
