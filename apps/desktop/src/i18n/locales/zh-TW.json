@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "此專案帶有自己的外掛程式，因此 OpenCode 1 不會在 Mexerica 中開啟它。請將這台電腦切換到 OpenCode 2 並重新傳送訊息，或為智慧體選擇其他 AI。"
 }

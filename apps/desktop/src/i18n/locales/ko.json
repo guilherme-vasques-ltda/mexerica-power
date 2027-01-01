@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "이 프로젝트에는 자체 플러그인이 있어 OpenCode 1은 Mexerica에서 이 프로젝트를 열지 않습니다. 이 컴퓨터를 OpenCode 2로 바꾸고 메시지를 다시 보내거나, 에이전트에 사용할 다른 AI를 선택하세요."
 }

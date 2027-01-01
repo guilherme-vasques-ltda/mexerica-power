@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ almeno",
   "≥ {pct}% of Limit": "≥ {pct}% del limite",
-  "✓ used": "✓ usato"
+  "✓ used": "✓ usato",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 non apre questo progetto in Mexerica, perché il progetto ha plugin propri. Passa questo computer a OpenCode 2 e invia di nuovo il messaggio, oppure scegli un’altra IA per l’Agente."
 }

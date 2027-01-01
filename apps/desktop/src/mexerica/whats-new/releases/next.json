@@ -807,6 +807,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "On **OpenCode 1**, a project that has its own plugins no longer opens: a notice says how to go on with OpenCode 2 or another AI. Other projects open as before.",
+        "pt-BR": "No **OpenCode 1**, projeto que tem complementos próprios não abre mais: um aviso diz como seguir com o OpenCode 2 ou com outra IA. Os outros projetos abrem como antes.",
+        "pt-PT": "No **OpenCode 1**, um projeto com complementos próprios já não abre: um aviso diz como continuar com o OpenCode 2 ou com outra IA. Os outros projetos abrem como antes.",
+        "es": "En **OpenCode 1**, un proyecto con complementos propios ya no se abre: un aviso indica cómo seguir con OpenCode 2 o con otra IA. Los demás proyectos se abren como antes.",
+        "es-AR": "En **OpenCode 1**, un proyecto con complementos propios ya no se abre: un aviso indica cómo seguir con OpenCode 2 o con otra IA. Los demás proyectos se abren como antes.",
+        "fr": "Sur **OpenCode 1**, un projet qui a ses propres extensions ne s’ouvre plus : un message indique comment continuer avec OpenCode 2 ou une autre IA. Les autres projets s’ouvrent comme avant.",
+        "it": "Su **OpenCode 1**, un progetto con plugin propri non si apre più: un avviso spiega come continuare con OpenCode 2 o con un’altra IA. Gli altri progetti si aprono come prima.",
+        "de": "Mit **OpenCode 1** öffnet sich ein Projekt mit eigenen Plugins nicht mehr: Ein Hinweis erklärt, wie es mit OpenCode 2 oder einer anderen KI weitergeht. Andere Projekte öffnen sich wie bisher.",
+        "pl": "W **OpenCode 1** projekt z własnymi wtyczkami już się nie otwiera: komunikat mówi, jak kontynuować z OpenCode 2 lub inną AI. Pozostałe projekty otwierają się jak dotąd.",
+        "ru": "В **OpenCode 1** проект с собственными плагинами больше не открывается: сообщение подскажет, как продолжить с OpenCode 2 или другим ИИ. Остальные проекты открываются как раньше.",
+        "uk": "В **OpenCode 1** проєкт із власними плагінами більше не відкривається: повідомлення підкаже, як продовжити з OpenCode 2 або іншим ШІ. Решта проєктів відкриваються як раніше.",
+        "id": "Di **OpenCode 1**, proyek yang punya plugin sendiri tidak lagi terbuka: sebuah pemberitahuan menjelaskan cara melanjutkan dengan OpenCode 2 atau AI lain. Proyek lain terbuka seperti biasa.",
+        "ja": "**OpenCode 1** では、独自のプラグインを持つプロジェクトは開かなくなりました。OpenCode 2 または別の AI で続ける方法が表示されます。ほかのプロジェクトはこれまでどおり開きます。",
+        "ko": "**OpenCode 1**에서는 자체 플러그인이 있는 프로젝트가 더 이상 열리지 않으며, OpenCode 2나 다른 AI로 계속하는 방법을 안내합니다. 다른 프로젝트는 이전처럼 열립니다.",
+        "zh-CN": "在 **OpenCode 1** 上，带有自己插件的项目不再打开：会有提示说明如何改用 OpenCode 2 或其他 AI 继续。其他项目照常打开。",
+        "zh-TW": "在 **OpenCode 1** 上，帶有自己外掛程式的專案不再開啟：會有提示說明如何改用 OpenCode 2 或其他 AI 繼續。其他專案照常開啟。",
+        "th": "บน **OpenCode 1** โปรเจกต์ที่มีปลั๊กอินของตัวเองจะไม่เปิดอีกต่อไป โดยมีข้อความบอกวิธีทำต่อด้วย OpenCode 2 หรือ AI อื่น โปรเจกต์อื่นเปิดได้เหมือนเดิม",
+        "hi": "**OpenCode 1** पर, अपने प्लगइन वाला प्रोजेक्ट अब नहीं खुलता: एक सूचना बताती है कि OpenCode 2 या किसी दूसरे AI के साथ कैसे आगे बढ़ें। बाकी प्रोजेक्ट पहले की तरह खुलते हैं।",
+        "bn": "**OpenCode 1**-এ নিজস্ব প্লাগইন থাকা প্রজেক্ট আর খোলে না: OpenCode 2 বা অন্য AI দিয়ে কীভাবে চালিয়ে যাবেন তা একটি বার্তা জানায়। অন্য প্রজেক্ট আগের মতোই খোলে।",
+        "ur": "**OpenCode 1** پر اپنے پلگ اِن والا پروجیکٹ اب نہیں کھلتا: ایک پیغام بتاتا ہے کہ OpenCode 2 یا کسی اور AI کے ساتھ کیسے آگے بڑھیں۔ باقی پروجیکٹ پہلے کی طرح کھلتے ہیں۔",
+        "gn": "**OpenCode 1**-pe, proyecto oguerekóva iplugin tee ndojepe’avéima: peteĩ marandu he’i mba’éichapa reku’e kuaa OpenCode 2 térã ambue IA ndive. Umi ambue proyecto ojepe’a ymaguaréicha."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "With **OpenCode**, your own permission rules now count in conversations: what you deny stays denied, and what you mark to ask is asked.",

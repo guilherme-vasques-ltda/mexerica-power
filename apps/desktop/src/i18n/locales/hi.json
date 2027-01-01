@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ कम से कम",
   "≥ {pct}% of Limit": "≥ सीमा का {pct}%",
-  "✓ used": "✓ प्रयोग किया गया"
+  "✓ used": "✓ प्रयोग किया गया",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 इस प्रोजेक्ट को Mexerica में नहीं खोलता, क्योंकि प्रोजेक्ट के अपने प्लगइन हैं। इस कंप्यूटर को OpenCode 2 पर ले जाएँ और अपना संदेश फिर से भेजें, या एजेंट के लिए कोई दूसरा AI चुनें।"
 }

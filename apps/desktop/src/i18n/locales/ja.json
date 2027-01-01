@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "このプロジェクトには独自のプラグインがあるため、OpenCode 1 は Mexerica でこのプロジェクトを開きません。このコンピュータを OpenCode 2 に切り替えてメッセージをもう一度送信するか、エージェントに別の AI を選んでください。"
 }

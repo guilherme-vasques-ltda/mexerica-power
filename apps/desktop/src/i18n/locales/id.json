@@ -16550,5 +16550,6 @@
   "≈ {amount}": "≈ {amount}",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "OpenCode 1 does not open this project in Mexerica, because the project has its own plugins. Move this computer to OpenCode 2 and send your message again, or choose another AI for the Agent.": "OpenCode 1 tidak membuka proyek ini di Mexerica, karena proyek ini punya plugin sendiri. Pindahkan komputer ini ke OpenCode 2 lalu kirim ulang pesan Anda, atau pilih AI lain untuk Agen."
 }
