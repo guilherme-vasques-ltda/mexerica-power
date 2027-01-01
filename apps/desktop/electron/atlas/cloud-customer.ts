@@ -5,6 +5,8 @@ import type {
   CloudCustomerNotifyResult,
   CloudCustomerReserveRequest,
   CloudCustomerReserveResult,
+  CloudCustomerResumeRequest,
+  CloudCustomerResumeResult,
   CloudCustomerSelection,
 } from '../../shared/mexerica/cloud-customer.ts'
 
@@ -55,6 +57,14 @@ export function createCloudCustomerApi(request: AtlasCall = call) {
       ) as Promise<CloudCustomerReserveResult>
     },
 
+    resume(teamId: string, body: CloudCustomerResumeRequest) {
+      return request(
+        'POST',
+        `${cloudCustomerRoute(teamId)}/resume`,
+        body,
+      ) as Promise<CloudCustomerResumeResult>
+    },
+
     notifyMe(teamId: string) {
       return request(
         'POST',
@@ -77,6 +87,8 @@ export const readMexericaCloud = (teamId: string, selection?: CloudCustomerSelec
   cloudCustomerApi.read(teamId, selection)
 export const reserveMexericaCloud = (teamId: string, request: CloudCustomerReserveRequest) =>
   cloudCustomerApi.reserve(teamId, request)
+export const resumeMexericaCloud = (teamId: string, request: CloudCustomerResumeRequest) =>
+  cloudCustomerApi.resume(teamId, request)
 export const notifyMeMexericaCloud = (teamId: string) => cloudCustomerApi.notifyMe(teamId)
 export const removeMexericaCloudNotification = (teamId: string) =>
   cloudCustomerApi.removeNotification(teamId)

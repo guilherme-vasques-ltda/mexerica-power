@@ -8,8 +8,11 @@ import {
   cloudDisplayStatus,
   cloudReservationAttempt,
   cloudReserveRequest,
+  cloudResumeAttempt,
+  cloudResumeRequest,
   isSelectedCloudOffer,
   reviewAndReserveCloudOffer,
+  reviewAndResumeCloudOffer,
   sameCloudOffer,
   shouldPollCloudCustomer,
 } from './cloud-customer.ts'
@@ -37,6 +40,7 @@ function client(read: CloudCustomerAnswer): CloudCustomerTransport {
   return {
     read: async () => read,
     reserve: async () => ({ purchase: { step: 'waiting_payment' } }),
+    resume: async () => ({ purchase: { step: 'waiting_payment' } }),
     notifyMe: async () => ({ subscribed: true }),
     removeNotification: async () => ({ subscribed: false }),
   }
@@ -58,13 +62,10 @@ test('every server answer has an explicit visibility and plain status', () => {
     confirmingPayment: 'confirming',
     preparing: 'preparing',
     active: 'ready',
-    blocked: 'suspended',
-    renewalDue: 'payment_due',
+    blocked: 'needs_support',
+    renewalDue: 'payment_late',
     ending: 'ending',
     ended: 'ended',
-    payment_due: 'payment_due',
-    suspended: 'suspended',
-    refunded: 'refunded',
   } as const
 
   for (const [status, display] of Object.entries(subscriptionStatuses)) {
@@ -77,18 +78,43 @@ test('every server answer has an explicit visibility and plain status', () => {
     )
   }
 
+  assert.equal(cloudDisplayStatus({ kind: 'subscription', status: 'renewalDue', suspended: true }), 'suspended')
+  assert.equal(
+    cloudDisplayStatus({
+      kind: 'subscription',
+      status: 'renewalDue',
+      purchase: { step: 'waiting_payment', paymentUrl: 'https://pay.invalid' },
+    }),
+    'payment_late',
+  )
+  assert.equal(
+    cloudDisplayStatus({ kind: 'subscription', status: 'active', purchase: { step: 'preparing' } }),
+    'connecting',
+  )
+  assert.equal(
+    cloudDisplayStatus({
+      kind: 'subscription', status: 'blocked', purchase: { step: 'needs_support' },
+      refund: { status: 'requested', at: '2099-06-01T12:00:00.000Z' },
+    }),
+    'refund_requested',
+  )
+  assert.equal(
+    cloudDisplayStatus({ kind: 'offer', offer, refund: { status: 'refunded', at: '2099-06-01T12:00:00.000Z' } }),
+    'refunded',
+  )
+
   for (const step of ['waiting_payment', 'confirming', 'preparing', 'ready'] as const)
     assert.equal(cloudDisplayStatus({ kind: 'offer', offer, purchase: { step } }), step)
 
   assert.equal(
     cloudDisplayStatus({ kind: 'offer', offer, purchase: { step: 'needs_support' } }),
-    'suspended',
+    'needs_support',
   )
 })
 
 test('selected offers require bounded business people and report included computers', () => {
   assert.equal(isSelectedCloudOffer(offer, selection), true)
-  assert.equal(cloudComputerCount(offer), 2)
+  assert.equal(cloudComputerCount(offer.units), 2)
   assert.equal(isSelectedCloudOffer({ ...offer, maxPeople: undefined }, selection), false)
   assert.equal(isSelectedCloudOffer({ ...offer, maxPeople: 2 }, selection), false)
   assert.equal(isSelectedCloudOffer({ ...offer, people: 2 }, selection), false)
@@ -184,4 +210,44 @@ test('a matching offer is reserved and follow-up polling stops when ready', asyn
   )
   assert.equal(shouldPollCloudCustomer({ kind: 'subscription', status: 'ended' }), false)
   assert.equal(sameCloudOffer(offer, { ...offer, amountMinor: 76543 }), false)
+})
+
+test('resume sends only the reviewed fields and keeps the attempt key for a same-quote retry', () => {
+  const request = cloudResumeRequest(offer, 'resume-attempt')
+  assert.deepEqual(Object.keys(request).sort(), [
+    'amountMinor', 'attemptKey', 'currency', 'returnTo', 'revision', 'units',
+  ])
+  assert.deepEqual(request, {
+    attemptKey: 'resume-attempt',
+    returnTo: 'desktop',
+    revision: offer.revision,
+    currency: offer.currency,
+    amountMinor: offer.amountMinor,
+    units: offer.units,
+  })
+  let count = 0
+  const createKey = () => `resume-${String(++count)}`
+  const first = cloudResumeAttempt(null, offer, createKey)
+  assert.equal(cloudResumeAttempt(first, offer, createKey).key, first.key)
+  assert.notEqual(
+    cloudResumeAttempt(first, { ...offer, revision: 'revision-b' }, createKey).key,
+    first.key,
+  )
+})
+
+test('resume rereads the offer and does not post after quote_changed', async () => {
+  let resumeCount = 0
+  const transport = client({
+    kind: 'subscription',
+    status: 'ended',
+    keepUntil: '2099-06-16T12:00:00.000Z',
+    resumeOffer: { ...offer, revision: 'revision-b' },
+  })
+  transport.resume = async () => {
+    resumeCount++
+    return { purchase: { step: 'waiting_payment' } }
+  }
+  const result = await reviewAndResumeCloudOffer(transport, 'team', offer, 'attempt')
+  assert.equal(result.kind, 'changed')
+  assert.equal(resumeCount, 0)
 })

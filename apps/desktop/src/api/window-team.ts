@@ -21,6 +21,8 @@ import type {
   CloudCustomerNotifyResult,
   CloudCustomerReserveRequest,
   CloudCustomerReserveResult,
+  CloudCustomerResumeRequest,
+  CloudCustomerResumeResult,
   CloudCustomerSelection,
 } from '../../shared/mexerica/cloud-customer.ts'
 import type { TeamToolCredits } from '../mexerica/billing/tool-credits-types'
@@ -71,6 +73,10 @@ export type WindowTeamApi = {
     teamId: string,
     request: CloudCustomerReserveRequest,
   ): Promise<CloudCustomerReserveResult>
+  atlasResumeMexericaCloud(
+    teamId: string,
+    request: CloudCustomerResumeRequest,
+  ): Promise<CloudCustomerResumeResult>
   atlasNotifyMeMexericaCloud(teamId: string): Promise<CloudCustomerNotifyResult>
   atlasRemoveMexericaCloudNotification(teamId: string): Promise<CloudCustomerNotifyResult>
   atlasExportTeam(teamId: string): Promise<boolean>

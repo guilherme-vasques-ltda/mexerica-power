@@ -8,6 +8,7 @@ import { teamDataApi } from './api-team-data'
 import type { DashboardViewRange } from '../../src/dashboards/schema'
 import type {
   CloudCustomerReserveRequest,
+  CloudCustomerResumeRequest,
   CloudCustomerSelection,
 } from '../../shared/mexerica/cloud-customer.ts'
 
@@ -16,6 +17,8 @@ export const teamApi = {
     ipcRenderer.invoke('atlas:readMexericaCloud', teamId, selection),
   atlasReserveMexericaCloud: (teamId: string, request: CloudCustomerReserveRequest) =>
     ipcRenderer.invoke('atlas:reserveMexericaCloud', teamId, request),
+  atlasResumeMexericaCloud: (teamId: string, request: CloudCustomerResumeRequest) =>
+    ipcRenderer.invoke('atlas:resumeMexericaCloud', teamId, request),
   atlasNotifyMeMexericaCloud: (teamId: string) =>
     ipcRenderer.invoke('atlas:notifyMeMexericaCloud', teamId),
   atlasRemoveMexericaCloudNotification: (teamId: string) =>

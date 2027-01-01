@@ -2,6 +2,7 @@
 import type { LarkBindInput } from '../../shared/types/messaging.ts'
 import type {
   CloudCustomerReserveRequest,
+  CloudCustomerResumeRequest,
   CloudCustomerSelection,
 } from '../../shared/mexerica/cloud-customer.ts'
 import type {
@@ -24,6 +25,8 @@ export const teamApi = {
     window.api.atlasReadMexericaCloud(teamId, selection),
   atlasReserveMexericaCloud: (teamId: string, request: CloudCustomerReserveRequest) =>
     window.api.atlasReserveMexericaCloud(teamId, request),
+  atlasResumeMexericaCloud: (teamId: string, request: CloudCustomerResumeRequest) =>
+    window.api.atlasResumeMexericaCloud(teamId, request),
   atlasNotifyMeMexericaCloud: (teamId: string) => window.api.atlasNotifyMeMexericaCloud(teamId),
   atlasRemoveMexericaCloudNotification: (teamId: string) =>
     window.api.atlasRemoveMexericaCloudNotification(teamId),

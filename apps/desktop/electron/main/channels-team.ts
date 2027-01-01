@@ -16,6 +16,7 @@ import type {
 import type { RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../../src/types/runtime'
 import type {
   CloudCustomerReserveRequest,
+  CloudCustomerResumeRequest,
   CloudCustomerSelection,
 } from '../../shared/mexerica/cloud-customer.ts'
 
@@ -28,6 +29,11 @@ export const teamChannels = {
     teamId: string,
     request: CloudCustomerReserveRequest,
   ) => atlas.reserveMexericaCloud(teamId, request),
+  'atlas:resumeMexericaCloud': (
+    _e: unknown,
+    teamId: string,
+    request: CloudCustomerResumeRequest,
+  ) => atlas.resumeMexericaCloud(teamId, request),
   'atlas:notifyMeMexericaCloud': (_e: unknown, teamId: string) =>
     atlas.notifyMeMexericaCloud(teamId),
   'atlas:removeMexericaCloudNotification': (_e: unknown, teamId: string) =>
