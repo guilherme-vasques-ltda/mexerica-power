@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 401] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 405] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -347,7 +347,11 @@ export function registerDesktopLive(
   return {
     steps,
     /** For the one press after a password, in a window that is behind. */
-    password: { ...behind, sees: hands.sees, open: liveDeps.apps.open },
+    password: {
+      ...behind,
+      sees: hands.sees,
+      open: (app: Parameters<typeof liveDeps.apps.open>[0]) => liveDeps.apps.open(app),
+    },
     revoke() {
       voice.invalidate()
       live.suspend('consent_revoked')
