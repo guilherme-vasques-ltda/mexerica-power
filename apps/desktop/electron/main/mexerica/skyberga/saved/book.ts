@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a sentence or a button does to the saved list, and the card that says how it went.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 
 import { MAX_SAVED } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 
@@ -197,6 +198,30 @@ export function createSavedBook(deps: Deps) {
       if (same && same.id !== id) return { problem: 'taken' }
 
       return put(account, { id: id ?? randomUUID(), name: cleanName(name), steps })
+    },
+    /** One step was found under another name: the person decides whether to keep it. */
+    offer(account: string, request: SavedRequest, { at, step }: { at: number; step: SavedStep }) {
+      if (!unsavable(request.steps.with(at, step)))
+        show(account, { kind: 'renamed', request, at, step })
+    },
+    async update(account: string): Promise<Failure | null> {
+      const now = card?.account === account ? card.now : null
+
+      if (now?.kind !== 'renamed') return { problem: 'nothing' }
+      const { list } = await deps.store.read(account)
+      const saved = list.find(({ id }) => id === now.request.id)
+
+      // It was edited or erased while the question was there.
+      if (!isDeepStrictEqual(saved, now.request)) return { problem: 'nothing' }
+      const request = { ...now.request, steps: now.request.steps.with(now.at, now.step) }
+      const problem = unsavable(request.steps)
+
+      if (problem) return { problem: problem.why }
+      const failed = await put(account, request)
+
+      if (!failed) show(account, { kind: 'saved', request })
+
+      return failed
     },
     /** The steps waiting on a card take the place of the ones that had the name. */
     async replace(account: string): Promise<Failure | null> {

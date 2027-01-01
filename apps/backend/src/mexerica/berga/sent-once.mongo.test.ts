@@ -400,7 +400,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
         $set: { 'claudeCodePreviewContext.handedOffTurnKey': 'lost' },
       })
       await heldAgain(thread!, tool, args)
-      expect(await heldAgain(thread!, tool, args)).toBeUndefined()
+      expect(await heldAgain(thread!, tool, { ...args, note: 'b' })).toBeUndefined()
       expect(await heldAgain(task!, tool, args)).toContain('Not done')
     }
     await heldAgain(thread!, 'publish_post', { title: 'a' })
@@ -419,8 +419,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a step asked again, with MongoDB
     const [task, thread] = await family(1)
 
     await pauseOf(thread!.sessionId)
-    for (let call = 0; call < 2; call++)
-      expect(await heldAgain(thread!, 'pay_invoice', { invoice: '1' })).toBeUndefined()
+    for (const invoice of ['1', '2'])
+      expect(await heldAgain(thread!, 'pay_invoice', { invoice })).toBeUndefined()
     for (let call = 0; call < 2; call++)
       expect(await heldAgain(task!, 'pay_invoice', { invoice: '1' })).toContain('Not done')
     expect(lines).toHaveLength(1)

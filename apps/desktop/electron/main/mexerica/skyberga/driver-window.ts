@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 306] -- One reading of a window, from the call to its allowlisted fields. */
 import { isPointRegion } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { ActionIntent, OverlayTarget } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import { createAxResolver, hasSurfaceIdentity } from './ax-resolver.ts'
@@ -8,6 +9,8 @@ import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
 import { documentText } from './document-text.ts'
 import { longReads, readArgs } from './driver-read.ts'
+import { showsPage } from './recipient.ts'
+import { numbersShown } from './step-evidence.ts'
 import { otherTab, tabOf } from './step-tab.ts'
 import type { MessageProbe } from './step-draft.ts'
 import { aimedArea, withinPointWindow } from './point-capture.ts'
@@ -128,7 +131,10 @@ export function decodeDriverAx(
     metadata
   const tab = tabOf(metadata)
 
+  const numbers = showsPage(metadata) ? '' : numbersShown(result.observations)
+
   const state = {
+    ...(numbers && { numbers }),
     ...(metadata.bundleId ? { bundleId: metadata.bundleId } : {}),
     ...(metadata.site && { site: metadata.site }),
     ...(tab && { tab }),

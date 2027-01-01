@@ -8,6 +8,7 @@ import {
   cloudCheckouts,
 } from '../cloud-checkout/store'
 import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
+import { CLOUD_NOTIFY_ME, cloudNotifyMe } from '../cloud-customer/notify-me'
 
 import { sameTeam } from './sign-in-erasure'
 
@@ -29,6 +30,14 @@ export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: (teamId) => stockOrders().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) =>
       stockOrders().updateMany({ userId: sameTeam(userId) }, { $set: { userId: '' } }),
+  },
+  {
+    collection: CLOUD_NOTIFY_ME,
+    holds: 'People who asked to hear when a cloud computer is available',
+    exported: false,
+    why: 'A private availability request, not shared team work',
+    eraseTeam: (teamId) => cloudNotifyMe().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => cloudNotifyMe().deleteMany({ userId: sameTeam(userId) }),
   },
   {
     collection: CLOUD_CHECKOUTS,

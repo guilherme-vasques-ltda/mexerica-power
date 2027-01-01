@@ -90,6 +90,8 @@ export type BarSaved = {
   total: number
   step: string
   state: 'running' | 'done' | 'stopped'
+  /** The AI is looking for the control named in `step`, or it found one of them. */
+  help?: true
 }
 export type BarUpdate = Activity &
   BarFrame & {

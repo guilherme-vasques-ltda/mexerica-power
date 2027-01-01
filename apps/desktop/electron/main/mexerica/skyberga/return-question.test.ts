@@ -137,6 +137,36 @@ test('only the first Return after a search is part of it', async () => {
   assert.deepEqual([once.asked, once.sent], [[], []])
 })
 
+test('a search written without moving the cursor does not let a Return send what is under it', async () => {
+  const left: AxFacts[] = [
+    MESSAGE,
+    { role: 'AXTextArea' },
+    { role: 'AXTextField', label: 'Message' },
+    { role: 'AXWindow' },
+  ]
+
+  for (const focus of left)
+    for (const yes of [false, true]) {
+      const { asked, sent } = await run(
+        macWithDraft(() => focus),
+        yes,
+        [open, find, enter],
+      )
+
+      assert.ok(!sent.length || asked.length === 1, JSON.stringify([focus, yes, asked, sent]))
+      if (!yes) assert.deepEqual(sent, [], JSON.stringify(focus))
+    }
+  for (const focus of [SEARCH, { role: 'AXTextField' }]) {
+    const { asked, status } = await run(
+      macWithDraft(() => focus),
+      false,
+      [open, find, enter],
+    )
+
+    assert.deepEqual([asked, status], [[], 'done'], JSON.stringify(focus))
+  }
+})
+
 async function live(
   focus: () => AxFacts | null,
   {

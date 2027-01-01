@@ -56,9 +56,12 @@ async function rig(change: (mac: FakeMac) => void = () => {}, vault: Vault = loc
   roots.push(root)
   const ref: { host?: ReturnType<typeof createSavedHost> } = {}
   const session = await fakeSession(mac, {
-    over: ({ steps, report }) => ref.host?.recorder.job(steps, report),
+    over: (job) => ref.host?.over(job),
   })
-  const at = { account: 'hub#ana', on: true, answering: false }
+  const at = { account: 'hub#ana', on: true, answering: false, ai: false }
+  const asked: string[] = []
+  /** What the AI does with the message, in a turn of its own. */
+  const ai = { does: async (_messageId: string) => {}, stopped: 0, forgot: 0 }
   const volume: string[] = []
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
   const sent: unknown[] = []
@@ -82,6 +85,31 @@ async function rig(change: (mac: FakeMac) => void = () => {}, vault: Vault = loc
     steps: session.steps,
     work: session.work,
     answering: () => at.answering,
+    mayAsk: () => at.ai,
+    forgetPurchase() {
+      ai.forgot++
+    },
+    ask(text) {
+      asked.push(text)
+      const messageId = randomUUID()
+      let finish = (_how: 'done' | 'failed') => {}
+      const ended = new Promise<'done' | 'failed'>((resolve) => {
+        finish = resolve
+      })
+
+      void Promise.resolve()
+        .then(() => ai.does(messageId))
+        .then(() => finish('done'))
+
+      return {
+        messageId,
+        ended,
+        stop() {
+          ai.stopped++
+          finish('failed')
+        },
+      }
+    },
     async volume(change) {
       volume.push(change)
 
@@ -110,14 +138,18 @@ async function rig(change: (mac: FakeMac) => void = () => {}, vault: Vault = loc
     host,
     at,
     volume,
+    asked,
+    ai,
     root,
     sent,
     command,
     /** What the Bot does, as its list of steps. */
-    async bot(steps: object[], turn = 'turn') {
+    async bot(steps: object[], turn = 'turn', messageId?: string) {
       const id = `bot-${String(++count)}`
+      const planned = host.plannedFor(turn, messageId)
+      const work = readWorkSteps(steps)!
 
-      session.steps.start(session.controller.grant()!, turn, id, readWorkSteps(steps)!, 1)
+      session.steps.start(session.controller.grant()!, turn, id, work, 1, messageId, planned)
 
       return session.steps.wait(id, 20_000)
     },
@@ -289,6 +321,280 @@ test('what pays, deletes or goes to nobody known is not saved, nor the request a
     assert.deepEqual((await state()).card, { kind: 'refused', why: 'ends' }, last.label)
     assert.deepEqual((await state()).list, [])
   }
+})
+
+test('a link that counts is found with another count, and nothing else is', async () => {
+  const counts = async (then: string[], role = 'AXLink') => {
+    const { bot, host, mac, over, state } = await rig()
+    const pressed: string[] = []
+    const show = (labels: string[]) => {
+      mac.windows.Notes!.controls = labels.map((label) => ({
+        role,
+        label,
+        press: () => {
+          pressed.push(label)
+          mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'Opened' })
+        },
+      }))
+    }
+
+    show(['Inbox (3)', 'Sent'])
+    await bot([open('Notes'), { action: 'click', role, label: 'Inbox (3)' }])
+    await host.hears('salve isso como caixa')
+    assert.equal((await state()).list.length, 1)
+    show(then)
+    await host.hears('caixa')
+    await over()
+    const { card } = await state()
+
+    return [pressed.slice(1), card?.kind === 'stopped' ? card.reason : null]
+  }
+
+  assert.deepEqual(await counts(['Inbox (5)', 'Sent']), [['Inbox (5)'], null])
+  assert.deepEqual(await counts(['Inbox', 'Sent']), [['Inbox'], null])
+  assert.deepEqual(await counts(['Inbox (5)', 'Inbox (7)']), [[], 'missing'])
+  assert.deepEqual(await counts(['Outbox (3)', 'Sent']), [[], 'missing'])
+  for (const other of ['Move Inbox', 'Approve Inbox', 'Inbox settings', 'Inbox (5) settings'])
+    assert.deepEqual(await counts([other]), [[], 'missing'], other)
+  // A number in the name of a file, or how many a button acts on, is not a count to ignore.
+  for (const role of ['AXCell', 'AXButton'])
+    assert.deepEqual(await counts(['Inbox (5)', 'Sent'], role), [[], 'missing'], role)
+})
+
+const press = (label: string) => ({ action: 'click', role: 'AXButton', label })
+
+/** Notes with the button that was saved, and then the one that took its place. */
+async function renamedRig(now = 'Receipts') {
+  const made = await rig()
+  const { bot, host, mac } = made
+  const pressed: string[] = []
+  const show = (...labels: string[]) => {
+    mac.windows.Notes!.controls = labels.map((label) => ({
+      role: 'AXButton',
+      label,
+      press: () => {
+        pressed.push(label)
+        mac.windows.Notes!.controls.push({ role: 'AXStaticText', label: 'After ' + label })
+      },
+    }))
+  }
+
+  show('Sales', 'Download')
+  await bot([open('Notes'), press('Sales'), press('Download')], 'first')
+  await host.hears('salve isso como vendas')
+  show(now, 'Download')
+  pressed.length = 0
+  made.at.ai = true
+
+  return { ...made, pressed }
+}
+
+test('the AI does the one step that was not found, the app the rest, and the new name is offered', async () => {
+  const { ai, asked, bot, command, host, over, pressed, state } = await renamedRig()
+
+  ai.does = async (messageId) => {
+    assert.deepEqual([host.bar()?.help, host.bar()?.step], [true, 'Sales'])
+    await bot([press('Receipts')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  assert.deepEqual(pressed, ['Receipts', 'Download'])
+  assert.equal(
+    asked.join(),
+    'Already done:\n1. Open Notes\nNot found, and the only step to do:\n2. Click Sales',
+  )
+  assert.equal(ai.forgot, 1)
+  assert.deepEqual([host.bar()?.state, host.bar()?.help], ['done', true])
+  const before = await state()
+
+  assert.ok(before.card?.kind === 'renamed')
+  assert.deepEqual([before.card.at, before.card.step], [1, press('Receipts')])
+  assert.deepEqual(before.list[0]?.steps[1], press('Sales'))
+  await command({ type: 'update' })
+  assert.deepEqual((await state()).list[0]?.steps[1], press('Receipts'))
+  await host.hears('vendas')
+  await over()
+  assert.equal(asked.length, 1)
+  assert.deepEqual(pressed.slice(2), ['Receipts', 'Download'])
+})
+
+test('a request edited while the new name was offered is left as the person wrote it', async () => {
+  const { ai, bot, command, host, over, state } = await renamedRig()
+
+  ai.does = async (messageId) => {
+    await bot([press('Receipts')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  const saved = (await state()).list[0]!
+
+  await command({
+    type: 'save',
+    id: saved.id,
+    name: saved.name,
+    steps: [{ step: saved.steps[0]! }],
+  })
+  const reply = await command({ type: 'update' })
+
+  assert.ok(!reply.ok && reply.problem === 'nothing')
+  assert.equal((await state()).list[0]?.steps.length, 1)
+})
+
+test('without the AI, or when it finds nothing, the request stops as before', async () => {
+  for (const ai of [false, true]) {
+    const { asked, at, host, over, pressed, state } = await renamedRig()
+
+    at.ai = ai
+    await host.hears('vendas')
+    await over()
+    const { card } = await state()
+
+    assert.ok(card?.kind === 'stopped')
+    assert.deepEqual([card.at, card.reason], [1, 'missing'])
+    assert.equal(asked.length, ai ? 1 : 0)
+    assert.deepEqual(pressed, [])
+  }
+})
+
+test('a request with something still to send, or a text to write, is never passed on', async () => {
+  const typing = { action: 'type', role: 'AXTextField', label: 'Nope', text: 'my words' } as const
+  const send = {
+    action: 'send',
+    what: 'message',
+    to: 'Bia',
+    role: 'AXButton',
+    label: 'Deliver',
+  } as const
+
+  for (const rest of [
+    [press('Nope'), send],
+    [
+      press('Nope'),
+      { action: 'type', role: 'AXSearchField', label: 'Find', text: 'Bia' },
+      { action: 'keys', keys: 'return' },
+    ],
+    [typing],
+  ] as SavedStep[][]) {
+    const { asked, at, command, host, over, state } = await rig()
+
+    at.ai = true
+    await command({
+      type: 'save',
+      name: 'vendas',
+      steps: [open('Messenger'), ...rest].map((step) => ({ step })),
+    })
+    assert.equal((await state()).list.length, 1)
+    await host.hears('vendas')
+    await over()
+    assert.equal((await state()).card?.kind, 'stopped')
+    assert.deepEqual(asked, [])
+  }
+})
+
+test('the turn that helps sends nothing, then or later, and another turn still may', async () => {
+  const { ai, bot, host, hold, mac, over } = await renamedRig()
+  const asked = new Set<string>()
+  const reasons: unknown[] = []
+  const tryToSend = async (turn: string, messageId?: string) =>
+    reasons.push((await bot(toBia, turn, messageId))?.steps.at(-1)?.reason)
+
+  hold.subscribe((notice) => {
+    if (notice) asked.add(notice.id)
+  })
+  ai.does = async (messageId) => {
+    await tryToSend('help', messageId)
+    // An older server does not say which message a turn answers.
+    await tryToSend('unnamed')
+  }
+  await host.hears('vendas')
+  await over()
+  await tryToSend('help')
+  assert.deepEqual(reasons, ['target_changed', 'target_changed', 'target_changed'])
+  assert.deepEqual([mac.sent, asked.size], [[], 0])
+  await tryToSend('other', randomUUID())
+  assert.equal(mac.sent.length, 1)
+})
+
+test('help that only starts after it is over, from a queue or after a stop, does nothing', async () => {
+  for (const ending of ['queued', 'stopped'])
+    for (const late of [toBia, [press('Receipts')]]) {
+      const { ai, bot, host, hold, mac, over, pressed } = await renamedRig()
+      const asked = new Set<string>()
+      const help = { message: '' }
+
+      hold.subscribe((notice) => {
+        if (notice) asked.add(notice.id)
+      })
+      ai.does = async (messageId) => {
+        help.message = messageId
+        if (ending === 'stopped') await new Promise(() => {})
+      }
+      await host.hears('vendas')
+      if (ending === 'stopped') {
+        while (!help.message) await new Promise((done) => setTimeout(done, 20))
+        host.cut()
+      }
+      await over()
+      await bot(late, 'late', help.message)
+      assert.deepEqual([pressed, mac.sent, asked.size], [[], [], 0], ending)
+    }
+})
+
+test('when the AI did more than the one step, the app does not go on', async () => {
+  const { ai, bot, host, over, pressed, state } = await renamedRig()
+
+  ai.does = async (messageId) => {
+    await bot([press('Receipts')], 'help', messageId)
+    await bot([press('Download')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.equal(card.reason, 'unsure')
+  assert.deepEqual(pressed, ['Receipts', 'Download'])
+})
+
+test('a new name is offered only as the screen has it', async () => {
+  const { ai, bot, host, over, pressed, state } = await renamedRig('Receipts of all clients')
+
+  ai.does = async (messageId) => {
+    await bot([press('Receipts')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  assert.deepEqual(pressed, ['Receipts of all clients', 'Download'])
+  assert.equal((await state()).card, null)
+})
+
+test('what the AI did and nobody could confirm is not done again', async () => {
+  const { ai, bot, host, mac, over, state } = await renamedRig()
+
+  ai.does = async (messageId) => {
+    mac.windows.Notes!.controls[0]!.press = () => {}
+    await bot([press('Receipts')], 'help', messageId)
+  }
+  await host.hears('vendas')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.equal(card.reason, 'unsure')
+})
+
+test('cancel also stops the AI', async () => {
+  const { ai, host, over, pressed, state } = await renamedRig()
+
+  ai.does = () => new Promise(() => {})
+  await host.hears('vendas')
+  while (!host.bar()?.help) await new Promise((done) => setTimeout(done, 20))
+  host.cut()
+  await over()
+  assert.equal(ai.stopped, 1)
+  assert.equal(host.bar(), null)
+  assert.equal((await state()).card, null)
+  assert.deepEqual(pressed, [])
 })
 
 test('a message is saved with who it is for, and asks each time it is sent again', async () => {

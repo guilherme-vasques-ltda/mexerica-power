@@ -147,7 +147,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     () => state.hud?.shown() ?? false,
     results.show,
     {
-      job: ({ steps, report }) => requests?.recorder.job(steps, report),
+      job: (job) => requests?.over(job),
+      planned: (...turn) => requests?.plannedFor(...turn),
       outside: () => requests?.recorder.spoil('other'),
     },
   )

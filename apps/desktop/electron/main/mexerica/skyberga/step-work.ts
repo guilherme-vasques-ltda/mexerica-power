@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 510] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 517] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -54,7 +54,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   /** Whether the person's own last request asked for a payment. */
   mayPay?: () => boolean
   /** A job is over, however it ended. */
-  over?: (job: Pick<Job, 'grant' | 'steps' | 'report'>) => void
+  over?: (job: Pick<Job, 'id' | 'grant' | 'turnId' | 'steps' | 'report' | 'absent'>) => void
   /** Told whether a step may have gone out, and before each one that nothing is known of it. */
   paid?: (sent: boolean) => void
 }
@@ -70,6 +70,8 @@ export function createStepWork(deps: Deps) {
   const listeners = new Set<(report: WorkReport) => void>()
   const typed = new Map<string, string>()
   let effects = effectRecord(typed)
+  /** The turn a saved request ran in the middle of, and what it already sent. */
+  let aside: { turnId: string; effects: typeof effects } | null = null
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
@@ -382,6 +384,7 @@ export function createStepWork(deps: Deps) {
       ending === 'failed' && reason && !asked && gaveUpWith(reason, current.refused, sight)
 
     if (go && missing) deps.sessions.gaveUp(go.grant, missing)
+    current.absent = missing === 'target_not_found'
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     deps.over?.(current)
@@ -452,6 +455,7 @@ export function createStepWork(deps: Deps) {
         drafts = NO_DRAFTS
         pending.clear()
         effects = effectRecord(typed, planned)
+        aside = null
       }
       const previous = job
 
@@ -462,8 +466,11 @@ export function createStepWork(deps: Deps) {
       started.add(id)
       previous?.abort.abort()
       // Only the person can ask for the same send again.
-      if (previous && previous.turnId !== turnId) effects = effectRecord(typed, planned)
       if (previous && previous.turnId !== turnId) {
+        if (planned && previous.grant.sessionId === grant.sessionId)
+          aside ??= { turnId: previous.turnId, effects }
+        effects = aside?.turnId === turnId ? aside.effects : effectRecord(typed, planned)
+        if (!planned) aside = null
         drafts = newRequest(drafts)
         picked = null
       }

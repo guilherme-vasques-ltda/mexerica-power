@@ -3,6 +3,9 @@
 // asks for, with no Bot in between. Only the volume, which no window has, is changed here.
 import { randomUUID } from 'node:crypto'
 
+import { norm } from '../named-alike.ts'
+
+import { mayHelp } from './help.ts'
 import { engineSteps, forEngine } from './savable.ts'
 
 import type {
@@ -12,9 +15,11 @@ import type {
 } from '../../../../../shared/mexerica/skyberga-saved/types.ts'
 import type { SkybergaGrant } from '../../../../../../../packages/skyberga/src/v1.3.ts'
 import type { StepReport, WorkReport } from '../step-left.ts'
+import type { Job } from '../step-result.ts'
 import type { SkybergaStepWork } from '../step-work.ts'
 import type { WorkStep } from '../work-step.ts'
 import type { VolumeAction } from '../volume.ts'
+import type { SkybergaSavedHelp } from './help.ts'
 
 const WAIT_MS = 60_000
 
@@ -44,8 +49,21 @@ export type Progress = {
   request: SavedRequest
   at: number
   state: 'running' | 'done' | 'stopped'
+  /** The AI is looking for this step, or found one of them. */
+  help?: true
 }
-type Ended = { how: 'done' } | { how: 'cut' } | { how: 'stopped'; at: number; reason: StopReason }
+/** A control that was found under another name. */
+export type Renamed = { at: number; step: SavedStep }
+type Ended =
+  | { how: 'done'; helped?: true; renamed?: Renamed }
+  | { how: 'cut' }
+  | {
+      how: 'stopped'
+      at: number
+      reason: StopReason
+      screen?: WorkReport['screen']
+      absent?: boolean
+    }
 type Run = { turnId: string; abort: AbortController }
 type Deps = {
   steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop'>
@@ -54,8 +72,28 @@ type Deps = {
   checkpoint: (grant: SkybergaGrant, signal: AbortSignal) => Promise<unknown>
   volume: (change: VolumeAction) => Promise<boolean>
   changed: () => void
+  /** Asks the AI for a step that was not found. Null when it cannot be asked. */
+  help?: () => SkybergaSavedHelp['find'] | null
   /** How long the end of a request stays on the bar. */
   shownMs?: number
+}
+
+const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
+/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many. */
+const COUNTED = /^AX(?:Link|RadioButton|Tab|StaticText)$/u
+
+const bare = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
+
+/** "Inbox (3)" as the only "Inbox" with another count on this screen, by its whole name. */
+function recounted(step: SavedStep, screen: WorkReport['screen'] | undefined): SavedStep | null {
+  if (step.action !== 'click' || !COUNTED.test(step.role) || !COUNT.test(step.label.trimEnd()))
+    return null
+  const name = bare(step.label)
+  const same = screen?.controls.filter(
+    ({ role, label }) => role === step.role && bare(label) === name,
+  )
+
+  return name && same?.length === 1 && !screen?.more ? { ...step, label: same[0]!.label } : null
 }
 
 /** The steps in the lists the engine takes, and the volume between them. */
@@ -77,6 +115,8 @@ export function createSavedRunner(deps: Deps) {
   let progress: Progress | null = null
   let current: Run | null = null
   let fade: ReturnType<typeof setTimeout> | undefined
+  /** The lists that stopped at a control their own window, read whole, does not have. */
+  const absent = new Set<string>()
 
   function show(next: Progress | null) {
     clearTimeout(fade)
@@ -125,14 +165,49 @@ export function createSavedRunner(deps: Deps) {
         const last = report.steps.at(-1)
         const reason = ENDINGS[report.status] ?? (last?.reason && REASONS[last.reason])
 
-        return { how: 'stopped', at: list.first + (last?.index ?? 0), reason: reason ?? 'failed' }
+        return {
+          how: 'stopped',
+          at: list.first + (last?.index ?? 0),
+          reason: reason ?? 'failed',
+          screen: report.screen,
+          absent: last?.reason === 'not_found' || absent.delete(id),
+        }
       }
     } finally {
       off()
     }
   }
 
-  async function steps(request: SavedRequest, from: number, turnId: string, signal: AbortSignal) {
+  /** The one step that was not found goes to the AI, once in a run, and the rest is done here. */
+  async function helped(
+    request: SavedRequest,
+    at: number,
+    turnId: string,
+    signal: AbortSignal,
+    screen: WorkReport['screen'] | undefined,
+  ): Promise<Ended | null> {
+    const find = mayHelp(request, at) ? deps.help?.() : null
+
+    if (!find) return null
+    show({ request, at, state: 'running', help: true })
+    const found = await find(request, at, signal, screen)
+
+    if (signal.aborted) return { how: 'cut' }
+    if (found.how !== 'done') return { how: 'stopped', at, reason: found.how }
+    const ended = await steps(request, at + 1, turnId, signal, false)
+
+    if (ended.how !== 'done') return ended
+
+    return { ...ended, helped: true, ...(found.step && { renamed: { at, step: found.step } }) }
+  }
+
+  async function steps(
+    request: SavedRequest,
+    from: number,
+    turnId: string,
+    signal: AbortSignal,
+    mayAsk = true,
+  ): Promise<Ended> {
     const planned = engineSteps(request.steps.slice(from)) ?? []
 
     for (const list of listsOf(request.steps, from)) {
@@ -140,24 +215,40 @@ export function createSavedRunner(deps: Deps) {
       const [step] = list.steps
 
       if (step?.action !== 'volume') {
-        const ended = await engine(request, list, planned, turnId, signal)
+        let ended = await engine(request, list, planned, turnId, signal)
 
+        // Once for each step, and only when what was saved is nowhere on the screen.
+        for (let tried = -1; ended.how === 'stopped' && ended.reason === 'missing';) {
+          const at: number = ended.at - list.first
+          const again = ended.at === tried ? null : recounted(list.steps[at]!, ended.screen)
+
+          if (!again) break
+          tried = ended.at
+          list.steps = [again, ...list.steps.slice(at + 1)]
+          list.first = ended.at
+          ended = await engine(request, list, planned, turnId, signal)
+        }
+        if (ended.how === 'stopped' && ended.absent && mayAsk)
+          return (await helped(request, ended.at, turnId, signal, ended.screen)) ?? ended
         if (ended.how !== 'done') return ended
         continue
       }
       const grant = deps.grant()
 
-      if (!grant || !(await deps.checkpoint(grant, signal))) return { how: 'cut' } as const
+      if (!grant || !(await deps.checkpoint(grant, signal))) return { how: 'cut' }
       if (!(await deps.volume(step.change)))
-        return { how: 'stopped', at: list.first, reason: 'failed' } as const
+        return { how: 'stopped', at: list.first, reason: 'failed' }
     }
 
-    return { how: 'done' } as const
+    return { how: 'done' }
   }
 
   return {
     progress: () => progress,
     running: () => current !== null,
+    over({ id, turnId, absent: gone }: Pick<Job, 'id' | 'turnId' | 'absent'>) {
+      if (gone && turnId === current?.turnId) absent.add(id)
+    },
     async run(request: SavedRequest, from = 0): Promise<Ended> {
       const mine: Run = { turnId: `saved-${randomUUID()}`, abort: new AbortController() }
 
@@ -176,6 +267,7 @@ export function createSavedRunner(deps: Deps) {
           request,
           at: ended.how === 'done' ? request.steps.length - 1 : ended.at,
           state: ended.how,
+          ...(ended.how === 'done' && ended.helped && { help: true }),
         })
 
       return ended

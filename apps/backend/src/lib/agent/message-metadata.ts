@@ -9,6 +9,7 @@ import { keptUsedAnswers } from '@/mexerica/saved-answers/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
+import { keptSavedHelp, savedHelpBody } from '@/mexerica/skyberga/saved-help'
 import {
   keptAskedBy,
   keptAskedByOthers,
@@ -75,6 +76,7 @@ export type MessageMetadata = MessageHintMetadata & {
   }
   /** A Discord or Slack author with no verified Nuphos identity: the body is fenced for the model. */
   unattested?: true
+  savedHelp?: true // Mexerica: written by the app for a saved request (skyberga/saved-help.ts)
   /** The stored CLI or agent token that sent it, for audit. */
   cliTokenId?: string
   /** Mexerica: the agent message a notice says never ran. */
@@ -240,6 +242,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...keptSavedHelp(m),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
     ...keptGuestMark(m),
     ...keptInitiativeMark(m),
@@ -257,17 +260,19 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
 /** Called only at the model boundary; never store this prefix in message parts. */
 export function renderAttributedMessage(id: string, text: string, metadata: unknown): string {
   const attribution = parseMessageMetadata(metadata)
-  const body = attribution?.unattested
-    ? fenceUntrusted(
-        'unattested-message',
-        `${attribution.sender.displayName}: ${text}`,
-        UNATTESTED_NOTE,
-      )
-    : attribution?.botTopicRelay
-      ? relayBody(text)
-      : attribution?.sender.id.startsWith('reminder:')
-        ? fenceUntrusted('reminder', text, REMINDER_NOTE)
-        : outsideSpansBody(attribution, text)
+  const body = attribution?.savedHelp
+    ? savedHelpBody(text)
+    : attribution?.unattested
+      ? fenceUntrusted(
+          'unattested-message',
+          `${attribution.sender.displayName}: ${text}`,
+          UNATTESTED_NOTE,
+        )
+      : attribution?.botTopicRelay
+        ? relayBody(text)
+        : attribution?.sender.id.startsWith('reminder:')
+          ? fenceUntrusted('reminder', text, REMINDER_NOTE)
+          : outsideSpansBody(attribution, text)
 
   return [attributionHeader(id, metadata), body].filter(Boolean).join('\n\n')
 }

@@ -6,6 +6,10 @@ import type { SavedStep } from '../../../../shared/mexerica/skyberga-saved/types
 
 export const wordsOf = (step: SavedStep) => stepWords(step, skyLanguage())
 
+/** The name of the control a step is about. */
+export const controlName = (step: SavedStep) =>
+  'label' in step ? (step.label ?? '') : step.action === 'menu' ? step.menu : ''
+
 /** The steps in one line, as the list and the questions show them. */
 export const lineOf = (steps: readonly SavedStep[]) =>
   steps
