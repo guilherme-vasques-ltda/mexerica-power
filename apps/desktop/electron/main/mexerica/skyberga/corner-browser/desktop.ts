@@ -50,8 +50,8 @@ export function startCornerBrowser(options: Options) {
     settings: () => (process.platform === 'darwin' ? { cornerBrowser: options.setting() } : {}),
     setSetting(enabled: boolean) {
       if (process.platform !== 'darwin') return
-      options.setting(enabled)
       if (!enabled) close()
+      options.setting(enabled)
     },
     dispose() {
       close()

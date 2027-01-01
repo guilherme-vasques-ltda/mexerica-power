@@ -19,7 +19,7 @@ import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { panelSender, registerPanelHost } from './host-ipc.ts'
 import { createQuickHostHooks } from './quick-host.ts'
 import { createNumbersHost } from './numbers/host.ts'
-import { HUD_PARTITION as partition, HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
+import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { createIdleStop } from './idle-stop.ts'
 import { createPanelVoice } from './panel-voice.ts'
 import { createAppleSpeechAsrEngine } from './voice/asr.ts'
@@ -44,6 +44,7 @@ import { wireWatch } from './watch/wire.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
+const partition = 'skyberga-hud'
 
 export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   if (!skybergaEnabled()) return
@@ -168,12 +169,11 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     voiceConnection: live.voiceConnection,
     controller,
     keychain: core.keychain,
-    load: async () => ({
-      ...values(),
-      ...watch?.settings(),
-      ...corner.settings(),
-      decision: decision(),
-    }),
+    load: async () => {
+      const settings = { ...values(), ...watch?.settings(), ...corner.settings() }
+
+      return { ...settings, decision: decision() }
+    },
     update: async (_, { windowWatch, cornerBrowser, ...patch }, status) => {
       if (windowWatch !== undefined) watch?.setting(windowWatch)
       if (cornerBrowser !== undefined) corner.setSetting(cornerBrowser)
