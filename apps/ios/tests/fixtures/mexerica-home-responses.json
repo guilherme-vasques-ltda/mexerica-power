@@ -1935,52 +1935,10 @@
  },
  "GET /mexerica-voice/capabilities": {
   "status": 200,
-  "body": {
-   "voice": {
-    "version": 1,
-    "call": [
-     "speech",
-     "realtime"
-    ],
-    "keys": [
-     "openai",
-     "google"
-    ],
-    "realtime": [
-     "openai"
-    ],
-    "stt": [
-     "openai"
-    ],
-    "tts": [
-     "openai"
-    ],
-    "speechVoices": [],
-    "limits": {
-     "maxCallSeconds": 1800,
-     "silenceSeconds": 60
-    },
-    "relay": {
-     "protocol": 1,
-     "audio": [
-      "pcm16-24k"
-     ],
-     "maxCallSeconds": 1800,
-     "providers": [
-      "openai"
-     ],
-     "silenceChoices": [
-      30,
-      60,
-      120,
-      300
-     ],
-     "berga": 1,
-     "bergaActs": 1
-    },
-    "settingsV2": true
-   }
-  }
+  "headers": {
+   "x-mexerica-standard-dictation": "0"
+  },
+  "body": {}
  },
  "GET /mexerica-voice/keys": {
   "status": 200,

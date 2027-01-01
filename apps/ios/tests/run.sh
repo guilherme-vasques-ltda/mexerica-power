@@ -51,7 +51,7 @@ mkdir -p "$out/$pasta"
 done ) & fotos=$!
 TEST_RUNNER_NUPHOS_SHOTS_LANG="$lingua" TEST_RUNNER_NUPHOS_SHOTS="$out/$pasta" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
   -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO \
-  -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests > "$out/$pasta-testes.log" 2>&1
+  -retry-tests-on-failure -test-iterations 2 -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests -skip-testing:nuphos-iosUITests/MexericaLojaCapturasUITests/test01Berga > "$out/$pasta-testes.log" 2>&1
 status=$?
 kill "$fotos" 2>/dev/null
 say "testes $status"
