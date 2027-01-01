@@ -420,9 +420,8 @@ static class Windows {
       var runtime = page.GetRuntimeId();
       var title = page.Current.Name;
       if (runtime == null || runtime.Length == 0 || string.IsNullOrWhiteSpace(title) || title.Length > 512) return null;
-      var level = AutomationProperty.LookupById(30173);
-      var ariaRole = AutomationProperty.LookupById(30101);
-      if (level == null || ariaRole == null) return null;
+      var level = AutomationElementIdentifiers.HeadingLevelProperty;
+      if (level == null) return null;
       var queue = new Queue<AutomationElement>();
       var titles = new List<string>();
       var names = new List<KeyValuePair<string, Rect>>();
@@ -441,7 +440,6 @@ static class Windows {
           if (info.IsOffscreen) continue;
           var frame = info.BoundingRectangle;
           var visible = !frame.IsEmpty && frame.Width > 0 && frame.Height > 0 && frame.IntersectsWith(viewport);
-          var aria = item.GetCurrentPropertyValue(ariaRole, true) as string;
           object pattern;
           var writable = item.TryGetCurrentPattern(ValuePattern.Pattern, out pattern) && !((ValuePattern)pattern).Current.IsReadOnly;
           if (role == ControlType.Edit || writable) {
@@ -451,7 +449,6 @@ static class Windows {
             fields.Add(new KeyValuePair<string, Rect>(label, frame));
             continue;
           }
-          if (aria != null && Regex.IsMatch(aria, @"\b(?:article|comment|feed|log|listitem|row|cell|status)\b", RegexOptions.IgnoreCase)) continue;
           if (role == ControlType.Document ||
               role == ControlType.ComboBox || role == ControlType.List || role == ControlType.Tree ||
               role == ControlType.Table || role == ControlType.DataGrid ||
@@ -461,10 +458,14 @@ static class Windows {
             if (value != null && value.GetType().IsEnum) {
               var number = Convert.ToInt32(value);
               var name = info.Name;
-              if ((number == 1 || number == 2) && (string.IsNullOrWhiteSpace(name) || name.Length > 512))
-                return null;
-              if (number == 1) titles.Add(name);
-              if (number == 2) names.Add(new KeyValuePair<string, Rect>(name, frame));
+              if (number == 1 || number == 2) {
+                var parent = TreeWalker.ControlViewWalker.GetParent(item);
+                if (parent != null && runtime.SequenceEqual(parent.GetRuntimeId())) {
+                  if (string.IsNullOrWhiteSpace(name) || name.Length > 512) return null;
+                  if (number == 1) titles.Add(name);
+                  else names.Add(new KeyValuePair<string, Rect>(name, frame));
+                }
+              }
             }
           }
           queue.Enqueue(item);
