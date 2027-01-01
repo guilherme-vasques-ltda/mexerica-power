@@ -568,6 +568,24 @@ private func insideWebPage(_ item: AXUIElement) -> Bool {
     return false
 }
 
+/// The site and the path of the page a control is in. What follows them may change while a text is
+/// typed, as in a search.
+private func pageAddress(_ item: AXUIElement) -> String? {
+    var current: AXUIElement? = item
+    for _ in 0..<64 {
+        guard let next = current else { return nil }
+        if attr(next, kAXRoleAttribute) as? String == "AXWebArea" {
+            guard let url = attr(next, kAXURLAttribute) as? URL,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return nil }
+            parts.query = nil
+            parts.fragment = nil
+            return parts.string
+        }
+        current = element(attr(next, kAXParentAttribute))
+    }
+    return nil
+}
+
 /// The keys for a text, up to 20 UTF-16 units each. A line break is Shift+Return, so it never sends
 /// a form or a message. Nil when the text has a control key, or a line break in a one-line field.
 private func webKeys(_ text: String, role: String) -> [String]? {
@@ -593,6 +611,12 @@ private func webKeys(_ text: String, role: String) -> [String]? {
 
 private func canStartWebText(_ parts: Int, deadline: UInt64, now: UInt64) -> Bool {
     now < deadline && (parts == 1 || deadline - now >= 250_000_000)
+}
+
+/// The deadline is how long the reading of the screen is good for, and it is for starting. From then
+/// on the field itself is read before each part, so a long text only has a limit of its own.
+private func webTextEnds(_ parts: Int, deadline: UInt64) -> UInt64 {
+    deadline + UInt64(parts - 1) * 150_000_000
 }
 
 private func prepareKeys(_ part: String) -> (down: CGEvent, up: CGEvent)? {
@@ -1133,13 +1157,26 @@ private func perform(_ request: Request) -> Evidence {
     if isText && (expected == nil || expected == prior.value) { return refused }
     guard request.chosen?.holds(app) ?? true else { return refused }
     var via: String?
+    var looks = webText ? 20 : draft == nil ? 4 : 8
     var result: AXError = .actionUnsupported
     if webText, let text = request.text {
         guard text.utf16.count <= 4096, let parts = webKeys(text, role: role) else { return refused }
         via = "pid-events"
+        let ends = webTextEnds(parts.count, deadline: deadline)
+        let address = pageAddress(hit)
+        // A box for messages grows with the text, and nothing here is aimed at a place on the screen:
+        // the keys go to the field with the focus.
+        func stillThere() -> Bool {
+            guard allowedProcess(request), windowFrame(request) == window, !secure(hit), hasFocus(),
+                  attr(hit, kAXRoleAttribute) as? String == request.role,
+                  let place = container(hit), CFEqual(place, enclosing),
+                  let now = frame(hit), abs(now.minX - hitFrame.minX) <= 1, abs(now.width - hitFrame.width) <= 1,
+                  pageAddress(hit) == address, DispatchTime.now().uptimeNanoseconds < ends else { return false }
+            return request.controlIdentity?.matches(hit) == true
+        }
         for (index, part) in parts.enumerated() {
             let unsure = Evidence(verified: false, via: via, observedSummary: "unconfirmed")
-            guard let keys = prepareKeys(part), hasFocus(), permitsWrite() else {
+            guard let keys = prepareKeys(part), index == 0 ? hasFocus() && permitsWrite() : stillThere() else {
                 return index == 0 ? refused : unsure
             }
             if index == 0 && !canStartWebText(parts.count, deadline: deadline, now: DispatchTime.now().uptimeNanoseconds) {
@@ -1148,6 +1185,7 @@ private func perform(_ request: Request) -> Evidence {
             post(keys.down, request: request)
             post(keys.up, request: request)
         }
+        looks += min(parts.count, 50)
         result = .success
     } else if request.action == "click", request.button == "left", request.drop == nil {
         // In a list of files the name is a field that takes no focus, also in front.
@@ -1218,7 +1256,7 @@ private func perform(_ request: Request) -> Evidence {
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
-    for _ in 0..<(webText ? 20 : draft == nil ? 4 : 8) {
+    for _ in 0..<looks {
         Thread.sleep(forTimeInterval: 0.04)
         guard allowedProcess(request), !secure(hit) else {
             return Evidence(verified: false, via: via, observedSummary: "unconfirmed")
@@ -1575,6 +1613,8 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     precondition(!canStartWebText(2, deadline: 335_000_000, now: 100_000_000))
     precondition(canStartWebText(2, deadline: 350_000_000, now: 100_000_000))
     precondition(!canStartWebText(2, deadline: 1, now: 2))
+    precondition(webTextEnds(1, deadline: 100) == 100)
+    precondition(webTextEnds(21, deadline: 0) == 3_000_000_000)
     let pair = prepareKeys("Texto do campo")
     precondition(pair?.down.type == .keyDown && pair?.up.type == .keyUp)
     let line = prepareKeys("\n")

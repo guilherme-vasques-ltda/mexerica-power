@@ -24,7 +24,7 @@ export const STEPS_DESCRIPTION =
   'save; savedOnDesktop: true confirms the Desktop folder. Do not reopen the file to check. ' +
   'askedName: true means nothing is saved yet: the app asked for a name. Look at screen and finish the save there. ' +
   'unconfirmed: no effect was seen. Do not repeat it. ' +
-  'An unconfirmed replacement may have changed part of a field. Tell the person to check the field; do not retype, press Return or save. ' +
+  'An unconfirmed type or replacement may have left only part of the text in the field. Tell the person to check the field; do not retype, press Return or save. ' +
   'If a later sentItem or saved confirms the goal, continue with the next independent task. ' +
   'running or paused: call again with only work, the id you got. Never start a ' +
   'second list or an empty read while waiting. If you cannot recover the report, say what is unknown and stop. ' +

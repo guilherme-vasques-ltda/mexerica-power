@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 302] -- One place talks to the helper that writes. */
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
@@ -238,7 +239,9 @@ export async function prepareNativeExecution(
       sent = true
 
       return new Promise((resolve) => {
-        const timer = setTimeout(() => finish('unknown'), 1500)
+        // A long text goes in parts of 20 letters, and the field is read before each one.
+        const parts = Math.floor((request.text?.length ?? 0) / 20)
+        const timer = setTimeout(() => finish('unknown'), 1500 + parts * 250)
         const aborted = () => finish('unknown')
 
         finish = (result) => {
