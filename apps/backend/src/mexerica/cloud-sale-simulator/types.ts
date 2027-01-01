@@ -4,6 +4,7 @@ import type { RenewalPorts } from '../cloud-commerce/renewal-events'
 import type { RenewalCommand } from '../cloud-commerce/renewal-delivery'
 import type { SalePorts } from '../cloud-checkout/ports'
 import type { CheckoutRecord } from '../cloud-checkout/store'
+import type { PlanSelection } from '../plans'
 
 export type SimulatedAction =
   'approve' | 'refuse' | 'expire' | 'refund' | 'renew' | 'cancel' | 'late' | 'pause' | 'incomplete'
@@ -18,9 +19,10 @@ export type SimulatorOfferContext = {
 }
 
 export type SimulatorSettings = {
-  offerContext: (teamId: string) => Promise<SimulatorOfferContext | null>
+  offerContext: (teamId: string, selection?: PlanSelection) => Promise<SimulatorOfferContext | null>
   graceMs: number
   keepMs: number
+  remindBeforeMs: number[]
   sessionTtlMs: number
   publicBackendUrl?: string
   now?: () => Date
@@ -30,6 +32,8 @@ export type SimulatorSettings = {
 export type CloudSaleSimulator = {
   ports: SalePorts
   renewal: RenewalPorts
+  keepMs: number
+  remindBeforeMs: number[]
   ensureIndexes: () => Promise<unknown>
   checkoutByToken: (token: string) => Promise<CheckoutRecord | null>
   act: (token: string, action: SimulatedAction, delivery?: SimulatorDelivery) => Promise<void>

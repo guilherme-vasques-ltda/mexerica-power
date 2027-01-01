@@ -7,10 +7,13 @@ import { reserveMachine, unitOf } from '../cloud-stock/orders'
 import { cloudCheckouts, ensureCheckoutIndexes } from './store'
 
 export async function reserveForCheckout(
-  input: Parameters<typeof reserveMachine>[0],
+  input: Parameters<typeof reserveMachine>[0] & {
+    returnTo?: 'web' | 'desktop'
+    returnUrl?: string
+  },
   now = new Date(),
 ) {
-  const { teamId, attemptKey } = input
+  const { teamId, attemptKey, returnTo, returnUrl } = input
 
   await ensureCheckoutIndexes()
   if (
@@ -27,6 +30,8 @@ export async function reserveForCheckout(
         machineId: order.machineId,
         generation: order.generation,
         quote: order.quote,
+        ...(returnTo ? { returnTo } : {}),
+        ...(returnUrl ? { returnUrl } : {}),
         units: units.map((unit) => ({
           orderId: unit._id,
           unit: unitOf(unit),
