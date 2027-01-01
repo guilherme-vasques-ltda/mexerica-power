@@ -1,5 +1,6 @@
 import { parseCloneStates } from '../../../shared/mexerica/project-clone.ts'
 import { parseComputers, parseThisComputer } from '../../../shared/mexerica/project-folders.ts'
+import { parseFound } from '../../../shared/mexerica/project-found.ts'
 import {
   parseLocalRepos,
   parsePublishResult,
@@ -59,6 +60,23 @@ export const locateRepository = (teamId: string, projectId: string, fullName: st
 /** Stops using the picked folder; it stays on the computer, with its files. */
 export const unlinkRepository = (teamId: string, projectId: string, fullName: string) =>
   computer(request(teamId, { kind: 'unlinkRepo', projectId, fullName }))
+
+/** Looks for the folders of the project's repositories among those the app already knows. */
+export const findFolders = async (teamId: string, projectId: string) =>
+  parseFound(await request(teamId, { kind: 'findFolders', projectId }))
+
+/** Links the one the person chose of several; false when it is not there any more. */
+export const chooseFound = async (
+  teamId: string,
+  projectId: string,
+  fullName: string,
+  path: string,
+) => (await request(teamId, { kind: 'useFound', projectId, fullName, path })) === true
+
+/** None of the folders found: it is not asked again. */
+export async function declineFound(teamId: string, projectId: string, fullName: string) {
+  await request(teamId, { kind: 'declineFound', projectId, fullName })
+}
 
 /** The background clones of the project on this computer. */
 export const loadClones = async (teamId: string, projectId: string): Promise<RepoCloneState[]> =>

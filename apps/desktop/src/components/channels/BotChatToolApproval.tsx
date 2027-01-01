@@ -106,6 +106,8 @@ export function BotChatToolApproval({
       agentId={botId}
       name={botName}
       action={asks.action}
+      payment={asks.payment}
+      sent={asks.sent}
       known={saysWhatItAsks(asks)}
       partial={asks.cut}
       incomplete={approval.needsDetails && (!call || typeof call.input === 'string')}

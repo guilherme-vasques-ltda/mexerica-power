@@ -132,7 +132,11 @@ try {
   /** The request the next answer came from, once the turn is over. */
   const answered = async (before: number) => {
     await until('the request', async () => received.length > before, 90_000)
-    await until('the turn to end', async () => !(await conversation()).activeStreamId, 60_000)
+    await until(
+      'the turn to end',
+      async () => (await conversation()).runtimeState?.state !== 'active',
+      60_000,
+    )
 
     return received.slice(before).join('\n')
   }
@@ -171,7 +175,11 @@ try {
   const stopped = await as('POST', `/agent/conversations/${botId}/cancel-runtime?teamId=${teamId}`)
 
   must(stopped.status === 200, `Stop to be taken, got ${stopped.text}`)
-  await until('the turn to end', async () => !(await conversation()).activeStreamId, 30_000)
+  await until(
+    'the turn to end',
+    async () => (await conversation()).runtimeState?.state !== 'active',
+    30_000,
+  )
   await new Promise((done) => setTimeout(done, 3000))
   must(received.length === before, 'nothing to leave after Stop')
   console.log('PASS Stop on the card sends nothing')

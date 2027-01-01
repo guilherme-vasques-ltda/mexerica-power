@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Projects area (MEP-620): a person's own groups inside a project, and which task sits in
 // which group. Mounted by the server under each project; only main turns these into paths.
+import type { AgentsOperation } from '../../../shared/mexerica/project-agents.ts'
 import type { HomeOperation } from '../../../shared/mexerica/project-home.ts'
 import type { DeliverablesOperation } from '../projects-area/deliverables/contract.ts'
 import type { WorkflowsOperation } from '../projects-area/workflows/contract.ts'
@@ -21,7 +22,12 @@ export type AreaOperation =
 /** Operations main routes outside `projectRequest`: sealed notes, the area, the project's Bot and
  *  rules, deliverables, workflows. */
 export type RoutedElsewhere =
-  PrivateOperation | AreaOperation | HomeOperation | DeliverablesOperation | WorkflowsOperation
+  | PrivateOperation
+  | AreaOperation
+  | HomeOperation
+  | AgentsOperation
+  | DeliverablesOperation
+  | WorkflowsOperation
 
 export const GROUP_NAME_MAX = 80
 

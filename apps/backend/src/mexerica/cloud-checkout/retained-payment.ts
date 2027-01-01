@@ -7,10 +7,23 @@ import type { CheckoutRecord } from './store'
 
 export type RetainedPaymentResult = 'clear' | 'unapplied' | 'late' | 'unknown'
 
+/** Still only while the subscription stays ended, as it was when a person settled the invoice. */
+export const settledByHand = (
+  sale: Pick<CheckoutRecord, 'settledInvoices'>,
+  stripe: NonNullable<ProviderCheckout['stripe']>,
+) => !stripe.subscriptionActive && !!sale.settledInvoices?.includes(stripe.invoiceId)
+
 export function retainedPaymentResult(
   sale: Pick<
     CheckoutRecord,
-    '_id' | 'session' | 'quote' | 'renewal' | 'confirmedAt' | 'paymentConfirmedAt' | 'resumeAttempt'
+    | '_id'
+    | 'session'
+    | 'quote'
+    | 'renewal'
+    | 'confirmedAt'
+    | 'paymentConfirmedAt'
+    | 'resumeAttempt'
+    | 'settledInvoices'
   >,
   found: ProviderCheckout | 'absent',
   keepUntil: Date | null,
@@ -34,6 +47,7 @@ export function retainedPaymentResult(
   )
     return 'unknown'
   if (found.state === 'open') return 'unknown'
+  if (found.stripe && settledByHand(sale, found.stripe)) return 'clear'
   if (found.payment === 'none') {
     const applied = sale.renewal?.cycle
 
@@ -88,7 +102,15 @@ export async function markRetainedPaymentReview(
 ) {
   const saved = await cloudCheckouts().updateOne(
     { _id: sale._id, paymentReview: { $exists: false } },
-    { $set: { paymentReview: reason, 'renewal.review': true } },
+    [
+      {
+        $set: {
+          paymentReview: { $literal: reason },
+          reviewedBeforePayment: { $eq: ['$renewal.review', true] },
+          'renewal.review': true,
+        },
+      },
+    ],
   )
   const current = saved.modifiedCount
     ? reason
@@ -112,6 +134,7 @@ export async function watchRetainedPayment(
     | 'confirmedAt'
     | 'paymentConfirmedAt'
     | 'resumeAttempt'
+    | 'settledInvoices'
   >,
   ports: RetainedPaymentPort,
   now: Date,

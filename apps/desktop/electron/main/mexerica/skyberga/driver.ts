@@ -6,7 +6,7 @@ import type { ServerConfig } from '../../local-runtime/cua-host.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 import { sameSurface } from './surface-policy.ts'
-import { tabOf } from './step-tab.ts'
+import { sameTab, tabOf } from './step-tab.ts'
 import type { InputTarget } from './step-tab.ts'
 import type { DraftCheck } from './step-draft.ts'
 import {
@@ -104,7 +104,7 @@ export function desktopDriver(
     () => screen.getCursorScreenPoint(),
   )
   const prepare: Runner['prepare'] = async (...args) => {
-    const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop, held] = args
 
     if (
       intent.browser ||
@@ -148,13 +148,15 @@ export function desktopDriver(
 
     if (!job) return null
     let result: DriverResult = 'unknown'
+    const tab = tabOf(sample)
+    const still = async () => sameTab(tab, tabOf(await probe.read(signal, target)))
 
     return {
       child: job.child,
       eventTag: job.eventTag,
-      tab: tabOf(sample),
+      tab,
       async write() {
-        result = await job.send()
+        result = await job.send(held && tab ? still : undefined)
 
         return result
       },
@@ -249,7 +251,7 @@ export function desktopDriver(
   return {
     surface,
     /** The window of an open app, also when another app is in front. */
-    windowOf: (bundleId: string) => readSurface(executable, bundleId),
+    windowOf: (bundleId: string, pages = false) => readSurface(executable, bundleId, pages),
     probe: probe.read,
     holdProbe: probe.hold,
     look: () => lookAtSurface(executable),

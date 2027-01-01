@@ -288,3 +288,18 @@ test('a connected host missing the tool shares only a fixed reason, even mid-tur
   ).toEqual({ state: 'offline', reason: 'computer_offline' })
   expect(presence({ instance: computer() })).toEqual({ state: 'online' })
 })
+
+test('a Bot on the built-in AI is online: its runtime is read though lists for older apps leave it out', async () => {
+  const instance = {
+    ...computer(),
+    id: 'local_owner_mac_mexerica-engine',
+    provider: 'mexerica-engine' as const,
+  }
+  const [runtime] = await botRuntimes(
+    'team',
+    [{ userId: 'owner', runtimeId: instance.id }],
+    async (_team, _user, includeEngine) => (includeEngine ? [instance] : []),
+  )
+
+  expect(presence(runtime ?? null)).toEqual({ state: 'online' })
+})

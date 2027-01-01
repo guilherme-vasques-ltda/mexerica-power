@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { listRuntimeInstances, listRuntimeQuotas } from '@/lib/claude-code-preview/runtime-catalog'
@@ -7,6 +8,7 @@ import {
   QUOTA_HISTORY_RANGES,
 } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { onceEach } from '@/mexerica/request-reads/reads'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -14,7 +16,7 @@ import type { Hono } from 'hono'
 /** Provider usage for every agent in the team, each read by the agent that
  *  holds its own credential. */
 export function registerRuntimeQuotaRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
-  teamScoped.get('/agent-runtimes/quota', async (c) => {
+  teamScoped.get('/agent-runtimes/quota', onceEach, async (c) => {
     const teamId = c.get('teamId')
     // With the user, so their own computers' agents are in the list at all.
     const instances = await listRuntimeInstances(teamId, c.get('userId'))
