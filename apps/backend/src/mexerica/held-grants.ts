@@ -80,17 +80,20 @@ async function withinAccountBots(next: CredentialSource, held: CredentialSource,
 
 /** The person's own Linear accounts, also one no choice was ever made for. */
 async function ownLinearAccounts({ teamId, userId }: Scope) {
-  const only = { projection: { _id: 1 } }
   const [keys, signedIn] = await Promise.all([
-    linearKeys().find({ teamId, userId }, only).toArray(),
+    linearKeys()
+      .find({ teamId, userId }, { projection: { _id: 1 } })
+      .toArray(),
     personalCredentials()
-      .find({ userId, provider: 'linear', teamId: { $in: [null, teamId] } }, only)
+      .find({ userId, provider: 'linear' }, { projection: { teamId: 1 } })
       .toArray(),
   ])
 
   return [
     ...keys.map(({ _id }) => `key:${_id.toHexString()}`),
-    ...signedIn.map(({ _id }) => `oauth:${_id.toHexString()}`),
+    ...signedIn
+      .filter((credential) => !credential.teamId || credential.teamId === teamId)
+      .map(({ _id }) => `oauth:${_id.toHexString()}`),
   ]
 }
 
