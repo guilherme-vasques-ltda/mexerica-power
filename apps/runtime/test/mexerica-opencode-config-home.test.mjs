@@ -307,5 +307,8 @@ test('a project that names programs for OpenCode is refused, from any folder in 
     write(join(project, 'src', 'a.js'), '')
     assert.throws(() => assertNoProjectOpenCodeConfig(project), /its own OpenCode settings/, path)
     assert.throws(() => assertNoProjectOpenCodeConfig(join(project, 'src')), /plugins/, path)
+    const link = join(dir(), 'link')
+    symlinkSync(join(project, 'src'), link, 'junction')
+    assert.throws(() => assertNoProjectOpenCodeConfig(link), /plugins/, `${path}, by a link`)
   }
 })

@@ -18,6 +18,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -25,7 +26,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 // The settings a provider and model choice need; nothing here starts a program.
 const KEPT_KEYS = [
@@ -233,7 +234,10 @@ export function assertNoProjectOpenCodeConfig(cwd) {
   }
   const settings = (name) => CONFIG_FILES.includes(name) && name !== 'config.json'
 
-  for (let dir = cwd; ; dir = dirname(dir)) {
+  const above = (dir) => (dirname(dir) === dir ? [dir] : [dir, ...above(dirname(dir))])
+
+  // OpenCode reads the folders above the real one, which a link to `cwd` hides.
+  for (const dir of new Set([...above(resolve(cwd)), ...above(realpathSync(cwd))]))
     if (
       names(dir).some(settings) ||
       names(join(dir, '.opencode')).some(
@@ -243,8 +247,6 @@ export function assertNoProjectOpenCodeConfig(cwd) {
       throw new Error(
         'The plan did not start: this project has its own OpenCode settings or plugins, which can run before you approve.',
       )
-    if (dirname(dir) === dir) return
-  }
 }
 
 function link(target, path) {
