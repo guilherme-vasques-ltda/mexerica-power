@@ -134,8 +134,8 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
       vaultOpenings().deleteMany({}),
       agentConversations().deleteMany({ teamId }),
       agentMessages().deleteMany({ userId: ana }),
-      vaultItems().deleteMany({ userId: ana }),
-      devices().deleteMany({ userId: ana }),
+      vaultItems().deleteMany({ userId: { $in: [ana, bruno] } }),
+      devices().deleteMany({ userId: { $in: [ana, bruno] } }),
     ])
     await members([ana, bruno])
     await devices().insertOne({
@@ -420,6 +420,42 @@ describe.skipIf(!database)('Vault • what a turn opens goes with it', () => {
     await sweep()
     expect(existsSync(path)).toBe(false)
     expect(await rows(sessionId)).toEqual([])
+  })
+
+  test.each([
+    ['a colleague who shared it with the computer', ana],
+    ['whoever asked for it', bruno],
+  ])('%s leaves the team: it goes', async (_, stays) => {
+    const pc = desktop()
+    const sessionId = await talk()
+
+    await vaultItems().insertOne({
+      _id: 'item-dele',
+      userId: bruno,
+      name: 'DELE',
+      ciphertext: 'x',
+      keys: [{ deviceId: 'bruno-key', wrapped: 'x' }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    await devices().insertOne({
+      _id: 'bruno-key',
+      userId: bruno,
+      state: 'enrolled',
+      computer: mac,
+    } as never)
+    const theirs = { owner: bruno, item: 'DELE' }
+    const path = await openForTurn(turnOf(sessionId), mac, theirs, pc.get, pc.host)
+    const sweep = async () => {
+      setSystemTime(new Date(Date.now() + 2 * MINUTE))
+      await sweepVaultOpenings(new Date(), pc.host, async () => 'yes')
+    }
+
+    await sweep()
+    expect(existsSync(path)).toBe(true)
+    await members([stays])
+    await sweep()
+    expect(existsSync(path)).toBe(false)
   })
 
   test('a server that lost the turn to another one does not take its key', async () => {
