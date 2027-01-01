@@ -15,6 +15,7 @@ import { appDevice, isOpen, openBar, openRemote, stateOf, type } from './app.mjs
 import { cases, empty } from './cases.mjs'
 import { clickProof } from './click-proof.mjs'
 import { alerts, connect, look, reset } from './mac.mjs'
+import { equalProof } from './equal-proof.mjs'
 import { personProof } from './person-proof.mjs'
 import { passed, score, table } from './score.mjs'
 import { PORT, startSites } from './sites.mjs'
@@ -27,6 +28,7 @@ const { values: flags } = parseArgs({
     only: { type: 'string' },
     clicks: { type: 'boolean', default: false },
     person: { type: 'boolean', default: false },
+    equal: { type: 'boolean', default: false },
     minutes: { type: 'string', default: '600' },
   },
 })
@@ -197,6 +199,11 @@ try {
       join(artifacts, 'clicks.json'),
       await clickProof({ requests, type: ask, ledger, device, say }),
     )
+  }
+  if (flags.equal) {
+    reset(mac)
+    await equalProof({ requests, type: (text) => type(panel, text), ledger: site.ledger, device, say, panel })
+    say('equal over')
   }
   if (flags.person) {
     reset(mac)

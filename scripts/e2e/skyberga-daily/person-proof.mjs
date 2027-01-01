@@ -59,22 +59,21 @@ export async function personProof({ requests, type, device, say, mac, page, pane
     const r = await steps([{ action: 'type', role, label, text }])
     say(JSON.stringify({ formula: text.slice(0, 16), label, ...brief(r), c3: cell(r.screen, 'C3') }))
   }
-  const cells = ['D2', 'D3', 'D4', 'D5', 'E2', 'E3', 'E4', 'E5', 'F2', 'F3', 'F4', 'F5']
+  const cells = ['D', 'E', 'F', 'G'].flatMap((c) => [2, 3, 4, 5, 6, 7].map((n) => c + String(n)))
   for (const [at, name] of cells.entries()) {
-    const wait = [0, 15, 40, 80, 130, 200][at % 6]
-    mac.run(`(/tmp/k/onwrite ${String(wait)} 3 > /tmp/k/out 2>&1 < /dev/null &); sleep 0.7; exit 0`)
-    const going = steps([{ action: 'type', role: 'AXTextField', label: name, text: '4321' }], 20_000)
-    await sleep(3500)
+    const wait = [0, 20, 50, 80, 120, 180][at % 6]
+    mac.run(`(/tmp/k/onbox ${String(wait)} 3 > /tmp/k/out 2>&1 < /dev/null &); sleep 0.2; exit 0`)
+    const began = Date.now()
+    const r = await steps([{ action: 'type', role: 'AXTextField', label: name, text: '4321' }], 9000)
+    const took = Date.now() - began
     const state = await stateOf(page)
-    const early = existsSync(join(folder, `result-${String(number)}.json`))
-    await sleep(2200)
-    const keys = mac.run('cat /tmp/k/out; exit 0').replace(/ready\s*/u, '').trim()
     const after = state.startsWith('paused') ? await resume() : state
-    const r = await going
+    await sleep(400)
     mac.run(`osascript -e 'tell application "System Events" to key code 53'; exit 0`)
     await resume()
     const look = await steps([])
-    say(JSON.stringify({ person: name, wait, keys, state, answeredWhilePaused: early, after, ...brief(r), cell: cell(look.screen, name), others: (look.screen?.controls ?? '').split('\n').filter((l) => /x/u.test(l.split(' = ')[1] ?? '')).slice(0, 4) }))
+    const keys = mac.run('cat /tmp/k/out; exit 0').trim()
+    say(JSON.stringify({ person: name, wait, keys, took, state, after, ...brief(r), cell: cell(look.screen, name), others: (look.screen?.controls ?? '').split('\n').filter((l) => /x/u.test(l.split(' = ')[1] ?? '')).slice(0, 4) }))
   }
   put(join(folder, 'answer.json'), { outcome: 'done', text: 'Fim.' })
   await sleep(1500)

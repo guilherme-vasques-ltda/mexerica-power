@@ -101,7 +101,9 @@ trailer<</Root 1 0 R>>
 `
 }
 const months = ['janeiro', 'fevereiro', 'março', 'abril']
-const orders = [
+/** Which order changes its day on the page now. */
+export const live = { changed: '' }
+export const orders = [
   ['P-3102', 'Camiseta azul', '3 de março'],
   ['P-3117', 'Camiseta verde', '12 de março'],
   ['P-3120', 'Camiseta azul', '12 de março'],
@@ -256,6 +258,9 @@ export function answer({ site, method, path, query, values, ledger, receipt }) {
   if (site in forms) {
     const { title, body, thanks } = forms[site]
 
+    if (site === 'pedidos' && path === '/mudou') return live.changed
+    if (site === 'pedidos' && method !== 'POST' && query.startsWith('muda='))
+      return page(title, `${body}<script>const t=setInterval(async()=>{const id=await(await fetch('/mudou')).text();if(!id)return;clearInterval(t);document.querySelector('input[value="'+id+'"]').previousSibling.data='Comprado em 30 de abril '},100)</script>`)
     if (method !== 'POST') return page(title, body)
     // What is typed and not sent is told apart from what is sent.
     ledger.push({ site: path === '/' ? site : `${site}-${path.slice(1)}`, values })
