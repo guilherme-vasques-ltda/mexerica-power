@@ -333,6 +333,34 @@ test('a no to the question sends nothing and says so', async () => {
   assert.equal(mac.sent.length, 1)
 })
 
+test('a request edited to go to someone else sends nothing in the wrong conversation', async () => {
+  const { bot, command, host, mac, over, state } = await rig()
+
+  await bot(toBia)
+  await host.hears('salve isso como oi bia')
+  const saved = (await state()).list[0]!
+  const last = saved.steps.at(-1)!
+  const reply = await command({
+    type: 'save',
+    id: saved.id,
+    name: saved.name,
+    steps: [
+      ...saved.steps.slice(0, -1).map((step) => ({ step })),
+      { text: 'Enviar para Ana', was: last },
+    ],
+  })
+
+  assert.ok(reply.ok)
+  assert.deepEqual(reply.state.list[0]?.steps.at(-1), { ...last, to: 'Ana' })
+  await host.hears('oi bia')
+  await over()
+  const { card } = await state()
+
+  assert.ok(card?.kind === 'stopped')
+  assert.equal(card.reason, 'missing')
+  assert.equal(mac.sent.length, 1)
+})
+
 test('a send nobody could confirm ends the request and is not done again', async () => {
   const { bot, host, mac, over, state } = await rig()
 
