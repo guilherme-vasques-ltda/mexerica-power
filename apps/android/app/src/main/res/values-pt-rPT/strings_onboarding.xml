@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="onboarding_more">Mais</string>
     <string name="onboarding_switch_account">Trocar de conta</string>
@@ -101,7 +102,6 @@
     <string name="onboarding_claim_slow">Demorando mais que o normal</string>
     <string name="onboarding_claim_ready">Pronto</string>
     <string name="onboarding_claim_instabox_body">A InstaBox mantém computadores na nuvem. O seu computador Mexerica é um deles, então seus Agentes guardam ficheiros e ferramentas num só lugar e continuam trabalhando com o telemóvel bloqueado.</string>
-    <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>
     <string name="onboarding_claim_failed">Seu computador grátis não ligou. Você pode usar o seu próprio computador.</string>
     <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Mexeriquinha. Tente de novo.</string>
     <string name="onboarding_connector_connect">Ligar %1$s</string>

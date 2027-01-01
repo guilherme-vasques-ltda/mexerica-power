@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { isProjectBot } from '@/mexerica/projects/bot-marker'
 
 import { isBerga } from './marker'
+import { ownProjectOf } from './project-bots'
 import { routingSources } from './routing-candidates'
 import { readUsage, sharedWith } from './routing-choice'
 import { decideRoute } from './routing-decide'
@@ -89,7 +90,7 @@ async function liveBot(scope: BergaScope, botId: string, locale: RouteLocale) {
     bot.external ||
     bot.avatar == null ||
     isBerga(bot) ||
-    isProjectBot(bot)
+    (isProjectBot(bot) && !(await ownProjectOf(scope, bot)))
   )
     throw refuse('not_a_bot', t.not_a_bot())
   if (bot.archivedAt) throw refuse('bot_archived', t.bot_archived(bot.title))

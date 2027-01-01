@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_passwords">Passwörter</string>
+    <string name="mexerica_vault_keys">Zugriffsschlüssel</string>
+    <string name="mexerica_vault_documents">Dokumente</string>
+    <string name="mexerica_vault_personal">Persönliche Daten</string>
+    <string name="mexerica_vault_notes">Notizen</string>
+    <string name="mexerica_vault_passwords_hint">Für eine Website, eine App oder ein Gerät</string>
+    <string name="mexerica_vault_keys_hint">OpenAI, GitHub und andere Dienste</string>
+    <string name="mexerica_vault_documents_hint">Ein PDF oder Foto mit Ablaufdatum</string>
+    <string name="mexerica_vault_personal_hint">Name, Adresse und Telefon</string>
+    <string name="mexerica_vault_notes_hint">Beliebiger privater Text</string>
+    <string name="mexerica_vault_all">Alle</string>
+    <string name="mexerica_vault_add">Hinzufügen</string>
+    <string name="mexerica_vault_search">Tresor durchsuchen</string>
+    <string name="mexerica_vault_choose">Was möchtest du speichern?</string>
+    <string name="mexerica_vault_app_or_device">App oder Gerät</string>
+    <string name="mexerica_vault_for_agents">Für deine Agenten</string>
+    <string name="mexerica_vault_for_programs">Für Programme und das Terminal</string>
+    <string name="mexerica_vault_used_by_programs">Von Programmen verwendet</string>
+    <string name="mexerica_vault_security">Geräte und Sicherheit</string>
+    <string name="mexerica_vault_security_waiting">Hier wirst du gebraucht.</string>
+    <string name="mexerica_vault_security_hint">Welche Geräte deinen Tresor öffnen, und sein Passwort.</string>
+</resources>

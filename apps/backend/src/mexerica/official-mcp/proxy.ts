@@ -1,3 +1,4 @@
+import { markGoogleRead } from '@/mexerica/chrome-extension/web-lock'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
@@ -6,7 +7,9 @@ import { logEvent } from '@/lib/observability'
 import { assertConnectorAllowed } from '../bot-packs/call-guard'
 import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 import { countConnectorCall } from '../connector-usage/count'
+import { mcpHeldAgain } from '../destinations/mcp'
 import { catalogFetch } from '../mcp-discovery/forward-scope'
+import { assertPlanAllows } from '../plan-first/gate'
 
 import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
@@ -102,6 +105,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
     if (check) {
       if (!check.allowed) return refused(check.id, provider.refusalHint)
+      if (check.calls > 0)
+        await assertPlanAllows(
+          c.get('agent').sessionId,
+          !check.writes &&
+            (!neon || neonEffects(body)?.every((effect) => effect === 'read') === true),
+        )
       if (check.calls > 0 && !check.studio)
         await enforce(
           usable.chooser,
@@ -133,6 +142,14 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
 
       if (!(await approveDraft(who, body)))
         throw new AppError(403, 'forbidden', 'Mailchimp draft change not approved. Do not retry.')
+    }
+    if (body && check?.allowed && check.writes) {
+      const held = await mcpHeldAgain(body, {
+        userId: usable.connection.userId,
+        sessionId: c.get('agent').sessionId,
+      })
+
+      if (held) throw new AppError(409, 'repeat_needs_approval', held)
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
@@ -211,6 +228,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     let response: Response
 
+    await markGoogleRead(c.get('agent').sessionId, provider.id)
     try {
       response = await counted(() =>
         send(provider.endpoint ?? provider.resource, { method, headers, body, signal: until() }),
