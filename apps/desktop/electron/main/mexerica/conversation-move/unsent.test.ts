@@ -6,7 +6,7 @@ import path from 'node:path'
 import test from 'node:test'
 
 import { moveFolderReply } from './folder.ts'
-import { unsentChangesReply } from './unsent.ts'
+import { unsentChangesReply, unsentInAgentReply } from './unsent.ts'
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync(
@@ -126,4 +126,33 @@ test('a move asks for it through the folder questions', () =>
       JSON.parse((await moveFolderReply({ action: 'unsentChanges', path: dir })) ?? ''),
       counts(0, 0, true),
     )
+  }))
+
+const inAgent = async (folder: string) => JSON.parse(await unsentInAgentReply(folder)) as unknown
+
+test('adds up every repository an agent has, however its conversations nest them', () =>
+  inTemp(async (dir) => {
+    const first = path.join(dir, 'agent', 'one')
+    const second = path.join(dir, 'agent', 'two', 'work')
+
+    mkdirSync(first, { recursive: true })
+    mkdirSync(second, { recursive: true })
+    writeFileSync(path.join(sentRepository(first, 'app'), 'new.txt'), 'new')
+    commit(sentRepository(second, 'site'), 'second.txt')
+    rmSync(path.join(first, 'app.git'), { recursive: true })
+    rmSync(path.join(second, 'site.git'), { recursive: true })
+
+    assert.deepEqual(await inAgent(path.join(dir, 'agent')), counts(1, 1))
+  }))
+
+test('an agent with no repository has nothing unsent', () =>
+  inTemp(async (dir) => {
+    writeFileSync(path.join(dir, 'notes.txt'), 'notes')
+    assert.deepEqual(await inAgent(dir), counts(0, 0))
+  }))
+
+test('a folder deeper than it looks is unknown, never nothing', () =>
+  inTemp(async (dir) => {
+    mkdirSync(path.join(dir, 'a/b/c/d/e/f/g'), { recursive: true })
+    assert.deepEqual(await inAgent(dir), { error: 'unsent_failed' })
   }))
