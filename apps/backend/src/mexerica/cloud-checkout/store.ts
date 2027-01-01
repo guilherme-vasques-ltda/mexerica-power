@@ -83,6 +83,8 @@ export type CheckoutRecord = {
   paymentConfirmedAt?: Date
   /** A payment after the retention deadline needs an operator before this machine can move. */
   paymentReview?: string
+  /** First pass that confirmed a retained payment is still unapplied. */
+  paymentUnappliedAt?: Date
   /** When payment and plan were first confirmed for this order. */
   confirmedAt?: Date
   /** When it was linked or released. */
