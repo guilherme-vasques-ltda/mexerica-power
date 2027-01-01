@@ -210,8 +210,8 @@ try {
 
     // The same request of six fields, with and without the readings, in turns.
     const six = FIELDS.map((label) => step(label, `${label} novo`))
-    for (let turn = 0; turn < 18; turn++) {
-      const arm = ['both', 'none', 'before only'][turn % 3]
+    for (let turn = 0; turn < 20; turn++) {
+      const arm = ['both', 'none'][turn % 2]
       rmSync(OFF, { force: true })
       rmSync('/tmp/so-antes', { force: true })
       if (arm === 'none') writeFileSync(OFF, '')
@@ -237,6 +237,15 @@ try {
     sh('pkill', ['-x', browser])
     await sleep(1500)
   }
+  // No helper is left waiting once the session ends.
+  const helpers = () => sh('pgrep', ['-f', 'skyberga-executor --field']).split('\n').filter(Boolean).length
+  const waiting = { case: 'helpers waiting', on: helpers() }
+  await type(panel, 'encerrar')
+  await sleep(2500)
+  waiting.off = helpers()
+  waiting.right = waiting.on === 1 && waiting.off === 0
+  result.limits.push(waiting)
+  say(JSON.stringify(waiting))
 } catch (error) {
   result.errors.push(String(error?.stack ?? error))
   say(String(error?.stack ?? error))

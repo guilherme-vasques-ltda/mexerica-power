@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 335] -- Both ways a request leaves the panel stay side by side. */
+/* eslint max-lines: ["error", 337] -- Both ways a request leaves the panel stay side by side. */
 import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
@@ -18,6 +18,7 @@ import type { TrustedFrame } from './ipc.ts'
 import type { BarSaved, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { LiveSnapshot, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Pointer } from './pointing.ts'
+import type { NumbersBar } from './numbers/host.ts'
 import type { QuickRunResult } from './quick-runner.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
@@ -33,6 +34,8 @@ export type PanelHostHooks = {
   hearsStop?: () => boolean
   /** The Point button, and what the bar says about pointing. */
   pointing?: Pointer
+  /** The numbers to choose a control by, and the buttons of the bar about them. */
+  numbers?: NumbersBar
   /** The saved request being done again, for the bar. */
   saved?: () => BarSaved | null
   watch?: Pick<
@@ -124,6 +127,7 @@ export function registerPanelHost(
     return {
       ...work.activity(),
       ...(saved && { saved }),
+      ...hooks?.numbers?.bar(),
       ...(watch && { watch }),
       ending: hold.current(),
       halt: work.halt(),
@@ -257,6 +261,11 @@ export function registerPanelHost(
 
       return null
     }
+    // The box for the number takes the keyboard, which a click alone does not give this window.
+    if (request.type === 'numbers')
+      return request.act === 'type'
+        ? (state.hud.setFocus('composer') ?? null)
+        : (hooks?.numbers?.ask(request.act) ?? null)
     if (request.type === 'point') {
       if (!hooks?.pointing) return null
       if (process.platform === 'win32' && request.act === 'start') state.hud.setFocus('passive')

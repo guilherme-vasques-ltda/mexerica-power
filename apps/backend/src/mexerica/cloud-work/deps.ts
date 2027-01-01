@@ -11,6 +11,9 @@ import { cloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import { heldWork } from '../box-idle/work'
 import { offersMexericaAi } from '../pi-mexerica-ai'
 
+import { tellEnding } from './ending-notice'
+
+import type { EndingTask } from './ending-notice'
 import type { CloudMachineLifecycleDeps } from '../box-drivers/lifecycle'
 import type { HostStart } from '../box-drivers/types'
 import type { SpanLimits } from './spans'
@@ -33,6 +36,8 @@ export type CloudWorkDeps = {
   forget: (userId: string, deviceId: string) => Promise<void>
   /** Whether a reply, a queued message or an approval needs it; with `since`, also one begun after. */
   busy: (userId: string, deviceId: string, since?: Date) => Promise<boolean>
+  /** Tells the person the computer of this Task goes in a day, with what is only there. */
+  tellEnding: (task: EndingTask) => Promise<void>
   wait: (ms: number) => Promise<unknown>
   now: () => Date
 }
@@ -89,6 +94,7 @@ export const cloudWorkDeps = (): CloudWorkDeps => ({
 
     return device ? (await heldWork(device, since)) !== undefined : false
   },
+  tellEnding,
   wait: (ms) => sleep(ms),
   now: () => new Date(),
 })

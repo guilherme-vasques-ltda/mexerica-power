@@ -23,6 +23,32 @@ export const sameField = (a: Field, b: Field) =>
 type Names = { role: string; names: string[] }
 type Answer = Partial<Field> & { text?: string; selected?: boolean }
 
+const launch = (executable: string) => ({
+  executable,
+  child: spawn(executable, ['--field'], { stdio: ['pipe', 'pipe', 'ignore'] }).on(
+    'error',
+    () => {},
+  ),
+})
+
+/** One helper that is already open and waits for its only question: opening it is most of the wait. */
+let spare: ReturnType<typeof launch> | undefined
+
+export const spareReader = {
+  keep(executable: string) {
+    if (spare?.executable !== executable || spare.child.exitCode !== null) {
+      spareReader.drop()
+      spare = launch(executable)
+    }
+
+    return spare
+  },
+  drop() {
+    spare?.child.kill('SIGKILL')
+    spare = undefined
+  },
+}
+
 /** Asks the executor about one field. The text only comes after `plain` accepts its names. */
 export function askField(
   executable: string,
@@ -33,7 +59,9 @@ export function askField(
   if (signal.aborted) return Promise.resolve(null)
 
   return new Promise((resolve) => {
-    const child = spawn(executable, ['--field'], { stdio: ['pipe', 'pipe', 'ignore'] })
+    const { child } = spareReader.keep(executable)
+
+    spare = undefined
     const lines = createInterface({ input: child.stdout })
     let named = false
     const finish = (answer: Answer | null) => {

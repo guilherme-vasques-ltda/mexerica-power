@@ -4,7 +4,7 @@
 import { appendFileSync, existsSync } from 'node:fs'
 import { ordinaryOrigin } from './browser-page.ts'
 import { confirmReason } from './confirm-policy.ts'
-import { askField, READ_MS, sameField } from './field-reader.ts'
+import { askField, READ_MS, sameField, spareReader } from './field-reader.ts'
 import { movesCursor } from './live-keys.ts'
 import { textFingerprint } from './step-draft.ts'
 import { otherTab, tabOf } from './step-tab.ts'
@@ -16,7 +16,6 @@ import type { desktopDriver } from './driver.ts'
 import type { Field, Part } from './field-reader.ts'
 import type { PutBackInput, WindowInput } from './live-keys.ts'
 import type { QuickInputOutcome } from './quick-input.ts'
-import type { QuickDone, QuickRunError } from './quick-runner-types.ts'
 import type { WindowAddress } from './safety-gate.ts'
 import type { Sample } from './surface-look.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -51,10 +50,12 @@ export function createUndoText(
     look: (signal: AbortSignal, target?: WindowAddress) => Promise<Sample | null>
     grant: () => SkybergaGrant | null
     ask?: typeof askField
+    spare?: Pick<typeof spareReader, 'keep' | 'drop'>
     now?: () => number
   },
 ) {
-  const { executable, look, grant, ask = askField, now = () => performance.now() } = deps
+  const { executable, look, grant, ask = askField, spare = spareReader } = deps
+  const { now = () => performance.now() } = deps
   let kept: Kept[] = []
   let last = -Infinity
   /** What an undo writes is not one more thing to undo. */
@@ -85,6 +86,8 @@ export function createUndoText(
     )
 
     clock('field', t1)
+    if (grant()) spare.keep(executable)
+
     return answer && { ...answer, tab: tabOf(seen) }
   }
 
@@ -231,9 +234,14 @@ export function createUndoText(
         }
       )
     },
+    /** A session starts: the first field does not wait for the helper to open. */
+    ready() {
+      if (executable) spare.keep(executable)
+    },
     /** Forgets everything: the session is over. */
     clear() {
       forget()
+      spare.drop()
       last = -Infinity
     },
     /**
@@ -283,27 +291,4 @@ export function createUndoText(
       return 'unsure'
     },
   }
-}
-
-type Told = { ok: boolean; error?: QuickRunError; notice?: QuickDone }
-
-/** "Undo", when it is about Skyberga's own text. Null leaves it to the app in front. */
-export async function undoLast(
-  undo: Pick<ReturnType<typeof createUndoText>, 'putBack'>,
-  send: (input: WindowInput | PutBackInput) => Promise<Told>,
-  signal: AbortSignal,
-): Promise<Told | null> {
-  const undone = await undo.putBack(signal, async (input) => {
-    const { ok, error } = await send(input)
-
-    if (ok) return 'sent'
-
-    return error === 'quick_unsupported' ? 'unknown' : 'refused'
-  })
-
-  if (!undone) return null
-
-  return undone === 'done'
-    ? { ok: true, notice: 'quick_undone' }
-    : { ok: false, error: `quick_undo_${undone}` }
 }
