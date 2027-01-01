@@ -1,0 +1,75 @@
+name: Prova descartavel de versoes cruzadas
+# Só neste ramo, nunca na main. Sem segredo nem ambiente; não publica nada.
+on:
+  push:
+    branches: [ensaio/cruzado-0188]
+permissions: {}
+env:
+  NOVO: 10dcb455dd3b9b7865229e101d06b1516f13d4b5
+  NO_AR: 5ca6ca51623015dbbde0e2fd0244327200ea954e
+  ANTIGA: 0.187.2
+  MONTADO: '53187770944'
+jobs:
+  prova:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26]
+        par: [app-novo-servidor-no-ar, app-novo-servidor-novo]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ endsWith(matrix.par, 'servidor-novo') && env.NOVO || env.NO_AR }}
+          persist-credentials: false
+      - name: Newest script
+        shell: bash
+        run: git fetch -q --depth 1 origin ensaio/cruzado-0188-roteiro && git checkout -q FETCH_HEAD -- ensaio/pacote && git rev-parse HEAD
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+      - name: Programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global @openai/codex@0.177.4; codex --version
+          bun install --frozen-lockfile --ignore-scripts
+          cd apps/backend && bun install --frozen-lockfile
+      - name: Install
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAR: ${{ matrix.par }}
+        run: |
+          set -euo pipefail
+          mkdir pacote && cd pacote
+          if [ "$RUNNER_OS" = Windows ]; then f=Mexerica-0.187.2-x64.exe; alvo=win32-x64; else f=Mexerica-0.187.2-arm64.zip; alvo=darwin-arm64; fi
+          if [[ "$PAR" == app-novo-* ]]; then gh run download "$MONTADO" --repo "$GITHUB_REPOSITORY" -n "instalador-$alvo" --dir .
+          else gh release download "desktop-v$ANTIGA" --repo "$GITHUB_REPOSITORY" -p "$f" -p SHA256SUMS.txt --dir .; fi
+          tr -d '\r' < SHA256SUMS.txt | grep -E " \*?$f\$" > soma.txt && test -s soma.txt
+          if [ "$RUNNER_OS" = Windows ]; then
+            sha256sum -c soma.txt; powershell -NoProfile -Command "Start-Process -Wait -FilePath '.\\$f' -ArgumentList '/S'"
+            echo "APP=$(cygpath -w "$(cygpath "$LOCALAPPDATA")/Programs/Mexerica/Mexerica.exe")" >> "$GITHUB_ENV"
+          else
+            shasum -a 256 -c soma.txt; mkdir -p "$HOME/Applications" && ditto -xk "$f" "$HOME/Applications"
+            echo "APP=$HOME/Applications/Mexerica.app/Contents/MacOS/Mexerica" >> "$GITHUB_ENV"
+          fi
+      - name: ${{ matrix.par }}
+        shell: bash
+        timeout-minutes: 50
+        env:
+          CRUZADO: '1'
+        run: node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: prova-${{ matrix.os }}-${{ matrix.par }}
+          path: prova
+          retention-days: 7
