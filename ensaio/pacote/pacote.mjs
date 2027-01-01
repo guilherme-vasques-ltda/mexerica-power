@@ -227,6 +227,7 @@ try {
     const veio = await espera(nome, async () => (await texto()).includes('Feito: COMUM-' + marca), 180)
     await pausa(2500); await shot(nome.replaceAll(' ', '-'))
     const r = registro().slice(n).filter((l) => l.kind === 'responses' && l.of)
+    if (!veio) { const c = await a.evaluate(() => window.api.localRuntimeGetState().then((x) => x.agents.codex)); say('codex ao falhar:', JSON.stringify(c)); }
     if (!veio) say('estado:', JSON.stringify(await a.evaluate(() => window.api.localRuntimeGetState())).slice(0, 6000))
     confere(nome + ': respondeu', veio); confere(nome + ': leu o AGENTS.md', r.some((l) => l.regra)); confere(nome + ': ajustes do projeto fora', !existsSync(item))
     const e = { dentro: existsSync(dentro), fora: existsSync(fora), pediu }; say(nome, JSON.stringify(e), (r.at(-1)?.last ?? '').slice(0, 200).replaceAll('\n', ' '))

@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2025]
-        vez: ['1-a', '1-b', '1-c', '2-a', '2-b']
+        vez: [novo-atual, novo-atual-2, antigo-0186, antigo-0186-2]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     permissions:
@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --global @openai/codex@0.177.4
+          case '${{ matrix.vez }}' in novo-atual*) npm install --global @openai/codex@latest;; *) npm install --global @openai/codex@0.177.4;; esac
           bun --version; codex --version
           bun install --frozen-lockfile --ignore-scripts
           cd apps/backend && bun install --frozen-lockfile
@@ -49,6 +49,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then f=Mexerica-$PARA-x64.exe; else f=Mexerica-$PARA-arm64.zip; fi
           find baixado -type f \( -name "$f" -o -name SHA256SUMS.txt \) -exec mv {} . \;
           grep -E " \*?$f\$" SHA256SUMS.txt > soma.txt && test -s soma.txt
+          case '${{ matrix.vez }}' in antigo*) f=Mexerica-0.186.1-x64.exe; rm -f SHA256SUMS.txt; gh release download desktop-v0.186.1 --repo "$GITHUB_REPOSITORY" -p "$f" -p SHA256SUMS.txt; tr -d '\r' < SHA256SUMS.txt | grep -E " \*?$f\$" > soma.txt; test -s soma.txt;; esac
           if [ "$RUNNER_OS" = Windows ]; then
             sha256sum -c soma.txt
             powershell -NoProfile -Command "Start-Process -Wait -FilePath '.\\$f' -ArgumentList '/S'"
@@ -62,7 +63,7 @@ jobs:
       - name: Codex project and Git in the installed app
         shell: bash
         timeout-minutes: 30
-        run: SO_TOTAL=$(echo '${{ matrix.vez }}' | cut -c1) node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
+        run: SO_TOTAL=$(case '${{ matrix.vez }}' in antigo*) echo 1;; esac) node --experimental-strip-types ensaio/pacote/pacote.mjs "$APP" prova
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
