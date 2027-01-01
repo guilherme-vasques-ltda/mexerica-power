@@ -292,7 +292,8 @@ class LaunchWithoutNetworkDeviceTest {
         meRelease!!.countDown()
         compose.waitUntil(10_000) { auth.aiAllowed }
         assertEquals("synthetic-ada", auth.user?.id)
-        assertTrue("The server's answer is kept for the next launch", consent.accepted(token, ada.id))
+        // The server's answer is kept for the next launch, just after Home opens.
+        compose.waitUntil(10_000) { consent.accepted(token, ada.id) }
     }
 
     @Test fun withdrawnConsentReturnsToTheNotice() {
