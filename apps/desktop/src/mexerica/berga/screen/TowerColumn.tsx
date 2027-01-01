@@ -78,7 +78,7 @@ export function TowerColumn({
           data-tower-column=""
           aria-label={t('Control tower')}
           style={{ width }}
-          className="relative flex min-h-0 flex-shrink-0 flex-col border-s border-line-control/60 bg-surface-sheet"
+          className="relative col-start-2 row-span-full flex min-h-0 flex-shrink-0 flex-col border-s border-line-control/60 bg-surface-sheet"
         >
           <PanelResizeHandle
             label={t('Resize Control tower')}

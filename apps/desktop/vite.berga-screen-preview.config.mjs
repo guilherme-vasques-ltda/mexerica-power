@@ -22,6 +22,16 @@ export default defineConfig({
       },
     },
   ],
+  resolve: {
+    alias: [
+      {
+        find: /^.*components\/agent\/AgentPanel$/,
+        replacement: fileURLToPath(
+          new URL('./test-fixtures/berga-screen/panel.tsx', import.meta.url),
+        ),
+      },
+    ],
+  },
   css: { postcss: process.cwd() },
   publicDir: `${process.cwd()}/public`,
   server: {
