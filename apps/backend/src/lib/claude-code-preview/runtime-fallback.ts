@@ -11,6 +11,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { continueOn } from '@/mexerica/ai-fallback/continue-on'
 import { fallbackCandidatesForModel } from '@/mexerica/ai-fallback/equivalent-models'
+import { heldOnPi } from '@/mexerica/engine/pi-switch'
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { cloudWorkRuntime } from '@/mexerica/cloud-work/device'
 import { endUsageWait } from '@/mexerica/limit-continuation/moved'
@@ -104,6 +105,8 @@ async function fallbackList(conversation: Conversation): Promise<string[]> {
     conversation.agentRuntime === 'mexerica-engine' ||
     // Mexerica: it came from the embedded engine, which never left its connection on its own either.
     (conversation.agentRuntime === 'pi' && conversation.mexericaPiMove) ||
+    // Its owner chooses where it goes on (pi-switch.ts).
+    (await heldOnPi(conversation)) ||
     isBergaStep(conversation.delegation?.requestId)
   )
     return []
@@ -152,8 +155,8 @@ async function fallBack(
   for (const { id, requiredModel } of candidates) {
     const instance = listed.find((candidate) => candidate.id === id)
 
-    // Removed, or not one this turn's sender may run on: passed over without naming it.
-    if (id === runtimeId || !instance) continue
+    // Skip unavailable models and computers this sender cannot use without naming them.
+    if (id === runtimeId || !instance || instance.local?.modelOff) continue
     const ref = instance.kind === 'local' ? parseLocalRuntimeId(id) : undefined
 
     // An explicit cloud placement uses a computer and hours reserved for that work alone.

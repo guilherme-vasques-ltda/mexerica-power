@@ -106,7 +106,13 @@ mock.module('../../../i18n/index.ts', () => ({
 mock.module('../../../mexerica/bot-topics/useTopicRepick', () => ({
   useTopicRepick: () => {},
 }))
-mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => {} }))
+let avatar: string | undefined
+const chosen: unknown[] = []
+
+mock.module('../../../lib/agentAvatarChoices.ts', () => ({ agentAvatarPick: () => avatar }))
+mock.module('../../../mexerica/engine/chooseEngineModel', () => ({
+  chooseEngineModel: async (input: unknown) => void chosen.push(input),
+}))
 mock.module('../../../hooks/useRuntimeInstances', () => ({
   useRuntimeInstances: () => ({
     instances: [runtime, embedded, otherEmbedded],
@@ -198,6 +204,36 @@ test('ordinary moves cannot enter or leave an embedded Bot binding', async () =>
   expect(
     render({ activeTab: { ...base.activeTab, agentRuntime: engine.provider } })?.onSelect,
   ).toBeUndefined()
+})
+
+test('an Agent whose model is gone may choose the built-in AI of its computer, its owner alone', async () => {
+  const local = { ownerUserId: 'owner', deviceId: 'desk', deviceLabel: 'Desk' }
+  const gone = { ...runtime, id: 'pi', provider: 'pi', local: { ...local, modelOff: true } }
+  const here = { ...embedded, local }
+  const list = {
+    runtimeInstances: [
+      gone,
+      runtime,
+      here,
+      { ...otherEmbedded, local: { ...local, deviceId: 'x' } },
+    ],
+    activeTab: { ...base.activeTab, runtimeId: 'pi', agentRuntime: 'pi' },
+  }
+
+  expect(render(list)?.options).toEqual([gone, runtime] as never)
+  avatar = 'codaba'
+  try {
+    const control = render(list)
+
+    expect(control?.options).toEqual([gone, runtime, here] as never)
+    await control?.onSelect?.(here.id)
+    expect(chosen).toEqual([{ teamId: 'team', sessionId: 'bot-task', from: 'pi', target: here }])
+    expect(
+      render({ ...list, activeTab: { ...list.activeTab, foreign: true } })?.onSelect,
+    ).toBeUndefined()
+  } finally {
+    avatar = undefined
+  }
 })
 
 test('Bot and Task runtime controls preserve access, confirmation, and move deduplication', async () => {

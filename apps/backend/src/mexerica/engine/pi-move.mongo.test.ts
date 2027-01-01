@@ -150,11 +150,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
     })
     beforeEach(() => {
-      config.mexericaEnginePiMove = true
+      config.mexericaPi = 'everyone'
       online = true
     })
     afterEach(async () => {
-      config.mexericaEnginePiMove = false
+      config.mexericaPi = 'off'
       await agentConversations().deleteMany({ teamId })
     })
     afterAll(async () => {

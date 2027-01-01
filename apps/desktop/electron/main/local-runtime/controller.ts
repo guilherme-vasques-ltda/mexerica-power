@@ -165,6 +165,9 @@ export class LocalRuntimeController {
 
     return this.state()
   }
+  offerPi(): Promise<void> {
+    return this.own.offerPi()
+  }
   reconnect(): void {
     this.tunnel?.reconnectNow()
   }
