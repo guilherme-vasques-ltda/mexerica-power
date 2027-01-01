@@ -2,6 +2,9 @@ import { db } from '@/lib/db'
 
 export async function setupBergaDispatch(): Promise<void> {
   await db()
+    .collection('mexerica_berga_review_modes')
+    .createIndex({ createdAt: 1 }, { expireAfterSeconds: 2592000 })
+  await db()
     .collection('mexerica_berga_requests')
     .createIndexes([
       { key: { userId: 1, teamId: 1, createdAt: -1 } },

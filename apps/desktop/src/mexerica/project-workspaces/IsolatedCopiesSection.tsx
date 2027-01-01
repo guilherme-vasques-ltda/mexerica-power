@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { Button } from '../../components/ui/button.tsx'
 import { toast } from '../../components/ui/toast.ts'
 import { t } from '../../i18n/index.ts'
 import { LoadFailed } from '../../views/settings/shared.tsx'
 
 import { CopyItem } from './CopyItem.tsx'
-import { copyRows, runLimited, summarize } from './isolated-copies.ts'
+import { comparableCopyPairs, copyRows, runLimited, summarize } from './isolated-copies.ts'
 import { workspaceRequest } from './projectWorkspaceClient.ts'
 
 import type { WorkspaceSetRecord, WorktreeRecord } from './contract.ts'
@@ -43,6 +44,7 @@ export function IsolatedCopiesSection({
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [states, setStates] = useState<Record<string, RowState>>({})
+  const [comparing, setComparing] = useState(false)
   const gone = useRef(false)
 
   useEffect(() => {
@@ -82,6 +84,8 @@ export function IsolatedCopiesSection({
   }, [teamId, attempt])
 
   const rows = copies ? copyRows(copies.records, copies.sets) : []
+  const pairs = comparableCopyPairs(rows)
+  const showingComparison = comparing && pairs.length > 0
   const shape = rows
     .map((row) => `${row.key}:${row.members.map((m) => m.state).join(',')}`)
     .join('|')
@@ -176,17 +180,47 @@ export function IsolatedCopiesSection({
     body = <p className={EMPTY_CLASSES}>{t('No isolated copies on this computer.')}</p>
   } else {
     body = (
-      <ul className="overflow-hidden rounded-lg border border-line-control/60">
-        {visible.map((row) => (
-          <CopyItem
-            key={row.key}
-            row={row}
-            state={states[row.key] ?? {}}
-            onOpenFolder={() => void openFolder(row)}
-            onOpenConversation={onOpenConversation}
-          />
-        ))}
-      </ul>
+      <div className="space-y-2">
+        {pairs.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setComparing((value) => !value)}
+          >
+            {showingComparison ? t('Show all') : t('Compare versions')}
+          </Button>
+        )}
+        {showingComparison ? (
+          <div className="space-y-2">
+            {pairs.map((pair) => (
+              <ul key={pair[0]?.key} className="grid gap-2 md:grid-cols-2">
+                {pair.map((row) => (
+                  <CopyItem
+                    key={row.key}
+                    row={row}
+                    state={states[row.key] ?? {}}
+                    onOpenFolder={() => void openFolder(row)}
+                    onOpenConversation={onOpenConversation}
+                  />
+                ))}
+              </ul>
+            ))}
+          </div>
+        ) : (
+          <ul className="overflow-hidden rounded-lg border border-line-control/60">
+            {visible.map((row) => (
+              <CopyItem
+                key={row.key}
+                row={row}
+                state={states[row.key] ?? {}}
+                onOpenFolder={() => void openFolder(row)}
+                onOpenConversation={onOpenConversation}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     )
   }
 
