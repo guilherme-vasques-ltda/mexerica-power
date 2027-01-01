@@ -19,6 +19,7 @@ const date = z
   .transform((value) => new Date(value))
 const minor = z.number().int().nonnegative()
 const id = z.string().min(1).max(300)
+const hash = z.string().regex(/^[0-9a-f]{64}$/)
 const currency = z.string().regex(/^[a-z]{3}$/)
 const country = z.string().regex(/^[A-Z]{2}$/)
 const audience = z.enum(['personal', 'business'])
@@ -94,7 +95,7 @@ const checkout = session.extend({
     .nullable(),
 })
 const payment = z.object({
-  id: z.string().regex(/^[0-9a-f]{64}$/),
+  id: hash,
   purchaseId: id,
   refundedMinor: minor.optional(),
   date,
@@ -131,6 +132,9 @@ const OPERATIONS = {
     purchased: z.number(),
   }),
   refund: z.enum(['pending', 'refunded']),
+  failedRefunds: z.array(
+    z.object({ id: hash, paymentId: hash, amountMinor: z.number().int().positive(), currency }),
+  ),
   previewPlanChange: z.object({
     quote,
     amountMinor: minor,
