@@ -13,9 +13,9 @@
 // - The team's skills, the runtime defaults and the MCP credential bridge, exactly as
 //   the patched adapters apply them.
 // - Nuphos's instructions, in whatever form the agent accepts them.
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
@@ -119,6 +119,22 @@ function customArgs(json) {
 const teamSkillsNote = (names) =>
   `The team's own skills are in \`~/.agents/skills\`, not in the workspace: ${names.join(', ')}. ` +
   'Read `~/.agents/skills/<name>/SKILL.md` before a task one of them covers.'
+
+// Cursor refuses a folder it was not told to trust, and ACP has no way to ask. The two flags go
+// together: with --trust alone, that folder's .cursor/cli.json allows commands nobody approved.
+// Releases before 2026.05.16 have neither --disable-project-configs nor a trust check.
+function cursorTrustFlags(env) {
+  const launch = cmdShell(env.NUPHOS_AGENT_EXECUTABLE || 'cursor-agent', ['--version'])
+  const { stdout } = spawnSync(launch.file, launch.args, {
+    ...cmdLaunchOptions(launch, env),
+    encoding: 'utf8',
+    timeout: 10_000,
+    windowsHide: true,
+  })
+  const version = /^\d{4}\.\d\d\.\d\d/.exec(stdout ?? '')?.[0]
+
+  return version && version < '2026.05.16' ? [] : ['--trust', '--disable-project-configs']
+}
 
 export const PROVIDERS = {
   grok: {
@@ -255,7 +271,7 @@ export const PROVIDERS = {
   cursor: {
     name: 'Cursor',
     // `cursor-agent`, not its shorter name `agent`, which other CLIs also install.
-    command: ['cursor-agent', 'acp'],
+    command: (env) => ['cursor-agent', ...cursorTrustFlags(env), 'acp'],
     // Its login as a file (cursor-login.mjs), not in a keychain every home shares.
     home: () => ({ AGENT_CLI_CREDENTIAL_STORE: 'file' }),
     // The login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
@@ -527,11 +543,12 @@ export function runShim({
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
-  spawnAgent = (command, env, handoff, filterStderr) => {
+  spawnAgent = (command, env, handoff, filterStderr, cwd) => {
     const launch = cmdShell(command[0], command.slice(1))
 
     return spawn(launch.file, launch.args, {
       ...cmdLaunchOptions(launch, env),
+      cwd,
       stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       windowsHide: true,
     })
@@ -680,6 +697,8 @@ export function runShim({
   let nextId = 0
   // A warm agent's channel for the session's env (agent-adopt.mjs), until a session takes it.
   let handoff
+  // Where the agent starts, when that is not the folder this process started in.
+  let folder
   // The throwaway session that warms it: true until the agent names it. Its updates are dropped.
   let warmSession
   let warming
@@ -777,6 +796,7 @@ export function runShim({
           : env,
         warm,
         Boolean(compatibleBridge),
+        folder,
       )
     } catch (error) {
       closeProviders()
@@ -1237,7 +1257,7 @@ export function runShim({
   }
 
   // Gives the warm agent the session's env and cwd; false when it cannot take them.
-  const adopt = async (env, cwd) => {
+  const adopt = async (env) => {
     const channel = handoff
     handoff = undefined
     if (!channel) return false
@@ -1251,7 +1271,7 @@ export function runShim({
       })
       channel.on('error', () => {})
       channel.once('close', () => resolve(false))
-      channel.write(`${JSON.stringify({ env, cwd })}\n`)
+      channel.write(`${JSON.stringify(env)}\n`)
     })
   }
 
@@ -1288,7 +1308,9 @@ export function runShim({
       // the previous actor's when a teammate now acts in the conversation; restart it
       // under this one's before it opens the session. The client already holds the
       // initialize answer.
-      if (!(await adopt(env, message.params?.cwd))) {
+      // Cursor trusts only the folder it started in: one started ahead, elsewhere, cannot serve this.
+      if (provider === 'cursor' && cwd !== process.cwd() && existsSync(cwd)) folder = cwd
+      if (folder || !(await adopt(env))) {
         await start(env, false, cwd)
         if (restarting) await restarting
         if (initialize) await request('initialize', initialize.params)
