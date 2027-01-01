@@ -48,6 +48,8 @@ export type ProjectCapabilities = {
   issues?: boolean
   /** An issue can be split into sub-issues with the person's own AI. */
   issueSplit?: boolean
+  /** Each person says which of their Vault items a project may use (MEP-2945). */
+  vault?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
   /** The project Wiki as a book (MEP-2771). */
@@ -90,6 +92,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     ...(value?.projectIssues === 1 ? { issues: true } : {}),
     ...(value?.projectIssueSplit === 1 ? { issueSplit: true } : {}),
+    ...(value?.projectVault === 1 ? { vault: true } : {}),
     workflows: value?.projectWorkflows === 1,
     projectWikiPages: value?.projectWikiPages === 1,
   }

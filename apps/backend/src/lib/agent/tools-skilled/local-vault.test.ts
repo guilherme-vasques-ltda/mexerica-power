@@ -6,6 +6,7 @@ import { useAgentDeviceAudit } from '@/lib/test/doubles/agent-devices-audit'
 import { useAgentDeviceInstances } from '@/lib/test/doubles/agent-devices-instances'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useProjectAbove } from '@/lib/test/doubles/project-above'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { DeviceExecAuditInput } from '@/lib/agent/devices/audit'
@@ -16,7 +17,13 @@ const shared = { vaults: ['alice'], items: [{ userId: 'alice', name: 'Alice', it
 const target = { userId: 'computer-owner', actorId: 'owner', deviceId: 'selected', teamId }
 let refusal: string | null = null
 let audits: DeviceExecAuditInput[] = []
+let unreadable = false
 
+// The conversation is in no project, unless nothing can tell.
+useProjectAbove({
+  projectAbove: () =>
+    unreadable ? Promise.reject(new Error('the database is away')) : Promise.resolve(null),
+})
 useAgentDeviceStore({ isActiveTeamMember: async () => true })
 useAgentDeviceAudit({
   recordDeviceExecAudit: async (input) => {
@@ -61,6 +68,7 @@ const tools = () =>
 
 beforeEach(() => {
   refusal = null
+  unreadable = false
   audits = []
 })
 
@@ -85,4 +93,14 @@ test('an unselected computer is refused, and the computer’s own refusal reache
   expect(
     await tools().vault_get.execute({ label: 'get', owner: 'alice', item: 'note' }, {}),
   ).toEqual({ error: refusal })
+})
+
+test('when the project cannot be read, nothing is listed or opened, and the error says nothing', async () => {
+  unreadable = true
+  expect(await tools().vault_list.execute({ label: 'list' }, {})).toEqual({
+    error: 'vault_list_failed',
+  })
+  expect(
+    await tools().vault_get.execute({ label: 'get', owner: 'alice', item: 'note' }, {}),
+  ).toEqual({ error: 'vault_get_failed' })
 })

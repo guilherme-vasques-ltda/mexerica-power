@@ -124,3 +124,12 @@ export const PROJECT_VAULT_TEAM_DATA: TeamDataEntry = {
   eraseTeam: (teamId) => vaultChoices().deleteMany({ teamId }),
   eraseAccount: (userId) => vaultChoices().deleteMany({ userId }),
 }
+
+/** When the choices above began on this server, so whoever was in a project then goes on as before. */
+export const PROJECT_BEGINNINGS_DATA: TeamDataEntry = {
+  collection: 'mexerica_project_beginnings',
+  holds: 'One date per server: when the choice of Vault items began, and whether it was all written',
+  exported: false,
+  why: 'It is about this server, not about a team',
+  keptBecause: 'It names no person and no team',
+}

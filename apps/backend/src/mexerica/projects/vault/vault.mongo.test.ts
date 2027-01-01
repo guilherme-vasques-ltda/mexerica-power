@@ -220,7 +220,12 @@ describe.skipIf(!database)('Projects • which Vault items a project may use', (
         index,
         role: 'user',
         parts: [],
-        metadata: { sender: { type: 'user', id, name: 'x' }, source: 'app', sentAt: long.toISOString() },
+        metadata: {
+          version: 1,
+          source: 'nuphos',
+          sender: { type: 'user', id, displayName: 'x' },
+          sentAt: long.toISOString(),
+        },
       } as never)
 
     await says(0, ana)
