@@ -9,7 +9,10 @@ type Status = Pick<
 >
 let status: Status
 
-mock.module('./cloud-work', () => ({ useCloudWorkStatus: () => status }))
+mock.module('./cloud-work', () => ({
+  cloudWorkKey: (teamId: string) => ['team', teamId, 'cloud-work-status'],
+  useCloudWorkStatus: () => status,
+}))
 
 const { CloudWorkStatus } = await import('./CloudWorkStatus')
 
