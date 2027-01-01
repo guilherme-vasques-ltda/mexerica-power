@@ -69,6 +69,10 @@ export const REFUSED = {
     / \/(?:mexerica\/)?oauth\//u,
     /\/vault-tokens?$/u,
   ],
+  'Asked by the iPhone app for itself: signing it up and answering its calls': [
+    /^POST \/agent\/mexerica-device-apps\/installations$/u,
+    / \/agent\/mexerica-device-apps\/installations\/:[^/]+\/(?:next|results\/:[^/]+)$/u,
+  ],
   'Signing in, which the page’s server does itself so that no token reaches the page': [
     / \/auth\/(?:email|password|social)\//u,
     / \/auth\/mfa\/verify/u,
