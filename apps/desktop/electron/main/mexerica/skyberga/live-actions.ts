@@ -82,6 +82,8 @@ export type StillThere = ((surface: Surface) => Promise<boolean>) &
   import('./step-tab.ts').TabWatch & {
     /** Whether this key has to be asked about first, now that the cursor is known. */
     asks?: (surface: Surface, focus: AxFacts | null) => boolean
+    /** Whether the address just opened is in front, also when no title changed with it. */
+    came?: () => Promise<boolean>
   }
 
 /** An app or a browser that was closed takes seconds to show its first window. */
@@ -263,7 +265,12 @@ export function createLiveDirect(deps: Deps) {
     }
   }
 
-  async function url(grant: SkybergaGrant, raw: string, signal: AbortSignal) {
+  async function url(
+    grant: SkybergaGrant,
+    raw: string,
+    signal: AbortSignal,
+    came?: StillThere['came'],
+  ) {
     const checked = validateInstantUrl(raw)
 
     if (!checked.ok) return 'invalid_request'
@@ -277,13 +284,13 @@ export function createLiveDirect(deps: Deps) {
     try {
       await deps.openExternal(checked.url)
       const seen = await watchFor(
-        () => {
+        async () => {
           const front = deps.surface()
-
-          return front &&
+          const changed =
+            front &&
             (!before || !sameSurface(before, front) || front.windowTitle !== before.windowTitle)
-            ? true
-            : null
+
+          return changed || (await came?.()) ? true : null
         },
         signal,
         OPEN_WATCH,
@@ -324,7 +331,7 @@ export function createLiveDirect(deps: Deps) {
       case 'switch_app':
         return app(grant, step.app, true, signal)
       case 'open_url':
-        return url(grant, step.url, signal)
+        return url(grant, step.url, signal, there?.came)
       case 'move_file': {
         const admitted = deps.checkOpen(grant)
 
