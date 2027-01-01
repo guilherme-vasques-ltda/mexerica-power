@@ -245,7 +245,6 @@
     "GET /agent/mexerica-device-apps/device-status",
     "GET /agent/mexerica-device-apps/grants",
     "GET /agent/mexerica-device-apps/installations",
-    "GET /agent/mexerica-device-apps/installations/:installationId/next",
     "GET /agent/mexerica-device-apps/personal-computers",
     "GET /agent/mexerica-pages",
     "GET /agent/mexerica-pages/bots/:sessionId/prototypes/:id",
@@ -865,8 +864,6 @@
     "POST /agent/method-proposals/:id/answer",
     "POST /agent/mexerica-bot-packages/bots/:botId/update",
     "POST /agent/mexerica-device-apps/cards/:cardId/decision",
-    "POST /agent/mexerica-device-apps/installations",
-    "POST /agent/mexerica-device-apps/installations/:installationId/results/:callId",
     "POST /agent/mexerica-pages/:id/open",
     "POST /agent/mexerica-pages/bots/:sessionId/prototypes/:id",
     "POST /agent/mexerica-pages/outcomes",
@@ -1429,6 +1426,11 @@
       "GET /admin/session",
       "POST /admin/mexerica/support-tickets/:id/status",
       "POST /admin/mexerica/x-bot/connect-ticket"
+    ],
+    "Asked by the iPhone app for itself: signing it up and answering its calls": [
+      "GET /agent/mexerica-device-apps/installations/:installationId/next",
+      "POST /agent/mexerica-device-apps/installations",
+      "POST /agent/mexerica-device-apps/installations/:installationId/results/:callId"
     ],
     "Hands out a token or key of another system": [
       "GET /teams/:teamId/cloudflare-accounts/:accountId/r2/s3-credentials",

@@ -50,6 +50,9 @@ export type StockMachine = {
   lastSignalAt?: Date
   orderId?: string
   restoreId?: string
+  reentryRequired?: boolean
+  reentryGeneration?: number
+  reentryIsolation?: ReentryIsolationProof
   createdAt: Date
 }
 
@@ -67,13 +70,15 @@ export type StockOrder = {
   machineId: string
   /** The install of the machine that was reserved. */
   generation: number
-  status: 'reserved' | 'linked'
+  status: 'reserved' | 'linked' | 'closed'
   /** Stops a delivery transaction from winning after a purchase refund was requested. */
   refundRequested?: boolean
   /** Stops a unit handed to a person from linking without review resolution. */
   deliveryPaused?: boolean
   /** Why this reserved unit is still waiting after its purchase was confirmed. */
   linkIssue?: string
+  reclaimingAt?: Date
+  closedAt?: Date
   /** When the current machine-unavailable episode began. */
   machineUnavailableAt?: Date
   /** The device the team sees once linked. */
@@ -111,12 +116,21 @@ export type IsolationProof = {
   at: Date
 }
 
+export type ReentryIsolationProof = {
+  machineId: string
+  generation: number
+  method: 'wiped'
+  reference: string
+  operatorId: string
+  at: Date
+}
+
 export const stockMachines = () => db().collection<StockMachine>(STOCK_MACHINES)
 export const stockOrders = () => db().collection<StockOrder>(STOCK_ORDERS)
 
 let indexes: Promise<unknown> | undefined
 
-/** Backfills one-unit legacy rows and replaces the old unique team index. */
+/** Backfills legacy rows and preserves one active order per team and machine alongside history. */
 export async function migrateStockOrders(): Promise<void> {
   const orders = stockOrders()
 
@@ -125,27 +139,54 @@ export async function migrateStockOrders(): Promise<void> {
     orders.updateMany({ purchaseId: { $exists: false } }, [{ $set: { purchaseId: '$_id' } }]),
     orders.updateMany({ 'quote.units': { $exists: false } }, { $set: { 'quote.units': 1 } }),
   ])
-  await orders.createIndex({ teamId: 1, unit: 1 }, { unique: true })
+  await orders.createIndex({ teamId: 1, purchaseId: 1, unit: 1 }, { unique: true })
 
-  const legacy = (await orders.listIndexes().toArray()).find(
+  const indexes = await orders.listIndexes().toArray()
+  const legacy = indexes.filter(
     (index) =>
-      index.unique === true && Object.keys(index.key).length === 1 && index.key.teamId === 1,
+      index.unique === true &&
+      !index.partialFilterExpression &&
+      ((Object.keys(index.key).length === 1 && index.key.teamId === 1) ||
+        (Object.keys(index.key).length === 2 && index.key.teamId === 1 && index.key.unit === 1)),
   )
 
-  if (legacy) {
+  for (const index of legacy) {
     try {
-      await orders.dropIndex(legacy.name)
+      await orders.dropIndex(index.name)
     } catch (error) {
       if ((error as { code?: number }).code !== 27) throw error
     }
   }
+
+  await orders.createIndex(
+    { teamId: 1, unit: 1 },
+    { unique: true, partialFilterExpression: { status: { $in: ['reserved', 'linked'] } } },
+  )
+
+  const oldMachineIndex = indexes.find(
+    (index) =>
+      index.unique === true && Object.keys(index.key).length === 1 && index.key.machineId === 1,
+  )
+
+  if (oldMachineIndex) {
+    try {
+      await orders.dropIndex(oldMachineIndex.name)
+    } catch (error) {
+      if ((error as { code?: number }).code !== 27) throw error
+    }
+  }
+
+  await orders.createIndex(
+    { machineId: 1 },
+    { unique: true, partialFilterExpression: { status: { $in: ['reserved', 'linked'] } } },
+  )
 }
 
 /** Index creation also upgrades the old one-order-per-team records and index. */
 export function ensureStockIndexes(): Promise<unknown> {
   indexes ??= Promise.all([
     stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
-    stockOrders().createIndex({ machineId: 1 }, { unique: true }),
+    stockOrders().createIndex({ machineId: 1, generation: 1 }, { unique: true }),
   ])
     .then(migrateStockOrders)
     .catch((error: unknown) => {
