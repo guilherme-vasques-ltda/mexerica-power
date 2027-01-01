@@ -8,6 +8,7 @@ import type { RecordOfWork } from './step-result.ts'
 
 type Work = Pick<RecordOfWork, 'id' | 'turnId' | 'grant'> & {
   finished: Promise<void>
+  abort: AbortController
   lookupClosed: boolean
 }
 
@@ -49,6 +50,10 @@ export function workLookup<T extends Work>(
   }
 
   return {
+    /** Ends this work alone. What is asked for before or after it is not touched. */
+    leave(workId: string) {
+      find(workId)?.abort.abort()
+    },
     async wait(workId: string, ms: number, sessionId?: string) {
       const current = find(workId, sessionId)
 

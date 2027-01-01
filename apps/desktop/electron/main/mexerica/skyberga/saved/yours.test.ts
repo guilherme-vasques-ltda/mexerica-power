@@ -115,12 +115,24 @@ async function rig(steps = SHEET, right = true, arrives = false) {
     for (let n = 0; n < 2000 && !ready(); n++) await new Promise((done) => setTimeout(done, 20))
     assert.ok(ready())
   }
-  const ended = runner.run(request)
 
   if (arrives) {
-    await until(() => mac.front === 'Safari')
-    focus()
+    // Steps asked for before it with no time of their own.
+    session.steps.start(session.controller.grant()!, 'before', 'before', readWorkSteps([open])!)
+    await session.steps.wait('before', 5000)
+    let front: string | null = null
+
+    // The lock is there as soon as the page is.
+    Object.defineProperty(mac, 'front', {
+      get: () => front,
+      set(next: string | null) {
+        front = next
+        if (next === 'Safari' && runner.running() && !at.behind) focus()
+      },
+    })
   }
+
+  const ended = runner.run(request)
 
   await until(() => runner.progress()?.yours)
   // Long enough for the page to be looked at.

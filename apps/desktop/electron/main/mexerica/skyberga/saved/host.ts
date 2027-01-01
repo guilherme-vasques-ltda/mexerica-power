@@ -44,7 +44,10 @@ export type SavedHostDeps = {
   account: () => string | null
   locale: () => Locale
   grant: () => SkybergaGrant | null
-  steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'current'>
+  steps: Pick<
+    SkybergaStepWork,
+    'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'leave' | 'current'
+  >
   work: Pick<SkybergaWork, 'checkpoint' | 'paused'>
   /** The conversation is still answering what was asked before. */
   answering: () => boolean

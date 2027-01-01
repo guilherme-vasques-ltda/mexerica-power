@@ -48,7 +48,7 @@ type Ended =
     }
 type List = { first: number; steps: SavedStep[] }
 type Deps = {
-  steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop'>
+  steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop' | 'leave'>
   grant: () => SkybergaGrant | null
   /** Waits out a pause. Null when the session ended. */
   checkpoint: (grant: SkybergaGrant, signal: AbortSignal) => Promise<unknown>
@@ -113,7 +113,7 @@ export function createSavedRunner(deps: Deps) {
         const report = await Promise.race([deps.steps.wait(id, WAIT_MS), arrival.arrived])
 
         if (report === 'arrived') {
-          deps.steps.drop({ at: asked })
+          deps.steps.leave(id)
 
           return { how: 'done' }
         }
