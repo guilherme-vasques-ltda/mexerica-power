@@ -53,9 +53,28 @@ export function paymentTitle(payment: Payment, name?: string): string {
     : t('{name} wants to make a payment', { name })
 }
 
+type Fact = [name: string, value: string]
+
 /** Whether the card shows the currency apart: its amount does not carry it. */
-export const currencyApart = ({ amount, asWritten, cents, currency }: Payment) =>
+const currencyApart = ({ amount, asWritten, cents, currency }: Payment) =>
   Boolean(amount ? (asWritten ?? cents ?? !currency) : currency)
+
+export const currencyFacts = (payment: Payment): Fact[] =>
+  currencyApart(payment)
+    ? [[t('Currency|payment'), payment.currency ?? t('Not given|currency')]]
+    : []
+
+export const amountFacts = (payment: Payment): [Fact, ...Fact[]] => [
+  [t('Amount|payment'), amountText(payment) ?? t('Not given|payment')],
+  ...currencyFacts(payment),
+]
+
+export const receiverFact = ({ to, toName }: Payment): Fact => [
+  t('Who receives it|payment'),
+  to && toName
+    ? t('{recipient} (name in the request: {name})', { recipient: to, name: toName })
+    : (to ?? t('Not given|payment')),
+]
 
 const missesCurrency = ({ amount, asWritten, currency }: Payment) =>
   Boolean(amount && !currency && !asWritten)

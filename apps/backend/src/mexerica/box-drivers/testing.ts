@@ -103,6 +103,14 @@ export function memoryCloudMachineStore(): CloudMachineStore {
       return true
     },
     setExpiresAt: (id, expiresAt) => setWhileKept(id, { expiresAt }),
+    setLastTask: async (id, lastTask) => {
+      const row = rows.get(id)
+
+      if (row) row.lastTask = lastTask
+    },
+    clearExpiresAt: async (id) => {
+      delete rows.get(id)?.expiresAt
+    },
     setSize: async (id, size) => {
       const row = rows.get(id)
 

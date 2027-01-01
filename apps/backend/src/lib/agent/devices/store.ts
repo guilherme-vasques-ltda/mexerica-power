@@ -318,7 +318,7 @@ export async function teamOrderingVcpus(teamId: string, since: Date): Promise<nu
 export async function deleteAgentDevice(userId: string, deviceId: string): Promise<boolean> {
   const removed = await agentDevices().findOneAndDelete({ userId, deviceId })
 
-  if (removed?.box) await releaseBoxKeys(userId, deviceId)
+  if (removed?.box || removed?.cloudWork) await releaseBoxKeys(userId, deviceId)
 
   return forgotten.keep(removed)
 }

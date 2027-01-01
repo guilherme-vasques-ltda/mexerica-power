@@ -1,10 +1,16 @@
 import { paymentIdOf } from '../cloud-checkout/payment-id'
 import { cloudCheckouts } from '../cloud-checkout/store'
 
-import type { SalePayment, SalePaymentPage } from '../cloud-checkout/ports'
+import type {
+  SalePayment,
+  SalePaymentGroup,
+  SalePaymentList,
+  SalePaymentPage,
+} from '../cloud-checkout/ports'
 import type { SimulatedCheckout } from '../cloud-checkout/store'
 
 const PAGE_SIZE = 20
+const INVALID_CURSOR = 'Invalid billing cursor'
 
 function cursorOf(value: string | undefined): { date: Date; id: string } | null {
   if (!value) return null
@@ -20,7 +26,7 @@ function cursorOf(value: string | undefined): { date: Date; id: string } | null 
 
     return { date, id: decoded.id }
   } catch {
-    throw new Error('Invalid simulator payment cursor')
+    throw new Error(INVALID_CURSOR)
   }
 }
 
@@ -60,6 +66,30 @@ export async function simulatorPayment(orderId: string, paymentId: string) {
   return paymentsOf(record?.simulated).find(({ id }) => id === paymentId) ?? null
 }
 
+function pageOf<Payment extends SalePayment>(payments: Payment[], cursor: string | undefined) {
+  const after = cursorOf(cursor)
+  const left = [...payments]
+    .sort((one, other) => other.date.getTime() - one.date.getTime() || (other.id > one.id ? 1 : -1))
+    .filter(
+      (payment) =>
+        !after ||
+        payment.date < after.date ||
+        (payment.date.getTime() === after.date.getTime() && payment.id < after.id),
+    )
+  const page = left.slice(0, PAGE_SIZE)
+  const last = page.at(-1)
+
+  return {
+    payments: page,
+    nextCursor:
+      left.length > PAGE_SIZE && last
+        ? Buffer.from(JSON.stringify({ date: last.date.toISOString(), id: last.id })).toString(
+            'base64url',
+          )
+        : null,
+  }
+}
+
 export async function simulatorPayments(
   purchaseId: string,
   cursor?: string,
@@ -68,28 +98,30 @@ export async function simulatorPayments(
     { _id: purchaseId },
     { projection: { simulated: 1 } },
   )
-  const simulated = record?.simulated
-  const after = cursorOf(cursor)
-  const payments = paymentsOf(simulated)
-    .sort(
-      (left, right) => right.date.getTime() - left.date.getTime() || (right.id > left.id ? 1 : -1),
-    )
-    .filter(
-      (payment) =>
-        !after ||
-        payment.date < after.date ||
-        (payment.date.getTime() === after.date.getTime() && payment.id < after.id),
-    )
-  const page = payments.slice(0, PAGE_SIZE)
-  const last = page.at(-1)
 
-  return {
-    payments: page,
-    nextCursor:
-      payments.length > PAGE_SIZE && last
-        ? Buffer.from(JSON.stringify({ date: last.date.toISOString(), id: last.id })).toString(
-            'base64url',
-          )
-        : null,
-  }
+  return pageOf(paymentsOf(record?.simulated), cursor)
+}
+
+const IN_GROUP: Record<SalePaymentGroup, (payment: SalePayment) => boolean> = {
+  paid: ({ status }) => status === 'paid',
+  open: ({ status }) => ['pending', 'failed', 'disputed'].includes(status),
+  returned: ({ status, refundedMinor }) =>
+    status === 'refunded' || status === 'refund_pending' || !!refundedMinor,
+}
+
+export async function simulatorAllPayments({
+  group,
+  cursor,
+}: {
+  group: SalePaymentGroup | undefined
+  cursor: string | undefined
+}): Promise<SalePaymentList> {
+  const records = await cloudCheckouts()
+    .find({ simulated: { $exists: true } }, { projection: { simulated: 1 } })
+    .toArray()
+  const payments = records.flatMap(({ _id, simulated }) =>
+    paymentsOf(simulated).map((payment) => ({ ...payment, purchaseId: _id })),
+  )
+
+  return pageOf(group ? payments.filter(IN_GROUP[group]) : payments, cursor)
 }
