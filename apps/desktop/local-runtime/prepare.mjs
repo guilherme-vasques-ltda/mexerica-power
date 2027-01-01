@@ -95,6 +95,9 @@ export const SHIM_SOURCES = [
   'opencode-session.mjs',
   'mexerica/antigravity-schedule.mjs',
   'mexerica/upload-fetch.mjs',
+  'mexerica/turn-running.mjs',
+  'mexerica/fetched-program.mjs',
+  'mexerica/ffmpeg.mjs',
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
@@ -525,6 +528,7 @@ export async function prepare({
       'pi-key-login',
       'pi-key-redaction',
       'pi-known-models',
+      'fetched-program',
       'windows-bash',
       'windows-bash-words',
     ])

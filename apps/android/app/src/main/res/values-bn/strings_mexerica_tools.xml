@@ -12,4 +12,5 @@
     <string name="mx_step_naming_this_task">এই জব নামকরণ</string>
     <string name="mx_tool_failed">%1$s ব্যর্থ হয়েছে</string>
     <string name="mx_tool_method_propose">কাজ করার একটি ধরন প্রস্তাব করুন</string>
+    <string name="mx_tool_read_bot_package">নিজের নির্দেশনা পড়ুন</string>
 </resources>

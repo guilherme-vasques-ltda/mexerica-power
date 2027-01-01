@@ -313,6 +313,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In the chat with your Agent, the message box now shows **Stop** while it works.",
+        "pt-BR": "Na conversa com o seu Agente, a caixa de mensagem agora mostra **Parar** enquanto ele trabalha.",
+        "pt-PT": "Na conversa com o seu Agente, a caixa de mensagem mostra agora **Parar** enquanto ele trabalha.",
+        "es": "En la conversación con tu Agente, el cuadro de mensaje ahora muestra **Detener** mientras trabaja.",
+        "es-AR": "En la conversación con tu Agente, el cuadro de mensaje ahora muestra **Detener** mientras trabaja.",
+        "fr": "Dans la conversation avec votre Agent, la zone de message affiche maintenant **Arrêter** pendant qu’il travaille.",
+        "it": "Nella conversazione con il tuo Agente, la casella del messaggio ora mostra **Ferma** mentre lavora.",
+        "de": "Im Chat mit deinem Agent zeigt das Nachrichtenfeld jetzt **Stopp**, während er arbeitet.",
+        "pl": "W rozmowie z Twoim Agentem pole wiadomości pokazuje teraz **Zatrzymaj**, gdy Agent pracuje.",
+        "ru": "В чате с вашим Агентом в поле сообщения теперь есть кнопка **Остановить**, пока он работает.",
+        "uk": "У чаті з вашим Агентом у полі повідомлення тепер є кнопка **Зупинити**, поки він працює.",
+        "id": "Dalam percakapan dengan Agen Anda, kotak pesan kini menampilkan **Hentikan** saat Agen bekerja.",
+        "ja": "エージェントとの会話で、作業中はメッセージ欄に**停止**が表示されるようになりました。",
+        "ko": "에이전트와의 대화에서 에이전트가 작업하는 동안 메시지 상자에 **중지**가 표시됩니다.",
+        "zh-CN": "在与智能体的对话中，智能体工作时消息框现在会显示**停止**。",
+        "zh-TW": "在與智慧體的對話中，智慧體工作時訊息框現在會顯示**停止**。",
+        "th": "ในการสนทนากับเอเจนต์ของคุณ ช่องข้อความจะแสดงปุ่ม **หยุด** ขณะที่เอเจนต์ทำงาน",
+        "hi": "अपने एजेंट के साथ बातचीत में, उसके काम करते समय संदेश बॉक्स में अब **रोकें** दिखता है।",
+        "bn": "আপনার এজেন্টের সঙ্গে কথোপকথনে, সে কাজ করার সময় বার্তার বাক্সে এখন **থামান** দেখা যায়।",
+        "ur": "اپنے ایجنٹ کے ساتھ گفتگو میں، اس کے کام کے دوران پیغام کے خانے میں اب **روکیں** نظر آتا ہے۔",
+        "gn": "Ne Agente ndive reñemongeta jave, pe mensaje ryru ohechauka ko’ág̃a **Epyta** omba’apo aja."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In the **Helper jobs** tree you can now reply, stop and try again without opening the conversation. What waits for you or failed comes first.",

@@ -72,6 +72,7 @@ import {
   piToollessHome,
 } from './mexerica/pi-turn-profile.mjs'
 import { piTurnStart, piTurnUsage } from './mexerica/pi-usage.mjs'
+import { turnPlace, turnStarted, turnStopped } from './mexerica/turn-running.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import {
@@ -663,6 +664,8 @@ export function runShim({
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
+  // Mexerica: what ends each session's mark that an answer runs (mexerica/turn-running.mjs).
+  const answered = new Map()
   // Per-session steering state (`spec.promptSteering`): client id, live agent id,
   // accrued usage, at most one unacknowledged handoff, and queued concurrent steers.
   const turns = new Map()
@@ -743,7 +746,11 @@ export function runShim({
     log,
     isOpen: (sessionId) => sessionDirectories.has(sessionId),
     isWorking: (sessionId) => prompting(sessionId),
-    state: (sessionId, state) => write(sessionState(sessionId, state)),
+    state: (sessionId, state) => {
+      if (state === 'active') answered.set(sessionId, turnStarted(sessionId))
+      else answered.get(sessionId)?.()
+      write(sessionState(sessionId, state))
+    },
     active: (sessionId, report) => {
       heard.set(sessionId, Date.now())
       const call = report && [...tools].findLast(([, tool]) => tool.session === sessionId)
@@ -1167,8 +1174,10 @@ export function runShim({
         queued.delete(promptSession)
         // Signal idle before answering the prompt so OpenAB settles out of active
         // atomically when the prompt request resolves.
-        if (!prompting(promptSession) && !subagents.busy(promptSession))
+        if (!prompting(promptSession) && !subagents.busy(promptSession)) {
+          answered.get(promptSession)?.()
           write(sessionState(promptSession, 'idle'))
+        }
       }
       const reply =
         turn?.usage && message.result
@@ -1417,6 +1426,7 @@ export function runShim({
       context?.env || spawnEnv || provider === 'opencode'
         ? agentEnv(provider, context, runtimeEnv, servers)
         : undefined
+    turnPlace(env?.NUPHOS_SESSION_HOME)
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     if (provider === 'opencode' && context?.env?.MEXERICA_PLAN_FIRST === '1')
       assertNoProjectOpenCodeConfig(cwd)
@@ -1603,6 +1613,7 @@ export function runShim({
       return
     }
     if (message.method === 'session/cancel') {
+      turnStopped()
       // A stop also ends the prompts and queued steers waiting behind the one it cancels.
       for (const waiting of queued.get(sessionId) ?? [])
         write({ jsonrpc: '2.0', id: waiting.id, result: { stopReason: 'cancelled' } })
@@ -1721,6 +1732,7 @@ export function runShim({
     if (!prompting(sessionId)) release(sessionId)
     if (spec.turnStart) turnStarts.set(sessionId, spec.turnStart(agentEnvironment, sessionId))
     prompts.set(message.id, sessionId)
+    answered.set(sessionId, turnStarted(sessionId))
     if (spec.promptSteering)
       turns.set(sessionId, {
         clientId: message.id,

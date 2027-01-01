@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", 450] -- One small Mac, whole, for the tests that cross several apps. */
+/* eslint max-lines: ["error", 460] -- One small Mac, whole, for the tests that cross several apps. */
 // A small Mac made of data, for the tests that cross several apps: a site with a form, a chat and a
 // note. The session, the locks, the resolver and the steps under test are the real ones.
 import { createActionRunner } from './action-runner.ts'
@@ -68,6 +68,8 @@ export type FakeMac = Pick<Parameters<typeof createStepHands>[0], 'knownWindow'>
   /** Whether the window in front is the field where Finder edits a name. */
   nameField?: () => boolean
   windows: Record<string, FakeWindow>
+  /** What is on its disk, as `Desktop/name.txt`. */
+  files: Set<string>
   /** The app in front, or null for the empty desk. */
   front: string | null
   /** What really left this Mac: forms and messages sent. */
@@ -120,6 +122,7 @@ export function fakeMac(): FakeMac {
     mac.windows[app]?.controls[at]?.value ?? ''
 
   return {
+    files: new Set(['Desktop/notes.txt']),
     windows: {
       Safari: window(10, 'Safari', 'com.apple.Safari', [
         { role: 'AXTextField', label: 'Name' },
@@ -393,6 +396,12 @@ export async function fakeSession(
       resolveBundle: async (bundle) => resolved((one) => one.bundle === bundle),
       running: async () => true,
       open: ({ bundleId }) => open(bundleId),
+    },
+    moveFile: async ({ from, to }) => {
+      if (!mac.files.has(from)) return 'not_found'
+      await act(`file:${from}>${to}`, () => mac.files.delete(from) && mac.files.add(to))
+
+      return 'done'
     },
     openExternal: async () => {
       await open('com.apple.Safari')

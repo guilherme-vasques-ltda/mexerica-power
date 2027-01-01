@@ -9488,6 +9488,7 @@
   "Read information from one confirmed Sentry project.": "एक पुष्टिकृत Sentry परियोजना से जानकारी पढ़ें।",
   "Read insights from one confirmed PostHog project.": "एक पुष्टिकृत पोस्टहॉग परियोजना से अंतर्दृष्टि पढ़ें।",
   "Read interval in hours": "पढ़ने का अंतराल (घंटे)",
+  "Read its own instructions": "अपने निर्देश पढ़ें",
   "Read meeting summaries and transcripts.": "मीटिंग के सारांश और लिखित प्रतियाँ पढ़ें।",
   "Read only": "केवल पढ़ें",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "पढ़ें सिर्फ़ जानकारी देखता है। कस्टम से आप कार्रवाइयाँ चुनते हैं। हर चीज़ हर कार्रवाई की अनुमति देता है, नई भी।",
