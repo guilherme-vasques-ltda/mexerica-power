@@ -4,8 +4,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity'
 
-import { mongoCloudMachineStore } from '@/mexerica/box-drivers/machines'
 import { stockDenial } from '@/mexerica/cloud-binding/gate'
+import { joinCloudMachine } from '@/mexerica/cloud-work/device'
 
 import {
   claimBoxAgentDevice,
@@ -130,6 +130,13 @@ export async function redeemDeviceJoinToken(
   }
   // A person's machine: a token issued before "sign out everywhere" died with the sessions.
   if (!(await getNuphosUserForCredential(used.userId, used.createdAt))) return null
+  const issued = { credentialHash, credentialIssuedAt: used.createdAt }
+
+  if (used.cloudMachineId) {
+    const deviceId = await joinCloudMachine(used.cloudMachineId, used.userId, device, issued)
+
+    return deviceId ? { userId: used.userId, deviceId, credential } : null
+  }
   const deviceId = randomUUID()
 
   await joinTokens().updateOne({ _id: used._id }, { $set: { deviceId } })
@@ -142,18 +149,8 @@ export async function redeemDeviceJoinToken(
       ...(device.model ? { model: device.model } : {}),
       allowLocalExec: true,
     },
-    { credentialHash, credentialIssuedAt: used.createdAt },
+    issued,
   )
-  // Linked last, so a machine never points at a computer that was not kept. One being ended takes
-  // none: the computer goes, and its credential was never handed out.
-  if (
-    used.cloudMachineId &&
-    !(await mongoCloudMachineStore().setDevice(used.cloudMachineId, used.userId, deviceId))
-  ) {
-    await deleteAgentDevice(used.userId, deviceId)
-
-    return null
-  }
 
   return { userId: used.userId, deviceId, credential }
 }
