@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 535] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 544] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
-import { asApproval, namedNow } from './approve-step.ts'
+import { asApproval, namedNow, pressesAnswer } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -198,6 +198,14 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        if (!step.ends && attempted.pressedAgain(step, target, () => deps.cursor(target!.window))) {
+          report('failed', 'already_handled')
+
+          return 'uncertain'
+        }
+        // A key on "Approve" says nothing of what it answers: the person does it.
+        if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
+          return fail('locked')
         const sends = returnThatSends(step, target?.window, deps.cursor)
 
         if (sends) {
@@ -222,7 +230,7 @@ export function createStepWork(deps: Deps) {
         }
         if (step.ends === 'approve') {
           const sight = await look()
-          const named = sight && namedNow(step, sight.screen)
+          const named = sight && namedNow(step, sight)
           const after = await deps.work.checkpoint(current.grant, signal)
 
           if (!after) return 'stopped'
@@ -364,6 +372,7 @@ export function createStepWork(deps: Deps) {
           await place.settle(index, false)
           break
         }
+        attempted.unseen(step, target)
         report('uncertain', reason)
 
         return 'uncertain'

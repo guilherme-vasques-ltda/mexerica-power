@@ -1,12 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // In a saved request, what answers in the name of the person waits for a yes that shows the control
 // as it is named now.
-import { asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
+import { approves, asksToApprove } from '../../../../shared/mexerica/skyberga-saved/approves.ts'
 
+import { standsIn } from './decision-client.ts'
+import { endingOfLabel } from './label-ending.ts'
 import { menuPath } from './live-keys.ts'
 import { norm } from './named-alike.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
 
-import type { WindowView } from './window-view.ts'
+import type { AxFacts } from './confirm-policy.ts'
+import type { Sight } from './window-view.ts'
 import type { WorkStep } from './work-step.ts'
 
 const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
@@ -32,23 +36,58 @@ export function approvalOf({ step, direct, selector, ends }: WorkStep): string |
 
 /** Once marked, a step keeps the name it was saved with: it counts as the same one. */
 export function asApproval(step: WorkStep): WorkStep {
+  const { direct } = step
+
+  if (direct?.action === 'keys' && PRESSES.test(direct.keys)) return { ...step, presses: true }
   const name = approvalOf(step)
 
   return name === null ? step : { ...step, ends: 'approve', approves: name }
 }
 
-/** The step by the whole name on the screen. Null when it is not there, or there are two. */
-export function namedNow(step: WorkStep, screen: WindowView): WorkStep | null {
+const PRESSES = /^(?:return|enter|space)$/iu
+
+/** The name of the button this presses: one that answers, sends, pays or deletes. */
+export const pressedName = (step: WorkStep) =>
+  step.selector && (step.ends || approvalOf(step) !== null)
+    ? bareName(step.selector.redactedLabel)
+    : approvalOf(step)
+
+/** The names of the control a key would press, when it is one that presses. */
+export const namesUnder = ({ direct }: WorkStep, focus: () => AxFacts | null | undefined) => {
+  const at = direct?.action === 'keys' && PRESSES.test(direct.keys) ? focus() : null
+
+  return [at?.label, at?.title, at?.description].flatMap((name) => (name ? [bareName(name)] : []))
+}
+
+/** Whether a key would answer, send, pay or delete through the control with the cursor. */
+export function pressesAnswer(step: WorkStep, focus: AxFacts | null | undefined) {
+  if (!step.presses || !focus) return false
+
+  return [focus.label, focus.title, focus.description].some(
+    (name) => !!name && (approves(name) || endingOfLabel(name, focus.role) !== null),
+  )
+}
+
+/**
+ * The step by the whole name on the screen. Null when it is not there, when there are two, also
+ * further down than the AI is shown, or when the rest of the name sends, pays or deletes.
+ */
+export function namedNow(step: WorkStep, { screen, named }: Sight): WorkStep | null {
   const { selector } = step
 
   if (!selector) return step
   const wanted = norm(selector.redactedLabel)
-  const same = screen.controls.filter(({ role }) => role === selector.role)
-  const exact = same.filter(({ label }) => norm(label) === wanted)
-  const found = exact.length ? exact : same.filter(({ label }) => norm(label).includes(wanted))
+  const stands = standsIn(wanted)
+  const names = screen.cut ? [] : (named?.(selector.role) ?? [])
+  const exact = names.filter((name) => norm(name) === wanted)
+  const found = exact.length ? exact : names.filter((name) => stands(norm(name)))
+  const [name] = found
 
-  return found.length === 1
-    ? { ...step, selector: { ...selector, redactedLabel: found[0]!.label } }
+  return name &&
+    found.length === 1 &&
+    !endingOfLabel(name, selector.role) &&
+    redactKeepingReceipt(name, '') === name
+    ? { ...step, selector: { ...selector, redactedLabel: name } }
     : null
 }
 

@@ -41,6 +41,7 @@ import {
   relaunchApp,
   revealMacApp,
 } from './mac-permissions'
+import { forgetErasedRequests } from './mexerica/skyberga/saved/erased-desktop.ts'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
 import { openExternal } from './open-external'
 import { writePersistedThemeSource } from './theme'
@@ -130,6 +131,7 @@ export const appChannels = {
     handleBootState().finally(() => {
       void forgetLeftChats()
       void forgetSignedOutReminders()
+      void forgetErasedRequests()
     }),
   'diagnostics:set': (_e: unknown, send: unknown) => {
     const next = setSendDiagnostics(send)

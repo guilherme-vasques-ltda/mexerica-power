@@ -17,7 +17,7 @@ const PROJECT_PLUGINS: &str = "OpenCode 1 does not open this project in Mexerica
 const OPENCODE_START: &str = "OpenCode could not start. Send your message again. If it keeps failing, update OpenCode on the computer or choose another AI for the Agent.";
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 20]); 206] = [
+static TEXTS: &[(&str, [&str; 20])] = &[
     ("Sign in", [
         "Entrar",
         "Iniciar sessão",
