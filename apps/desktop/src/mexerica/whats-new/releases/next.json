@@ -1143,6 +1143,32 @@
         "ur": "پروجیکٹ کی چیٹ میں ہر جواب پر لکھنے والے کا چہرہ اور نام نظر آتا ہے، اور پیغام کا خانہ بتاتا ہے کہ کون جواب دے گا۔",
         "gn": "Proyecto ñomongetahápe, opa ñembohovái ohechauka ohaiva’ekue rova ha héra, ha marandu ryru he’i máva pa ombohováita."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Stopping one conversation no longer cuts the connection of the others your Agents have open on the same computer.",
+        "pt-BR": "Parar uma conversa não derruba mais a conexão das outras que os seus Agentes têm abertas no mesmo computador.",
+        "pt-PT": "Parar uma conversa já não corta a ligação das outras que os seus Agentes têm abertas no mesmo computador.",
+        "es": "Detener una conversación ya no corta la conexión de las otras que tus Agentes tienen abiertas en el mismo equipo.",
+        "es-AR": "Detener una conversación ya no corta la conexión de las otras que tus Agentes tienen abiertas en la misma computadora.",
+        "fr": "Arrêter une conversation ne coupe plus la connexion des autres que vos Agents ont ouvertes sur le même ordinateur.",
+        "it": "Fermare una conversazione non interrompe più la connessione delle altre che i tuoi Agenti hanno aperte sullo stesso computer.",
+        "de": "Wenn Sie eine Unterhaltung stoppen, verlieren die anderen Ihrer Agenten auf demselben Computer nicht mehr die Verbindung.",
+        "pl": "Zatrzymanie jednej rozmowy nie przerywa już połączenia pozostałych, które Twoi Agenci mają otwarte na tym samym komputerze.",
+        "ru": "Остановка одного разговора больше не обрывает связь остальных, которые ваши Агенты ведут на том же компьютере.",
+        "uk": "Зупинка однієї розмови більше не обриває зв’язок інших, які ваші Агенти ведуть на тому самому комп’ютері.",
+        "id": "Menghentikan satu percakapan tidak lagi memutus koneksi percakapan lain yang dibuka Agen Anda di komputer yang sama.",
+        "ja": "1つの会話を停止しても、同じコンピューターでエージェントが開いているほかの会話の接続は切れなくなりました。",
+        "ko": "대화 하나를 중지해도 같은 컴퓨터에서 에이전트가 열어 둔 다른 대화의 연결이 더 이상 끊기지 않습니다.",
+        "zh-CN": "停止一个对话时，您的智能体在同一台电脑上打开的其他对话不再断开连接。",
+        "zh-TW": "停止一個對話時，您的代理在同一台電腦上開啟的其他對話不再中斷連線。",
+        "th": "การหยุดบทสนทนาหนึ่งจะไม่ตัดการเชื่อมต่อของบทสนทนาอื่นที่เอเจนต์ของคุณเปิดไว้บนคอมพิวเตอร์เครื่องเดียวกันอีกต่อไป",
+        "hi": "एक बातचीत रोकने से उसी कंप्यूटर पर आपके एजेंट की खुली बाकी बातचीत का कनेक्शन अब नहीं टूटता।",
+        "bn": "একটি কথোপকথন থামালে একই কম্পিউটারে আপনার এজেন্টদের খোলা অন্যগুলোর সংযোগ আর কাটে না।",
+        "ur": "ایک گفتگو روکنے سے اسی کمپیوٹر پر آپ کے ایجنٹس کی کھلی دوسری گفتگوؤں کا رابطہ اب نہیں ٹوٹتا۔",
+        "gn": "Remombytárõ peteĩ ñomongeta, ndoikytĩvéima ambuekuéra joaju umi ne Agente-kuéra oguerekóva ojepe’a upe computadora-pe voi."
+      }
     }
   ]
 }
