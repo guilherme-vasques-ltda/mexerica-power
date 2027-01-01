@@ -52,7 +52,7 @@ try {
   await ate('o banco primario', async () => (await cliente.db('admin').command({ hello: 1 })).isWritablePrimary)
   const url = 'http://127.0.0.1:31990', frente = 'http://127.0.0.1:31991'
   const { backendEnv } = await import(pathToFileURL(join(root, 'scripts/e2e/backend-env.ts')).href)
-  const bun = win ? join(execFileSync('npm root -g', { shell: true }).toString().trim(), 'bun/bin/bun.exe') : 'bun'
+  const bun = execFileSync(win ? 'where' : 'which', ['bun'], { encoding: 'utf8' }).split(/\r?\n/)[0]
   solta('servidor', bun, ['run', '--preload', join(root, 'scripts/e2e/cli-release-stub.ts'), 'src/index.ts'], { cwd: backend, env: backendEnv(31990, frente, uri) })
   await ate('o servidor', async () => (await fetch(url + '/health/ready')).ok, 120_000)
 
