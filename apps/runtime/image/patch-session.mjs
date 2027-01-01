@@ -68,7 +68,8 @@ ${body}`
 // Before every prompt of a live session, the team skills are re-synced, and for Claude
 // the personal skills too, since the sender of a turn may differ from the last one's.
 // The session picks the change up from disk. Strict on purpose: losing this silently
-// would leave one member's skills in place for the next.
+// would leave one member's skills in place for the next. A steer that starts a prompt
+// of its own (`nuphosSteer`) brings no credential, so it goes out on what is there.
 export function patchSkillsRefresh(source, adapter) {
   const anchors = promptAnchors(source)
 
@@ -76,6 +77,6 @@ export function patchSkillsRefresh(source, adapter) {
 
   return source.replace(
     anchors[0],
-    `${anchors[0]}\n        await globalThis.nuphosRefreshSkills?.(this, params);`,
+    `${anchors[0]}\n        if (!params.nuphosSteer) await globalThis.nuphosRefreshSkills?.(this, params);`,
   )
 }

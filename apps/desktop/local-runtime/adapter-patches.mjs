@@ -112,8 +112,8 @@ export function patchDesktopAdapter(source, provider) {
     // ends, not only once the next prompt re-syncs.
     patched = replaceOnce(
       patched,
-      'async prompt(params) {\n        await globalThis.nuphosRefreshSkills?.(this, params);',
-      'async prompt(params) {\n        try {\n            await mexericaRelinkClaude(this, params.sessionId);\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) await globalThis.nuphosRefreshSkills?.(this, params);',
+      'async prompt(params) {\n        if (!params.nuphosSteer) await globalThis.nuphosRefreshSkills?.(this, params);',
+      'async prompt(params) {\n        try {\n            await mexericaRelinkClaude(this, params.sessionId);\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        if (!params.nuphosSteer && !globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) await globalThis.nuphosRefreshSkills?.(this, params);',
     )
   }
   if (provider === 'codex') {

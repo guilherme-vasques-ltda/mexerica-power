@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -160,7 +161,7 @@ test('the Claude adapter re-syncs skills before and after ordinary turns, but ne
     '    const isolated = nuphosSessionHomeEnv(sessionEnv, runtimeEnv)',
     '    ...nuphosSessionHomeEnv(userProvidedOptions?.env),',
     '    async prompt(params) {',
-    '        await globalThis.nuphosRefreshSkills?.(this, params);',
+    '        if (!params.nuphosSteer) await globalThis.nuphosRefreshSkills?.(this, params);',
     '        return run(params)',
     '    }',
   ].join('\n')
@@ -173,6 +174,6 @@ test('the Claude adapter re-syncs skills before and after ordinary turns, but ne
   )
   assert.match(
     patched,
-    /async nuphos_promptTurn\(params\) \{\n\s+if \(!globalThis\.mexericaVoiceTurnSessions\?\.has\(params\.sessionId\)\) await globalThis\.nuphosRefreshSkills\?\.\(this, params\);\n\s+return run\(params\)/u,
+    /async nuphos_promptTurn\(params\) \{\n\s+if \(!params\.nuphosSteer && !globalThis\.mexericaVoiceTurnSessions\?\.has\(params\.sessionId\)\) await globalThis\.nuphosRefreshSkills\?\.\(this, params\);\n\s+return run\(params\)/u,
   )
 })
