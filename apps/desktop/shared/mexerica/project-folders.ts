@@ -8,7 +8,14 @@ import type { WikiOperation } from './project-wiki.ts'
 
 export type FolderState = 'default' | 'chosen' | 'moved'
 export type RepoFolderState = 'ready' | 'missing'
-export type RepoFolder = { fullName: string; state: RepoFolderState }
+/** Why a picked folder was not linked to a repository. */
+export type LinkRefusal = 'other_repository' | 'too_broad'
+export type RepoFolder = {
+  fullName: string
+  state: RepoFolderState
+  /** This computer only: the folder the person picked for it, what the project's folder calls it, and whether it is gone. */
+  linked?: { path: string; name: string; moved: boolean }
+}
 
 /** One of the person's computers, as the server keeps it: never a path. */
 export type ComputerFolders = {
@@ -36,6 +43,8 @@ export type FolderOperation =
   | { kind: 'localFolder'; folder: string; projectId?: string }
   /** Clones one repository of the project into its folder here, in the background. */
   | { kind: 'cloneRepo'; projectId: string; fullName: string }
+  /** Points a repository to the folder the person already has here, or stops doing so. */
+  | { kind: 'locateRepo' | 'unlinkRepo'; projectId: string; fullName: string }
   /** The background clones of the project on this computer. */
   | { kind: 'clones'; projectId: string }
   /** Stops a clone that is still running. */
@@ -67,6 +76,8 @@ const LOCAL_FOLDER_KINDS = new Set([
   'chooseFolder',
   'defaultFolder',
   'localFolder',
+  'locateRepo',
+  'unlinkRepo',
   'cloneRepo',
   'clones',
   'cancelClone',
@@ -120,7 +131,21 @@ function parseRepos(value: unknown): RepoFolder[] {
     return repo &&
       typeof repo.fullName === 'string' &&
       (repo.state === 'ready' || repo.state === 'missing')
-      ? [{ fullName: repo.fullName, state: repo.state }]
+      ? [
+          {
+            fullName: repo.fullName,
+            state: repo.state,
+            ...(typeof repo.linked?.path === 'string' && typeof repo.linked.name === 'string'
+              ? {
+                  linked: {
+                    path: repo.linked.path,
+                    name: repo.linked.name,
+                    moved: repo.linked.moved,
+                  },
+                }
+              : {}),
+          },
+        ]
       : []
   })
 }
