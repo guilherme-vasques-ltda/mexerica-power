@@ -268,15 +268,22 @@ const scripts = {
 const over = () => (windows ? `"${built()}" /S` : fromImage(built()))
 
 function proofs() {
-  if (values.own)
-    return [
-      prove(
-        'own',
-        env,
-        ['--old', oldBackend, ...(overPublished ? ['--upgrade', over()] : [])],
-        'pi-installed-own.ts',
-      ),
-    ]
+  if (values.own) {
+    const own = (name, more, extra) =>
+      prove(name, { ...env, ...more }, ['--old', oldBackend, ...extra], 'pi-installed-own.ts')
+
+    if (!windows) return [own('own', {}, overPublished ? ['--upgrade', over()] : [])]
+    // Windows gives a program no home of 260 characters or more. In this folder the app's own are as
+    // long as in the profile of a person with a name of ten letters; in the computer's, longer.
+    const usual = 'C:\\t'
+
+    mkdirSync(usual, { recursive: true })
+    const first = own('own', { TEMP: usual, TMP: usual }, ['--upgrade', over()])
+
+    install(built())
+
+    return [first, own('own-long-folder', {}, [])]
+  }
   if (values.update) return [prove('update', env, ['--upgrade', over()], 'pi-installed-update.ts')]
   if (named.length)
     return named.map((name) => {
