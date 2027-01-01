@@ -20,6 +20,7 @@ const catalog = (path: string) =>
 const words = catalog(
   LOCALE === 'en' ? 'mexerica/plain-text/en.json' : `i18n/locales/${LOCALE}.json`,
 )
+
 export const said = (text: string) => words[text] ?? text
 
 /** The conversation, the access and the automation of each Agent, as its owner sees them. */
