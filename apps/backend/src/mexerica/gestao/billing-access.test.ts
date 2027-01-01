@@ -115,4 +115,44 @@ describe('billing capability access', () => {
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({ error: { code: 'not_found' } })
   })
+
+  test('the lists ask the provider nothing with the sale off or before the read is recorded', async () => {
+    const mode = config.mexericaCloudSale.mode
+
+    config.mexericaCloudSale.mode = 'simulated'
+    try {
+      for (const [on, recordFails, status] of [
+        [false, false, 404],
+        [true, true, 503],
+        [true, false, 503],
+      ] as const) {
+        let asked = 0
+        const down = () => {
+          asked++
+
+          return Promise.reject(new Error('down'))
+        }
+        const { app } = setup({
+          recordFails,
+          data: {
+            billing: {
+              enabled: () => on,
+              ports: () => ({ allPayments: down, offers: down }) as never,
+            },
+          },
+        })
+
+        for (const path of ['/v1/billing/payments', '/v1/billing/plans']) {
+          const response = await app.fetch(
+            signedRequest(path, { method: 'POST', session: OWNER_TOKEN, body: '{}' }),
+          )
+
+          expect(response.status).toBe(status)
+        }
+        expect(asked).toBe(on && !recordFails ? 2 : 0)
+      }
+    } finally {
+      config.mexericaCloudSale.mode = mode
+    }
+  })
 })
