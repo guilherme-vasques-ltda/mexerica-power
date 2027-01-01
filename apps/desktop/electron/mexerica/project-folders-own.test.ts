@@ -4,11 +4,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { mexericaLinkedFolders } from '../../local-runtime/mexerica/linked-repos.mjs'
 import { keepFile, OwnFolders } from './project-folders-own.ts'
 
 import type { TestContext } from 'node:test'
 import type { PickedFolders } from './project-folders-core.ts'
+
+const reader = new URL('../../local-runtime/mexerica/linked-repos.mjs', import.meta.url)
+const { mexericaLinkedFolders } = (await import(reader.href)) as {
+  mexericaLinkedFolders: (cwd: string, file: string, owner: string) => Promise<string[]>
+}
 
 const key = { owner: 'o', teamId: 't', projectId: 'p' }
 const pick = { ...key, path: '/work/loja', identity: '1:2' }
