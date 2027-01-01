@@ -8,6 +8,7 @@ import { carryFilesPlan } from './files'
 import { readCarryFilesSetting } from './preference'
 import { servicesNeedReview } from './services'
 
+import type { ProjectChangeFile } from '../../api/agent-types'
 import type { MoveDestinationCheck } from './destination'
 import type { MoveRequest, MovePlan } from './moveStore'
 
@@ -35,17 +36,32 @@ export function unsentItems({ files, commits }: { files: number; commits: number
     : counted[0]
 }
 
-export function movePlan(request: MoveRequest, check: MoveDestinationCheck | null) {
+export function movePlan(
+  request: MoveRequest,
+  check: MoveDestinationCheck | null,
+  selectedProjectChanges: ProjectChangeFile[] = [],
+) {
   const { target } = request
   const to = { label: request.to.name }
   const trust = localAgentMoveWarning(target.instance, target.access, target.viewerId)
   const files = carryFilesPlan(check ? { ...check, ...to } : null, readCarryFilesSetting())
   const waits = check?.waitsForTurn === true
+  const projectChanges = check?.projectChanges
+  const projectChangeLine = !projectChanges
+    ? undefined
+    : 'unavailable' in projectChanges
+      ? t('Status unavailable')
+      : projectChanges.files.length > 0
+        ? t('{count} project changes are available to copy.', {
+            count: String(projectChanges.files.length),
+          })
+        : undefined
   const reasons = [
     unsentLine(check?.unsent, request.from.name),
     moveNotice(to, trust, check),
     destinationNotice(to, check),
     files.withoutFiles ? files.notice : undefined,
+    projectChangeLine,
     // An older server stops the response to move, so the person says so first.
     !waits && request.busy && request.surface === 'composer'
       ? t('The response in progress will be stopped.')
@@ -56,6 +72,7 @@ export function movePlan(request: MoveRequest, check: MoveDestinationCheck | nul
     waits: waits && request.surface === 'composer',
     grant: Boolean(check?.canGrant && check.losing.length > 0),
     carryFiles: files.carry,
+    projectChanges: selectedProjectChanges,
   }
 
   return {
@@ -72,5 +89,6 @@ export function movePlan(request: MoveRequest, check: MoveDestinationCheck | nul
     docs: trust !== undefined,
     withoutFiles: files.withoutFiles,
     ...(check?.services ? { services: check.services } : {}),
+    ...(check?.projectChanges ? { projectChanges: check.projectChanges } : {}),
   }
 }

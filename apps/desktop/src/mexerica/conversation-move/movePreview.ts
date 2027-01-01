@@ -25,6 +25,7 @@ export function movePreviewChanged(
       services: held.services?.revision,
       withoutFiles: held.withoutFiles,
       access: held.access,
+      projectChanges: held.projectChanges,
     }) !==
     JSON.stringify({
       plan: preview.plan,
@@ -33,6 +34,7 @@ export function movePreviewChanged(
       services: preview.services?.revision,
       withoutFiles: preview.withoutFiles,
       access,
+      projectChanges: preview.projectChanges,
     })
   )
 }

@@ -1,6 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { moveSelection } from './conversation-move-selection'
+import { buildConversationOwnerMap } from './conversation-view'
+import { agent } from './router'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { Context } from 'hono'
+
 import { getReadableConversation } from '@/lib/agent/db'
 import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { computerUseGap } from '@/lib/agent/devices/conversation-computer'
@@ -22,18 +30,13 @@ import {
   stageConversationMoveFiles,
 } from '@/mexerica/conversation-move/carry-files'
 import { moveDestination, movedWorkspace } from '@/mexerica/conversation-move/destination'
+import {
+  carryProjectChanges,
+  previewProjectChanges,
+} from '@/mexerica/conversation-move/project-changes'
 import { moveServices } from '@/mexerica/conversation-move/services-read'
-import { previewProjectChanges } from '@/mexerica/conversation-move/project-changes'
 import { unsentChanges } from '@/mexerica/conversation-move/unsent'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
-
-import { moveSelection } from './conversation-move-selection'
-import { buildConversationOwnerMap } from './conversation-view'
-import { agent } from './router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
-
-import type { AgentConversation } from '@/lib/agent/db'
-import type { Context } from 'hono'
 
 /** The conversation, for its owner: only they move it. */
 async function ownedConversation(c: Context, teamIdCandidate?: string) {
@@ -138,6 +141,22 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
       teamId: z.string().optional(),
       grantComputerUse: z.boolean().optional(),
       carryFiles: z.boolean().optional(),
+      projectChanges: z
+        .array(
+          z
+            .object({
+              path: z.string().min(1).max(4096),
+              status: z.enum(['added', 'modified', 'deleted', 'renamed']),
+              size: z.number().int().nonnegative(),
+              sha256: z
+                .string()
+                .regex(/^[0-9a-f]{64}$/)
+                .optional(),
+            })
+            .strict(),
+        )
+        .max(300)
+        .optional(),
       // Waits for the response in progress instead of stopping it: busy refuses the move.
       whenIdle: z.boolean().optional(),
       // Undoes the last move: `runtimeId` is where it came from.
@@ -173,25 +192,36 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
   // Mexerica (MEP-1353): a projectless conversation may carry its own files; project folders
   // keep following MEP-1018 alone. Old apps never send carryFiles.
   const carriesFiles = body.carryFiles === true && !body.undo && !conversation.mexericaProjectId
+  const carriesProjectChanges =
+    Boolean(body.projectChanges?.length) && !body.undo && Boolean(conversation.mexericaProjectId)
   let staged: Awaited<ReturnType<typeof stageConversationMoveFiles>> | undefined
+  let projectPackage: Awaited<ReturnType<typeof carryProjectChanges>> | undefined
 
-  if (carriesFiles)
+  if (carriesFiles || carriesProjectChanges)
     await assertRuntimeFileImportSupported(conversation.teamId ?? '', userId, body.runtimeId)
   const moved = await moveConversationRuntime(conversation, body.runtimeId, userId, {
     workspace,
     whenIdle: body.whenIdle,
     undo: body.undo,
-    ...(carriesFiles
+    ...(carriesFiles || carriesProjectChanges
       ? {
           beforeCommit: async () => {
-            staged = await stageConversationMoveFiles({
-              teamId: conversation.teamId ?? '',
-              userId,
-              sessionId: conversation.sessionId,
-              fromRuntimeId: conversation.runtimeId ?? '',
-              toRuntimeId: body.runtimeId,
-              sourceHomeEpoch: conversation.sessionHomeEpoch ?? 0,
-            })
+            if (carriesFiles)
+              staged = await stageConversationMoveFiles({
+                teamId: conversation.teamId ?? '',
+                userId,
+                sessionId: conversation.sessionId,
+                fromRuntimeId: conversation.runtimeId ?? '',
+                toRuntimeId: body.runtimeId,
+                sourceHomeEpoch: conversation.sessionHomeEpoch ?? 0,
+              })
+            if (carriesProjectChanges)
+              projectPackage = await carryProjectChanges({
+                conversation,
+                userId,
+                targetRuntimeId: body.runtimeId,
+                selectedFiles: body.projectChanges ?? [],
+              })
           },
         }
       : {}),
@@ -213,7 +243,11 @@ agent.post('/conversations/:sessionId/runtime', async (c) => {
   )
     throw new AppError(404, 'device_not_found', 'Device is not available')
 
-  return c.json(files ? { ...moved, files } : moved)
+  return c.json({
+    ...moved,
+    ...(files ? { files } : {}),
+    ...(projectPackage ? { projectPackage } : {}),
+  })
 })
 
 agent.get('/conversations/:sessionId/runtime-move/files', async (c) => {

@@ -50,7 +50,7 @@ for (const [key, value] of Object.entries(globals))
 
 const { createRoot } = await import('react-dom/client')
 const { ConversationMoveNotice } = await import('./ConversationMoveNotice')
-const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove } =
+const { retryWaiting, stopAndMove, moveNoticeSeen, startMove, confirmMove, selectProjectChange } =
   await import('./moveFlow')
 const { forgetMoves, moveKey } = await import('./moveStore')
 
@@ -131,9 +131,15 @@ test('files that go along move without a question, and the move can be undone', 
   await view.start(request())
   assert.match(view.text(), /The conversation now runs on Studio/u)
   assert.ok(view.has('[role=status]'))
-  assert.deepEqual(sent[0]?.slice(2), ['new', undefined, true, { whenIdle: true }])
+  assert.deepEqual(sent[0]?.slice(2), ['new', undefined, true, undefined, { whenIdle: true }])
   await view.press('Undo')
-  assert.deepEqual(sent[1]?.slice(2), ['old', undefined, undefined, { whenIdle: true, undo: true }])
+  assert.deepEqual(sent[1]?.slice(2), [
+    'old',
+    undefined,
+    undefined,
+    undefined,
+    { whenIdle: true, undo: true },
+  ])
   assert.match(view.text(), /now runs on Laptop/u)
   assert.doesNotMatch(view.text(), /Undo/u)
   await act(() => moveNoticeSeen(moveKey('team', 'one')))
@@ -195,6 +201,19 @@ test('confirmation refreshes computer access before granting it', async () => {
   assert.equal(sent[0]?.[3], true)
 })
 
+test('selected project changes travel only after the explicit preview confirmation', async () => {
+  const file = { path: 'src/new.ts', status: 'added', size: 12, sha256: 'a'.repeat(64) }
+
+  checks = { ...current, projectChanges: { files: [file], bytes: 12, skipped: 0 } }
+  const view = await show()
+
+  await view.start(request())
+  assert.equal(sent.length, 0)
+  await act(() => selectProjectChange(moveKey('team', 'one'), file as never, true))
+  await view.press('Move anyway')
+  assert.deepEqual(sent[0]?.[5], [file])
+})
+
 test('a move waits for the response, then goes when it ends', async () => {
   failures = [apiError('conversation_busy')]
   const view = await show()
@@ -204,7 +223,7 @@ test('a move waits for the response, then goes when it ends', async () => {
   assert.match(view.text(), /Moves to Studio when the Agent finishes/u)
   await view.render(false)
   await settle()
-  assert.deepEqual(sent[1]?.[5], { whenIdle: true })
+  assert.deepEqual(sent[1]?.[6], { whenIdle: true })
   assert.match(view.text(), /now runs on Studio/u)
 })
 
@@ -214,7 +233,7 @@ test('a waiting move can stop the response, or be cancelled', async () => {
 
   await view.start(request())
   await view.press('Stop and move now')
-  assert.deepEqual(sent[1]?.[5], {})
+  assert.deepEqual(sent[1]?.[6], {})
   assert.match(view.text(), /now runs on Studio/u)
   await view.start(request())
   await view.press('Cancel')
@@ -232,7 +251,7 @@ test('stopping while a retry is on its way still stops the response', async () =
     stopAndMove(moveKey('team', 'one'))
   })
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
-  assert.deepEqual(sent[2]?.[5], {})
+  assert.deepEqual(sent[2]?.[6], {})
   assert.match(view.text(), /now runs on Studio/u)
 })
 
@@ -243,7 +262,7 @@ test('an older server asks before stopping a response and gets no new fields', a
   await view.start(request('one', { busy: true }))
   assert.match(view.text(), /response in progress will be stopped/u)
   await view.press('Move anyway')
-  assert.equal(sent[0]?.length, 5)
+  assert.equal(sent[0]?.length, 6)
   assert.doesNotMatch(view.text(), /Undo/u)
 })
 

@@ -14,6 +14,9 @@ import {
   projectFolderReply,
 } from './folder.ts'
 
+const git =
+  process.platform === 'win32' ? 'C:\\Program Files\\Git\\cmd\\git.exe' : '/usr/bin/git'
+
 test('says whether a folder exists, and nothing else', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'folder-check-'))
   const file = path.join(dir, 'note.txt')
@@ -34,7 +37,7 @@ test('says whether a folder exists, and nothing else', async () => {
 })
 
 test('refuses a path that is not one absolute folder path', async () => {
-  for (const bad of ['relative/dir', 42, null, '/a\0b', '/' + 'a'.repeat(5000)])
+  for (const bad of ['relative/dir', 42, null, '/a\0b', `/${'a'.repeat(5000)}`])
     assert.deepEqual(JSON.parse(await folderExistsReply(bad)), { error: 'invalid_path' })
 })
 
@@ -110,12 +113,12 @@ test('a project manifest resolves by project identity and ignores a caller path'
   }
 
   try {
-    execFileSync('git', ['-C', root, 'init', '-q'])
-    execFileSync('git', ['-C', root, 'config', 'user.name', 'Test'])
-    execFileSync('git', ['-C', root, 'config', 'user.email', 'test@example.invalid'])
+    execFileSync(git, ['-C', root, 'init', '-q'])
+    execFileSync(git, ['-C', root, 'config', 'user.name', 'Test'])
+    execFileSync(git, ['-C', root, 'config', 'user.email', 'test@example.invalid'])
     writeFileSync(path.join(root, 'base.txt'), 'base')
-    execFileSync('git', ['-C', root, 'add', '.'])
-    execFileSync('git', ['-C', root, 'commit', '-qm', 'base'])
+    execFileSync(git, ['-C', root, 'add', '.'])
+    execFileSync(git, ['-C', root, 'commit', '-qm', 'base'])
     const result = JSON.parse(
       await projectChangesReply(
         {
@@ -123,6 +126,7 @@ test('a project manifest resolves by project identity and ignores a caller path'
           teamId: 'team',
           projectId: 'project',
           folder: 'Project/home',
+          activePath: root,
           path: '/untrusted',
         },
         here,
