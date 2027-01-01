@@ -94,6 +94,8 @@ console.log(JSON.stringify({
   tools: requests.flatMap((request) => (request.tools ?? []).map((tool) => tool.name)),
   results: wanted.map((_, index) => results['toolu_' + index]),
   seen: ['heron-23', 'zebra-41', 'lynx-58'].filter((word) => sent.includes(word)),
+  // The question and the refused tools' results; nothing else is charged, such as a session title.
+  calls: requests.length,
 }));
 process.exit(0);
 `
@@ -152,6 +154,7 @@ test('an interview on the real Claude Code answers, and no tool it is asked for 
     tools: [],
     results: [true, true, true, true, true],
     seen: ['heron-23'],
+    calls: 2,
   })
   for (const name of ['bash-ran', 'written', 'hook-ran', 'mcp-ran'])
     assert.equal(existsSync(join(root, name)), false, name)
