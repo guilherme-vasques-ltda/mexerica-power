@@ -8,6 +8,7 @@ import path from 'node:path'
 import { app, BrowserWindow } from 'electron'
 
 import { isDev } from '../main/env.ts'
+import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { LOCAL_AGENT_NAMES, LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts'
 
@@ -71,7 +72,12 @@ function updates(): EngineUpdates {
     update: (provider, mode) =>
       engineHold.update(provider, async () => {
         try {
-          await updateEngine(provider, mode, await envOf())
+          const env = await envOf()
+          const file = await probeProgram(provider, env)
+
+          if (!file || file !== (await locateAgentCli(provider, env)))
+            throw new Error('The program in use is not the one that was checked.')
+          await updateEngine(provider, mode, env, undefined, file)
         } finally {
           await recheck?.(provider).catch(() => {})
         }
