@@ -109,8 +109,8 @@ export function fitsNameField(keys: string) {
  * something else is not here.
  */
 export const movesCursor = (keys: string) =>
-  /(?:^|\+)(?:pageup|pagedown)$/.test(keys) ||
-  (fitsNameField(keys) && !/^(?:return|enter|escape|cmd\+(?:delete|backspace))$/.test(keys))
+  /^(?:(?:cmd|opt|shift)\+)*(?:left|right|up|down|home|end|pageup|pagedown)$/.test(keys) ||
+  /^(?:cmd\+a|(?:opt\+)?(?:delete|backspace|forwarddelete))$/.test(keys)
 
 export const fitsNameInput = (input: WindowInput) =>
   input.action === 'name_text' || (input.action === 'live_keys' && fitsNameField(input.keys))

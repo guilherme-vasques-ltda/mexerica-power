@@ -520,7 +520,15 @@ test('a key that only moves the cursor is confirmed by the cursor, and one that 
     return r.run({ action: 'keys', keys })
   }
 
-  for (const keys of ['right', 'shift+down', 'cmd+a', 'pagedown', 'delete', 'opt+backspace'])
+  for (const keys of [
+    'right',
+    'shift+down',
+    'cmd+a',
+    'cmd+down',
+    'pagedown',
+    'delete',
+    'opt+backspace',
+  ])
     assert.equal(await pressed(keys, ['4:0:40', '5:0:40']), 'done', keys)
   assert.equal(await pressed('right', ['40:0:40', '40:0:40']), 'unconfirmed')
   for (const keys of ['return', 'space', 'cmd+v', 'cmd+delete', 'cmd+backspace'])
