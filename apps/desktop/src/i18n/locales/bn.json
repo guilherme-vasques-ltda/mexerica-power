@@ -16223,6 +16223,7 @@
   "{host} is blocked from reaching Mexerica": "{host} থেকে Mexerica-এ পৌঁছানো বন্ধ করা আছে",
   "{host} is not a trusted host yet": "{host} এখনও একটি বিশ্বস্ত হোস্ট নয়",
   "{hours} h": "{hours} h",
+  "{hours} left this month": "এই মাসে বাকি {hours}",
   "{hours}-hour": "{hours} ঘণ্টা",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}min",

@@ -16223,6 +16223,7 @@
   "{host} is blocked from reaching Mexerica": "Для {host} доступ до Mexerica заблоковано",
   "{host} is not a trusted host yet": "{host} ще не є надійним хостом",
   "{hours} h": "{hours} год",
+  "{hours} left this month": "Цього місяця залишилося {hours}",
   "{hours}-hour": "{hours} год",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}хв",

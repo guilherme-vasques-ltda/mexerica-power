@@ -16223,6 +16223,7 @@
   "{host} is blocked from reaching Mexerica": "{host}에서 Mexerica에 연결할 수 없도록 차단되었습니다",
   "{host} is not a trusted host yet": "{host}은(는) 아직 신뢰된 호스트가 아닙니다",
   "{hours} h": "{hours}시간",
+  "{hours} left this month": "이번 달 남은 시간 {hours}",
   "{hours}-hour": "{hours}시간",
   "{hours}h {minutes}m": "{hours}시간 {minutes}분",
   "{hours}h {minutes}min": "{hours}시간 {minutes}분",

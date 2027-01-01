@@ -16223,6 +16223,7 @@
   "{host} is blocked from reaching Mexerica": "{host} ma zablokowany dostęp do Mexerica",
   "{host} is not a trusted host yet": "{host} nie jest jeszcze zaufanym hostem",
   "{hours} h": "{hours} godz",
+  "{hours} left this month": "W tym miesiącu pozostało {hours}",
   "{hours}-hour": "{hours} godz.",
   "{hours}h {minutes}m": "{hours}h {minutes}m",
   "{hours}h {minutes}min": "{hours}h {minutes}min",
