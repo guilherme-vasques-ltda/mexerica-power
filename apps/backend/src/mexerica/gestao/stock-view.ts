@@ -53,6 +53,7 @@ const BLOCKS = [
   'refund_requested',
   'refund_disputed',
   'refund_incomplete',
+  'refund_failed',
   'refunded',
   'plan_not_granted',
   'forbidden',

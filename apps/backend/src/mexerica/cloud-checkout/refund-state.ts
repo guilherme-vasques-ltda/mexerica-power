@@ -213,7 +213,7 @@ export async function holdRefundRequest(
     { _id: orderId, hold: { $exists: false } },
     { $set: { hold } },
   )
-  const review = hold === 'disputed' ? 'refund_disputed' : 'refund_incomplete'
+  const review = hold === 'disputed' ? 'refund_disputed' : hold
 
   await cloudCheckouts().updateOne(
     { _id: orderId, refundRequestedAt: { $exists: true }, refundedAt: { $exists: false } },

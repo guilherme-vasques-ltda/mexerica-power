@@ -12,7 +12,7 @@ import { askChange, CONFIRMATION_TTL_MS, takeChange } from './confirmations'
 import { billingIntent, parseBillingActionRequest } from './billing-action-input'
 import { BILLING_ACTION_TABLE } from './billing-action-table'
 import { loadBillingActionContext, makeBillingActionView } from './billing-action-view'
-import { isResolution, makeResolutionView } from './billing-resolve'
+import { failedRefundsKnown, isResolution, makeResolutionView } from './billing-resolve'
 import { isRecordId } from './profiles'
 
 import type { Asker } from './confirmations'
@@ -167,6 +167,9 @@ function actionOperation(stage: 'preview' | 'act', deps: BillingActionDeps): Ope
           ? new Date(input.now.getTime() + CONFIRMATION_TTL_MS)
           : request.expiresAt!
       const actionPorts = ports(deps)
+
+      if (!(await failedRefundsKnown(request, actionPorts, input.now)))
+        return refused('provider_unavailable', 503)
       const view = isResolution(request.action)
         ? await makeResolutionView(request, actionPorts, input.now, expiresAt)
         : await subscriptionView(request, actionPorts, input.now, expiresAt, keepMs(deps))

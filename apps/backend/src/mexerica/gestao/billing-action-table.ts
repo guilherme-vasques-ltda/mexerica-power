@@ -11,6 +11,7 @@ export const BILLING_ACTION_TABLE = {
   grant_credits: { confirmation: 'billing.grant_credits' },
   resolve_payment: { confirmation: 'billing.resolve_payment' },
   resolve_handoff: { confirmation: 'billing.resolve_handoff' },
+  resolve_refund: { confirmation: 'billing.resolve_refund' },
   retry_refund: { confirmation: 'billing.retry_refund' },
 } satisfies Record<BillingActionName, { confirmation: string }>
 
