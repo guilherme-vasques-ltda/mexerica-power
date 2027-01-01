@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 538] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 550] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { randomUUID } from 'node:crypto'
@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, pickedBy, questionOf } from './step-activity.ts'
-import { asApproval, namedNow, pressesAnswer, sightNaming } from './approve-step.ts'
+import { asApproval, namedNow, namesUnder, pressesAnswer, sightNaming } from './approve-step.ts'
 import { changedBeforeSend, noteHeld, runThroughPause } from './step-held.ts'
 import { answeredBy } from './page-answer.ts'
 import { createNameSteps } from './step-name.ts'
@@ -198,6 +198,11 @@ export function createStepWork(deps: Deps) {
 
           return fail('screen_unavailable')
         }
+        if (!step.ends && attempted.pressedAgain(step, target, () => deps.cursor(target!.window))) {
+          report('failed', 'already_handled')
+
+          return 'uncertain'
+        }
         // A key on "Approve" says nothing of what it answers: the person does it.
         if (target && pressesAnswer(step, step.presses && deps.cursor(target.window)))
           return fail('locked')
@@ -270,7 +275,12 @@ export function createStepWork(deps: Deps) {
           continue
         }
         const { generation } = current.grant
+        const named = () => (target ? namesUnder(step, () => deps.cursor(target.window)) : [])
+        // One reading may go unanswered, and a key nobody knows the place of is not pressed.
+        const under = await watchFor(named, signal)
 
+        if (signal.aborted) return 'stopped'
+        if (!under) return fail('locked')
         deps.paid?.(true)
         const { outcome, sent, savedOnDesktop, tab, another, askedName } = await run(step)
 
@@ -363,10 +373,12 @@ export function createStepWork(deps: Deps) {
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
           if (step.step?.action === 'type_text' || editsDraft(step))
             attempted.interrupted(current.steps, index, target)
+          attempted.unseen(step, target, under)
           report('unconfirmed')
           await place.settle(index, false)
           break
         }
+        attempted.unseen(step, target, under)
         report('uncertain', reason)
 
         return 'uncertain'
