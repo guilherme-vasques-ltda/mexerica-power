@@ -9,17 +9,12 @@ import path from 'node:path'
 import { setGlobalDispatcher } from 'undici'
 
 import { MEXERICA_ENGINE_VPS_ENABLED } from '../../../src/mexerica/availability.ts'
-import { brandText } from '../../../src/mexerica/brand.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { botStorageHost } from '../../mexerica/bot-storage-host.ts'
 import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
-import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
-import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
-import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
-import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
   defaultDeviceLabel,
   machineModel,
@@ -28,22 +23,21 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
-import { includeBundledPi } from '../mexerica/bundled-pi.ts'
-import { startVps } from '../mexerica/engine/vps.ts'
-import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { toolPilot } from '../mexerica/tool-pilot.ts'
+import { startVps } from '../mexerica/engine/vps.ts'
 
-import { readAgentUsage } from './agent-cli-usage.ts'
 import { probeAgentCli } from './agent-cli.ts'
+import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
 import { npmAgentUpdate } from './agent-update-request.ts'
 import { withE2eStagedUpdate } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
-import { bundledModelProbe } from './bundled-model-probe.ts'
 import { cliAutoUpdate, readCliAutoInstall } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
+import { cliWhatsappProgram } from '../../mexerica/whatsapp-cli-update.ts'
 import {
   cliSession,
   formatRuntimeSummary,
@@ -51,21 +45,27 @@ import {
   watchRefreshTargets,
 } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
-import { stopAllComputerAccess } from './computer-access.ts'
 import { readBundle } from './config.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
 import { LocalRuntimeController } from './controller.ts'
 import { cuaInputCleanup } from './cua-host.ts'
+import { cliAccess } from '../../mexerica/computer-access/tunnel.ts'
+import { removeLeftVaultFiles } from '../../mexerica/vault-openings.ts'
 import { enableDesktopPool, watchDesktops } from './desktop-pool.ts'
 import { deviceCredentialFor, exitRevoked, ownsMachine, tunnelUrlFor } from './device-credential.ts'
 import { envProxy } from './env-proxy.ts'
 import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
-import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
+import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { includeBundledPi } from '../mexerica/bundled-pi.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { poolDesktops } from './pool-desktops.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
@@ -161,9 +161,7 @@ const engine = MEXERICA_ENGINE_VPS_ENABLED
   : undefined
 const pilot = toolPilot(
   dataDir,
-  ownsMachine(deviceCredential) &&
-    Boolean(process.env.NUPHOS_CLI_EXE) &&
-    process.platform !== 'win32',
+  ownsMachine(deviceCredential) && !!process.env.NUPHOS_CLI_EXE && process.platform !== 'win32',
   process.env.MEXERICA_TOOL_UPDATES,
 )
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
@@ -295,7 +293,7 @@ const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, process.env, undefined, asy
   await pilot
     .check(
       async () => (await idle()) && !agentUpdates.updating(),
-      (provider) => Boolean(controller.state().agents[provider].cli?.installed),
+      (provider) => !!controller.state().agents[provider].cli?.installed,
       deps.userEnv,
     )
     .catch(() => log('Tool update deferred'))

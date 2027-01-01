@@ -53,7 +53,7 @@ export async function previewTurnAccess(
     }
     const turn = ownerCatalogTurn(args, turnKey)
     const coreBytes = turn
-      ? await catalogCoreBytes({ sessionId, teamId, userId }).catch(() => {})
+      ? await catalogCoreBytes({ sessionId, teamId, userId }).catch(() => undefined)
       : undefined
 
     const access = await previewSessionAccess(

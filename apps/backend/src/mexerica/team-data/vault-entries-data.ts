@@ -1,7 +1,7 @@
 // What typed Vault entries keep, for the registry (MEP-561): the person's own, sealed on their
 // devices, gone with the account as the legacy items are.
-import { eraseVaultProofs } from '../vault-approval/proof'
 import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
+import { eraseVaultProofs } from '../vault-approval/proof'
 import { eraseVaultEntries } from '../vault-entries/store'
 import { VAULT_OPENINGS_COLLECTION, vaultOpenings } from '../vault-openings/store'
 import { eraseVaultPasswords, eraseVaultRecoveryWraps } from '../vault-password/store'

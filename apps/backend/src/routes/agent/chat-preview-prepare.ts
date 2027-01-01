@@ -21,37 +21,47 @@ import { isBot } from '@/lib/agent/db/read-state'
 import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
 import { childFromThreadReportNotice } from '@/lib/agent/thread-report-notice'
-import { todoNeedsLogin } from '@/lib/agent/todos'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
+import { todoNeedsLogin } from '@/lib/agent/todos'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
+import { planFirstLead } from '@/mexerica/plan-first/wording'
+import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
+import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
+import { lookupLimit } from '@/mexerica/lookup-limit'
+import { personsOwnTurn } from '@/mexerica/turn-human'
+import { inTurnLanguage } from '@/mexerica/transfer-conversation'
+import { withItemJobs } from '@/mexerica/item-jobs/run'
+import { withStopPoints } from '@/mexerica/stop-points/prompt'
+import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { reserveCorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { AppError } from '@/lib/errors'
-import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
-import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import {
   broughtByPackage,
   packageRoutineConnections,
 } from '@/mexerica/bot-packages/routine-connections'
+import { routineWebNote } from '@/mexerica/bot-packages/routine-search'
+import {
+  runsPackageRoutines,
+  unsupportedRoutineRuntime,
+} from '@/mexerica/bot-packages/routine-runtime'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { noteLeftTurn } from '@/mexerica/berga/left-turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
-import {
-  runsPackageRoutines,
-  unsupportedRoutineRuntime,
-} from '@/mexerica/bot-packages/routine-runtime'
-import { routineWebNote } from '@/mexerica/bot-packages/routine-search'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { editContinuity } from '@/mexerica/drive/edit-continuity'
+import { withChatAnswers } from '@/mexerica/engine/chat-answers'
 import { earlierTurns } from '@/mexerica/engine/earlier-turns'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
@@ -66,22 +76,13 @@ import { modelContextText } from '@/mexerica/model-context'
 import { passOpening } from '@/mexerica/chrome-extension/model-lock'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
 import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
-import { editContinuity } from '@/mexerica/drive/edit-continuity'
-import { withChatAnswers } from '@/mexerica/engine/chat-answers'
-import { withItemJobs } from '@/mexerica/item-jobs/run'
-import { lookupLimit } from '@/mexerica/lookup-limit'
-import { ownerWroteAgain } from '@/mexerica/outside-check/suspect-turn'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
-import { planFirstLead } from '@/mexerica/plan-first/wording'
-import { withReactionsContext } from '@/mexerica/reactions/turn-note'
-import { withStopPoints } from '@/mexerica/stop-points/prompt'
-import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
-import { inTurnLanguage } from '@/mexerica/transfer-conversation'
-import { personsOwnTurn, resumedInputs  } from '@/mexerica/turn-human'
 import { continuedChatPost } from '@/mexerica/turn-pause/chat'
-import { endVaultTurn } from '@/mexerica/vault-openings/turn'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
+import { resumedInputs } from '@/mexerica/turn-human'
+import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { endVaultTurn } from '@/mexerica/vault-openings/turn'
 import { workflowFailureLead } from '@/mexerica/workflows/failure-excerpt'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -95,10 +96,10 @@ import { turnInputMessages } from './turn-start-frame'
 import type { PreviewTurnMemory } from './chat-preview-memory'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
 import type { AgentChatBody } from './types'
+import type { CorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
-import type { CorrectionTurn } from '@/mexerica/berga/dispatch-correction-turn'
 import type { UIMessage } from 'ai'
 
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
@@ -206,9 +207,7 @@ export async function persistPreviewTurnContext(
   connections?: string[],
 ): Promise<void> {
   if (args.turnSource === IDLE_COMPACTION_SOURCE)
-    { await beginCompactionTurn(args.sessionId, args.teamId, args.userId, requestId);
-
- return; }
+    return await beginCompactionTurn(args.sessionId, args.teamId, args.userId, requestId)
 
   await resolveTurnReply(args)
   const requiredReviewer = await requiredReviewerForTurn(args, turnInputMessages(args.messages))
@@ -682,11 +681,11 @@ export async function preparePreviewTurn(
     const text = typed ?? post?.text
 
     if (messageId && text) {
-      const source = { sessionId, teamId, userId, messageId, turnKey: requestId, bot: Boolean(post) }
+      const source = { sessionId, teamId, userId, messageId, turnKey: requestId, bot: !!post }
 
       await import('@/lib/agent/memory-slots/controls')
         .then(({ captureOwnerTurn }) => captureOwnerTurn(source, text))
-        .catch(() => {})
+        .catch(() => undefined)
     }
   }
 

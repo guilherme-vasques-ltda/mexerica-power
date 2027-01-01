@@ -1,17 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
-
 import { engineReport } from '@/mexerica/engine/report'
 import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
-
 import { boxMetricsSchema } from '../metrics-schema'
-
 import { agentUpdateSchema } from './agent-update-schema'
 import { localUsageSchema } from './usage-schema'
-
 import type { TunnelPurpose } from './tunnel-purpose'
-
 export type { TunnelPurpose }
 export const RUNTIME_ACCESS_REVOKED = 'Your access to this computer was removed'
 
