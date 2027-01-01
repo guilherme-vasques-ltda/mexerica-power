@@ -63,3 +63,55 @@ describe('MEXERICA_CLOUD_SALE', () => {
     expect(mexericaCloudSaleConfig('test').unappliedReviewWaitMs).toBe(120_000)
   })
 })
+
+describe('MEXERICA_CLOUD_SALE=test', () => {
+  const service = {
+    MEXERICA_CLOUD_SALE: 'test',
+    MEXERICA_CLOUD_SALE_SERVICE_URL: 'https://billing.example.test',
+    MEXERICA_CLOUD_SALE_SERVICE_TOKEN: 't'.repeat(32),
+    MEXERICA_CLOUD_SALE_EVENT_SECRET: 's'.repeat(32),
+    MEXERICA_CLOUD_SALE_GRACE_MS: '1000',
+    MEXERICA_CLOUD_SALE_KEEP_MS: '5000',
+    MEXERICA_CLOUD_SALE_REMIND_BEFORE_MS: '2000,1000',
+  }
+  const keys = [...Object.keys(service), 'MEXERICA_PUBLIC_BACKEND_URL']
+  const before = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+  const read = (changes: Record<string, string> = {}) => {
+    Object.assign(process.env, service, { MEXERICA_PUBLIC_BACKEND_URL: '' }, changes)
+
+    return mexericaCloudSaleConfig('production')
+  }
+
+  afterEach(() => {
+    for (const key of keys)
+      if (before[key] === undefined) delete process.env[key]
+      else process.env[key] = before[key]
+  })
+
+  test('reads the service and the times, none of them assumed', () => {
+    expect(read()).toMatchObject({
+      mode: 'test',
+      service: {
+        url: 'https://billing.example.test',
+        graceMs: 1000,
+        keepMs: 5000,
+        remindBeforeMs: [2000, 1000],
+      },
+    })
+    for (const key of Object.keys(service).filter(
+      (name) => !['MEXERICA_CLOUD_SALE', 'MEXERICA_CLOUD_SALE_REMIND_BEFORE_MS'].includes(name),
+    ))
+      expect(() => read({ [key]: '' })).toThrow(key)
+  })
+
+  test('refuses weak or shared keys, a plain address and the official server', () => {
+    const refused: Record<string, string>[] = [
+      { MEXERICA_CLOUD_SALE_SERVICE_TOKEN: 'short' },
+      { MEXERICA_CLOUD_SALE_EVENT_SECRET: service.MEXERICA_CLOUD_SALE_SERVICE_TOKEN },
+      { MEXERICA_CLOUD_SALE_SERVICE_URL: 'http://billing.example.test' },
+      { MEXERICA_PUBLIC_BACKEND_URL: 'https://api.mexerica.app/' },
+    ]
+
+    for (const changes of refused) expect(() => read(changes)).toThrow('MEXERICA_CLOUD_SALE')
+  })
+})
