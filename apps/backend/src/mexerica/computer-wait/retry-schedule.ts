@@ -15,13 +15,15 @@ export function retrySchedule(
     offlineSince,
   }: { usage: PendingUserMessage['usageHold'] | false; offlineSince: string | undefined },
 ) {
-  // A try that found the computer away is no refusal: the count starts over.
-  const attempts = offlineSince ? 1 : (queued.attempts ?? 0) + 1
+  // Each try has its own number, which says whether the agent got it (queue-delivery).
+  const attempts = (queued.attempts ?? 0) + 1
+  // One that found the computer away is no refusal: the count of those starts over.
+  const awayTries = offlineSince ? attempts - 1 : queued.awayTries
   const now = Date.now()
   // Each try reads the whole history. A runtime still refusing after a few quick
   // ones is busy for minutes, so every replica's backstop and retry wait it out.
   // A known end of the wait, such as a usage reset, is waited out from the first try.
-  const waited = attempts >= QUICK_REFUSALS
+  const waited = attempts - (awayTries ?? 0) >= QUICK_REFUSALS
   const reset = Math.min(Date.parse((usage || undefined)?.until ?? ''), now + USAGE_WAIT_MS)
   const resetAhead = reset > now
   // Out of usage with no reset ahead, each wait doubles, up to the hourly look. Only such refusals
@@ -39,5 +41,5 @@ export function retrySchedule(
 
   const usageHold = usage ? { ...usage, ...(unknownTries && { unknownTries }) } : undefined
 
-  return { attempts, now, retryAfter, usageHold }
+  return { attempts, awayTries: awayTries || undefined, now, retryAfter, usageHold }
 }
