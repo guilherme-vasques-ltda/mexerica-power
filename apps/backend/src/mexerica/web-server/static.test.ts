@@ -52,6 +52,7 @@ describe('the built page', () => {
       expect(policy).toContain(rule)
     expect(answer.headers.get('x-content-type-options')).toBe('nosniff')
     expect(answer.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(answer.headers.get('strict-transport-security')).toBe('max-age=31536000')
   })
 
   test('answers a page address with the page', async () => {

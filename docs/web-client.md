@@ -32,12 +32,16 @@ installation changes.
 | `MEXERICA_WEB_IP_KEY`           | both    | 32 characters or more. Signs the visitor's address to the API.      |
 | `MEXERICA_WEB_SECRET`           | page    | 32 characters or more. Part of the key of the sessions in Redis.    |
 | `MEXERICA_WEB_API_URL`          | page    | Where the server reaches the API.                                   |
-| `MEXERICA_WEB_API_PUBLIC_URL`   | page    | Where the browser reaches the API, for signing in with a provider.  |
+| `MEXERICA_WEB_API_PUBLIC_URL`   | page    | The API's public address, for signing in with a provider.           |
 | `MEXERICA_WEB_REDIS_URL`        | page    | Redis (Valkey) by direct address, with the user below.              |
 | `MEXERICA_WEB_CLIENT_IP_SOURCE` | page    | As [`CLIENT_IP_SOURCE`](client-ip.md), for the page's own visitors. |
 | `MEXERICA_WEB_PORT`             | page    | 19600 by default.                                                   |
 
 The page's server takes nothing from the API's configuration or database.
+
+`MEXERICA_WEB_API_PUBLIC_URL` must be the very address the API builds its provider returns with
+(`MEXERICA_AUTH_BASE_URL`), with the same host name. Otherwise the provider's return is refused as
+`invalid_state`. With Compose both come from `MEXERICA_PUBLIC_BACKEND_URL`.
 
 ## The Redis user
 

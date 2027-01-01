@@ -121,6 +121,24 @@ describe.skipIf(!REDIS_URL)('the session in Redis', () => {
     expect(await user.admin.get(key)).not.toBe(first)
   })
 
+  test('never brings back a session removed while it was being used', async () => {
+    const id = await sessions().start(TOKEN)
+    const signedOutMeanwhile = {
+      ...store,
+      read: async <T>(...args: Parameters<typeof store.read>) => {
+        const found = await store.read<T>(...args)
+
+        await store.drop(...args)
+
+        return found
+      },
+    }
+
+    now += 61_000
+    await createSessions(signedOutMeanwhile, apiUrl, () => now).use(id)
+    expect(await user.admin.exists(`mexerica:web:session:${digest(id)}`)).toBe(0)
+  })
+
   test('keeps the session when the token cannot be held for ending', async () => {
     const id = await sessions().start(TOKEN)
 
