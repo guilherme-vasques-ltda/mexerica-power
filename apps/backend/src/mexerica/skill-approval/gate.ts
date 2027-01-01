@@ -223,12 +223,16 @@ export async function gateSkillReplay(
   await gateDirectChange(scope, name, actor)
 }
 
-/** Called once a skill is deleted: nothing of it waits any more, kept files included. */
-export async function forgetHeldSkill(scope: string, name: string): Promise<void> {
+/** Discard held changes and their files after deletion, or only a restoration after deleting its entry. */
+export async function forgetHeldSkill(
+  scope: string,
+  name: string,
+  { restorationOnly = false }: { restorationOnly?: boolean } = {},
+): Promise<void> {
   if (!teamOfSkillScope(scope)) return
   const waiting = await active.store.waiting(scope, name)
 
-  if (!waiting) return
+  if (!waiting || (restorationOnly && !waiting.edit?.restoredFrom)) return
   if (waiting.edit)
     await dropKept(
       scope,

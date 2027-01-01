@@ -15,7 +15,9 @@ import * as outbound from '@/lib/net/safe-outbound'
 import { repoTarball } from '@/lib/test/repo-tarball'
 import { teamSkillsRoutes } from '@/routes/team-skills'
 
+import { keptKey } from '../skill-approval/edits'
 import { createSkillApprovalRoutes } from '../skill-approval/routes'
+import { mongoSkillApprovalStore } from '../skill-approval/store'
 
 import { createSkillLinkRoutes } from './routes'
 import { checkSkillLinks, defaultLinkWatchDeps } from './watch'
@@ -275,6 +277,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
 
     expect(status).toBe(201)
   }
+
   const mine = skillMd('invoices', 'Ask Finance above R$ 500.')
 
   test('a hand-made skill with local edits survives link, refusal, bulk update and a late edit', async () => {
@@ -630,6 +633,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
     expect((await apply(editor, mine, '?scope=personal')).status).toBe(200)
   })
 
+  test('removing SKILL.md with an attachment preserves a first approval', async () => {
+    const name = 'invoices'
+    const path = 'invoices/SKILL.md'
+    const key = `skills/${path}`
+
+    await setPolicy('require_approval')
+    await save(path, skillMd(name, 'Awaiting approval.'))
+    await save('invoices/guide.md', 'Supporting file')
+    const waiting = await mongoSkillApprovalStore.waiting(scope, name)
+
+    expect(waiting?.name).toBe(name)
+    expect(waiting?.edit).toBeUndefined()
+    expect(
+      (await call(admin, 'DELETE', `/skills/object?key=${encodeURIComponent(key)}`)).status,
+    ).toBe(204)
+    expect(read(path)).toBeUndefined()
+    expect(await mongoSkillApprovalStore.waiting(scope, name)).toEqual(waiting)
+    await save(path, skillMd(name, 'Updated draft.'))
+    expect((await pending()).map((entry) => entry.name)).toEqual([name])
+  })
+
   describe('an earlier team instruction proposed from its history', () => {
     const name = 'invoices'
     const path = 'invoices/SKILL.md'
@@ -742,5 +766,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
       expect(await history()).toBeUndefined()
       expect((await propose()).status).toBe(409)
     })
+
+    test.each([false, true])(
+      'deleting SKILL.md clears its restore proposal (with attachment: %s)',
+      async (hasAttachment) => {
+        const guide = 'invoices/guide.md'
+        const key = `skills/${path}`
+        const kept = keptKey(scope, key)
+
+        if (hasAttachment) {
+          await save(guide, 'Supporting file')
+          await save(path, skillMd(name, 'Sort by amount.'))
+          expect(
+            (await call(admin, 'POST', '/approval/restore', { name, base: 4, revision: 3 })).status,
+          ).toBe(200)
+        } else expect((await propose()).status).toBe(200)
+        expect((await pending()).map((entry) => entry.name)).toEqual([name])
+        expect(objects.get(kept)?.toString()).toBe(hasAttachment ? second : first)
+        expect(
+          (await call(admin, 'DELETE', `/skills/object?key=${encodeURIComponent(key)}`)).status,
+        ).toBe(204)
+        expect(await pending()).toHaveLength(0)
+        expect(await mongoSkillApprovalStore.waiting(scope, name)).toBeNull()
+        expect(objects.has(kept)).toBe(false)
+        expect(read(path)).toBeUndefined()
+        expect(read(guide)).toBe(hasAttachment ? 'Supporting file' : undefined)
+
+        const replacement = skillMd(name, 'New instructions')
+
+        await save(path, replacement)
+        expect(read(path)).toBe(replacement)
+      },
+    )
   })
 })
