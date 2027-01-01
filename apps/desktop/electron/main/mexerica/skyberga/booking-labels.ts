@@ -89,12 +89,19 @@ export const finishesAs = (role: string, label: string) =>
   (role === 'AXButton' || isDrawn(role)) && finishes(label)
 
 /** To subscribe, by a whole name: a longer one is a text about it. */
-const SUBSCRIBES = new RegExp(
-  `^(?:subscribe|assinar|assine|assinar plano|assine já|subscrever|suscribirse|suscribirme|suscríbete|suscribite|s abonner|je m abonne|abonnez vous|abonnieren|abonnati|subskrybuj|подписаться|оформить подписку|підписатися|оформити підписку|berlangganan|登録する|定期購入|購読する|구독|구독하기|订阅|訂閱|สมัครสมาชิก|सदस्यता लें|সাবস্ক্রাইব করুন|سبسکرائب کریں)(?: (?:now|agora|ahora|maintenant|ora|jetzt|teraz|сейчас|зараз|sekarang))?$`,
-  'u',
+const SUBSCRIBES = new Set(
+  `
+    subscribe|subscribe now|assinar|assinar agora|assine|assine agora|assine já|subscrever|subscrever agora
+    |suscribirse|suscribirme|suscríbete|suscribite|suscribirse ahora|s abonner|je m abonne|abonnez vous
+    |abonnieren|jetzt abonnieren|abbonati|abbonati ora|subskrybuj|подписаться|оформить подписку
+    |підписатися|оформити підписку|berlangganan|berlangganan sekarang|登録する|定期購入|購読する
+    |구독|구독하기|订阅|訂閱|立即订阅|立即訂閱|สมัครสมาชิก|सदस्यता लें|সাবস্ক্রাইব করুন|سبسکرائب کریں
+  `
+    .split('|')
+    .map((name) => name.trim()),
 )
 
-export const subscribes = (label: string) => SUBSCRIBES.test(wordsOf(label))
+export const subscribes = (label: string) => SUBSCRIBES.has(wordsOf(label))
 
 export function books(label: string): boolean {
   const name = label.normalize('NFC').toLowerCase()
