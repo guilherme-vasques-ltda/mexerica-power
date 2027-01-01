@@ -108,6 +108,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     const front = seen && core.driver.metadata(window, seen)
     const expected = stamp(snapshot, identity)
 
+    console.log(`[numbers] press front=${String(Boolean(front))} same=${String(front?.surfaceIdentity === snapshot.surfaceIdentity)} stamp=${String(Boolean(expected))}`)
     if (!front || front.surfaceIdentity !== snapshot.surfaceIdentity || !expected)
       return 'quick_point_first'
     const requestId = randomUUID()
@@ -134,6 +135,8 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
         () => core.runtime.submit(intent, turnId),
       )
       const outcome = actionOutcome(result)
+
+      console.log(`[numbers] outcome ${JSON.stringify(outcome)} ${JSON.stringify(result).slice(0, 500)}`)
 
       if (outcome.ok || outcome.reason === 'unconfirmed') return null
       const { reason } = outcome

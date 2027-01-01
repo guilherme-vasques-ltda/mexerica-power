@@ -120,6 +120,7 @@ export function createNumbers(deps: NumberDeps) {
       draw(next)
       say(view(next, 'renewed'))
     } else {
+      console.log(`[numbers] moved ${next ? JSON.stringify(next.reading.snapshot.nodes.filter((n) => n.frame).map((n) => [n.role, n.label ?? n.title, n.frame!.x, n.frame!.y]).filter((n) => !shown!.reading.snapshot.nodes.some((o) => o.frame && o.role === n[0] && (o.label ?? o.title) === n[1] && o.frame.x === n[2] && o.frame.y === n[3]))).slice(0, 600) : 'no reading'}`)
       if (moving === null) {
         before = { shown, at: 0 }
         deps.draw([])
