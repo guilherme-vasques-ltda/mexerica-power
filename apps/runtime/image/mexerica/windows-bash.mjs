@@ -108,7 +108,9 @@ const words = () => {
   const locale = Intl.DateTimeFormat().resolvedOptions().locale
   const [language] = locale.split('-')
 
-  return DOWNLOADING[locale] ?? DOWNLOADING[language === 'zh' ? 'zh-CN' : language] ?? DOWNLOADING.en
+  return (
+    DOWNLOADING[locale] ?? DOWNLOADING[language === 'zh' ? 'zh-CN' : language] ?? DOWNLOADING.en
+  )
 }
 
 let installing

@@ -19,7 +19,9 @@ const place = ({ baseUrl, id }) => {
 
 /** The key connections Pi knows more about than the service said, as Pi registers them. */
 export function learnedProviders(models) {
-  const known = new Map(models.filter((model) => !keyed(model)).map((model) => [place(model), model]))
+  const known = new Map(
+    models.filter((model) => !keyed(model)).map((model) => [place(model), model]),
+  )
   const providers = new Map()
   for (const model of models.filter(keyed)) {
     const same = known.get(place(model))
