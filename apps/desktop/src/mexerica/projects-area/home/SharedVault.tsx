@@ -23,7 +23,7 @@ export function SharedVault({
         <header className="project-home-bar">
           <IconButton
             label={t('Back')}
-            icon={<ArrowLeft aria-hidden className="rtl:rotate-180" />}
+            icon={<ArrowLeft aria-hidden />}
             onClick={onBack}
           />
           <div className="project-home-title">

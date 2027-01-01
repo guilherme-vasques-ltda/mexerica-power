@@ -64,11 +64,12 @@ async function ofScheduled(id: string, through: readonly string[]): Promise<stri
 async function ofMessage(metadata: MessageMetadata, through: readonly string[]): Promise<Said> {
   const { sender, source, sourceSessionId, askedBy, askedByOthers, askedFrom, sentAt } = metadata
 
-  if (metadata.unattested || metadata.guest) return null
+  // An Agent's access names the person it acts for, not who asked it.
+  if (metadata.unattested || metadata.guest || metadata.agentWritten) return null
   if (sender.type === 'user')
     return source === 'nuphos' || source === 'agent.thread' ? [sender.id] : null
   if (sender.type === 'agent') {
-    if (sender.onBehalfOf) return [sender.onBehalfOf.id]
+    if (sender.onBehalfOf) return null
     const people = await ofMoment(
       askedFrom?.sessionId ?? sourceSessionId ?? sender.id,
       Date.parse(askedFrom?.at ?? sentAt),
@@ -190,6 +191,6 @@ export async function turnPeople(
     [conversation.userId, turn.userId],
     ask.people,
     ...chats,
-    more === 'last' ? [] : more,
+    more === 'last' ? (joining?.askedBy ? [joining.askedBy] : []) : more,
   ])
 }

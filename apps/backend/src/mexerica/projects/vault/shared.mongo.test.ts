@@ -7,6 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { reminders } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
@@ -16,6 +17,7 @@ import { devices, items as vaultItems } from '@/lib/vault'
 
 import { stampChromeAsk } from '../../chrome-extension/asker'
 import { withAskedBy } from '../../own-request/mark'
+import { asAgent } from '../../reserved-bots/scope'
 import { PROJECT_VAULT_TEAM_DATA } from '../../team-data/projects-data'
 import { vaultOpenings } from '../../vault-openings/store'
 import { beforeVaultSteer, openForTurn } from '../../vault-openings/turn'
@@ -182,6 +184,7 @@ describe.skipIf(!database)('Projects • Vault items shared with who sees the pr
         _id: new ObjectId(id),
         name: ['Ana', 'Bruno', 'Carla'][at],
         email: `${id}@example.invalid`,
+        createdAt: long,
       })) as never,
     )
   })
@@ -330,6 +333,74 @@ describe.skipIf(!database)('Projects • Vault items shared with who sees the pr
       { $unset: { 'mexericaChromeAsks.0.people': '' } },
     )
     expect(await open(unknown)).toEqual([])
+  })
+
+  test('a message an Agent writes with its person’s access closes it: who asked is not known', async () => {
+    await share()
+    const person = await createMessageMetadata(ana, 'nuphos')
+    const token = { id: 't1', kind: 'agent' as const, name: 'Bot' }
+    const written = async (cli?: typeof token) => {
+      let metadata: object = {}
+
+      await asAgent(
+        { req: { method: 'POST', path: '/agent/chat' }, set: () => undefined } as never,
+        { observer: '', userId: ana, teamId },
+        async () => {
+          metadata = await createMessageMetadata(ana, 'nuphos', undefined, cli as never)
+        },
+      )
+
+      return metadata
+    }
+
+    expect(await open(await begin(await talk(ana), [{ metadata: person }]))).toEqual(['LOJA'])
+    for (const metadata of [
+      // An agent token, a run's token, and the same message from before it was marked.
+      await written(token),
+      await written(),
+      await createMessageMetadata(ana, 'nuphos', undefined, token as never),
+    ]) {
+      expect(await open(await begin(await talk(ana), [{ metadata }]))).toEqual([])
+      const running = await begin(await talk(ana), [{ metadata: person }])
+
+      expect(
+        await passesShared(
+          { userId: ana, teamId, sessionId: running },
+          { owner: ana, item: 'LOJA' },
+          metadata as never,
+        ),
+      ).toBe(false)
+    }
+  })
+
+  test('what the app keeps for itself never passes, nor a key that changed hands', async () => {
+    await share()
+    const passes = async (owner: string, name: string) => {
+      const sessionId = await begin(await talk(ana), [{ metadata: said(ana) }])
+
+      return (await vaultGate({ userId: ana, teamId, sessionId }))!.items([{ owner, item: name }])
+    }
+    const KEPT = 'mexerica.project-notes.key'
+
+    expect(await passes(ana, 'LOJA')).toEqual([true])
+    await vaultItems().updateOne({ _id: key }, { $set: { userId: bruno } })
+    expect(await passes(bruno, 'LOJA')).toEqual([false])
+    await vaultItems().updateOne({ _id: key }, { $set: { userId: ana, name: KEPT } })
+    expect(await passes(ana, KEPT)).toEqual([false])
+  })
+
+  test('a notice that joins the turn counts for whoever it follows', async () => {
+    await share()
+    const running = await begin(await talk(ana), [{ metadata: said(ana) }])
+    const joined = (by: string) =>
+      passesShared(
+        { userId: ana, teamId, sessionId: running },
+        { owner: ana, item: 'LOJA' },
+        withAskedBy(systemSender('nuphos:decision', 'x'), by),
+      )
+
+    expect(await joined(bruno)).toBe(true)
+    expect(await joined(carla)).toBe(false)
   })
 
   test('work handed on through Agents keeps who asked first', async () => {
