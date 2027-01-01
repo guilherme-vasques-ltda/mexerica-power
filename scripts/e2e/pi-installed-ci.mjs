@@ -278,7 +278,12 @@ function proofs() {
     const usual = 'C:\\t'
 
     mkdirSync(usual, { recursive: true })
-    const first = own('own', { TEMP: usual, TMP: usual }, ['--upgrade', over()])
+    const first = prove(
+      'enter',
+      { ...env, TEMP: usual, TMP: usual },
+      ['--times', '8', '--upgrade', over()],
+      'pi-installed-enter.ts',
+    )
 
     return [first]
   }
