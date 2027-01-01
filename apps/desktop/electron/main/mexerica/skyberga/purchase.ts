@@ -20,7 +20,9 @@ const LOOKS = new RegExp(
   'u',
 )
 const DOES = new RegExp(
-  word('make|place|complete|finish|confirm|do|faz|faç|finaliz|conclu|fech|realiz|ha[zc]|termin|fai|mach'),
+  word(
+    'make|place|complete|finish|confirm|do|faz|faç|finaliz|conclu|fech|realiz|ha[zc]|termin|fai|mach',
+  ),
   'u',
 )
 const ORDER = new RegExp(
