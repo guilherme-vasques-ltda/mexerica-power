@@ -21,6 +21,15 @@ const OPENING_MS = 60_000
 const unavailable = () =>
   new AppError(409, 'resume_closed', 'This purchase can no longer be resumed')
 
+const needsSupport = () =>
+  new AppError(409, 'needs_support', 'This purchase needs support before it can resume')
+
+/** Paying would not open these computers: only the operator who suspended them can. */
+const suspendedByOperator = async (purchaseId: string) =>
+  (await ordersInPurchase(purchaseId)).some(
+    (unit) => unit.status !== 'closed' && unit.access?.operatorSuspendedAt,
+  )
+
 export async function resumeCloudPurchase(
   args: { teamId: string; userId: string; request: CloudResumeRequest },
   settings: CustomerReadSettings,
@@ -46,8 +55,9 @@ export async function resumeCloudPurchase(
     keepUntil <= now
   )
     throw unavailable()
-  if (sale.paymentReview || sale.manualReview || sale.review)
-    throw new AppError(409, 'needs_support', 'This purchase needs support before it can resume')
+  if (sale.paymentReview || sale.manualReview || sale.review) throw needsSupport()
+
+  if (await suspendedByOperator(purchaseId)) throw needsSupport()
 
   const target = cloudReturnTarget(args.request.returnTo, args.teamId)
 
@@ -120,8 +130,7 @@ export async function resumeCloudPurchase(
   const { quote } = await resolveResumeOffer(sale, settings)
 
   if (!quote) throw new AppError(409, 'offer_unavailable', 'This offer is not available')
-  if ((quote.units ?? 1) !== units.length)
-    throw new AppError(409, 'needs_support', 'This purchase needs support before it can resume')
+  if ((quote.units ?? 1) !== units.length) throw needsSupport()
   if (!matchesReviewed(args.request, quote))
     throw new AppError(409, 'quote_changed', 'Review the current offer before resuming')
   const accepted = { ...order, quote }
@@ -205,6 +214,17 @@ export async function resumeCloudPurchase(
       throw new AppError(409, 'resume_in_progress', 'A resume payment is being opened')
   }
 
+  if (await suspendedByOperator(purchaseId)) {
+    await cloudCheckouts().updateOne(
+      {
+        _id: sale._id,
+        'resumeAttempt.attemptKey': args.request.attemptKey,
+        'resumeAttempt.status': 'pending',
+      },
+      { $unset: { resumeAttempt: '' } },
+    )
+    throw needsSupport()
+  }
   await attachInTime(ports, intent, settings.attachTimeoutMs)
   const opened = await cloudCheckouts().updateOne(
     {

@@ -38,8 +38,12 @@ export type CloudBillingAction = {
   fingerprint: string
   reason: string
   command: BillingActionCommand
+  /** The subscription's state when the action began, which undoing a cancellation returns to. */
+  priorStatus: RenewalRecord['status']
   status: 'pending' | 'done'
   createdAt: Date
+  /** When a suspension last refused new use; the action ends once nothing is left open. */
+  suspendingAt?: Date
   completedAt?: Date
   providerResult?: { status: 'applied' | 'pending'; effectiveAt?: Date; amountMinor?: number }
 }

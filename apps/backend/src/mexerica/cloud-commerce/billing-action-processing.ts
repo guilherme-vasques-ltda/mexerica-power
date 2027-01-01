@@ -11,7 +11,10 @@ import {
   cloudCheckouts,
   ensureBillingActionIndexes,
 } from '../cloud-checkout/store'
+import { notifyOnce } from '../cloud-checkout/operator-notices'
 import { stockOrders } from '../cloud-stock/store'
+
+import { suspendComputers } from './billing-action-suspend'
 
 import type {
   BillingActionCommand,
@@ -85,8 +88,11 @@ async function finishBillingAction(
   now: Date,
   keepMs: number,
 ) {
+  let endedMeanwhile = false
+
   await ensureCloudHistoryIndexes()
   await withTransaction(async (session) => {
+    endedMeanwhile = false
     const current = await cloudBillingActions().findOne(
       { _id: action._id, status: 'pending' },
       { session },
@@ -126,21 +132,24 @@ async function finishBillingAction(
       }
     } else if (command.action === 'cancel' && command.when === 'period_end') {
       if (!renewal) throw new Error('Subscription renewal state is missing')
-      renewal = { ...renewal, status: 'ending', revision: renewal.revision + 1, checkedAt: now }
-      set.renewal = renewal
+      // The period may have ended while the provider's answer was on its way.
+      if (renewal.status !== 'retained') {
+        renewal = { ...renewal, status: 'ending', revision: renewal.revision + 1, checkedAt: now }
+        set.renewal = renewal
+      }
       set.operatorCancellation = {
         actionId: action._id,
-        priorStatus: sale.renewal!.status,
+        priorStatus: action.priorStatus,
         when: 'period_end',
       }
     } else if (command.action === 'cancel' && command.when === 'now') {
       if (!renewal || !Number.isSafeInteger(keepMs) || keepMs <= 0)
         throw new Error('Subscription retention settings are unavailable')
-      renewal = retainedRenewal(sale, now, keepMs)
+      if (renewal.status !== 'retained') renewal = retainedRenewal(sale, now, keepMs)
       set.renewal = renewal
       set.operatorCancellation = {
         actionId: action._id,
-        priorStatus: sale.renewal!.status,
+        priorStatus: action.priorStatus,
         when: 'now',
       }
       await stockOrders().updateMany(
@@ -149,21 +158,17 @@ async function finishBillingAction(
         { session },
       )
     } else if (command.action === 'undo_cancel') {
-      if (!renewal || renewal.status !== 'ending') throw new Error('Cancellation state changed')
-      renewal = {
-        ...renewal,
-        status: sale.operatorCancellation?.priorStatus ?? 'active',
-        revision: renewal.revision + 1,
-        checkedAt: now,
-      }
-      set.renewal = renewal
+      // Past the period's end the files stay kept: the next paid invoice brings the computer back.
+      if (renewal?.status === 'ending') {
+        renewal = {
+          ...renewal,
+          status: sale.operatorCancellation?.priorStatus ?? 'active',
+          revision: renewal.revision + 1,
+          checkedAt: now,
+        }
+        set.renewal = renewal
+      } else endedMeanwhile = true
       unset.operatorCancellation = ''
-    } else if (command.action === 'suspend') {
-      await stockOrders().updateMany(
-        { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: { $ne: 'closed' } },
-        { $set: { 'access.operatorSuspendedAt': now } },
-        { session },
-      )
     } else if (command.action === 'resume') {
       await stockOrders().updateMany(
         { $or: [{ purchaseId: sale._id }, { _id: sale._id }], status: { $ne: 'closed' } },
@@ -215,6 +220,8 @@ async function finishBillingAction(
       session,
     )
   })
+
+  return { endedMeanwhile }
 }
 
 export async function processBillingAction(
@@ -242,7 +249,17 @@ export async function processBillingAction(
     return 'pending'
   }
   try {
-    await finishBillingAction(action, result, now, keepMs)
+    if (action.command.action === 'suspend') await suspendComputers(action, now)
+    const { endedMeanwhile } = await finishBillingAction(action, result, now, keepMs)
+
+    if (endedMeanwhile)
+      await notifyOnce(
+        action.purchaseId,
+        'needs_person',
+        ports,
+        `needs_person:undone_after_end:${action.attemptKey}`,
+        now,
+      )
   } catch (error) {
     logError('mexerica.cloud_sale.billing_action_not_saved', error)
 

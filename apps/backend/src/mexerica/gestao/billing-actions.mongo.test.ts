@@ -4,6 +4,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 
@@ -27,7 +30,7 @@ import { OWNER_TOKEN, NOW, setup, signedRequest } from './app-test-support'
 import type { BillingActionDeps } from './billing-act'
 import type { ProviderActionResult, SalePorts } from '../cloud-checkout/ports'
 import type { StockQuote } from '../cloud-stock/commerce'
-import type { RenewalRecord } from '../cloud-checkout/store'
+import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
 import type { CloudSubscription } from '../cloud-commerce/renewal'
 
 const enabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -1164,6 +1167,134 @@ describe.skipIf(!enabled)('actions on a computer with no renewal history yet', (
     expect((await accessOf(fixture))?.suspendedAt).toEqual(NOW)
     await payment(fixture, 'resume', 4)
     expect(await accessOf(fixture)).toEqual({ revision: 4 })
+  })
+
+  const noticeOf = (sale: CheckoutRecord) => ({
+    cycle: sale.renewal!.cycle,
+    stripe: {
+      ...sale.renewal!.cycle,
+      orderId: sale._id,
+      customerId: sale.session!.stripeCustomerId,
+      quote: sale.quote,
+      amountPaidMinor: sale.quote.amountMinor,
+      paidAt: periodStart,
+      settlement: 'paid',
+      subscriptionActive: true,
+      cancelAt: periodEnd,
+    },
+    autumn: {
+      ...sale.renewal!.cycle,
+      customerId: sale.teamId,
+      planId: sale.quote.planId,
+      version: sale.quote.version,
+      granted: true,
+      cancelAt: periodEnd,
+    },
+  })
+  const reads = (value: unknown) => ({ graceMs: 60_000, keepMs, read: async () => value }) as never
+
+  test('suspending closes what is open on the computer', async () => {
+    const fixture = await createPurchase()
+    const heard: string[] = []
+
+    await tunnelBus().subscribe(
+      holderChannel(fixture.ownerId, fixture.orders[0]!.deviceId),
+      (message) => {
+        heard.push(message)
+      },
+    )
+    await act(fixture, 'suspend')
+    await Bun.sleep(200)
+    expect(heard).toEqual([JSON.stringify({ t: 'suspend' })])
+  })
+
+  test('a suspension is done only once the computer is confirmed closed', async () => {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+    const app = makeApp(provider)
+    const device = [fixture.ownerId, fixture.orders[0]!.deviceId] as const
+    const presence = runtimePresenceStore()
+
+    await presence.claim(...device, 'open-tunnel', { conn: 'open-tunnel', seenAt: Date.now() })
+    const { confirmed } = await finishPreview(app, actionBody(fixture, 'suspend'))
+
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(202)
+    expect((await accessOf(fixture))?.operatorSuspendedAt).toEqual(NOW)
+    expect(
+      (await cloudCheckouts().findOne({ _id: fixture.purchaseId }))?.billingActionId,
+    ).toBeDefined()
+    await presence.clear(...device, 'open-tunnel')
+    await advancePendingBillingActions(provider, NOW, keepMs)
+    expect(
+      (await cloudCheckouts().findOne({ _id: fixture.purchaseId }))?.billingActionId,
+    ).toBeUndefined()
+    expect(new Set(provider.calls.map(({ key }) => key)).size).toBe(1)
+  }, 15_000)
+
+  test('undo returns to the state before the cancellation', async () => {
+    const fixture = await createPurchase()
+    const provider = providerFor(fixture)
+
+    provider.setBehavior('after')
+    const app = makeApp(provider)
+    const { confirmed } = await finishPreview(app, actionBody(fixture, 'cancel'))
+
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(202)
+    const at = new Date(NOW.getTime() + 1000)
+    const sale = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    await advanceCloudRenewal(fixture.purchaseId, reads(noticeOf(sale!)), at)
+    await advancePendingBillingActions(provider, at, keepMs)
+    await act(fixture, 'undo_cancel', {}, provider)
+    const after = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    expect(after?.renewal?.status).toBe('active')
+  })
+
+  test('an undo confirmed after the period ends leaves the purchase free, and a paid invoice returns it', async () => {
+    const fixture = await createPurchase({ renewalStatus: 'ending' })
+    const provider = providerFor(fixture)
+    const notices: (string | null)[] = []
+
+    provider.notifyOperator = async (kind, orderId) => {
+      if (kind === 'needs_person' && orderId === fixture.purchaseId) notices.push(orderId)
+    }
+    provider.setBehavior('after')
+    const app = makeApp(provider)
+    const { confirmed } = await finishPreview(app, actionBody(fixture, 'undo_cancel'))
+
+    expect((await post(app, '/v1/billing/act', confirmed)).status).toBe(202)
+    const at = new Date(periodEnd.getTime() + 1000)
+
+    await advanceCloudRenewal(fixture.purchaseId, reads(null), at)
+    await advancePendingBillingActions(provider, at, keepMs)
+    const after = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    expect(after?.billingActionId).toBeUndefined()
+    expect(after?.renewal?.status).toBe('retained')
+    expect(notices).toEqual([fixture.purchaseId])
+    const paidAt = new Date(at.getTime() + 1000)
+    const next = {
+      subscriptionId: after!.renewal!.cycle.subscriptionId,
+      invoiceId: `invoice-${randomUUID()}`,
+      periodStart: periodEnd,
+      periodEnd: new Date(periodEnd.getTime() + 30 * 24 * 60 * 60_000),
+    }
+    const { stripe, autumn } = noticeOf(after!)
+
+    await advanceCloudRenewal(
+      fixture.purchaseId,
+      reads({
+        cycle: next,
+        stripe: { ...stripe, ...next, paidAt, cancelAt: undefined },
+        autumn: { ...autumn, ...next, cancelAt: undefined },
+      }),
+      new Date(paidAt.getTime() + 1000),
+    )
+    const returned = await cloudCheckouts().findOne({ _id: fixture.purchaseId })
+
+    expect(returned?.renewal?.status).toBe('active')
+    expect(returned?.renewal?.pending.some(({ kind }) => kind === 'resume')).toBe(true)
   })
 
   async function expanding() {

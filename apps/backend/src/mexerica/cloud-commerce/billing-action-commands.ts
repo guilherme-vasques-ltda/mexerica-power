@@ -138,7 +138,7 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
     return outcome(previous)
   }
   await Promise.all([ensureBillingActionIndexes(), ensureStockIndexes()])
-  const action: CloudBillingAction = {
+  const command: Omit<CloudBillingAction, 'priorStatus'> = {
     _id: id,
     purchaseId: input.purchaseId,
     teamId: input.teamId,
@@ -161,7 +161,7 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
         { session },
       )
 
-      if (!sale) throw new AbortStart({ status: 'not_found' })
+      if (!sale?.renewal) throw new AbortStart({ status: 'not_found' })
       if (sale.billingActionId) throw new AbortStart({ status: 'busy' })
       if (
         sale.resumeAttempt &&
@@ -217,6 +217,8 @@ export async function startBillingAction(input: StartInput): Promise<StartResult
       )
 
       if (!locked.matchedCount) throw new AbortStart({ status: 'busy' })
+      const action: CloudBillingAction = { ...command, priorStatus: sale.renewal.status }
+
       await cloudBillingActions().insertOne(action, { session })
       result = { status: 'started', action }
     })
