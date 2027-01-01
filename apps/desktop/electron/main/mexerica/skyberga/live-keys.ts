@@ -84,6 +84,8 @@ export type LiveKeysInput = { action: 'live_keys'; keys: string; draft?: DraftCh
 export type MenuInput = { action: 'menu'; menu: string }
 /** Text for the field where Finder edits a name: written into that control, never as keys. */
 export type NameInput = { action: 'name_text'; text: string }
+/** What a field said before, written over what was just selected in it. Only "undo" asks for it. */
+export type PutBackInput = { action: 'put_back'; text: string }
 export type WindowInput = QuickInput | LiveKeysInput | MenuInput | NameInput
 
 /**
@@ -125,10 +127,10 @@ export function isMenuPath(value: unknown): value is string {
 }
 
 /** An item may paste into the window, so the rules for typed text take it as that. */
-export const keyOf = (input: WindowInput) =>
+export const keyOf = (input: WindowInput | PutBackInput) =>
   input.action === 'window_scroll'
     ? null
-    : input.action === 'menu' || input.action === 'name_text'
+    : input.action === 'menu' || input.action === 'name_text' || input.action === 'put_back'
       ? 'cmd+v'
       : input.keys
 
@@ -176,6 +178,10 @@ export function shortcutOf(value: unknown): string | null {
 
   return isLiveShortcut(keys) ? keys : null
 }
+
+/** Anything else with a text in it is refused: no step writes this way. */
+export const isPutBack = (input: WindowInput | PutBackInput) =>
+  input.action === 'put_back' && input.text.length > 0 && input.text.length <= 4096
 
 /** What the executor may receive for the front window. */
 export function isWindowInput(input: WindowInput): boolean {

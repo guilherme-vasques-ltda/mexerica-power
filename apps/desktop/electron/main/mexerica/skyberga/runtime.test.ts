@@ -1202,6 +1202,15 @@ test('Quick input refuses keys outside the closed list, text input, bad scroll a
 
       assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', action)
     }
+    for (const text of ['', 'a'.repeat(4097)])
+      assert.equal(
+        await f.runtime.quickInput(act, { action: 'put_back', text }, quickTarget, signal),
+        'refused',
+      )
+    assert.equal(
+      await f.runtime.quickInput(show, { action: 'put_back', text: 'a' }, quickTarget, signal),
+      'refused',
+    )
     for (const amount of [0, 11, 2.5]) {
       assert.equal(
         await f.runtime.quickInput(
