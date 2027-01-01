@@ -14,6 +14,7 @@ import { Chat } from './Chat'
 import { ProjectRuleReceipt } from './RequestRules'
 import { WorkButtons, WorkState, WorkTitle } from './WorkHeader'
 
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ProjectBot } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
 import type { WorkRow } from '../../work-tree/tree'
@@ -51,6 +52,8 @@ export function ProjectChat({
   onPanel,
   onSettings,
   onOpenConversation,
+  pendingPrompt,
+  onPromptConsumed,
 }: {
   teamId: string
   project: ServerProject
@@ -71,6 +74,8 @@ export function ProjectChat({
   onPanel: () => void
   onSettings: () => void
   onOpenConversation: (sessionId: string) => void
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }) {
   const task = workId ? tasks.find((item) => item.sessionId === workId) : undefined
   const rows = rowsOf(nodes, () => true, NOTHING_FOLDED)
@@ -86,6 +91,8 @@ export function ProjectChat({
       host={host}
       onOpenConversation={onOpenConversation}
       onLeft={onLeft}
+      pendingPrompt={workId ? undefined : pendingPrompt}
+      onPromptConsumed={onPromptConsumed}
     />
   )
 

@@ -19,6 +19,7 @@ import { useProjectWork } from './useProjectWork'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
+import type { AgentPromptSeed } from '../../../components/agent/panel/model'
 import type { ServerProject } from '../../projects/contract'
 import type { AreaTask } from '../model'
 import type { ProjectPlace, SettingsPlace } from './address'
@@ -37,6 +38,9 @@ type Props = {
   /** Work kept in another service opens its own details, not a chat here. */
   onOpenExternal: (task: AreaTask) => void
   actions?: ReactNode
+  /** A prompt another screen left for the project's chat, such as a Wiki question. */
+  pendingPrompt?: AgentPromptSeed | null
+  onPromptConsumed?: () => void
 }
 
 /** Under this width the panel is a screen of its own, as in project-home.css. */
@@ -73,6 +77,8 @@ export function ProjectHome({
   onOpenConversation,
   onOpenExternal,
   actions,
+  pendingPrompt,
+  onPromptConsumed,
 }: Props) {
   const userId = useCurrentUser()?.id ?? ''
   const opened = useQuery(
@@ -149,6 +155,8 @@ export function ProjectHome({
           }}
           onSettings={() => go({ screen: 'settings' })}
           onOpenConversation={onOpenConversation}
+          pendingPrompt={pendingPrompt}
+          onPromptConsumed={onPromptConsumed}
         />
       </section>
       {panelOpen && (
