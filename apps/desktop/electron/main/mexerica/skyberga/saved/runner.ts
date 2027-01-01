@@ -3,6 +3,8 @@
 // asks for, with no Bot in between. Only the volume, which no window has, is changed here.
 import { randomUUID } from 'node:crypto'
 
+import { norm } from '../named-alike.ts'
+
 import { engineSteps, forEngine } from './savable.ts'
 
 import type {
@@ -45,7 +47,10 @@ export type Progress = {
   at: number
   state: 'running' | 'done' | 'stopped'
 }
-type Ended = { how: 'done' } | { how: 'cut' } | { how: 'stopped'; at: number; reason: StopReason }
+type Ended =
+  | { how: 'done' }
+  | { how: 'cut' }
+  | { how: 'stopped'; at: number; reason: StopReason; screen?: WorkReport['screen'] }
 type Run = { turnId: string; abort: AbortController }
 type Deps = {
   steps: Pick<SkybergaStepWork, 'start' | 'lastAsked' | 'wait' | 'subscribe' | 'drop'>
@@ -59,15 +64,21 @@ type Deps = {
 }
 
 const COUNT = /[([（［]\p{Nd}{1,6}\+?[)\]）］]$/u
-/** What a count is written on. Not a file, whose number is part of its name. */
-const COUNTED = /^AX(?:Button|Link|RadioButton|Tab|MenuButton|StaticText)$/u
+/** What only leads somewhere. In a file the number is part of its name, and "Approve (3)" says how many. */
+const COUNTED = /^AX(?:Link|RadioButton|Tab|StaticText)$/u
 
-/** "Inbox (3)" as "Inbox": tomorrow it is another number. Null when there is none. */
-function withoutCount(step: SavedStep): SavedStep | null {
-  if (step.action !== 'click' || !COUNTED.test(step.role)) return null
-  const label = step.label.trimEnd().replace(COUNT, '').trimEnd()
+const bare = (label: string) => norm(label.trimEnd().replace(COUNT, ''))
 
-  return label && label !== step.label ? { ...step, label } : null
+/** "Inbox (3)" as the only "Inbox" with another count on this screen, by its whole name. */
+function recounted(step: SavedStep, screen: WorkReport['screen'] | undefined): SavedStep | null {
+  if (step.action !== 'click' || !COUNTED.test(step.role) || !COUNT.test(step.label.trimEnd()))
+    return null
+  const name = bare(step.label)
+  const same = screen?.controls.filter(
+    ({ role, label }) => role === step.role && bare(label) === name,
+  )
+
+  return name && same?.length === 1 && !screen?.more ? { ...step, label: same[0]!.label } : null
 }
 
 /** The steps in the lists the engine takes, and the volume between them. */
@@ -137,7 +148,12 @@ export function createSavedRunner(deps: Deps) {
         const last = report.steps.at(-1)
         const reason = ENDINGS[report.status] ?? (last?.reason && REASONS[last.reason])
 
-        return { how: 'stopped', at: list.first + (last?.index ?? 0), reason: reason ?? 'failed' }
+        return {
+          how: 'stopped',
+          at: list.first + (last?.index ?? 0),
+          reason: reason ?? 'failed',
+          screen: report.screen,
+        }
       }
     } finally {
       off()
@@ -154,13 +170,14 @@ export function createSavedRunner(deps: Deps) {
       if (step?.action !== 'volume') {
         let ended = await engine(request, list, planned, turnId, signal)
 
-        // Only once what was saved is nowhere on the screen.
-        while (ended.how === 'stopped' && ended.reason === 'missing') {
-          const at = ended.at - list.first
-          const bare = withoutCount(list.steps[at]!)
+        // Once for each step, and only when what was saved is nowhere on the screen.
+        for (let tried = -1; ended.how === 'stopped' && ended.reason === 'missing';) {
+          const at: number = ended.at - list.first
+          const again = ended.at === tried ? null : recounted(list.steps[at]!, ended.screen)
 
-          if (!bare) break
-          list.steps = [bare, ...list.steps.slice(at + 1)]
+          if (!again) break
+          tried = ended.at
+          list.steps = [again, ...list.steps.slice(at + 1)]
           list.first = ended.at
           ended = await engine(request, list, planned, turnId, signal)
         }

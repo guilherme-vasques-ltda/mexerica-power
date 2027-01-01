@@ -153,7 +153,7 @@ Skyberga can keep a request under a name and do it again without AI.
 - **Sending:** the request keeps who the message goes to. It asks before each send, every time, and nothing goes out without a yes. In one run it sends only what the request has, never a second message to the same person. If it cannot tell whether a message went out, it stops and does not send it again.
 - **What it does not keep:** requests that pay or delete something, or that send without saying to whom.
 - **Passwords and codes are never saved.** A request with one is refused. Web addresses are kept without what comes after `?` or `#`.
-- **Counts do not matter:** a button saved as "Inbox (3)" is also found as "Inbox (5)", when only one fits.
+- **Counts do not matter:** a link or a tab saved as "Inbox (3)" is also found as "Inbox (5)", when only one fits. Buttons need the same name.
 - **If the screen changed** and a button is not there, it stops, clicks nothing else and says at which step. Nothing that may have worked is done twice.
 - The list stays on this Mac, locked with its Keychain, for your account only. If the file was changed by something else, nothing in it runs, and you can start over.
 - It needs Act mode. Turn it off in **Settings → Skyberga → Skyberga Quick → Saved requests**.

@@ -291,8 +291,8 @@ test('what pays, deletes or goes to nobody known is not saved, nor the request a
   }
 })
 
-test('a button that counts is found with another count, and never one of two', async () => {
-  const counts = async (then: string[], role = 'AXButton') => {
+test('a link that counts is found with another count, and nothing else is', async () => {
+  const counts = async (then: string[], role = 'AXLink') => {
     const { bot, host, mac, over, state } = await rig()
     const pressed: string[] = []
     const show = (labels: string[]) => {
@@ -322,7 +322,11 @@ test('a button that counts is found with another count, and never one of two', a
   assert.deepEqual(await counts(['Inbox', 'Sent']), [['Inbox'], null])
   assert.deepEqual(await counts(['Inbox (5)', 'Inbox (7)']), [[], 'missing'])
   assert.deepEqual(await counts(['Outbox (3)', 'Sent']), [[], 'missing'])
-  assert.deepEqual(await counts(['Inbox (5)', 'Sent'], 'AXCell'), [[], 'missing'])
+  for (const other of ['Move Inbox', 'Approve Inbox', 'Inbox settings', 'Inbox (5) settings'])
+    assert.deepEqual(await counts([other]), [[], 'missing'], other)
+  // A number in the name of a file, or how many a button acts on, is not a count to ignore.
+  for (const role of ['AXCell', 'AXButton'])
+    assert.deepEqual(await counts(['Inbox (5)', 'Sent'], role), [[], 'missing'], role)
 })
 
 test('a message is saved with who it is for, and asks each time it is sent again', async () => {
