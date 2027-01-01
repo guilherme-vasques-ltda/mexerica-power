@@ -103,7 +103,7 @@ export function ProjectChat({
   const chat = (sessionId: string, speaker: ChatSpeaker | null, onLeft: () => void) => (
     <ChatSpeakerContext key={sessionId} value={speaker}>
       <StartedWorkContext
-        value={{ nodes, onOpen: onOpenWork, onShow: workId ? undefined : onShowWork }}
+        value={{ teamId, nodes, onOpen: onOpenWork, onShow: workId ? undefined : onShowWork }}
       >
         <Chat
           teamId={teamId}

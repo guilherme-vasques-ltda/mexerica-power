@@ -6,18 +6,21 @@ import { PART_STATUSES, wordTone } from '../../delegation-card/partStatusView'
 import { stepReason } from '../labels'
 
 import type { BergaStep } from '../step-types'
+import type { RequestStops } from '../useRequestStops'
 
-const ROW = 'flex min-h-[29px] items-start gap-2.5 py-1'
+const ROW = 'flex min-w-0 flex-1 min-h-[29px] items-start gap-2.5 py-1'
 
 /** A request's steps: each one's title, state and who and where; it opens its own conversation. */
 export function ColumnSteps({
   steps,
   names,
   onOpen,
+  stops,
 }: {
   steps: readonly BergaStep[]
   names: ReadonlyMap<string, string>
   onOpen?: (sessionId: string) => void
+  stops?: RequestStops
 }) {
   // With one Agent the line above already names it.
   const several = new Set(steps.map((step) => step.botId).filter(Boolean)).size > 1
@@ -64,22 +67,28 @@ export function ColumnSteps({
           </>
         )
 
+        const action = stops?.button(step)
+
         return (
           <li key={`${String(index)}-${step.title}`} className="text-[13.5px]">
-            {sessionId && onOpen ? (
-              <button
-                type="button"
-                onClick={() => onOpen(sessionId)}
-                className={clsx(
-                  ROW,
-                  'w-full cursor-pointer rounded-md text-start outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
-                )}
-              >
-                {content}
-              </button>
-            ) : (
-              <div className={ROW}>{content}</div>
-            )}
+            <div className="flex items-start gap-1">
+              {sessionId && onOpen ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(sessionId)}
+                  className={clsx(
+                    ROW,
+                    'cursor-pointer rounded-md text-start outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+                  )}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={ROW}>{content}</div>
+              )}
+              {action !== undefined && <span className="flex w-6 shrink-0 pt-0.5">{action}</span>}
+            </div>
+            {stops?.below(step)}
           </li>
         )
       })}
