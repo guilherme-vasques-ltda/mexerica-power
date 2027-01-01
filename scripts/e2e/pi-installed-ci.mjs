@@ -126,6 +126,12 @@ function withoutGit() {
 }
 
 run('npm install --global bun@1.4.5 pnpm@10')
+// npm leaves only a .cmd shim on Windows, which a program started without a shell does not find.
+if (windows) {
+  const modules = execFileSync('npm root --global', { shell: true, encoding: 'utf8' }).trim()
+
+  process.env.PATH = `${join(modules, 'bun', 'bin')}${delimiter}${process.env.PATH}`
+}
 run('bun install --frozen-lockfile')
 run('bun install --frozen-lockfile', resolve('apps/backend'))
 const env = { ...process.env, MONGOD: await store('mongod'), RUSTFS: await store('rustfs') }
