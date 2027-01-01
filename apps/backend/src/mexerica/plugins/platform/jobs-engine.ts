@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 
 import { pluginActivity } from './activity'
-import { JOB_LIMITS, UncertainEffect, backoff, isLive, teamKey } from './jobs-model'
-import { jobRowId, work, workIndexes, claimOnce } from './work'
+import { JOB_LIMITS, UncertainEffect, backoff, isLive, runJob, teamKey } from './jobs-model'
+import { Denied } from './lifecycle-model'
+import { jobRowId, work, workIndexes, claimOnce, pendingJobs, resolvePendingJob } from './work'
 
 import type { ActivityReason, ActivitySink } from './activity'
 import type { JobsDeps } from './jobs-model'
@@ -37,8 +38,16 @@ export function createJobs(deps: JobsDeps) {
   const settle = (row: JobRow, epoch: number, set: Partial<JobRow>) =>
     work().updateOne(fenced(row, epoch), {
       $set: set,
-      $unset: { leaseOwner: '', leaseUntil: '', runKey: '' },
+      $unset: { leaseOwner: '', leaseUntil: '', runKey: '', runKind: '' },
     })
+  const hold = async (row: JobRow, epoch: number) => {
+    const { matchedCount } = await settle(row, epoch, {
+      state: 'uncertain',
+      pendingId: randomUUID(),
+    })
+
+    if (matchedCount) await audit(row, 'failed', 'uncertain_effect')
+  }
 
   /** Creates the instance's job rows from its declaration. Does nothing unless the instance is active. */
   async function scheduleInstance(key: InstanceKey): Promise<number> {
@@ -79,57 +88,43 @@ export function createJobs(deps: JobsDeps) {
   /** Removes every job of the instance. A pending uncertain one stays: someone has to look at it. */
   async function cancelInstance(key: InstanceKey): Promise<number> {
     await workIndexes()
-    const { deletedCount } = await work().deleteMany({
-      kind: 'job',
+    const scope = {
+      kind: 'job' as const,
       teamId: key.teamId,
       pluginId: key.pluginId,
       instanceId: key.instanceId,
-      state: { $ne: 'uncertain' },
+    }
+
+    await work().updateMany(
+      { ...scope, state: 'running', runKind: { $ne: 'read' } },
+      {
+        $set: { state: 'uncertain', pendingId: randomUUID() },
+        $unset: { leaseOwner: '', leaseUntil: '', runKey: '', runKind: '' },
+      },
+    )
+    const { deletedCount } = await work().deleteMany({
+      ...scope,
+      $or: [{ state: 'idle' }, { state: 'running', runKind: 'read' }],
     })
 
     return deletedCount
   }
 
-  async function pending(
-    teamId: string,
-  ): Promise<{ pluginId: string; instanceId: string; jobId: string }[]> {
-    await workIndexes()
-    const rows = await work().find({ kind: 'job', teamId, state: 'uncertain' }).toArray()
-
-    return (rows as JobRow[]).map(({ pluginId, instanceId, jobId }) => ({
-      pluginId,
-      instanceId,
-      jobId,
-    }))
-  }
-
-  /** The person checked the outside effect; the job runs on its schedule again. */
-  async function resolvePending(key: InstanceKey, jobId: string): Promise<boolean> {
-    await workIndexes()
-    const { modifiedCount } = await work().updateOne(
-      { _id: jobRowId(key, jobId), state: 'uncertain' },
-      {
-        $set: { state: 'idle', attempts: 0, nextRunAt: new Date(clock() + 1000) },
-        $unset: { leaseOwner: '', leaseUntil: '', runKey: '' },
-      },
-    )
-
-    return modifiedCount === 1
-  }
+  const resolvePending = (key: InstanceKey, jobId: string, pendingId: string) =>
+    resolvePendingJob(key, jobId, pendingId, clock())
 
   async function execute(claimed: JobRow, epoch: number, tookOver: boolean) {
     const key = teamKey(claimed)
     const kind = deps.kind?.(claimed.pluginId, claimed.jobId) ?? 'effect'
 
-    if (!isLive(await deps.instance(key), claimed.generation)) {
-      await drop(claimed, epoch)
-      await audit(claimed, 'denied', 'stale_generation')
+    if (tookOver && (kind === 'effect' || claimed.runKind === 'effect')) {
+      await hold(claimed, epoch)
 
       return
     }
-    if (tookOver && kind === 'effect') {
-      await settle(claimed, epoch, { state: 'uncertain' })
-      await audit(claimed, 'failed', 'uncertain_effect')
+    if (!isLive(await deps.instance(key), claimed.generation)) {
+      await drop(claimed, epoch)
+      await audit(claimed, 'denied', 'stale_generation')
 
       return
     }
@@ -144,27 +139,38 @@ export function createJobs(deps: JobsDeps) {
 
       return
     }
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      controller.abort()
-    }, claimed.timeoutSeconds * 1000)
-    let failure: unknown
+    const started = await work().updateOne(fenced(claimed, epoch), { $set: { runKind: kind } })
 
-    try {
-      await Promise.race([
-        deps.run(key, claimed.jobId, { signal: controller.signal, attempt, runKey }),
-        new Promise<never>((_, reject) => {
-          controller.signal.addEventListener('abort', () => {
-            reject(new Error('timeout'))
-          })
-        }),
-      ])
-    } catch (error) {
-      failure = error
-    } finally {
-      clearTimeout(timer)
+    if (!started.matchedCount) return
+    const result = await runJob(
+      (signal) => deps.run(key, claimed.jobId, { signal, attempt, runKey }),
+      claimed.timeoutSeconds * 1000,
+    )
+    const failure = result.ok ? undefined : result.error
+    const refusedBeforeDispatch = failure instanceof Denied && !failure.started
+
+    if (
+      failure instanceof UncertainEffect ||
+      (kind === 'effect' && !result.ok && !refusedBeforeDispatch)
+    ) {
+      await hold(claimed, epoch)
+
+      return
     }
-    if (!isLive(await deps.instance(key), claimed.generation)) {
+    const stillLive = await deps.instance(key).then(
+      (row) => isLive(row, claimed.generation),
+      (error: unknown) => {
+        if (kind === 'effect') return false
+        throw error
+      },
+    )
+
+    if (!stillLive) {
+      if (kind === 'effect' && !refusedBeforeDispatch) {
+        await hold(claimed, epoch)
+
+        return
+      }
       await drop(claimed, epoch)
       await audit(claimed, 'denied', 'stale_generation')
 
@@ -173,22 +179,19 @@ export function createJobs(deps: JobsDeps) {
     const now = clock()
     const next = new Date(now + claimed.everySeconds * 1000)
 
-    if (!failure) {
-      await settle(claimed, epoch, { state: 'idle', attempts: 0, nextRunAt: next })
-      await audit(claimed, 'ok', 'ok')
-    } else if (failure instanceof UncertainEffect) {
-      await settle(claimed, epoch, { state: 'uncertain' })
-      await audit(claimed, 'failed', 'uncertain_effect')
-    } else if (attempt >= JOB_LIMITS.attempts) {
-      await settle(claimed, epoch, { state: 'idle', attempts: 0, nextRunAt: next })
-      await audit(claimed, 'failed', 'error')
+    if (result.ok || attempt >= JOB_LIMITS.attempts) {
+      const settled = await settle(claimed, epoch, { state: 'idle', attempts: 0, nextRunAt: next })
+
+      if (settled.matchedCount)
+        await audit(claimed, result.ok ? 'ok' : 'failed', result.ok ? 'ok' : 'error')
     } else {
-      await settle(claimed, epoch, {
+      const settled = await settle(claimed, epoch, {
         state: 'idle',
         attempts: attempt,
         nextRunAt: new Date(now + backoff(attempt)),
       })
-      await audit(claimed, 'failed', 'retry_later')
+
+      if (settled.matchedCount) await audit(claimed, 'failed', 'retry_later')
     }
   }
 
@@ -265,5 +268,5 @@ export function createJobs(deps: JobsDeps) {
     return started.length
   }
 
-  return { scheduleInstance, cancelInstance, pending, resolvePending, tick }
+  return { scheduleInstance, cancelInstance, pending: pendingJobs, resolvePending, tick }
 }
