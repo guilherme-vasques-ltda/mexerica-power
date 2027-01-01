@@ -1,3 +1,4 @@
+/* eslint-disable sonarjs/no-os-command-from-path */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
@@ -30,7 +31,12 @@ function setup(t: { after: (done: () => void) => void }) {
     localFolder: async () => root,
     look: async () => ++state.looks,
     pick: async () => state.answer,
-    links: { read: () => state.links, write: (links) => (state.links = links) },
+    links: {
+      read: () => state.links,
+      write: (links) => {
+        state.links = links
+      },
+    },
   }
   const checkout = (name: string, url = 'https://github.com/acme/site.git') => {
     const folder = path.join(home, name)

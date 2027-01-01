@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { mexericaLinkedRepos } from './mexerica/linked-repos.mjs'
+import { mexericaLinkedRepos, mexericaRelinkClaude } from './mexerica/linked-repos.mjs'
 
 function setup(t) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'mexerica-linked-')))
@@ -50,7 +50,8 @@ test('a link an Agent made, or another project’s, gives nothing', async (t) =>
   symlinkSync(site, join(other, 'site'), 'junction')
   keep([{ root, name: 'site', path: site }])
   assert.deepEqual(await told(root, file), [site])
-  for (const cwd of [other, at('loja', 'sub'), '/nowhere']) assert.equal(await told(cwd, file), undefined)
+  for (const cwd of [other, at('loja', 'sub'), '/nowhere'])
+    assert.equal(await told(cwd, file), undefined)
   // The link leads elsewhere now, or is gone.
   keep([{ root, name: 'site', path: secret }])
   assert.equal(await told(root, file), undefined)
@@ -67,4 +68,29 @@ test('without the file, or with a broken one, the session starts as before', asy
     writeFileSync(file, text)
     assert.equal(await told(root, file), undefined)
   }
+})
+
+test('an open Claude session starts again once its folders changed, never under a turn', async (t) => {
+  const { file, keep, root, site } = setup(t)
+  const session = { creationParams: { cwd: root }, turnQueue: [{ settled: true }] }
+  const agent = { sessions: { one: session } }
+  const look = async () => {
+    session.needsSignOutRespawn = false
+    await mexericaRelinkClaude(agent, 'one', file)
+
+    return [session.needsSignOutRespawn, session.creationParams.additionalDirectories ?? []]
+  }
+
+  keep([])
+  assert.deepEqual(await look(), [false, []])
+  keep([{ root, name: 'site', path: site }])
+  session.turnQueue.push({ settled: false })
+  assert.deepEqual(await look(), [false, []])
+  session.turnQueue.pop()
+  assert.deepEqual(await look(), [true, [site]])
+  assert.deepEqual(await look(), [false, [site]])
+  // Unlinked: the folder is taken back with the next message.
+  keep([])
+  assert.deepEqual(await look(), [true, []])
+  await mexericaRelinkClaude(agent, 'gone', file)
 })
