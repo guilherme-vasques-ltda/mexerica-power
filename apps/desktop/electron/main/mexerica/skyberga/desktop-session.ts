@@ -249,6 +249,7 @@ export function createDesktopSession(state: PanelState) {
     previewLost: () => pointing.previewLost(),
     launchGuard: (options) => {
       spareExecutor.keep(executor)
+      undo.ready()
 
       return startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options))
     },

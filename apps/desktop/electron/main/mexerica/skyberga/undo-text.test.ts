@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { askField } from './field-reader.ts'
+import { askField, spareReader } from './field-reader.ts'
 import { textFingerprint } from './step-draft.ts'
 import { changed } from './text-change.ts'
 import { createUndoText, KEEP_MS } from './undo-text.ts'
@@ -34,6 +34,7 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
     readable: true,
     part: null as { at: number; length: number } | null,
     refuse: false,
+    spare: false,
   }
   const frame = (name: string) => ({ x: 10, y: boxes[name]!.y ?? 0, width: 200, height: 20 })
   const ask = (async (_helper, { role, bounds, part, windowId }, plain) => {
@@ -93,6 +94,16 @@ function desk(boxes: Record<string, Box>, first = Object.keys(boxes)[0]!) {
     look: async () => state.front as never,
     grant: () => (state.session ? ({ sessionId: state.session, mode: state.mode } as never) : null),
     ask,
+    spare: {
+      keep: () => {
+        state.spare = true
+
+        return undefined as never
+      },
+      drop() {
+        state.spare = false
+      },
+    },
     now: () => state.clock,
   })
   const signal = new AbortController().signal
@@ -189,6 +200,54 @@ ${rest}
     script(broken)
     assert.equal(await ask(true), null, broken)
   }
+})
+
+test('a helper opened before is the one that answers, and only once', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'field-'))
+  const helper = join(folder, 'executor')
+  const ask = () =>
+    askField(
+      helper,
+      { pid: 2, startTime: '1:1', windowId: 3 },
+      () => true,
+      new AbortController().signal,
+    )
+
+  t.after(() => {
+    spareReader.drop()
+    rmSync(folder, { recursive: true })
+  })
+  writeFileSync(
+    helper,
+    `#!/bin/sh
+read -r request
+echo '{"role":"AXTextField","names":[]}'
+read -r word; echo "{\\"text\\":\\"$$\\"}"
+`,
+    { mode: 0o700 },
+  )
+  const { child } = spareReader.keep(helper)
+
+  assert.equal(spareReader.keep(helper).child, child, 'one is enough')
+  assert.deepEqual(await ask(), { text: String(child.pid) })
+  assert.notDeepEqual(await ask(), { text: String(child.pid) })
+  const last = spareReader.keep(helper).child
+  const closed = new Promise((resolve) => last.once('exit', resolve))
+
+  spareReader.drop()
+  await closed
+})
+
+test('no helper waits once the session is over, not even after a late reading', async () => {
+  const mac = desk({ nome: { text: 'Ana' } })
+
+  mac.undo.ready()
+  assert.equal(mac.state.spare, true)
+  await mac.type('nome', ' Souza')
+  mac.state.session = null
+  mac.undo.clear()
+  await mac.back()
+  assert.equal(mac.state.spare, false)
 })
 
 test('undo puts back the text that was replaced, and only that stretch', async () => {

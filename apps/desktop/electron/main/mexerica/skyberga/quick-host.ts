@@ -12,7 +12,7 @@ import { createQuickRunner, refusal } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { withoutFillers } from './voice/fillers.ts'
-import { undoLast } from './undo-text.ts'
+import { undoLast } from './undo-last.ts'
 import { setVolume } from './volume.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
