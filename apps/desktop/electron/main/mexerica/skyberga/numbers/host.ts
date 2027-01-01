@@ -47,8 +47,10 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
   async function read(): Promise<Reading | 'protected' | null> {
     const grant = core.controller.grant()
     const signal = grant && core.controller.signalFor(grant)
+    const began = Date.now()
+    const note = (stage: string) => console.log(`[numbers] ${stage} ${String(Date.now() - began)}ms`)
 
-    if (!grant || !signal || stopped()) return null
+    if (!grant || !signal || stopped()) return (note(`stopped grant=${String(!!grant)} state=${String(grant && core.controller.snapshot(grant)?.state)} reason=${String(grant && (core.controller.snapshot(grant) as { pauseReason?: string } | null)?.pauseReason)} enabled=${String(enabled())}`), null)
     let seen: Awaited<ReturnType<Core['lookInFront']>> = null
     const admitted = await secondLook(
       async () => {
@@ -61,6 +63,7 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
 
     if (admitted.kind === 'policy_denied') return 'protected'
     if (admitted.kind !== 'allowed') return null
+    note(`admitted ${admitted.kind}`)
     const window = core.driver.metadata(admitted.surface, seen)
 
     if (!window || !sameSurface(admitted.surface, window)) return null
@@ -70,6 +73,8 @@ export function createNumbersHost(core: Core, keys: Keys, changed: () => void) {
     core.driver.snapshot.readWhole(address)
     try {
       const snapshot = await core.driver.snapshot({ grant, target }, signal)
+
+      note(`read ${snapshot ? `${String(snapshot.nodes.length)} nodes` : 'nothing'} ${seen?.appName ?? ''}`)
 
       return snapshot && { snapshot, window: address }
     } finally {
